@@ -20,12 +20,12 @@ public sealed class PowerPointOdpReviewWaveTests {
         source.AddSlide(PowerPointSlideLayoutType.Blank).Name = " ";
         source.AddSlide(PowerPointSlideLayoutType.Blank).Name = "Slide1";
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         Assert.Equal(new[] { "Slide1", "Slide1_2" }, conversion.Value.Slides.Select(slide => slide.Name));
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "slide-names" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
+            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed class PowerPointOdpReviewWaveTests {
         AssertLoss(conversion.Report, "shape-accessibility");
         AssertLoss(conversion.Report, "table-visibility");
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -76,11 +76,11 @@ public sealed class PowerPointOdpReviewWaveTests {
         slide.Transition = new Transition { AdvanceAfterTime = "5000" };
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "slide-backgrounds");
         AssertLoss(conversion.Report, "slide-transition-timing");
-        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
+            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -93,10 +93,10 @@ public sealed class PowerPointOdpReviewWaveTests {
             new A.SystemColor { Val = A.SystemColorValues.WindowText, LastColor = "336699" })));
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "slide-backgrounds");
-        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
+            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class PowerPointOdpReviewWaveTests {
             .Descendants<A.ParagraphProperties>().First().DefaultTabSize = 914400;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "paragraph-layout");
     }
 
@@ -128,7 +128,7 @@ public sealed class PowerPointOdpReviewWaveTests {
         paragraph.ParagraphProperties.DefaultTabSize = 914400;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         AssertLoss(conversion.Report, "paragraph-layout");
     }
 

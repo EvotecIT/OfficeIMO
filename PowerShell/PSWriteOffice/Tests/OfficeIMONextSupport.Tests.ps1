@@ -44,7 +44,7 @@ Describe 'Expanded OfficeIMO support' {
         $asciiDocResult.GetType().FullName | Should -Be 'OfficeIMO.OfficeConversionReport'
         $asciiDocResult.HasLoss | Should -BeFalse
         Test-Path -LiteralPath $asciiDocPath | Should -BeTrue
-        (Open-OfficeAsciiDoc -Path $asciiDocPath -AsResult).IsLossless | Should -BeTrue
+        (Open-OfficeAsciiDoc -Path $asciiDocPath).SyntaxTree.IsLossless | Should -BeTrue
         $asciiDocMarkdown = Convert-OfficeDocument -To Markdown -Path $asciiDocPath -FailOnLoss -AsString
         $asciiDocMarkdown | Should -Match 'Portable report'
 
@@ -52,7 +52,7 @@ Describe 'Expanded OfficeIMO support' {
         $latexResult.GetType().FullName | Should -Be 'OfficeIMO.OfficeConversionReport'
         $latexResult.HasLoss | Should -BeFalse
         Test-Path -LiteralPath $latexPath | Should -BeTrue
-        (Open-OfficeLatex -Path $latexPath -AsResult).IsLossless | Should -BeTrue
+        (Open-OfficeLatex -Path $latexPath).SyntaxTree.IsLossless | Should -BeTrue
         $latexMarkdown = Convert-OfficeDocument -To Markdown -Path $latexPath -FailOnLoss -AsString
         $latexMarkdown | Should -Match 'Portable report'
 
@@ -295,7 +295,7 @@ Describe 'Expanded OfficeIMO support' {
             } else {
                 $message | Save-OfficeEmail -Path $path -ReportVariable result
             }
-            $result.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
+            $result.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailSaveReport'
             Test-Path -LiteralPath $path | Should -BeTrue
             $reopened = Open-OfficeEmail -Path $path
             $reopened.Subject | Should -Be 'Native email contract'
@@ -321,7 +321,7 @@ Describe 'Expanded OfficeIMO support' {
         $mailboxPath = Join-Path $TestDrive 'mailbox.mbox'
         @($mailbox | Save-OfficeEmailMailbox -Path $mailboxPath) | Should -HaveCount 0
         $mailbox | Save-OfficeEmailMailbox -Path $mailboxPath -ReportVariable mailboxResult
-        $mailboxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
+        $mailboxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailSaveReport'
         (Open-OfficeEmailMailbox -Path $mailboxPath).Messages.Count | Should -Be 1
     }
 

@@ -16,14 +16,15 @@ public enum VisioPdfProjectionMode {
 /// settings apply to both modes. <see cref="DrawingOptions"/> configures <see cref="VisioPdfProjectionMode.DiagramPages"/>;
 /// <see cref="VisioOptions"/> and <see cref="ProjectionOptions"/> configure <see cref="VisioPdfProjectionMode.SemanticReport"/>.
 /// <see cref="OfficeOutputOptions.LossPolicy"/> is the only loss switch: the loss settings inside <see cref="DrawingOptions"/>
-/// and <see cref="ProjectionOptions"/> are not read. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written PDF.
+/// and <see cref="ProjectionOptions"/> are not read, and neither is the writer setting <c>ProjectionOptions.PdfOptions</c>.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written PDF.
 /// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
 /// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class VisioPdfExportOptions : OfficeOutputOptions {
     private VisioDocumentProjectionOptions _visioOptions = new VisioDocumentProjectionOptions();
-    private PdfProjectionOptions _projectionOptions = new PdfProjectionOptions();
+    private ReaderPdfExportOptions _projectionOptions = new ReaderPdfExportOptions();
     private VisioDrawingOptions _drawingOptions = new VisioDrawingOptions();
     private PdfCreateOptions _pdfOptions = new PdfCreateOptions();
 
@@ -41,9 +42,9 @@ public sealed class VisioPdfExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Page, asset, link and form handling of the semantic report, used only by <see cref="VisioPdfProjectionMode.SemanticReport"/>.
-    /// PDF writer settings come from <see cref="PdfOptions"/>, so <see cref="PdfProjectionOptions.PdfOptions"/> must stay null.
+    /// PDF writer settings come from <see cref="PdfOptions"/>; <see cref="ReaderPdfExportOptions.PdfOptions"/> is not read.
     /// </summary>
-    public PdfProjectionOptions ProjectionOptions {
+    public ReaderPdfExportOptions ProjectionOptions {
         get => _projectionOptions;
         set => _projectionOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
@@ -89,8 +90,6 @@ public sealed class VisioPdfExportOptions : OfficeOutputOptions {
         }
         if (PdfOptions.MaxGeneratedOutputBytes != null)
             throw new ArgumentException("Set MaxOutputBytes on VisioPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
-        if (ProjectionOptions.PdfOptions != null)
-            throw new ArgumentException("Set PDF writer settings on VisioPdfExportOptions.PdfOptions instead of ProjectionOptions.PdfOptions.", nameof(ProjectionOptions));
         if (DrawingOptions.LossPolicy == OfficeLossPolicy.Fail || ProjectionOptions.LossPolicy == OfficeLossPolicy.Fail)
             throw new ArgumentException("Set LossPolicy on VisioPdfExportOptions, not on the nested drawing or projection options.", nameof(LossPolicy));
     }

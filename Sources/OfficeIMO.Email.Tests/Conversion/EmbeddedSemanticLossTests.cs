@@ -28,7 +28,7 @@ public sealed class EmbeddedSemanticLossTests {
             foreach (bool asynchronous in new[] { false, true }) {
                 using var output = new MemoryStream();
                 output.WriteByte(123);
-                EmailWriteResult result;
+                EmailSaveReport result;
                 if (format == EmailFileFormat.Emlx) {
                     var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy });
                     result = asynchronous ? await writer.WriteAsync(root, output) : writer.Write(root, output);
@@ -53,7 +53,7 @@ public sealed class EmbeddedSemanticLossTests {
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
         Assert.False(writer.AnalyzeConversion(document, EmailFileFormat.Eml).HasLoss);
-        byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport result);
         result.ThrowIfLoss();
         Assert.Equal(source, bytes);
     }

@@ -5,9 +5,9 @@ namespace OfficeIMO.Html;
 
 public sealed partial class HtmlConversionDocument {
     // Explicit package boundary: never infer XML semantics from ordinary HTML source.
-    internal static HtmlConversionDocument ParseXhtml(string source, HtmlConversionDocumentOptions options,
+    internal static HtmlConversionDocument ParseXhtml(string source, HtmlLoadOptions options,
         CancellationToken token = default) {
-        HtmlConversionDocumentOptions resolved = options.Clone();
+        HtmlLoadOptions resolved = options.Clone();
         resolved.Validate();
         token.ThrowIfCancellationRequested();
         HtmlConversionInputGuard.ValidateSource(source, resolved.Limits);

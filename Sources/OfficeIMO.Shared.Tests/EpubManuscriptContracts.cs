@@ -51,7 +51,7 @@ public sealed class EpubManuscriptContracts {
     [Fact]
     public async Task Import_PreservesStylesheetOrderMediaAndBodyClasses() {
         var source = HtmlConversionDocument.Parse("<html class='theme' dir='rtl'><head><title>Styles</title><style>p{color:red}</style><link rel='stylesheet' href='print.css' media='print'><style>p{color:blue}</style></head><body class='manuscript'><h1>Chapter</h1><p>Text</p></body></html>",
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/book.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
         var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
             ResourceResolver = (_, _) => Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(System.Text.Encoding.UTF8.GetBytes("p{color:green}"), "text/css"))
         });
@@ -81,7 +81,7 @@ public sealed class EpubManuscriptContracts {
     [Fact]
     public async Task Import_CollectsInactiveStylesheetImportsFontsAndImagesAndRewritesTheirCarriers() {
         var source = HtmlConversionDocument.Parse("<title>Resources</title><link rel='stylesheet' href='styles/main.css'><h1>Chapter</h1><p style='background-image:image-set(\"images/dot.png\" 1x)'>Body</p>",
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/book/manuscript.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book/manuscript.html") });
         var requested = new List<string>();
         var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
             ResourceResolver = (request, token) => {

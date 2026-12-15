@@ -14,7 +14,7 @@ internal static class PdfProductionPreflightInspector {
             PdfPageOptionalContentVisibility.CreatePrintDocumentState(document.CatalogDictionary,
                 document.Objects, document.ReadOptions.Limits.MaxContentNestingDepth,
                 cancellationToken);
-        int[] pageNumbers = effective.PageSelection?.ToPageNumbers(document.Pages.Count, nameof(effective.PageSelection))
+        int[] pageNumbers = effective.PageSelector?.Resolve(document.Pages.Count).ToArray()
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         pageNumbers = pageNumbers.Distinct().ToArray();
         if (pageNumbers.Length > effective.MaxPages) {

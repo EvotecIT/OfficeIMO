@@ -295,10 +295,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfVisualComparisonReport comparison = PdfVisualComparer.Compare(
             expected,
             actual,
-            cancellationToken,
             options: comparisonOptions,
             expectedReadOptions: request.PdfLoadOptions,
-            actualReadOptions: request.ComparisonPdfLoadOptions);
+            actualReadOptions: request.ComparisonPdfLoadOptions,
+            cancellationToken: cancellationToken);
         var metrics = new Dictionary<string, string>(StringComparer.Ordinal) {
             ["expectedTotalPages"] = comparison.ExpectedPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["actualTotalPages"] = comparison.ActualPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -679,7 +679,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 htmlLimits.MaxHtmlNodes = null;
                 _ = await HtmlConversionDocument.LoadAsync(
                     stagingPath,
-                    new HtmlConversionDocumentOptions { Limits = htmlLimits, InputEncoding = Encoding.UTF8 },
+                    new HtmlLoadOptions { Limits = htmlLimits, Encoding = Encoding.UTF8 },
                     cancellationToken).ConfigureAwait(false);
                 break;
             case ".md":
@@ -883,5 +883,5 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficePageSelector? ComparisonExpectedPages = null,
         OfficePageSelector? ComparisonActualPages = null,
         OfficeConversionOptions? UnifiedConversionOptions = null,
-        PdfAConversionOptions? PdfAConversion = null);
+        PdfAExportOptions? PdfAConversion = null);
 }

@@ -5,7 +5,7 @@ namespace OfficeIMO.Toml.Benchmarks.LargeCorpus;
 
 /// <summary>
 /// <c>--mutations [--seed n] [--sample n] [--kind k] [--file name]</c>: hostile variants of a seeded sample of corpus
-/// files go through <see cref="TomlDocument.Load(Stream, TomlLoadOptions?)"/> with
+/// files go through <see cref="TomlDocument.Load(Stream, TomlLoadOptions?, CancellationToken)"/> with
 /// <see cref="TomlLoadOptions.UntrustedDefaults"/> and through the stream reader. A mutant passes when only
 /// <see cref="TomlException"/> (limits included) escapes, it finishes within the time limit, it allocates within budget
 /// and, when it loads, it saves back byte for byte. Mutants depend only on the seed, file, kind and variant.

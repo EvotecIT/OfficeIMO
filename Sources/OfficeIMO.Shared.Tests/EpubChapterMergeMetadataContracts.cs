@@ -83,7 +83,7 @@ public sealed class EpubChapterMergeMetadataContracts {
 
     [Fact]
     public void RefinementRetargetingRequiresEpub3() {
-        var book = EpubPublication.Create("Merge metadata", "en", version: EpubVersion.Epub2);
+        var book = EpubPublication.Create("Merge metadata", "en", new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>First</p>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Second</p>");
         byte[] before = book.Write().Bytes;

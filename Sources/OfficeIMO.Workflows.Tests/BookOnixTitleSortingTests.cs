@@ -24,7 +24,7 @@ public sealed class BookOnixTitleSortingTests {
         Assert.Equal(remainder, element.Element(Ns + "TitleWithoutPrefix")!.Value);
         Assert.Equal(title, element.Element(Ns + "TitlePrefix")!.Value + element.Element(Ns + "TitleWithoutPrefix")!.Value);
         Assert.Equal("A subtitle", element.Element(Ns + "Subtitle")!.Value);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

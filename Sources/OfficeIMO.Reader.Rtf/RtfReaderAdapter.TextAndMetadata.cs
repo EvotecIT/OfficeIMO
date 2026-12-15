@@ -1,8 +1,10 @@
 namespace OfficeIMO.Reader.Rtf;
 
 internal static partial class RtfReaderAdapter {
-    private static RtfLoadOptions GetEffectiveReadOptions(ReaderOptions options, ReaderRtfOptions formatOptions) {
+    private static RtfLoadOptions GetEffectiveReadOptions(ReaderOptions options, ReaderRtfOptions formatOptions, Encoding? encoding) {
         RtfLoadOptions result = ReaderRtfOptions.CloneReadOptions(formatOptions.RtfLoadOptions)!;
+        if (encoding != null) result.Encoding = encoding;
+        result.OnReport = null;
         if (options.Projection == ReaderProjection.TextAndMetadata) result.DeferBinaryPayloads = true;
         return result;
     }
@@ -56,7 +58,7 @@ internal static partial class RtfReaderAdapter {
             RtfMetadata("rtf-source-block-count", "SourceBlockCount", document.Blocks.Count),
             new OfficeDocumentMetadataEntry { Id = "rtf-binary-projection", Category = "rtf.projection", Name = "BinaryPayloads",
                 Value = "not-requested", ValueType = "coverage", Attributes = ReaderInspectionMetadataBuilder.Attributes(
-                    ("nativeProfile", "source-backed deferred parsing; inert original-source payload sessions are available on RtfReadResult")) }
+                    ("nativeProfile", "source-backed deferred parsing; inert original-source payload sessions are available on the loaded RtfDocument")) }
         };
         result.Diagnostics = result.Diagnostics.Concat(MapRtfDiagnostics(included, source.Path))
             .Concat(MapReaderRtfConversionDiagnostics(formatOptions.Report, source.Path)).ToArray();

@@ -237,7 +237,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
 
     private Task CropByMarginsAsync(IReadOnlyList<int> pageNumbers, double left, double bottom, double right, double top, string description,
         CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress) {
-        PdfPageSelection selection = PdfPageSelection.From(pageNumbers.ToArray());
+        OfficePageSelector selection = OfficePageSelector.From(pageNumbers.ToArray());
         return MutateAsync(
             PdfWorkspaceOperationKind.CropBox,
             description,
@@ -249,7 +249,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
 
     internal Task ResetCropAsync(IReadOnlyList<int> pageNumbers, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateAsync(PdfWorkspaceOperationKind.CropBox, $"Reset crop on {pageNumbers.Count} page(s)", pageNumbers,
-            document => document.Pages.ApplyAttributes(PdfPageAttributeEdit.ResetCrop(PdfPageSelection.From(pageNumbers.ToArray()))),
+            document => document.Pages.ApplyAttributes(PdfPageAttributeEdit.ResetCrop(OfficePageSelector.From(pageNumbers.ToArray()))),
             cancellationToken, progress);
 
     internal Task InsertBlankAsync(int insertBeforePageNumber, double width, double height, CancellationToken cancellationToken, IProgress<PdfWorkspaceProgress>? progress = null) {

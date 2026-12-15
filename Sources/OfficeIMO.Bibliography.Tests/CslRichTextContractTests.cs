@@ -60,7 +60,7 @@ public sealed class CslRichTextContractTests {
 
     private static string Render(string title, CslOutputFormat format, string formatting = "") {
         string json = JsonSerializer.Serialize(new[] { new { id = "one", type = "book", title } });
-        var document = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+        var document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"title\" " + formatting + "/></layout></citation></style>");
         var citation = new CslCitation("cluster");
         citation.Items.Add(new CslCitationItem("one"));

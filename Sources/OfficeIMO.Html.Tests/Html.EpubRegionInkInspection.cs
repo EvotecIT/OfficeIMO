@@ -74,6 +74,6 @@ public sealed class EpubRegionInkInspectionTests {
             "@font-face{font-family:Ink;src:url('ink.ttf')}#frame{font-family:Ink;font-size:20px;line-height:20px;" + regionStyle + "}#text{" + childStyle + "}"));
         book.SetContentXml("page", xml); return book;
     }
-    private static EpubDocument Read(EpubPublication book) => EpubDocument.Load(new MemoryStream(book.Write().Bytes),
+    private static EpubDocument Read(EpubPublication book) => EpubDocument.Load(new MemoryStream(book.ToBytes()),
         new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
 }

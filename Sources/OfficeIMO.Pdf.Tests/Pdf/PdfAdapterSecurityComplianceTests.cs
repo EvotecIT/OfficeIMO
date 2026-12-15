@@ -206,13 +206,13 @@ public class PdfAdapterSecurityComplianceTests {
         "rtf" => (CreateRtf(route).ToPdf(new RtfPdfExportOptions {
             PdfOptions = pdfOptions
         })).ToBytes(),
-        "asciidoc" => AsciiDocDocument.Parse("= " + Marker(route) + "\n\nAdapter proof").Document.ToPdf(
+        "asciidoc" => AsciiDocDocument.Parse("= " + Marker(route) + "\n\nAdapter proof").ToPdf(
             new AsciiDocPdfExportOptions {
                 MarkdownOptions = CreateMarkdownOptions(pdfOptions)
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "latex" => LatexDocument.Parse(
                 "\\documentclass{article}\\begin{document}\\section{" + Marker(route) + "}Adapter proof\\end{document}")
-            .Document.ToPdf(new LatexPdfExportOptions {
+            .ToPdf(new LatexPdfExportOptions {
                 MarkdownOptions = CreateMarkdownOptions(pdfOptions)
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "mhtml" => new MhtmlDocument(

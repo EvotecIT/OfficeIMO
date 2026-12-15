@@ -56,6 +56,7 @@ internal static class SpreadsheetXmlReader {
             });
             SpreadsheetXmlMetadata.ReadNames(root.Element(Ss + "Names"), workbook, null, context);
             for (int index = 0; index < sheets.Length; index++) SpreadsheetXmlMetadata.ReadNames(sheets[index].Element(Ss + "Names"), workbook, (uint)index, context);
+            document.SpreadsheetXmlDigitWidth = context.ResolvedDigitWidth;
             return new(document, context.Report());
         } catch { document.Dispose(); throw; }
     }

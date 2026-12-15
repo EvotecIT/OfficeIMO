@@ -460,6 +460,33 @@
       "title": "Extraction restores directories and times",
       "action": "behavior",
       "replacement": "Unfiltered ZIP and TAR extraction restores explicit directories and archived modification times."
+    },
+    {
+      "id": "archive-extraction-file-conflict",
+      "title": "Archive extraction conflicts",
+      "action": "rename",
+      "old": [
+        "ArchiveExtractionOptions.Overwrite"
+      ],
+      "new": [
+        "ArchiveExtractionOptions.FileConflict"
+      ],
+      "replacement": "The property is named `FileConflict`, like the file-conflict setting of every save. It keeps the `ArchiveExtractionOverwrite` values, which add the merge policies `Skip` and `OverwriteIfNewer`.",
+      "renames": [
+        {
+          "old": "options.Overwrite",
+          "new": "options.FileConflict"
+        }
+      ]
+    },
+    {
+      "id": "archive-portable-paths-token-last",
+      "title": "`ArchiveReader.GetPortablePaths` takes the token last",
+      "action": "change",
+      "old": [
+        "ArchiveReader.GetPortablePaths"
+      ],
+      "replacement": "`GetPortablePaths(normalizeContainedZipPaths = false, cancellationToken = default)` takes the flag before the token. Calls that passed the token positionally name it: `archive.GetPortablePaths(cancellationToken: token)`."
     }
   ]
 }

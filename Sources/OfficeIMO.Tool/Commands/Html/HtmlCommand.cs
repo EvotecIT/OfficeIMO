@@ -143,7 +143,7 @@ claim conformance without passing external validator evidence.
             MhtmlDocument document = await MhtmlDocument.LoadAsync(inputStream, cancellationToken: cancellationToken).ConfigureAwait(false);
             conversion = await document.RenderPdfAsync(request, cancellationToken).ConfigureAwait(false);
         } else {
-            var documentOptions = new HtmlConversionDocumentOptions {
+            var documentOptions = new HtmlLoadOptions {
                 BaseUri = options.BaseUri
             };
             documentOptions.Limits.MaxInputCharacters = (int)Math.Min(arguments.MaxInputBytes, int.MaxValue);
@@ -229,7 +229,7 @@ claim conformance without passing external validator evidence.
             htmlDocument = mhtml.HtmlDocument;
             inputDiagnostics = mhtml.MimeDiagnostics.Select(MapMhtmlDiagnostic).ToArray();
         } else {
-            var documentOptions = new HtmlConversionDocumentOptions {
+            var documentOptions = new HtmlLoadOptions {
                 BaseUri = options.BaseUri
             };
             documentOptions.Limits.MaxInputCharacters = (int)Math.Min(arguments.MaxInputBytes, int.MaxValue);

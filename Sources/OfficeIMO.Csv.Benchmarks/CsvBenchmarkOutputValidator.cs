@@ -111,7 +111,7 @@ internal static class CsvBenchmarkOutputValidator
             {
                 CheckRow(method, "OfficeIMO.Csv", rowIndex, headers, values, expectedHeaders, expectedTextRows, expectedObjectRows);
                 rowIndex++;
-            }, new CsvReaderOptions { DelimiterText = delimiter });
+            }, new CsvLoadOptions { DelimiterText = delimiter });
         }
 
         if (rowIndex != expectedRowCount)

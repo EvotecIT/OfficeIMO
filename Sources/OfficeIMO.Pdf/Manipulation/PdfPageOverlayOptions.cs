@@ -104,13 +104,6 @@ public sealed class PdfPageOverlayOptions : IPdfOperationCancellation {
     /// <summary>Read options used for the imported source PDF, including its password and permission policy.</summary>
     public PdfLoadOptions? SourceReadOptions { get; set; }
 
-    /// <summary>Sets the target pages from a rich page-selector expression.</summary>
-    [PowerForge.Fluent.FluentMutator("TargetPages")]
-    internal PdfPageOverlayOptions UseTargetPages(string selector) {
-        TargetPages = OfficePageSelector.Parse(selector);
-        return this;
-    }
-
     internal PdfPageOverlayOptions Clone(bool? behindContent = null) => new PdfPageOverlayOptions {
         CancellationToken = CancellationToken,
         ContentIdentifier = ContentIdentifier,

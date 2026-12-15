@@ -40,7 +40,7 @@ public sealed partial class PdfUnderstandingPipelineTests {
         OfficeLimitExceededException failure = Assert.Throws<OfficeLimitExceededException>(() => document.Read(new PdfLoadOptions {
             IncludeImages = false,
             IncludeFormWidgets = false,
-            PageSelection = PdfPageSelection.From(firstPage, secondPage, 3, 4),
+            PageSelector = OfficePageSelector.From(firstPage, secondPage, 3, 4),
             Pipeline = new PdfUnderstandingPipelineOptions { MaxRunsPerPage = 18, MaxWordsPerPage = 13 }
         }));
 

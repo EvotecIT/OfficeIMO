@@ -47,7 +47,7 @@ public partial class DrawingPngWriterTests {
 
         byte[] expected = plain.ToArray();
         Assert.Equal(expected, OfficePngWriter.Encode(image, compression));
-        Assert.Equal(expected, OfficePngWriter.Encode(image, CancellationToken.None, compression));
+        Assert.Equal(expected, OfficePngWriter.Encode(image, compression, CancellationToken.None));
         Assert.Equal(expected, OfficePngWriter.EncodeRgba(width, height, pixels, compression));
         Assert.Equal(physical.ToArray(), OfficePngWriter.Encode(image, options));
         Assert.Equal(physical.ToArray(), OfficePngWriter.EncodeRgba(width, height, pixels, options));

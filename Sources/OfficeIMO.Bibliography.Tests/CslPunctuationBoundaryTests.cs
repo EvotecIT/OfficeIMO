@@ -27,7 +27,7 @@ public sealed class CslPunctuationBoundaryTests {
 
     private static string Render(string title, string body, string layout, bool html = false) {
         string json = JsonSerializer.Serialize(new[] { new { id = "one", type = "book", title, @abstract = body } });
-        BibliographyDocument document = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout>" + layout + "</layout></citation></style>");
         var citation = new CslCitation("cite");
         citation.Items.Add(new CslCitationItem("one"));

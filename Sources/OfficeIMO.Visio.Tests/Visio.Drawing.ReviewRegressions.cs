@@ -26,7 +26,7 @@ public sealed class VisioDrawingReviewRegressionTests {
             if (kind == "arrow") connector.EndArrow = EndArrow.Triangle;
         }
         foreach (VisioDocument document in Reopened(source)) {
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             OfficeDrawing drawing = document.ToDrawings().Value[0];
             Assert.Contains("path", OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point));
             byte[] png = drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png, BackgroundColor = OfficeColor.White }).Bytes;
@@ -39,7 +39,7 @@ public sealed class VisioDrawingReviewRegressionTests {
             Assert.True(ink > 70, $"The visible {kind} artwork was lost during raster projection.");
             byte[] pdf = document.ToPdf(new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages }).ToBytes();
             Assert.Equal((216D, 144D), Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Pages).GetPageSize());
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 
@@ -98,7 +98,7 @@ public sealed class VisioDrawingReviewRegressionTests {
 
     private static IEnumerable<VisioDocument> Reopened(VisioDocument source) {
         yield return source;
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(source.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(source.ToVdx().Value)).Value;
         yield return VisioDocument.Load(new MemoryStream(source.ToBytes()));
     }
 

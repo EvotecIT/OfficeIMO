@@ -28,8 +28,8 @@ public class RtfLosslessEditorPageBordersTests {
         const string expected = @"{\rtf1\ansi\pgbrdrfoot\pgbrdropt43\pgbrdrt\brdrdot\brdrw8\brsp12\brdrcf2\brdrframe{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
-        RtfPageBorders borders = read.Document.PageSetup.PageBorders;
+        RtfDocument read = editor.ToDocument();
+        RtfPageBorders borders = read.PageSetup.PageBorders;
         Assert.False(borders.IncludeHeader);
         Assert.True(borders.IncludeFooter);
         Assert.False(borders.SnapToPageBorder);
@@ -42,7 +42,7 @@ public class RtfLosslessEditorPageBordersTests {
         Assert.Equal(2, borders.Top.ColorIndex);
         Assert.True(borders.Top.Frame);
         Assert.False(borders.Bottom.HasAnyValue);
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -65,7 +65,7 @@ public class RtfLosslessEditorPageBordersTests {
         const string expected = @"{\rtf1\ansi\pgbrdrhead\pgbrdrfoot\pgbrdropt1\pgbrdrsnap\pgbrdrt\brdrs\brdrw12\brsp24\brdrcf1\pgbrdrb\brdrdb\brdrw18\pgbrdrr\brdrsh\brdrw10\brdrcf3{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfPageBorders borders = editor.ToReadResult().Document.PageSetup.PageBorders;
+        RtfPageBorders borders = editor.ToDocument().PageSetup.PageBorders;
         Assert.True(borders.IncludeHeader);
         Assert.True(borders.IncludeFooter);
         Assert.True(borders.SnapToPageBorder);
@@ -83,6 +83,6 @@ public class RtfLosslessEditorPageBordersTests {
         editor.RemovePageBorder(RtfPageBorderSide.Right);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.False(editor.ToReadResult().Document.PageSetup.PageBorders.HasAnyValue);
+        Assert.False(editor.ToDocument().PageSetup.PageBorders.HasAnyValue);
     }
 }

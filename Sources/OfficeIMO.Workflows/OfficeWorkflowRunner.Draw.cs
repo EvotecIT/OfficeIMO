@@ -15,7 +15,7 @@ public sealed partial class OfficeWorkflowRunner {
             MaxXmlCharacters = request.Limits.MaxXmlCharactersInPart
         };
         bool flat = Path.GetExtension(request.InputPath).Equals(".fodg", StringComparison.OrdinalIgnoreCase);
-        OdgDocument source = flat ? OdgDocument.LoadFlatXml(stream, loadOptions) : OdgDocument.Load(stream, loadOptions);
+        OdgDocument source = OdgDocument.Load(stream, loadOptions, token);
         var options = settings.Draw ?? new OdgPdfExportOptions();
         int pageCount = source.Pages.Count;
         int maximumPages = options.PdfOptions.MaxGeneratedPages ?? OdgPdfExportOptions.DefaultMaxGeneratedPages;

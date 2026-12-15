@@ -8487,3 +8487,5 @@ OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Css = 1 -> OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Hex = 2 -> OfficeIMO.OfficeColorSyntax
 OfficeIMO.OfficeColorSyntax.Office = 0 -> OfficeIMO.OfficeColorSyntax
+static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.Buffers.IBufferWriter<byte>! destination, OfficeIMO.Drawing.OfficePngCompression compression = OfficeIMO.Drawing.OfficePngCompression.Optimal, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+static OfficeIMO.Drawing.OfficePngWriter.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, System.Buffers.IBufferWriter<byte>! destination, OfficeIMO.Drawing.OfficePngEncodeOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void

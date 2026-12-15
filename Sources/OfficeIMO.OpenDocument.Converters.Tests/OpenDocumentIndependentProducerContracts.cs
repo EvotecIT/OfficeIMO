@@ -34,7 +34,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
                 .Where(block => block.Length > 0));
         Assert.Equal(expectedLoss.Split('|').OrderBy(value => value, StringComparer.Ordinal), LossFeatures(toWord.Report));
 
-        OdfConversionResult<OdtDocument> toOdt = word.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> toOdt = word.ConvertToOdtWithEvidence();
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(toOdt.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         Assert.Equal(NonEmptyParagraphs(source), NonEmptyParagraphs(reopened));
@@ -65,7 +65,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.EndsWith("FFFF00", yellow.Style!.FillColorArgb, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(expectedLoss.Split('|').OrderBy(value => value, StringComparer.Ordinal), LossFeatures(toExcel.Report));
 
-        OdfConversionResult<OdsDocument> toOds = excel.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> toOds = excel.ConvertToOdsWithEvidence();
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(toOds.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         Assert.Equal(ExpectedWorkbookText, reopened.Sheets.SelectMany(sheet => OdsText(sheet)));
@@ -86,7 +86,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.Equal(2, slide.TextBoxes.Count(box => box.PlaceholderType != null));
         Assert.Equal(expectedLoss.Split('|').OrderBy(value => value, StringComparer.Ordinal), LossFeatures(toPowerPoint.Report));
 
-        OdfConversionResult<OdpPresentation> toOdp = presentation.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> toOdp = presentation.ConvertToOdpWithEvidence();
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(toOdp.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         Assert.Equal(2, Assert.Single(reopened.Slides).Shapes.OfType<OdpTextBox>().Count());
@@ -148,7 +148,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
         OdsDocument source = OdsDocument.Load(FixturePath(fixture));
 
         IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult> images =
-            source.ToImages(new OfficeIMO.Excel.ExcelImageExportOptions());
+            source.ToImages(new OfficeIMO.Excel.OpenDocument.OdsImageExportOptions());
 
         Assert.Equal(new[] { "Sheet1", "Sheet2", "DifferentTest", "Sheet3" }, images.Select(image => image.Name));
         Assert.All(images, image => Assert.Contains(image.Diagnostics, diagnostic =>

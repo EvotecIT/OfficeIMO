@@ -9,7 +9,7 @@ internal static class EmbeddedFontFixture {
     private static readonly string[] Licenses = ["OFL-Carlito.txt", "OFL-Noto.txt", "OFL-NotoCJK.txt"];
 
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Embedded multilingual fonts", "en", "urn:officeimo:fixture:embedded-fonts");
+        var book = EpubPublication.Create("Embedded multilingual fonts", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:embedded-fonts" });
         foreach (string font in Fonts) book.AddResource(font, "EPUB/fonts/" + font, "font/ttf", Read(font));
         foreach (string license in Licenses) book.AddResource(license, "EPUB/licenses/" + license, "text/plain", Read(license));
         book.AddStylesheet("style", "EPUB/style.css", EpubTypography.CreateStylesheet(EpubTypographyProfile.Technical) + """

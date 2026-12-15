@@ -17,7 +17,7 @@ public sealed class ReaderAdapterTests {
         Assert.Equal("😀 ", text.Text.Substring(word.CharacterOffset, word.CharacterLength));
         Assert.Equal(5, word.ByteLength);
         Assert.Equal(3, word.CharacterLength);
-        var rich = document.ToReadResult();
+        var rich = document.ReadDocument();
         Assert.Equal(4, rich.Pages.Count);
         Assert.Equal(new[] { 1, 3 }, rich.OcrCandidates.Select(c => c.Location.Page!.Value));
         Assert.Empty(rich.Assets);
@@ -67,7 +67,7 @@ public sealed class ReaderAdapterTests {
             components[id] = SharedComponentTests.AppendChunk(components[id], wordZones ? "TXTz" : "TXTa", wordZones ? nativeText : payload);
         }
         var document = DjVuDocument.Load(index, new DjVuLoadOptions { ComponentResolver = (id, _) => components[id] });
-        var rich = document.ToReadResult(new ReaderDjVuOptions { PageNumbers = new[] { 2, 1 } }, readerOptions: new ReaderOptions { MaxChars = 3 });
+        var rich = document.ReadDocument(formatOptions: new ReaderDjVuOptions { PageNumbers = new[] { 2, 1 } }, options: new ReaderOptions { MaxChars = 3 });
         AssertOrder(rich);
         var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(rich));
         AssertOrder(restored);
@@ -91,7 +91,7 @@ public sealed class ReaderAdapterTests {
 
     [Fact]
     public void DjVuTransportRequiresItsVersionedSchemaAndRetainsGeometry() {
-        var rich = DjVuDocument.Load(Fixture("reader-book.djvu")).ToReadResult();
+        var rich = DjVuDocument.Load(Fixture("reader-book.djvu")).ReadDocument();
         string json = OfficeDocumentReadResultJson.Serialize(rich);
         var restored = OfficeDocumentReadResultJson.Deserialize(json);
         Assert.Equal(OfficeDocumentReadResultSchema.CurrentVersion, restored.SchemaVersion);
@@ -106,14 +106,14 @@ public sealed class ReaderAdapterTests {
     [Fact]
     public void ImagesAreOptInAndAggregateLimitsApplyBeforeProjection() {
         var document = DjVuDocument.Load(Fixture("reader-book.djvu"));
-        var rich = document.ToReadResult(new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.MissingTextPages });
+        var rich = document.ReadDocument(formatOptions: new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.MissingTextPages });
         Assert.Equal(new[] { 1, 3 }, rich.Assets.Select(a => a.Location.Page!.Value));
         Assert.All(rich.OcrCandidates, c => Assert.NotNull(c.AssetId));
         Assert.All(rich.Assets, a => { Assert.Equal("image/png", a.MediaType); Assert.True(a.PayloadBytes!.Length > 8); });
         var readerOptions = ReaderOptions.CreateSafeIngestion(); readerOptions.MaxChars = 3; readerOptions.ResourceLimits!.MaxChunks = 1;
-        Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(readerOptions: readerOptions));
-        Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.AllPages, MaxPageImages = 1 }));
-        Assert.Throws<OperationCanceledException>(() => document.ToReadResult(cancellationToken: new CancellationToken(true)));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(options: readerOptions));
+        Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(formatOptions: new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.AllPages, MaxPageImages = 1 }));
+        Assert.Throws<OperationCanceledException>(() => document.ReadDocument(cancellationToken: new CancellationToken(true)));
     }
 
     [Fact]
@@ -121,10 +121,10 @@ public sealed class ReaderAdapterTests {
         var document = DjVuDocument.Load(Fixture("reader-book.djvu"));
         var limited = new ReaderOptions { LayoutTimeout = TimeSpan.FromTicks(1) };
         var timeout = Assert.Throws<OfficeImageExportTimeoutException>(() =>
-            document.ToReadResult(new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.AllPages }, readerOptions: limited));
+            document.ReadDocument(formatOptions: new ReaderDjVuOptions { ImageMode = ReaderDjVuImageMode.AllPages }, options: limited));
         Assert.Equal(TimeSpan.FromTicks(1), timeout.Timeout);
         // Text-only ingestion lays out no pages, so the limit does not apply.
-        Assert.NotEmpty(document.ToReadResult(readerOptions: limited).Chunks);
+        Assert.NotEmpty(document.ReadDocument(options: limited).Chunks);
         Assert.Throws<OfficeImageExportTimeoutException>(() =>
             document.Pages[0].Render(new DjVuRenderOptions { RenderTimeout = TimeSpan.FromTicks(1) }));
         Assert.Throws<OperationCanceledException>(() =>
@@ -162,9 +162,9 @@ public sealed class ReaderAdapterTests {
             case "total": images.MaxTotalPageImageBytes = 8; break;
             case "reader": reader.ResourceLimits = new ReaderResourceLimits { MaxAssetBytes = 0 }; break;
         }
-        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(images, readerOptions: reader));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(formatOptions: images, options: reader));
         Assert.Equal(expected, error.LimitName);
         Assert.Equal(budget == "count" || budget == "reader" ? 0 : 8, error.Limit);
-        Assert.Empty(document.ToReadResult(new ReaderDjVuOptions { MaxPageImages = 0 }).Assets);
+        Assert.Empty(document.ReadDocument(formatOptions: new ReaderDjVuOptions { MaxPageImages = 0 }).Assets);
     }
 }

@@ -27,29 +27,17 @@ public sealed partial class PdfDocumentPages {
         _document.ApplyMutation(input => PdfPageEditor.RotatePagesByWithReadOptions(
             input, rotationDegrees, _document.ReadOptions, pageNumbers));
 
-    /// <summary>Turns the selected pages relative to their effective rotation.</summary>
-    public PdfDocument RotateBy(int rotationDegrees, PdfPageSelection selection) =>
-        ApplyAttributes(PdfPageAttributeEdit.RotateBy(rotationDegrees, selection ?? throw new ArgumentNullException(nameof(selection))));
-
-    /// <summary>Turns pages resolved by a document-relative selector.</summary>
-    public PdfDocument RotateBy(int rotationDegrees, OfficePageSelector selector) =>
-        RotateBy(rotationDegrees, ResolveSelector(selector, _document.ReadOptions));
-
-    /// <summary>Turns pages resolved by a document-relative selection expression.</summary>
-    public PdfDocument RotateBy(int rotationDegrees, string selector) => RotateBy(rotationDegrees, OfficePageSelector.Parse(selector));
-
     /// <summary>Turns selected pages and reports the mutation route and preservation restrictions.</summary>
     internal PdfOperationResult<PdfDocument> RotateByResult(int rotationDegrees, PdfPageSelection selection, PdfLoadOptions? options = null) =>
         ApplyAttributesResult(new[] { PdfPageAttributeEdit.RotateBy(rotationDegrees,
-            selection ?? throw new ArgumentNullException(nameof(selection))) }, options);
+            (selection ?? throw new ArgumentNullException(nameof(selection))).ToPageSelector()) }, options);
 
     /// <summary>Turns pages resolved by a document-relative selector and reports the mutation route.</summary>
     internal PdfOperationResult<PdfDocument> RotateByResult(int rotationDegrees, OfficePageSelector selector, PdfLoadOptions? options = null) {
         Guard.NotNull(selector, nameof(selector));
         return _document.TryMutationOperation("Turn pages", PdfPreflightCapability.ManipulatePages,
             PdfMutationOperation.RotatePages, () => _document.ApplyMutation(
-                input => PdfPageEditor.EditPageAttributes(input, new[] { PdfPageAttributeEdit.RotateBy(rotationDegrees,
-                    ResolveSelector(selector, options ?? _document.ReadOptions)) }, options ?? _document.ReadOptions), options ?? _document.ReadOptions,
+                input => PdfPageEditor.EditPageAttributes(input, new[] { PdfPageAttributeEdit.RotateBy(rotationDegrees, selector) }, options ?? _document.ReadOptions), options ?? _document.ReadOptions,
                 operationName: nameof(RotateBy)), options);
     }
 
@@ -57,8 +45,7 @@ public sealed partial class PdfDocumentPages {
     internal PdfOperationResult<PdfDocument> RotateByResult(int rotationDegrees, string selector, PdfLoadOptions? options = null) =>
         _document.TryMutationOperation("Turn pages", PdfPreflightCapability.ManipulatePages,
             PdfMutationOperation.RotatePages, () => _document.ApplyMutation(
-                input => PdfPageEditor.EditPageAttributes(input, new[] { PdfPageAttributeEdit.RotateBy(rotationDegrees,
-                    ResolveSelector(OfficePageSelector.Parse(selector), options ?? _document.ReadOptions)) }, options ?? _document.ReadOptions), options ?? _document.ReadOptions,
+                input => PdfPageEditor.EditPageAttributes(input, new[] { PdfPageAttributeEdit.RotateBy(rotationDegrees, OfficePageSelector.Parse(selector)) }, options ?? _document.ReadOptions), options ?? _document.ReadOptions,
                 operationName: nameof(RotateBy)), options);
 
     /// <summary>

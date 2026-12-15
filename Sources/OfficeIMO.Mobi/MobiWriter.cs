@@ -7,26 +7,29 @@ public static class MobiWriter {
     private const int MaximumChapters = 1000;
     /// <summary>Loads an EPUB with its spine markup and resources and writes a standalone AZW3 to a caller-owned stream.</summary>
     /// <exception cref="NotSupportedException">The EPUB requires decryption.</exception>
-    /// <exception cref="OfficeConversionException"><paramref name="lossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report contains loss.</exception>
-    public static OfficeConversionReport WriteAzw3(Stream source, Stream destination, long maxInputBytes = MobiReader.MaxInputBytes,
-        long maxOutputBytes = MobiReader.MaxInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, CancellationToken cancellationToken = default) {
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report contains loss.</exception>
+    public static OfficeConversionReport WriteAzw3(Stream source, Stream destination, EpubAzw3ExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
-        if (maxInputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
+        EpubAzw3ExportOptions effective = EpubAzw3ExportOptions.Snapshot(options);
         EpubDocument book = EpubDocument.Load(source, new EpubLoadOptions {
-            MaxPackageBytes = maxInputBytes, IncludeRawHtml = true, IncludeResourceData = true,
+            MaxPackageBytes = effective.MaxInputBytes, IncludeRawHtml = true, IncludeResourceData = true,
             MaxTotalRawHtmlBytes = MobiHeader.MaximumExpandedText, MaxChapters = MaximumChapters, FallbackToHtmlScan = false
         }, cancellationToken);
-        return WriteAzw3(book, destination, maxOutputBytes, lossPolicy, cancellationToken);
+        return Write(book, destination, effective, cancellationToken);
     }
 
     /// <summary>Writes a standalone AZW3 from an EPUB document loaded with raw HTML and resource data.</summary>
     /// <remarks>The report counts chapters written and records limitations. Loss rejection occurs before writing any bytes.</remarks>
-    public static OfficeConversionReport WriteAzw3(EpubDocument book, Stream destination,
-        long maxOutputBytes = MobiReader.MaxInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, CancellationToken cancellationToken = default) {
+    public static OfficeConversionReport WriteAzw3(EpubDocument book, Stream destination, EpubAzw3ExportOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Write(book, destination, EpubAzw3ExportOptions.Snapshot(options), cancellationToken);
+
+    private static OfficeConversionReport Write(EpubDocument book, Stream destination, EpubAzw3ExportOptions options,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(book);
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(destination));
-        if (maxOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxOutputBytes));
         cancellationToken.ThrowIfCancellationRequested();
         if (book.Encryption.Any(item => item.RequiresDecryption))
             throw new NotSupportedException("EPUB resources that require decryption cannot be written as AZW3.");
@@ -37,8 +40,8 @@ public static class MobiWriter {
             throw new InvalidDataException("AZW3 needs one to 1,000 EPUB chapters with retained source markup.");
         if (book.Chapters.Sum(chapter => (long)Kf8Binary.Utf8.GetByteCount(chapter.Html!)) > MobiHeader.MaximumExpandedText)
             throw new InvalidDataException("The EPUB chapter markup exceeds the AZW3 writer's 16 MiB text budget.");
-        long outputLimit = Math.Min(maxOutputBytes, MobiReader.MaxInputBytes);
+        long outputLimit = Math.Min(options.MaxOutputBytes, MobiDocument.MaxInputBytes);
         var projection = new Kf8Publication(book, outputLimit, cancellationToken);
-        return projection.Write(destination, outputLimit, lossPolicy);
+        return projection.Write(destination, outputLimit, options.LossPolicy);
     }
 }

@@ -47,7 +47,7 @@ public sealed class BibliographyReviewWave58RegressionTests {
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
-        BibliographyNativeField reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document.Items[0].NativeFields,
+        BibliographyNativeField reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].NativeFields,
             candidate => candidate.Name == "expected");
 
         Assert.Equal("new", reopened.Value);

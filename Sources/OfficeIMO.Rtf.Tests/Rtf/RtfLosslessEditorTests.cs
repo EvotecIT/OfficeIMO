@@ -17,7 +17,7 @@ public class RtfLosslessEditorTests {
         Assert.Contains("https://example.test/Target", editor.ToRtf(), StringComparison.Ordinal);
         Assert.Contains(@"{\*\userprops{\propname Target}\proptype30{\staticval Target}}", editor.ToRtf(), StringComparison.Ordinal);
         Assert.Contains(@"{\*\docvar {Target}{Target}}", editor.ToRtf(), StringComparison.Ordinal);
-        IReadOnlyList<RtfParagraph> paragraphs = editor.ToReadResult().Document.Paragraphs;
+        IReadOnlyList<RtfParagraph> paragraphs = editor.ToDocument().Paragraphs;
         Assert.Collection(
             paragraphs,
             paragraph => Assert.Equal("Replaced Replaced", paragraph.ToPlainText()),
@@ -32,7 +32,7 @@ public class RtfLosslessEditorTests {
         editor.ReplaceText("Target", @"A{\B} ż");
 
         Assert.Equal(@"{\rtf1\ansi\pard A\{\\B\} \u380?\par}", editor.ToRtf());
-        Assert.Equal(@"A{\B} ż", editor.ToReadResult().Document.Paragraphs[0].ToPlainText());
+        Assert.Equal(@"A{\B} ż", editor.ToDocument().Paragraphs[0].ToPlainText());
     }
 
     [Fact]
@@ -44,8 +44,8 @@ public class RtfLosslessEditorTests {
 
         const string expected = @"{\rtf1\ansi{\*\generator New \{generator\} \u380?;}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
-        Assert.Equal("New {generator} ż", editor.ToReadResult().Document.Properties.Generator);
-        Assert.Equal("Keep", editor.ToReadResult().Document.Properties.Title);
+        Assert.Equal("New {generator} ż", editor.ToDocument().Properties.Generator);
+        Assert.Equal("Keep", editor.ToDocument().Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -57,12 +57,12 @@ public class RtfLosslessEditorTests {
         editor.Generator("OfficeIMO");
 
         Assert.Equal(@"{\rtf1\ansi\deff0{\*\generator OfficeIMO;}\pard Body\par}", editor.ToRtf());
-        Assert.Equal("OfficeIMO", editor.ToReadResult().Document.Properties.Generator);
+        Assert.Equal("OfficeIMO", editor.ToDocument().Properties.Generator);
 
         editor.Generator(null);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.Null(editor.ToReadResult().Document.Properties.Generator);
+        Assert.Null(editor.ToDocument().Properties.Generator);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\mac\ansicpg1252\deff0\uc0{\fonttbl{\f0 Calibri;}{\f1 Consolas;}}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfDocumentSettings settings = editor.ToReadResult().Document.Settings;
+        RtfDocumentSettings settings = editor.ToDocument().Settings;
         Assert.Equal(RtfDocumentCharacterSet.Mac, settings.CharacterSet);
         Assert.Equal(1252, settings.AnsiCodePage);
         Assert.Equal(0, settings.DefaultFontId);
@@ -96,7 +96,7 @@ public class RtfLosslessEditorTests {
         editor.UnicodeSkipCount(2);
 
         Assert.Equal(@"{\rtf1\ansi\ansicpg1250\deff2\uc2{\info{\title Keep}}\pard Body \u380??\par}", editor.ToRtf());
-        RtfDocumentSettings settings = editor.ToReadResult().Document.Settings;
+        RtfDocumentSettings settings = editor.ToDocument().Settings;
         Assert.Equal(RtfDocumentCharacterSet.Ansi, settings.CharacterSet);
         Assert.Equal(1250, settings.AnsiCodePage);
         Assert.Equal(2, settings.DefaultFontId);
@@ -107,7 +107,7 @@ public class RtfLosslessEditorTests {
         editor.UnicodeSkipCount(null);
 
         Assert.Equal(@"{\rtf1\ansi{\info{\title Keep}}\pard Body \u380??\par}", editor.ToRtf());
-        settings = editor.ToReadResult().Document.Settings;
+        settings = editor.ToDocument().Settings;
         Assert.Equal(RtfDocumentCharacterSet.Ansi, settings.CharacterSet);
         Assert.Null(settings.AnsiCodePage);
         Assert.Null(settings.DefaultFontId);
@@ -131,8 +131,8 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi\paperw12240\paperh15840\psz9\binfsxn7\binsxn8\margl720\margr1440\margt1080\margb900\gutter180\headery360\footery540{\fonttbl{\f0 Calibri;}}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
-        RtfPageSetup pageSetup = read.Document.PageSetup;
+        RtfDocument read = editor.ToDocument();
+        RtfPageSetup pageSetup = read.PageSetup;
         Assert.Equal(12240, pageSetup.PaperWidthTwips);
         Assert.Equal(15840, pageSetup.PaperHeightTwips);
         Assert.Equal(9, pageSetup.PrinterPaperSize);
@@ -148,7 +148,7 @@ public class RtfLosslessEditorTests {
         Assert.False(pageSetup.RtlGutter);
         Assert.False(pageSetup.Landscape);
         Assert.False(pageSetup.DifferentFirstPageHeaderFooter);
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -167,7 +167,7 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi\paperw8000\paperh10000\margl720\margt360\headery300\footery420\rtlgutter\landscape\titlepg{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfPageSetup pageSetup = editor.ToReadResult().Document.PageSetup;
+        RtfPageSetup pageSetup = editor.ToDocument().PageSetup;
         Assert.Equal(8000, pageSetup.PaperWidthTwips);
         Assert.Equal(10000, pageSetup.PaperHeightTwips);
         Assert.Equal(720, pageSetup.MarginLeftTwips);
@@ -186,7 +186,7 @@ public class RtfLosslessEditorTests {
         editor.DifferentFirstPageHeaderFooter(false);
 
         Assert.Equal(rtf, editor.ToRtf());
-        pageSetup = editor.ToReadResult().Document.PageSetup;
+        pageSetup = editor.ToDocument().PageSetup;
         Assert.Null(pageSetup.PaperWidthTwips);
         Assert.Null(pageSetup.PaperHeightTwips);
         Assert.Null(pageSetup.MarginLeftTwips);
@@ -211,11 +211,11 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\info{\title New \{title\} \u380?}{\company Evotec}{\hlinkbase https://example.test/}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
-        Assert.Equal("New {title} ż", read.Document.Properties.Title);
-        Assert.Equal("Evotec", read.Document.Properties.Company);
-        Assert.Equal("https://example.test/", read.Document.Properties.HyperlinkBase);
-        Assert.Null(read.Document.Properties.Author);
+        RtfDocument read = editor.ToDocument();
+        Assert.Equal("New {title} ż", read.Properties.Title);
+        Assert.Equal("Evotec", read.Properties.Company);
+        Assert.Equal("https://example.test/", read.Properties.HyperlinkBase);
+        Assert.Null(read.Properties.Author);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -227,7 +227,7 @@ public class RtfLosslessEditorTests {
         editor.Info(RtfDocumentInfoField.Title, "Created");
 
         Assert.Equal(@"{\rtf1\ansi{\info{\title Created}}\pard Body\par}", editor.ToRtf());
-        Assert.Equal("Created", editor.ToReadResult().Document.Properties.Title);
+        Assert.Equal("Created", editor.ToDocument().Properties.Title);
     }
 
     [Fact]
@@ -238,7 +238,7 @@ public class RtfLosslessEditorTests {
         editor.Info(RtfDocumentInfoField.Title, null);
 
         Assert.Equal(@"{\rtf1\ansi\pard Body\par}", editor.ToRtf());
-        Assert.Null(editor.ToReadResult().Document.Properties.Title);
+        Assert.Null(editor.ToDocument().Properties.Title);
     }
 
     [Fact]
@@ -255,7 +255,7 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\info{\title Keep}{\creatim\yr2026\mo6\dy15\hr10\min20\sec30}\edmins42{\revtim\yr2026\mo6\dy16\hr11\min21\sec31}\nofwords120}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfDocumentInfo info = editor.ToReadResult().Document.Properties;
+        RtfDocumentInfo info = editor.ToDocument().Properties;
         Assert.Equal(new DateTime(2026, 6, 15, 10, 20, 30), info.Created);
         Assert.Equal(new DateTime(2026, 6, 16, 11, 21, 31), info.Revised);
         Assert.Equal(42, info.EditingMinutes);
@@ -273,7 +273,7 @@ public class RtfLosslessEditorTests {
         editor.InfoNumber(RtfDocumentInfoNumberField.InternalVersion, 123);
 
         Assert.Equal(@"{\rtf1\ansi{\info{\printim\yr2026\mo1\dy2\hr3\min4\sec5}\vern123}\pard Body\par}", editor.ToRtf());
-        RtfDocumentInfo info = editor.ToReadResult().Document.Properties;
+        RtfDocumentInfo info = editor.ToDocument().Properties;
         Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5), info.Printed);
         Assert.Equal(123, info.InternalVersion);
     }
@@ -290,9 +290,9 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\info{\title Keep}}{\*\userprops{\propname Owner}\proptype30{\staticval Evotec}}{\*\docvar {Client}{New \{client\} \u380?}}{\*\docvar {Region}{EMEA}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.DocumentVariables,
+            read.DocumentVariables,
             variable => {
                 Assert.Equal("Client", variable.Name);
                 Assert.Equal("New {client} ż", variable.Value);
@@ -301,7 +301,7 @@ public class RtfLosslessEditorTests {
                 Assert.Equal("Region", variable.Name);
                 Assert.Equal("EMEA", variable.Value);
             });
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -313,7 +313,7 @@ public class RtfLosslessEditorTests {
         editor.SetDocumentVariable("Mode", string.Empty);
 
         Assert.Equal(@"{\rtf1\ansi{\*\docvar {Mode}{}}\pard Body\par}", editor.ToRtf());
-        RtfDocumentVariable variable = Assert.Single(editor.ToReadResult().Document.DocumentVariables);
+        RtfDocumentVariable variable = Assert.Single(editor.ToDocument().DocumentVariables);
         Assert.Equal("Mode", variable.Name);
         Assert.Equal(string.Empty, variable.Value);
     }
@@ -330,9 +330,9 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\info{\title Keep}}{\*\userprops{\propname Client}\proptype30{\staticval New \{client\} \u380?}{\propname External}{\linkval Sheet1!A1}{\propname Approved}\proptype11{\staticval 1}}{\*\docvar {Mode}{Draft}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.UserProperties,
+            read.UserProperties,
             property => {
                 Assert.Equal("Client", property.Name);
                 Assert.Equal(RtfUserProperty.TextType, property.TypeCode);
@@ -347,8 +347,8 @@ public class RtfLosslessEditorTests {
                 Assert.Equal(RtfUserProperty.BooleanType, property.TypeCode);
                 Assert.Equal("1", property.StaticValue);
             });
-        Assert.DoesNotContain(read.Document.UserProperties, property => property.Name == "Remove");
-        Assert.Equal("Draft", Assert.Single(read.Document.DocumentVariables).Value);
+        Assert.DoesNotContain(read.UserProperties, property => property.Name == "Remove");
+        Assert.Equal("Draft", Assert.Single(read.DocumentVariables).Value);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -360,7 +360,7 @@ public class RtfLosslessEditorTests {
         editor.UserProperty("Client", "Contoso");
 
         Assert.Equal(@"{\rtf1\ansi{\*\userprops{\propname Client}\proptype30{\staticval Contoso}}{\*\docvar {Mode}{Draft}}\pard Body\par}", editor.ToRtf());
-        RtfUserProperty property = Assert.Single(editor.ToReadResult().Document.UserProperties);
+        RtfUserProperty property = Assert.Single(editor.ToDocument().UserProperties);
         Assert.Equal("Client", property.Name);
         Assert.Equal("Contoso", property.StaticValue);
     }
@@ -377,9 +377,9 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\*\xmlnstbl{\xmlns1 urn:new \{ns\} \u380?;}{\xmlns3 urn:add;}}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.XmlNamespaces,
+            read.XmlNamespaces,
             xmlNamespace => {
                 Assert.Equal(1, xmlNamespace.Id);
                 Assert.Equal("urn:new {ns} ż", xmlNamespace.Uri);
@@ -388,7 +388,7 @@ public class RtfLosslessEditorTests {
                 Assert.Equal(3, xmlNamespace.Id);
                 Assert.Equal("urn:add", xmlNamespace.Uri);
             });
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -400,14 +400,14 @@ public class RtfLosslessEditorTests {
         editor.SetXmlNamespace(7, "urn:created");
 
         Assert.Equal(@"{\rtf1\ansi{\fonttbl{\f0 Calibri;}}{\*\xmlnstbl{\xmlns7 urn:created;}}{\info{\title Keep}}\pard Body\par}", editor.ToRtf());
-        RtfXmlNamespace xmlNamespace = Assert.Single(editor.ToReadResult().Document.XmlNamespaces);
+        RtfXmlNamespace xmlNamespace = Assert.Single(editor.ToDocument().XmlNamespaces);
         Assert.Equal(7, xmlNamespace.Id);
         Assert.Equal("urn:created", xmlNamespace.Uri);
 
         editor.RemoveXmlNamespace(7);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.Empty(editor.ToReadResult().Document.XmlNamespaces);
+        Assert.Empty(editor.ToDocument().XmlNamespaces);
     }
 
     [Fact]
@@ -437,9 +437,9 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\fonttbl{\f1\fmodern\fcharset238\fprq1\cpg1250\fbias0{\*\panose 020F0502020204030204}{\*\fname New Font}{\*\fontemb\fttruetype{\*\fontfile\cpg1250 NewFont.ttf} 0102ff} New \{Font\} \u380?{\*\falt Fallback};}{\f2 Added;}}{\info{\title Keep}}\pard\f1 Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.Fonts,
+            read.Fonts,
             font => {
                 Assert.Equal(1, font.Id);
                 Assert.Equal("New {Font} ż", font.Name);
@@ -461,7 +461,7 @@ public class RtfLosslessEditorTests {
                 Assert.Equal(2, font.Id);
                 Assert.Equal("Added", font.Name);
             });
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"\pard\f1 Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -476,7 +476,7 @@ public class RtfLosslessEditorTests {
         });
 
         Assert.Equal(@"{\rtf1\ansi{\fonttbl{\f0\fswiss\fcharset0 Calibri;}}{\info{\title Keep}}\pard Body\par}", editor.ToRtf());
-        RtfFont font = Assert.Single(editor.ToReadResult().Document.Fonts);
+        RtfFont font = Assert.Single(editor.ToDocument().Fonts);
         Assert.Equal(0, font.Id);
         Assert.Equal("Calibri", font.Name);
         Assert.Equal(RtfFontFamily.Swiss, font.Family);
@@ -485,7 +485,7 @@ public class RtfLosslessEditorTests {
         editor.RemoveFont(0);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.Equal("Calibri", Assert.Single(editor.ToReadResult().Document.Fonts).Name);
+        Assert.Equal("Calibri", Assert.Single(editor.ToDocument().Fonts).Name);
     }
 
     [Fact]
@@ -500,9 +500,9 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\fonttbl{\f0 Calibri;}}{\stylesheet{\s1\sbasedon0\snext1\b Heading \{One\} \u380?;}{\*\cs3 Added;}}\pard\s1 Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.Styles,
+            read.Styles,
             style => {
                 Assert.Equal(1, style.Id);
                 Assert.Equal(RtfStyleKind.Paragraph, style.Kind);
@@ -527,7 +527,7 @@ public class RtfLosslessEditorTests {
         editor.SetStyleName(9, "Table Grid", RtfStyleKind.Table);
 
         Assert.Equal(@"{\rtf1\ansi{\stylesheet{\*\ts9 Table Grid;}}{\*\revtbl{Alice;}}\pard Body\par}", editor.ToRtf());
-        RtfStyle style = Assert.Single(editor.ToReadResult().Document.Styles);
+        RtfStyle style = Assert.Single(editor.ToDocument().Styles);
         Assert.Equal(9, style.Id);
         Assert.Equal(RtfStyleKind.Table, style.Kind);
         Assert.Equal("Table Grid", style.Name);
@@ -535,7 +535,7 @@ public class RtfLosslessEditorTests {
         editor.RemoveStyle(9, RtfStyleKind.Table);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.Empty(editor.ToReadResult().Document.Styles);
+        Assert.Empty(editor.ToDocument().Styles);
     }
 
     [Fact]
@@ -550,13 +550,13 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\*\revtbl{Alice;}{B\u243?b \{Two\};}{Dana;}}{\*\rsidtbl\rsidroot7}\pard\revised\revauth1 Body \'80\revised0\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.RevisionAuthors,
+            read.RevisionAuthors,
             author => Assert.Equal("Alice", author.Name),
             author => Assert.Equal("Bób {Two}", author.Name),
             author => Assert.Equal("Dana", author.Name));
-        Assert.Equal(7, read.Document.RevisionRootSaveId);
+        Assert.Equal(7, read.RevisionRootSaveId);
         Assert.Contains(@"\pard\revised\revauth1 Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -570,7 +570,7 @@ public class RtfLosslessEditorTests {
 
         Assert.Equal(@"{\rtf1\ansi{\*\revtbl{Alice;}{Bob;}}{\*\rsidtbl\rsidroot7}\pard Body\par}", editor.ToRtf());
         Assert.Collection(
-            editor.ToReadResult().Document.RevisionAuthors,
+            editor.ToDocument().RevisionAuthors,
             author => Assert.Equal("Alice", author.Name),
             author => Assert.Equal("Bob", author.Name));
 
@@ -578,7 +578,7 @@ public class RtfLosslessEditorTests {
         editor.RemoveRevisionAuthor(0);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.Empty(editor.ToReadResult().Document.RevisionAuthors);
+        Assert.Empty(editor.ToDocument().RevisionAuthors);
     }
 
     [Fact]
@@ -599,9 +599,9 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\*\filetbl{\file\fid0\frelative3\fosnum42\fvalidntfs\fnetwork C:\\New \{file\} \u380?.docx}{\file\fid2\fnetwork \\\\Server\\Share\\Added.docx}}{\*\xmlnstbl{\xmlns1 urn:keep;}}{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult(RtfLoadOptions.CreateCompatibilityProfile());
+        RtfDocument read = editor.ToDocument(RtfLoadOptions.CreateCompatibilityProfile());
         Assert.Collection(
-            read.Document.FileReferences,
+            read.FileReferences,
             file => {
                 Assert.Equal(0, file.Id);
                 Assert.Equal(@"C:\New {file} ż.docx", file.Path);
@@ -616,8 +616,8 @@ public class RtfLosslessEditorTests {
                 Assert.Null(file.OperatingSystemNumber);
                 Assert.Equal(RtfFileSource.Network, file.Sources);
             });
-        Assert.Equal("urn:keep", Assert.Single(read.Document.XmlNamespaces).Uri);
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("urn:keep", Assert.Single(read.XmlNamespaces).Uri);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -631,7 +631,7 @@ public class RtfLosslessEditorTests {
         });
 
         Assert.Equal(@"{\rtf1\ansi{\fonttbl{\f0 Calibri;}}{\*\filetbl{\file\fid4\fvaliddos created.docx}}{\*\xmlnstbl{\xmlns1 urn:keep;}}\pard Body\par}", editor.ToRtf());
-        RtfFileReference file = Assert.Single(editor.ToReadResult(RtfLoadOptions.CreateCompatibilityProfile()).Document.FileReferences);
+        RtfFileReference file = Assert.Single(editor.ToDocument(RtfLoadOptions.CreateCompatibilityProfile()).FileReferences);
         Assert.Equal(4, file.Id);
         Assert.Equal("created.docx", file.Path);
         Assert.Equal(RtfFileSource.Dos, file.Sources);
@@ -639,7 +639,7 @@ public class RtfLosslessEditorTests {
         editor.RemoveFileReference(4);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.Empty(editor.ToReadResult().Document.FileReferences);
+        Assert.Empty(editor.ToDocument().FileReferences);
     }
 
     [Fact]
@@ -657,9 +657,9 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\fonttbl{\f0 Calibri;}}{\colortbl;\red10\green20\blue30\caccentone\ctint40;\red7\green8\blue9;}{\stylesheet{\s1\cf1 Style;}}\pard\cf1 Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.Colors,
+            read.Colors,
             color => {
                 Assert.Equal(10, color.Red);
                 Assert.Equal(20, color.Green);
@@ -688,7 +688,7 @@ public class RtfLosslessEditorTests {
         });
 
         Assert.Equal(@"{\rtf1\ansi{\fonttbl{\f0 Calibri;}}{\colortbl;\red68\green114\blue196\chyperlink\cshade25;}{\stylesheet{\s1 Style;}}\pard Body\par}", editor.ToRtf());
-        RtfColor color = Assert.Single(editor.ToReadResult().Document.Colors);
+        RtfColor color = Assert.Single(editor.ToDocument().Colors);
         Assert.Equal(68, color.Red);
         Assert.Equal(114, color.Green);
         Assert.Equal(196, color.Blue);
@@ -698,7 +698,7 @@ public class RtfLosslessEditorTests {
         editor.RemoveColor(1);
 
         Assert.Equal(rtf, editor.ToRtf());
-        Assert.Empty(editor.ToReadResult().Document.Colors);
+        Assert.Empty(editor.ToDocument().Colors);
     }
 
     [Fact]
@@ -714,10 +714,10 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\*\rsidtbl\rsidroot9\rsid15\rsid2048}{\info{\title Keep}}\pard\pararsid20 Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
-        Assert.Equal(9, read.Document.RevisionRootSaveId);
-        Assert.Equal(new[] { 15, 2048 }, read.Document.RevisionSaveIds);
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        RtfDocument read = editor.ToDocument();
+        Assert.Equal(9, read.RevisionRootSaveId);
+        Assert.Equal(new[] { 15, 2048 }, read.RevisionSaveIds);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"\pararsid20 Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -730,18 +730,18 @@ public class RtfLosslessEditorTests {
         editor.AddRevisionSaveId(15);
 
         Assert.Equal(@"{\rtf1\ansi{\*\revtbl{Alice;}}{\*\rsidtbl\rsidroot7\rsid15}\pard Body\par}", editor.ToRtf());
-        RtfReadResult read = editor.ToReadResult();
-        Assert.Equal(7, read.Document.RevisionRootSaveId);
-        Assert.Equal(new[] { 15 }, read.Document.RevisionSaveIds);
-        Assert.Equal("Alice", Assert.Single(read.Document.RevisionAuthors).Name);
+        RtfDocument read = editor.ToDocument();
+        Assert.Equal(7, read.RevisionRootSaveId);
+        Assert.Equal(new[] { 15 }, read.RevisionSaveIds);
+        Assert.Equal("Alice", Assert.Single(read.RevisionAuthors).Name);
 
         editor.RevisionRootSaveId(null);
         editor.RemoveRevisionSaveId(15);
 
         Assert.Equal(rtf, editor.ToRtf());
-        RtfReadResult removed = editor.ToReadResult();
-        Assert.Null(removed.Document.RevisionRootSaveId);
-        Assert.Empty(removed.Document.RevisionSaveIds);
+        RtfDocument removed = editor.ToDocument();
+        Assert.Null(removed.RevisionRootSaveId);
+        Assert.Empty(removed.RevisionSaveIds);
     }
 
     [Fact]
@@ -754,12 +754,12 @@ public class RtfLosslessEditorTests {
         const string expected = @"{\rtf1\ansi{\*\unknown Keep}{\pict\pngblip\bin3 abc}\pard Existing\par\pard Next \{\\line\} \u380?\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
+        RtfDocument read = editor.ToDocument();
         Assert.Collection(
-            read.Document.Paragraphs,
+            read.Paragraphs,
             paragraph => Assert.Equal("Existing", paragraph.ToPlainText()),
             paragraph => Assert.Equal(@"Next {\line} ż", paragraph.ToPlainText()));
-        Assert.IsType<RtfImage>(read.Document.Blocks[0]);
+        Assert.IsType<RtfImage>(read.Blocks[0]);
     }
 
     [Fact]

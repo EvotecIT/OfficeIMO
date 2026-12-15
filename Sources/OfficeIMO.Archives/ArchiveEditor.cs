@@ -14,7 +14,7 @@ public static class ArchiveEditor {
     /// content, names, modification times and Unix modes are kept, and so are TAR symbolic and hard links, while owners and
     /// extended attributes are not. Archives holding special files, 7z links or encrypted 7z content are refused. Additions and replacements are
     /// written with <paramref name="options"/>. Cancellation before publication leaves the original file in place.</remarks>
-    /// <param name="archivePath">The archive to edit.</param>
+    /// <param name="path">The archive to edit.</param>
     /// <param name="configure">Records the edits against <see cref="ArchiveEdits.Names"/>.</param>
     /// <param name="options">Settings for written members: shared options or the format's own options class.</param>
     /// <param name="readerOptions">Limits for reading the original archive.</param>
@@ -22,13 +22,13 @@ public static class ArchiveEditor {
     /// <exception cref="NotSupportedException">The archive is not ZIP, TAR or 7z, holds entries that cannot be kept, or is an
     /// encrypted 7z, which the 7z writer could not keep encrypted.</exception>
     /// <exception cref="IOException">The archive changed while it was being edited.</exception>
-    public static void Update(string archivePath, Action<ArchiveEdits> configure,
+    public static void Update(string path, Action<ArchiveEdits> configure,
         ArchiveWriterOptions? options = null, ArchiveReaderOptions? readerOptions = null,
         CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(archivePath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(configure);
         cancellationToken.ThrowIfCancellationRequested();
-        string target = Path.GetFullPath(archivePath);
+        string target = Path.GetFullPath(path);
         ArchivePaths.RejectLinks(target);
         ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(options);
         if (settings.VolumeSize != null) throw new ArgumentException("An edited archive is written as one file, so VolumeSize must stay null.", nameof(options));

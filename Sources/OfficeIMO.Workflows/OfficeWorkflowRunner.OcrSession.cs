@@ -13,8 +13,8 @@ public sealed partial class OfficeWorkflowRunner {
     /// retained session source through protectedInputs, including provider access, when executing only a subset.</remarks>
     public async Task<IReadOnlyList<OfficeOcrSessionResult>> RunOcrSessionAsync(IEnumerable<OfficeOcrSessionRequest> requests,
         IOcrEngine engine, IProgress<OfficeWorkflowProgress>? progress = null,
-        IProgress<OfficeOcrSessionResult>? resultsProgress = null, CancellationToken cancellationToken = default,
-        IReadOnlyList<string>? protectedOutputPaths = null, IReadOnlyList<OfficeWorkflowProtectedSource>? protectedInputs = null) {
+        IProgress<OfficeOcrSessionResult>? resultsProgress = null,
+        IReadOnlyList<string>? protectedOutputPaths = null, IReadOnlyList<OfficeWorkflowProtectedSource>? protectedInputs = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(engine);
         if (protectedOutputPaths?.Count > MaxBatchRequestCount) throw new ArgumentException("The protected output list exceeds the session item limit.");

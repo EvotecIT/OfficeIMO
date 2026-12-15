@@ -26,7 +26,7 @@ public sealed class VisioArcGeometryContractTests {
         double startX, double startY, double endX, double endY, double bow, double middleX, double middleY) {
         foreach (bool connector in new[] { false, true }) {
             VisioDocument document = LoadArc(startX, startY, endX, endY, bow, connector);
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             VisioPage page = document.Pages[0];
             XElement geometryPath = GeometryPath(page, connector);
             // Shape and connector arcs reach SVG as cubic curves rather than flattened polylines.
@@ -45,7 +45,7 @@ public sealed class VisioArcGeometryContractTests {
             double reflectedX = startX + endX - middleX;
             double reflectedY = startY + endY - middleY;
             Assert.False(BlueNear(image, 2 + reflectedX, 4 + reflectedY), "The PNG must leave the reflected, wrong bow unpainted.");
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
     }
 
@@ -65,11 +65,11 @@ public sealed class VisioArcGeometryContractTests {
             XElement originalGeometry = SavedGeometry(source).Single();
             foreach (VisioDocument document in new[] {
                 source,
-                LoadXml(source.ToLegacyXmlResult().Value),
+                LoadXml(source.ToVdx().Value),
                 VisioDocument.Load(new MemoryStream(source.ToBytes()))
             }) {
                 document.DuplicatePage(document.Pages[0], "Copy");
-                byte[] before = document.ToLegacyXmlResult().Value;
+                byte[] before = document.ToVdx().Value;
                 Assert.All(SavedGeometry(document), geometry => Assert.True(XNode.DeepEquals(originalGeometry, geometry)));
                 for (int pageIndex = 0; pageIndex < document.Pages.Count; pageIndex++) {
                     VisioPage page = document.Pages[pageIndex];
@@ -92,7 +92,7 @@ public sealed class VisioArcGeometryContractTests {
                         Assert.True(bow > 0 ? baseY < 4 : baseY > 4, "The end arrow must point along the arriving arc tangent.");
                     }
                 }
-                Assert.Equal(before, document.ToLegacyXmlResult().Value);
+                Assert.Equal(before, document.ToVdx().Value);
             }
         }
     }
@@ -155,8 +155,8 @@ public sealed class VisioArcGeometryContractTests {
         return false;
     }
 
-    private static XElement[] SavedGeometry(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Legacy + "Geom").ToArray();
-    private static VisioDocument LoadXml(byte[] xml) => VisioDocument.LoadLegacyXml(new MemoryStream(xml)).Value;
+    private static XElement[] SavedGeometry(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value)).Descendants(Legacy + "Geom").ToArray();
+    private static VisioDocument LoadXml(byte[] xml) => VisioLegacyRoutes.LoadXml(new MemoryStream(xml)).Value;
 
     private static VisioDocument LoadArc(double startX, double startY, double endX, double endY, double bow, bool connector) {
         XElement shape = new(Legacy + "Shape", new XAttribute("ID", "1"), new XAttribute("NameU", "NativeArc"), new XAttribute("Type", "Shape"),

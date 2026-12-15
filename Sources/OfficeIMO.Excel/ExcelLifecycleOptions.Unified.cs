@@ -9,8 +9,12 @@ public sealed partial class ExcelCreateOptions {
     public string? Template { get; set; }
     /// <summary>Optional caller-owned template stream. It cannot be combined with Template.</summary>
     public Stream? TemplateStream { get; set; }
-    /// <summary>Allows a template destination to replace an existing file. The default is true.</summary>
-    public bool Overwrite { get; set; } = true;
+    /// <summary>
+    /// What a path-associated create does when the destination already exists. <see cref="OfficeFileConflictPolicy.Replace"/>
+    /// (the default) replaces it on save; <see cref="OfficeFileConflictPolicy.Fail"/> refuses to create the document.
+    /// <see cref="OfficeFileConflictPolicy.Rename"/> is rejected because the document keeps the path it was created with.
+    /// </summary>
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
     /// <summary>Optional package settings applied when reading the template.</summary>
     public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
     /// <summary>Optional worksheet created when a new workbook has no sheets.</summary>
@@ -33,14 +37,40 @@ public sealed partial class ExcelLoadOptions {
     public string? Password { get; set; }
     /// <summary>Stages an Open XML workbook in a bounded temporary file instead of memory.</summary>
     public bool FileBacked { get; set; }
-    /// <summary>Maximum binary XLS input bytes admitted by the native decoder.</summary>
+    /// <summary>Maximum binary XLS and XML Spreadsheet 2003 input bytes admitted by their decoders. Default: 64 MiB.</summary>
     public int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
+    /// <summary>For XML Spreadsheet 2003 sources, the maximum style definitions. Default: 4096.</summary>
+    public int MaxStyles { get; set; } = 4096;
+    /// <summary>For XML Spreadsheet 2003 sources, the maximum defined names across all scopes. Default: 10,000.</summary>
+    public int MaxDefinedNames { get; set; } = 10_000;
+    /// <summary>For XML Spreadsheet 2003 sources, the maximum XML elements read, including unsupported content. Default: 1,000,000.</summary>
+    public int MaxXmlElements { get; set; } = 1_000_000;
+    /// <summary>For XML Spreadsheet 2003 sources, the maximum XML nesting depth. Default: 64.</summary>
+    public int MaxXmlDepth { get; set; } = 64;
+    /// <summary>
+    /// For XML Spreadsheet 2003 sources, the measured maximum digit width of the workbook's default font at 96 DPI, which
+    /// turns column widths into character units. When null (the default), installed font metrics are used, with a reported
+    /// seven-pixel approximation when they are unavailable.
+    /// </summary>
+    public OfficeLength? DefaultFontMaximumDigitWidth { get; set; }
     /// <summary>Maximum aggregate decoded legacy picture bytes.</summary>
     public int MaxDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>Reports recognized unsupported legacy workbook features.</summary>
     public bool ReportUnsupportedContent { get; set; } = true;
     /// <summary>Retains active external-workbook links in legacy projections. The default keeps them inert.</summary>
     public bool PreserveExternalWorkbookLinks { get; set; }
+
+    internal ExcelSpreadsheetXmlOptions CreateSpreadsheetXmlOptions() => new ExcelSpreadsheetXmlOptions {
+        MaxInputBytes = (int)Math.Min(MaxInputBytes ?? int.MaxValue, MaxLegacyInputBytes),
+        MaxCells = MaxCells,
+        MaxWorksheets = MaxWorksheets,
+        MaxStyles = MaxStyles,
+        MaxDefinedNames = MaxDefinedNames,
+        MaxXmlElements = MaxXmlElements,
+        MaxXmlDepth = MaxXmlDepth,
+        DefaultFontMaximumDigitWidth = DefaultFontMaximumDigitWidth,
+        CancellationToken = LoadCancellationToken
+    };
 
     internal LegacyXls.LegacyXlsImportOptions CreateLegacyXlsOptions() => new LegacyXls.LegacyXlsImportOptions {
         MaxInputBytes = (int)Math.Min(MaxInputBytes ?? int.MaxValue, MaxLegacyInputBytes),

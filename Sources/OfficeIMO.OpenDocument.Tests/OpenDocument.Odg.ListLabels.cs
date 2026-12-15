@@ -13,7 +13,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         XElement level = Style(document, list).Elements().Single();
         level.SetAttributeValue(OdfNamespaces.Style + "num-prefix", new string('x', 4095));
 
-        var result = document.Pages[0].ToDrawing();
+        var result = document.Pages[0].ProjectDrawing();
 
         Assert.DoesNotContain(result.Value.Elements, element => element is OfficeDrawingRichText);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Lists:text" &&
@@ -30,7 +30,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         p.Element.Add(Enumerable.Range(0, 100001).Select(_ => new XElement(OdfNamespaces.Text + "span")));
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => p.Text);
         Assert.Equal("opendocument", error.Owner); Assert.Equal("MaximumVisitedElements", error.LimitName); Assert.Equal(100000, error.Limit);
-        var result = document.Pages[0].ToDrawing();
+        var result = document.Pages[0].ProjectDrawing();
         Assert.DoesNotContain(result.Value.Elements, e => e is OfficeDrawingRichText);
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Lists:text" && m.Status == OdfConversionMappingStatus.Skipped);
     }
@@ -46,7 +46,7 @@ public sealed class OpenDocumentOdgListLabelTests {
             list.AddItem("Body").Paragraphs[0].Element.Add(metadataContainer ?
                 new XElement(OdfNamespaces.Text + "meta", spans) : spans);
         }
-        var result = document.Pages[0].ToDrawing();
+        var result = document.Pages[0].ProjectDrawing();
         Assert.DoesNotContain(result.Value.Elements, e => e is OfficeDrawingRichText);
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Lists:text" && m.Status == OdfConversionMappingStatus.Skipped);
     }
@@ -54,7 +54,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         var shape = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 14, 15), "", "Lists");
         shape.TextRoot.RemoveNodes(); return shape;
     }
-    private static OfficeDrawingRichText Project(OdgDocument document) => Assert.Single(document.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
+    private static OfficeDrawingRichText Project(OdgDocument document) => Assert.Single(document.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
     private static XElement Style(OdgDocument document, OdfTextList list) => document.GetXml("content.xml").Root!.Element(OdfNamespaces.Office + "automatic-styles")!
         .Elements(OdfNamespaces.Text + "list-style").Single(e => (string?)e.Attribute(OdfNamespaces.Style + "name") == list.StyleName);
     private static string?[] Labels(OdgDocument document) => Project(document).Paragraphs.Select(p => p.Label?.Run.Text).ToArray();
@@ -110,7 +110,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         var alternate = shape.AddList(false); alternate.AddItem("Bullet");
         shape.TextRoot.Elements(OdfNamespaces.Text + "list").First().Elements(OdfNamespaces.Text + "list-item").First().SetAttributeValue(OdfNamespaces.Text + "style-override", alternate.StyleName);
         Assert.Equal(new[] { "•", null, "•" }, Labels(document)); // An unnumbered displayed ancestor is explicitly outside the numbered hierarchy profile.
-        Assert.Contains(document.Pages[0].ToDrawing().Report.Mappings, m => m.Feature.EndsWith(":list-numbering", StringComparison.Ordinal));
+        Assert.Contains(document.Pages[0].ProjectDrawing().Report.Mappings, m => m.Feature.EndsWith(":list-numbering", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -122,7 +122,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         Assert.Equal(OfficeColor.Red, text.Paragraphs[0].Label!.Run.Color); Assert.Equal("Liberation Serif", text.Paragraphs[0].Label!.Run.FontFamily);
         level.SetAttributeValue(OdfNamespaces.Text + "bullet-relative-size", "40%");
         Assert.Equal(8, Project(document).Paragraphs[0].Label!.Run.FontSize);
-        string svg = OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ToDrawing().Value); Assert.Contains("•", svg); Assert.Contains("#FF0000", svg);
+        string svg = OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ProjectDrawing().Value); Assert.Contains("•", svg); Assert.Contains("#FF0000", svg);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         Assert.Equal(15, Project(document).Paragraphs[0].Label!.Position); // A list-level margin supplies the base for a paragraph-only hanging override.
         properties.Elements().Single().SetAttributeValue(OdfNamespaces.Text + "label-followed-by", "listtab");
         properties.Elements().Single().SetAttributeValue(OdfNamespaces.Text + "list-tab-stop-position", "40pt");
-        Assert.Contains(document.Pages[0].ToDrawing().Report.Mappings, m => m.Feature.EndsWith(":list-tab-stops", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
+        Assert.Contains(document.Pages[0].ProjectDrawing().Report.Mappings, m => m.Feature.EndsWith(":list-tab-stops", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
     }
 
     [Theory]
@@ -159,16 +159,16 @@ public sealed class OpenDocumentOdgListLabelTests {
             case "image": level.Name = OdfNamespaces.Text + "list-level-style-image"; break;
             case "named-format": level.SetAttributeValue(OdfNamespaces.Style + "num-list-format-name", "Named"); break;
         }
-        var result = document.Pages[0].ToDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
+        var result = document.Pages[0].ProjectDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal("Retained body", text.PlainText); Assert.Null(text.Paragraphs[0].Label); Assert.True(result.Report.HasSkippedOrUnsupported);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
         Assert.Equal("Retained body", shape.Paragraphs[0].Text);
     }
 
     [Fact]
     public void EmptyListItemStillProducesVisibleBullet() {
         var document = OdgDocument.Create(); Shape(document).AddList().AddItem("");
-        Assert.Equal("•", Labels(document).Single()); Assert.Contains("•", OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ToDrawing().Value));
+        Assert.Equal("•", Labels(document).Single()); Assert.Contains("•", OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ProjectDrawing().Value));
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         xml.Root.Element(OdfNamespaces.Office + "body")!.Element(OdfNamespaces.Office + "presentation")!.Name = OdfNamespaces.Office + "drawing";
         string nativeList = xml.Descendants(OdfNamespaces.Text + "list").Single().ToString();
         using var stream = new MemoryStream(); xml.Save(stream); stream.Position = 0;
-        var document = OdgDocument.LoadFlatXml(stream); var result = document.Pages[0].ToDrawing();
+        var document = OdgDocument.Load(stream); var result = document.Pages[0].ProjectDrawing();
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>(), candidate => candidate.Paragraphs.Any(paragraph => paragraph.Label != null));
         Assert.Equal(4, text.Paragraphs.Count); Assert.All(text.Paragraphs, p => Assert.Equal("●", p.Label!.Run.Text));
         Assert.Equal(8.503937007874015, text.Paragraphs[0].Label!.Position, 8);

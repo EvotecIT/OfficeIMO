@@ -28,12 +28,10 @@ public class RtfHtmlIoTests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse("<p>Clinical ż</p>");
         var writeOptions = new RtfSaveOptions { IncludeGenerator = false };
 
-        string rtf = source.ToRtf().ToRtf(writeOptions).Value;
+        string rtf = source.ToRtf().ToRtf(writeOptions);
         byte[] bytes = source.ToRtf().ToBytes(writeOptions);
-        using MemoryStream memoryStream = source.ToRtf().ToStream(writeOptions);
 
         Assert.Equal(rtf, Encoding.UTF8.GetString(bytes));
-        Assert.Equal(bytes, memoryStream.ToArray());
         Assert.Contains(@"\u380?", rtf, StringComparison.Ordinal);
 
         using var output = new MemoryStream();
@@ -42,7 +40,7 @@ public class RtfHtmlIoTests {
 
         Assert.Equal(0, output.Position);
         Assert.Equal(bytes, output.ToArray());
-        Assert.Equal("Clinical ż", Assert.Single(RtfDocument.Load(bytes).Document.Paragraphs).ToPlainText());
+        Assert.Equal("Clinical ż", Assert.Single(RtfDocument.Load(bytes).Paragraphs).ToPlainText());
     }
 
     [Fact]

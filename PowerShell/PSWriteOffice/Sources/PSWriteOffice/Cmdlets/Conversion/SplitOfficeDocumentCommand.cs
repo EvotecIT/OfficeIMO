@@ -27,7 +27,7 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 [OutputType(typeof(FileInfo))]
 public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
     private readonly List<string> _paths = new();
-    private PdfPageSelection[]? _selections;
+    private OfficePageSelector[]? _selections;
     private PdfLoadOptions _load = new();
     private string _destination = string.Empty;
 
@@ -124,7 +124,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
         bool bookmarks = ParameterSetName.EndsWith("ByBookmark", StringComparison.Ordinal);
         if (bookmarks && !ByBookmark.IsPresent) throw new PSArgumentException("ByBookmark must be enabled.");
         if (NoClobber && AutoRename) throw new PSArgumentException("NoClobber and AutoRename cannot be combined.");
-        _selections = Page?.Select(PdfPageSelection.Parse).ToArray();
+        _selections = Page?.Select(page => OfficePageRange.From(page).Selection).ToArray();
         if (Prefix != null && (Prefix != OfficePortableFileName.SanitizeBaseName(Prefix) || string.IsNullOrWhiteSpace(Prefix)))
             throw new PSArgumentException("Prefix must be a portable file-name base without directory components.");
         _destination = OfficePath.ResolveOutput(SessionState, OutputDirectory, directory: true);
@@ -145,7 +145,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override async Task EndProcessingAsync() {
         bool bookmarks = ParameterSetName.EndsWith("ByBookmark", StringComparison.Ordinal);
-        PdfPageSelection[]? selections = _selections;
+        OfficePageSelector[]? selections = _selections;
         PdfLoadOptions load = _load;
         string destination = _destination;
         string? prefix = Prefix;
@@ -169,17 +169,17 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
             string source = item.Source;
             using PdfDocument document = await PdfDocument.LoadAsync(source, load.Clone(), token).ConfigureAwait(false);
             int count = document.Inspect(null, token).PageCount;
-            PdfPageSelection[] groups;
+            OfficePageSelector[] groups;
             if (bookmarks) {
                 var chapters = document.Pages.BookmarkPageRanges(1, titles, token);
                 if (chapters.Count == 0) throw new InvalidOperationException("The PDF has no readable top-level chapter bookmarks.");
-                groups = chapters.Select(chapter => PdfPageSelection.FromRanges(chapter.PageRange)).ToArray();
+                groups = chapters.Select(chapter => OfficePageSelector.FromRange(chapter.FirstPage, chapter.LastPage)).ToArray();
             } else if (selections != null) groups = selections;
             else {
-                var ranges = new List<PdfPageSelection>();
+                var ranges = new List<OfficePageSelector>();
                 for (int first = 1; first <= count;) {
                     int last = (int)Math.Min(count, (long)first + pageCount - 1);
-                    ranges.Add(PdfPageSelection.FromRanges(PdfPageRange.From(first, last)));
+                    ranges.Add(OfficePageSelector.FromRange(first, last));
                     if (last == count) break;
                     first = last + 1;
                 }

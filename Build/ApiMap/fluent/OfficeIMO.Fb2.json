@@ -1,0 +1,10 @@
+{
+  "package": "OfficeIMO.Fb2",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Fb2.Fb2LoadOptions.#ctor","receiver":"OfficeIMO.Fb2.Fb2LoadOptions","kind":"constructor","member":".ctor","signature":"Fb2LoadOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Fb2.Fb2LoadOptions.MaxInputBytes","receiver":"OfficeIMO.Fb2.Fb2LoadOptions","kind":"property","member":"MaxInputBytes","signature":"MaxInputBytes { get; set; }","returns":"long","treatment":"generate","proposed":"MaxInputBytes(long value)","powerForge":"generated","source":"Sources/OfficeIMO.Fb2/Fb2LoadOptions.cs:10"},
+    {"id":"P:OfficeIMO.Fb2.Fb2LoadOptions.SourceName","receiver":"OfficeIMO.Fb2.Fb2LoadOptions","kind":"property","member":"SourceName","signature":"SourceName { get; set; }","returns":"string?","treatment":"generate","proposed":"SourceName(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Fb2/Fb2LoadOptions.cs:7"}
+  ]
+}

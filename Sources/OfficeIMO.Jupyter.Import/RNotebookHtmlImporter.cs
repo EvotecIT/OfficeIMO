@@ -8,7 +8,7 @@ namespace OfficeIMO.Jupyter.Import;
 internal static partial class RNotebookHtmlImporter {
     internal static void Read(ReadOnlyMemory<byte> input, JupyterImportContext context) {
         string source = JupyterImportContext.DecodeUtf8(input);
-        HtmlConversionDocumentOptions settings = HtmlConversionDocumentOptions.UntrustedDefaults;
+        HtmlLoadOptions settings = HtmlLoadOptions.UntrustedDefaults;
         settings.IncludeNormalizedHtml = false;
         settings.Limits.MaxInputCharacters = (int)context.Limits.MaxInputBytes;
         settings.Limits.MaxHtmlDepth = 128;

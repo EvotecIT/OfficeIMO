@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Invoicing.Pdf;
@@ -7,7 +9,7 @@ public sealed partial class PdfInvoiceDocument {
     /// <summary>Generated page limit used when <see cref="PdfCreateOptions.MaxGeneratedPages"/> is not set: 100.</summary>
     public static int DefaultMaxGeneratedPages => 100;
 
-    /// <summary>Generated output limit used when <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/> is not set: 32 MiB.</summary>
+    /// <summary>Output limit used when <see cref="OfficeOutputOptions.MaxOutputBytes"/> is not set: 32 MiB.</summary>
     public static long DefaultMaxGeneratedOutputBytes => 32L * 1024 * 1024;
 
     private readonly byte[] _xml;
@@ -65,61 +67,101 @@ public sealed partial class PdfInvoiceDocument {
     /// A PDF/UA-1 compliance profile without identification metadata configures PDF/UA-1 alongside the invoice carrier.
     /// Supply embedded fonts through the PDF options. Validate the exact output with PDF/A and invoice validators before claiming compliance.
     /// </summary>
-    /// <param name="options">PDF creation settings, including the generated page and output byte limits. The invoice layout input limits still apply.</param>
-    /// <param name="embedInvoiceXml">
-    /// True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice. False creates a presentation-only PDF,
-    /// which rejects options that carry Factur-X/ZUGFeRD metadata, compliance settings or a <c>factur-x.xml</c> attachment.
-    /// </param>
+    /// <param name="options">PDF settings, the invoice XML choice and the output limits. The invoice layout input limits still apply.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
-    /// <returns>The composed document. Its output size is bounded by <see cref="PdfCreateOptions.MaxGeneratedOutputBytes"/>, or <see cref="DefaultMaxGeneratedOutputBytes"/> when that is not set.</returns>
-    public PdfDocument ToPdf(PdfCreateOptions? options = null, bool embedInvoiceXml = true,
-        System.Threading.CancellationToken cancellationToken = default) =>
-        ComposePdf(options, embedInvoiceXml, cancellationToken);
+    /// <returns>The composed document; the report goes to <see cref="OfficeOutputOptions.OnReport"/>.</returns>
+    /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
+    public PdfDocument ToPdf(InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => ToPdf(options, out report, cancellationToken));
+
+    private PdfDocument ToPdf(InvoicePdfExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        InvoicePdfExportOptions effective = InvoicePdfExportOptions.CreateEffective(options);
+        // The scope also sees findings recorded to a report the caller attached to the PDF options.
+        using var scope = new PdfOutputDiagnosticScope();
+        var timer = Stopwatch.StartNew();
+        return PdfConversionEvidence.CompleteModel(Convert(effective, scope.Report, cancellationToken), Source, effective, timer, cancellationToken, out report);
+    }
+
+    /// <summary>Composes the captured invoice as a PDF document, returning the model and report together.</summary>
+    /// <remarks>Composition is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
+    public async Task<OfficeConversionResult<PdfDocument>> ToPdfAsync(InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        InvoicePdfExportOptions effective = InvoicePdfExportOptions.CreateEffective(options);
+        // The scope also sees findings recorded to a report the caller attached to the PDF options.
+        using var scope = new PdfOutputDiagnosticScope();
+        var timer = Stopwatch.StartNew();
+        PdfDocumentConversionResult converted = await Task.Run(() => Convert(effective, scope.Report, cancellationToken), cancellationToken).ConfigureAwait(false);
+        PdfDocument value = PdfConversionEvidence.CompleteModel(converted, Source, effective, timer, cancellationToken, out OfficeConversionReport report);
+        return new OfficeConversionResult<PdfDocument>(value, report);
+    }
 
     /// <summary>Composes the captured invoice as a PDF and writes it to a file.</summary>
     /// <param name="path">Destination file path.</param>
-    /// <param name="options">PDF creation settings, including the generated page and output byte limits. The invoice layout input limits still apply.</param>
-    /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
+    /// <param name="options">PDF settings, the invoice XML choice and the output limits. The invoice layout input limits still apply.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
     /// <returns>The conversion report with the written page count and any rendering findings.</returns>
     /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
-    public OfficeConversionReport SaveAsPdf(string path, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
-        System.Threading.CancellationToken cancellationToken = default) {
-        if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A destination path is required.", nameof(path));
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages, out IReadOnlyList<PdfConversionWarning> warnings);
-        File.WriteAllBytes(path, pdf);
-        return PdfConversionEvidence.CreateReport("Invoice", warnings, path, timer.Elapsed, pages ?? 0);
+    public OfficeConversionReport SaveAsPdf(string path, InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        PdfConversionEvidence.ValidateDestination(path);
+        InvoicePdfExportOptions effective = InvoicePdfExportOptions.CreateEffective(options);
+        // The scope also sees findings recorded to a report the caller attached to the PDF options.
+        using var scope = new PdfOutputDiagnosticScope();
+        var timer = Stopwatch.StartNew();
+        return PdfConversionEvidence.SaveReport(Convert(effective, scope.Report, cancellationToken), Source, path, effective, timer, cancellationToken);
     }
 
     /// <summary>Composes the captured invoice as a PDF and writes it to a caller-owned stream.</summary>
     /// <param name="stream">Writable destination stream; it is left open.</param>
-    /// <param name="options">PDF creation settings, including the generated page and output byte limits. The invoice layout input limits still apply.</param>
-    /// <param name="embedInvoiceXml">True attaches the CII XML as a Factur-X/ZUGFeRD hybrid invoice; false creates a presentation-only PDF.</param>
+    /// <param name="options">PDF settings, the invoice XML choice and the output limits. The invoice layout input limits still apply.</param>
     /// <param name="cancellationToken">Token used to cancel composition.</param>
     /// <returns>The conversion report with the written page count and any rendering findings.</returns>
     /// <exception cref="InvalidDataException">The invoice exceeds an input limit of <see cref="InvoicePdfLayoutOptions"/>.</exception>
-    public OfficeConversionReport SaveAsPdf(Stream stream, PdfCreateOptions? options = null, bool embedInvoiceXml = true,
-        System.Threading.CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(stream);
-        if (!stream.CanWrite) throw new ArgumentException("The destination stream must be writable.", nameof(stream));
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        byte[] pdf = RenderPdf(options, embedInvoiceXml, cancellationToken, out int? pages, out IReadOnlyList<PdfConversionWarning> warnings);
-        stream.Write(pdf, 0, pdf.Length);
-        return PdfConversionEvidence.CreateReport("Invoice", warnings, null, timer.Elapsed, pages ?? 0);
-    }
-
-    private byte[] RenderPdf(PdfCreateOptions? options, bool embedInvoiceXml, System.Threading.CancellationToken cancellationToken,
-        out int? pageCount, out IReadOnlyList<PdfConversionWarning> warnings) {
-        // The scope also sees findings recorded to a report the caller attached to the options.
+    public OfficeConversionReport SaveAsPdf(Stream stream, InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        PdfConversionEvidence.ValidateDestination(stream);
+        InvoicePdfExportOptions effective = InvoicePdfExportOptions.CreateEffective(options);
+        // The scope also sees findings recorded to a report the caller attached to the PDF options.
         using var scope = new PdfOutputDiagnosticScope();
-        PdfDocument document = ComposePdf(options, embedInvoiceXml, cancellationToken);
-        byte[] pdf = document.SerializeBytes(cancellationToken, out pageCount);
-        warnings = scope.Report.Warnings.ToArray();
-        return pdf;
+        var timer = Stopwatch.StartNew();
+        return PdfConversionEvidence.SaveReport(Convert(effective, scope.Report, cancellationToken), Source, stream, effective, timer, cancellationToken);
     }
 
-    private PdfDocument ComposePdf(PdfCreateOptions? options, bool embedInvoiceXml, System.Threading.CancellationToken cancellationToken) {
+    /// <summary>Asynchronously composes the captured invoice as a PDF and writes it to a file.</summary>
+    /// <remarks>Composition is CPU-bound and runs on the thread pool so the caller is not blocked. The file is written asynchronously.</remarks>
+    public async Task<OfficeConversionReport> SaveAsPdfAsync(string path, InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        PdfConversionEvidence.ValidateDestination(path);
+        InvoicePdfExportOptions effective = InvoicePdfExportOptions.CreateEffective(options);
+        // The scope also sees findings recorded to a report the caller attached to the PDF options.
+        using var scope = new PdfOutputDiagnosticScope();
+        var timer = Stopwatch.StartNew();
+        PdfDocumentConversionResult converted = await Task.Run(() => Convert(effective, scope.Report, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await PdfConversionEvidence.SaveReportAsync(converted, Source, path, effective, timer, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Asynchronously composes the captured invoice as a PDF and writes it to a caller-owned stream.</summary>
+    /// <remarks>Composition is CPU-bound and runs on the thread pool so the caller is not blocked. The stream is written asynchronously.</remarks>
+    public async Task<OfficeConversionReport> SaveAsPdfAsync(Stream stream, InvoicePdfExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        PdfConversionEvidence.ValidateDestination(stream);
+        InvoicePdfExportOptions effective = InvoicePdfExportOptions.CreateEffective(options);
+        // The scope also sees findings recorded to a report the caller attached to the PDF options.
+        using var scope = new PdfOutputDiagnosticScope();
+        var timer = Stopwatch.StartNew();
+        PdfDocumentConversionResult converted = await Task.Run(() => Convert(effective, scope.Report, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return await PdfConversionEvidence.SaveReportAsync(converted, Source, stream, effective, timer, cancellationToken).ConfigureAwait(false);
+    }
+
+    private const string Source = "Invoice";
+
+    private PdfDocumentConversionResult Convert(InvoicePdfExportOptions effective, PdfConversionReport report, CancellationToken cancellationToken) =>
+        new PdfDocumentConversionResult(ComposePdf(effective, cancellationToken), report);
+
+    private PdfDocument ComposePdf(InvoicePdfExportOptions options, CancellationToken cancellationToken) {
+        PdfCreateOptions pdfOptions = options.PdfOptions;
+        bool embedInvoiceXml = options.EmbedInvoiceXml;
         cancellationToken.ThrowIfCancellationRequested();
         if (_xml.Length > _layout.MaxInvoiceXmlBytes)
             throw new InvalidDataException("Invoice XML exceeds the configured PDF presentation input limit.");
@@ -130,22 +172,22 @@ public sealed partial class PdfInvoiceDocument {
             if (LineText(line).Length > _layout.MaxLineTextCharacters)
                 throw new InvalidDataException("Invoice line text exceeds the configured PDF presentation limit.");
         }
-        if (!embedInvoiceXml && options != null &&
-            (options.ElectronicInvoiceMetadata != null ||
-             options.ComplianceProfile == PdfComplianceProfile.FacturX ||
-             options.ComplianceProfile == PdfComplianceProfile.Zugferd ||
-             options.EmbeddedFiles.Any(file => string.Equals(
+        if (!embedInvoiceXml &&
+            (pdfOptions.ElectronicInvoiceMetadata != null ||
+             pdfOptions.ComplianceProfile == PdfComplianceProfile.FacturX ||
+             pdfOptions.ComplianceProfile == PdfComplianceProfile.Zugferd ||
+             pdfOptions.EmbeddedFiles.Any(file => string.Equals(
                  file.FileName,
                  "factur-x.xml",
                  StringComparison.OrdinalIgnoreCase)))) {
             throw new ArgumentException(
-                "Presentation-only PDF options cannot contain Factur-X/ZUGFeRD metadata or compliance settings. Call ToPdf with embedInvoiceXml set to true to create a hybrid electronic invoice.",
+                "Presentation-only PDF options cannot contain Factur-X/ZUGFeRD metadata or compliance settings. Set EmbedInvoiceXml to true to create a hybrid electronic invoice.",
                 nameof(options));
         }
-        PdfCreateOptions configured = options?.Clone() ?? new PdfCreateOptions();
+        PdfCreateOptions configured = pdfOptions.Clone();
         // An invoice is small: unless the caller sets limits, composition stops at 100 pages and 32 MiB.
         configured.MaxGeneratedPages ??= DefaultMaxGeneratedPages;
-        configured.MaxGeneratedOutputBytes ??= DefaultMaxGeneratedOutputBytes;
+        configured.MaxGeneratedOutputBytes = options.HasMaxOutputBytes ? options.MaxOutputBytes : DefaultMaxGeneratedOutputBytes;
         // The caller's fallback groups apply when host fonts may be embedded; the default set covers multilingual labels.
         if (configured.TextFallbacks != PdfTextFallbackFeatures.None && configured.ResourcePolicy.AllowSystemFontEmbedding)
             configured.UseTextFallbacks(configured.TextFallbacks);
@@ -153,11 +195,11 @@ public sealed partial class PdfInvoiceDocument {
         if (embedInvoiceXml) {
             const string supportedProfiles = "Hybrid invoices support only PDF/A-3a, PDF/A-3b and PDF/A-3u, optionally with PDF/UA-1.";
             if (configured.PdfUaIdentification?.Part == 2 || configured.ComplianceProfile == PdfComplianceProfile.PdfUa2)
-                throw new NotSupportedException(supportedProfiles + " PDF/UA-2 (PdfUa2) is not supported for hybrid invoices. Call ToPdf with embedInvoiceXml set to false for a PDF without invoice XML.");
+                throw new NotSupportedException(supportedProfiles + " PDF/UA-2 (PdfUa2) is not supported for hybrid invoices. Set EmbedInvoiceXml to false for a PDF without invoice XML.");
             if (configured.ComplianceProfile is PdfComplianceProfile.PdfA2A or PdfComplianceProfile.PdfA2B
                 or PdfComplianceProfile.PdfA2U or PdfComplianceProfile.PdfA4 or PdfComplianceProfile.PdfA4E
                 or PdfComplianceProfile.PdfA4F or PdfComplianceProfile.PdfX1A2003 or PdfComplianceProfile.PdfX4)
-                throw new NotSupportedException(supportedProfiles + " Requested compliance profile " + configured.ComplianceProfile + " is not supported for hybrid invoices. Call ToPdf with embedInvoiceXml set to false for a PDF without invoice XML.");
+                throw new NotSupportedException(supportedProfiles + " Requested compliance profile " + configured.ComplianceProfile + " is not supported for hybrid invoices. Set EmbedInvoiceXml to false for a PDF without invoice XML.");
             if (configured.PdfUaIdentification == null && configured.ComplianceProfile == PdfComplianceProfile.PdfUa1)
                 configured.ConfigurePdfUaGroundwork(PdfComplianceProfile.PdfUa1);
             if (configured.PdfAIdentification == null && configured.ComplianceProfile is
@@ -167,7 +209,7 @@ public sealed partial class PdfInvoiceDocument {
             // instead of silently replacing the caller's requested profile.
             if (configured.PdfAIdentification is PdfAIdentification archival) {
                 if (archival.Part != 3 || archival.Conformance is not ("A" or "B" or "U"))
-                    throw new NotSupportedException(supportedProfiles + " PDF/A-4, PDF/A-4e and PDF/A-4f are not supported invoice containers. Call ToPdf with embedInvoiceXml set to false for a PDF without invoice XML.");
+                    throw new NotSupportedException(supportedProfiles + " PDF/A-4, PDF/A-4e and PDF/A-4f are not supported invoice containers. Set EmbedInvoiceXml to false for a PDF without invoice XML.");
                 configured.AddFacturXInvoiceXml(_xml, relationship: PdfAssociatedFileRelationship.Alternative);
             } else {
                 configured.FacturX(_xml, relationship: PdfAssociatedFileRelationship.Alternative);

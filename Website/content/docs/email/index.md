@@ -44,7 +44,7 @@ EmailDocument message = EmailDocument.Load("message.msg");
 Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
 var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-EmailWriteResult converted = message.Save("message.eml", options);
+EmailSaveReport converted = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in converted.NativeDiagnostics) {
     Console.WriteLine(diagnostic.Message);
 }

@@ -3,44 +3,66 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Bibliography;
 
 public sealed partial class BibliographyDocument {
-    /// <summary>Loads bibliography data from a path, detecting format by extension and content when needed.</summary>
-    public static BibliographyReadResult Load(string path, BibliographyFormat? format = null, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        if (format.HasValue) return At(path, Load(stream, format.Value, options, encoding, cancellationToken));
-        if (BibliographyFormatDetector.TryDetectPath(path, out BibliographyFormat detected)) return At(path, Load(stream, detected, options, encoding, cancellationToken));
-        return At(path, LoadDetected(stream, options, encoding, cancellationToken));
-    }
+    /// <summary>Loads bibliography data from a path in <see cref="BibliographyLoadOptions.Format"/>, or the format detected from the extension and content.</summary>
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Format, encoding, parser limits and report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static BibliographyDocument Load(string path, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            byte[] bytes = ReadAllBytes(stream, Validated(options).MaxInputBytes, cancellationToken);
+            return At(path, Decode(bytes, PathFormat(path, options), options, cancellationToken));
+        }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
 
-    /// <summary>Loads bibliography data from a stream.</summary>
-    public static BibliographyReadResult Load(Stream stream, BibliographyFormat format, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(stream);
+    /// <summary>Loads bibliography data from a stream in <see cref="BibliographyLoadOptions.Format"/>, or the format detected from the content.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Format, encoding, parser limits and report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static BibliographyDocument Load(Stream stream, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            byte[] bytes = ReadAllBytes(stream, Validated(options).MaxInputBytes, cancellationToken);
+            return Decode(bytes, options?.Format, options, cancellationToken);
+        }, (document, elapsed) => CreateReadReport(document, "Bibliography", elapsed), static _ => { });
+
+    /// <summary>Asynchronously loads bibliography data from a path in <see cref="BibliographyLoadOptions.Format"/>, or the format detected from the extension and content.</summary>
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Format, encoding, parser limits and report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<BibliographyDocument> LoadAsync(string path, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, async () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+            byte[] bytes = await ReadAllBytesAsync(stream, Validated(options).MaxInputBytes, cancellationToken).ConfigureAwait(false);
+            return At(path, Decode(bytes, PathFormat(path, options), options, cancellationToken));
+        }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
+
+    /// <summary>Asynchronously loads bibliography data from a stream in <see cref="BibliographyLoadOptions.Format"/>, or the format detected from the content.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Format, encoding, parser limits and report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<BibliographyDocument> LoadAsync(Stream stream, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, async () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            byte[] bytes = await ReadAllBytesAsync(stream, Validated(options).MaxInputBytes, cancellationToken).ConfigureAwait(false);
+            return Decode(bytes, options?.Format, options, cancellationToken);
+        }, (document, elapsed) => CreateReadReport(document, "Bibliography", elapsed), static _ => { });
+
+    private static BibliographyLoadOptions Validated(BibliographyLoadOptions? options) {
         options ??= new BibliographyLoadOptions();
         options.Validate();
-        byte[] bytes = ReadAllBytes(stream, options.MaxInputBytes, cancellationToken);
-        Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
-        string text = BibliographyEncoding.DecodeBounded(bytes, actualEncoding, options.MaxInputCharacters, cancellationToken);
-        return BibliographyReader.Parse(text, format, options, bytes, cancellationToken);
+        return options;
     }
 
-    /// <summary>Loads bibliography data from a path asynchronously.</summary>
-    public static async Task<BibliographyReadResult> LoadAsync(string path, BibliographyFormat? format = null, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-        if (format.HasValue) return At(path, await LoadAsync(stream, format.Value, options, encoding, cancellationToken).ConfigureAwait(false));
-        if (BibliographyFormatDetector.TryDetectPath(path, out BibliographyFormat detected)) return At(path, await LoadAsync(stream, detected, options, encoding, cancellationToken).ConfigureAwait(false));
-        return At(path, await LoadDetectedAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false));
-    }
+    private static BibliographyFormat? PathFormat(string path, BibliographyLoadOptions? options) =>
+        options?.Format ?? (BibliographyFormatDetector.TryDetectPath(path, out BibliographyFormat detected) ? detected : null);
 
-    /// <summary>Loads bibliography data from a stream asynchronously.</summary>
-    public static async Task<BibliographyReadResult> LoadAsync(Stream stream, BibliographyFormat format, BibliographyLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(stream);
-        options ??= new BibliographyLoadOptions();
-        options.Validate();
-        byte[] bytes = await ReadAllBytesAsync(stream, options.MaxInputBytes, cancellationToken).ConfigureAwait(false);
-        Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
+    private static BibliographyDocument Decode(byte[] bytes, BibliographyFormat? format, BibliographyLoadOptions? options, CancellationToken cancellationToken) {
+        options = Validated(options);
+        Encoding actualEncoding = options.Encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
         string text = BibliographyEncoding.DecodeBounded(bytes, actualEncoding, options.MaxInputCharacters, cancellationToken);
-        return BibliographyReader.Parse(text, format, options, bytes, cancellationToken);
+        return BibliographyReader.Parse(text, format ?? BibliographyFormatDetector.Detect(text, options, cancellationToken), options, bytes, cancellationToken);
     }
 
     /// <summary>Gets the file this bibliography was loaded from or last saved to, or null.</summary>
@@ -129,9 +151,9 @@ public sealed partial class BibliographyDocument {
         return report;
     }
 
-    private static BibliographyReadResult At(string path, BibliographyReadResult result) {
-        result.Document.FilePath = Path.GetFullPath(path);
-        return result;
+    private static BibliographyDocument At(string path, BibliographyDocument document) {
+        document.FilePath = Path.GetFullPath(path);
+        return document;
     }
 
     private static byte[] ReadAllBytes(Stream stream, long maximum, CancellationToken cancellationToken) {
@@ -141,20 +163,6 @@ public sealed partial class BibliographyDocument {
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
             throw new InvalidDataException($"Bibliography input exceeds the configured {maximum} byte limit.", exception);
         }
-    }
-
-    private static BibliographyReadResult LoadDetected(Stream stream, BibliographyLoadOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
-        options ??= new BibliographyLoadOptions(); options.Validate();
-        byte[] bytes = ReadAllBytes(stream, options.MaxInputBytes, cancellationToken); Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
-        string text = BibliographyEncoding.DecodeBounded(bytes, actualEncoding, options.MaxInputCharacters, cancellationToken);
-        return BibliographyReader.Parse(text, BibliographyFormatDetector.Detect(text, options, cancellationToken), options, bytes, cancellationToken);
-    }
-
-    private static async Task<BibliographyReadResult> LoadDetectedAsync(Stream stream, BibliographyLoadOptions? options, Encoding? encoding, CancellationToken cancellationToken) {
-        options ??= new BibliographyLoadOptions(); options.Validate();
-        byte[] bytes = await ReadAllBytesAsync(stream, options.MaxInputBytes, cancellationToken).ConfigureAwait(false); Encoding actualEncoding = encoding ?? BibliographyEncoding.Detect(bytes, cancellationToken);
-        string text = BibliographyEncoding.DecodeBounded(bytes, actualEncoding, options.MaxInputCharacters, cancellationToken);
-        return BibliographyReader.Parse(text, BibliographyFormatDetector.Detect(text, options, cancellationToken), options, bytes, cancellationToken);
     }
 
     private static async Task<byte[]> ReadAllBytesAsync(Stream stream, long maximum, CancellationToken cancellationToken) {

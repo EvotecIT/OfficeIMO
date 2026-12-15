@@ -9,7 +9,12 @@ namespace OfficeIMO.Excel {
         /// <summary>Excel 97-2003 BIFF8 workbook.</summary>
         Xls,
         /// <summary>Excel Binary Workbook package containing BIFF12 record streams.</summary>
-        Xlsb
+        Xlsb,
+        /// <summary>
+        /// XML Spreadsheet 2003 (SpreadsheetML): one XML file holding cell values, styles, merges, defined names and
+        /// worksheet options. Saving reports what the format can't hold, such as charts, pictures and tables.
+        /// </summary>
+        SpreadsheetMl2003
     }
 
     /// <summary>Represents the destination artifact and report produced by an Excel file conversion.</summary>

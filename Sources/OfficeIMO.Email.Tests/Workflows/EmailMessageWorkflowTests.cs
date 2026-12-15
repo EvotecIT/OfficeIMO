@@ -120,7 +120,7 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
             "<picture><source srcset=\"cid:logo 2x\"><img src=\"cid:logo\" srcset=\"cid:logo 1x, cid:logo 2x\"></picture>" +
             "<img src=\"data:image/png;base64,iVBORw0KGgo=\">";
         string path = Path.Combine(_root, "message.html");
-        var result = EmailHtmlExporter.Export(document, path, includeAttachments: true);
+        EmailHtmlExportReport result = document.SaveAsHtml(path, new EmailHtmlExportOptions { IncludeAttachments = true });
         string html = File.ReadAllText(path);
         Assert.DoesNotContain("cid:logo", html);
         Assert.DoesNotContain("<script", html, StringComparison.OrdinalIgnoreCase);
@@ -136,11 +136,13 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.Equal(2, result.Extraction!.Entries.Count);
         Assert.Contains(result.Extraction.Entries, e => e.OriginalName == "invoice.bin" &&
             File.ReadAllBytes(e.OutputPath!).SequenceEqual(new byte[] { 1, 2, 3 }));
-        Assert.Throws<IOException>(() => EmailHtmlExporter.Export(document, path));
+        Assert.Throws<IOException>(() => document.SaveAsHtml(path, new EmailHtmlExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
         string firstAssets = result.AssetsDirectory!;
-        var replacement = EmailHtmlExporter.Export(document, path, overwrite: true);
+        EmailHtmlExportReport replacement = document.SaveAsHtml(path);
         Assert.NotEqual(firstAssets, replacement.AssetsDirectory);
         Assert.True(Directory.Exists(firstAssets));
+        Assert.Equal(Path.GetFullPath(path), replacement.OutputPath);
+        Assert.Throws<ArgumentException>(() => document.SaveAsHtml(new MemoryStream(), new EmailHtmlExportOptions { IncludeAttachments = true }));
     }
 
     [Theory]
@@ -161,9 +163,9 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         string[] authoredAttachmentIdentities = document.Attachments.Select(a =>
             a.FileName + "|" + a.ContentId + "|" + a.ContentType + "|" + a.Length).ToArray();
 
-        EmailHtmlContent content = EmailHtmlExporter.ExportContent(document);
+        OfficeConversionReport? report = null;
+        string html = document.ToHtml(new EmailHtmlExportOptions { OnReport = r => report = r });
 
-        string html = content.Html;
         Assert.Equal(authoredHtml, document.Body.Html);
         Assert.Equal(authoredAttachmentIdentities, document.Attachments.Select(a =>
             a.FileName + "|" + a.ContentId + "|" + a.ContentType + "|" + a.Length).ToArray());
@@ -182,10 +184,10 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.Contains("To: bob@example.test", html);
         Assert.Contains("Cc: Carol &lt;carol@example.test&gt;", html);
         Assert.DoesNotContain("invoice.bin", html);
-        Assert.DoesNotContain(content.Diagnostics, _ => _.Code == "EMAIL_HTML_RESOURCE_UNRESOLVED");
+        Assert.DoesNotContain(report!.Diagnostics, _ => _.Code == "EMAIL_HTML_RESOURCE_UNRESOLVED");
 
         using var output = new MemoryStream();
-        content.WriteTo(output);
+        document.SaveAsHtml(output);
         Assert.True(output.CanWrite);
         Assert.Equal(new UTF8Encoding(false).GetBytes(html), output.ToArray());
     }
@@ -202,14 +204,14 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         document.Body.Html += "<img srcset=\"cid:logo 1x, cid:logo 2x\">" +
             "<div style=\"background-image:url(cid:logo)\"></div>";
 
-        EmailHtmlContent content = EmailHtmlExporter.ExportContent(document);
-
-        Assert.Contains("data:image/png;base64,", content.Html);
-        Assert.DoesNotContain("cid:", content.Html, StringComparison.OrdinalIgnoreCase);
         using var reused = new MemoryStream();
         reused.Write(new byte[100_000], 0, 100_000);
-        content.WriteTo(reused);
-        Assert.Equal(content.Html, Encoding.UTF8.GetString(reused.ToArray()));
+        document.SaveAsHtml(reused);
+
+        string html = Encoding.UTF8.GetString(reused.ToArray());
+        Assert.StartsWith("<!doctype html>", html);
+        Assert.Contains("data:image/png;base64,", html);
+        Assert.DoesNotContain("cid:", html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, inline.OpenCount);
         Assert.Equal(1, inline.DisposeCount);
         Assert.Equal(0, regular.OpenCount);
@@ -224,9 +226,9 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         document.Attachments[0].ContentSource = contentSource;
         document.Attachments[0].Length = 64L * 1024 * 1024;
 
-        EmailHtmlContent content = EmailHtmlExporter.ExportContent(document);
+        string html = document.ToHtml();
 
-        Assert.Contains("data:image/png;base64," + Convert.ToBase64String(bytes), content.Html);
+        Assert.Contains("data:image/png;base64," + Convert.ToBase64String(bytes), html);
         Assert.Equal(1, contentSource.OpenCount);
         Assert.Equal(1, contentSource.DisposeCount);
         Assert.Equal(64L * 1024 * 1024, document.Attachments[0].Length);
@@ -240,15 +242,11 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.False(CreateMessage("Scoped content").Save(path).HasErrors);
         EmailMessage message = Assert.Single(EmailMessageReader.Read(path).Messages);
 
-        EmailHtmlContent content = EmailHtmlExporter.ExportContent(message);
+        string html = message.ToHtml();
 
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
         File.Delete(path);
-        using var destination = new MemoryStream();
-        content.WriteTo(destination);
-        Assert.True(destination.CanWrite);
-        Assert.Equal(content.Html, Encoding.UTF8.GetString(destination.ToArray()));
-        Assert.Contains("data:image/png;base64,", content.Html);
+        Assert.Contains("data:image/png;base64,", html);
     }
 
     [Fact]

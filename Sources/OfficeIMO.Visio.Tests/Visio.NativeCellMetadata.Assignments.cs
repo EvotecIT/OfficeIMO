@@ -191,7 +191,7 @@ public sealed class VisioNativeCellAssignmentTests {
         const string xml = "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Pages><Page ID='0'><Shapes><Shape ID='1'>"
             + "<XForm><Width>2</Width><Height>1</Height></XForm><User ID='0' NameU='Nullable'><Value V='null'/></User>"
             + "<Prop ID='0' NameU='Nullable'><Value V='null'/></Prop></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         var shape = document.Pages[0].Shapes[0];
         shape.UserCells.Clear(); shape.UserCells.Add(new VisioUserCell("Nullable", ""));
         shape.ShapeData.Clear(); shape.ShapeData.Add(new VisioShapeDataRow("Nullable", ""));
@@ -211,14 +211,14 @@ public sealed class VisioNativeCellAssignmentTests {
             + "<Shape ID='4' NameU='Other'><XForm><Width>1</Width><Height>1</Height></XForm></Shape>"
             + $"<Shape ID='5' NameU='Edge'><XForm1D><BeginX>0</BeginX><BeginY>0</BeginY><EndX>2</EndX><EndY>0</EndY></XForm1D>{cells}<Text>Edge</Text></Shape>"
             + "</Shapes><Connects><Connect FromSheet='5' FromCell='BeginX' ToSheet='1' ToCell='PinX'/><Connect FromSheet='5' FromCell='EndX' ToSheet='4' ToCell='PinX'/></Connects></Page></Pages></VisioDocument>";
-        return VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        return VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
     }
     private static void AssertRoundTrips(VisioDocument document, Action<XDocument> assert) {
         assert(Export(document));
         var package = VisioDocument.Load(new MemoryStream(document.ToBytes())); assert(Export(package));
-        var legacy = VisioDocument.LoadLegacyXml(new MemoryStream(package.ToLegacyXmlResult().Value)).Value; assert(Export(legacy));
+        var legacy = VisioLegacyRoutes.LoadXml(new MemoryStream(package.ToVdx().Value)).Value; assert(Export(legacy));
     }
-    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+    private static XDocument Export(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value));
     private static XElement Shape(XDocument xml, string name) => xml.Descendants(Legacy + "Page").Descendants(Legacy + "Shape")
         .Single(s => name == "Edge" ? s.Element(Legacy + "Text")?.Value == name : (string?)s.Attribute("NameU") == name);
     private static XElement User(XElement shape, string cell) => shape.Elements(Legacy + "User").Single(r => (string?)r.Attribute("NameU") == "Nullable").Element(Legacy + cell)!;

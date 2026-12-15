@@ -12,7 +12,7 @@ public sealed class EmailMimeProtectionTests {
 
         EmailReadResult read = new EmailDocumentReader().ReadDocument(source);
         byte[] rewritten = new EmailDocumentWriter().ToBytes(
-            read.Document, EmailFileFormat.Eml, out EmailWriteResult write);
+            read.Document, EmailFileFormat.Eml, out EmailSaveReport write);
 
         Assert.Equal(expectedKind, read.Document.Protection.Kind);
         Assert.NotNull(read.Document.RawSource);
@@ -32,7 +32,7 @@ public sealed class EmailMimeProtectionTests {
 
         EmailConversionReport report = writer.AnalyzeConversion(document, EmailFileFormat.Eml);
         using var destination = new MemoryStream();
-        EmailWriteResult result = writer.Write(document, destination, EmailFileFormat.Eml);
+        EmailSaveReport result = writer.Write(document, destination, EmailFileFormat.Eml);
 
         Assert.True(report.HasLoss);
         Assert.False(report.CanWrite);
@@ -53,7 +53,7 @@ public sealed class EmailMimeProtectionTests {
         document.Subject = "Changed";
         var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
-        byte[] output = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] output = writer.ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport result);
 
         Assert.NotEmpty(output);
         Assert.False(result.HasErrors);

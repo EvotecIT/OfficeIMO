@@ -46,7 +46,7 @@ internal sealed class EmailStorePstMerger {
 
     internal EmailStorePstMergeReport Run() {
         if (!_options.OverwriteExisting && File.Exists(_destination))
-            throw new IOException("The destination PST already exists and overwriteExisting is false.");
+            throw new IOException("The destination PST already exists and FileConflict is Fail.");
 
         string stagingPath = OfficeFileCommit.CreateStagingPath(_destination);
         try {

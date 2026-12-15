@@ -45,7 +45,7 @@ public sealed class CsvAggregateAsyncTests {
                 };
             },
             static (left, right) => { Assert.NotSame(left, right); left.Ids.AddRange(right.Ids); left.Sum += right.Sum; return left; },
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 Culture = CultureInfo.GetCultureInfo("pl-PL"), DateTimeFormats = new[] { "dd/MM/yyyy" },
             },
             parallelOptions: Options(degree, 3));
@@ -97,7 +97,7 @@ public sealed class CsvAggregateAsyncTests {
                 left.Ids.AddRange(right.Ids);
                 return left;
             },
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 TrimWhitespace = true, NullValue = "NULL",
                 ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.PadMissingFieldsAndIgnoreExtraFields,
             },
@@ -119,7 +119,7 @@ public sealed class CsvAggregateAsyncTests {
             () => { Interlocked.Increment(ref factories); return 0; },
             _ => (ref int rows, CsvRecord row) => { Interlocked.Increment(ref callbacks); rows++; },
             (left, right) => { Interlocked.Increment(ref merges); return left + right; },
-            options: new CsvReaderOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict },
+            options: new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict },
             parallelOptions: Options(4, 8)));
         Assert.Equal(1, factories);
         Assert.Equal(0, callbacks);
@@ -152,7 +152,7 @@ public sealed class CsvAggregateAsyncTests {
                 };
             },
             static (left, right) => new Counts { Rows = left.Rows + right.Rows, Nulls = left.Nulls + right.Nulls, Missing = left.Missing + right.Missing },
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 NullValue = "NULL", StaticColumns = new Dictionary<string, object?> { ["Batch"] = 7, ["Empty"] = null },
             },
             parallelOptions: Options(3, 1));
@@ -173,7 +173,7 @@ public sealed class CsvAggregateAsyncTests {
             () => { factories++; return 0; },
             _ => (ref int total, CsvRecord row) => { Assert.Equal(3, row.GetSpan(0).Length); total += row.GetInt32(0); },
             (left, right) => { merges++; return left + right; },
-            options: new CsvReaderOptions { TrimWhitespace = true, MaxFieldLength = 20, Schema = inferred ? null : schema, InferSchema = inferred, SchemaSampleRows = 2 },
+            options: new CsvLoadOptions { TrimWhitespace = true, MaxFieldLength = 20, Schema = inferred ? null : schema, InferSchema = inferred, SchemaSampleRows = 2 },
             parallelOptions: Options(4, 1));
         Assert.Equal(inferred ? 3 : 203, sum);
         Assert.Equal(1, factories);
@@ -276,10 +276,10 @@ public sealed class CsvAggregateAsyncTests {
 
     [Fact]
     public async Task InputFieldAndWidthLimitsEndTheOperationAndPreserveCallerStream() {
-        await AssertLimit<InvalidDataException>("V\nlong\n", new CsvReaderOptions { MaxInputBytes = 2 });
-        await AssertLimit<CsvParseException>("V\nlong\n", new CsvReaderOptions { MaxFieldLength = 3 });
-        await AssertLimit<CsvException>("A,B\n1,2\n3\n", new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict });
-        await AssertLimit<CsvParseException>("Id,Name\n1,first\n2,\"unfinished", new CsvReaderOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict });
+        await AssertLimit<InvalidDataException>("V\nlong\n", new CsvLoadOptions { MaxInputBytes = 2 });
+        await AssertLimit<CsvParseException>("V\nlong\n", new CsvLoadOptions { MaxFieldLength = 3 });
+        await AssertLimit<CsvException>("A,B\n1,2\n3\n", new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict });
+        await AssertLimit<CsvParseException>("Id,Name\n1,first\n2,\"unfinished", new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict });
     }
 
     [Fact]
@@ -329,7 +329,7 @@ public sealed class CsvAggregateAsyncTests {
                 };
             },
             static (left, right) => { left.Ids.AddRange(right.Ids); return left; },
-            options: new CsvReaderOptions { HasHeaderRow = false, CompressionType = CsvCompressionType.GZip },
+            options: new CsvLoadOptions { HasHeaderRow = false, CompressionType = CsvCompressionType.GZip },
             parallelOptions: Options(2, 1));
         Assert.Equal(new[] { 1, 2 }, result.Ids);
         Assert.True(input.CanRead);
@@ -368,7 +368,7 @@ public sealed class CsvAggregateAsyncTests {
         Assert.True(input.CanRead);
     }
 
-    private static async Task AssertLimit<TException>(string text, CsvReaderOptions options) where TException : Exception {
+    private static async Task AssertLimit<TException>(string text, CsvLoadOptions options) where TException : Exception {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(text), 1);
         int active = 0;
         await Assert.ThrowsAnyAsync<TException>(() => CsvDocument.AggregateRowsAsParallelAsync<int>(input,

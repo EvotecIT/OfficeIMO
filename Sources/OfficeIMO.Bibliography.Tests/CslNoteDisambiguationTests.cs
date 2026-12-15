@@ -6,7 +6,7 @@ public sealed class CslNoteDisambiguationTests {
     private const string Short = "<names variable=\"author\"><name form=\"short\"/></names><choose><if disambiguate=\"true\"><text variable=\"title\" prefix=\", \"/></if></choose>";
 
     private static BibliographyDocument Data(string firstNames = "[{\"family\":\"Doe\",\"given\":\"John\"}]", string secondNames = "[{\"family\":\"Doe\",\"given\":\"John\"}]") =>
-        BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Alpha\",\"issued\":{\"date-parts\":[[2020]]},\"author\":" + firstNames + "},{\"id\":\"b\",\"type\":\"book\",\"title\":\"Beta\",\"issued\":{\"date-parts\":[[2020]]},\"author\":" + secondNames + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Alpha\",\"issued\":{\"date-parts\":[[2020]]},\"author\":" + firstNames + "},{\"id\":\"b\",\"type\":\"book\",\"title\":\"Beta\",\"issued\":{\"date-parts\":[[2020]]},\"author\":" + secondNames + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
     private static CslCitation Cite(string id, int note, params string[] keys) {
         var citation = new CslCitation(id) { NoteIndex = note };
@@ -77,7 +77,7 @@ public sealed class CslNoteDisambiguationTests {
 
     [Fact]
     public void OverlappingAmbiguitySetsShareOneBibliographyOrderedSuffixAssignment() {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Shared\",\"author\":[{\"family\":\"Doe\"}]},{\"id\":\"b\",\"type\":\"book\",\"title\":\"Shared\",\"author\":[{\"family\":\"Roe\"}]},{\"id\":\"c\",\"type\":\"book\",\"title\":\"Unique\",\"author\":[{\"family\":\"Roe\"}]}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Shared\",\"author\":[{\"family\":\"Doe\"}]},{\"id\":\"b\",\"type\":\"book\",\"title\":\"Shared\",\"author\":[{\"family\":\"Roe\"}]},{\"id\":\"c\",\"type\":\"book\",\"title\":\"Unique\",\"author\":[{\"family\":\"Roe\"}]}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<citation disambiguate-add-year-suffix=\"true\"><layout delimiter=\"; \"><choose><if position=\"first\"><text variable=\"title\"/></if><else><names variable=\"author\"><name form=\"short\"/></names></else></choose><text variable=\"year-suffix\"/></layout></citation></style>");
         CslRenderResult result = new CslProcessor(data, style).Render(new[] { Cite("first", 1, "a", "b", "c"), Cite("short", 2, "a", "b", "c") });
         Assert.Equal("Shareda; Sharedb; Uniquec", result.Citations[0].Content);
@@ -108,7 +108,7 @@ public sealed class CslNoteDisambiguationTests {
     [InlineData(false, "Collected Essays, Doe; Collected Essays, Roe")]
     [InlineData(true, "Collected Essaysa; Collected Essaysb")]
     public void FirstAndSubsequentFormsOfDifferentWorksCanCollide(bool yearSuffix, string expected) {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Collected Essays\",\"title-short\":\"Essays\",\"author\":[{\"family\":\"Doe\"}]},{\"id\":\"b\",\"type\":\"book\",\"title\":\"Other Writings\",\"title-short\":\"Collected Essays\",\"author\":[{\"family\":\"Roe\"}]}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Collected Essays\",\"title-short\":\"Essays\",\"author\":[{\"family\":\"Doe\"}]},{\"id\":\"b\",\"type\":\"book\",\"title\":\"Other Writings\",\"title-short\":\"Collected Essays\",\"author\":[{\"family\":\"Roe\"}]}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string detail = yearSuffix ? "<text variable=\"year-suffix\"/>" : "<choose><if disambiguate=\"true\"><names variable=\"author\" prefix=\", \"><name form=\"short\"/></names></if></choose>";
         CslStyle style = CslStyle.Parse(Header + "<citation " + (yearSuffix ? "disambiguate-add-year-suffix=\"true\"" : "") + "><layout delimiter=\"; \"><choose><if position=\"first\"><text variable=\"title\"/></if><else><text variable=\"title\" form=\"short\"/></else></choose>" + detail + "</layout></citation><bibliography><sort><key variable=\"title\"/></sort><layout><text variable=\"title\"/><text variable=\"year-suffix\"/></layout></bibliography></style>");
         CslRenderResult result = new CslProcessor(data, style).Render(new[] { Cite("first-b", 1, "b"), Cite("mixed", 2, "a", "b") });

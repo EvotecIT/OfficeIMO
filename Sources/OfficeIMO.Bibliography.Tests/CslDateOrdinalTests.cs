@@ -26,7 +26,7 @@ public sealed class CslDateOrdinalTests {
         Assert.Equal("11x", Render("[[2024,1,11]]", ordinalTerms: "<term name=\"ordinal-11\">x</term>"));
 
     private static string Render(string parts, bool includeMonth = false, bool limitDayOne = false, string? ordinalTerms = null) {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"issued\":{\"date-parts\":" + parts + "}}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"issued\":{\"date-parts\":" + parts + "}}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string month = includeMonth ? "<date-part name=\"month\"/>" : string.Empty;
         CslStyle style = CslStyle.Parse($"""
             <style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">

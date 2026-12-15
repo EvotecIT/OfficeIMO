@@ -47,7 +47,7 @@ public sealed class OpenDocumentConversionLossReportTests {
 
             using ExcelDocument source = ExcelDocument.Load(filePath);
             ExcelWorkbookInfo snapshot = source.Inspect();
-            OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
             Assert.Equal(1, snapshot.ChartPartCount);
             Assert.True(snapshot.HasCharts);
@@ -88,7 +88,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             SourceName = "OrderDate"
         });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         ExcelWorkbookInfo snapshot = source.Inspect();
         Assert.Equal(1, snapshot.ChartPartCount);
@@ -128,7 +128,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         }
 
         using ExcelDocument source = ExcelDocument.Load(new MemoryStream(bytes, writable: false));
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Equal(format, source.SourceFormat);
         Assert.Equal(expectedLabel, conversion.Report.SourceFormat);
@@ -141,7 +141,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         sheet.Cell(1, 1).Value("B2");
         sheet.Cell(1, 2).Formula("IF(A1=\"B2\",1,0)");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDocument target = conversion.Value;
 
         Assert.Equal("of:=IF([.A1]=\"B2\";1;0)", target.GetSheet("Data")!.Cell(0, 1).Formula);
@@ -162,7 +162,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         source.AddSheet("Other Sheet").Cell(2, 2).Value(2);
         data.Cell(1, 1).Formula("SUM(Other!A1,'Other Sheet'!B2:C3)");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDocument target = conversion.Value;
 
         Assert.Equal("of:=SUM([$'Other'.A1];[$'Other Sheet'.B2:$'Other Sheet'.C3])",
@@ -204,7 +204,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             }
 
             using ExcelDocument source = ExcelDocument.Load(filePath);
-            OdsDocument converted = source.ToOpenDocument();
+            OdsDocument converted = source.ToOds();
             Assert.Equal("of:=[.A2]+1", converted.GetSheet("Data")!.Cell(1, 1).Formula);
         } finally {
             if (File.Exists(filePath)) {
@@ -241,7 +241,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         first.Cell(1, 3).Formula("'Second Sheet'!LocalValue");
         second.Cell(1, 2).Formula("LocalValue");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDocument target = conversion.Value;
 
         Assert.Equal(2, target.NamedRanges.Count);
@@ -273,14 +273,14 @@ public sealed class OpenDocumentConversionLossReportTests {
         ExcelSheet sheet = source.Sheets[0];
         sheet.Cell(1, 1).Formula("TaxRate*100");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Empty(conversion.Value.NamedRanges);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "named-expressions" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -294,7 +294,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         using var tiff = new MemoryStream(tiffBytes, writable: false);
         source.AddParagraph().AddImage(tiff, "unsupported.tiff", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtDocument target = conversion.Value;
 
         Assert.Equal("Automatic color", target.Paragraphs.First().Text);
@@ -322,7 +322,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             using var image = new MemoryStream(webp, writable: false);
             package.MainDocumentPart!.ImageParts.Single().FeedData(image);
         });
-        OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOdtWithEvidence();
         Assert.Empty(wordConversion.Value.Paragraphs.SelectMany(paragraph => paragraph.Images));
         Assert.Contains(wordConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -337,7 +337,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             fixture.Package.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
         }
         using var presentation = fixture.Load();
-        OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOdpWithEvidence();
         Assert.Empty(Assert.Single(presentationConversion.Value.Slides).Shapes.OfType<OdpImage>());
         Assert.Contains(presentationConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -357,7 +357,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             using var image = new MemoryStream(webp, writable: false);
             package.MainDocumentPart!.ImageParts.Single().FeedData(image);
         });
-        OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> wordConversion = word.ConvertToOdtWithEvidence();
         Assert.Single(wordConversion.Value.Paragraphs.SelectMany(paragraph => paragraph.Images));
         Assert.DoesNotContain(wordConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -372,7 +372,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             fixture.Package.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
         }
         using var presentation = fixture.Load();
-        OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOdpWithEvidence();
         Assert.Single(Assert.Single(presentationConversion.Value.Slides).Shapes.OfType<OdpImage>());
         Assert.DoesNotContain(presentationConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -412,7 +412,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         OdtDocument textSource = OdtDocument.Create();
         textSource.AddParagraph().AddImage(png, "missing.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
         OdtDocument brokenText = OpenBrokenFlat(textSource.ToFlatXml(), draw, xlink, office,
-            stream => OdtDocument.LoadFlatXml(stream));
+            stream => OdtDocument.Load(stream));
         OdfConversionResult<WordDocument> wordConversion = brokenText.ConvertToWordWithEvidence();
         using WordDocument word = wordConversion.Value;
 
@@ -422,7 +422,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         OdpPresentation presentationSource = OdpPresentation.Create();
         presentationSource.AddSlide("Broken").AddImage(png, "missing.png", OdfRect.FromCentimeters(1, 1, 2, 2));
         OdpPresentation brokenPresentation = OpenBrokenFlat(presentationSource.ToFlatXml(), draw, xlink, office,
-            stream => OdpPresentation.LoadFlatXml(stream));
+            stream => OdpPresentation.Load(stream));
         OdfConversionResult<PowerPointDocument> powerPointConversion = brokenPresentation.ConvertToPowerPointWithEvidence();
         using PowerPointDocument powerPoint = powerPointConversion.Value;
 
@@ -437,7 +437,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         using var tiff = new MemoryStream(new byte[] { 0x49, 0x49, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x00 });
         slide.AddImage(tiff, OfficeImageFormat.Tiff);
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpPresentation target = conversion.Value;
 
         Assert.Empty(Assert.Single(target.Slides).Shapes.OfType<OdpImage>());
@@ -480,7 +480,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         hidden.Cell(0, 1).Number(2);
         source.AddSheet("Visible").Cell(0, 0).Number(3);
 
-        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(new ExcelOpenDocumentConversionOptions {
+        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(new OdsExcelExportOptions {
             MaxCells = 1
         });
         using ExcelDocument target = conversion.Value;
@@ -515,7 +515,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         sheet.Cell(1, 1).Value("One").Bold();
         sheet.Cell(1, 2).Value("Two").Bold();
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(new ExcelOpenDocumentConversionOptions {
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence(new ExcelOdsExportOptions {
             IncludeBasicStyles = false,
             MaxCells = 1
         });

@@ -56,7 +56,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
             var children = read.Pages[0].MasterShapes[0].Children;
             Assert.Equal("M0 0 L30 0 L15 20 Z", children[0].PathData);
             Assert.Equal(Image(), children[1].GetImageBytes());
-            Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
     }
 
@@ -121,7 +121,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
             Assert.Equal("Edited native master", master.Single(s => s.Name == text.Name).Text);
             Assert.Equal(Image(), master.Single(s => s.Name == added.Name).GetImageBytes());
             Assert.Equal(opaque, master.Where(s => s.ElementName == "custom-shape").Select(s => s.ToXml().ToString()));
-            Assert.True(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.True(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
     }
 
@@ -161,7 +161,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         foreach (var read in RoundTrips(document)) {
             var saved = (scope == "page" ? read.Pages[0].Shapes : read.Pages[0].MasterShapes)[0];
             Assert.True(saved.Lists[0].IsOrdered); Assert.Equal(originalName, saved.Lists[0].StyleName);
-            var text = Assert.Single(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
+            var text = Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
             Assert.Equal("1.", text.Paragraphs.First(p => p.Label != null).Label!.Run.Text);
             Assert.False((scope == "nested" ? saved.Lists[0].Items[0].Lists[0] : saved.Lists[1]).IsOrdered);
         }
@@ -172,7 +172,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
     }
     private static IEnumerable<OdgDocument> RoundTrips(OdgDocument document) {
         yield return Reopen(document);
-        using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0; yield return OdgDocument.LoadFlatXml(stream);
+        using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
     private static OdfLength P(double value) => OdfLength.Points(value);
     private static OdfRect R(double x, double y, double width, double height) => new OdfRect(P(x), P(y), P(width), P(height));

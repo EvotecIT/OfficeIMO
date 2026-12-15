@@ -36,7 +36,7 @@ public sealed class BookOnixCollateralTests {
         Assert.Equal(new[] { "01", "14", "15", "17" }, entries[0].Descendants(Ns + "ContentDateRole").Select(e => e.Value));
         Assert.Equal(new[] { "20260901", "20261001", "20271001", "20260902" }, entries[0].Descendants(Ns + "Date").Select(e => e.Value));
         Assert.Equal("PublishingDetail", collateral.ElementsAfterSelf().First().Name.LocalName);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

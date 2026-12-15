@@ -12,7 +12,7 @@ public sealed class ReaderTests {
     [InlineData("nodes")]
     [InlineData("depth")]
     public void ReaderPreservesStricterCallerHtmlLimits(string boundary) {
-        var html = new HtmlConversionDocumentOptions();
+        var html = new HtmlLoadOptions();
         if (boundary == "characters") html.Limits.MaxInputCharacters = 20;
         if (boundary == "nodes") html.Limits.MaxHtmlNodes = 3;
         if (boundary == "depth") html.Limits.MaxHtmlDepth = 2;
@@ -28,7 +28,7 @@ public sealed class ReaderTests {
 
     [Fact]
     public void ReaderRetainsCallerUrlPolicyAndArchiveRelativeLinks() {
-        var html = new HtmlConversionDocumentOptions();
+        var html = new HtmlLoadOptions();
         html.UrlPolicy.AllowedUrlSchemes.Clear();
         var options = new ReaderChmOptions { HtmlOptions = new ReaderHtmlOptions { ConversionOptions = html } };
         var reader = new OfficeDocumentReaderBuilder().AddChmHandler(options).Build();

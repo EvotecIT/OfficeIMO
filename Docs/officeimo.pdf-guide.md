@@ -346,7 +346,7 @@ When columns begin partway down a page, table keep rules and minimum or fixed ro
 
 ### Authoring model
 
-`PdfDocumentBuilder` owns document settings and page boundaries. `PdfContentBuilder` is the single flow receiver used by document content, page content, components, logical groups, and row columns. This keeps reusable content independent of where it is placed.
+`PdfDocumentScope` owns document settings and page boundaries. `PdfContentBuilder` is the single flow receiver used by document content, page content, components, logical groups, and row columns. This keeps reusable content independent of where it is placed.
 
 Composition defaults come from `PdfCreateOptions.Theme`, an `OfficeTheme` that defaults to `OfficeTheme.Default`. Headings use the theme heading family, type scale, colour and spacing; tables without a style use the theme table style with a header rule, hairline rows, columns fitted to their content and right-aligned numbers; lists, panels and footer text follow the theme as well, and page numbers read `Page N of M`. Explicit default styles and block styles take precedence. `Title` and `Subtitle` sit above the heading hierarchy, and a title stays out of the generated outline:
 
@@ -865,6 +865,7 @@ Console.WriteLine(result.ExtractMarkdown());
 ### Load once and build one semantic read result
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument pdf = PdfDocument.Load("statement.pdf");
@@ -890,7 +891,7 @@ IReadOnlyList<PdfFormField> formFields = result.FormFields;
 IReadOnlyList<PdfAttachmentInfo> attachmentMetadata = result.Attachments;
 
 IReadOnlyList<PdfExtractedImage> images = pdf.Images.Extract();
-IReadOnlyList<PdfImagePlacement> placements = pdf.Images.Placements("1-2");
+IReadOnlyList<PdfImagePlacement> placements = pdf.Images.Placements(OfficePageSelector.FromRange(1, 2));
 IReadOnlyList<PdfExtractedAttachment> attachments = pdf.Attachments.Extract();
 ```
 
@@ -929,7 +930,7 @@ Attachment edits apply `PdfLoadOptions.Limits.MaxTotalAttachmentBytes` to the ag
 ```csharp
 PdfDocumentReadResult selected = pdf.Read(new PdfLoadOptions {
     Profile = PdfReadProfile.Fast,
-    PageSelection = PdfPageSelection.Parse("1-2,5")
+    PageSelector = OfficePageSelector.Parse("1-2,5")
 });
 ```
 
@@ -1135,6 +1136,7 @@ Pass your job's cancellation token to `pdf.AssessMutations(cancellationToken)` w
 ### Inspect and preflight before rewriting
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument pdf = PdfDocument.Load("incoming.pdf");
@@ -1146,7 +1148,7 @@ if (!preflight.Can(PdfPreflightCapability.ManipulatePages)) {
     }
 }
 
-using PdfDocument result = pdf.Pages.Extract("1-2");
+using PdfDocument result = pdf.Pages.Extract(OfficePageSelector.FromRange(1, 2));
 result.Save("incoming-first-pages.pdf");
 ```
 
@@ -1242,10 +1244,11 @@ The PDF owner recognizes the standards-defined embedded file with media type `ap
 ## Organize pages
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument.Load("input.pdf")
-    .Pages.Extract("1-2,4")
+    .Pages.Extract(OfficePageSelector.Parse("1-2,4"))
     .Append("appendix.pdf")
     .UpdateProperties(title: "Merged report")
     .Stamp.Text("Reviewed")
@@ -1260,19 +1263,20 @@ string text = string.Join('\n', read.Pages.SelectMany(page => page.TextBlocks).S
 ### Merge, reorder, delete, duplicate, move, and rotate
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument.Load("packet.pdf")
     .Append("appendix.pdf")
-    .Pages.Delete("2,5-6")
-    .Pages.Duplicate("1")
-    .Pages.Move(insertBeforePageNumber: 3, pageRanges: "7-8")
-    .Pages.Rotate(90, "4")
+    .Pages.Delete(OfficePageSelector.Parse("2,5-6"))
+    .Pages.Duplicate(1)
+    .Pages.Move(insertBeforePageNumber: 3, OfficePageSelector.FromRange(7, 8))
+    .Pages.Rotate(90, 4)
     .UpdateProperties(title: "Cleaned packet")
     .Save("packet-clean.pdf");
 ```
 
-Use `PdfPageReorderPlan.Move(pageCount, insertBeforePageNumber, selectedPages)` to preview a move without rewriting the document. `SourcePageNumbers` gives the full proposed order, `GetOutputPageNumber(sourcePageNumber)` locates a page after the move, and `HasChanges` identifies a no-op. `Shift(pageCount, towardStart, selectedPages)` moves each selected run one position. Apply the proposed order with `document.Pages.Reorder(plan.SourcePageNumbers.ToArray())`; the document's normal mutation policy still applies. Plans describe page positions, so regenerate them when the source document changes. `PdfPageSelection.Parse("2-4,7").Resolve(pageCount)` resolves ranges with bounds checking and preserves caller order and repeated pages.
+Use `PdfPageReorderPlan.Move(pageCount, insertBeforePageNumber, selectedPages)` to preview a move without rewriting the document. `SourcePageNumbers` gives the full proposed order, `GetOutputPageNumber(sourcePageNumber)` locates a page after the move, and `HasChanges` identifies a no-op. `Shift(pageCount, towardStart, selectedPages)` moves each selected run one position. Apply the proposed order with `document.Pages.Reorder(plan.SourcePageNumbers.ToArray())`; the document's normal mutation policy still applies. Plans describe page positions, so regenerate them when the source document changes. `OfficePageSelector.Parse("2-4,7").Resolve(pageCount)` resolves ranges with bounds checking and preserves caller order and repeated pages.
 
 Load each source document, then merge the ordered models:
 
@@ -1317,11 +1321,12 @@ Console.WriteLine(result.Report.Sources[1].PermissionRestrictionsIgnored); // Tr
 ### Split and extract pages
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("packet.pdf");
 
-source.Pages.Extract("1-3")
+source.Pages.Extract(OfficePageSelector.FromRange(1, 3))
     .Save("cover-and-summary.pdf");
 
 IReadOnlyList<PdfDocument> singlePageDocuments = source.Pages.Split();
@@ -1329,7 +1334,10 @@ for (int index = 0; index < singlePageDocuments.Count; index++) {
     singlePageDocuments[index].Save($"packet-page-{index + 1:000}.pdf");
 }
 
-IReadOnlyList<PdfDocument> selectedRanges = source.Pages.Split("1-2,5-6");
+IReadOnlyList<PdfDocument> selectedRanges = source.Pages.Split(new[] {
+    OfficePageSelector.FromRange(1, 2),
+    OfficePageSelector.FromRange(5, 6)
+});
 selectedRanges[0].Save("packet-front.pdf");
 selectedRanges[1].Save("packet-evidence.pdf");
 ```
@@ -1339,7 +1347,7 @@ For document-relative expressions such as `last,1,last`, resolve the immutable `
 Extraction and splitting keep the source's bookmarks, named destinations, link annotations and actions for the pages they keep, including when the source stores its objects in object streams behind cross-reference streams; the output uses a classic cross-reference table. Bookmarks keep their order, nesting, open state and non-navigation actions. A bookmark whose destination page is left out is removed, or kept without a destination when some of its children remain. Named destinations, links and go-to actions that lead to pages left out are removed. Each removal is a sentence in the output's last pipeline step:
 
 ```csharp
-using PdfDocument front = source.Pages.Extract("1-3");
+using PdfDocument front = source.Pages.Extract(OfficePageSelector.FromRange(1, 3));
 foreach (string change in front.Pipeline.Steps[front.Pipeline.Steps.Count - 1].Diagnostics)
     Console.WriteLine(change); // Bookmark "Results" was removed because its destination page is not in the output.
 ```
@@ -1363,10 +1371,11 @@ Booklet pages are ordered front then back for each physical sheet. Missing pages
 ### Rotate pages and change page boxes
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("packet.pdf");
-using PdfDocument rotated = source.Pages.Rotate(90, "1,3-5");
+using PdfDocument rotated = source.Pages.Rotate(90, OfficePageSelector.Parse("1,3-5"));
 rotated.Save("packet-rotated.pdf");
 
 using PdfDocument crop = rotated.Pages.SetPageBox(
@@ -1378,11 +1387,11 @@ Rotation sets an absolute angle in multiples of 90 degrees, normalized to 0, 90,
 
 Use `Pages.RotateBy(90, 1, 3)` to turn pages relative to their current effective rotation. Repeated clockwise turns advance through 90, 180, 270, and 0 degrees. Each selected page resolves its own inherited angle, and an append-only turn writes all selected page overrides in one revision.
 
-Selectors such as `"odd"`, `"last"`, and `PdfPageSelection` work with `Rotate` and `RotateBy`. Use an ordered batch for several corrections:
+Selectors such as `"odd"`, `"last"`, and `OfficePageSelector` work with `Rotate` and `RotateBy`. Use an ordered batch for several corrections:
 
 ```csharp
 using PdfDocument edits = source.Pages.ApplyAttributes(new[] {
-    PdfPageAttributeEdit.RotateBy(90, PdfPageSelection.From(1, 3)),
+    PdfPageAttributeEdit.RotateBy(90, OfficePageSelector.From(1, 3)),
     PdfPageAttributeEdit.CropMargins(20, 20, 20, 20),
 });
 edits.Save("packet-edited.pdf");
@@ -1402,7 +1411,7 @@ Tagged page organization uses a catalog-preserving full rewrite. `Delete`, `Reor
 
 `Insert`, `Append` and `Prepend` use `ImportPages` when combining tagged page graphs. The target catalog and metadata remain, imported structure keys and IDs are made distinct across successive imports, and role/class mappings are namespaced. Imported structure roots retain their source language inheritance and explicit language overrides. Incoming form fields, layers, document name trees other than destinations, and unknown structure-root extensions need explicit collision policies and currently fail with a specific error. XFA, ambiguous ownership and unsupported surviving references to deleted pages also fail before an output is adopted. Untagged content cannot be inserted into a declared PDF/UA document without accessible tagging. These operations do not infer a new semantic reading order for structure groups spanning several pages. Import retains the target's metadata and color policy; it does not embed missing fonts or reconcile conformance requirements for arbitrary incoming pages. Validate accessibility and the declared conformance profile on the saved artifact. The broad `ModifyPageTree` gate remains for other writers, including content-changing crop and resize operations.
 
-Use `Pages.NormalizeRotation()` to remove saved quarter-turn rotation while keeping the pages' displayed appearance. Pass `PdfPageSelection.From(1, 3)` to normalize selected pages, or use `NormalizeRotationResult` for the execution plan. Normalization performs a full rewrite of the catalog-rooted graph: it transforms content, boundary boxes, page pattern matrices, annotation appearances, destinations, and page-associated tag layout bounds, then sets each selected page's `/Rotate` to zero. Text and vector content remain editable, and cropped content remains in the file. `/UserUnit`, tagged content, metadata, and standard AcroForm fields are retained. Signed, certified, and usage-rights documents keep their rewrite restrictions. Unsigned signature placeholders are retained, including invisible widgets. Destination coordinates and fit axes follow the transformed default page coordinate system; nullable coordinates and zoom values remain nullable. Visible annotations require readable appearances; unassociated tag layout bounds and shared page annotations produce explicit errors.
+Use `Pages.NormalizeRotation()` to remove saved quarter-turn rotation while keeping the pages' displayed appearance. Pass `OfficePageSelector.From(1, 3)` to normalize selected pages, or use `NormalizeRotationResult` for the execution plan. Normalization performs a full rewrite of the catalog-rooted graph: it transforms content, boundary boxes, page pattern matrices, annotation appearances, destinations, and page-associated tag layout bounds, then sets each selected page's `/Rotate` to zero. Text and vector content remain editable, and cropped content remains in the file. `/UserUnit`, tagged content, metadata, and standard AcroForm fields are retained. Signed, certified, and usage-rights documents keep their rewrite restrictions. Unsigned signature placeholders are retained, including invisible widgets. Destination coordinates and fit axes follow the transformed default page coordinate system; nullable coordinates and zoom values remain nullable. Visible annotations require readable appearances; unassociated tag layout bounds and shared page annotations produce explicit errors.
 
 PDF page rotation is clockwise. Rendering, search results, interaction regions, and visual-coordinate APIs use the same crop-, rotation-, and `/UserUnit`-aware mapping.
 
@@ -2129,6 +2138,7 @@ File.WriteAllBytes("Service-review-page-1.png", preview.Bytes!);
 ### Export PDF pages as images
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 
@@ -2310,24 +2320,23 @@ PDF authoring accepts font faces up to 128 MiB each. `EmbedStandardFont` and `Pd
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfAConversionResult result = PdfDocument.Load("contract.pdf")
-    .ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA3U });
-
-if (result.Succeeded) {
-    result.Save("contract-archive.pdf");
-} else {
-    foreach (PdfAConversionViolation violation in result.Report.Violations) {
+try {
+    PdfAConversionReport report = PdfDocument.Load("contract.pdf")
+        .SaveAsPdfA("contract-archive.pdf", new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA3U });
+    Console.WriteLine($"{report.Changes.Count} changes");
+} catch (PdfAConversionException refused) {
+    foreach (PdfAConversionViolation violation in refused.Report.Violations) {
         Console.WriteLine($"{violation.Reason} at {violation.Location}: {violation.Message}");
     }
 }
 ```
 
-`ConvertToPdfA` targets PDF/A-2b (the default), 2u, 3b, 3u, 4 and 4f. It fixes only what leaves every page drawn the same: it adds PDF/A identification in XMP and an sRGB output intent, removes encryption, JavaScript and forbidden actions, sets annotation print flags, keeps only normal appearances, re-encodes LZW streams, embeds a non-embedded font, including Symbol and ZapfDingbats, from a substitute face when every drawn glyph has the same width and the face's licence allows embedding, and adds ToUnicode maps for the u-levels. To convert an encrypted file, load it with the owner password in `PdfLoadOptions.Password`. PDF/A-3 and PDF/A-4f keep attachments and mark their relationship; PDF/A-2 and PDF/A-4 remove them, or refuse the file when `Attachments` is `PdfAAttachmentPolicy.Refuse`. PDF/A-4f requires at least one attachment. `Report.Changes` lists every change by object; `SaveAsPdfA` writes to a path or a stream.
+`SaveAsPdfA` and `ToPdfA` target PDF/A-2b (the default), 2u, 3b, 3u, 4 and 4f. It fixes only what leaves every page drawn the same: it adds PDF/A identification in XMP and an sRGB output intent, removes encryption, JavaScript and forbidden actions, sets annotation print flags, keeps only normal appearances, re-encodes LZW streams, embeds a non-embedded font, including Symbol and ZapfDingbats, from a substitute face when every drawn glyph has the same width and the face's licence allows embedding, and adds ToUnicode maps for the u-levels. To convert an encrypted file, load it with the owner password in `PdfLoadOptions.Password`. PDF/A-3 and PDF/A-4f keep attachments and mark their relationship; PDF/A-2 and PDF/A-4 remove them, or refuse the file when `Attachments` is `PdfAAttachmentPolicy.Refuse`. PDF/A-4f requires at least one attachment. `Report.Changes` lists every change by object. `SaveAsPdfA` and `SaveAsPdfAAsync` write to a path or a stream and return the report; `ToPdfA` returns the converted document and passes the report to `OnReport`.
 
 `FontSubstitution` chooses where substitutes come from: `PdfAFontSubstitution.InstalledFonts` (the default), `None`, or your own faces with `Supplied(...)`, optionally followed by `ThenInstalledFonts()`. A supplied family is matched by its name against the font the PDF names, its standard substitutes or `Symbol` and `ZapfDingbats`, so a server without those fonts can still convert:
 
 ```csharp
-var options = new PdfAConversionOptions {
+var options = new PdfAExportOptions {
     FontSubstitution = PdfAFontSubstitution.Supplied(
         PdfEmbeddedFontFamily.FromFiles("ZapfDingbats", "Fonts/Dingbats.ttf")).ThenInstalledFonts()
 };
@@ -2336,7 +2345,7 @@ PdfDocument.Load("form.pdf").SaveAsPdfA("form-archive.pdf", options);
 
 PDF/A-4 files are written as PDF 2.0. XMP is the authoritative metadata: the document information dictionary is carried into XMP and removed, or reduced to `ModDate` when the catalog has `PieceInfo`. PDF/A-4 permits JavaScript and some additional-action triggers that PDF/A-2 and PDF/A-3 forbid, so those are kept. PDF/A-4e is not supported.
 
-When something cannot be fixed that way, such as a composite font that is not embedded, device CMYK under an RGB output intent, or an annotation without an appearance, nothing is produced and `Report.Violations` lists every reason by object. `SaveAsPdfA(path)` throws `PdfAConversionException` in that case without creating the file. To convert files painted in device CMYK, set `OutputIntent` to a `PdfOutputIntent` with a CMYK ICC profile; it is written as a `GTS_PDFA1` intent, and a source that already has an output intent profile is refused. Validate the converted file externally before claiming conformance.
+When something cannot be fixed that way, such as a composite font that is not embedded, device CMYK under an RGB output intent, or an annotation without an appearance, nothing is produced: `SaveAsPdfA` and `ToPdfA` throw `PdfAConversionException`, whose `Report.Violations` lists every reason by object, and no file is created. To convert files painted in device CMYK, set `OutputIntent` to a `PdfOutputIntent` with a CMYK ICC profile; it is written as a `GTS_PDFA1` intent, and a source that already has an output intent profile is refused. Validate the converted file externally before claiming conformance.
 
 ### Generate a fail-closed PDF/X artifact
 
@@ -2525,7 +2534,7 @@ Reconstruction from a fixed-layout PDF is semantic: paragraphs, headings, lists 
 | [OfficeIMO.OpenDocument.Ods.Pdf](../Sources/OfficeIMO.OpenDocument.Ods.Pdf/README.md) | Provides direct ODS and PDF façades without Word or PowerPoint dependencies. |
 | [OfficeIMO.OpenDocument.Odp.Pdf](../Sources/OfficeIMO.OpenDocument.Odp.Pdf/README.md) | Provides direct ODP and PDF façades without Word or Excel dependencies. |
 
-The generated [PDF conversion support matrix](../Docs/officeimo.pdf-conversion-support-matrix.md) records current direct and composed routes from the canonical [`Docs/pdf-conversion-scenarios.json`](../Docs/pdf-conversion-scenarios.json) manifest. `OfficeIMO.Pdf` projects the dependency-free `OfficeDocumentModel` through `PdfProjectionOptions`; `OfficeIMO.Reader.Pdf` keeps a thin compatibility bridge for existing `OfficeDocumentReadResult` workflows. Email, EPUB, and Visio are advertised as direct conversion only when their route-specific artifact gates are proven. Open PDF work is tracked in the repository [roadmap](../Docs/ROADMAP.md).
+The generated [PDF conversion support matrix](../Docs/officeimo.pdf-conversion-support-matrix.md) records current direct and composed routes from the canonical [`Docs/pdf-conversion-scenarios.json`](../Docs/pdf-conversion-scenarios.json) manifest. `OfficeIMO.Pdf` projects the dependency-free `OfficeDocumentModel` through `ReaderPdfExportOptions`; `OfficeIMO.Reader.Pdf` keeps a thin compatibility bridge for existing `OfficeDocumentReadResult` workflows. Email, EPUB, and Visio are advertised as direct conversion only when their route-specific artifact gates are proven. Open PDF work is tracked in the repository [roadmap](../Docs/ROADMAP.md).
 
 ### Choose converter-friendly text fallbacks
 

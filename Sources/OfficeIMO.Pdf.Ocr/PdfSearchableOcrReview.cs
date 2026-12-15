@@ -36,7 +36,7 @@ public sealed class PdfSearchableOcrReview {
         return PdfPageImageRenderer.RenderPages(_source.GetBytesForOperation(cancellationToken),
             new PdfImageExportOptions {
                 Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = _options.Dpi / 96D,
-                PageSelector = PdfPageSelection.From(pageNumber).ToPageSelector(),
+                PageSelector = OfficePageSelector.From(pageNumber),
                 MaxRasterPixels = _options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
                 ImageCodec = _options.ImageCodec, MaxOutputBytesPerPage = _options.MaxRenderedBytesPerPage
             }, _source.ReadOptions, cancellationToken).Single();
@@ -157,7 +157,7 @@ public sealed class PdfSearchableOcrReview {
             return new PdfSearchableOcrResult(PdfDocument.Load(_source.GetBytesForOperation(cancellationToken), _source.ReadOptions),
                 Ocr, Array.Empty<int>(), writtenWords);
         }
-        string pageSelector = string.Join(",", modifiedPages.Select(page => page.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        OfficePageSelector pageSelector = OfficePageSelector.From(modifiedPages.ToArray());
         PdfDocument searchable = _source.Stamp.Content((canvas, context) => {
             cancellationToken.ThrowIfCancellationRequested();
             var canonicalPage = Ocr.Document.Pages.First(page => page.PageNumber == context.PageNumber);
@@ -167,7 +167,7 @@ public sealed class PdfSearchableOcrReview {
                 cancellationToken.ThrowIfCancellationRequested();
                 canvas.SearchableText(replacementWords[word].Text, word.Geometry);
             }
-        }, new PdfCanvasStampOptions().TargetPages(pageSelector), _source.ReadOptions);
+        }, new PdfCanvasStampOptions { TargetPages = pageSelector }, _source.ReadOptions);
         return new PdfSearchableOcrResult(searchable, Ocr, Array.AsReadOnly(modifiedPages), writtenWords, correctedCount);
     }
 }

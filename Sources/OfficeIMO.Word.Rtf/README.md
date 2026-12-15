@@ -10,13 +10,13 @@ using OfficeIMO.Rtf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Rtf;
 
-RtfDocument rtf = RtfDocument.Load("input.rtf").Document;
+RtfDocument rtf = RtfDocument.Load("input.rtf");
 OfficeConversionReport report = null!;
 using WordDocument word = rtf.ToWord(new RtfWordExportOptions { LossPolicy = OfficeLossPolicy.Fail, OnReport = r => report = r });
 word.Save("output.docx");
 ```
 
-The reverse direction is `word.ToRtf(options)` for the RTF model and `word.SaveAsRtf(path, options)` for a file; `WordRtfExportOptions` carries the RTF writer settings and encoding. A parsed `RtfReadResult` converts with `ToWord`, adding its read diagnostics to the report.
+The reverse direction is `word.ToRtf(options)` for the RTF model and `word.SaveAsRtf(path, options)` for a file; `WordRtfExportOptions` carries the RTF writer settings and encoding. A loaded `RtfDocument` converts with `ToWord`, adding its read diagnostics to the report.
 
 Supported text, tabs, breaks, images and note references retain their order when combined within one Word run. Conversion keeps surrounding text and each note reference without changing the Word source.
 

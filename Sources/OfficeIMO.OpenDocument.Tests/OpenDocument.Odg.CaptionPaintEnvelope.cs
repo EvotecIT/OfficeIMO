@@ -21,7 +21,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             paragraph.FontFamily = font; paragraph.FontSize = OdfLength.Points(30);
             paragraph.Italic = true; paragraph.TextAlign = "center";
             foreach (var read in RoundTrips(document)) {
-                var drawing = read.Pages[0].ToDrawing().Value;
+                var drawing = read.Pages[0].ProjectDrawing().Value;
                 var group = Assert.Single(drawing.Elements.OfType<OfficeDrawingEffectGroup>());
                 var frame = Assert.Single(group.Drawing.Elements.OfType<OfficeDrawingRichText>());
                 double advance = new OfficeRasterCanvas(new OfficeRasterImage(1, 1)).MeasureText(text, 30, font, OfficeFontStyle.Italic);

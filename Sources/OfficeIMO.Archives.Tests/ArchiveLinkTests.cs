@@ -167,7 +167,7 @@ public sealed class ArchiveLinkTests {
 
         // Skip keeps the existing a.txt, so b.txt could not link to the archived one; nothing is merged.
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Links = ArchiveExtractionLinks.Create, Overwrite = ArchiveExtractionOverwrite.Skip
+            Links = ArchiveExtractionLinks.Create, FileConflict = ArchiveExtractionOverwrite.Skip
         }));
         Assert.Equal(new[] { "a.txt" }, Directory.GetFileSystemEntries(fixture.Destination).Select(Path.GetFileName));
     }
@@ -190,7 +190,7 @@ public sealed class ArchiveLinkTests {
         });
 
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Links = ArchiveExtractionLinks.Create, Overwrite = ArchiveExtractionOverwrite.Skip
+            Links = ArchiveExtractionLinks.Create, FileConflict = ArchiveExtractionOverwrite.Skip
         }));
         Assert.False(File.Exists(Path.Combine(fixture.Destination, "new.txt")));
         Assert.Empty(Directory.GetFileSystemEntries(outside));
@@ -208,7 +208,7 @@ public sealed class ArchiveLinkTests {
         });
 
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Links = ArchiveExtractionLinks.Create, Overwrite = ArchiveExtractionOverwrite.Overwrite
+            Links = ArchiveExtractionLinks.Create, FileConflict = ArchiveExtractionOverwrite.Overwrite
         }));
         Assert.False(File.Exists(Path.Combine(fixture.Destination, "new.txt")));
     }

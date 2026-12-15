@@ -66,7 +66,7 @@ using OfficeIMO.Latex;
 using OfficeIMO.Latex.Markdown;
 using OfficeIMO.Latex.Pdf;
 
-LatexDocument article = LatexDocument.Load("article.tex").Document;
+LatexDocument article = LatexDocument.Load("article.tex");
 article.Headings[0].Title = "Updated section";
 File.WriteAllText("article-edited.tex", article.ToLatex());
 
@@ -196,18 +196,21 @@ dotnet add package OfficeIMO.Confluence
 
 ```csharp
 using OfficeIMO.Adf;
+using OfficeIMO.Markdown;
 
-AdfConversionResult<AdfDocument> generated = AdfConverter.FromMarkdown("## Status\n\nReady for **review**.");
-string adfJson = generated.Value.ToJson(indented: true);
+AdfDocument generated = MarkdownDocument.Parse("## Status\n\nReady for **review**.").ToAdf();
+string adfJson = generated.ToJson(indented: true);
 
 AdfDocument document = AdfDocument.Parse(adfJson);
-AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-AdfConversionResult<string> html = AdfConverter.ToHtml(document);
-Console.WriteLine($"Markdown projection reported loss: {markdown.Report.HasLoss}");
+bool lossy = false;
+MarkdownDocument markdown = document.ToMarkdown(new AdfMarkdownExportOptions { OnReport = report => lossy = report.HasLoss });
+string html = document.ToHtml();
+Console.WriteLine($"Markdown projection reported loss: {lossy}");
 ```
 
 ```csharp
 using OfficeIMO.Confluence;
+using OfficeIMO.Markdown;
 
 string email = Environment.GetEnvironmentVariable("CONFLUENCE_EMAIL")!;
 string apiToken = Environment.GetEnvironmentVariable("CONFLUENCE_API_TOKEN")!;
@@ -218,7 +221,7 @@ var session = new ConfluenceSession(
 
 using ConfluenceClient client = session.CreateClient();
 ConfluencePage page = await client.GetPageAsync("123", ConfluenceBodyFormat.AtlasDocFormat);
-ConfluenceContentConversionResult<string> pageMarkdown = ConfluenceContentConverter.ToMarkdown(page);
+MarkdownDocument pageMarkdown = page.ToMarkdown();
 ```
 
 Limits: schema validity is not the same as acceptance by a specific Jira or Confluence API; product settings can add restrictions. Cards, media, and mentions are projected from local labels and metadata, never fetched. Creates, updates, and uploads are not retried automatically after an ambiguous write. See the [ADF README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Adf/README.md) and the [Confluence README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Confluence/README.md).
@@ -273,12 +276,12 @@ dotnet add package OfficeIMO.Bibliography
 ```csharp
 using OfficeIMO.Bibliography;
 
-BibliographyReadResult read = BibliographyDocument.Load("library.bib", BibliographyFormat.BibLatex);
-BibliographyItem item = read.Document.Items[0];
+BibliographyDocument read = BibliographyDocument.Load("library.bib", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
+BibliographyItem item = read.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyConversionReport csl = read.Document.Save("library.json", new BibliographySaveOptions {
+BibliographyConversionReport csl = read.Save("library.json", new BibliographySaveOptions {
     Format = BibliographyFormat.CslJson,
     Mode = BibliographyWriterMode.Canonical
 });

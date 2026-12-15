@@ -8,7 +8,7 @@ using OfficeIMO.Latex;
 using OfficeIMO.Latex.Pdf;
 using OfficeIMO.Pdf;
 
-LatexDocument document = LatexDocument.Load("article.tex").Document;
+LatexDocument document = LatexDocument.Load("article.tex");
 OfficeConversionReport report = document.SaveAsPdf("article.pdf");
 
 report.ThrowIfLoss(); // optional strict conversion gate

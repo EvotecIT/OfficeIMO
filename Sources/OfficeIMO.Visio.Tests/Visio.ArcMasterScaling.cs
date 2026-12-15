@@ -41,10 +41,10 @@ public sealed class VisioArcMasterScalingTests {
             IEnumerable<VisioDocument> reopenedDocuments = new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) };
             // Relative geometry has no Visio 2003 XML row mapping. Its editable
             // native contract is Open XML, while absolute arcs support both formats.
-            if (!type.StartsWith("Rel", StringComparison.Ordinal)) reopenedDocuments = reopenedDocuments.Append(LoadXml(document.ToLegacyXmlResult().Value));
+            if (!type.StartsWith("Rel", StringComparison.Ordinal)) reopenedDocuments = reopenedDocuments.Append(LoadXml(document.ToVdx().Value));
             foreach (VisioDocument reopened in reopenedDocuments) {
                 Assert.True(XNode.DeepEquals(originalMaster, SavedMaster(reopened)), "Resizing must leave the source master and its formulas intact.");
-                byte[] before = reopened.ToLegacyXmlResult().Value;
+                byte[] before = reopened.ToVdx().Value;
                 foreach (string name in new[] { "Scaled", "Copy" }) {
                     VisioPage scaledPage = reopened.Pages.Single(p => p.Name == name);
                     List<(double X, double Y)> points = Points(scaledPage);
@@ -65,7 +65,7 @@ public sealed class VisioArcMasterScalingTests {
                     Assert.Equal("1", (string?)geometry.Elements(Modern + "Cell").Single(c => (string?)c.Attribute("N") == "NoFill").Attribute("V"));
                     if (type == "ArcTo") Assert.Null(arc.Elements(Modern + "Cell").Single(c => (string?)c.Attribute("N") == "A").Attribute("F"));
                 }
-                Assert.Equal(before, reopened.ToLegacyXmlResult().Value);
+                Assert.Equal(before, reopened.ToVdx().Value);
             }
         }
     }
@@ -86,7 +86,7 @@ public sealed class VisioArcMasterScalingTests {
     public void ArcScalingReadsFormulaOnlyCoordinatesAndIgnoresDeletedRows() {
         VisioDocument document = LoadMaster("ArcTo", 0, 0, 3, 0, .8, 0, 0, 1);
         document.AddPage("Original").AddShape("original", "Arc", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(OriginX, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(OriginY, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)));
-        XElement xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Root!;
+        XElement xml = XDocument.Load(new MemoryStream(document.ToVdx().Value)).Root!;
         XElement geometry = xml.Descendants(Legacy + "Master").Descendants(Legacy + "Geom").Single();
         XElement move = geometry.Element(Legacy + "MoveTo")!;
         move.Element(Legacy + "X")!.ReplaceWith(new XElement(Legacy + "X", new XAttribute("F", "Width*0.25")));
@@ -131,7 +131,7 @@ public sealed class VisioArcMasterScalingTests {
     public void RepurposedBowCellDoesNotRetainProducerErrorWhenItsCacheCoincides() {
         VisioDocument document = LoadMaster("ArcTo", 0, 0, 1.6, 0, .8, 0, 0, 1);
         document.AddPage("Original").AddShape("original", "Arc", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(OriginX, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(OriginY, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)));
-        XElement xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Root!;
+        XElement xml = XDocument.Load(new MemoryStream(document.ToVdx().Value)).Root!;
         XElement bow = xml.Descendants(Legacy + "Master").Descendants(Legacy + "A").Single();
         bow.Attribute("F")!.Remove();
         bow.SetAttributeValue("Err", "producer-error");
@@ -141,7 +141,7 @@ public sealed class VisioArcMasterScalingTests {
             XElement control = SavedGeometry(reopened, "Scaled").Element(Legacy + "EllipticalArcTo")!.Element(Legacy + "A")!;
             Assert.Equal(.8, (double)control, 8);
             Assert.Null(control.Attribute("Err"));
-            XElement masterBow = XDocument.Load(new MemoryStream(reopened.ToLegacyXmlResult().Value)).Descendants(Legacy + "Master").Descendants(Legacy + "ArcTo").Single().Element(Legacy + "A")!;
+            XElement masterBow = XDocument.Load(new MemoryStream(reopened.ToVdx().Value)).Descendants(Legacy + "Master").Descendants(Legacy + "ArcTo").Single().Element(Legacy + "A")!;
             Assert.Equal("producer-error", (string?)masterBow.Attribute("Err"));
         }
     }
@@ -152,7 +152,7 @@ public sealed class VisioArcMasterScalingTests {
     public void GeometryFormulasAreComparedAgainstFinalInstancePlacement(double width, double height) {
         VisioDocument document = LoadMaster("ArcTo", 2, 0, 3, 0, .8, 0, 0, 1);
         document.AddPage("Original").AddShape("original", "Arc", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, VisioMeasurementUnit.Inches)));
-        XElement xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Root!;
+        XElement xml = XDocument.Load(new MemoryStream(document.ToVdx().Value)).Root!;
         XElement masterShape = xml.Descendants(Legacy + "Master").Descendants(Legacy + "Shape").Single();
         masterShape.Element(Legacy + "XForm")!.Element(Legacy + "PinX")!.Value = "1";
         masterShape.Descendants(Legacy + "MoveTo").Single().Element(Legacy + "X")!.SetAttributeValue("F", "PinX*2");
@@ -161,7 +161,7 @@ public sealed class VisioArcMasterScalingTests {
         XElement coordinate = SavedGeometry(document, "Scaled").Element(Legacy + "MoveTo")!.Element(Legacy + "X")!;
         Assert.Equal(width / 2, (double)coordinate, 8);
         Assert.Null(coordinate.Attribute("F"));
-        Assert.Equal("PinX*2", (string?)XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Legacy + "Master").Descendants(Legacy + "MoveTo").Single().Element(Legacy + "X")!.Attribute("F"));
+        Assert.Equal("PinX*2", (string?)XDocument.Load(new MemoryStream(document.ToVdx().Value)).Descendants(Legacy + "Master").Descendants(Legacy + "MoveTo").Single().Element(Legacy + "X")!.Attribute("F"));
     }
 
     [Theory]
@@ -229,8 +229,8 @@ public sealed class VisioArcMasterScalingTests {
     }
 
     private static XElement SavedMaster(VisioDocument document) => ReadPart(document, "visio/masters/master1.xml").Root!;
-    private static XElement SavedGeometry(VisioDocument document, string page) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value)).Descendants(Legacy + "Page").Single(p => (string?)p.Attribute("Name") == page).Descendants(Legacy + "Geom").Single();
-    private static VisioDocument LoadXml(byte[] xml) => VisioDocument.LoadLegacyXml(new MemoryStream(xml)).Value;
+    private static XElement SavedGeometry(VisioDocument document, string page) => XDocument.Load(new MemoryStream(document.ToVdx().Value)).Descendants(Legacy + "Page").Single(p => (string?)p.Attribute("Name") == page).Descendants(Legacy + "Geom").Single();
+    private static VisioDocument LoadXml(byte[] xml) => VisioLegacyRoutes.LoadXml(new MemoryStream(xml)).Value;
 
     private static XDocument ReadPart(VisioDocument document, string name) => PackageEntries.ReadXml(document.ToBytes(), name);
 

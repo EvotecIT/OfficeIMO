@@ -93,9 +93,9 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = TableDependencyPackage(IWorkDocumentKind.Numbers, Message(),
             tilePayload: BytesField(5, Message(TileTestRow(0), VarintField(2, 2))));
         IWorkSourceDocument source = IWorkSourceDocument.Load(package);
-        using var automatic = source.ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var automatic = source.ConvertToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(automatic.IsVisualFallback);
-        using var partial = source.ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var partial = source.ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(partial.Report.IsPartialEditableReconstruction);
         Assert.Throws<InvalidOperationException>(() => partial.Report.RequireCompleteEditableReconstruction());
         using var saved = new MemoryStream();

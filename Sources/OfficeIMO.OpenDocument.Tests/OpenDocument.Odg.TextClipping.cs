@@ -22,10 +22,10 @@ public sealed class OpenDocumentOdgTextClippingTests {
             paragraph.MarginLeft = OdfLength.Points(constraint == "left-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
             paragraph.MarginRight = OdfLength.Points(constraint == "right-margin" ? 40 : constraint == "both-margins" ? 20 : 0);
         }
-        string[] before = XmlState(document); var result = page.ToDrawing();
+        string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.True(IsClipped(result.Report));
         Assert.Equal(paragraph.Text, Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         if (constraint != "tab") Assert.DoesNotContain("END_MARKER", SvgText(result.Value));
         Assert.Equal(before, XmlState(document));
     }
@@ -38,7 +38,7 @@ public sealed class OpenDocumentOdgTextClippingTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = page.Shapes.AddTextBox(Bounds(40, 30), "A long complete unwrapped caption", "Overhang");
         Configure(shape, OdfTextAreaVerticalAlignment.Top); shape.Paragraphs[0].TextAlign = alignment;
-        var result = page.ToDrawing().RequireSupported();
+        var result = page.ProjectDrawing().RequireSupported();
         Assert.False(IsClipped(result.Report)); Assert.Contains(shape.Text, SvgText(result.Value));
     }
 
@@ -63,10 +63,10 @@ public sealed class OpenDocumentOdgTextClippingTests {
         };
         if (kind != "frame") shape.AddParagraph("END_MARKER");
         Configure(shape, vertical); shape.Paragraphs[0].LineHeight = OdfLength.Points(4);
-        string[] before = XmlState(document); var result = page.ToDrawing();
+        string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Equal(clipped, IsClipped(result.Report)); Assert.Contains("END_MARKER", SvgText(result.Value));
-        if (clipped) Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
-        else Assert.False(page.ToDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
+        if (clipped) Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
+        else Assert.False(page.ProjectDrawing().RequireSupported().Report.HasSkippedOrUnsupported);
         Assert.Equal(before, XmlState(document));
     }
 

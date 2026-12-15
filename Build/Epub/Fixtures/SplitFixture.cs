@@ -2,7 +2,7 @@ using OfficeIMO.Epub;
 
 internal static class SplitFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Chapter split qualification", "en", "urn:officeimo:fixture:split");
+        var book = EpubPublication.Create("Chapter split qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:split" });
         book.AddChapter("source", "EPUB/text/chapter.xhtml", "One chapter", """
             <section id='chapter'><h1 id='first'>First section</h1>
             <p>A chapter can become two reading positions. <a href='#second'>Continue to the second section</a>.</p>

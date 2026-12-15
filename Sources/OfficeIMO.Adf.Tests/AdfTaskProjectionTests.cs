@@ -13,7 +13,7 @@ public sealed class AdfTaskProjectionTests {
         markdown.Add(new UnrenderableBlock());
         if (withTask) markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Ready", done: true) } });
 
-        AdfConversionResult<AdfDocument> result = AdfConverter.FromMarkdown(markdown);
+        AdfConverted<AdfDocument> result = AdfCapture.FromMarkdown(markdown);
 
         Assert.Equal(withTask ? 1 : 0, result.Value.Content.Count);
         if (withTask) Assert.False(string.IsNullOrWhiteSpace(result.Value.Content[0].GetStringAttribute("localId")));
@@ -25,8 +25,8 @@ public sealed class AdfTaskProjectionTests {
         string source = string.Concat(System.Linq.Enumerable.Repeat("[TOC]\n\n", 128))
             + "# " + new string('H', 4096) + "\n\n- [ ] Ready";
 
-        AdfDocument first = AdfConverter.FromMarkdown(source).Value;
-        AdfDocument second = AdfConverter.FromMarkdown(source).Value;
+        AdfDocument first = AdfCapture.FromMarkdown(source).Value;
+        AdfDocument second = AdfCapture.FromMarkdown(source).Value;
 
         Assert.Equal(first.ToJson(), second.ToJson());
         Assert.Single(first.Content, node => node.Type == "taskList");
@@ -49,9 +49,9 @@ public sealed class AdfTaskProjectionTests {
         markdown.Add(outer);
         markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Ready", done: false) } });
 
-        Assert.Throws<System.IO.InvalidDataException>(() => AdfConverter.FromMarkdown(markdown));
-        var limits = new AdfConversionOptions { Limits = { MaxDepth = 128 } };
-        AdfConversionResult<AdfDocument> result = AdfConverter.FromMarkdown(markdown, limits);
+        Assert.Throws<System.IO.InvalidDataException>(() => AdfCapture.FromMarkdown(markdown));
+        var limits = new MarkdownAdfExportOptions { Limits = { MaxDepth = 128 } };
+        AdfConverted<AdfDocument> result = AdfCapture.FromMarkdown(markdown, limits);
 
         Assert.Equal(2, result.Value.Content.Count);
         Assert.False(string.IsNullOrWhiteSpace(result.Value.Content[1].GetStringAttribute("localId")));
@@ -65,7 +65,7 @@ public sealed class AdfTaskProjectionTests {
             using var markdown = MarkdownDocument.Create();
             markdown.Add(new ParagraphBlock(new InlineSequence().Text(text)));
             markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Ready") } });
-            return AdfConverter.FromMarkdown(markdown).Value;
+            return AdfCapture.FromMarkdown(markdown).Value;
         }
 
         AdfNode first = Convert("Before").Content[1];
@@ -83,10 +83,10 @@ public sealed class AdfTaskProjectionTests {
             current.Items[0].NestedBlocks.Add(child);
             current = child;
         }
-        var limits = new AdfConversionOptions { Limits = { MaxNodes = 64 } };
+        var limits = new MarkdownAdfExportOptions { Limits = { MaxNodes = 64 } };
         using var addedDocument = MarkdownDocument.Create();
         addedDocument.Add(outer);
-        AdfDocument document = AdfConverter.FromMarkdown(addedDocument, limits).Value;
+        AdfDocument document = AdfCapture.FromMarkdown(addedDocument, limits).Value;
         Assert.True(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxNodes = 64 }).IsValid);
         Assert.False(string.IsNullOrWhiteSpace(document.Content[0].GetStringAttribute("localId")));
         Assert.Contains("taskList", document.ToJson(limits.Limits));
@@ -95,13 +95,13 @@ public sealed class AdfTaskProjectionTests {
     [Fact]
     public void TaskIdentityCallbacksRunOnlyAfterGraphLimitsPass() {
         int calls = 0;
-        var options = new AdfConversionOptions {
+        var options = new MarkdownAdfExportOptions {
             Limits = { MaxTextCharacters = 1 },
             LocalIdFactory = path => { calls++; return path; }
         };
         var markdown = MarkdownDocument.Create();
         markdown.Add(new UnorderedListBlock { Items = { ListItem.Task("Oversized") } });
-        Assert.Throws<System.IO.InvalidDataException>(() => AdfConverter.FromMarkdown(markdown, options));
+        Assert.Throws<System.IO.InvalidDataException>(() => markdown.ToAdf(options));
         Assert.Equal(0, calls);
     }
 
@@ -122,8 +122,8 @@ public sealed class AdfTaskProjectionTests {
 
         Assert.True(document.Validate().IsValid);
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.Equal("- [x] Ready", markdown.Value.Replace("\r\n", "\n"));
         Assert.False(markdown.Report.IsLossless);

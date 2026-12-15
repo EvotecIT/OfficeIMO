@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 internal static class MergeRelationshipsFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Merge relationship selector qualification", "en", "urn:officeimo:fixture:merge-relationships");
+        var book = EpubPublication.Create("Merge relationship selector qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:merge-relationships" });
         book.AddStylesheet("shared", "EPUB/shared.css", """
             @import "styles/relationships.css";
             html { font:18px/1.5 sans-serif; color:#202020; background:white }

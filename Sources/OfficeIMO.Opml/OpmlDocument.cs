@@ -113,17 +113,8 @@ public sealed partial class OpmlDocument {
         return new OpmlOutline(this, element);
     }
 
-    /// <summary>Validates the supported OPML profile without discarding extension content.</summary>
-    public OpmlValidationResult Validate() => Validate(null, default);
-
-    /// <summary>Validates the supported OPML profile while observing cancellation during semantic walks.</summary>
-    public OpmlValidationResult Validate(CancellationToken cancellationToken) => Validate(null, cancellationToken);
-
-    /// <summary>Validates the supported OPML profile with a bounded diagnostic budget.</summary>
-    public OpmlValidationResult Validate(OpmlValidationOptions? options) => Validate(options, default);
-
-    /// <summary>Validates the supported OPML profile with a bounded diagnostic budget and cancellation.</summary>
-    public OpmlValidationResult Validate(OpmlValidationOptions? options, CancellationToken cancellationToken) {
+    /// <summary>Validates the supported OPML profile with a bounded diagnostic budget, without discarding extension content.</summary>
+    public OpmlValidationResult Validate(OpmlValidationOptions? options = null, CancellationToken cancellationToken = default) {
         options ??= new OpmlValidationOptions();
         options.Validate();
         cancellationToken.ThrowIfCancellationRequested();
@@ -270,8 +261,10 @@ public sealed partial class OpmlDocument {
         (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps) && address.Host.Length > 0;
 
     /// <summary>Returns OPML text, preserving the exact input while unchanged by default.</summary>
-    public string ToOpml(OpmlSaveOptions? options = null) =>
-        OfficeReportDelivery.Complete(options, "OPML", () => WriteText(OpmlSaveOptions.Snapshot(options)));
+    public string ToOpml(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeReportDelivery.Complete(options, "OPML", () => WriteText(OpmlSaveOptions.Snapshot(options)));
+    }
 
     private string WriteText(OpmlSaveOptions options) {
         if (!HasChanges && options.PreserveUnchangedSource) {

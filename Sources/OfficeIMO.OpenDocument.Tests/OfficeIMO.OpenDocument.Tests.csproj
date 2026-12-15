@@ -27,6 +27,7 @@
   <ItemGroup>
     <Compile Include="..\TestSupport\OpenDocument\OdfTestPackageRewriter.cs" Link="TestSupport\OdfTestPackageRewriter.cs" />
     <Compile Include="..\TestSupport\OpenDocument\OdfTextFittingTestFonts.cs" Link="TestSupport\OdfTextFittingTestFonts.cs" />
+    <Compile Include="..\TestSupport\OpenDocument\OdgDrawingProjection.cs" Link="TestSupport\OdgDrawingProjection.cs" />
     <Compile Include="..\OfficeIMO.TestAssets\ManagedTextShapingTestAssets.cs" Link="TestSupport\ManagedTextShapingTestAssets.cs" />
   </ItemGroup>
 

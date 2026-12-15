@@ -11,15 +11,14 @@ public sealed partial class CsvDocument
     /// Delimiter detection replays a bounded prefix. Dispose the reader to close its file.
     /// </summary>
     public static Task<CsvDataReader> OpenReaderAsync(string path,
-        CsvReaderOptions? options = null,
-        IProgress<CsvProgress>? progress = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         return CreateIncrementalReaderAsync(
             parsing => CsvFile.OpenTextReaderForAsyncRead(path, parsing,
                 CsvLineReader.DefaultBufferSize, largeFileBufferSize: 128 * 1024),
-            CsvReaderOptions.ForRead(options ?? CsvProfiles.CreateDefaultReaderOptions(path), progress, cancellationToken), cancellationToken);
+            CsvLoadOptions.ForRead(options ?? CsvProfiles.CreateDefaultLoadOptions(path), cancellationToken), cancellationToken);
     }
 
     /// <summary>
@@ -30,21 +29,20 @@ public sealed partial class CsvDocument
     /// Delimiter detection samples at most 64 Ki characters and replays the prefix.
     /// </summary>
     public static Task<CsvDataReader> OpenReaderAsync(Stream stream,
-        CsvReaderOptions? options = null,
-        IProgress<CsvProgress>? progress = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
         return CreateIncrementalReaderAsync(
             parsing => CsvFile.OpenTextReader(stream, parsing, leaveOpen: true, CsvLineReader.DefaultBufferSize),
-            CsvReaderOptions.ForRead(options, progress, cancellationToken), cancellationToken);
+            CsvLoadOptions.ForRead(options, cancellationToken), cancellationToken);
     }
 
-    private static async Task<CsvDataReader> CreateIncrementalReaderAsync(Func<CsvReaderOptions, TextReader> readerFactory,
-        CsvReaderOptions? readerOptions, CancellationToken token)
+    private static async Task<CsvDataReader> CreateIncrementalReaderAsync(Func<CsvLoadOptions, TextReader> readerFactory,
+        CsvLoadOptions? readerOptions, CancellationToken token)
     {
-        var options = readerOptions?.Clone() ?? new CsvReaderOptions();
+        var options = readerOptions?.Clone() ?? new CsvLoadOptions();
         ValidateAsyncReaderOptions(options);
         options.ParallelProcessing?.GetDegreeOfParallelism();
         int skip = GetInitialRecordsToSkip(options);

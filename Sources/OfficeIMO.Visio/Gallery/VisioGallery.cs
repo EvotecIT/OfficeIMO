@@ -38,21 +38,21 @@ namespace OfficeIMO.Visio {
             return results;
         }
 
-        private static VisioGalleryResult CreateResult(string name, string filePath, Func<string, VisioDocument> createDocument, VisioGalleryOptions options) {
-            VisioDocument document = createDocument(filePath);
+        private static VisioGalleryResult CreateResult(string name, string path, Func<string, VisioDocument> createDocument, VisioGalleryOptions options) {
+            VisioDocument document = createDocument(path);
             document.Save();
 
             IReadOnlyList<string> packageIssues = options.ValidatePackage
-                ? VisioValidator.Validate(filePath)
+                ? VisioValidator.Validate(path)
                 : Array.Empty<string>();
             IReadOnlyList<VisioDiagramQualityIssue> qualityIssues = options.AnalyzeVisualQuality
                 ? document.AnalyzeVisualQuality(options.QualityOptions)
                 : Array.Empty<VisioDiagramQualityIssue>();
-            return new VisioGalleryResult(name, filePath, packageIssues, qualityIssues);
+            return new VisioGalleryResult(name, path, packageIssues, qualityIssues);
         }
 
-        private static VisioDocument CreateApprovalFlowchart(string filePath) {
-            return VisioDocument.Create(filePath)
+        private static VisioDocument CreateApprovalFlowchart(string path) {
+            return VisioDocument.Create(path)
                 .Flowchart("Approval Flow", flow => flow
                     .Theme(VisioStyleTheme.Modern())
                     .PageSize(8.5, 11)
@@ -63,8 +63,8 @@ namespace OfficeIMO.Visio {
                     .End("done", "Done"));
         }
 
-        private static VisioDocument CreateServiceBlockDiagram(string filePath) {
-            return VisioDocument.Create(filePath)
+        private static VisioDocument CreateServiceBlockDiagram(string path) {
+            return VisioDocument.Create(path)
                 .BlockDiagram("Service Flow", diagram => diagram
                     .Theme(VisioStyleTheme.Technical())
                     .PageSize(18, 9)
@@ -81,8 +81,8 @@ namespace OfficeIMO.Visio {
                     .DataFlow("api", "store", "persist"));
         }
 
-        private static VisioDocument CreateArchitectureDiagram(string filePath) {
-            return VisioDocument.Create(filePath)
+        private static VisioDocument CreateArchitectureDiagram(string path) {
+            return VisioDocument.Create(path)
                 .ArchitectureDiagram("Jenkins on Azure", diagram => diagram
                     .Theme(VisioStyleTheme.Technical())
                     .PageSize(14, 8.5)
@@ -103,8 +103,8 @@ namespace OfficeIMO.Visio {
                     .DataFlow("agent", "artifacts", "publish"));
         }
 
-        private static VisioDocument CreateNetworkDiagram(string filePath) {
-            return VisioDocument.Create(filePath)
+        private static VisioDocument CreateNetworkDiagram(string path) {
+            return VisioDocument.Create(path)
                 .NetworkDiagram("Branch Network", network => network
                     .Theme(VisioStyleTheme.Technical())
                     .Zone("perimeter", "Perimeter", 0, 0, 3, 1)
@@ -132,8 +132,8 @@ namespace OfficeIMO.Visio {
                     .WirelessLink("printer", "wifi", "wireless"));
         }
 
-        private static VisioDocument CreateSwimlaneProcess(string filePath) {
-            return VisioDocument.Create(filePath)
+        private static VisioDocument CreateSwimlaneProcess(string path) {
+            return VisioDocument.Create(path)
                 .SwimlaneDiagram("Order Fulfillment", swim => swim
                     .Theme(VisioStyleTheme.Modern())
                     .PageSize(14, 8.5)
@@ -159,8 +159,8 @@ namespace OfficeIMO.Visio {
                     .Flow("invoice", "ship"));
         }
 
-        private static VisioDocument CreateOrgChart(string filePath) {
-            return VisioDocument.Create(filePath)
+        private static VisioDocument CreateOrgChart(string path) {
+            return VisioDocument.Create(path)
                 .OrgChartDiagram("Leadership", org => org
                     .Theme(VisioStyleTheme.Modern())
                     .PageSize(14, 8.5)
@@ -177,8 +177,8 @@ namespace OfficeIMO.Visio {
                     .External("advisor", "Taylor Reed", "Advisor", "cfo"));
         }
 
-        private static VisioDocument CreateTimelineRoadmap(string filePath) {
-            return VisioDocument.Create(filePath)
+        private static VisioDocument CreateTimelineRoadmap(string path) {
+            return VisioDocument.Create(path)
                 .TimelineDiagram("Product Roadmap", timeline => timeline
                     .Theme(VisioStyleTheme.Modern())
                     .Range(new DateTime(2026, 1, 1), new DateTime(2026, 6, 30))
@@ -192,8 +192,8 @@ namespace OfficeIMO.Visio {
                     .Milestone("ga", new DateTime(2026, 6, 25), "GA", VisioTimelinePlacement.Above));
         }
 
-        private static VisioDocument CreateRoutedDecisionFlow(string filePath) {
-            VisioDocument document = VisioDocument.Create(filePath);
+        private static VisioDocument CreateRoutedDecisionFlow(string path) {
+            VisioDocument document = VisioDocument.Create(path);
             VisioStyleTheme theme = VisioStyleTheme.Minimal();
             VisioPage page = document.AddPageInches("Routed Decision", 10.5, 6.5);
 
@@ -233,8 +233,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven CI/CD inventory graph that demonstrates node, edge, cluster, Shape Data, hyperlink, stencil, and legend support.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateCiCdInventoryGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateCiCdInventoryGraph(string path) {
             VisioGraphNodeRecord engineer = CreateNode("engineer", "Engineer", VisioStencils.CollaborationBusiness, "person", "actor");
             engineer.IsRoot = true;
             engineer.ShapeData.Add("Owner", "Platform Engineering");
@@ -308,7 +308,7 @@ namespace OfficeIMO.Visio {
             runtime.HyperlinkAddress = "https://example.org/runbooks/runtime";
             runtime.HyperlinkDescription = "Runtime runbook";
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("CI/CD Inventory Graph", graph => graph
                     .Title("CI/CD Pipeline and Runtime Inventory")
                     .Theme(VisioStyleTheme.Technical())
@@ -328,8 +328,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven identity authentication graph that demonstrates trust boundaries, control/data flows, Shape Data, and stencil profiles.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateIdentityAuthenticationGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateIdentityAuthenticationGraph(string path) {
             VisioGraphNodeRecord user = CreateNode("user", "User", VisioStencils.SecurityIdentity, "user", "person");
             user.IsRoot = true;
             user.ShapeData.Add("AuthType", "Interactive");
@@ -408,7 +408,7 @@ namespace OfficeIMO.Visio {
             trustBoundary.HyperlinkAddress = "https://example.org/runbooks/conditional-access";
             trustBoundary.HyperlinkDescription = "Conditional access runbook";
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("Identity Authentication Graph", graph => graph
                     .Title("Active Directory Identity Authentication Flow")
                     .Theme(VisioStyleTheme.Enterprise())
@@ -428,8 +428,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven Kubernetes service-mesh graph that demonstrates clusters, service communication, security/data flows, and stencil profiles.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateKubernetesServiceMeshGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateKubernetesServiceMeshGraph(string path) {
             VisioGraphNodeRecord ingress = CreateNode("ingress", "Ingress", VisioStencils.ContainersKubernetes, "ingress", "gateway");
             ingress.IsRoot = true;
             ingress.ShapeData.Add("Protocol", "HTTPS");
@@ -511,7 +511,7 @@ namespace OfficeIMO.Visio {
             VisioGraphClusterRecord state = new("state-cluster", "Async State and Telemetry", new[] { "worker", "stream", "database", "monitor" });
             state.ShapeData.Add("Owner", "SRE");
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("Kubernetes Service Mesh Graph", graph => graph
                     .Title("Kubernetes Service Mesh Topology")
                     .Theme(VisioStyleTheme.Cloud())
@@ -531,8 +531,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven Azure application dependency graph that demonstrates cloud, security, data, and collaboration stencils.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateApplicationDependencyGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateApplicationDependencyGraph(string path) {
             VisioGraphNodeRecord users = CreateNode("users", "Customers", VisioStencils.CollaborationBusiness, "person", "actor");
             users.IsRoot = true;
             users.ShapeData.Add("Channel", "Web and mobile");
@@ -620,7 +620,7 @@ namespace OfficeIMO.Visio {
             VisioGraphClusterRecord runtimeCluster = new("runtime-cluster", "Application Runtime", new[] { "portal", "api", "events", "worker" });
             runtimeCluster.ShapeData.Add("Owner", "Digital Platform");
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("Application Dependency Graph", graph => graph
                     .Title("Azure Application Dependency Map")
                     .Theme(VisioStyleTheme.Cloud())
@@ -640,8 +640,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven incident and runbook sequence that demonstrates imported sequence records, activations, fragments, notes, and stencil profiles.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateIncidentRunbookSequence(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateIncidentRunbookSequence(string path) {
             VisioSequenceParticipantRecord[] participants = {
                 new("support", "Support", VisioSequenceParticipantKind.Actor),
                 new("monitor", "Monitor", VisioSequenceParticipantKind.Boundary),
@@ -689,7 +689,7 @@ namespace OfficeIMO.Visio {
                 new("evidence-note", "support", "Capture timeline and owner", 8, VisioSide.Right)
             };
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .SequenceDiagram("Incident Runbook Sequence", sequence => sequence
                     .Title("Payment Timeout - Incident Runbook Sequence")
                     .Theme(VisioStyleTheme.DarkSafe())
@@ -703,8 +703,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven network segmentation diagram that demonstrates imported zones, nodes, links, callouts, Shape Data, and stencil profiles.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateNetworkSegmentationDiagram(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateNetworkSegmentationDiagram(string path) {
             VisioNetworkZoneRecord perimeter = new("perimeter", "Perimeter", 0, 0, 3, 2);
             perimeter.ShapeData.Add("Owner", "Network Security");
             perimeter.HyperlinkAddress = "https://example.org/runbooks/perimeter";
@@ -763,7 +763,7 @@ namespace OfficeIMO.Visio {
                 Height = 0.62
             };
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .NetworkDiagram("Network Segmentation Diagram", network => network
                     .Title("Branch Network - Segmented Access")
                     .Theme(VisioStyleTheme.Enterprise())

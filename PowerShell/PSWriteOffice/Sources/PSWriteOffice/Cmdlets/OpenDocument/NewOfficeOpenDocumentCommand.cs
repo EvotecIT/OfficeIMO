@@ -48,7 +48,7 @@ public sealed class NewOfficeOpenDocumentCommand : OfficeNewLifecycleCmdlet<OdfD
             return;
         }
         RunDocument(Path, isNew: true, force: Force.IsPresent,
-            path => OdfDocument.Create(kind.Value, path),
+            path => path == null ? OdfDocument.Create(new OdfCreateOptions { Kind = kind.Value }) : OdfDocument.Create(path, new OdfCreateOptions { Kind = kind.Value }),
             (document, path, allowLoss) => {
                 return document.Save(path, new OdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
             });

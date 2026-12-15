@@ -17,7 +17,7 @@ public sealed class WorkflowCommandTests {
         drawing.AddPage("Caption", OfficeIMO.OpenDocument.OdfLength.Points(360), OfficeIMO.OpenDocument.OdfLength.Points(220))
             .Shapes.AddTextBox(OfficeIMO.OpenDocument.OdfRect.FromCentimeters(1, 1, 5, 2), "ToolCaption");
         drawing.AddPage("Blank", OfficeIMO.OpenDocument.OdfLength.Points(180), OfficeIMO.OpenDocument.OdfLength.Points(120));
-        if (extension == ".fodg") drawing.SaveFlatXml(input); else drawing.Save(input);
+        if (extension == ".fodg") drawing.Save(input, new OfficeIMO.OpenDocument.OdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(input);
         ToolResult result = await RunAsync(["workflow", "batch", input, "--output-directory", output, "--target", "pdf"]);
         Assert.Equal((int)OfficeImoToolExitCode.Success, result.ExitCode);
         string pdfPath = Assert.Single(Directory.GetFiles(output, "*.pdf"));

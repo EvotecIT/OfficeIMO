@@ -35,7 +35,7 @@ internal static class EmailStoreReaderAdapter {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(adapterOptions, readerOptions);
         string logicalSourceName = NormalizeSourceName(sourceName);
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(
-            stream, effective.MaxInputBytes, cancellationToken, out bool ownsParseStream);
+            stream, effective.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
             using (EmailStoreSession session = EmailStoreSession.Open(
                 parseStream, logicalSourceName, effective, leaveOpen: true, cancellationToken)) {
@@ -100,7 +100,7 @@ internal static class EmailStoreReaderAdapter {
         EmailStoreReaderOptions effective = ReaderEmailStoreOptionsCloner.CreateEffective(adapterOptions, readerOptions);
         string logicalSourceName = NormalizeSourceName(sourceName);
         Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(
-            stream, effective.MaxInputBytes, cancellationToken, out bool ownsParseStream);
+            stream, effective.MaxInputBytes, out bool ownsParseStream, cancellationToken);
         try {
             using (EmailStoreSession session = EmailStoreSession.Open(
                 parseStream, logicalSourceName, effective, leaveOpen: true, cancellationToken)) {

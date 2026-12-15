@@ -12,18 +12,15 @@ internal static partial class PdfEpubConversion {
         ValidateOptions(options);
         PdfLoadOptions load = (conversion.PdfLoad ?? new()).Clone(conversion.MaxInputBytes,
             conversion.PdfLoad?.Password ?? conversion.SourcePassword);
-        PdfPageSelection? selection = load.PageSelection;
-        if (selection != null) CheckSelectionBudget(selection, options.MaxPages, token);
+        OfficePageSelector? selection = load.PageSelector;
         using PdfDocument document = await PdfDocument.LoadAsync(input, load, token).ConfigureAwait(false);
         var source = document.GetReadSnapshot(load, token).Document;
         source.DemandContentExtraction("EPUB publication");
         int pageCount = source.Pages.Count;
-        if (options.OcrPages?.Ranges.Any(range => range.LastPage > pageCount) == true)
-            throw new ArgumentOutOfRangeException(nameof(options.OcrPages), "OCR page selection exceeds the source page count.");
-        if (selection == null && pageCount > options.MaxPages)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, options.MaxPages, pageCount);
-        int[] selected = selection?.ToPageNumbers(pageCount, nameof(load.PageSelection))
-            ?? Enumerable.Range(1, pageCount).ToArray();
+        HashSet<int>? ocrPages = ResolveOcrPages(options.OcrPages, pageCount);
+        int[] selected = selection?.Resolve(pageCount).ToArray() ?? Enumerable.Range(1, pageCount).ToArray();
+        if (selected.Length > options.MaxPages)
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, options.MaxPages, selected.Length);
         if (selected.Length == 0) throw new InvalidDataException("PDF-to-EPUB requires at least one selected page.");
 
         string sourceName = conversion.SourceName!;
@@ -44,7 +41,7 @@ internal static partial class PdfEpubConversion {
         if (options.Layout == PdfEpubLayout.FixedLayout) {
             publication = BuildFixedLayout(document, options, selected, conversion.MaxOutputBytes, diagnostics, token);
         } else {
-            var semantic = await ReadReflowPagesAsync(document, load, selected, options, sourceName, diagnostics, token)
+            var semantic = await ReadReflowPagesAsync(document, load, selected, ocrPages, options, sourceName, diagnostics, token)
                 .ConfigureAwait(false);
             if (semantic.MissingTextPages.Length > 0) {
                 if (options.Layout == PdfEpubLayout.Reflowable) {
@@ -71,18 +68,17 @@ internal static partial class PdfEpubConversion {
 
         if (conversion.LossPolicy == OfficeLossPolicy.Fail)
             new OfficeConversionReport(sourceName, targetName, diagnostics: diagnostics).ThrowIfLoss();
-        EpubWriteReport write = publication.WriteStaged(output,
+        EpubSaveReport write = publication.WriteStaged(output,
             new EpubSaveOptions { MaxOutputBytes = conversion.MaxOutputBytes }, token);
         return new OfficeConversionReport(sourceName, targetName, itemsWritten: 1, diagnostics: diagnostics.Concat(write.Diagnostics));
     }
 
-    private static void CheckSelectionBudget(PdfPageSelection selection, int maximumPages, CancellationToken token) {
-        long count = 0;
-        foreach (PdfPageRange range in selection.Ranges) {
-            token.ThrowIfCancellationRequested();
-            count += range.PageCount;
-            if (count > maximumPages)
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.Pages, maximumPages, count);
+    private static HashSet<int>? ResolveOcrPages(OfficePageSelector? ocrPages, int pageCount) {
+        if (ocrPages == null) return null;
+        try {
+            return new HashSet<int>(ocrPages.Resolve(pageCount));
+        } catch (ArgumentOutOfRangeException) {
+            throw new ArgumentOutOfRangeException(nameof(PdfEpubOptions.OcrPages), "OCR page selection exceeds the source page count.");
         }
     }
 

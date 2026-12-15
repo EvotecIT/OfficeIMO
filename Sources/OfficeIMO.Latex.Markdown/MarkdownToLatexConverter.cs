@@ -60,7 +60,7 @@ internal static class MarkdownToLatexConverter {
 
         string value = source.ToString();
         cancellationToken.ThrowIfCancellationRequested();
-        LatexDocument parsed = LatexDocument.Parse(value).Document;
+        LatexDocument parsed = LatexDocument.Parse(value);
         return new MarkdownToLatexResult(value, parsed, diagnostics);
     }
 

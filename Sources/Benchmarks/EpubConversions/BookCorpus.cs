@@ -26,7 +26,7 @@ internal static class BookCorpus {
 
     internal static byte[] CreateEpub(BookScale scale) {
         var (chapters, imagesPerChapter) = Size(scale);
-        var book = EpubPublication.Create(Title, "en", "urn:officeimo:benchmark:field-guide");
+        var book = EpubPublication.Create(Title, "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:benchmark:field-guide" });
         var css = new StringBuilder(Stylesheet);
         for (int rule = 0; rule < 128; rule++) css.Append(".notation-").Append(rule).Append("{font-style:italic;margin-left:1em}");
         book.AddStylesheet("book-style", "EPUB/styles/book.css", css.ToString());
@@ -49,7 +49,7 @@ internal static class BookCorpus {
             }
             book.AddChapter("chapter-" + chapter, "EPUB/text/chapter-" + chapter + ".xhtml", label, body.ToString(), ["book-style"]);
         }
-        return book.Write().Bytes;
+        return book.ToBytes();
     }
 
     internal static string ChapterLabel(int chapter) => "Field notes " + chapter.ToString("D4", CultureInfo.InvariantCulture);

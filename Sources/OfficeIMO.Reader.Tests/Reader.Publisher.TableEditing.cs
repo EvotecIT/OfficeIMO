@@ -30,7 +30,7 @@ public sealed class ReaderPublisherTableEditingTests {
         Assert.Equal(original.Cells.Skip(1).Select(cell => cell.Text), current.Cells.Skip(1).Select(cell => cell.Text));
         Assert.Equal(oldStoryText, originalStory.Text);
         Assert.Same(sourceReport, document.SourceReadReport);
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult("edited-table.pub", new ReaderOptions { ComputeHashes = true });
+        OfficeDocumentReadResult result = document.ReadDocument("edited-table.pub", new ReaderOptions { ComputeHashes = true });
         if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
         ReaderTable table = Assert.Single(result.EnumerateTables());
         Assert.Equal(new[] { "Expanded inventory\nSecond paragraph", "Count", "Alpha", "2" }, table.Rows.SelectMany(row => row));
@@ -39,7 +39,7 @@ public sealed class ReaderPublisherTableEditingTests {
         Assert.Single(Regex.Matches(semanticText, "Second paragraph"));
         var pdfOptions = new PdfCreateOptions();
         pdfOptions.TextFallbacks();
-        string pdfText = PdfReadDocument.Open(result.ToPdfDocumentResult(new PdfProjectionOptions {
+        string pdfText = PdfReadDocument.Open(result.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow, IncludeMetadata = false, PdfOptions = pdfOptions
         }).ToBytes()).ExtractText();
         Assert.Single(Regex.Matches(pdfText, "Expanded inventory"));
@@ -49,7 +49,7 @@ public sealed class ReaderPublisherTableEditingTests {
 
         document.ReplaceTableCellParagraphs(original.Id, 0, 0, Array.Empty<OfficeRichTextParagraph>());
         document.ReplaceTableCellParagraphs(original.Id, 0, 0, new[] { Paragraph("Refilled") });
-        ReaderTable refilled = Assert.Single(document.ToOfficeDocumentReadResult("edited-table.pub").EnumerateTables());
+        ReaderTable refilled = Assert.Single(document.ReadDocument("edited-table.pub").EnumerateTables());
         Assert.Equal("Refilled", refilled.Rows[0][0]);
         Assert.Equal("Expanded inventory\nSecond paragraph", table.Rows[0][0]);
         Assert.Equal(source, File.ReadAllBytes(path));
@@ -72,7 +72,7 @@ public sealed class ReaderPublisherTableEditingTests {
         Assert.Equal(2, document.TextStories.Count);
         Assert.NotEqual(originalStory.Id, created.StoryId);
         Assert.Equal("Publisher text\n", originalStory.Text);
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult("authored-table.pub", new ReaderOptions { ComputeHashes = true, MaxChars = 256 });
+        OfficeDocumentReadResult result = document.ReadDocument("authored-table.pub", new ReaderOptions { ComputeHashes = true, MaxChars = 256 });
         if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
         ReaderTable table = Assert.Single(result.EnumerateTables());
         ReaderTable chunkTable = Assert.Single(DocumentReaderEngine.ExtractTables(result.Chunks));

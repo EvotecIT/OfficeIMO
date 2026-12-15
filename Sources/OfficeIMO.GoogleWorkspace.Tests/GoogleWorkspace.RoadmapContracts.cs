@@ -645,7 +645,7 @@ namespace OfficeIMO.Tests {
 
             await Assert.ThrowsAsync<TimeoutException>(() => GoogleWorkspaceRetryPolicy.SendAsync(
                 http, () => new HttpRequestMessage(HttpMethod.Get, "https://www.googleapis.com/drive/v3/files/file-1"),
-                retryOptions, GoogleWorkspaceRequestSafety.Safe, CancellationToken.None));
+                retryOptions, GoogleWorkspaceRequestSafety.Safe, cancellationToken: CancellationToken.None));
 
             Assert.True(response.WasDisposed);
         }
@@ -697,7 +697,7 @@ namespace OfficeIMO.Tests {
 
             await Assert.ThrowsAsync<TimeoutException>(() => GoogleWorkspaceRetryPolicy.SendAsync(
                 http, () => new HttpRequestMessage(HttpMethod.Get, "https://www.googleapis.com/drive/v3/files/file-1"),
-                retryOptions, GoogleWorkspaceRequestSafety.Safe, CancellationToken.None));
+                retryOptions, GoogleWorkspaceRequestSafety.Safe, cancellationToken: CancellationToken.None));
 
             Assert.True(responseWasReturned);
             Assert.True(response.WasDisposed);

@@ -311,7 +311,7 @@ public sealed class PstMergeTests {
 
             EmailStorePstMergeReport report = EmailStoreConverter.MergeToPst(
                 new[] { new EmailStoreMergeSource(source) }, destination,
-                new EmailStorePstMergeOptions(overwriteExisting: true));
+                new EmailStorePstMergeOptions(fileConflict: OfficeFileConflictPolicy.Replace));
 
             EmailStorePstVerificationReport verification = Assert.IsType<EmailStorePstVerificationReport>(report.Verification);
             Assert.False(verification.IsSuccessful);
@@ -383,7 +383,7 @@ public sealed class PstMergeTests {
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 EmailStoreConverter.MergeToPst(
                     new[] { new EmailStoreMergeSource(sourcePath) }, destinationAlias,
-                    new EmailStorePstMergeOptions(overwriteExisting: true)));
+                    new EmailStorePstMergeOptions(fileConflict: OfficeFileConflictPolicy.Replace)));
 
             Assert.Contains("source", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(original, File.ReadAllBytes(sourcePath));

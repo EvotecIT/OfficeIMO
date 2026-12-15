@@ -17,7 +17,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
         Assert.Equal(Enumerable.Range(1, 48).SelectMany(i => new[] { $"Berth {i}", $"Vessel {100 + i}" })
             .Prepend("Harbor register"), expected);
         foreach (var source in Containers("flow.pages")) {
-            using var result = source.ToWord(new IWorkConversionOptions {
+            using var result = source.ConvertToWord(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
             });
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_TABLE_LAYOUT_APPROXIMATED");
@@ -46,7 +46,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
         Assert.Equal(new[] { "Harbor 1|Dock schedule", "Harbor 2|Dock schedule|Evening shift" },
             expected.Select(frame => frame.Text));
         foreach (var source in Containers("harbor.key")) {
-            using var result = source.ToPowerPoint();
+            using var result = source.ConvertToPowerPoint();
             result.Report.RequireCompleteEditableReconstruction();
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_KEYNOTE_AUTO_HEIGHT_APPROXIMATED");
             using var saved = new MemoryStream();
@@ -81,7 +81,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
         using var apple = SpreadsheetDocument.Open(Corpus(Harbor + "charges.xlsx"), false);
         var expected = ReadCharges(apple, 1, "zł");
         foreach (var source in Containers("charges.numbers")) {
-            using var result = source.ToExcel();
+            using var result = source.ConvertToExcel();
             result.Report.RequireCompleteEditableReconstruction();
             Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_CURRENCY_DISPLAY_APPROXIMATED");
             using var saved = new MemoryStream();

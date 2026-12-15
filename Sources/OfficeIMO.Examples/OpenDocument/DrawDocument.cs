@@ -21,17 +21,19 @@ internal static class DrawDocument {
             new OdfViewBox(0, 0, 200, 100), "M0 50 Q0 0 50 0 H150 Q200 0 200 50 T150 100 H50 Q0 100 0 50 Z");
         badge.FillColor = OdfColor.Parse("#DCFAE6");
         drawing.Save(Path.Combine(folderPath, "workflow.odg"));
-        drawing.SaveFlatXml(Path.Combine(folderPath, "workflow.fodg"));
+        drawing.SaveCopy(Path.Combine(folderPath, "workflow.fodg"));
 
-        OdgDocument edited = OdgDocument.LoadFlatXml(Path.Combine(folderPath, "workflow.fodg"));
+        OdgDocument edited = OdgDocument.Load(Path.Combine(folderPath, "workflow.fodg"));
         edited.Pages[0].Shapes[0].Text = "Order received";
         edited.Save(Path.Combine(folderPath, "workflow-edited.odg"));
 
         // This profile approximates text and styling; inspect the report before using the preview.
-        OdfConversionResult<OfficeDrawing> projection = edited.Pages[0].ToDrawing();
-        foreach (var mapping in projection.Report.Mappings)
+        OdfConversionReport? report = null;
+        OfficeDrawing scene = edited.Pages[0].ToDrawing(new OdgDrawingOptions {
+            OnReport = finished => report = (OdfConversionReport)finished
+        });
+        foreach (var mapping in report!.Mappings)
             Console.WriteLine($"{mapping.Feature}: {mapping.Status}");
-        OfficeDrawing scene = projection.Value;
         File.WriteAllText(Path.Combine(folderPath, "workflow.svg"),
             OfficeDrawingSvgExporter.ToSvg(scene, 1, OfficeSvgSizeUnit.Point));
         PdfDocument.Create().Compose(document => document.Page(pdfPage => pdfPage

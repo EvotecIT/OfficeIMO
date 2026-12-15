@@ -13,7 +13,7 @@ public static partial class OfficeWorkflow {
         private async Task<OfficeConversionReport> ConvertEpubAsync(Stream input, Stream output,
             OfficeConversionOptions options, CancellationToken token) {
             if (Id == "ebook-fb2-docx") {
-                var imported = Fb2Reader.Import(input, options.SourceName!, options.MaxInputBytes, token);
+                var imported = ImportFb2(input, options, token);
                 if (options.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
                 var publication = EpubImportedPublication.Open(imported.Value, token);
                 return await ExportPublicationAsync(publication, output, options, token, imported.Report).ConfigureAwait(false);
@@ -31,7 +31,7 @@ public static partial class OfficeWorkflow {
 
         private async Task<OfficeConversionReport> ExportPublicationAsync(EpubDocument book, Stream output,
             OfficeConversionOptions options, CancellationToken token, OfficeConversionReport? importReport = null) {
-            var parseOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
+            var parseOptions = HtmlLoadOptions.UntrustedDefaults;
             if (importReport != null) parseOptions.Limits.MaxHtmlNodes = EpubImportedPublication.MaximumHtmlNodes;
             OfficeConversionResult<string> html = EpubSemanticHtml.Convert(book, parseOptions, token);
             if (options.LossPolicy == OfficeLossPolicy.Fail) html.Report.ThrowIfLoss();

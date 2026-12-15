@@ -23,10 +23,10 @@ internal sealed partial class EpubSemanticHtml {
     private readonly HashSet<(string Code, string Path)> _reported = new();
     private long _remainingAssetCharacters = MaxCharacters;
 
-    internal static OfficeConversionResult<string> Convert(EpubDocument book, HtmlConversionDocumentOptions parseOptions, CancellationToken token) =>
+    internal static OfficeConversionResult<string> Convert(EpubDocument book, HtmlLoadOptions parseOptions, CancellationToken token) =>
         new EpubSemanticHtml().Project(book, parseOptions, token);
 
-    private OfficeConversionResult<string> Project(EpubDocument book, HtmlConversionDocumentOptions parseOptions, CancellationToken token) {
+    private OfficeConversionResult<string> Project(EpubDocument book, HtmlLoadOptions parseOptions, CancellationToken token) {
         if (book.Chapters.Count == 0) throw new InvalidDataException("The EPUB has no readable chapters.");
         foreach (EpubDiagnostic diagnostic in book.Diagnostics) {
             var severity = diagnostic.Severity switch {
@@ -96,7 +96,7 @@ internal sealed partial class EpubSemanticHtml {
             new OfficeConversionReport("EPUB", "HTML", itemsWritten: 1, diagnostics: _diagnostics));
     }
 
-    private Chapter Prepare(EpubChapter source, HtmlConversionDocumentOptions parseOptions, CancellationToken token) {
+    private Chapter Prepare(EpubChapter source, HtmlLoadOptions parseOptions, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (source.IsFixedLayout)
             Report("EPUB_EXPORT_FIXED_LAYOUT_REFLOWED", "Fixed-layout page geometry was reflowed.", source.Path);

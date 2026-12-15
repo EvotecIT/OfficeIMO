@@ -37,27 +37,27 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public string Name => "null-verifier";
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) => null!;
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) => null!;
     }
 
     private sealed class InconsistentResultVerifier : IOfficeProvenanceVerifier {
         public string Name => "expected-verifier";
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) =>
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) =>
             new(OfficeProvenanceVerificationStatus.Valid, "different-verifier", []);
     }
 
     private sealed class NullResultDetector : IOfficeProvenanceSignalDetector {
         public string Name => "null-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
-        public OfficeProvenanceSignalResult Detect(string filePath) => null!;
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) => null!;
     }
 
     private sealed class InconsistentResultDetector : IOfficeProvenanceSignalDetector {
         public string Name => "expected-detector";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
-        public OfficeProvenanceSignalResult Detect(string filePath) =>
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) =>
             new("different-detector", SignalKind, OfficeProvenanceSignalStatus.NotDetected);
     }
 }

@@ -319,12 +319,12 @@ public class PdfMutationPlannerTests {
             options: targetReadOptions);
         PdfOperationResult<PdfDocument> prepended = PdfDocument.Load(target).Pages.PrependResult(
             incoming,
-            PdfPageSelection.From(2),
+            OfficePageSelector.From(2),
             options: targetReadOptions);
         PdfOperationResult<PdfDocument> inserted = PdfDocument.Load(target).Pages.InsertResult(
             2,
             incoming,
-            PdfPageSelection.From(1),
+            OfficePageSelector.From(1),
             options: targetReadOptions);
 
         Assert.All(new[] { appended, prepended, inserted }, result => {
@@ -650,9 +650,9 @@ public class PdfMutationPlannerTests {
             .ToBytes();
 
         PdfOperationResult<PdfDocument> ordinaryResult = PdfDocument.Load(ordinary)
-            .Pages.DeleteResult(PdfPageSelection.Parse("2"));
+            .Pages.DeleteResult(OfficePageSelector.Parse("2"));
         PdfOperationResult<PdfDocument> signedResult = PdfDocument.Load(PdfRewritePreservationTestSupport.BuildSignedIncrementalProofPdf())
-            .Pages.DeleteResult(PdfPageSelection.Parse("1"));
+            .Pages.DeleteResult(OfficePageSelector.Parse("1"));
 
         Assert.True(ordinaryResult.Succeeded, string.Join(" ", ordinaryResult.Diagnostics));
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, ordinaryResult.MutationPlan!.ExecutionMode);
@@ -671,7 +671,7 @@ public class PdfMutationPlannerTests {
         var readOptions = new PdfLoadOptions { Password = "open" };
 
         PdfOperationResult<PdfDocument> result = PdfDocument.Load(source, readOptions)
-            .Pages.ExtractResult(PdfPageSelection.Parse("1"));
+            .Pages.ExtractResult(OfficePageSelector.Parse("1"));
 
         Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
         PdfMutationPlan plan = Assert.IsType<PdfMutationPlan>(result.MutationPlan);
@@ -695,9 +695,9 @@ public class PdfMutationPlannerTests {
         PdfMutationPlan userPlan = PdfMutationPlanner.Plan(source, PdfMutationOperation.ExtractPages, userOptions);
         PdfMutationPlan ownerPlan = PdfMutationPlanner.Plan(source, PdfMutationOperation.ExtractPages, ownerOptions);
         PdfOperationResult<PdfDocument> userResult = PdfDocument.Load(source, userOptions)
-            .Pages.ExtractResult(PdfPageSelection.Parse("1"));
+            .Pages.ExtractResult(OfficePageSelector.Parse("1"));
         PdfOperationResult<PdfDocument> ownerResult = PdfDocument.Load(source, ownerOptions)
-            .Pages.ExtractResult(PdfPageSelection.Parse("1"));
+            .Pages.ExtractResult(OfficePageSelector.Parse("1"));
 
         Assert.False(userPlan.CanExecute);
         Assert.Contains("FullRewrite.Encryption", userPlan.BlockerCodes);

@@ -33,7 +33,7 @@ public static partial class OfficeConverter {
             MaxOutputBytes = settings.MaxOutputBytes
         });
         bool acceptsSourceMetadataLoss = false;
-        EmailWriteResult write;
+        EmailSaveReport write;
         try {
             // EML preserves portable message content. Outlook-specific metadata remains in the source MSG.
             if (intoEml && settings.LossPolicy != OfficeLossPolicy.Fail && HasOnlySourceMetadataLoss(

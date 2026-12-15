@@ -30,24 +30,24 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     private protected bool Faulted { get; private set; }
 
     /// <summary>Starts writing an archive to a stream.</summary>
-    /// <param name="destination">A writable stream. The archive is written from its current position.</param>
+    /// <param name="stream">A writable stream. The archive is written from its current position.</param>
     /// <param name="format">The archive format, for example <see cref="ArchiveFormat.Zip"/> or <see cref="ArchiveFormat.TarGZip"/>.</param>
     /// <param name="options">Shared settings, or the format's own options class (<see cref="ZipArchiveWriterOptions"/>,
     /// <see cref="SevenZipArchiveWriterOptions"/>, <see cref="CpioArchiveWriterOptions"/> or <see cref="Iso9660ArchiveWriterOptions"/>).</param>
     /// <param name="leaveOpen">Leaves the destination open when the writer is disposed.</param>
     /// <exception cref="ArgumentException">The format is not an archive container, or the options belong to another format.</exception>
-    public static ArchiveWriter Create(Stream destination, ArchiveFormat format, ArchiveWriterOptions? options = null, bool leaveOpen = false) {
+    public static ArchiveWriter Create(Stream stream, ArchiveFormat format, ArchiveWriterOptions? options = null, bool leaveOpen = false) {
         ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(options);
         if (settings.VolumeSize != null)
             throw new ArgumentException("Volumes are written to files; use Create with a destination path.", nameof(options));
-        return Create(destination, format, settings, leaveOpen, volumeSize: 0);
+        return Create(stream, format, settings, leaveOpen, volumeSize: 0);
     }
 
-    private static ArchiveWriter Create(Stream destination, ArchiveFormat format, ArchiveWriterOptions options, bool leaveOpen,
+    private static ArchiveWriter Create(Stream stream, ArchiveFormat format, ArchiveWriterOptions options, bool leaveOpen,
         long volumeSize) {
-        ArgumentNullException.ThrowIfNull(destination);
-        if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
-        var output = new ArchiveOutputStream(destination, leaveOpen, options.MaxOutputBytes);
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(stream));
+        var output = new ArchiveOutputStream(stream, leaveOpen, options.MaxOutputBytes);
         ArchiveWriter writer = format.Container switch {
             ArchiveContainer.Zip when format.Compression == ArchiveCompression.Stored =>
                 new ZipArchiveWriter(output, Specific<ZipArchiveWriterOptions>(options, format), leaveOpen: false, volumeSize),
@@ -80,17 +80,17 @@ public abstract class ArchiveWriter : IDisposable, IAsyncDisposable {
     /// finished archive is published as volumes instead, which never replace existing files.</summary>
     /// <inheritdoc cref="Create(Stream, ArchiveFormat, ArchiveWriterOptions?, bool)"/>
     /// <exception cref="IOException">The destination already exists and may not be replaced.</exception>
-    public static ArchiveWriter Create(string destinationPath, ArchiveFormat format, ArchiveWriterOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+    public static ArchiveWriter Create(string path, ArchiveFormat format, ArchiveWriterOptions? options = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArchiveWriterOptions settings = ArchiveWriterOptions.Snapshot(options);
-        string target = Path.GetFullPath(destinationPath);
+        string target = Path.GetFullPath(path);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(settings.FileConflict, nameof(OfficeOutputOptions.FileConflict), target);
         long volumeSize = settings.VolumeSize ?? 0;
         if (Directory.Exists(target)) throw new IOException("The archive destination is a directory: " + target);
         if (volumeSize > 0 && File.Exists(target)) throw new IOException("Archive volumes require a new destination path: " + target);
         bool zipVolumes = volumeSize > 0 && format.Container == ArchiveContainer.Zip;
         if (volumeSize > 0) ArchiveVolumeFiles.CheckAbsent(target, zipVolumes);
-        string directory = Path.GetDirectoryName(target) ?? throw new ArgumentException("The destination must have a parent directory.", nameof(destinationPath));
+        string directory = Path.GetDirectoryName(target) ?? throw new ArgumentException("The destination must have a parent directory.", nameof(path));
         Directory.CreateDirectory(directory);
         string staged = Path.Combine(directory, ".officeimo-archive-" + Guid.NewGuid().ToString("N") + ".tmp");
         var file = new FileStream(staged, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920, useAsync: true);

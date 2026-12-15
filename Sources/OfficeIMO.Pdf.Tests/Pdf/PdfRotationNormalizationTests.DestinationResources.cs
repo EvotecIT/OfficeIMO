@@ -25,7 +25,7 @@ public sealed partial class PdfRotationNormalizationTests {
         bytes = PdfIncrementalObjectWriter.Append(bytes, objects, read.Security, trailer, new[] { root, number });
         var source = PdfDocument.Load(bytes);
 
-        var output = PdfReadDocument.Open(source.Pages.NormalizeRotation(PdfPageSelection.From(1)).ToBytes());
+        var output = PdfReadDocument.Open(source.Pages.NormalizeRotation(OfficePageSelector.From(1)).ToBytes());
 
         var catalog = Assert.IsType<PdfDictionary>(output.Objects[output.Security.RootObjectNumber!.Value].Value);
         var destinations = Assert.IsType<PdfDictionary>(PdfObjectLookup.Resolve(output.Objects, catalog.Items["Dests"]));
@@ -58,7 +58,7 @@ public sealed partial class PdfRotationNormalizationTests {
         bytes = PdfIncrementalObjectWriter.Append(bytes, objects, read.Security, trailer, new[] { root, number });
         var source = PdfDocument.Load(bytes);
 
-        Assert.Throws<InvalidOperationException>(() => source.Pages.NormalizeRotation(PdfPageSelection.From(1)));
+        Assert.Throws<InvalidOperationException>(() => source.Pages.NormalizeRotation(OfficePageSelector.From(1)));
 
         Assert.Equal(bytes, source.ToBytes());
     }

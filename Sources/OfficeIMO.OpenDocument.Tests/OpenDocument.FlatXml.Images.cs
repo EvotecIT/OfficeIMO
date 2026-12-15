@@ -34,12 +34,12 @@ public sealed class OpenDocumentFlatXmlImageTests {
         document.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Draw + "fill-image",
             new XAttribute(OdfNamespaces.Draw + "name", "Background"), new XAttribute(OdfNamespaces.XLink + "href", path)));
         document.MarkPartDirty("styles.xml"); string before = document.GetXml("styles.xml").ToString();
-        using var flat = new MemoryStream(); var saved = document.SaveFlatXml(flat);
+        using var flat = new MemoryStream(); var saved = document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         Assert.DoesNotContain(path, saved.LossyEntries); Assert.Equal(before, document.GetXml("styles.xml").ToString());
         flat.Position = 0; var xml = XDocument.Load(flat); var definition = xml.Descendants(OdfNamespaces.Draw + "fill-image").Single();
         Assert.Equal(TinyPng, Convert.FromBase64String(definition.Element(OdfNamespaces.Office + "binary-data")!.Value));
         Assert.Null(definition.Attribute(OdfNamespaces.Draw + "mime-type")); Assert.Null(definition.Attribute(OdfNamespaces.XLink + "href"));
-        flat.Position = 0; var imported = OdfDocument.LoadFlatXml(flat);
+        flat.Position = 0; var imported = OdfDocument.Load(flat);
         var reopened = OdfDocument.Load(new MemoryStream(imported.ToBytes()));
         string stored = (string)reopened.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "fill-image").Single().Attribute(OdfNamespaces.XLink + "href")!;
         Assert.Equal(TinyPng, reopened.GetPackageEntryBytes(stored));
@@ -56,7 +56,7 @@ public sealed class OpenDocumentFlatXmlImageTests {
         document.MarkPartDirty("styles.xml"); var xml = document.ToFlatXml();
         if (!excessive) xml.Descendants(OdfNamespaces.Office + "binary-data").Single().Value = "%%%%";
         using var stream = new MemoryStream(); xml.Save(stream); stream.Position = 0;
-        var error = Assert.ThrowsAny<IOException>(() => OdfDocument.LoadFlatXml(stream,
+        var error = Assert.ThrowsAny<IOException>(() => OdfDocument.Load(stream,
             excessive ? new OdfLoadOptions { MaxEntryUncompressedBytes = TinyPng.Length - 1 } : null));
         Assert.Contains(excessive ? "MaxEntryUncompressedBytes" : "invalid base64", error.Message);
         if (excessive) Assert.Equal("MaxEntryUncompressedBytes", Assert.IsType<OfficeLimitExceededException>(error).LimitName);
@@ -85,7 +85,7 @@ public sealed class OpenDocumentFlatXmlImageTests {
 
         AssertFlatImage(document.ToFlatXml(), captions);
         using var flat = new MemoryStream();
-        OdfSaveReport saved = document.SaveFlatXml(flat);
+        OdfSaveReport saved = document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         Assert.DoesNotContain(imagePath, saved.LossyEntries);
         flat.Position = 0;
         AssertFlatImage(XDocument.Load(flat), captions);
@@ -93,7 +93,7 @@ public sealed class OpenDocumentFlatXmlImageTests {
         Assert.Equal(TinyPng, document.GetPackageEntryBytes(imagePath));
 
         flat.Position = 0;
-        OdfDocument imported = OdfDocument.LoadFlatXml(flat);
+        OdfDocument imported = OdfDocument.Load(flat);
         XElement importedImage = imported.GetXml(partPath).Descendants(OdfNamespaces.Draw + "image").Single();
         AssertCaptions(captions, importedImage.Elements().ToArray());
         Assert.Equal(TinyPng, imported.GetPackageEntryBytes((string)importedImage.Attribute(OdfNamespaces.XLink + "href")!));

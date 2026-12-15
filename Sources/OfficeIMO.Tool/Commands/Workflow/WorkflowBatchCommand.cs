@@ -79,7 +79,7 @@ internal static class WorkflowBatchCommand {
                 case "--pdf-password-env": pdfPasswordVariable = value; break;
                 case "--format": format = value switch { "json" or "ndjson" => value, _ => throw new WorkflowUsageException("Choose batch format: json or ndjson.") }; break;
                 case "--save-job": saveJob = value; break;
-                case "--pages": settings.ConversionOptions.PdfLoad = new PdfLoadOptions { PageSelection = PdfPageSelection.Parse(value), Password = settings.ConversionOptions.PdfLoad?.Password }; break;
+                case "--pages": settings.ConversionOptions.PdfLoad = new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(value), Password = settings.ConversionOptions.PdfLoad?.Password }; break;
                 case "--source-extension": extensions.Add(value); break;
                 case "--text-encoding": text.EncodingName = value; break;
                 case "--tab-size": text.TabSize = Number(value, option, 32); break;

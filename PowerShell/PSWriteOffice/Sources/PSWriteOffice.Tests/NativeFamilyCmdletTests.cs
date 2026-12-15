@@ -158,7 +158,7 @@ public sealed class NativeFamilyCmdletTests {
             Assert.Equal("Operations handbook", saved.Title);
             Assert.Equal("Example", saved.Creator);
             Assert.Equal(2, saved.Spine.Count);
-            Assert.False(Assert.IsType<EpubWriteReport>(PSObject.AsPSObject(runspace.SessionStateProxy.GetVariable("evidence")).BaseObject).HasLoss);
+            Assert.False(Assert.IsType<EpubSaveReport>(PSObject.AsPSObject(runspace.SessionStateProxy.GetVariable("evidence")).BaseObject).HasLoss);
         });
     }
 

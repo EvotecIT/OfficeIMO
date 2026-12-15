@@ -61,7 +61,7 @@ CsvSchema parallelSchema = new CsvSchemaBuilder()
     .Done()
     .Build();
 using (var parallelReader = CsvDocument.OpenReader(new System.IO.StringReader("Name,Score,Date,Time\nAlice,42,2026-08-06,14:35:12\nBob,43,2026-08-07,15:36:13\n"),
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                Schema = parallelSchema,
                ParallelProcessing = new CsvDataReaderParallelOptions {
                    MaxDegreeOfParallelism = 2,
@@ -105,7 +105,7 @@ using (var parallelExportedText = new StringWriter(CultureInfo.InvariantCulture)
 }
 
 using var arrowReader = CsvDocument.OpenReader(new System.IO.StringReader("Id,Name\n1,Ada\n2,Grace\n"),
-            options: new CsvReaderOptions { InferSchema = true });
+            options: new CsvLoadOptions { InferSchema = true });
 using ArrowCArrayStreamOwner arrowOwner = arrowReader.ExportArrowCStream(
     new ArrowReadOptions { BatchSize = 1 });
 IArrowArrayStream importedArrowStream = arrowOwner.ImportArrayStream();
@@ -120,7 +120,7 @@ using (importedArrowStream) {
 }
 
 using var nativeArrowReader = CsvDocument.OpenReader(new System.IO.StringReader("Id,Name\n1,Ada\n2,Grace\n"),
-            options: new CsvReaderOptions { InferSchema = true });
+            options: new CsvLoadOptions { InferSchema = true });
 using ArrowCArrayStreamOwner nativeArrowOwner = nativeArrowReader.ExportArrowCStream(
     new ArrowReadOptions { BatchSize = 1 });
 using (ArrowCArrayStreamOwner.ArrowCArrayStreamLease nativeLease = nativeArrowOwner.AcquireLease()) {

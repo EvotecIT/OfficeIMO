@@ -25,15 +25,17 @@ public sealed class CsvDataReaderFailureStateTests {
         string csv = source == 1 ? "10,kept\n20\n30,later\n"
             : source == 2 ? "Id,Name\n\"10\",\"kept\"\n20\n30,later\n"
             : "Id,Name\n10,kept\n20\n30,later\n";
-        var options = new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict };
+        var options = new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict };
         if (source == 1) options.Header = new[] { "Id", "Name" };
-        IProgress<CsvProgress>? progress = source == 3 ? new SyncProgress<CsvProgress>(_ => { }) : null;
-        if (source == 3) options.ProgressReportInterval = 1;
+        if (source == 3) {
+            options.Progress = new SyncProgress<CsvProgress>(_ => { });
+            options.ProgressReportInterval = 1;
+        }
         if (source == 4) options.InternStrings = true;
         using var input = source < 3 ? new MemoryStream(Encoding.UTF8.GetBytes(csv)) : null;
         using DbDataReader reader = source < 3
             ? CsvDocument.OpenReader(input!, options: options)
-            : CsvDocument.OpenReader(new System.IO.StringReader(csv), options: options, progress: progress);
+            : CsvDocument.OpenReader(new System.IO.StringReader(csv), options: options);
 
         Assert.True(asynchronous ? await reader.ReadAsync() : reader.Read());
         Assert.Equal("10", reader.GetValue(0));
@@ -84,7 +86,7 @@ public sealed class CsvDataReaderFailureStateTests {
     [Fact]
     public async Task RejectedLookaheadIsTerminal() {
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Id,Name\n20\n10,kept\n"),
-            options: new CsvReaderOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict });
+            options: new CsvLoadOptions { ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict });
         Assert.Throws<CsvException>(() => reader.HasRows);
 
         Assert.Throws<InvalidOperationException>(() => reader.Read());

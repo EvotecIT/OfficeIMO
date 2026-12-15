@@ -53,9 +53,9 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Publisher;
 
 var publication = PublisherDocument.Load("newsletter.pub");
-OfficeDocumentReadResult result = publication.ToOfficeDocumentReadResult(
+OfficeDocumentReadResult result = publication.ReadDocument(
     sourceName: "newsletter.pub",
-    readerOptions: new ReaderOptions { MaxChars = 4_000, ComputeHashes = true });
+    options: new ReaderOptions { MaxChars = 4_000, ComputeHashes = true });
 ```
 
 The extension projects the document's current model through the same semantic

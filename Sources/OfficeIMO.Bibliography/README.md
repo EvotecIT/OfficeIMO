@@ -13,24 +13,20 @@ dotnet add package OfficeIMO.Bibliography
 ```csharp
 using OfficeIMO.Bibliography;
 
-BibliographyReadResult read = BibliographyDocument.Load(
-    "library.bib",
-    BibliographyFormat.BibLatex);
+BibliographyDocument read = BibliographyDocument.Load("library.bib", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 
-BibliographyItem item = read.Document.Items[0];
+BibliographyItem item = read.Items[0];
 item.Title = "A corrected title";
 item.SetIdentifier("DOI", "10.1000/example");
 
-BibliographyConversionReport saved = read.Document.Save(
+BibliographyConversionReport saved = read.Save(
     "library-edited.bib",
     new BibliographySaveOptions {
         Format = BibliographyFormat.BibLatex,
         Mode = BibliographyWriterMode.Canonical
     });
 
-BibliographyReadResult reopened = BibliographyDocument.Load(
-    "library-edited.bib",
-    BibliographyFormat.BibLatex);
+BibliographyDocument reopened = BibliographyDocument.Load("library-edited.bib", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 ```
 
 The model includes citation keys, typed item kinds, personal and corporate contributors, partial, literal, and ranged dates, identifiers, titles, publication fields, pagination, URLs, keywords, notes, and ordered native fields. Unknown source fields remain available in item, name, and date `NativeFields`; BibTeX directives and safe document-level EndNote XML elements remain available in `NativeEntries`.
@@ -44,10 +40,9 @@ Preserve mode is the default. An unchanged document loaded from bytes returns th
 After an edit, the writer produces deterministic canonical syntax for the selected format. It retains unknown native fields when the destination is the same format and the field can be written safely. This is source-backed round-trip editing, but it does not promise to retain whitespace and comments inside a modified record at their original positions.
 
 ```csharp
-BibliographyWriteResult exact = read.Document.Write();
-bool reusedOriginalBytes = exact.UsedOriginalSource;
+byte[] exact = read.ToBytes();
 
-BibliographyWriteResult normalized = read.Document.Write(
+string normalized = read.ToText(
     new BibliographySaveOptions {
         Mode = BibliographyWriterMode.Canonical,
         NewLine = "\n"
@@ -56,12 +51,12 @@ BibliographyWriteResult normalized = read.Document.Write(
 
 ## Convert with explicit fidelity evidence
 
-Every write returns a `BibliographyConversionReport`. Native fields that cannot be represented by another format are reported as `Approximated` or `Omitted`; they are never silently discarded.
+Every save returns a `BibliographyConversionReport`; `ToText` and `ToBytes` hand it to `OnReport`. Native fields that cannot be represented by another format are reported as `Approximated` or `Omitted`; they are never silently discarded.
 
 ```csharp
 using OfficeIMO;
 
-BibliographyWriteResult csl = read.Document.Write(
+BibliographyConversionReport csl = read.Save("references.json",
     new BibliographySaveOptions {
         Format = BibliographyFormat.CslJson,
         Mode = BibliographyWriterMode.Canonical,
@@ -69,7 +64,7 @@ BibliographyWriteResult csl = read.Document.Write(
     });
 ```
 
-`ThrowIfLoss` throws `BibliographyConversionLossException` when the destination would approximate, omit, or fail to preserve data. For permissive conversion, keep the default `Report` and inspect `csl.Report.Diagnostics`. The report also implements `OfficeConversionReport`; use `Diagnostics` when composing bibliography output with another OfficeIMO conversion stage and the policy must retain the exact `None`, `Approximation`, `Omission`, or `Failure` category.
+`ThrowIfLoss` throws `BibliographyConversionLossException` when the destination would approximate, omit, or fail to preserve data. For permissive conversion, keep the default `Report` and inspect `csl.Diagnostics`. The report also implements `OfficeConversionReport`; use `Diagnostics` when composing bibliography output with another OfficeIMO conversion stage and the policy must retain the exact `None`, `Approximation`, `Omission`, or `Failure` category.
 
 ## File, stream, text, and async APIs
 
@@ -77,7 +72,7 @@ BibliographyWriteResult csl = read.Document.Write(
 
 - `Parse` from text, with explicit format or bounded content detection
 - `Load` and `LoadAsync` from paths and streams
-- `Write` to text and bytes
+- `ToText` and `ToBytes` for text and bytes
 - `Save` and `SaveAsync` to paths and caller-owned streams
 
 Path loading recognizes `.bib`, `.json`, `.ris`, `.nbib`, `.medline`, and `.xml`. Unknown extensions use bounded content detection. Parsing observes item, value, input-size, nesting, and cancellation limits through `BibliographyLoadOptions`.
@@ -87,7 +82,7 @@ Path saves stage output beside the destination and atomically publish it only af
 ## Resolve local bibliography references
 
 ```csharp
-BibliographyReferenceResult resolved = read.Document.ResolveReferences(
+BibliographyReferenceResult resolved = read.ResolveReferences(
     new BibliographyReferenceOptions { MaxDepth = 64 }, cancellationToken);
 BibliographyItem child = resolved.Document.Items[0];
 IReadOnlyList<BibliographyFieldProvenance> origins = resolved.Provenance;

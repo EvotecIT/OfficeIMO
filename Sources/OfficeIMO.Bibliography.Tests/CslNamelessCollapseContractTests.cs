@@ -21,7 +21,7 @@ public sealed class CslNamelessCollapseContractTests {
 
     private static string Render(string mode, int count, bool emptyNameExpression, int prefixIndex) {
         var data = BibliographyDocument.Parse(JsonSerializer.Serialize(Enumerable.Range(0, count).Select(index =>
-            new { id = "item-" + index, type = "book", issued = new Dictionary<string, object> { ["date-parts"] = new[] { new[] { 2020 } } } })), BibliographyFormat.CslJson).Document;
+            new { id = "item-" + index, type = "book", issued = new Dictionary<string, object> { ["date-parts"] = new[] { new[] { 2020 } } } })), new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string names = emptyNameExpression ? "<names variable=\"author\"><name form=\"short\"/></names>" : string.Empty;
         var style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation collapse=\"" + mode + "\" disambiguate-add-year-suffix=\"true\" year-suffix-delimiter=\",\" cite-group-delimiter=\", \"><layout delimiter=\"; \">" + names + "<date variable=\"issued\"><date-part name=\"year\"/></date></layout></citation></style>");
         var cite = new CslCitation("one");

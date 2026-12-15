@@ -124,7 +124,7 @@ public sealed partial class EmailStoreSession {
 
             temporaryPath = OfficeFileCommit.CreateTemporaryPath(
                 Path.Combine(temporaryDirectory, "message"));
-            EmailWriteResult result;
+            EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream, EmailFileFormat.Eml);
                 stream.Flush();
@@ -210,7 +210,7 @@ public sealed partial class EmailStoreSession {
             if (File.Exists(path) && conflict == OfficeFileCommit.ConflictPolicy.FailIfExists)
                 throw new IOException("The EMLX destination item already exists.");
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
-            EmailWriteResult result;
+            EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream);
                 stream.Flush();

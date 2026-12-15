@@ -45,7 +45,7 @@ public sealed class WordHtmlAsyncResourceContracts {
     public void SynchronousImportRejectsRelativeConfiguredStylesheetWithRemoteBaseUri() {
         HtmlConversionDocument html = HtmlConversionDocument.Parse(
             "<html><body><p>Remote stylesheet</p></body></html>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 Trust = HtmlInputTrust.Trusted,
                 BaseUri = new Uri("https://assets.example.test/pages/index.html")
             });
@@ -59,7 +59,7 @@ public sealed class WordHtmlAsyncResourceContracts {
 
     private static HtmlConversionDocument CreateRemoteImageDocument() => HtmlConversionDocument.Parse(
         "<html><body><img src=\"https://assets.example.test/pixel.png\" alt=\"Pixel\"></body></html>",
-        new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
+        new HtmlLoadOptions { Trust = HtmlInputTrust.Trusted });
 
     private sealed class ImageHandler : HttpMessageHandler {
         internal int RequestCount { get; private set; }

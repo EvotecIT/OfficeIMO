@@ -14,6 +14,9 @@ public sealed class JupyterImportOptions {
     /// <summary>Exact notebook identifier when selecting a notebook from a Deepnote project.</summary>
     public string? DeepnoteNotebookId { get; set; }
 
+    /// <summary>Receives the import report, with its diagnostics, once for each load.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     internal JupyterImportOptions Snapshot(JupyterImportFormat format) {
         ArgumentNullException.ThrowIfNull(Limits);
         if (!Enum.IsDefined(typeof(JupyterImportFormat), format)) throw new ArgumentOutOfRangeException(nameof(format));

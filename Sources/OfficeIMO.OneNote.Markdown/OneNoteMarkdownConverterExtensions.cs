@@ -25,26 +25,6 @@ public static partial class OneNoteMarkdownConverterExtensions {
         return new OneNoteMarkdownConversionResult(MarkdownDocument.Parse(text, CreateLoadOptions()), OneNoteMarkdownDiagnosticCollector.Collect(notebook, operation, resolvedAssets));
     }
 
-    internal static string ConvertToMarkdownText(OneNoteSection section, OneNoteMarkdownExportOptions? options) {
-        ArgumentNullException.ThrowIfNull(section);
-        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
-            OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
-            string text = OneNoteMarkdownProjection.Project(section, operation);
-            return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
-                OneNoteMarkdownDiagnosticCollector.Collect(section, operation, resolvedAssets)), operation, null, out report);
-        });
-    }
-
-    internal static string ConvertToMarkdownText(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options) {
-        ArgumentNullException.ThrowIfNull(notebook);
-        return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
-            OneNoteMarkdownExportOptions operation = CreateTrackedOptions(options, out HashSet<OneNoteBinaryElement> resolvedAssets);
-            string text = OneNoteMarkdownProjection.Project(notebook, operation);
-            return OfficeConversionOutput.CompleteText(text, new OneNoteMarkdownConversionReport(
-                OneNoteMarkdownDiagnosticCollector.Collect(notebook, operation, resolvedAssets)), operation, null, out report);
-        });
-    }
-
     // Note text such as "Name: Bob" is a paragraph, not a definition term; reading consecutive
     // label lines as a definition list would also escape the images that follow them.
     private static MarkdownLoadOptions CreateLoadOptions() => new MarkdownLoadOptions { DefinitionLists = false };

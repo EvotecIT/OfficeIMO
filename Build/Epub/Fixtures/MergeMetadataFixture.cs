@@ -5,7 +5,7 @@ using System.Xml.Linq;
 internal static class MergeMetadataFixture {
     internal static EpubPublication Create(bool merged) {
         XNamespace opf = "http://www.idpf.org/2007/opf";
-        var source = EpubPublication.Create("Package refinement merge qualification", "en", "urn:officeimo:fixture:merge-metadata");
+        var source = EpubPublication.Create("Package refinement merge qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:merge-metadata" });
         source.AddChapter("one", "EPUB/one.xhtml", "First chapter", "<h1>First chapter</h1><p>The package records a description for each chapter.</p>");
         source.AddChapter("two", "EPUB/two.xhtml", "Second chapter", "<h1>Second chapter</h1><p>After the explicit merge, both descriptions apply to the combined chapter.</p>");
         source.AccessibilityMetadata(new EpubAccessibilityMetadata {
@@ -22,7 +22,7 @@ internal static class MergeMetadataFixture {
             new XElement(opf + "meta", new XAttribute("property", "dcterms:description"), new XAttribute("refines", "#second-position"), "Reading-position description"),
             new XElement(opf + "link", new XAttribute("rel", "dcterms:description"), new XAttribute("href", "https://example.org/description.html"), new XAttribute("media-type", "text/html"), new XAttribute("refines", "#two")));
         using var stream = new MemoryStream();
-        stream.Write(source.Write().Bytes);
+        stream.Write(source.ToBytes());
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, true)) {
             zip.GetEntry(source.PackagePath)!.Delete();
             using var output = zip.CreateEntry(source.PackagePath).Open();

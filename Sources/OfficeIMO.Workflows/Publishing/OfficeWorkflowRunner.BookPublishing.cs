@@ -8,7 +8,7 @@ public sealed partial class OfficeWorkflowRunner {
         BookProject project = BookProject.LoadProject(input, token);
         EpubSaveOptions save = conversion?.EpubSave?.Clone() ?? new EpubSaveOptions();
         save.MaxOutputBytes = Math.Min(maximumOutputBytes, save.MaxOutputBytes);
-        EpubWriteResult result = project.Export(save, token);
+        EpubWriteResult result = project.WriteEpub(save, token);
         bool hasLoss = false;
         foreach (OfficeDiagnostic finding in project.ImportDiagnostics.Concat(result.Report.Diagnostics)) {
             token.ThrowIfCancellationRequested();

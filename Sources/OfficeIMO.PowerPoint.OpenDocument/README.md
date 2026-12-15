@@ -1,6 +1,6 @@
 # OfficeIMO.PowerPoint.OpenDocument
 
-Explicit conversion between `OfficeIMO.PowerPoint` presentations and native `OfficeIMO.OpenDocument` presentations.
+Explicit conversion between `OfficeIMO.PowerPoint` presentations and native `OfficeIMO.OpenDocument` presentations: `ToOdp`/`SaveAsOdp` with `PowerPointOdpExportOptions`, and `ToPowerPoint`/`SaveAsPowerPoint` with `OdpPowerPointExportOptions`.
 
 ```csharp
 using OfficeIMO.PowerPoint;
@@ -9,7 +9,7 @@ using OfficeIMO.OpenDocument;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("deck.pptx");
 OfficeConversionReport report = null!;
-using OdpPresentation converted = presentation.ToOpenDocument(new() { OnReport = r => report = r });
+using OdpPresentation converted = presentation.ToOdp(new() { OnReport = r => report = r });
 converted.Save("deck.odp");
 
 foreach (var mapping in ((OdfConversionReport)report).Mappings) {
@@ -43,7 +43,7 @@ using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
 
 using var source = OdpPresentation.Load("input.odp");
-var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
+var options = new OdpImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 IReadOnlyList<OfficeImageExportResult> images = source.ToImages(options);
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```

@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows;
 public sealed class OfficeScanCleanupOptions {
     /// <summary>Page selection, sampling density, region cropping, perspective, and tonal settings.</summary>
     public PdfOcrMergeOptions Preparation { get; set; } = new();
-    /// <summary>Optional document-relative pages, resolved against the captured source. Cannot be combined with Preparation.ReadOptions.PageSelection.</summary>
+    /// <summary>Optional document-relative pages, resolved against the captured source. Cannot be combined with Preparation.ReadOptions.PageSelector.</summary>
     public OfficeIMO.OfficePageSelector? PageSelector { get; set; }
     /// <summary>Must be true to acknowledge that only rendered appearances are copied; native text, forms, links, signatures, and attachments are omitted.</summary>
     public bool AcknowledgeRasterOutput { get; set; }
@@ -20,7 +20,7 @@ public sealed class OfficeScanCleanupOptions {
     internal OfficeScanCleanupOptions Snapshot() {
         if (!AcknowledgeRasterOutput) throw new ArgumentException("Acknowledge the raster-only scan output before saving.");
         ArgumentNullException.ThrowIfNull(Preparation);
-        if (PageSelector is not null && Preparation.ReadOptions.PageSelection is not null)
+        if (PageSelector is not null && Preparation.ReadOptions.PageSelector is not null)
             throw new ArgumentException("Choose a page selector or an absolute preparation selection, not both.");
         if (ExpectedSourceSha256 != null && (ExpectedSourceSha256.Length != 64 || ExpectedSourceSha256.Any(character => !Uri.IsHexDigit(character))))
             throw new ArgumentException("The reviewed source digest must be SHA-256 hex.", nameof(ExpectedSourceSha256));

@@ -6,7 +6,7 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Workflows;
 
 public static partial class ProjectReportExtensions {
-    private static ProjectImageExportOptions ChartImageOptions(ProjectOfficeExportOptions options) {
+    private static ProjectImageExportOptions ChartImageOptions(IProjectOfficeReportOptions options) {
         ProjectImageExportOptions images = options.Images.Clone();
         images.Format = OfficeImageExportFormat.Png;
         return images;
@@ -18,7 +18,7 @@ public static partial class ProjectReportExtensions {
             findings.Add(OfficeImageExportEvidence.ProjectDiagnostic(image.Name ?? "Project", finding));
     }
 
-    private static void AddWordCharts(WordDocument document, ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
+    private static void AddWordCharts(WordDocument document, ProjectView view, ProjectWordExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
         int index = 0;
         ToImages(view, image => {
             token.ThrowIfCancellationRequested();
@@ -34,7 +34,7 @@ public static partial class ProjectReportExtensions {
         if (options.IncludeDataTables) document.AddPageBreak();
     }
 
-    private static void AddPowerPointCharts(PowerPointDocument presentation, ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
+    private static void AddPowerPointCharts(PowerPointDocument presentation, ProjectView view, ProjectPowerPointExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken token) {
         ToImages(view, image => {
             token.ThrowIfCancellationRequested();
             AddRenderingFindings(image, view, findings);

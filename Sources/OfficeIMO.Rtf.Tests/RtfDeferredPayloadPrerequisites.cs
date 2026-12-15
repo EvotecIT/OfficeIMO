@@ -14,10 +14,10 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
     [InlineData(@"{\rtf1 text{\pict\pngblip 41\bin 42}}", null)]
     public void InvalidOriginalBinaryDeclarationsCannotPublishACompletePayloadOrHash(string source, string? diagnostic) {
         foreach (bool deferred in new[] { false, true }) {
-            RtfReadResult result = RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = deferred, ReadEmbeddedObjects = true });
+            RtfDocument result = RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = deferred, ReadEmbeddedObjects = true });
             if (diagnostic != null) Assert.Contains(result.Diagnostics, item => item.Code == diagnostic);
-            byte[] semantic = result.Document.Paragraphs[0].Inlines.OfType<RtfImage>().FirstOrDefault()?.Data
-                ?? result.Document.Paragraphs[0].Inlines.OfType<RtfObject>().Single().Data;
+            byte[] semantic = result.Paragraphs[0].Inlines.OfType<RtfImage>().FirstOrDefault()?.Data
+                ?? result.Paragraphs[0].Inlines.OfType<RtfObject>().Single().Data;
             Assert.Equal(new byte[] { 65, 66 }, semantic);
             using OfficeEmbeddedPayloadInspection inspection = result.InspectEmbeddedPayloads();
             Assert.Throws<InvalidDataException>(() => inspection.OpenRead(0));
@@ -27,7 +27,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
 
     [Fact]
     public void InvalidDeclarationRefusesItsWholeMemberAndDoesNotReplaceValidSiblingSourceBytes() {
-        RtfReadResult result = RtfDocument.Parse(@"{\rtf1 text{\pict\pngblip 414243}{\object\objemb{\*\objdata 41\bin-1 42}}}",
+        RtfDocument result = RtfDocument.Parse(@"{\rtf1 text{\pict\pngblip 414243}{\object\objemb{\*\objdata 41\bin-1 42}}}",
             new RtfLoadOptions { DeferBinaryPayloads = true });
         using OfficeEmbeddedPayloadInspection inspection = result.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions {
             MaxPayloads = 2, MaxPayloadBytes = 3, MaxTotalPayloadBytes = 6, MaxReadBytes = 7
@@ -42,8 +42,8 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
     [InlineData(true)]
     public void NativePicturesAndExplicitObjectsRetainNormalGetterAndSaveBytes(bool deferred) {
         const string source = @"{\rtf1 text{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}{\result fallback}}}";
-        RtfReadResult result = RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = deferred, ReadEmbeddedObjects = true });
-        RtfParagraph paragraph = result.Document.Paragraphs[0];
+        RtfDocument result = RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = deferred, ReadEmbeddedObjects = true });
+        RtfParagraph paragraph = result.Paragraphs[0];
         RtfImage picture = Assert.Single(paragraph.Inlines.OfType<RtfImage>());
         RtfObject embedded = Assert.Single(paragraph.Inlines.OfType<RtfObject>());
         Assert.Equal(3, picture.PayloadLength); Assert.Equal(3, embedded.PayloadLength);
@@ -51,16 +51,16 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
         Assert.Equal(new byte[] { 68, 69, 70 }, embedded.Data);
         Assert.Equal(source, result.ToRtfLossless());
         picture.Data = new byte[] { 71, 72 };
-        RtfDocument reopened = RtfDocument.Parse(result.Document.ToRtf().Value, new RtfLoadOptions { ReadEmbeddedObjects = true }).Document;
+        RtfDocument reopened = RtfDocument.Parse(result.ToRtf(), new RtfLoadOptions { ReadEmbeddedObjects = true });
         Assert.Equal(new byte[] { 71, 72 }, reopened.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data);
         Assert.Equal(new byte[] { 68, 69, 70 }, reopened.Paragraphs[0].Inlines.OfType<RtfObject>().Single().Data);
     }
 
     [Fact]
     public void OriginalSourceInventoryIncludesBlockedObjectsWithoutUnrequestedHexScansOrHashes() {
-        RtfReadResult result = RtfDocument.Parse(@"{\rtf1 text{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}}}",
+        RtfDocument result = RtfDocument.Parse(@"{\rtf1 text{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}}}",
             new RtfLoadOptions { DeferBinaryPayloads = true });
-        Assert.Empty(result.Document.Paragraphs[0].Inlines.OfType<RtfObject>());
+        Assert.Empty(result.Paragraphs[0].Inlines.OfType<RtfObject>());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF105");
         using OfficeEmbeddedPayloadInspection inspection = result.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions {
             MaxPayloads = 2, MaxPayloadBytes = 3, MaxTotalPayloadBytes = 6, MaxReadBytes = 6
@@ -70,7 +70,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
             Assert.False(info.HasKnownLength); Assert.Equal(-1, info.Length); Assert.Null(info.Sha256);
             Assert.StartsWith("rtf-source:/group/", info.Id); Assert.Equal(string.Empty, info.RelationshipId);
         });
-        result.Document.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data = new byte[] { 1, 2 };
+        result.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data = new byte[] { 1, 2 };
         using Stream picture = inspection.OpenRead(0); using Stream embedded = inspection.OpenRead(1);
         inspection.Dispose();
         Assert.Equal(new byte[] { 65, 66, 67 }, Read(picture)); Assert.Equal(new byte[] { 68, 69, 70 }, Read(embedded));
@@ -80,7 +80,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
     public void OriginalBinarySlicesAndLosslessBytesSurviveCallerMutationAndIndependentCancellation() {
         byte[] bytes = Encoding.ASCII.GetBytes(@"{\rtf1 text{\pict\pngblip\bin3 ABC}}");
         using var opening = new CancellationTokenSource();
-        RtfReadResult result = RtfDocument.Load(bytes, new RtfLoadOptions { DeferBinaryPayloads = true }, opening.Token);
+        RtfDocument result = RtfDocument.Load(bytes, new RtfLoadOptions { DeferBinaryPayloads = true }, opening.Token);
         Array.Clear(bytes, 0, bytes.Length); opening.Cancel();
         using OfficeEmbeddedPayloadInspection inspection = result.InspectEmbeddedPayloads();
         Assert.Equal(3, Assert.Single(inspection.Payloads).Length);
@@ -106,7 +106,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
 
     [Fact]
     public void RequestedCompleteHashesAndCumulativeReadsObserveSelectedLimits() {
-        RtfReadResult result = RtfDocument.Parse(@"{\rtf1{\pict\pngblip 414243}}", new RtfLoadOptions { DeferBinaryPayloads = true });
+        RtfDocument result = RtfDocument.Parse(@"{\rtf1{\pict\pngblip 414243}}", new RtfLoadOptions { DeferBinaryPayloads = true });
         using OfficeEmbeddedPayloadInspection hashes = result.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions {
             IncludeSha256 = true, MaxPayloadBytes = 3, MaxTotalPayloadBytes = 3, MaxReadBytes = 3
         });
@@ -123,7 +123,7 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
     [InlineData(@"{\rtf1{\pict\pngblip\bin6 AB", 6L, 2L)]
     [InlineData(@"{\rtf1{\pict\pngblip 41\bin6 AB", -1L, 3L)]
     public void TruncatedDeclaredBinaryCannotPublishACompletePayloadOrHash(string source, long declaredLength, long readBytes) {
-        RtfReadResult result = RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = true });
+        RtfDocument result = RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = true });
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF004");
         using OfficeEmbeddedPayloadInspection inspection = result.InspectEmbeddedPayloads();
         Assert.Equal(declaredLength, Assert.Single(inspection.Payloads).Length);
@@ -135,8 +135,8 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
     [InlineData("41F")]
     [InlineData("41GG")]
     public void OriginalMalformedHexCannotPublishAPartialHashWhileSemanticGetterCompatibilityRemains(string hex) {
-        RtfReadResult result = RtfDocument.Parse(@"{\rtf1 text{\pict\pngblip " + hex + "}}", new RtfLoadOptions { DeferBinaryPayloads = true });
-        Assert.Equal(new byte[] { 65 }, result.Document.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data);
+        RtfDocument result = RtfDocument.Parse(@"{\rtf1 text{\pict\pngblip " + hex + "}}", new RtfLoadOptions { DeferBinaryPayloads = true });
+        Assert.Equal(new byte[] { 65 }, result.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data);
         using OfficeEmbeddedPayloadInspection inspection = result.InspectEmbeddedPayloads();
         Assert.Throws<InvalidDataException>(() => inspection.OpenRead(0)); Assert.Equal(1, inspection.ReadBytes);
         Assert.Throws<InvalidDataException>(() => result.InspectEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true }));
@@ -146,9 +146,9 @@ public sealed class RtfDeferredPayloadPrerequisiteTests {
     public void FromHtmlBinarySourceIsRefusedByDeferredProfileAndFullKeepsItsBaseline() {
         const string source = @"{\rtf1\fromhtml1 text{\pict\pngblip 414243}}";
         Assert.Throws<NotSupportedException>(() => RtfDocument.Parse(source, new RtfLoadOptions { DeferBinaryPayloads = true }));
-        RtfReadResult full = RtfDocument.Parse(source);
-        Assert.NotNull(full.Document.HtmlEncapsulation); Assert.True(full.Document.IsHtmlEncapsulationCurrent);
-        Assert.Equal(new byte[] { 65, 66, 67 }, full.Document.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data);
+        RtfDocument full = RtfDocument.Parse(source);
+        Assert.NotNull(full.HtmlEncapsulation); Assert.True(full.IsHtmlEncapsulationCurrent);
+        Assert.Equal(new byte[] { 65, 66, 67 }, full.Paragraphs[0].Inlines.OfType<RtfImage>().Single().Data);
     }
 
     private static byte[] Read(Stream stream) { using var output = new MemoryStream(); stream.CopyTo(output); return output.ToArray(); }

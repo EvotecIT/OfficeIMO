@@ -1,12 +1,16 @@
+using OfficeIMO.Excel;
+
 namespace OfficeIMO.Markup.Excel;
 
 /// <summary>Controls conversion of an Office Markup document to an Excel workbook.</summary>
 /// <remarks>
-/// The output file rules come from the save options, so <see cref="OfficeOutputOptions.FileConflict"/> and
+/// The output file rules of <c>SaveAsExcel</c> come from <see cref="Save"/>, so <see cref="OfficeOutputOptions.FileConflict"/> and
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> keep their defaults here. The conversion reports no progress and formats no
 /// culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
 /// </remarks>
 public sealed class MarkupExcelExportOptions : OfficeOutputOptions {
+    /// <summary>Save options used by <c>SaveAsExcel</c>. Null uses the Excel defaults, following this conversion's loss policy.</summary>
+    public ExcelSaveOptions? Save { get; set; }
     /// <summary>Whether non-tabular Markdown should be included as worksheet text.</summary>
     public bool IncludeMarkdownAsWorksheetText { get; set; } = true;
     /// <summary>Worksheet name used when the markup does not provide one.</summary>
@@ -36,6 +40,7 @@ public sealed class MarkupExcelExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new MarkupExcelExportOptions {
+            Save = Save?.Clone(),
             IncludeMarkdownAsWorksheetText = IncludeMarkdownAsWorksheetText,
             DefaultSheetName = DefaultSheetName,
             DefaultChartRow = DefaultChartRow,
@@ -56,8 +61,8 @@ public sealed class MarkupExcelExportOptions : OfficeOutputOptions {
     protected override void ValidateCore() {
         RejectCulture("Markup to Excel");
         if (Progress != null) throw new ArgumentException("Markup to Excel reports no progress, so Progress must stay null.", nameof(Progress));
-        if (FileConflict != OfficeFileConflictPolicy.Replace) throw new ArgumentException("Set FileConflict on the Excel save options.", nameof(FileConflict));
-        if (HasMaxOutputBytes) throw new ArgumentException("Set MaxOutputBytes on the Excel save options.", nameof(MaxOutputBytes));
+        if (FileConflict != OfficeFileConflictPolicy.Replace) throw new ArgumentException("Set FileConflict on the Excel save options in Save.", nameof(FileConflict));
+        if (HasMaxOutputBytes) throw new ArgumentException("Set MaxOutputBytes on the Excel save options in Save.", nameof(MaxOutputBytes));
     }
 
     /// <summary>The validated copy one conversion works on.</summary>

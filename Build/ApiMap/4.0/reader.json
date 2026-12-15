@@ -4,14 +4,17 @@
   "id": "reader",
   "title": "OfficeIMO.Reader",
   "packages": [
-    "OfficeIMO.Reader"
+    "OfficeIMO.Reader",
+    "OfficeIMO.Reader.Rtf"
   ],
   "entries": [
     {
       "id": "reader-project",
       "title": "Project schedules in Reader",
       "action": "behavior",
-      "new": ["ReaderInputKind.Project"],
+      "new": [
+        "ReaderInputKind.Project"
+      ],
       "replacement": "Reader emits schema version 20 and reads versions 5 through 20. Update every transport consumer to accept schema 20, including readers of existing formats. Handle `ReaderInputKind.Project` (36) for schedules. Register `AddProjectHandler()` from `OfficeIMO.Reader.Project` for MPP, MPT and MPX, or use `OfficeIMO.Reader.All`. Set `ReaderAllOptions.IncludeProject` to `false` to retain your own Project handler."
     },
     {
@@ -111,6 +114,97 @@
         "ReaderPdfOptions.MinMixedPageImageAreaRatio"
       ],
       "replacement": "`ReaderPdfOptions.Password` and `ReadOptions` → one `LoadOptions` (`PdfLoadOptions`, which carries `Password`); `MinimumMixedPageImageAreaRatio` → `MinMixedPageImageAreaRatio`."
+    },
+    {
+      "id": "reader-rtf-read-result",
+      "title": "RTF reader extensions",
+      "action": "rename",
+      "old": [
+        "RtfReadResultReaderExtensions"
+      ],
+      "new": [
+        "RtfDocumentReaderExtensions"
+      ],
+      "replacement": "`RtfReadResultReaderExtensions.ReadDocument(this RtfReadResult, ...)` → `RtfDocumentReaderExtensions.ReadDocument(this RtfDocument, ...)`. Call it on the loaded document; the result includes the document's read diagnostics.",
+      "renames": [
+        {
+          "old": "RtfReadResultReaderExtensions",
+          "new": "RtfDocumentReaderExtensions"
+        }
+      ]
+    },
+    {
+      "id": "reader-materialization-file-conflict",
+      "title": "Reader materialization file conflicts",
+      "action": "change",
+      "old": [
+        "OfficeDocumentAssetMaterializationOptions.Overwrite",
+        "ReaderTableExportMaterializationOptions.Overwrite",
+        "ReaderVisualExportMaterializationOptions.Overwrite"
+      ],
+      "new": [
+        "OfficeDocumentAssetMaterializationOptions.FileConflict",
+        "ReaderTableExportMaterializationOptions.FileConflict",
+        "ReaderVisualExportMaterializationOptions.FileConflict"
+      ],
+      "replacement": "`Overwrite = true` is `FileConflict = OfficeFileConflictPolicy.Replace`, the default; `Overwrite = false` is `FileConflict = OfficeFileConflictPolicy.Fail`, which still skips the existing file. `Rename` is rejected because the file names are deterministic.",
+      "renames": [
+        {
+          "old": "Overwrite = false",
+          "new": "FileConflict = OfficeFileConflictPolicy.Fail"
+        }
+      ]
+    },
+    {
+      "id": "reader-cancellation-token-last",
+      "title": "Reader table exports and stream snapshots take the token last",
+      "action": "merge",
+      "old": [
+        "ReaderTableExport.ToCsv(ReaderTable)",
+        "ReaderTableExport.ToMarkdownTable(ReaderTable)",
+        "ReaderTableExport.ToJson(ReaderTable, bool)",
+        "ReaderInputLimits.EnsureSeekableReadStream"
+      ],
+      "replacement": "`ToCsv`, `ToMarkdownTable` and `ToJson` are one method each with an optional token. `EnsureSeekableReadStream(stream, maxInputBytes, out ownsStream, cancellationToken)` takes the token after the `out` argument.",
+      "renames": [
+        {
+          "old": "ReaderInputLimits.EnsureSeekableReadStream(stream, max, cancellationToken, out owns)",
+          "new": "ReaderInputLimits.EnsureSeekableReadStream(stream, max, out owns, cancellationToken)"
+        }
+      ]
+    },
+    {
+      "id": "reader-loaded-document-projection",
+      "title": "Loaded documents project into Reader through `ReadDocument`",
+      "action": "rename",
+      "old": [
+        "DjVuDocumentReadResultExtensions.ToReadResult",
+        "PublisherDocumentReaderExtensions.ToOfficeDocumentReadResult",
+        "VisioDocumentReaderExtensions.ToOfficeDocumentReadResult",
+        "XpsDocumentReaderExtensions.ToOfficeDocumentReadResult"
+      ],
+      "new": [
+        "DjVuDocumentReadResultExtensions.ReadDocument",
+        "PublisherDocumentReaderExtensions.ReadDocument",
+        "VisioDocumentReaderExtensions.ReadDocument",
+        "XpsDocumentReaderExtensions.ReadDocument"
+      ],
+      "replacement": "Every loaded document projects into the Reader model through `ReadDocument(sourceName, options, formatOptions, cancellationToken)`, as Word, Excel, PowerPoint, RTF and OpenDocument already did. DjVu takes its arguments in that order too, and the PDF projections name their parameters `options` and `formatOptions`.",
+      "renames": [
+        {
+          "old": "readerOptions:",
+          "new": "options:"
+        },
+        {
+          "old": "xpsOptions:, visioOptions:, publisherOptions:, pdfOptions:",
+          "new": "formatOptions:"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "OfficeDocumentReadResult result = diagram.ToOfficeDocumentReadResult(readerOptions: options);",
+        "after": "OfficeDocumentReadResult result = diagram.ReadDocument(options: options);"
+      }
     }
   ]
 }

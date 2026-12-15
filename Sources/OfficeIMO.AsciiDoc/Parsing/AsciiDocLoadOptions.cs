@@ -51,5 +51,11 @@ public sealed class AsciiDocLoadOptions {
     /// <summary>Maximum row or column span in one cell. Defaults to 10,000.</summary>
     public int MaxTableSpan { get; set; } = 10_000;
 
+    /// <summary>Encoding used to decode streams and files. Null detects a Unicode byte-order mark and otherwise uses UTF-8.</summary>
+    public Encoding? Encoding { get; set; }
+
+    /// <summary>Receives the read report, with the parser and recovery diagnostics, once for each load or parse.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     internal AsciiDocLoadOptions Copy() => (AsciiDocLoadOptions)MemberwiseClone();
 }

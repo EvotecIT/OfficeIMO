@@ -13,10 +13,10 @@ public sealed class PdfAWorkflowTests {
             byte[] original = PdfWithAttachment();
             File.WriteAllBytes(source, original);
 
-            OfficeWorkflowResult result = await OfficeWorkflow.ConvertToPdfA(source, new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA2B })
+            OfficeWorkflowResult result = await OfficeWorkflow.ConvertToPdfA(source, new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA2B })
                 .To(converted).RunAsync();
             OfficeWorkflowResult refusal = await OfficeWorkflow.ConvertToPdfA(source,
-                    new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA2B, Attachments = PdfAAttachmentPolicy.Refuse })
+                    new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA2B, Attachments = PdfAAttachmentPolicy.Refuse })
                 .To(refused).RunAsync();
 
             Assert.True(result.Succeeded, result.Summary);

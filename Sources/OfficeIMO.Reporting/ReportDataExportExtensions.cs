@@ -20,10 +20,10 @@ public static class ReportDataExportExtensions {
 
     /// <summary>Writes the report data as UTF-8 JSON to a stream and leaves the stream open.</summary>
     /// <remarks>Each dataset lists its field types, rows, groups and summaries.</remarks>
-    public static OfficeConversionReport SaveAsJson(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static OfficeConversionReport SaveAsJson(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportDataExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportDataExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Json, "JSON", WriteJson, cancellationToken);
+        return ReportExporter.Save(report, stream, data, effective, ReportOutputs.Json, "JSON", WriteJson, cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report data as UTF-8 JSON.</summary>
@@ -34,10 +34,10 @@ public static class ReportDataExportExtensions {
     }
 
     /// <summary>Asynchronously writes the report data as UTF-8 JSON to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsJsonAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsJsonAsync(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportDataExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportDataExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Json, "JSON", WriteJson, cancellationToken);
+        return ReportExporter.SaveAsync(report, stream, data, effective, ReportOutputs.Json, "JSON", WriteJson, cancellationToken);
     }
 
     /// <summary>Saves the report data as UTF-8 XML.</summary>
@@ -56,10 +56,10 @@ public static class ReportDataExportExtensions {
 
     /// <summary>Writes the report data as UTF-8 XML to a stream and leaves the stream open.</summary>
     /// <remarks>Each dataset lists its field types, rows, groups and summaries.</remarks>
-    public static OfficeConversionReport SaveAsXml(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static OfficeConversionReport SaveAsXml(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportDataExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportDataExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Xml, "XML", WriteXml, cancellationToken);
+        return ReportExporter.Save(report, stream, data, effective, ReportOutputs.Xml, "XML", WriteXml, cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report data as UTF-8 XML.</summary>
@@ -70,21 +70,21 @@ public static class ReportDataExportExtensions {
     }
 
     /// <summary>Asynchronously writes the report data as UTF-8 XML to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsXmlAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsXmlAsync(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportDataExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportDataExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Xml, "XML", WriteXml, cancellationToken);
+        return ReportExporter.SaveAsync(report, stream, data, effective, ReportOutputs.Xml, "XML", WriteXml, cancellationToken);
     }
 
-    internal static ReportWritten WriteJson(ReportResult report, Stream destination, CancellationToken token) {
+    internal static ReportWritten WriteJson(ReportResult report, Stream stream, CancellationToken token) {
         var datasets = ReportDataTable.From(report).ToArray();
-        ReportDataJsonWriter.Write(destination, datasets, token);
+        ReportDataJsonWriter.Write(stream, datasets, token);
         return new ReportWritten(datasets.Length);
     }
 
-    internal static ReportWritten WriteXml(ReportResult report, Stream destination, CancellationToken token) {
+    internal static ReportWritten WriteXml(ReportResult report, Stream stream, CancellationToken token) {
         var datasets = ReportDataTable.From(report).ToArray();
-        ReportDataXmlWriter.Write(destination, datasets, token);
+        ReportDataXmlWriter.Write(stream, datasets, token);
         return new ReportWritten(datasets.Length);
     }
 }

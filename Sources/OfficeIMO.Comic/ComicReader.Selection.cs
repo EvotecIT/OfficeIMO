@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Comic;
 
-public static partial class ComicReader {
+internal static partial class ComicReader {
     internal const long StandardComicExpandedBytes = 120L * 1024 * 1024;
     internal const int ComicEntryCount = 2_000;
     internal const int ComicPathDepth = 16;
@@ -20,7 +20,7 @@ public static partial class ComicReader {
     internal static ((ArchiveEntry Entry, string Path)[] Pages, (ArchiveEntry Entry, string Path)[] Metadata)
         SelectComicMembers(ArchiveReader inspection, string format, List<OfficeDiagnostic> diagnostics, CancellationToken token,
             bool reportHiddenMembers = false) {
-        IReadOnlyList<string?> paths = inspection.GetPortablePaths(token);
+        IReadOnlyList<string?> paths = inspection.GetPortablePaths(cancellationToken: token);
         var omitted = new List<string>();
         var pages = new List<(ArchiveEntry Entry, string Path)>();
         var metadata = new List<(ArchiveEntry Entry, string Path)>();

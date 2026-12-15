@@ -34,7 +34,7 @@ internal sealed class ProjectNativeNotes {
     internal string Text { get; }
     internal byte[] CopySource() => _source.Copy();
 
-    internal RtfDocument ReadDocument(CancellationToken token) => Load(_source, token).Document;
+    internal RtfDocument ReadDocument(CancellationToken token) => Load(_source, token);
 
     internal static bool TryEncode(IProjectNoteOwner owner, CancellationToken token, out byte[]? bytes, out ProjectNativeNotes? saved) {
         bytes = null;
@@ -96,7 +96,7 @@ internal sealed class ProjectNativeNotes {
         Array.Resize(ref encoded, encoded.Length + 1);
         var source = new ProjectNativeValue(encoded, 0, encoded.Length);
         var result = Load(source, token);
-        using var verified = result.Document;
+        using var verified = result;
         if (result.Diagnostics.Any(d => d.Severity == RtfDiagnosticSeverity.Error)) return false;
         if (ProjectText(verified.Blocks) != text) return false;
         saved = new ProjectNativeNotes(source, text, HasRichFeatures(result));
@@ -184,16 +184,16 @@ internal sealed class ProjectNativeNotes {
         b.CharacterBorder.Style == a.CharacterBorder.Style && b.CharacterBorder.Width == a.CharacterBorder.Width &&
         b.CharacterBorder.ColorIndex == a.CharacterBorder.ColorIndex;
 
-    private static bool HasRichFeatures(RtfReadResult result) =>
-        result.Document.Blocks.Any(block => block is not RtfParagraph) ||
-        result.Document.Paragraphs.Any(paragraph => HasRichFormatting(result.Document, paragraph)) ||
+    private static bool HasRichFeatures(RtfDocument result) =>
+        result.Blocks.Any(block => block is not RtfParagraph) ||
+        result.Paragraphs.Any(paragraph => HasRichFormatting(result, paragraph)) ||
         result.Diagnostics.Any(diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Warning);
 
     internal static void Read(ProjectDocument document, IProjectNoteOwner owner, ProjectNativeValue source, CancellationToken token) {
         if (source.Length == 0) return;
         try {
-            RtfReadResult result = Load(source, token);
-            using var decoded = result.Document;
+            RtfDocument result = Load(source, token);
+            using var decoded = result;
             if (result.Diagnostics.Any(diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error))
                 throw new InvalidDataException("The RTF reader could not decode the note.");
             string text = ProjectText(decoded.Blocks);
@@ -262,7 +262,7 @@ internal sealed class ProjectNativeNotes {
         }
     }
 
-    private static RtfReadResult Load(ProjectNativeValue source, CancellationToken token) {
+    private static RtfDocument Load(ProjectNativeValue source, CancellationToken token) {
         if (source.Length > MaxNoteBytes || source.Length < 6
             || source.Byte(0) != '{' || source.Byte(1) != '\\' || source.Byte(2) != 'r'
             || source.Byte(3) != 't' || source.Byte(4) != 'f')

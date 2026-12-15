@@ -167,3 +167,15 @@ Corrupt or unsafe archive data raises `OfficeInvalidFileException` (an `IOExcept
 ## Extraction restores directories and times
 
 Unfiltered ZIP and TAR extraction restores explicit directories and archived modification times.
+
+## Archive extraction conflicts
+
+The property is named `FileConflict`, like the file-conflict setting of every save. It keeps the `ArchiveExtractionOverwrite` values, which add the merge policies `Skip` and `OverwriteIfNewer`.
+
+| Before | After |
+| --- | --- |
+| `options.Overwrite` | `options.FileConflict` |
+
+## `ArchiveReader.GetPortablePaths` takes the token last
+
+`GetPortablePaths(normalizeContainedZipPaths = false, cancellationToken = default)` takes the flag before the token. Calls that passed the token positionally name it: `archive.GetPortablePaths(cancellationToken: token)`.

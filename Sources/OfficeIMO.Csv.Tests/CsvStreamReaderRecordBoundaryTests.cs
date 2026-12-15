@@ -41,7 +41,7 @@ public sealed class CsvStreamReaderRecordBoundaryTests {
             foreach (int chunk in new[] { 0, 1, 3 }) {
                 IReadOnlyList<CsvParseError> errors;
                 int progressLine = 0;
-                var options = new CsvReaderOptions {
+                var options = new CsvLoadOptions {
                     HasHeaderRow = false,
                     DetectDelimiter = false,
                     Encoding = encoding,
@@ -49,11 +49,11 @@ public sealed class CsvStreamReaderRecordBoundaryTests {
                     SkipCommentRows = skipComments,
                     QuoteParsingMode = CsvQuoteParsingMode.Strict,
                     ParseErrorAction = CsvParseErrorAction.SkipRow,
-                    ProgressReportInterval = 1
+                    ProgressReportInterval = 1,
+                    Progress = new SyncProgress<CsvProgress>(progress => progressLine = progress.LineNumber)
                 };
                 var rows = new List<string>();
-                using (CsvDataReader reader = CsvDocument.OpenReader(new ShortReadStream(bytes, chunk), options,
-                    new SyncProgress<CsvProgress>(progress => progressLine = progress.LineNumber))) {
+                using (CsvDataReader reader = CsvDocument.OpenReader(new ShortReadStream(bytes, chunk), options)) {
                     while (reader.Read()) {
                         var fields = new string[reader.FieldCount];
                         for (int column = 0; column < fields.Length; column++) fields[column] = reader.GetString(column);
@@ -75,7 +75,7 @@ public sealed class CsvStreamReaderRecordBoundaryTests {
     public void CommentBeforeTheHeaderWithAMultiCharacterDelimiterReadsUnderAStrictDecoder() {
         string input = "#" + new string('x', 30) + "é\nName||Value\nA||1\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(input));
-        using CsvDataReader reader = CsvDocument.OpenReader(stream, new CsvReaderOptions {
+        using CsvDataReader reader = CsvDocument.OpenReader(stream, new CsvLoadOptions {
             DelimiterText = "||",
             DetectDelimiter = false,
             Encoding = new UTF8Encoding(false, throwOnInvalidBytes: true)

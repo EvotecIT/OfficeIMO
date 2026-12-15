@@ -30,7 +30,7 @@ public class OpenDocumentOdgConstrainedRoutingTests {
             AssertAvoids(route, 295.9, 155.9, 344.1, 204.1, skipLast: true);
             AssertClose(new OfficePoint(70, 100), route[0]); AssertClose(new OfficePoint(300, 180), route.Last());
             Assert.Equal(OdgConnectorKind.Standard, saved.ConnectorKind);
-            Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
         string beforeRepeat = connector.ToXml().ToString();
         connector.RouteOrthogonalAroundShapes(new[] { obstacle }, respectEscapeDirections: true, padding: 4);
@@ -110,7 +110,7 @@ public class OpenDocumentOdgConstrainedRoutingTests {
             Assert.Equal(transform, saved.Transform); AssertRoute(route, OdgGluePointEscapeDirection.Down, OdgGluePointEscapeDirection.Down);
             AssertClose(new OfficePoint(70, 100), route[0]); AssertClose(new OfficePoint(300, 180), route.Last());
             AssertAvoids(route, 155.9, 105.9, 214.1, 174.1);
-            Assert.False(read.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
+            Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
         }
     }
 
@@ -239,7 +239,7 @@ public class OpenDocumentOdgConstrainedRoutingTests {
     }
     private static IEnumerable<OdgDocument> RoundTrips(OdgDocument document) {
         yield return document; yield return OdgDocument.Load(new MemoryStream(document.ToBytes()));
-        using var stream = new MemoryStream(); document.SaveFlatXml(stream); stream.Position = 0; yield return OdgDocument.LoadFlatXml(stream);
+        using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
     private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));
 }

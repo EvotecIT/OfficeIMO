@@ -45,7 +45,7 @@ public sealed class WordOdtTextControlTests {
             xml.Append(new SdtRun(properties, new SdtContentRun(runs)));
         });
 
-        OdtDocument converted = OdtDocument.Load(new MemoryStream(source.ConvertToOpenDocumentWithEvidence().Value.ToBytes()));
+        OdtDocument converted = OdtDocument.Load(new MemoryStream(source.ConvertToOdtWithEvidence().Value.ToBytes()));
         OdtParagraph result = inTableCell
             ? Assert.Single(Assert.Single(Assert.Single(Assert.Single(converted.Tables).Rows).Cells).Paragraphs)
             : Assert.Single(converted.Paragraphs);

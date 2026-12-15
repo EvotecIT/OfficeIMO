@@ -196,7 +196,7 @@ public sealed class PdfShapeGroupTests {
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(10 * 12700);
         var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)) });
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-        var page = Assert.Single(pdf.Reader.Pages(), item => pdf.Reader.Text(PdfCore.PdfPageSelection.From(item.PageNumber)).Contains("ANCHOR"));
+        var page = Assert.Single(pdf.Reader.Pages(), item => pdf.Reader.Text(OfficePageSelector.From(item.PageNumber)).Contains("ANCHOR"));
         Assert.True(page.PageNumber > 1);
         Assert.Equal(page.PageNumber, Assert.Single(pdf.Images.Placements()).PageNumber);
         var bitmap = Render(pdf, page.PageNumber);
@@ -514,7 +514,7 @@ public sealed class PdfShapeGroupTests {
             IncludePageNumbers = false, PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(pageHeight)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
         });
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-        var page = Assert.Single(pdf.Reader.Pages(), item => pdf.Reader.Text(PdfCore.PdfPageSelection.From(item.PageNumber)).Contains("ANCHOR"));
+        var page = Assert.Single(pdf.Reader.Pages(), item => pdf.Reader.Text(OfficePageSelector.From(item.PageNumber)).Contains("ANCHOR"));
         var bitmap = Render(pdf, page.PageNumber);
         byte[] pixels = bitmap.GetPixels();
         int redRow = Enumerable.Range(0, bitmap.Height).First(row => pixels[(row * bitmap.Width + 15) * 4] > 250 && pixels[(row * bitmap.Width + 15) * 4 + 1] < 5);
@@ -552,7 +552,7 @@ public sealed class PdfShapeGroupTests {
     }
 
     private static OfficeRasterImage Render(PdfCore.PdfDocument pdf, int page) {
-        byte[] bytes = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(page).ToPageSelector() })[0].Bytes!;
+        byte[] bytes = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficePageSelector.From(page) })[0].Bytes!;
         Assert.True(OfficePngReader.TryDecode(bytes, out var bitmap));
         return bitmap!;
     }

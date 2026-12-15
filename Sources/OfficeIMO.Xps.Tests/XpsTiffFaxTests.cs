@@ -15,7 +15,7 @@ public sealed class XpsTiffFaxTests {
         string corpus = Path.Combine(AppContext.BaseDirectory, "Fixtures", folder);
         foreach (string row in File.ReadLines(Path.Combine(corpus, "manifest.csv")).Skip(1)) {
             string[] fields = row.Split(',');
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string resource = document.AddResource("Images/packed.tif", File.ReadAllBytes(Path.Combine(corpus, fields[0])), "image/tiff");
             document.AddPage(width * 3, height * 3).AddImage(resource, 0, 0, width * 3, height * 3);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];

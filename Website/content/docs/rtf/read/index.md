@@ -20,7 +20,7 @@ limits: The reader never fetches external resources or activates embedded object
 verified: 2026-11-14
 ---
 
-`RtfDocument.Load` returns an `RtfReadResult`: the semantic model in `Document`, plus the read diagnostics and the original bytes, so you can report what the parser skipped and still save an exact copy. For uploads and other untrusted input, pass `RtfLoadOptions.UntrustedDefaults`.
+`RtfDocument.Load` returns the document: the semantic model plus the read diagnostics and the original bytes, so you can report what the parser skipped and still save an exact copy. For uploads and other untrusted input, pass `RtfLoadOptions.UntrustedDefaults`.
 
 ## Extract text and properties
 
@@ -34,9 +34,9 @@ sample.Properties.Title = "Visit summary";
 sample.Properties.Author = "Front desk";
 sample.AddParagraph("Patient arrived at 09:00.");
 sample.AddParagraph("Follow-up booked for next week.");
-File.WriteAllText("note.rtf", sample.ToRtf().Value);
+File.WriteAllText("note.rtf", sample.ToRtf());
 
-RtfDocument document = RtfDocument.Load("note.rtf").Document;
+RtfDocument document = RtfDocument.Load("note.rtf");
 Console.WriteLine($"{document.Properties.Title} by {document.Properties.Author}");
 
 foreach (RtfParagraph paragraph in document.Paragraphs) {
@@ -69,13 +69,13 @@ using OfficeIMO.Rtf;
 File.WriteAllText("upload.rtf", @"{\rtf1\ansi Uploaded \b text\b0.\par}");
 
 using FileStream input = File.OpenRead("upload.rtf");
-RtfReadResult read = await RtfDocument.LoadAsync(input, RtfLoadOptions.UntrustedDefaults);
+RtfDocument read = await RtfDocument.LoadAsync(input, RtfLoadOptions.UntrustedDefaults);
 
 foreach (var diagnostic in read.Diagnostics) {
     Console.WriteLine($"{diagnostic.Severity} {diagnostic.Code} at {diagnostic.Position}: {diagnostic.Message}");
 }
 
-Console.WriteLine(read.Document.Paragraphs.Count);
+Console.WriteLine(read.Paragraphs.Count);
 ```
 
 ## Keep an exact copy of the source
@@ -89,7 +89,7 @@ using OfficeIMO.Rtf;
 
 File.WriteAllText("legacy.rtf", @"{\rtf1\ansi{\*\customdest kept as is}Legacy text\par}");
 
-RtfReadResult read = RtfDocument.Load("legacy.rtf");
+RtfDocument read = RtfDocument.Load("legacy.rtf");
 read.SaveLossless("legacy-copy.rtf");
 
 Console.WriteLine(File.ReadAllText("legacy-copy.rtf") == File.ReadAllText("legacy.rtf"));
@@ -107,7 +107,7 @@ using OfficeIMO.Rtf;
 
 File.WriteAllText("report.rtf", @"{\rtf1\ansi Report\par}");
 
-RtfReadResult read = RtfDocument.Load("report.rtf", new RtfLoadOptions {
+RtfDocument read = RtfDocument.Load("report.rtf", new RtfLoadOptions {
     DeferBinaryPayloads = true
 });
 
@@ -136,7 +136,7 @@ using OfficeIMO.Rtf;
 RtfDocument sample = RtfDocument.Create();
 sample.AddParagraph("Retention policy");
 sample.AddParagraph("Records are kept for seven years.");
-File.WriteAllText("policy.rtf", sample.ToRtf().Value);
+File.WriteAllText("policy.rtf", sample.ToRtf());
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddRtfHandler()

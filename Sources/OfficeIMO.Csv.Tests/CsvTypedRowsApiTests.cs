@@ -118,7 +118,7 @@ public sealed class CsvTypedRowsApiTests {
 
     [Fact]
     public void ReaderRowsAs_UsesCsvReaderCulture() {
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             Delimiter = ';',
             Culture = System.Globalization.CultureInfo.GetCultureInfo("pl-PL")
         };
@@ -176,14 +176,14 @@ public sealed class CsvTypedRowsApiTests {
     public void RowsAs_PreservesRoundTripDateTimeWithExactFormat() {
         const string value = "2026-08-07T17:05:04.1234567Z";
         string csv = $"Created\n{value}\n";
-        var options = new CsvReaderOptions { DateTimeFormats = new[] { "O" } };
+        var options = new CsvLoadOptions { DateTimeFormats = new[] { "O" } };
         DateTime expected = DateTime.ParseExact(
             value,
             "O",
             CultureInfo.InvariantCulture,
             DateTimeStyles.RoundtripKind);
 
-        DateTimeRow materialized = Assert.Single(CsvDocument.Parse(csv, new CsvReaderOptions { DateTimeFormats = new[] { "O" } }).RowsAs<DateTimeRow>());
+        DateTimeRow materialized = Assert.Single(CsvDocument.Parse(csv, new CsvLoadOptions { DateTimeFormats = new[] { "O" } }).RowsAs<DateTimeRow>());
         using var reader = CsvDocument.OpenReader(new System.IO.StringReader(csv), options: options);
         DateTimeRow forwardOnly = Assert.Single(reader.RowsAs<DateTimeRow>());
 
@@ -248,7 +248,7 @@ public sealed class CsvTypedRowsApiTests {
         const string secret = "customer-secret-value";
         CsvDocument document = CsvDocument.Parse(
             $"Order Id\n{secret}\n",
-            new CsvReaderOptions { MappingErrorValuePolicy = DataMappingErrorValuePolicy.Redact });
+            new CsvLoadOptions { MappingErrorValuePolicy = DataMappingErrorValuePolicy.Redact });
 
         DataMappingException exception = Assert.Throws<DataMappingException>(() =>
             document.RowsAs<SalesRow>().ToArray());
@@ -297,7 +297,7 @@ public sealed class CsvTypedRowsApiTests {
     public void ReaderRowsAs_ConstructsPositionalRecordsAndReportsRejectedRows() {
         byte[] csv = System.Text.Encoding.UTF8.GetBytes("Order Id,Amount,Channel\n42,165258.24,Online\n7,-1,Store\n");
         using var reader = CsvDocument.OpenReader(new System.IO.MemoryStream(csv),
-            new CsvReaderOptions { Culture = CultureInfo.InvariantCulture });
+            new CsvLoadOptions { Culture = CultureInfo.InvariantCulture });
         using var rows = reader.RowsAs<CheckedSale>().GetEnumerator();
 
         Assert.True(rows.MoveNext());

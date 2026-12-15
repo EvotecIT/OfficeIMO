@@ -86,7 +86,7 @@ public sealed partial class ReaderMediaAdapterTests {
         byte[] png = CreatePng(3, 2);
         using var source = new MemoryStream(png, writable: false);
         using Stream snapshot = ReaderInputLimits.EnsureSeekableReadStream(
-            source, png.Length, CancellationToken.None, out bool ownsSnapshot);
+            source, png.Length, out bool ownsSnapshot, CancellationToken.None);
         Assert.True(ownsSnapshot);
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddImageHandler().Build();
 

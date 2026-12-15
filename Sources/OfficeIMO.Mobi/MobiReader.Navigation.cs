@@ -4,7 +4,7 @@ using OfficeIMO.Epub;
 
 namespace OfficeIMO.Mobi;
 
-public static partial class MobiReader {
+internal static partial class MobiReader {
     private sealed partial class Projection {
         private List<Navigation> ReadNavigation(Kf8Content? kindle) {
             var result = new List<Navigation>();

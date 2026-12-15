@@ -43,7 +43,7 @@ internal static partial class NativeAdapters {
             }
             case "odt": {
                 var document = OdtDocument.Load(source);
-                var imageOptions = Images<WordImageExportOptions>(suite, profile);
+                var imageOptions = Images<OdtImageExportOptions>(suite, profile);
                 var pdfOptions = new WordPdfExportOptions().RenderingProfile(profile);
                 OfficeConversionReport report = null!;
                 using (PdfDocument pdf = document.ToPdf(new OdtPdfExportOptions { WordPdfOptions = pdfOptions, OnReport = r => report = r }, token))
@@ -52,7 +52,7 @@ internal static partial class NativeAdapters {
             }
             case "ods": {
                 var document = OdsDocument.Load(source);
-                var imageOptions = Images<ExcelImageExportOptions>(suite, profile);
+                var imageOptions = Images<OdsImageExportOptions>(suite, profile);
                 var pdfOptions = new ExcelPdfExportOptions().RenderingProfile(profile);
                 OfficeConversionReport report = null!;
                 using (PdfDocument pdf = document.ToPdf(new OdsPdfExportOptions { ExcelPdfOptions = pdfOptions, OnReport = r => report = r }, token))
@@ -61,7 +61,7 @@ internal static partial class NativeAdapters {
             }
             case "odp": {
                 var document = OdpPresentation.Load(source);
-                var imageOptions = Images<PowerPointImageExportOptions>(suite, profile);
+                var imageOptions = Images<OdpImageExportOptions>(suite, profile);
                 var pdfOptions = new PowerPointPdfExportOptions().RenderingProfile(profile);
                 OfficeConversionReport report = null!;
                 using (PdfDocument pdf = document.ToPdf(new OdpPdfExportOptions { PowerPointPdfOptions = pdfOptions, OnReport = r => report = r }, token))

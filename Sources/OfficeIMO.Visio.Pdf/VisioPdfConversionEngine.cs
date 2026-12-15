@@ -19,7 +19,7 @@ internal static partial class VisioPdfConversionEngine {
             operation.VisioOptions,
             cancellationToken);
         // The projection works on this call's PDF writer settings and fails on loss when LossPolicy is Fail.
-        PdfCore.PdfProjectionOptions projection = operation.ProjectionOptions.Clone();
+        PdfCore.ReaderPdfExportOptions projection = operation.ProjectionOptions.Clone();
         projection.PdfOptions = operation.CreatePdfSnapshot();
         projection.PdfOptions.MaxGeneratedOutputBytes = null;
         projection.MaxOutputBytes = operation.MaxOutputBytes;

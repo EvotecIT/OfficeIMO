@@ -27,21 +27,22 @@ namespace OfficeIMO.Word {
                 OfficeVbaProjectInspector.GetModuleNames(bytes), VbaSignatureRelationships(part).Any());
         }
 
-        /// <summary>Extracts a VBA project while enforcing a maximum byte count.</summary>
-        public byte[] ExtractMacros(long maxBytes) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+        /// <summary>Extracts the VBA project, or an empty array when no project exists.</summary>
+        /// <param name="maxBytes">Optional maximum number of bytes read from the project part.</param>
+        public byte[] ExtractMacros(long? maxBytes = null) {
+            if (maxBytes is long limit) ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
             WordPartView? part = GetVbaPart(out _);
-            return part == null ? Array.Empty<byte>() : ReadVbaPart(part, maxBytes);
+            if (part == null) return Array.Empty<byte>();
+            return ReadVbaPart(part, maxBytes);
         }
 
-        /// <summary>Saves a VBA project while enforcing a maximum byte count.</summary>
-        public void SaveMacros(string filePath, long maxBytes) {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
-            WordPartView? part = GetVbaPart(out _);
-            if (part != null) {
-                ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-                OfficeFileCommit.WriteAllBytes(filePath, ReadVbaPart(part, maxBytes));
-            }
+        /// <summary>Saves the VBA project when one is present.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="maxBytes">Optional maximum number of bytes read from the project part.</param>
+        public void SaveMacros(string path, long? maxBytes = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            byte[] bytes = ExtractMacros(maxBytes);
+            if (bytes.Length > 0) OfficeFileCommit.WriteAllBytes(path, bytes);
         }
 
         /// <summary>Adds or replaces a VBA project from a readable stream.</summary>

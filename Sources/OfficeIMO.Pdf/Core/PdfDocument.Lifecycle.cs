@@ -1,4 +1,4 @@
-#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
+#pragma warning disable RS0026 // The required path, stream or compose callback keeps the Create and Save overloads unambiguous.
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Pdf;
@@ -15,8 +15,20 @@ public sealed partial class PdfDocument {
     public string? FilePath => _filePath;
 
     /// <summary>Creates an empty PDF associated with a path. The file is written on Save.</summary>
-    public static PdfDocument Create(string filePath, PdfCreateOptions? options = null) =>
-        new PdfDocument(options) { _filePath = ValidateOutputPath(filePath) };
+    public static PdfDocument Create(string path, PdfCreateOptions? options = null) =>
+        new PdfDocument(options) { _filePath = ValidateOutputPath(path) };
+
+    /// <summary>
+    /// Creates a PDF associated with <paramref name="path"/> and composes its content with the scoped DSL.
+    /// </summary>
+    /// <param name="path">Destination associated with the document, written on <see cref="Save(PdfSaveOptions?, CancellationToken)"/>.</param>
+    /// <param name="compose">Builds the content through the document's scope: pages, sections and flow content.</param>
+    /// <param name="options">Optional document-wide rendering, catalog, security, and compliance options.</param>
+    /// <returns>The composed document. Saving it stays a separate call.</returns>
+    public static PdfDocument Create(string path, System.Action<PdfDocumentScope> compose, PdfCreateOptions? options = null) {
+        Guard.NotNull(compose, nameof(compose));
+        return Create(path, options).Compose(compose);
+    }
 
     /// <summary>Serializes PDF bytes and checks any new native-output fidelity findings.</summary>
     public byte[] ToBytes(PdfSaveOptions? options = null, CancellationToken cancellationToken = default) {

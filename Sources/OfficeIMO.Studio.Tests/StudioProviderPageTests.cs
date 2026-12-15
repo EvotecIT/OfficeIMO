@@ -54,7 +54,7 @@ public sealed class StudioProviderPageTests {
                 Assert.True(export.HasOutput, export.Summary);
                 string[] images = Directory.GetFiles(export.PublishedDirectory!);
                 Assert.Equal(2, images.Length);
-                Assert.All(images, path => Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(path), path, default, out _)));
+                Assert.All(images, path => Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(path), path, out _, default)));
                 Assert.Equal(0, provider.Writes);
                 Assert.Equal(provider.Reads - 1, provider.ClosedReads); // One denied request never returned a stream.
                 Capture(window, $"provider-pages-{width}-{(dark ? "dark" : "light")}.png");

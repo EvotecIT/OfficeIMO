@@ -5,10 +5,18 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Common package lifecycle for ODT, ODS, and ODP documents.</summary>
 [PowerForge.Fluent.Fluent]
 public abstract partial class OdfDocument {
-    /// <summary>Creates an empty ODF 1.4 model with an optional associated save path, without writing a file.</summary>
-    public static OdfDocument Create(OdfDocumentKind kind, string? path = null) {
-        if (path != null) EnsurePath(path);
-        return CreateForPackage(OdfPackage.Create(kind), path == null ? null : Path.GetFullPath(path));
+    /// <summary>Creates an empty ODF 1.4 document in memory, without an associated file.</summary>
+    /// <param name="options">The document kind to create, or null for a text document.</param>
+    public static OdfDocument Create(OdfCreateOptions? options = null) =>
+        CreateForPackage(OdfPackage.Create(OdfCreateOptions.Resolve(options)), null);
+
+    /// <summary>Creates an empty ODF 1.4 document associated with a path, without writing the file. <see cref="Save(OdfSaveOptions?, CancellationToken)"/> writes it there.</summary>
+    /// <param name="path">The file the document is saved to. A .fodt, .fods, .fodp or .fodg extension saves flat XML.</param>
+    /// <param name="options">The document kind to create, or null for a text document.</param>
+    public static OdfDocument Create(string path, OdfCreateOptions? options = null) {
+        EnsurePath(path);
+        OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, null);
+        return CreateForPackage(OdfPackage.Create(OdfCreateOptions.Resolve(options)), Path.GetFullPath(path));
     }
 
     private string? _sourcePath;
@@ -22,18 +30,24 @@ public abstract partial class OdfDocument {
 
     internal OdfPackage Package { get; }
 
-    /// <summary>Loads an ODT, ODS, or ODP package and returns its native document type.</summary>
-    public static OdfDocument Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
-        OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
+    /// <summary>Loads an OpenDocument package or flat XML file and returns its native document type.</summary>
+    /// <param name="path">An ODT, ODS, ODP or ODG package, a template, or a flat .fodt, .fods, .fodp or .fodg file. The content decides which.</param>
+    /// <param name="options">Load limits and password, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public static OdfDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+        OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return CreateForPackage(package, fullPath);
     });
 
-    /// <summary>Loads an ODT, ODS, or ODP stream and returns its native document type.</summary>
-    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
-        return CreateForPackage(OdfPackage.Load(stream, options), null);
+    /// <summary>Loads an OpenDocument package or flat XML stream and returns its native document type.</summary>
+    /// <param name="stream">A readable stream holding a package or flat XML. The content decides which.</param>
+    /// <param name="options">Load limits and password, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    public static OdfDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+        return CreateForPackage(OdfPackage.Load(stream, options, cancellationToken), null);
     });
 
-    /// <summary>Asynchronously loads an ODT, ODS, or ODP package from a path.</summary>
+    /// <summary>Asynchronously loads an OpenDocument package or flat XML file from a path.</summary>
     public static Task<OdfDocument> LoadAsync(
         string path,
         OdfLoadOptions? options = null,
@@ -52,7 +66,7 @@ public abstract partial class OdfDocument {
         return CreateForPackage(package, fullPath);
     });
 
-    /// <summary>Asynchronously loads an ODT, ODS, or ODP package from a caller-owned stream.</summary>
+    /// <summary>Asynchronously loads an OpenDocument package or flat XML document from a caller-owned stream.</summary>
     public static Task<OdfDocument> LoadAsync(
         Stream stream,
         OdfLoadOptions? options = null,
@@ -97,7 +111,7 @@ public abstract partial class OdfDocument {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
+        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output, path);
         OfficeOutputBytes.ToPath(path, bytes, options, cancellationToken);
         _sourcePath = Path.GetFullPath(path);
         CompleteSave(output);
@@ -113,7 +127,7 @@ public abstract partial class OdfDocument {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
+        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output);
         OfficeOutputBytes.ToStream(stream, bytes, options, cancellationToken);
         if (_sourcePath == null) CompleteSave(output);
         return report;
@@ -129,7 +143,7 @@ public abstract partial class OdfDocument {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(options, out OdfSaveReport report);
+        byte[] bytes = Render(options, out OdfSaveReport report, path);
         OfficeOutputBytes.ToPath(path, bytes, options, cancellationToken);
         return (OdfSaveReport)report.WithOutputPath(Path.GetFullPath(path));
     }
@@ -151,7 +165,7 @@ public abstract partial class OdfDocument {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
+        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output, path);
         await OfficeOutputBytes.ToPathAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
         _sourcePath = Path.GetFullPath(path);
         CompleteSave(output);
@@ -167,7 +181,7 @@ public abstract partial class OdfDocument {
         ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage output);
+        byte[] bytes = Render(options, out OdfSaveReport report, out OdfPackage? output);
         cancellationToken.ThrowIfCancellationRequested();
         await OfficeOutputBytes.ToStreamAsync(stream, bytes, options, cancellationToken).ConfigureAwait(false);
         if (_sourcePath == null) CompleteSave(output);
@@ -184,7 +198,7 @@ public abstract partial class OdfDocument {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, _sourcePath);
         cancellationToken.ThrowIfCancellationRequested();
         options = OdfSaveOptions.Snapshot(options);
-        byte[] bytes = Render(options, out OdfSaveReport report);
+        byte[] bytes = Render(options, out OdfSaveReport report, path);
         await OfficeOutputBytes.ToPathAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
         return (OdfSaveReport)report.WithOutputPath(Path.GetFullPath(path));
     }
@@ -205,10 +219,8 @@ public abstract partial class OdfDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
     }
 
-    /// <summary>
-    /// Serializes without accepting the current dirty state and returns the bytes with entry-level diagnostics.
-    /// </summary>
-    public OdfSaveResult Serialize(OdfSaveOptions? options = null) {
+    // Serializes without accepting the current dirty state and returns the bytes with entry-level diagnostics.
+    internal OdfSaveResult Serialize(OdfSaveOptions? options = null) {
         byte[] bytes = Render(options, out OdfSaveReport report);
         return new OdfSaveResult(bytes, report);
     }
@@ -218,13 +230,9 @@ public abstract partial class OdfDocument {
         return OdfValidator.Validate(Package.ForValidation());
     }
 
-    /// <summary>Inspects supported, preserved, and unsupported document features.</summary>
-    public OdfFeatureReport InspectFeatures() {
-        return OdfFeatureInspector.Inspect(this);
-    }
-
-    /// <summary>Inspects native package features with cancellation between XML parts, without executing preserved content.</summary>
-    public OdfFeatureReport InspectFeatures(CancellationToken cancellationToken) => OdfFeatureInspector.Inspect(this, cancellationToken);
+    /// <summary>Inspects supported, preserved, and unsupported document features without executing preserved content.</summary>
+    /// <param name="cancellationToken">Cancels the inspection between XML parts.</param>
+    public OdfFeatureReport InspectFeatures(CancellationToken cancellationToken = default) => OdfFeatureInspector.Inspect(this, cancellationToken);
 
     internal XDocument GetXml(string partPath) {
         return Package.GetXml(partPath);
@@ -251,10 +259,17 @@ public abstract partial class OdfDocument {
         return officeBody.Element(expectedBodyName) ?? throw new InvalidDataException($"OpenDocument body does not contain '{expectedBodyName}'.");
     }
 
-    private byte[] Render(OdfSaveOptions? options, out OdfSaveReport report) => Render(options, out report, out _);
+    private byte[] Render(OdfSaveOptions? options, out OdfSaveReport report, string? path = null) => Render(options, out report, out _, path);
 
-    private byte[] Render(OdfSaveOptions? options, out OdfSaveReport report, out OdfPackage output) {
+    // A path's extension selects the package or flat XML form; streams and bytes follow OdfSaveOptions.Format.
+    // A flat XML save leaves the package's pending changes in place, so output is null.
+    private byte[] Render(OdfSaveOptions? options, out OdfSaveReport report, out OdfPackage? output, string? path = null) {
         OdfSaveOptions settings = OdfSaveOptions.Snapshot(options);
+        OdfFileFormat format = path == null ? settings.Format : OdfFlatXml.IsFlatPath(path) ? OdfFileFormat.FlatXml : OdfFileFormat.Package;
+        if (format == OdfFileFormat.FlatXml) {
+            output = null;
+            return RenderFlatXml(settings, out report);
+        }
         OdfCompatibilityProfile profile = settings.CompatibilityProfile;
         EnsureFirstPageStoriesAreSupported(profile);
         output = Package.CloneForSerialization(profile);
@@ -276,8 +291,8 @@ public abstract partial class OdfDocument {
         }
     }
 
-    private void CompleteSave(OdfPackage output) {
-        Package.AcceptSerializedChanges(output);
+    private void CompleteSave(OdfPackage? output) {
+        if (output != null) Package.AcceptSerializedChanges(output);
     }
 
     private static OdfDocument CreateForPackage(OdfPackage package, string? sourcePath) {
@@ -302,7 +317,7 @@ public abstract partial class OdfDocument {
                 stream,
                 cancellationToken,
                 effective.MaxPackageBytes).ConfigureAwait(false);
-            return OdfPackage.LoadOwnedSnapshot(bytes, effective);
+            return OdfPackage.LoadSnapshot(bytes, effective, cancellationToken);
         } catch (InvalidDataException ex) when (OfficeStreamReader.IsSizeLimitException(ex)) {
             throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, ex);
         }

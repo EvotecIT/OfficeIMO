@@ -277,7 +277,7 @@ public sealed class HtmlEditableLayoutExcelTests {
             + "<div style='position:absolute;left:120px;top:80px;width:128px;height:40px'>Projected</div>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             html,
-            new HtmlConversionDocumentOptions { UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile() });
+            new HtmlLoadOptions { UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile() });
 
         HtmlToExcelResult result = document.ConvertToExcelWithEvidence(
             new HtmlExcelExportOptions { Mode = HtmlImportMode.Generic });

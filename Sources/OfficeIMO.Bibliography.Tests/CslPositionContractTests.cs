@@ -2,7 +2,7 @@ namespace OfficeIMO.Bibliography.Tests;
 
 public sealed class CslPositionContractTests {
     private const string Positions = "<choose><if position=\"ibid-with-locator\"><text value=\"changed\"/></if><else-if position=\"ibid\"><text value=\"repeat\"/></else-if><else-if position=\"first\"><text value=\"first\"/></else-if><else><text value=\"later\"/></else></choose>";
-    private static readonly BibliographyDocument Data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"alpha\"},{\"id\":\"b\",\"type\":\"book\",\"title\":\"beta\"}]", BibliographyFormat.CslJson).Document;
+    private static readonly BibliographyDocument Data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"alpha\"},{\"id\":\"b\",\"type\":\"book\",\"title\":\"beta\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
     private static CslStyle Style(string body = Positions, string citationOptions = "", string styleClass = "note", string locale = "") => CslStyle.Parse(
         "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"" + styleClass + "\">" + locale +
         "<citation " + citationOptions + "><layout delimiter=\"; \">" + body + "</layout></citation></style>");
@@ -114,7 +114,7 @@ public sealed class CslPositionContractTests {
     [InlineData("² lower", "² lower")]
     [InlineData("ⅰ lower", "ⅰ lower")]
     public void UnicodeAndProtectedNoteOpeningsDoNotCapitalizeLaterWords(string title, string expected) {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":" + System.Text.Json.JsonSerializer.Serialize(title) + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":" + System.Text.Json.JsonSerializer.Serialize(title) + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         Assert.Equal(expected, new CslProcessor(data, Style("<text variable=\"title\"/>")).Render(new[] { Cite("one", 1, "a") }).Citations[0].Content);
     }
 
@@ -150,7 +150,7 @@ public sealed class CslPositionContractTests {
     [InlineData(true, CslOutputFormat.PlainText, "see alpha")]
     [InlineData(true, CslOutputFormat.Html, "see alpha")]
     public void TheFirstVisibleItemOwnsNoteOpeningAndLiteralPrefixes(bool visiblePrefix, CslOutputFormat format, string expected) {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"},{\"id\":\"b\",\"type\":\"book\",\"title\":\"alpha\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"},{\"id\":\"b\",\"type\":\"book\",\"title\":\"alpha\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslCitation cite = Cite("one", 1, "a", "b");
         cite.Items[visiblePrefix ? 1 : 0].Prefix = "see ";
         Assert.Equal(expected, new CslProcessor(data, Style("<text variable=\"title\"/>"), new CslRenderOptions { OutputFormat = format }).Render(new[] { cite }).Citations[0].Content);
@@ -158,7 +158,7 @@ public sealed class CslPositionContractTests {
 
     [Fact]
     public void CollapseReevaluationRetainsTheCurrentNoteForBackreferences() {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"issued\":{\"date-parts\":[[2020]]}}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"issued\":{\"date-parts\":[[2020]]}}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = Style("<names variable=\"author\"><name form=\"short\" suffix=\" \"/></names><date variable=\"issued\"><date-part name=\"year\"/></date><text variable=\"first-reference-note-number\" prefix=\"@\"/>", "collapse=\"year\" cite-group-delimiter=\"; \"");
         Assert.Equal("Doe 2020; 2020", new CslProcessor(data, style).Render(new[] { Cite("one", 1, "a", "a") }).Citations[0].Content);
     }

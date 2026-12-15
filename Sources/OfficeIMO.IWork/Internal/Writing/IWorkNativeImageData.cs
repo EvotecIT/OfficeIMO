@@ -13,7 +13,7 @@ internal sealed class IWorkNativeImageData {
             || info.Format is not OfficeImageFormat.Png and not OfficeImageFormat.Jpeg)
             throw new ArgumentException("A bounded PNG or JPEG payload is required.", nameof(data));
         EncodedBytes = (byte[])data.Clone();
-        if (!OfficeImageReader.TryValidateContent(EncodedBytes, null, cancellationToken, out info)
+        if (!OfficeImageReader.TryValidateContent(EncodedBytes, null, out info, cancellationToken)
             || info.Format is not OfficeImageFormat.Png and not OfficeImageFormat.Jpeg)
             throw new ArgumentException("A complete PNG or JPEG payload is required.", nameof(data));
         if (accessibilityDescription != null) {

@@ -24,14 +24,14 @@ namespace OfficeIMO.Tests {
             string roundTrip = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + extension);
             string pdf = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pdf");
             try {
-                VisioDocument authored = VisioDocument.Create(source, type);
+                VisioDocument authored = VisioDocument.Create(source, new VisioCreateOptions { PackageType = type });
                 authored.AddPage("Representative", OfficeLength.Inches(8.5), OfficeLength.Inches(6))
                     .AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), type.ToString());
                 authored.Save();
                 VisioDocument loaded = VisioDocument.Load(source);
                 Assert.Equal(type, loaded.PackageType);
                 Assert.Equal(type.ToString(), loaded.Pages.Single().Shapes.Single().Text);
-                Assert.Single(loaded.ToOfficeDocumentReadResult().Pages);
+                Assert.Single(loaded.ReadDocument().Pages);
                 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
                     .AddVisioHandler().Build();
                 Assert.Single(reader.ReadDocument(source).Pages);
@@ -52,8 +52,7 @@ namespace OfficeIMO.Tests {
             string saved = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdm");
             byte[] payload = { 0xD0, 0xCF, 0x11, 0xE0, 1, 2, 3, 4, 5 };
             try {
-                VisioDocument document = VisioDocument.Create(source,
-                    VisioPackageType.MacroEnabledDrawing);
+                VisioDocument document = VisioDocument.Create(source, new VisioCreateOptions { PackageType = VisioPackageType.MacroEnabledDrawing });
                 document.AddPage("Macro", OfficeLength.Inches(8.5), OfficeLength.Inches(6)).AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Opaque VBA");
                 document.Save();
                 InjectVbaProject(source, payload);
@@ -100,7 +99,7 @@ namespace OfficeIMO.Tests {
         public void VbaPartReachedThroughAnEscapedNameIsSavedOnce() {
             string source = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdm");
             try {
-                VisioDocument document = VisioDocument.Create(source, VisioPackageType.MacroEnabledDrawing);
+                VisioDocument document = VisioDocument.Create(source, new VisioCreateOptions { PackageType = VisioPackageType.MacroEnabledDrawing });
                 document.AddPage("Macro", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
                 document.Save();
                 InjectVbaProject(source, new byte[] { 1, 2, 3 });
@@ -125,7 +124,7 @@ namespace OfficeIMO.Tests {
         public void PageLessStencilWithMastersLoadsAndReadsWithoutInventingPages() {
             string source = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
             try {
-                VisioDocument authored = VisioDocument.Create(source, VisioPackageType.Stencil);
+                VisioDocument authored = VisioDocument.Create(source, new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
                 authored.RegisterMaster("Stencil Node", new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Reusable"));
                 authored.AddPage("Temporary", OfficeLength.Inches(8.5), OfficeLength.Inches(6)).AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Master seed");
                 authored.Save();
@@ -134,7 +133,7 @@ namespace OfficeIMO.Tests {
                 VisioDocument loaded = VisioDocument.Load(source);
                 Assert.Equal(VisioPackageType.Stencil, loaded.PackageType);
                 Assert.Empty(loaded.Pages);
-                Assert.Empty(loaded.ToOfficeDocumentReadResult().Pages);
+                Assert.Empty(loaded.ReadDocument().Pages);
                 loaded.Save();
                 VisioDocument roundTripped = VisioDocument.Load(source);
                 Assert.Empty(roundTripped.Pages);

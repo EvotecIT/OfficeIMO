@@ -28,7 +28,7 @@ public static class OfficeDocumentReadResultPdfExtensions {
     /// <summary>Projects a Reader result into PDF through <see cref="OfficeIMO.Pdf.OfficeDocumentModelPdfExtensions"/>.</summary>
     internal static OfficeIMO.Pdf.PdfDocumentConversionResult ToPdfDocumentResult(
         this OfficeDocumentReadResult source,
-        OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
         CoreModel model = ToNeutralModel(source, cancellationToken);

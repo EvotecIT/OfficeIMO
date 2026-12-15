@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The bytes and document comparisons share the optional selector, options and token.
 namespace OfficeIMO.Pdf;
 
 /// <summary>Visual and structural preservation proof operations for one PDF document.</summary>
@@ -40,17 +41,15 @@ public sealed class PdfDocumentProof {
         System.Threading.CancellationToken cancellationToken = default) =>
         PdfReviewComparer.Compare(_document, actualDocument, options, cancellationToken);
 
-    /// <summary>Compares this document with PDF bytes through the managed renderer.</summary>
-    public PdfVisualComparisonReport CompareVisual(byte[] actualPdf, PdfPageSelection? selection = null, PdfVisualComparisonOptions? options = null, PdfLoadOptions? actualReadOptions = null) =>
-        _document.CompareVisual(actualPdf, selection, options, actualReadOptions);
+    /// <summary>Compares this document with PDF bytes through the managed renderer; <paramref name="selector"/> picks a shared page set.</summary>
+    public PdfVisualComparisonReport CompareVisual(byte[] actualPdf, OfficePageSelector? selector = null, PdfVisualComparisonOptions? options = null,
+        PdfLoadOptions? actualReadOptions = null, System.Threading.CancellationToken cancellationToken = default) =>
+        _document.CompareVisual(actualPdf, selector, options, actualReadOptions, cancellationToken);
 
-    /// <summary>Compares this document with another PDF through the managed renderer.</summary>
-    public PdfVisualComparisonReport CompareVisual(PdfDocument actualDocument, PdfPageSelection? selection = null, PdfVisualComparisonOptions? options = null) =>
-        _document.CompareVisual(actualDocument, selection, options);
-
-    /// <summary>Compares authenticated document snapshots with cooperative cancellation and bounded rendered artifacts.</summary>
-    public PdfVisualComparisonReport CompareVisual(PdfDocument actualDocument, System.Threading.CancellationToken cancellationToken, PdfPageSelection? selection = null, PdfVisualComparisonOptions? options = null) =>
-        _document.CompareVisual(actualDocument, cancellationToken, selection, options);
+    /// <summary>Compares this document with another PDF through the managed renderer; <paramref name="selector"/> picks a shared page set.</summary>
+    public PdfVisualComparisonReport CompareVisual(PdfDocument actualDocument, OfficePageSelector? selector = null, PdfVisualComparisonOptions? options = null,
+        System.Threading.CancellationToken cancellationToken = default) =>
+        _document.CompareVisual(actualDocument, selector, options, cancellationToken);
 
     /// <summary>Assesses structural preservation against a rewritten document.</summary>
     public PdfRewritePreservationReport AssessRewritePreservation(PdfDocument rewrittenDocument, PdfRewritePreservationOptions? options = null) =>

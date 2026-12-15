@@ -80,13 +80,15 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Saves the VBA project when one is present.</summary>
-        public void SaveMacros(string filePath, long? maxBytes = null) {
-            if (TryReadOwnedVbaPart((package, path) => {
-                ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-                OfficeFileCommit.WriteAllBytes(filePath, ReadOwnedVbaBytes(package, path, maxBytes));
+        /// <param name="path">Destination path.</param>
+        /// <param name="maxBytes">Optional maximum number of bytes read from the project part.</param>
+        public void SaveMacros(string path, long? maxBytes = null) {
+            if (TryReadOwnedVbaPart((package, partPath) => {
+                ArgumentException.ThrowIfNullOrWhiteSpace(path);
+                OfficeFileCommit.WriteAllBytes(path, ReadOwnedVbaBytes(package, partPath, maxBytes));
                 return true;
             }, out bool _)) return;
-            Locking.ExecuteRead(EnsureLock(), () => SaveMaterializedMacroBytes(filePath, maxBytes));
+            Locking.ExecuteRead(EnsureLock(), () => SaveMaterializedMacroBytes(path, maxBytes));
         }
 
         /// <summary>Removes the complete VBA project.</summary>

@@ -24,7 +24,7 @@ foreach (EpubTypographyProfile profile in Enum.GetValues<EpubTypographyProfile>(
         Features = new[] { "structuralNavigation", "tableOfContents", "alternativeText" }, Hazards = new[] { "none" },
         Summary = "Prose, Arabic and Japanese text, a table, wrapping code, and a labelled vector. No flashing, motion, or audio."
     });
-    byte[] bytes = imported.Publication.Write(new EpubSaveOptions { ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) }).Bytes;
+    byte[] bytes = imported.Publication.ToBytes(new EpubSaveOptions { ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
     string epub = Path.Combine(outputDirectory, name + ".epub");
     File.WriteAllBytes(epub, bytes);
     string expanded = Path.Combine(outputDirectory, name);
@@ -66,9 +66,9 @@ var manuscripts = await ManuscriptImportFixtures.CreateAsync();
 using (var articleClient = new HttpClient(new WebArticleEpubFixture())) {
     WebArticleEpubResult capture = await WebArticleEpubCapture.CaptureAsync(WebArticleEpubFixture.Sources(),
         new WebArticleEpubOptions { Title = "Weekend reading", HttpClient = articleClient });
-    byte[] bytes = capture.Publication.Write(new EpubSaveOptions {
+    byte[] bytes = capture.Publication.ToBytes(new EpubSaveOptions {
         ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-    }).Bytes;
+    });
     WriteFixtureBytes("web-articles", bytes, capture.Publication, hasReviewedAccessibilityMetadata: false);
 }
 foreach (var fixture in manuscripts.Imports) WriteFixture(fixture.Key, fixture.Value);
@@ -112,16 +112,16 @@ WriteFixture("merge-matter-source", MergeMatterFixture.Create(false));
 WriteFixture("merge-matter", MergeMatterFixture.Create(true));
 foreach (string name in new[] { "paper-observatory-huff.mobi", "paper-observatory-calibre.azw3" }) {
     using var source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Kindle", name));
-    var imported = OfficeIMO.Mobi.MobiReader.Import(source, name);
-    WriteFixture("kindle-" + Path.GetFileNameWithoutExtension(name), imported.Value, hasReviewedAccessibilityMetadata: false);
+    EpubPublication imported = OfficeIMO.Mobi.MobiDocument.Load(source, new OfficeIMO.Mobi.MobiLoadOptions { SourceName = name }).ToEpub();
+    WriteFixture("kindle-" + Path.GetFileNameWithoutExtension(name), imported, hasReviewedAccessibilityMetadata: false);
 }
 WriteFixture("embedded-fonts", EmbeddedFontFixture.Create());
 EpubPublication fontBook = EmbeddedFontFixture.Create();
-EpubWriteResult obfuscated = fontBook.Write(new EpubSaveOptions { ObfuscateFonts = true,
+byte[] obfuscated = fontBook.ToBytes(new EpubSaveOptions { ObfuscateFonts = true,
     ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
-using (var obfuscatedInput = new MemoryStream(obfuscated.Bytes)) {
+using (var obfuscatedInput = new MemoryStream(obfuscated)) {
     EpubPublication editableFontBook = EpubPublication.Load(obfuscatedInput);
-    WriteFixtureBytes("embedded-fonts-idpf", obfuscated.Bytes, editableFontBook);
+    WriteFixtureBytes("embedded-fonts-idpf", obfuscated, editableFontBook);
     editableFontBook.Identifier += ":revised";
     WriteFixture("embedded-fonts-idpf-revised", editableFontBook);
 }
@@ -131,9 +131,9 @@ File.WriteAllText(Path.Combine(outputDirectory, "manifest.json"), JsonSerializer
 Console.WriteLine(Path.Combine(outputDirectory, "manifest.json"));
 
 void WriteFixture(string name, EpubPublication publication, bool hasReviewedAccessibilityMetadata = true) {
-    byte[] bytes = publication.Write(new EpubSaveOptions {
+    byte[] bytes = publication.ToBytes(new EpubSaveOptions {
         ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)
-    }).Bytes;
+    });
     WriteFixtureBytes(name, bytes, publication, hasReviewedAccessibilityMetadata);
 }
 

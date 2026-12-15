@@ -10,22 +10,11 @@ public static class WordRtfWorkflowExtensions {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(values);
 
-        RtfConversionResult<WordDocument> input = template.ConvertToWordWithEvidence();
+        RtfConversionResult<WordDocument> input = template.ConvertToWordWithEvidence("template");
         using WordDocument word = input.Value;
         WordMailMergeTemplateInspection inspection = WordMailMerge.InspectTemplate(word, values.Keys);
         WordMailMerge.Execute(word, values, removeFields);
         return Complete(word, inspection, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordMailMergeCompleted, "Mail merge was executed by OfficeIMO.Word.");
-    }
-
-    /// <summary>Executes Word mail merge from a parsed RTF result, retaining parser diagnostics.</summary>
-    public static RtfWordWorkflowResult<WordMailMergeTemplateInspection> MailMerge(
-        this RtfReadResult template,
-        IDictionary<string, string> values,
-        bool removeFields = true) {
-        ArgumentNullException.ThrowIfNull(template);
-        RtfWordWorkflowResult<WordMailMergeTemplateInspection> result = template.Document.MailMerge(values, removeFields);
-        result.Report.AddReadDiagnostics(template.Diagnostics, "template");
-        return result;
     }
 
     /// <summary>Runs the OfficeIMO.Word cross-run find/replace engine and returns normalized RTF.</summary>
@@ -35,7 +24,7 @@ public static class WordRtfWorkflowExtensions {
         string textToReplace,
         StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
         ArgumentNullException.ThrowIfNull(document);
-        RtfConversionResult<WordDocument> input = document.ConvertToWordWithEvidence();
+        RtfConversionResult<WordDocument> input = document.ConvertToWordWithEvidence("source");
         using WordDocument word = input.Value;
         var options = new global::OfficeIMO.OfficeTextSearchOptions {
             MatchCase = comparison is StringComparison.Ordinal or StringComparison.CurrentCulture or StringComparison.InvariantCulture
@@ -44,24 +33,12 @@ public static class WordRtfWorkflowExtensions {
         return Complete(word, replacements, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordFindReplaceCompleted, "Find and replace was executed by OfficeIMO.Word.");
     }
 
-    /// <summary>Runs find/replace from a parsed RTF result, retaining parser diagnostics.</summary>
-    public static RtfWordWorkflowResult<int> FindAndReplace(
-        this RtfReadResult document,
-        string textToFind,
-        string textToReplace,
-        StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
-        ArgumentNullException.ThrowIfNull(document);
-        RtfWordWorkflowResult<int> result = document.Document.FindAndReplace(textToFind, textToReplace, comparison);
-        result.Report.AddReadDiagnostics(document.Diagnostics, "source");
-        return result;
-    }
-
     /// <summary>Updates deterministic fields through OfficeIMO.Word and returns its detailed update report.</summary>
     public static RtfWordWorkflowResult<WordFieldUpdateReport> UpdateFields(
         this RtfDocument document,
         WordFieldUpdateOptions? options = null) {
         ArgumentNullException.ThrowIfNull(document);
-        RtfConversionResult<WordDocument> input = document.ConvertToWordWithEvidence();
+        RtfConversionResult<WordDocument> input = document.ConvertToWordWithEvidence("source");
         using WordDocument word = input.Value;
         WordFieldUpdateReport workflow = word.UpdateFields(options ?? WordFieldUpdateOptions.Default);
         RtfWordWorkflowResult<WordFieldUpdateReport> result = Complete(word, workflow, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordFieldsUpdated, "Fields were evaluated by OfficeIMO.Word.");
@@ -75,16 +52,6 @@ public static class WordRtfWorkflowExtensions {
                 count: workflow.UnsupportedCount + workflow.ParseErrorCount);
         }
 
-        return result;
-    }
-
-    /// <summary>Updates fields from a parsed RTF result, retaining parser diagnostics.</summary>
-    public static RtfWordWorkflowResult<WordFieldUpdateReport> UpdateFields(
-        this RtfReadResult document,
-        WordFieldUpdateOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(document);
-        RtfWordWorkflowResult<WordFieldUpdateReport> result = document.Document.UpdateFields(options);
-        result.Report.AddReadDiagnostics(document.Diagnostics, "source");
         return result;
     }
 

@@ -2,7 +2,7 @@ using OfficeIMO.Epub;
 
 internal static class IndexFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Index qualification", "en", "urn:officeimo:fixture:index");
+        var book = EpubPublication.Create("Index qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:index" });
         book.AddChapter("source", "EPUB/text/chapter.xhtml", "Chapter", "<h1 id='reading-order'>Reading order</h1><p>A publication has a default reading order.</p>");
         book.AddChapter("index", "EPUB/back/index.xhtml", "Index", "<section aria-labelledby='index-heading'><h1 id='index-heading'>Index</h1><ul id='entries'/></section>");
         book.SetDocumentMatter("index", EpubDocumentMatter.BackMatter);

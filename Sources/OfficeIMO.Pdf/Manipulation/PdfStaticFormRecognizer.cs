@@ -19,7 +19,7 @@ internal static partial class PdfStaticFormRecognizer {
         PdfLoadOptions resultOptions = source.ReadOptions;
         var snapshot = source.GetReadSnapshot(PdfLoadOptions.WithArtifactText(resultOptions), cancellationToken);
         PdfReadDocument document = snapshot.Document;
-        int[] pageNumbers = effective.PageSelection?.ToPageNumbers(document.Pages.Count, nameof(effective.PageSelection))
+        int[] pageNumbers = effective.PageSelector?.Resolve(document.Pages.Count).ToArray()
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         pageNumbers = pageNumbers.Distinct().ToArray();
         if (pageNumbers.Length > effective.MaxPages) {
@@ -36,7 +36,7 @@ internal static partial class PdfStaticFormRecognizer {
 
         PdfDocumentReadResult logical = PdfDocumentReadEngine.Read(document, new PdfLoadOptions {
             Profile = PdfReadProfile.Fast,
-            PageSelection = PdfPageSelection.From(pageNumbers),
+            PageSelector = OfficePageSelector.From(pageNumbers),
             Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = effective.MaxPages }
         }, cancellationToken);
         var proposed = new List<Candidate>();

@@ -20,7 +20,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var connector = document.Pages[0].Shapes.Single(shape => shape.XmlId == "id13");
         string source = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var frames = Frames(read.Pages[0].ToDrawing().Value);
+            var frames = Frames(read.Pages[0].ProjectDrawing().Value);
             var label = Assert.Single(frames, frame => frame.Text.PlainText == "95.217.96.40/29\n95.216.28.178");
             // The unchanged producer SVG centers both lines at native x=2609 (1/100 mm).
             Assert.Equal(2609 * 72D / 2540, Center(label).X, 6);
@@ -51,7 +51,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         AddLabel(document, line);
         string source = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing().RequireSupported();
+            var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var label = Assert.Single(Frames(result.Value));
             Assert.Equal("Primary emphasized\nSecond line", label.Text.PlainText);
             Assert.Equal((x1 + x2) / 2, Center(label).X, 6);
@@ -75,7 +75,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(40, 40), OfficePathCommand.LineTo(40, 180),
             OfficePathCommand.LineTo(160, 180), OfficePathCommand.LineTo(160, 80) });
         AddLabel(document, connector);
-        var frame = Assert.Single(Frames(page.ToDrawing().RequireSupported().Value));
+        var frame = Assert.Single(Frames(page.ProjectDrawing().RequireSupported().Value));
         Assert.InRange(Center(frame).X, 99.98, 100.02);
         Assert.InRange(Center(frame).Y, 109.98, 110.02);
     }
@@ -92,7 +92,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         else { connector.Transform = "translate(20pt 30pt)"; connector.BakeConnectorTransform(); }
         Assert.Equal(styles, document.GetXml("styles.xml").ToString());
         foreach (var read in RoundTrips(document)) {
-            var frame = Assert.Single(Frames(read.Pages[0].ToDrawing().RequireSupported().Value));
+            var frame = Assert.Single(Frames(read.Pages[0].ProjectDrawing().RequireSupported().Value));
             Assert.InRange(Center(frame).X, 119.98, 120.02);
             Assert.InRange(Center(frame).Y, 89.98, 90.02);
             Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(12, run.FontSize));
@@ -105,7 +105,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var connector = page.Shapes.AddConnector(new OfficePoint(-10, 0), new OfficePoint(10, 0));
         AddLabel(document, connector);
-        var result = page.ToDrawing().RequireSupported();
+        var result = page.ProjectDrawing().RequireSupported();
         var frame = Assert.Single(Frames(result.Value));
         Assert.Equal(0, Center(frame).X, 6); Assert.Equal(0, Center(frame).Y, 6);
         Assert.Contains("Second line", OfficeDrawingSvgExporter.ToSvg(result.Value));
@@ -132,10 +132,10 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             paragraph.FontSize = OdfLength.Points(12); paragraph.LineHeight = OdfLength.Points(8);
             paragraph.TextAlign = "center"; paragraph.Color = OdfColor.Parse("#FF0000");
             Graphic(document, line).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
-            var result = page.ToDrawing();
+            var result = page.ProjectDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal) &&
                 m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
             return result.Value;
         }
 
@@ -176,10 +176,10 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
                 new System.Xml.Linq.XElement(OdfNamespaces.Style + "paragraph-properties",
                     new System.Xml.Linq.XAttribute(OdfNamespaces.Style + "writing-mode", "lr-tb"))));
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":writing-mode", StringComparison.Ordinal) &&
                 m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
         }
     }
 
@@ -193,7 +193,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         document.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "page-layout-properties").Single()
             .SetAttributeValue(OdfNamespaces.Style + "writing-mode", "tb-rl");
         foreach (var read in RoundTrips(document)) Assert.Single(Frames(read.Pages[0]
-            .ToDrawing().RequireSupported().Value));
+            .ProjectDrawing().RequireSupported().Value));
     }
 
     [Theory]
@@ -215,10 +215,10 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             case "invalid-wrap": Graphic(document, connector).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "invalid"); break;
         }
         string before = document.GetXml("content.xml").ToString();
-        var result = page.ToDrawing(); Assert.Empty(Frames(result.Value));
+        var result = page.ProjectDrawing(); Assert.Empty(Frames(result.Value));
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Label:text" && m.Status == OdfConversionMappingStatus.Skipped);
         Assert.Contains("stroke", OfficeDrawingSvgExporter.ToSvg(result.Value));
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
         Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 
@@ -241,9 +241,9 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         yield return document;
         yield return OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource })));
         using var flat = new MemoryStream();
-        document.SaveFlatXml(flat);
+        document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         flat.Position = 0;
-        yield return OdgDocument.LoadFlatXml(flat);
+        yield return OdgDocument.Load(flat);
     }
 
     private static OfficePoint Center((OfficeDrawingRichText Text, double X, double Y, OfficeTransform Transform) frame) =>

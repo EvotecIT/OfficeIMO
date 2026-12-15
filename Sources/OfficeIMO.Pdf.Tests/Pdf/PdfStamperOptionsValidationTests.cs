@@ -26,23 +26,12 @@ public partial class PdfStamperTests {
         rangedReadback[0] = 99;
         Assert.Equal(new[] { 2 }, ranged.PageNumbers);
 
-        var modelRange = new PdfTextStampOptions();
-        Assert.Same(modelRange, modelRange.PageRange(PdfPageRange.From(1, 2)));
-        Assert.Equal(new[] { 1, 2 }, modelRange.PageNumbers);
 
-        var rangeList = new PdfTextStampOptions();
-        Assert.Same(rangeList, rangeList.PageRanges(PdfPageRange.ParseMany("1-2,2")));
-        Assert.Equal(new[] { 1, 2 }, rangeList.PageNumbers);
-        int[] rangeListReadback = rangeList.PageNumbers!;
-        rangeListReadback[0] = 99;
-        Assert.Equal(new[] { 1, 2 }, rangeList.PageNumbers);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { PageNumbers = new[] { 0 } });
         Assert.Throws<ArgumentException>(() => new PdfTextStampOptions { PageNumbers = new[] { 1, 1 } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions().PageRange(0, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions().PageRange(2, 1));
-        Assert.Throws<ArgumentNullException>(() => new PdfTextStampOptions().PageRanges(null!));
-        Assert.Throws<ArgumentException>(() => new PdfTextStampOptions().PageRanges(Array.Empty<PdfPageRange>()));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { FontSize = global::OfficeIMO.OfficeLength.Points(0) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { RotationDegrees = double.NegativeInfinity });
         var fontException = Assert.Throws<ArgumentOutOfRangeException>(() => new PdfTextStampOptions { Font = (PdfStandardFont)99 });
@@ -70,23 +59,12 @@ public partial class PdfStamperTests {
         rangedReadback[0] = 99;
         Assert.Equal(new[] { 2 }, ranged.PageNumbers);
 
-        var modelRange = new PdfImageStampOptions();
-        Assert.Same(modelRange, modelRange.PageRange(PdfPageRange.From(1, 2)));
-        Assert.Equal(new[] { 1, 2 }, modelRange.PageNumbers);
 
-        var rangeList = new PdfImageStampOptions();
-        Assert.Same(rangeList, rangeList.PageRanges(PdfPageRange.ParseMany("1-2,2")));
-        Assert.Equal(new[] { 1, 2 }, rangeList.PageNumbers);
-        int[] rangeListReadback = rangeList.PageNumbers!;
-        rangeListReadback[0] = 99;
-        Assert.Equal(new[] { 1, 2 }, rangeList.PageNumbers);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { PageNumbers = new[] { 0 } });
         Assert.Throws<ArgumentException>(() => new PdfImageStampOptions { PageNumbers = new[] { 1, 1 } });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions().PageRange(0, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions().PageRange(2, 1));
-        Assert.Throws<ArgumentNullException>(() => new PdfImageStampOptions().PageRanges(null!));
-        Assert.Throws<ArgumentException>(() => new PdfImageStampOptions().PageRanges(Array.Empty<PdfPageRange>()));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { Width = global::OfficeIMO.OfficeLength.Points(0) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { Height = global::OfficeIMO.OfficeLength.Points(-1) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfImageStampOptions { RotationDegrees = double.NegativeInfinity });

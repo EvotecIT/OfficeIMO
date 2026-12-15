@@ -14,9 +14,9 @@ internal static class MsgRtfBodyProjection {
             options.Limits.MaxInputBytes = maximum;
             options.Limits.MaxInputCharacters = maximum;
             options.Limits.MaxTextCharacters = maximum;
-            RtfReadResult result = RtfDocument.Parse(rtf!, options, state.CancellationToken);
+            RtfDocument result = RtfDocument.Parse(rtf!, options, state.CancellationToken);
             AddDiagnostics(result.Diagnostics, state.Diagnostics, location);
-            string? html = result.Document.HtmlEncapsulation?.Html;
+            string? html = result.HtmlEncapsulation?.Html;
             return string.IsNullOrWhiteSpace(html) ? null : html;
         } catch (OfficeLimitExceededException ex) when (ex.Owner == OfficeLimitOwners.RtfRead) {
             state.Diagnostics.Add(new EmailDiagnostic(

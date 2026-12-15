@@ -16,7 +16,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string ContentType { get; }
 
-
         /// <summary>
         /// Retrieves the HTML markup of the embedded document when available.
         /// </summary>
@@ -55,26 +54,23 @@ namespace OfficeIMO.Word {
             return OfficeStreamReader.ReadAllBytes(stream);
         }
 
-        /// <summary>Returns the embedded document payload in a new stream positioned at the beginning.</summary>
-        public MemoryStream ToStream() => new MemoryStream(ToBytes());
-
 
         /// <summary>
         /// Saves the embedded document to the specified file.
         /// </summary>
-        /// <param name="fileName">Target file path.</param>
-        public void Save(string fileName) {
-            OfficeFileCommit.WriteAllBytes(fileName, ToBytes());
+        /// <param name="path">Target file path.</param>
+        public void Save(string path) {
+            OfficeFileCommit.WriteAllBytes(path, ToBytes());
         }
 
         /// <summary>Saves the embedded document to a caller-owned stream.</summary>
         public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
 
         /// <summary>Saves the embedded document to the specified file asynchronously.</summary>
-        public async Task SaveAsync(string fileName, CancellationToken cancellationToken = default) {
+        public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
             using Stream source = OpenRead();
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
-            await OfficeFileCommit.WriteAllBytesAsync(fileName, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         /// <summary>Saves the embedded document to a caller-owned stream asynchronously.</summary>

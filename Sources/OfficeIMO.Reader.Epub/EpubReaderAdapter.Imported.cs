@@ -22,8 +22,8 @@ internal static partial class EpubReaderAdapter {
 
         OfficeDocumentReadResult ReadStream(Stream stream, string? name, ReaderOptions options, CancellationToken token) {
             string sourceName = string.IsNullOrWhiteSpace(name) ? "document" + extensions[0] : name!;
-            Stream input = ReaderInputLimits.EnsureSeekableReadStream(stream, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes),
-                token, out bool ownsInput);
+            Stream input = ReaderInputLimits.EnsureSeekableReadStream(stream, Math.Min(options.MaxInputBytes ?? maxInputBytes, maxInputBytes), out bool ownsInput,
+                token);
             try {
                 SourceMetadata source = BuildSourceMetadataFromStream(input, sourceName, options.ComputeHashes);
                 input.Position = 0;

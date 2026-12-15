@@ -22,11 +22,11 @@ public sealed class OpenDocumentOdgLineLeaderTests {
         document.ClonePage(0, "Cloned");
         foreach (var owner in new[] { document, imported }) {
             using var package = new MemoryStream(); owner.Save(package); package.Position = 0;
-            using var flat = new MemoryStream(); owner.SaveFlatXml(flat); flat.Position = 0;
-            foreach (var reopened in new[] { owner, OdgDocument.Load(package), OdgDocument.LoadFlatXml(flat) }) {
+            using var flat = new MemoryStream(); owner.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+            foreach (var reopened in new[] { owner, OdgDocument.Load(package), OdgDocument.Load(flat) }) {
                 string before = reopened.GetXml("content.xml").ToString();
                 foreach (var reopenedPage in reopened.Pages) {
-                    var result = reopenedPage.ToDrawing().RequireSupported();
+                    var result = reopenedPage.ProjectDrawing().RequireSupported();
                     var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
                     var leader = text.Paragraphs[0].TabStops!.Stops[0].LineLeader!;
                     Assert.Equal(expected, leader.Style); Assert.True(leader.DoubleLine);
@@ -67,12 +67,12 @@ public sealed class OpenDocumentOdgLineLeaderTests {
         paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLineLeader(new OdfTabLineLeader("wave", "none")) });
         var element = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         element.SetAttributeValue(OdfNamespaces.Style + "leader-text-style", "UnusedTextStyle");
-        var result = document.Pages[0].ToDrawing();
+        var result = document.Pages[0].ProjectDrawing();
         Assert.False(result.Report.HasSkippedOrUnsupported);
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(OfficeTextTabLineLeaderStyle.None, text.Paragraphs[0].TabStops!.Stops[0].LineLeader!.Style);
         element.SetAttributeValue(OdfNamespaces.Style + "leader-type", "double");
-        result = document.Pages[0].ToDrawing(); Assert.False(result.Report.HasSkippedOrUnsupported);
+        result = document.Pages[0].ProjectDrawing(); Assert.False(result.Report.HasSkippedOrUnsupported);
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":tab-line-leaders"));
     }
 
@@ -89,11 +89,11 @@ public sealed class OpenDocumentOdgLineLeaderTests {
         var element = paragraph.EnsureStyle().Element.Descendants(OdfNamespaces.Style + "tab-stop").Single();
         element.SetAttributeValue(OdfNamespaces.Style + "leader-width", width);
         string before = document.GetXml("content.xml").ToString();
-        var result = document.Pages[0].ToDrawing();
+        var result = document.Pages[0].ProjectDrawing();
         Assert.True(result.Report.HasSkippedOrUnsupported);
         var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(100, text.Paragraphs[0].TabStops!.Stops[0].Position); Assert.Null(text.Paragraphs[0].TabStops!.Stops[0].LineLeader);
         Assert.Equal(before, document.GetXml("content.xml").ToString());
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
     }
 }

@@ -15,11 +15,11 @@ public partial class RtfDocumentRichFeatureTests {
         linked.LinkedValue = "Sheet1!A1";
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\userprops{\propname Client}\proptype30{\staticval Contoso}{\propname Approved}\proptype11{\staticval 1}{\propname Score}\proptype5{\staticval 98.5}{\propname External}{\linkval Sheet1!A1}}", rtf, StringComparison.Ordinal);
-        Assert.Collection(read.Document.UserProperties,
+        Assert.Collection(read.UserProperties,
             property => {
                 Assert.Equal("Client", property.Name);
                 Assert.Equal(RtfUserProperty.TextType, property.TypeCode);
@@ -39,7 +39,7 @@ public partial class RtfDocumentRichFeatureTests {
                 Assert.Equal("External", property.Name);
                 Assert.Equal("Sheet1!A1", property.LinkedValue);
             });
-        Assert.Equal("Body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Fact]
@@ -48,12 +48,12 @@ public partial class RtfDocumentRichFeatureTests {
         document.Properties.Generator = "Contoso RTF Writer";
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = true }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = true });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\generator Contoso RTF Writer;}", rtf, StringComparison.Ordinal);
-        Assert.Equal("Contoso RTF Writer", read.Document.Properties.Generator);
-        Assert.Equal("Body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal("Contoso RTF Writer", read.Properties.Generator);
+        Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Fact]
@@ -63,11 +63,11 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddDocumentVariable("Region", "EMEA");
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\docvar {Client}{Contoso}}{\*\docvar {Region}{EMEA}}", rtf, StringComparison.Ordinal);
-        Assert.Collection(read.Document.DocumentVariables,
+        Assert.Collection(read.DocumentVariables,
             variable => {
                 Assert.Equal("Client", variable.Name);
                 Assert.Equal("Contoso", variable.Value);
@@ -76,6 +76,6 @@ public partial class RtfDocumentRichFeatureTests {
                 Assert.Equal("Region", variable.Name);
                 Assert.Equal("EMEA", variable.Value);
             });
-        Assert.Equal("Body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 }

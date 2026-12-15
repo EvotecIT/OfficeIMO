@@ -31,7 +31,7 @@ public sealed class VisioGeometrySectionContractTests {
 
         // Legacy export and reopening must preserve the same path identities rather than repair
         // malformed generated Open XML rows only in the conversion bridge.
-        VisioDocument xml = VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        VisioDocument xml = VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
         XElement[] reopened = GetGeometry(xml.ToBytes(), masters ? "visio/masters/" : "visio/pages/");
         Assert.Equal(sections.Length, reopened.Length);
         for (int i = 0; i < sections.Length; i++) Assert.Equal(RowIdentities(sections[i]), RowIdentities(reopened[i]));
@@ -61,13 +61,13 @@ public sealed class VisioGeometrySectionContractTests {
     [InlineData("NoLine")]
     public void StandardGeometryFlagsSurviveCopyAndReopeningAndControlSvgAndPng(string flag) {
         VisioDocument source = LoadXml(ShapeXml(flag));
-        var routes = new[] { source, LoadXml(source.ToLegacyXmlResult().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) };
+        var routes = new[] { source, LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) };
         foreach (VisioDocument document in routes) {
             AssertShapeRendering(document, document.Pages[0], flag);
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             document.DuplicatePage(document.Pages[0], "Copy");
             AssertShapeRendering(document, document.Pages[1], flag);
-            XDocument saved = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+            XDocument saved = XDocument.Load(new MemoryStream(document.ToVdx().Value));
             XElement[] geometries = saved.Descendants(Legacy + "Geom").ToArray();
             Assert.Equal(2, geometries.Length);
             Assert.True(XNode.DeepEquals(geometries[0], geometries[1]));
@@ -88,7 +88,7 @@ public sealed class VisioGeometrySectionContractTests {
         xml.Descendants(Legacy + "Page").Single().Element(Legacy + "Shapes")!.Add(XElement.Parse(
             "<Shape xmlns='" + Legacy + "' ID='2' Master='1' Type='Shape'><XForm><PinX>2</PinX><PinY>1.5</PinY><Width>3</Width><Height>2</Height><LocPinX>1.5</LocPinX><LocPinY>1</LocPinY></XForm></Shape>"));
         VisioDocument source = LoadXml(xml.ToString());
-        foreach (VisioDocument document in new[] { source, LoadXml(source.ToLegacyXmlResult().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
+        foreach (VisioDocument document in new[] { source, LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             AssertShapeRendering(document, document.Pages[0], "NoShow");
             document.DuplicatePage(document.Pages[0], "Copy");
             AssertShapeRendering(document, document.Pages[1], "NoShow");
@@ -109,16 +109,16 @@ public sealed class VisioGeometrySectionContractTests {
 
         VisioDocument source = LoadXml(ConnectorXml(flag));
         if (historicalHeader) source = WithHistoricalHeader(source);
-        foreach (VisioDocument document in new[] { source, LoadXml(source.ToLegacyXmlResult().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
+        foreach (VisioDocument document in new[] { source, LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             VisioConnector connector = Assert.Single(document.Pages[0].Connectors);
             connector.PlaceLabel(.5, width: .4, height: .2);
             connector.EndArrow = EndArrow.Triangle;
             var snapshot = Assert.Single(document.Inspect().Pages[0].Connectors);
             Assert.Equal(expected.LabelResolvedPinX!.Value, snapshot.LabelResolvedPinX!.Value, 8);
             Assert.Equal(expected.LabelResolvedPinY!.Value, snapshot.LabelResolvedPinY!.Value, 8);
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             AssertHiddenConnectorRendering(document.Pages[0]);
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
             document.DuplicatePage(document.Pages[0], "Copy");
             AssertHiddenConnectorRendering(document.Pages[1]);
             var copied = Assert.Single(document.Inspect().Pages[1].Connectors);
@@ -153,9 +153,9 @@ public sealed class VisioGeometrySectionContractTests {
             row.SetAttributeValue("Del", "1");
         VisioDocument source = LoadXml(xml.ToString());
         foreach (VisioDocument document in new[] { source, VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             AssertHiddenConnectorRendering(document.Pages[0]);
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
             XElement geometry = XDocument.Load(new MemoryStream(before)).Descendants(Legacy + "Geom").Single();
             Assert.Equal(new[] { "5", "9" }, geometry.Elements().Where(e => e.Attribute("IX") != null).Select(e => (string?)e.Attribute("IX")));
             Assert.All(geometry.Elements().Where(e => e.Attribute("IX") != null), row => Assert.Equal("1", (string?)row.Attribute("Del")));
@@ -179,18 +179,18 @@ public sealed class VisioGeometrySectionContractTests {
             "<MoveTo IX='2'><X>0</X><Y>1</Y></MoveTo><LineTo IX='4'><X>3</X><Y>1</Y></LineTo></Geom>");
         xml.Descendants(Legacy + "Shape").Single().Add(auxiliary);
         VisioDocument source = LoadXml(xml.ToString());
-        foreach (VisioDocument document in new[] { source, WithHistoricalHeader(source), LoadXml(source.ToLegacyXmlResult().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
+        foreach (VisioDocument document in new[] { source, WithHistoricalHeader(source), LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             document.Pages[0].Connectors[0].PlaceLabel(.5, width: .4, height: .2);
             document.Pages[0].Connectors[0].EndArrow = EndArrow.Triangle;
             document.DuplicatePage(document.Pages[0], "Copy");
-            byte[] before = document.ToLegacyXmlResult().Value;
+            byte[] before = document.ToVdx().Value;
             foreach (var page in document.Inspect().Pages)
                 Assert.Equal(expectedY, Assert.Single(page.Connectors).LabelResolvedPinY!.Value, 8);
             foreach (VisioPage page in document.Pages) {
                 Assert.Equal(expectedPaths, SvgPaths(page));
                 Assert.Equal(expectedPng, page.ToImage(pngOptions).Bytes);
             }
-            Assert.Equal(before, document.ToLegacyXmlResult().Value);
+            Assert.Equal(before, document.ToVdx().Value);
         }
 
         string[] SvgPaths(VisioPage page) => XDocument.Parse(page.ToSvgText(svgOptions)).Descendants(Svg + "path")
@@ -224,7 +224,7 @@ public sealed class VisioGeometrySectionContractTests {
     }
 
     private static void AssertShapeRendering(VisioDocument document, VisioPage page, string flag) {
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 0.5D, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }));
         XElement[] paths = svg.Descendants(Svg + "path").ToArray();
         if (flag == "NoShow") Assert.Empty(paths);
@@ -236,7 +236,7 @@ public sealed class VisioGeometrySectionContractTests {
         (int red, int blue) = CountPixels(page, labels: false);
         Assert.Equal(flag != "NoShow" && flag != "NoFill", red > 0);
         Assert.Equal(flag != "NoShow" && flag != "NoLine", blue > 0);
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     private static void AssertHiddenConnectorRendering(VisioPage page) {
@@ -277,7 +277,7 @@ public sealed class VisioGeometrySectionContractTests {
     }
 
     private static VisioDocument LoadXml(string xml) => LoadXml(Encoding.UTF8.GetBytes(xml));
-    private static VisioDocument LoadXml(byte[] bytes) => VisioDocument.LoadLegacyXml(new MemoryStream(bytes)).Value;
+    private static VisioDocument LoadXml(byte[] bytes) => VisioLegacyRoutes.LoadXml(new MemoryStream(bytes)).Value;
 
     private static string ShapeXml(string flag) =>
         "<VisioDocument xmlns='" + Legacy + "'><Pages><Page ID='0' Name='Flags'><PageSheet><PageProps><PageWidth>4</PageWidth><PageHeight>3</PageHeight></PageProps></PageSheet>" +

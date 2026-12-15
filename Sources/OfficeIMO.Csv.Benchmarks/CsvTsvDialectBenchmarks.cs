@@ -15,8 +15,8 @@ public class CsvTsvDialectBenchmarks
     private string _tsvText = null!;
     private string _csvPath = null!;
     private string _tsvPath = null!;
-    private CsvReaderOptions _csvOptions = null!;
-    private CsvReaderOptions _tsvOptions = null!;
+    private CsvLoadOptions _csvOptions = null!;
+    private CsvLoadOptions _tsvOptions = null!;
     private long _expectedChecksum;
 
     [Params(100_000)]
@@ -50,8 +50,8 @@ public class CsvTsvDialectBenchmarks
         _tsvPath = Path.Combine(directory, "data.tsv");
         File.WriteAllText(_csvPath, _csvText, new UTF8Encoding(false));
         File.WriteAllText(_tsvPath, _tsvText, new UTF8Encoding(false));
-        _csvOptions = new CsvReaderOptions();
-        _tsvOptions = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
+        _csvOptions = new CsvLoadOptions();
+        _tsvOptions = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
 
         _expectedChecksum = Csv_TextReader();
         Validate(Tsv_TextReader(), nameof(Tsv_TextReader));
@@ -103,7 +103,7 @@ public class CsvTsvDialectBenchmarks
         }
     }
 
-    private static long SumSpans(string text, CsvReaderOptions options)
+    private static long SumSpans(string text, CsvLoadOptions options)
     {
         long checksum = 0;
         CsvDocument.ReadFieldSpansFromText(text, (record, field, value) => checksum += value.Length + record + field, options);

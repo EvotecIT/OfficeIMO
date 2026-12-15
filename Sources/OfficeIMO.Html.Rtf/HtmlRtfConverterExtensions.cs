@@ -18,7 +18,7 @@ public static partial class HtmlRtfConverterExtensions {
             importOptions.UrlPolicy = effectiveOptions.UrlPolicy.Clone();
             HtmlConversionDocument encapsulatedHtml = HtmlConversionDocument.Parse(
                 document.HtmlEncapsulation.Html,
-                new HtmlConversionDocumentOptions {
+                new HtmlLoadOptions {
                     Profile = HtmlConversionProfile.Document,
                     Trust = HtmlInputTrust.Untrusted
                 });

@@ -99473,7 +99473,7 @@ another encoding. -Destination writes the member to a new file; add -Force to re
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Confluence.ConfluenceContentConversionResult[System.String]</maml:name>
+          <maml:name>System.String</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -139588,19 +139588,19 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
-      <command:name>New-OfficeExcelOpenDocumentOptions</command:name>
+      <command:name>New-OfficeExcelOdsOptions</command:name>
       <command:verb>New</command:verb>
-      <command:noun>OfficeExcelOpenDocumentOptions</command:noun>
+      <command:noun>OfficeExcelOdsOptions</command:noun>
       <maml:description>
-        <maml:para>Creates Excel/OpenDocument conversion settings.</maml:para>
+        <maml:para>Creates Excel to ODS conversion settings.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Creates Excel/OpenDocument conversion settings.</maml:para>
+      <maml:para>Creates Excel to ODS conversion settings.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
-        <maml:name>New-OfficeExcelOpenDocumentOptions</maml:name>
+        <maml:name>New-OfficeExcelOdsOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>IncludeBasicStyles</maml:name>
           <maml:description>
@@ -139743,7 +139743,7 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions</maml:name>
+          <maml:name>OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -139758,7 +139758,7 @@ sheet objects identify worksheets in saved source files and remain caller-owned.
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
+        <dev:code>$options = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
             Convert-OfficeDocument -Path .\Data.xlsx -OutputPath .\Data.ods -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
@@ -141654,7 +141654,7 @@ attachments and bookmarks change what readers see or what the file discloses, so
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Html.HtmlConversionDocumentOptions</maml:name>
+          <maml:name>OfficeIMO.Html.HtmlLoadOptions</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -147872,6 +147872,522 @@ $notebook | Close-OfficeNotebook</dev:code>
         <maml:title>Read a scanned image with selected languages.</maml:title>
         <dev:code>$ocr = New-OfficeOcrOptions -Language English,Polish -Dpi 300 -NoLanguageDownload
             Read-OfficeDocument ./scan.png -As Text -OcrOptions $ocr</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>New-OfficeOdpPowerPointOptions</command:name>
+      <command:verb>New</command:verb>
+      <command:noun>OfficeOdpPowerPointOptions</command:noun>
+      <maml:description>
+        <maml:para>Creates ODP to PowerPoint conversion settings.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Creates ODP to PowerPoint conversion settings.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Default">
+        <maml:name>New-OfficeOdpPowerPointOptions</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxTableColumns</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the maximum number of columns in a converted table.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxTableRows</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets the maximum number of rows in a converted table.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoBasicFormatting</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether common fill, outline and run formatting is omitted.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoImages</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether embedded images are omitted.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoSpeakerNotes</maml:name>
+          <maml:description>
+            <maml:para>Gets or sets whether speaker notes are omitted.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether lost or approximated content is reported (Report, the default) or fails the conversion (Fail).</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeLossPolicy</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxTableColumns</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the maximum number of columns in a converted table.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxTableRows</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets the maximum number of rows in a converted table.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoBasicFormatting</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether common fill, outline and run formatting is omitted.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoImages</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether embedded images are omitted.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoSpeakerNotes</maml:name>
+        <maml:description>
+          <maml:para>Gets or sets whether speaker notes are omitted.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.PowerPoint.OpenDocument.OdpPowerPointExportOptions</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Omit speaker notes from the converted presentation.</maml:title>
+        <dev:code>$options = New-OfficeOdpPowerPointOptions -NoSpeakerNotes
+            Convert-OfficeDocument -Path ./Review.odp -OutputPath ./Review.pptx -Options $options</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>New-OfficeOdsExcelOptions</command:name>
+      <command:verb>New</command:verb>
+      <command:noun>OfficeOdsExcelOptions</command:noun>
+      <maml:description>
+        <maml:para>Creates ODS to Excel conversion settings.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Creates ODS to Excel conversion settings.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Default">
+        <maml:name>New-OfficeOdsExcelOptions</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>IncludeBasicStyles</maml:name>
+          <maml:description>
+            <maml:para>Copy common font, fill, and number-format styles.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Whether conversion loss is reported or rejected.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxCells</maml:name>
+          <maml:description>
+            <maml:para>Maximum cells materialized during conversion.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxColumns</maml:name>
+          <maml:description>
+            <maml:para>Maximum spreadsheet columns.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>MaxRows</maml:name>
+          <maml:description>
+            <maml:para>Maximum spreadsheet rows.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+          <dev:type>
+            <maml:name>Int32</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>IncludeBasicStyles</maml:name>
+        <maml:description>
+          <maml:para>Copy common font, fill, and number-format styles.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Whether conversion loss is reported or rejected.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeLossPolicy</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxCells</maml:name>
+        <maml:description>
+          <maml:para>Maximum cells materialized during conversion.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxColumns</maml:name>
+        <maml:description>
+          <maml:para>Maximum spreadsheet columns.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>MaxRows</maml:name>
+        <maml:description>
+          <maml:para>Maximum spreadsheet rows.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int32</command:parameterValue>
+        <dev:type>
+          <maml:name>Int32</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Convert a bounded worksheet area with basic styles.</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>$options = New-OfficeOdsExcelOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
+            Convert-OfficeDocument -Path .\Data.ods -OutputPath .\Data.xlsx -Options $options</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+    </command:examples>
+    <command:relatedLinks />
+  </command:command>
+  <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
+    <command:details>
+      <command:name>New-OfficeOdtWordOptions</command:name>
+      <command:verb>New</command:verb>
+      <command:noun>OfficeOdtWordOptions</command:noun>
+      <maml:description>
+        <maml:para>Creates ODT to Word conversion settings.</maml:para>
+      </maml:description>
+    </command:details>
+    <maml:description>
+      <maml:para>Creates ODT to Word conversion settings.</maml:para>
+    </maml:description>
+    <command:syntax>
+      <command:syntaxItem parameterSetName="Default">
+        <maml:name>New-OfficeOdtWordOptions</maml:name>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>LossPolicy</maml:name>
+          <maml:description>
+            <maml:para>Whether conversion loss is reported or rejected.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>OfficeLossPolicy</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoHeadersAndFooters</maml:name>
+          <maml:description>
+            <maml:para>Omit default headers and footers.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>NoImages</maml:name>
+          <maml:description>
+            <maml:para>Omit embedded images.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+          <dev:type>
+            <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+      </command:syntaxItem>
+    </command:syntax>
+    <command:parameters>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>LossPolicy</maml:name>
+        <maml:description>
+          <maml:para>Whether conversion loss is reported or rejected.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">OfficeLossPolicy</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Fail</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>OfficeLossPolicy</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoHeadersAndFooters</maml:name>
+        <maml:description>
+          <maml:para>Omit default headers and footers.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>NoImages</maml:name>
+        <maml:description>
+          <maml:para>Omit embedded images.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
+        <dev:type>
+          <maml:name>SwitchParameter</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+    </command:parameters>
+    <command:inputTypes>
+      <command:inputType>
+        <dev:type>
+          <maml:name>None</maml:name>
+        </dev:type>
+      </command:inputType>
+    </command:inputTypes>
+    <command:returnValues>
+      <command:returnValue>
+        <dev:type>
+          <maml:name>OfficeIMO.Word.OpenDocument.OdtWordExportOptions</maml:name>
+        </dev:type>
+      </command:returnValue>
+    </command:returnValues>
+    <maml:alertSet>
+      <maml:alert>
+        <maml:para></maml:para>
+      </maml:alert>
+    </maml:alertSet>
+    <command:examples>
+      <command:example>
+        <maml:title>Omit images and headers when converting ODT to Word.</maml:title>
+        <maml:introduction>
+          <maml:para>PS&gt; </maml:para>
+        </maml:introduction>
+        <dev:code>$options = New-OfficeOdtWordOptions -NoImages -NoHeadersAndFooters
+            Convert-OfficeDocument -Path .\Report.odt -OutputPath .\Report.docx -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -158887,19 +159403,19 @@ $notebook | Close-OfficeNotebook</dev:code>
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
-      <command:name>New-OfficePowerPointOpenDocumentOptions</command:name>
+      <command:name>New-OfficePowerPointOdpOptions</command:name>
       <command:verb>New</command:verb>
-      <command:noun>OfficePowerPointOpenDocumentOptions</command:noun>
+      <command:noun>OfficePowerPointOdpOptions</command:noun>
       <maml:description>
-        <maml:para>Creates PowerPoint/OpenDocument conversion settings.</maml:para>
+        <maml:para>Creates PowerPoint to ODP conversion settings.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Creates PowerPoint/OpenDocument conversion settings.</maml:para>
+      <maml:para>Creates PowerPoint to ODP conversion settings.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
-        <maml:name>New-OfficePowerPointOpenDocumentOptions</maml:name>
+        <maml:name>New-OfficePowerPointOdpOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
@@ -159066,7 +159582,7 @@ $notebook | Close-OfficeNotebook</dev:code>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions</maml:name>
+          <maml:name>OfficeIMO.PowerPoint.OpenDocument.PowerPointOdpExportOptions</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -159077,9 +159593,9 @@ $notebook | Close-OfficeNotebook</dev:code>
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Omit notes from an OpenDocument presentation.</maml:title>
-        <dev:code>$options = New-OfficePowerPointOpenDocumentOptions -NoSpeakerNotes
-            Convert-OfficeDocument -Path ./Review.pptx -To OpenDocument -Options $options</dev:code>
+        <maml:title>Omit speaker notes from the converted presentation.</maml:title>
+        <dev:code>$options = New-OfficePowerPointOdpOptions -NoSpeakerNotes
+            Convert-OfficeDocument -Path ./Review.pptx -OutputPath ./Review.odp -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -165792,19 +166308,19 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
   </command:command>
   <command:command xmlns:maml="http://schemas.microsoft.com/maml/2004/10" xmlns:dev="http://schemas.microsoft.com/maml/dev/2004/10" xmlns:MSHelp="http://msdn.microsoft.com/mshelp" xmlns:command="http://schemas.microsoft.com/maml/dev/command/2004/10">
     <command:details>
-      <command:name>New-OfficeWordOpenDocumentOptions</command:name>
+      <command:name>New-OfficeWordOdtOptions</command:name>
       <command:verb>New</command:verb>
-      <command:noun>OfficeWordOpenDocumentOptions</command:noun>
+      <command:noun>OfficeWordOdtOptions</command:noun>
       <maml:description>
-        <maml:para>Creates Word/OpenDocument conversion settings.</maml:para>
+        <maml:para>Creates Word to ODT conversion settings.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
-      <maml:para>Creates Word/OpenDocument conversion settings.</maml:para>
+      <maml:para>Creates Word to ODT conversion settings.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Default">
-        <maml:name>New-OfficeWordOpenDocumentOptions</maml:name>
+        <maml:name>New-OfficeWordOdtOptions</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LossPolicy</maml:name>
           <maml:description>
@@ -165824,7 +166340,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoHeadersAndFooters</maml:name>
           <maml:description>
-            <maml:para>Copy default headers and footers.</maml:para>
+            <maml:para>Omit default headers and footers.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -165836,7 +166352,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>NoImages</maml:name>
           <maml:description>
-            <maml:para>Copy supported inline images.</maml:para>
+            <maml:para>Omit embedded images.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
@@ -165867,7 +166383,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoHeadersAndFooters</maml:name>
         <maml:description>
-          <maml:para>Copy default headers and footers.</maml:para>
+          <maml:para>Omit default headers and footers.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -165879,7 +166395,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>NoImages</maml:name>
         <maml:description>
-          <maml:para>Copy supported inline images.</maml:para>
+          <maml:para>Omit embedded images.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
         <dev:type>
@@ -165899,7 +166415,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Word.OpenDocument.WordOpenDocumentConversionOptions</maml:name>
+          <maml:name>OfficeIMO.Word.OpenDocument.WordOdtExportOptions</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -165910,12 +166426,12 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
     </maml:alertSet>
     <command:examples>
       <command:example>
-        <maml:title>Include Word images and headers during conversion.</maml:title>
+        <maml:title>Omit images and headers when converting Word to ODT.</maml:title>
         <maml:introduction>
           <maml:para>PS&gt; </maml:para>
         </maml:introduction>
-        <dev:code>$options = New-OfficeWordOpenDocumentOptions -NoImages -NoHeadersAndFooters
-            Convert-OfficeDocument -Path .\Report.docx -To OpenDocument -OutputPath .\Report.odt -Options $options</dev:code>
+        <dev:code>$options = New-OfficeWordOdtOptions -NoImages -NoHeadersAndFooters
+            Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.odt -Options $options</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -168359,7 +168875,7 @@ path in place of the dictionary.</maml:para>
       <command:verb>Open</command:verb>
       <command:noun>OfficeAsciiDoc</command:noun>
       <maml:description>
-        <maml:para>Parses an AsciiDoc file or source string into OfficeIMO's native document model.</maml:para>
+        <maml:para>Parses an AsciiDoc file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -168368,18 +168884,6 @@ path in place of the dictionary.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Open-OfficeAsciiDoc</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LoadOptions</maml:name>
           <maml:description>
@@ -168407,18 +168911,6 @@ path in place of the dictionary.</maml:para>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Open-OfficeAsciiDoc</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -168447,18 +168939,6 @@ path in place of the dictionary.</maml:para>
       <command:syntaxItem parameterSetName="Text">
         <maml:name>Open-OfficeAsciiDoc</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LoadOptions</maml:name>
           <maml:description>
             <maml:para>Optional parser settings.</maml:para>
@@ -168485,18 +168965,6 @@ path in place of the dictionary.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AsResult</maml:name>
-        <maml:description>
-          <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
@@ -168557,11 +169025,6 @@ path in place of the dictionary.</maml:para>
       <command:returnValue>
         <dev:type>
           <maml:name>OfficeIMO.AsciiDoc.AsciiDocDocument</maml:name>
-        </dev:type>
-      </command:returnValue>
-      <command:returnValue>
-        <dev:type>
-          <maml:name>OfficeIMO.AsciiDoc.AsciiDocParseResult</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -170118,7 +170581,7 @@ path in place of the dictionary.</maml:para>
       <command:verb>Open</command:verb>
       <command:noun>OfficeLatex</command:noun>
       <maml:description>
-        <maml:para>Parses a LaTeX file or source string into OfficeIMO's native document model.</maml:para>
+        <maml:para>Parses a LaTeX file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -170127,18 +170590,6 @@ path in place of the dictionary.</maml:para>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Open-OfficeLatex</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LoadOptions</maml:name>
           <maml:description>
@@ -170166,18 +170617,6 @@ path in place of the dictionary.</maml:para>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Open-OfficeLatex</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -170206,18 +170645,6 @@ path in place of the dictionary.</maml:para>
       <command:syntaxItem parameterSetName="Text">
         <maml:name>Open-OfficeLatex</maml:name>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>LoadOptions</maml:name>
           <maml:description>
             <maml:para>Optional parser settings.</maml:para>
@@ -170244,18 +170671,6 @@ path in place of the dictionary.</maml:para>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AsResult</maml:name>
-        <maml:description>
-          <maml:para>Return the parse result with diagnostics instead of only the document.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>
@@ -170316,11 +170731,6 @@ path in place of the dictionary.</maml:para>
       <command:returnValue>
         <dev:type>
           <maml:name>OfficeIMO.Latex.LatexDocument</maml:name>
-        </dev:type>
-      </command:returnValue>
-      <command:returnValue>
-        <dev:type>
-          <maml:name>OfficeIMO.Latex.LatexParseResult</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -173160,7 +173570,7 @@ $notebook | Close-OfficeNotebook</dev:code>
       <command:verb>Open</command:verb>
       <command:noun>OfficeRtf</command:noun>
       <maml:description>
-        <maml:para>Reads an RTF file or RTF text into a read result with the document, embedded payloads and diagnostics.</maml:para>
+        <maml:para>Reads an RTF file or RTF text into a document that keeps its original source, embedded payloads and diagnostics.</maml:para>
       </maml:description>
     </command:details>
     <maml:description>
@@ -173169,18 +173579,6 @@ $notebook | Close-OfficeNotebook</dev:code>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
         <maml:name>Open-OfficeRtf</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>AsResult for this operation.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByValue)" position="0" aliases="none">
           <maml:name>Path</maml:name>
           <maml:description>
@@ -173196,18 +173594,6 @@ $notebook | Close-OfficeNotebook</dev:code>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="LiteralPath">
         <maml:name>Open-OfficeRtf</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>AsResult for this operation.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
           <maml:name>LiteralPath</maml:name>
           <maml:description>
@@ -173223,18 +173609,6 @@ $notebook | Close-OfficeNotebook</dev:code>
       </command:syntaxItem>
       <command:syntaxItem parameterSetName="Text">
         <maml:name>Open-OfficeRtf</maml:name>
-        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-          <maml:name>AsResult</maml:name>
-          <maml:description>
-            <maml:para>AsResult for this operation.</maml:para>
-          </maml:description>
-          <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-          <dev:type>
-            <maml:name>SwitchParameter</maml:name>
-            <maml:uri />
-          </dev:type>
-          <dev:defaultValue>None</dev:defaultValue>
-        </command:parameter>
         <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>Text</maml:name>
           <maml:description>
@@ -173250,18 +173624,6 @@ $notebook | Close-OfficeNotebook</dev:code>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
-      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
-        <maml:name>AsResult</maml:name>
-        <maml:description>
-          <maml:para>AsResult for this operation.</maml:para>
-        </maml:description>
-        <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
-        <dev:type>
-          <maml:name>SwitchParameter</maml:name>
-          <maml:uri />
-        </dev:type>
-        <dev:defaultValue>None</dev:defaultValue>
-      </command:parameter>
       <command:parameter required="true" variableLength="false" globbing="false" pipelineInput="True (ByPropertyName)" position="named" aliases="PSPath,FullName">
         <maml:name>LiteralPath</maml:name>
         <maml:description>

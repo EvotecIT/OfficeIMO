@@ -22,7 +22,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             }
         });
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdfConversionMapping timing = Assert.Single(conversion.Report.Mappings, mapping => mapping.Feature == "slide-transition-timing");
         Assert.Equal(OdfConversionMappingStatus.Unsupported, timing.Status);
         Assert.Equal(9, timing.Count);
@@ -135,7 +135,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
     public void AuthoredColorMapOverrideIsExplicitLossWithoutFlaggingDefaultMarker() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "theme");
         using var fixture = new PowerPointPptxFixture(source);
         SlidePart slide = fixture.Package.PresentationPart!.SlideParts.First();
@@ -304,7 +304,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     public void PerSlideNotesBackgroundAndMasterVisibilityAreExplicitLoss() {
         using PowerPointDocument source = CreateBlankPowerPoint();
         source.Slides[0].Notes.Text = "Speaker note";
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "notes-slide-appearance");
 
         using (var fixture = new PowerPointPptxFixture(source)) {
@@ -395,7 +395,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
         source.Slides[0].AddImage(image, OfficeImageFormat.Png);
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "shape-locks");
 
         using var fixture = new PowerPointPptxFixture(source);
@@ -427,7 +427,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     [Fact]
     public void AuthoredViewPropertiesAreExplicitLossWithoutFlaggingStockDefaults() {
         using PowerPointDocument source = CreateBlankPowerPoint();
-        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "view-settings");
         using var fixture = new PowerPointPptxFixture(source);
         fixture.Package.PresentationPart!.ViewPropertiesPart!.ViewProperties!
@@ -480,7 +480,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
             .Append(new A.NonVisualDrawingPropertiesExtensionList());
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature == "shape-accessibility");
     }
@@ -601,7 +601,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         Assert.Null(fixture.Package.ExtendedFilePropertiesPart);
 
         using PowerPointDocument loaded = fixture.Load();
-        _ = loaded.ConvertToOpenDocumentWithEvidence();
+        _ = loaded.ConvertToOdpWithEvidence();
 
         Assert.Empty(loaded.ApplicationProperties.Application);
     }
@@ -628,7 +628,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-text" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 3);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -729,11 +729,11 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
     }
 
     private static void AssertLoss(PowerPointDocument source, string feature) {
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status != OdfConversionMappingStatus.Converted);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
+            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     private static void AssertLoss(OdpPresentation source, string feature) {
@@ -742,6 +742,6 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status != OdfConversionMappingStatus.Converted);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

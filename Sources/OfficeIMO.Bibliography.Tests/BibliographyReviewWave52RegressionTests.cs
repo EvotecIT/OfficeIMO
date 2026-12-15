@@ -21,7 +21,7 @@ public sealed class BibliographyReviewWave52RegressionTests {
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal("Before\uFFFDAfter", reopened.Title);
         Assert.Contains(permissive.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV210" && diagnostic.Field == "title");
@@ -35,7 +35,7 @@ public sealed class BibliographyReviewWave52RegressionTests {
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal("Custom\uFFFDType", reopened.NativeType);
         Assert.Contains(permissive.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV210" && diagnostic.Field == "type");
@@ -45,7 +45,7 @@ public sealed class BibliographyReviewWave52RegressionTests {
     [Fact]
     public void EndNote_direct_records_roots_report_omitted_outer_root_extensions() {
         const string source = "<records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "element", "<metadata>retained</metadata>", "metadata"));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
@@ -64,11 +64,11 @@ public sealed class BibliographyReviewWave52RegressionTests {
         string source = recordsRoot
             ? "<e:records xmlns:e=\"urn:endnote\" xmlns:m=\"urn:metadata\" m:scope=\"all\"><e:record m:id=\"1\"><e:rec-number>1</e:rec-number><e:ref-type name=\"Book\">6</e:ref-type><e:titles><e:title>Before</e:title></e:titles></e:record></e:records>"
             : "<e:xml xmlns:e=\"urn:endnote\" xmlns:m=\"urn:metadata\"><e:records m:scope=\"all\"><e:record m:id=\"1\"><e:rec-number>1</e:rec-number><e:ref-type name=\"Book\">6</e:ref-type><e:titles><e:title>Before</e:title></e:titles></e:record></e:records></e:xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.Contains("<e:records", written.Content, StringComparison.Ordinal);
         Assert.Contains("<e:record", written.Content, StringComparison.Ordinal);

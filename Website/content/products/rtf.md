@@ -24,10 +24,9 @@ meta.software.price_currency: "USD"
 ```csharp
 using OfficeIMO.Rtf;
 
-RtfReadResult read = RtfDocument.Load("input.rtf");
-RtfDocument document = read.Document;
+RtfDocument document = RtfDocument.Load("input.rtf");
 document.ReplaceText("Draft", "Approved");
-File.WriteAllText("approved.rtf", document.ToRtf().Value);
+File.WriteAllText("approved.rtf", document.ToRtf());
 ```
 
 ## Useful for

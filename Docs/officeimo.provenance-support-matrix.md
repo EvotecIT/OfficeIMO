@@ -36,7 +36,7 @@ Structural inspection reports whether the carrier shape is safe to interpret or 
 
 Detectors attach optional evidence with `result.WithMeasurement(measurement)`. `OfficeProvenanceSignalMeasurement` records the detector version, algorithm, named score, threshold, token count/tokenizer, configuration identifier and calibration reference. A SHA-256 text digest can bind a UTF-16 span to the full extracted UTF-8 text. Scores retain their provider-defined scale; they are not AI-authorship probabilities. Canonical v2 reports include these additive fields only when a provider supplies them.
 
-Providers can opt into cooperative cancellation through `ICancellableOfficeProvenanceSignalDetector` and `ICancellableOfficeProvenanceVerifier`. The original interfaces remain supported, so existing provider implementations do not need to change.
+`IOfficeProvenanceSignalDetector.Detect` and `IOfficeProvenanceVerifier.Verify` take a `CancellationToken` as their last parameter, so providers that do long-running work can stop when the assessment or workflow is cancelled.
 
 ## Transformation and authoring
 

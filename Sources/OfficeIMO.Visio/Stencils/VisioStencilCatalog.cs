@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Visio.Stencils {
     /// <summary>
     /// Named collection of OfficeIMO-native stencil shape definitions.
@@ -53,28 +55,30 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Loads an OfficeIMO-native stencil catalog manifest with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(string path, VisioStencilCatalogManifestLoadOptions? options = null) {
+        public static VisioStencilCatalog Load(string path, VisioStencilCatalogLoadOptions? options = null, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             return VisioStencilCatalogManifest.Load(path, options);
         }
 
         /// <summary>
         /// Loads an OfficeIMO-native stencil catalog manifest with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogManifestLoadOptions? options = null) {
+        public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogLoadOptions? options = null, CancellationToken cancellationToken = default) {
+            cancellationToken.ThrowIfCancellationRequested();
             return VisioStencilCatalogManifest.Load(stream, options);
         }
 
         /// <summary>Loads an OfficeIMO-native stencil catalog manifest asynchronously.</summary>
         public static Task<VisioStencilCatalog> LoadAsync(
             string path,
-            VisioStencilCatalogManifestLoadOptions? options = null,
+            VisioStencilCatalogLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
             VisioStencilCatalogManifest.LoadAsync(path, options, cancellationToken);
 
         /// <summary>Loads an OfficeIMO-native stencil catalog manifest from a caller-owned stream asynchronously.</summary>
         public static Task<VisioStencilCatalog> LoadAsync(
             Stream stream,
-            VisioStencilCatalogManifestLoadOptions? options = null,
+            VisioStencilCatalogLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
             VisioStencilCatalogManifest.LoadAsync(stream, options, cancellationToken);
 
@@ -93,33 +97,55 @@ namespace OfficeIMO.Visio.Stencils {
         /// </summary>
         public IReadOnlyList<string> Categories { get; }
 
-        /// <summary>
-        /// Saves this catalog as an OfficeIMO-native stencil catalog manifest.
-        /// </summary>
-        public void Save(string path) {
-            VisioStencilCatalogManifest.Save(this, path);
+        /// <summary>Saves this catalog as an OfficeIMO-native stencil catalog manifest.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public OfficeConversionReport Save(string path, VisioStencilCatalogSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            options = VisioStencilCatalogSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToPath("VisioStencilCatalog", path, options, Shapes.Count, _ => VisioStencilCatalogManifest.ToBytes(this), cancellationToken, requireAtomicReplacement: true);
         }
 
-        /// <summary>
-        /// Saves this catalog as an OfficeIMO-native stencil catalog manifest.
-        /// </summary>
-        public void Save(Stream stream) {
-            VisioStencilCatalogManifest.Save(this, stream);
+        /// <summary>Writes this catalog manifest to a stream, which stays open.</summary>
+        /// <param name="stream">Writable destination stream.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public OfficeConversionReport Save(Stream stream, VisioStencilCatalogSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(stream);
+            options = VisioStencilCatalogSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToStream("VisioStencilCatalog", stream, options, Shapes.Count, _ => VisioStencilCatalogManifest.ToBytes(this), cancellationToken);
+        }
+
+        /// <summary>Saves this catalog manifest asynchronously.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public Task<OfficeConversionReport> SaveAsync(string path, VisioStencilCatalogSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            options = VisioStencilCatalogSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToPathAsync("VisioStencilCatalog", path, options, Shapes.Count, _ => VisioStencilCatalogManifest.ToBytes(this), cancellationToken, requireAtomicReplacement: true);
+        }
+
+        /// <summary>Writes this catalog manifest to a stream asynchronously; the stream stays open.</summary>
+        /// <param name="stream">Writable destination stream.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public Task<OfficeConversionReport> SaveAsync(Stream stream, VisioStencilCatalogSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(stream);
+            options = VisioStencilCatalogSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToStreamAsync("VisioStencilCatalog", stream, options, Shapes.Count, _ => VisioStencilCatalogManifest.ToBytes(this), cancellationToken);
         }
 
         /// <summary>Serializes this catalog as an OfficeIMO-native stencil catalog manifest.</summary>
-        public byte[] ToBytes() => VisioStencilCatalogManifest.ToBytes(this);
-
-        /// <summary>Serializes this catalog to a new memory stream positioned at the beginning.</summary>
-        public MemoryStream ToStream() => new MemoryStream(ToBytes());
-
-        /// <summary>Saves this catalog manifest asynchronously.</summary>
-        public Task SaveAsync(string path, CancellationToken cancellationToken = default) =>
-            VisioStencilCatalogManifest.SaveAsync(this, path, cancellationToken);
-
-        /// <summary>Saves this catalog manifest to a caller-owned stream asynchronously.</summary>
-        public Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) =>
-            VisioStencilCatalogManifest.SaveAsync(this, stream, cancellationToken);
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the call.</param>
+        public byte[] ToBytes(VisioStencilCatalogSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
+            cancellationToken.ThrowIfCancellationRequested();
+            options = VisioStencilCatalogSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.Check(VisioStencilCatalogManifest.ToBytes(this), options);
+        }
 
         /// <summary>
         /// Attempts to find a stencil shape by id, name, master name, keyword, alias, or tag.

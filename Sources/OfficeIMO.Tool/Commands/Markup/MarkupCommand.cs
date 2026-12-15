@@ -195,10 +195,12 @@ internal static class MarkupCommand {
 
                 workbookOutputPath = NormalizeWritableFilePath(workbookOutputPath, options.Force);
 
-                result.Document.SaveAsExcel(workbookOutputPath!, saveOptions: new ExcelSaveOptions {
-                    SafePreflight = options.WorkbookSafePreflight,
-                    ValidatePackage = options.WorkbookValidate,
-                    SafeRepairDefinedNames = options.WorkbookRepairDefinedNames
+                result.Document.SaveAsExcel(workbookOutputPath!, new MarkupExcelExportOptions {
+                    Save = new ExcelSaveOptions {
+                        SafePreflight = options.WorkbookSafePreflight,
+                        ValidatePackage = options.WorkbookValidate,
+                        SafeRepairDefinedNames = options.WorkbookRepairDefinedNames
+                    }
                 });
                 await WriteJsonAsync(
                     new ExportEnvelope(workbookOutputPath!, target),

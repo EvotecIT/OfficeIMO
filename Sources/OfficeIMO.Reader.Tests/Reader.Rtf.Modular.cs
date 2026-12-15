@@ -274,7 +274,7 @@ public sealed class ReaderRtfModularTests {
     private static string CreateSampleRtf(string text) {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph(text);
-        return document.ToRtf().Value;
+        return document.ToRtf();
     }
 
     private sealed class NonSeekableReadStream : Stream {

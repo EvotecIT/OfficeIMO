@@ -657,10 +657,10 @@ namespace OfficeIMO.Tests {
                         sourcePackagePath: externalPackagePath));
                 source.Save(manifestPath);
 
-                VisioStencilCatalog bounded = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogManifestLoadOptions {
+                VisioStencilCatalog bounded = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogLoadOptions {
                     AllowSourcePackagePaths = true
                 });
-                VisioStencilCatalog trustedExternal = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogManifestLoadOptions {
+                VisioStencilCatalog trustedExternal = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogLoadOptions {
                     AllowSourcePackagePaths = true,
                     AllowExternalSourcePackagePaths = true
                 });
@@ -1157,7 +1157,7 @@ namespace OfficeIMO.Tests {
 
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
-            IReadOnlyList<VisioMaster> imported = document.ImportStencilMastersAndGet(packagePath, new[] { "fancy-cloud" });
+            IReadOnlyList<VisioMaster> imported = document.ImportStencilMasters(packagePath, new[] { "fancy-cloud" });
             VisioPage page = document.AddPage("External Stencils");
             VisioShape cloud = page.AddStencilShape(catalog, "fancy-cloud", "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Cloud");
             document.Save();
@@ -1348,11 +1348,11 @@ namespace OfficeIMO.Tests {
                 }
 
                 VisioDocument document = VisioDocument.Create();
-                document.ImportStencilMastersAndGet(firstPackage);
+                document.ImportStencilMasters(firstPackage);
                 int colorCount = document.PreservedColorsElements.Count;
 
                 Assert.Throws<InvalidOperationException>(() =>
-                    document.ImportStencilMastersAndGet(secondPackage));
+                    document.ImportStencilMasters(secondPackage));
 
                 Assert.Equal(colorCount,
                     document.PreservedColorsElements.Count);
@@ -1424,7 +1424,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-                document.ImportStencilMastersAndGet(packagePath, new[] { "fancy-cloud" }));
+                document.ImportStencilMasters(packagePath, new[] { "fancy-cloud" }));
 
             Assert.Contains(VisioAssets.MaxMasterRelationshipBytes.ToString(), exception.Message);
         }
@@ -1468,7 +1468,7 @@ namespace OfficeIMO.Tests {
             string manifestPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xml");
             catalog.Save(manifestPath);
             VisioStencilCatalog untrustedCatalog = VisioStencilCatalog.Load(manifestPath);
-            VisioStencilCatalog reloadedCatalog = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogManifestLoadOptions {
+            VisioStencilCatalog reloadedCatalog = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogLoadOptions {
                 AllowSourcePackagePaths = true
             });
             Assert.Null(untrustedCatalog.Get("fancy-cloud").SourcePackagePath);

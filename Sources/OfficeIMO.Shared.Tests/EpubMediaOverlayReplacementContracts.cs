@@ -121,7 +121,7 @@ public sealed class EpubMediaOverlayReplacementContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Narration", "en", "urn:example:replacement");
+        var book = EpubPublication.Create("Narration", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:replacement" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<p id='first'>First.</p><p id='second'>Second.</p><p id='third'>Third.</p>");
         book.AddResource("audio", "EPUB/audio.mp3", "audio/mpeg", new byte[] { 1, 2, 3 });
         book.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(Cue("first"), Cue("second")));

@@ -42,7 +42,7 @@ public sealed class ProviderPageOutputTests {
                 Assert.False(File.Exists(marker));
                 Assert.Equal(2, result.Files.Count);
                 foreach (var file in result.Files) {
-                    Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(file.Path), file.Path, default, out var image));
+                    Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(file.Path), file.Path, out var image, default));
                     Assert.Equal(file.Width, image.Width);
                 }
             } else {

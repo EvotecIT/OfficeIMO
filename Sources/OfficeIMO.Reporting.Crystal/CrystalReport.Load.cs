@@ -21,13 +21,13 @@ public static partial class CrystalReport {
 
     /// <summary>Loads a Crystal Reports file from the current stream position and leaves the stream open.</summary>
     /// <exception cref="ReportException">The stream is not a supported report, or it is encrypted and no format key was supplied.</exception>
-    public static ReportDocument Load(Stream source, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
+    public static ReportDocument Load(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         options ??= new CrystalReportLoadOptions();
         options.Validate();
         return ReadNative(() => {
-            var (definition, rows) = LoadReport(source, options.FormatKey, options.UseSavedData, options.MarginTwips,
+            var (definition, rows) = LoadReport(stream, options.FormatKey, options.UseSavedData, options.MarginTwips,
                 options.Limits, cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
         });
@@ -44,12 +44,12 @@ public static partial class CrystalReport {
 
     /// <summary>Asynchronously reads and loads a Crystal Reports file from the current stream position. Leaves the stream open.</summary>
     /// <exception cref="ReportException">The stream is not a supported report, or it is encrypted and no format key was supplied.</exception>
-    public static async Task<ReportDocument> LoadAsync(Stream source, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
+    public static async Task<ReportDocument> LoadAsync(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
         var limits = options?.Limits ?? new LegacyImportLimits();
         limits.Validate();
         // One byte over the limit is enough for the loader to report the file as too large.
-        byte[] bytes = await ReadBoundedAsync(source, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+        byte[] bytes = await ReadBoundedAsync(stream, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }

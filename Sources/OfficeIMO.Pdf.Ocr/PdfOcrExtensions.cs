@@ -58,7 +58,7 @@ public static partial class PdfOcrExtensions {
         PdfDocument snapshot = PdfDocument.LoadOwned(document.GetReportBytes(cancellationToken), document.ReadOptions, cancellationToken);
         PdfOcrMergeOptions effectiveOptions = options?.Clone() ?? new PdfOcrMergeOptions();
         effectiveOptions.Validate();
-        if (effectiveOptions.ReadOptions.PageSelection != null)
+        if (effectiveOptions.ReadOptions.PageSelector != null)
             NormalizeReviewPageSelection(effectiveOptions, snapshot.Inspect(snapshot.ReadOptions, cancellationToken).PageCount);
 
         PdfOcrMergeResult ocr = await snapshot.ReadWithOcrAsync(engine, effectiveOptions, cancellationToken).ConfigureAwait(false);
@@ -67,8 +67,8 @@ public static partial class PdfOcrExtensions {
 
     // Mutation-oriented reviews recognize each physical page once, in its first selected order.
     internal static void NormalizeReviewPageSelection(PdfOcrMergeOptions capturedOptions, int pageCount) {
-        if (capturedOptions.ReadOptions.PageSelection is not { } selection) return;
-        int[] uniquePages = selection.ToPageNumbers(pageCount, "options").Distinct().ToArray();
-        capturedOptions.ReadOptions = PdfLoadOptions.WithPageSelection(capturedOptions.ReadOptions, PdfPageSelection.From(uniquePages));
+        if (capturedOptions.ReadOptions.PageSelector is not { } selection) return;
+        int[] uniquePages = selection.Resolve(pageCount).Distinct().ToArray();
+        capturedOptions.ReadOptions = PdfLoadOptions.WithPageSelector(capturedOptions.ReadOptions, OfficePageSelector.From(uniquePages));
     }
 }

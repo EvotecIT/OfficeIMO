@@ -1,7 +1,7 @@
 namespace OfficeIMO.Excel;
 
 /// <summary>Immutable omissions and approximations for one XML Spreadsheet interchange operation.</summary>
-public sealed class ExcelSpreadsheetXmlReport : OfficeConversionReport {
+internal sealed class ExcelSpreadsheetXmlReport : OfficeConversionReport {
     internal ExcelSpreadsheetXmlReport(IEnumerable<OfficeDiagnostic> diagnostics) =>
         FidelityDiagnostics = Array.AsReadOnly(diagnostics.ToArray());
 

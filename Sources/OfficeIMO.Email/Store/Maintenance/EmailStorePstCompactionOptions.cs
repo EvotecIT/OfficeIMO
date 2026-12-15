@@ -6,7 +6,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStorePstCompactionOptions {
     /// <summary>Creates compaction options.</summary>
     public EmailStorePstCompactionOptions(
-        bool overwriteExisting = false,
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail,
         bool continueOnItemError = false,
         bool includeAssociatedItems = true,
@@ -26,7 +26,9 @@ public sealed class EmailStorePstCompactionOptions {
         ArgumentOutOfRangeException.ThrowIfNegative(perItemOverheadBytes);
         ArgumentOutOfRangeException.ThrowIfNegative(fixedPstOverheadBytes);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxVerificationIssues);
-        OverwriteExisting = overwriteExisting;
+        if (fileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
+            throw new ArgumentOutOfRangeException(nameof(fileConflict), fileConflict, "Use Fail or Replace; this output keeps the names it was given.");
+        FileConflict = fileConflict;
         LossPolicy = lossPolicy;
         ContinueOnItemError = continueOnItemError;
         IncludeAssociatedItems = includeAssociatedItems;
@@ -42,8 +44,10 @@ public sealed class EmailStorePstCompactionOptions {
         MaxVerificationIssues = maxVerificationIssues;
     }
 
-    /// <summary>Whether an existing distinct destination may be atomically replaced after verification.</summary>
-    public bool OverwriteExisting { get; }
+    /// <summary>Whether an existing distinct destination is atomically replaced after verification (<see cref="OfficeFileConflictPolicy.Replace"/>) or the call fails (<see cref="OfficeFileConflictPolicy.Fail"/>, the default).</summary>
+    public OfficeFileConflictPolicy FileConflict { get; }
+
+    internal bool OverwriteExisting => FileConflict == OfficeFileConflictPolicy.Replace;
     /// <summary>What a fidelity warning or error does. <see cref="OfficeLossPolicy.Fail"/>, the default, leaves the destination untouched.</summary>
     public OfficeLossPolicy LossPolicy { get; }
     /// <summary>Whether an unreadable item is reported and skipped.</summary>

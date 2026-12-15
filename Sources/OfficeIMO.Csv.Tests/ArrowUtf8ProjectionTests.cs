@@ -84,7 +84,7 @@ public sealed class ArrowUtf8ProjectionTests {
             + string.Concat(rows.Select(row => string.Join(",", row) + "\n"));
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
             Header = explicitHeader ? header : null, HasHeaderRow = !explicitHeader,
         });
         Assert.Equal(header, Enumerable.Range(0, reader.FieldCount).Select(reader.GetName).ToArray());
@@ -115,7 +115,7 @@ public sealed class ArrowUtf8ProjectionTests {
     public void CsvStringProjectionPreservesQuotedNormalizationMissingAndNullMarkers(string? nullValue) {
         const string csv = "Name,Empty,Optional\nplain,,value\n\"a\"\"b\nend\",\"\",NULL\nlast\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
-        using var reader = CsvDocument.OpenReader(stream, options: new CsvReaderOptions { NullValue = nullValue });
+        using var reader = CsvDocument.OpenReader(stream, options: new CsvLoadOptions { NullValue = nullValue });
         using RecordBatch batch = Assert.Single(reader.ReadArrowBatches(new ArrowReadOptions { BatchSize = 10 }));
 
         Assert.Equal(3, batch.Length);

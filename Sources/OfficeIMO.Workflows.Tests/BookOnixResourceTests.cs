@@ -35,7 +35,7 @@ public sealed class BookOnixResourceTests {
         Assert.Equal("https://example.org/cover?a=1&b=2", version.Element(Ns + "ResourceLink")!.Value);
         Assert.Equal(new[] { "14", "15", "17" }, version.Descendants(Ns + "ContentDateRole").Select(e => e.Value));
         Assert.Equal(new[] { "EpubUsageConstraint", "EpubLicense", "ContentDate", "ContentDate", "ContentDate" }, version.Element(Ns + "ResourceLink")!.ElementsAfterSelf().Select(e => e.Name.LocalName));
-        Assert.Equal(before, project.ToProjectBytes()); Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(before, project.ToProjectBytes()); Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }
 

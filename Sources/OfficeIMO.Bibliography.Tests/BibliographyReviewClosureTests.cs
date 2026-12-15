@@ -5,7 +5,7 @@ public sealed class BibliographyReviewClosureTests {
     public void Bib_macro_expansion_observes_the_value_length_limit() {
         const string source = "@string{x={123456}}\n@book{a,title=x # x}";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, new BibliographyLoadOptions { MaxValueLength = 10 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 10, Format = BibliographyFormat.BibLatex });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
@@ -63,7 +63,7 @@ public sealed class BibliographyReviewClosureTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);
 
         if (keyword == "alpha, beta; gamma") Assert.Contains("keywords = {{alpha, beta; gamma}}", written.Content, StringComparison.Ordinal);
         if (secondKeyword is null) Assert.Equal(keyword, Assert.Single(reopened.Keywords));
@@ -73,11 +73,11 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void Recognized_native_Bib_type_survives_an_edit() {
-        BibliographyDocument document = BibliographyDocument.Parse("@mastersthesis{x,title={Original}}", BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@mastersthesis{x,title={Original}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);
 
         Assert.StartsWith("@mastersthesis", written.Content, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(BibliographyItemType.Thesis, reopened.Type);
@@ -103,14 +103,14 @@ public sealed class BibliographyReviewClosureTests {
         document.Items.Add(new BibliographyItem { Key = "x", Type = type, Title = "Type contract" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Equal(type, reopened.Type);
     }
 
     [Fact]
     public void Three_part_Bib_name_uses_family_suffix_given_order() {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Names},author={Smith, Jr., John}}", BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Names},author={Smith, Jr., John}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         BibliographyName name = Assert.Single(document.Items[0].Contributors).Name;
 
         Assert.Equal("Smith", name.Family);
@@ -128,11 +128,11 @@ public sealed class BibliographyReviewClosureTests {
     [InlineData("organization")]
     public void Bib_publisher_semantics_survive_an_edit(string fieldName) {
         string source = $"@techreport{{x,title={{Original}},{fieldName}={{Research Lab}}}}";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items);
 
         Assert.Contains(fieldName + " = {Research Lab}", written.Content, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("publisher = {Research Lab}", written.Content, StringComparison.OrdinalIgnoreCase);
@@ -147,7 +147,7 @@ public sealed class BibliographyReviewClosureTests {
     [InlineData("langid", "english")]
     public void Bib_typed_aliases_keep_their_source_field_names(string fieldName, string value) {
         string source = $"@article{{x,title={{Original}},{fieldName}={{{value}}}}}";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
@@ -158,7 +158,7 @@ public sealed class BibliographyReviewClosureTests {
     [Fact]
     public void RIS_accession_without_ID_survives_as_key_and_identifier() {
         const string source = "TY  - BOOK\nAN  - 12345\nTI  - Original\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
         BibliographyItem parsed = Assert.Single(document.Items);
 
         Assert.Equal("12345", parsed.Key);
@@ -166,7 +166,7 @@ public sealed class BibliographyReviewClosureTests {
 
         parsed.Title = "Edited";
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
         Assert.Equal("12345", reopened.Key);
         Assert.Equal("12345", reopened.GetIdentifier("accession"));
     }
@@ -174,11 +174,11 @@ public sealed class BibliographyReviewClosureTests {
     [Fact]
     public void RIS_unknown_serial_number_stays_an_SN_identifier() {
         const string source = "TY  - BOOK\nID  - x\nSN  - ABC-123\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Contains("SN  - ABC-123", written.Content, StringComparison.Ordinal);
         Assert.Equal("ABC-123", reopened.GetIdentifier("SN"));
@@ -187,7 +187,7 @@ public sealed class BibliographyReviewClosureTests {
     [Fact]
     public void BibLaTex_typed_aliases_are_mapped_to_classic_BibTeX_fields() {
         const string source = "@article{x,title={Aliases},journaltitle={Journal},location={Warsaw},issue={special},eid={e123},langid={english}}";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         document.Items[0].Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.BibTex, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
@@ -204,7 +204,7 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void BibLaTex_only_native_type_blocks_strict_classic_BibTeX_conversion() {
-        BibliographyDocument document = BibliographyDocument.Parse("@thesis{x,title={Thesis}}", BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@thesis{x,title={Thesis}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.BibTex, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -220,7 +220,7 @@ public sealed class BibliographyReviewClosureTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyContributor[] reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).Document.Items[0].Contributors.ToArray();
+        BibliographyContributor[] reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items[0].Contributors.ToArray();
 
         Assert.Equal("van", reopened[0].Name.NonDroppingParticle);
         Assert.Equal("Beethoven", reopened[0].Name.Family);
@@ -240,7 +240,7 @@ public sealed class BibliographyReviewClosureTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Contains("AN  - accession:archive:123", written.Content, StringComparison.Ordinal);
         Assert.Equal("archive:123", reopened.GetIdentifier("accession"));
@@ -268,12 +268,12 @@ public sealed class BibliographyReviewClosureTests {
     [InlineData("language", "langid")]
     public void Distinct_Bib_alias_values_remain_stable_across_reopen(string firstField, string secondField) {
         string source = $"@article{{x,title={{Original}},{firstField}={{First}},{secondField}={{Second}}}}";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         document.Items[0].Title = "Edited";
         var options = new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail };
 
         BibliographyWriteResult first = document.Write(options);
-        BibliographyDocument reopened = BibliographyDocument.Parse(first.Content, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(first.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         BibliographyWriteResult second = reopened.Write(options);
 
         Assert.Equal(first.Content, second.Content);
@@ -286,7 +286,7 @@ public sealed class BibliographyReviewClosureTests {
     [InlineData("@book{x,title=12345678901}")]
     [InlineData("%12345678901\n@book{x,title={ok}}")]
     public void Bib_sibling_value_paths_enforce_the_limit_before_materializing_output(string source) {
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, new BibliographyLoadOptions { MaxValueLength = 10 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 10, Format = BibliographyFormat.BibLatex });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");

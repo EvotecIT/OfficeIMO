@@ -10,11 +10,11 @@ public sealed class BibliographyReviewWave27RegressionTests {
     [InlineData("keywords")]
     public void Empty_EndNote_record_containers_survive_unrelated_strict_edits(string container) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><" + container + "/></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Publisher = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Contains(reopened.NativeFields, field => field.Format == BibliographyFormat.EndNoteXml && string.Equals(field.Name, container, StringComparison.OrdinalIgnoreCase) && field.Value.Length == 0);
     }
@@ -24,11 +24,11 @@ public sealed class BibliographyReviewWave27RegressionTests {
     [InlineData("issn", "2049-3630")]
     public void EndNote_identifier_scheme_casing_survives_strict_edits(string scheme, string value) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles><isbn type=\"" + scheme + "\">" + value + "</isbn></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Identifiers);
+        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Identifiers);
 
         Assert.Equal(scheme, reopened.Scheme);
         Assert.Contains("type=\"" + scheme + "\"", written.Content, StringComparison.Ordinal);
@@ -36,11 +36,11 @@ public sealed class BibliographyReviewWave27RegressionTests {
 
     [Fact]
     public void Classic_BibTeX_month_only_dates_are_valid_partial_dates() {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x, month={January}, title={Before}}", BibliographyFormat.BibTex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x, month={January}, title={Before}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibTex).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }).Items[0].Dates);
 
         Assert.Equal(1, reopened.Month);
         Assert.Null(reopened.Year);

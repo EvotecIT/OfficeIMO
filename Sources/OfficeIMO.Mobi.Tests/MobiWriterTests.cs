@@ -62,7 +62,7 @@ public sealed class MobiWriterTests {
         Assert.Equal(font, binary.AsSpan(fontData, font.Length).ToArray());
 
         azw3.Position = 0;
-        var reopened = MobiReader.Import(azw3, "canal.azw3");
+        var reopened = EpubImport.Import(azw3, "canal.azw3");
         using var epub = new MemoryStream();
         reopened.Value.Save(epub);
         epub.Position = 0;
@@ -108,9 +108,9 @@ public sealed class MobiWriterTests {
         }
         source.Position = 0;
         using var azw3 = new MemoryStream();
-        Assert.False(MobiWriter.WriteAzw3(source, azw3, lossPolicy: OfficeLossPolicy.Fail).HasLoss);
+        Assert.False(MobiWriter.WriteAzw3(source, azw3, new EpubAzw3ExportOptions { LossPolicy = OfficeLossPolicy.Fail }).HasLoss);
         azw3.Position = 0;
-        var reopened = MobiReader.Import(azw3, "entities.azw3");
+        var reopened = EpubImport.Import(azw3, "entities.azw3");
         using var epub = new MemoryStream();
         reopened.Value.Save(epub);
         epub.Position = 0;
@@ -139,7 +139,7 @@ public sealed class MobiWriterTests {
         }
         source.Position = 0;
         using var azw3 = new MemoryStream();
-        Assert.Throws<InvalidDataException>(() => MobiWriter.WriteAzw3(source, azw3, lossPolicy: OfficeLossPolicy.Fail));
+        Assert.Throws<InvalidDataException>(() => MobiWriter.WriteAzw3(source, azw3, new EpubAzw3ExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Equal(0, azw3.Length);
     }
 
@@ -149,9 +149,9 @@ public sealed class MobiWriterTests {
     public void ReopensTheMaximumBodyNestingAndRejectsAnExtraLevel(int divCount, string content) {
         using var source = CreateNestedChapter(divCount);
         using var azw3 = new MemoryStream();
-        MobiWriter.WriteAzw3(source, azw3, lossPolicy: OfficeLossPolicy.Fail);
+        MobiWriter.WriteAzw3(source, azw3, new EpubAzw3ExportOptions { LossPolicy = OfficeLossPolicy.Fail });
         azw3.Position = 0;
-        var reopened = MobiReader.Import(azw3, "nested.azw3");
+        var reopened = EpubImport.Import(azw3, "nested.azw3");
         using var epub = new MemoryStream();
         reopened.Value.Save(epub);
         epub.Position = 0;
@@ -197,7 +197,7 @@ public sealed class MobiWriterTests {
         }
         source.Position = 0;
         using var strict = new MemoryStream();
-        var error = Assert.Throws<OfficeConversionException>(() => MobiWriter.WriteAzw3(source, strict, lossPolicy: OfficeLossPolicy.Fail));
+        var error = Assert.Throws<OfficeConversionException>(() => MobiWriter.WriteAzw3(source, strict, new EpubAzw3ExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Equal(0, strict.Length);
         Assert.Equal(lossCode, Assert.Single(error.Report.Diagnostics).Code);
 
@@ -205,7 +205,7 @@ public sealed class MobiWriterTests {
         using var azw3 = new MemoryStream();
         Assert.True(MobiWriter.WriteAzw3(source, azw3).HasLoss);
         azw3.Position = 0;
-        var reopened = MobiReader.Import(azw3, "wrapper.azw3");
+        var reopened = EpubImport.Import(azw3, "wrapper.azw3");
         using var epub = new MemoryStream();
         reopened.Value.Save(epub);
         epub.Position = 0;
@@ -271,7 +271,7 @@ public sealed class MobiWriterTests {
         source.Position = 0;
         EpubDocument chapter = EpubDocument.Load(source, new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
         using var strict = new MemoryStream();
-        var error = Assert.Throws<OfficeConversionException>(() => MobiWriter.WriteAzw3(chapter, strict, lossPolicy: OfficeLossPolicy.Fail));
+        var error = Assert.Throws<OfficeConversionException>(() => MobiWriter.WriteAzw3(chapter, strict, new EpubAzw3ExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         Assert.Equal(0, strict.Length);
         string[] codes = error.Report.Diagnostics.Select(d => d.Code).ToArray();
         Assert.Contains("AZW3_SCRIPT_OMITTED", codes);
@@ -284,7 +284,7 @@ public sealed class MobiWriterTests {
         using var azw3 = new MemoryStream();
         Assert.True(MobiWriter.WriteAzw3(chapter, azw3).HasLoss);
         azw3.Position = 0;
-        var reopened = MobiReader.Import(azw3, "loss.azw3");
+        var reopened = EpubImport.Import(azw3, "loss.azw3");
         using var result = new MemoryStream();
         reopened.Value.Save(result);
         result.Position = 0;
@@ -307,10 +307,10 @@ public sealed class MobiWriterTests {
         book.Save(source);
         source.Position = 0;
         using var azw3 = new MemoryStream();
-        Assert.False(MobiWriter.WriteAzw3(source, azw3, lossPolicy: OfficeLossPolicy.Fail).HasLoss);
+        Assert.False(MobiWriter.WriteAzw3(source, azw3, new EpubAzw3ExportOptions { LossPolicy = OfficeLossPolicy.Fail }).HasLoss);
 
         azw3.Position = 0;
-        var reopened = MobiReader.Import(azw3, "lists.azw3");
+        var reopened = EpubImport.Import(azw3, "lists.azw3");
         using var result = new MemoryStream();
         reopened.Value.Save(result);
         result.Position = 0;

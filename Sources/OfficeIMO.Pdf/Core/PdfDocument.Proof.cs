@@ -2,30 +2,20 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
     /// <summary>Compares this document with another PDF through the managed renderer and returns review artifacts.</summary>
-    internal PdfVisualComparisonReport CompareVisual(
-        byte[] actualPdf,
-        PdfPageSelection? selection = null,
-        PdfVisualComparisonOptions? options = null,
-        PdfLoadOptions? actualReadOptions = null) {
-        return PdfVisualComparer.Compare(GetBytesForOperation(), actualPdf, selection, options, ReadOptions, actualReadOptions);
-    }
+    internal PdfVisualComparisonReport CompareVisual(byte[] actualPdf, OfficePageSelector? selector = null,
+        PdfVisualComparisonOptions? options = null, PdfLoadOptions? actualReadOptions = null,
+        System.Threading.CancellationToken cancellationToken = default) =>
+        PdfVisualComparer.Compare(GetBytesForOperation(cancellationToken), actualPdf, selector, options, ReadOptions, actualReadOptions, cancellationToken);
 
     /// <summary>Compares this document with another fluent PDF through the managed renderer.</summary>
-    internal PdfVisualComparisonReport CompareVisual(
-        PdfDocument actualDocument,
-        PdfPageSelection? selection = null,
-        PdfVisualComparisonOptions? options = null) =>
-        CompareVisual(actualDocument, System.Threading.CancellationToken.None, selection, options);
-
-    internal PdfVisualComparisonReport CompareVisual(
-        PdfDocument actualDocument,
-        System.Threading.CancellationToken cancellationToken,
-        PdfPageSelection? selection = null,
-        PdfVisualComparisonOptions? options = null) {
+    internal PdfVisualComparisonReport CompareVisual(PdfDocument actualDocument, OfficePageSelector? selector = null,
+        PdfVisualComparisonOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         Guard.NotNull(actualDocument, nameof(actualDocument));
         cancellationToken.ThrowIfCancellationRequested();
-        return PdfVisualComparer.Compare(GetBytesForOperation(), actualDocument.GetBytesForOperation(), cancellationToken, selection, options, ReadOptions, actualDocument.ReadOptions);
+        return PdfVisualComparer.Compare(GetBytesForOperation(cancellationToken), actualDocument.GetBytesForOperation(cancellationToken),
+            selector, options, ReadOptions, actualDocument.ReadOptions, cancellationToken);
     }
+
     /// <summary>
     /// Compares this PDF with a rewritten PDF and reports whether important document signals were preserved.
     /// </summary>

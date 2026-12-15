@@ -30,14 +30,22 @@ public static class JupyterMarkdownConverterExtensions {
         return OfficeConversionOutput.CompleteText(projected.ToMarkdown(options: null, cancellationToken), source, effective, null, out report);
     }
 
-    /// <summary>Writes UTF-8 Markdown to a caller-owned stream and reports conversion findings.</summary>
-    public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this JupyterDocument notebook, Stream destination,
+    /// <summary>Writes UTF-8 Markdown to a path and reports conversion findings.</summary>
+    public static OfficeConversionReport SaveAsMarkdown(this JupyterDocument notebook, string path,
         JupyterMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
         string content = notebook.ToMarkdownText(effective, out OfficeConversionReport report, cancellationToken);
-        return await OfficeConversionOutput.SaveAsync(report, destination, OfficeConversionOutput.Text(content), effective, cancellationToken)
-            .ConfigureAwait(false);
+        return OfficeConversionOutput.Save(report, path, OfficeConversionOutput.Text(content), effective, cancellationToken);
+    }
+
+    /// <summary>Writes UTF-8 Markdown to a caller-owned stream and reports conversion findings.</summary>
+    public static OfficeConversionReport SaveAsMarkdown(this JupyterDocument notebook, Stream stream,
+        JupyterMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
+        string content = notebook.ToMarkdownText(effective, out OfficeConversionReport report, cancellationToken);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(content), effective, cancellationToken);
     }
 
     /// <summary>Writes UTF-8 Markdown to a path and reports conversion findings.</summary>
@@ -47,6 +55,16 @@ public static class JupyterMarkdownConverterExtensions {
         JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
         string content = notebook.ToMarkdownText(effective, out OfficeConversionReport report, cancellationToken);
         return await OfficeConversionOutput.SaveAsync(report, path, OfficeConversionOutput.Text(content), effective, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Writes UTF-8 Markdown to a caller-owned stream and reports conversion findings.</summary>
+    public static async Task<OfficeConversionReport> SaveAsMarkdownAsync(this JupyterDocument notebook, Stream stream,
+        JupyterMarkdownExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        JupyterMarkdownExportOptions effective = JupyterMarkdownExportOptions.CreateEffective(options);
+        string content = notebook.ToMarkdownText(effective, out OfficeConversionReport report, cancellationToken);
+        return await OfficeConversionOutput.SaveAsync(report, stream, OfficeConversionOutput.Text(content), effective, cancellationToken)
             .ConfigureAwait(false);
     }
 

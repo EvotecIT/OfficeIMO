@@ -78,7 +78,7 @@ using OfficeIMO.Email;
 
 EmailDocument message = EmailDocument.Load("message.msg");
 var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-EmailWriteResult converted = message.Save("message.eml", options);
+EmailSaveReport converted = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in converted.NativeDiagnostics) {
     Console.WriteLine(diagnostic.Message);
 }
@@ -153,7 +153,7 @@ using OfficeIMO.Email;
 EmailDocument message = EmailDocument.Load("meeting.msg");
 
 var writer = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-EmailWriteResult result = writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
+EmailSaveReport result = writer.Write(message, "meeting.eml", EmailFileFormat.Eml);
 
 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
     Console.WriteLine($"{diagnostic.Code}: {diagnostic.Message}");

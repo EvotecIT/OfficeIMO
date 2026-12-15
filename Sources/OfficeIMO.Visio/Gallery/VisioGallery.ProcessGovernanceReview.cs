@@ -6,8 +6,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven process governance review graph that demonstrates approval, evidence, policy, exception, and audit flows.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateProcessGovernanceReviewGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateProcessGovernanceReviewGraph(string path) {
             VisioGraphNodeRecord requester = CreateNode("requester", "Business Request", VisioStencils.CollaborationBusiness, "document", "record");
             requester.IsRoot = true;
             requester.ShapeData.Add("Intake", "ServiceNow");
@@ -111,7 +111,7 @@ namespace OfficeIMO.Visio {
             VisioGraphClusterRecord evidenceCluster = new("process-evidence-cluster", "Evidence, Notice, and Audit", new[] { "notification", "evidence", "audit" });
             evidenceCluster.ShapeData.Add("Retention", "7 years");
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("Process Governance Review Graph", graph => graph
                     .Title("Change Governance and Evidence Flow")
                     .Theme(VisioStyleTheme.Process())

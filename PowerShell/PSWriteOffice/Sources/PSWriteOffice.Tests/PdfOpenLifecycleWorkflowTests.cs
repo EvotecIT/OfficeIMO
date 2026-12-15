@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using PSWriteOffice.Cmdlets.Pdf;
 
@@ -94,7 +95,7 @@ public sealed class PdfOpenLifecycleWorkflowTests : IDisposable {
     [Fact]
     public void SecurePasswordOverrideRetainsTheNativePageSelection() {
         string path = CreateSource("restricted.pdf", "open-secret");
-        var options = new PdfLoadOptions { Password = "do-not-use", PageSelection = PdfPageSelection.From(2) };
+        var options = new PdfLoadOptions { Password = "do-not-use", PageSelector = OfficePageSelector.From(2) };
         using var password = new System.Security.SecureString();
         foreach (char character in "open-secret") password.AppendChar(character);
         password.MakeReadOnly();

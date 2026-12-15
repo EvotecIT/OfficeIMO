@@ -82,7 +82,7 @@ foreach (CsvRow row in csv.AsEnumerable()) {
 using System.Text;
 using OfficeIMO.Csv;
 
-var csv = CsvDocument.Load("data.csv", new CsvReaderOptions {
+var csv = CsvDocument.Load("data.csv", new CsvLoadOptions {
     Delimiter = '\t',
     HasHeaderRow = true,
     Encoding = Encoding.UTF8
@@ -91,7 +91,7 @@ var csv = CsvDocument.Load("data.csv", new CsvReaderOptions {
 
 ### Forward-only reading
 
-`CsvReaderOptions` is the one options type for `Load`, `Parse` and
+`CsvLoadOptions` is the one options type for `Load`, `Parse` and
 `OpenReader` alike. For large files, open a forward-only `CsvDataReader` instead of
 loading a document:
 

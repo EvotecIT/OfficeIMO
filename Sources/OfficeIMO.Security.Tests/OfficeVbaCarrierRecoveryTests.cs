@@ -111,7 +111,7 @@ namespace OfficeIMO.Security.Tests {
                 case "word": {
                     WordDocument document = WordDocument.Create();
                     document.VbaProject(project);
-                    extract = document.ExtractMacros;
+                    extract = () => document.ExtractMacros();
                     save = stream => document.Save(stream);
                     return document;
                 }

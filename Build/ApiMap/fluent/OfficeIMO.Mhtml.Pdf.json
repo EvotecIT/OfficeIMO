@@ -1,0 +1,10 @@
+{
+  "package": "OfficeIMO.Mhtml.Pdf",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Mhtml.MhtmlImageExportOptions.#ctor","receiver":"OfficeIMO.Mhtml.MhtmlImageExportOptions","kind":"constructor","member":".ctor","signature":"MhtmlImageExportOptions()","treatment":"keep-lifecycle"},
+    {"id":"M:OfficeIMO.Mhtml.MhtmlImageExportOptions.Clone","receiver":"OfficeIMO.Mhtml.MhtmlImageExportOptions","kind":"method","member":"Clone","signature":"Clone()","returns":"MhtmlImageExportOptions","treatment":"keep-lifecycle","semantics":"returns-new","source":"Sources/OfficeIMO.Mhtml.Pdf/MhtmlImageExportOptions.cs:27"},
+    {"id":"P:OfficeIMO.Mhtml.MhtmlImageExportOptions.LayoutOptions","receiver":"OfficeIMO.Mhtml.MhtmlImageExportOptions","kind":"property","member":"LayoutOptions","signature":"LayoutOptions { get; set; }","returns":"HtmlPdfExportOptions","treatment":"generate","proposed":"LayoutOptions(HtmlPdfExportOptions value)","powerForge":"generated","source":"Sources/OfficeIMO.Mhtml.Pdf/MhtmlImageExportOptions.cs:21"}
+  ]
+}

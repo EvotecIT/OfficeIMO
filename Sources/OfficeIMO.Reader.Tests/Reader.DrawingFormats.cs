@@ -20,7 +20,7 @@ public class ReaderDrawingFormatTests {
         byte[] image = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Blue));
         group.Children.AddImage(image, "caption.png", OdfRect.FromCentimeters(6, 3, 4, 2)).AddParagraph("Caption");
         using var stream = new MemoryStream();
-        if (extension == "fodg") drawing.SaveFlatXml(stream); else drawing.Save(stream);
+        if (extension == "fodg") drawing.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(stream);
         var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         ReaderChunk chunk = Assert.Single(reader.Enumerate(stream.ToArray(), "drawing." + extension));
         Assert.Equal("First" + Environment.NewLine + "Nested" + Environment.NewLine + "Caption", chunk.Text);
@@ -38,10 +38,10 @@ public class ReaderDrawingFormatTests {
     [InlineData("vtx", VisioPackageType.Template)]
     [InlineData("vsx", VisioPackageType.Stencil)]
     public void LegacyHandlerDispatchesFamiliesAndCarriesImportDiagnostics(string extension, VisioPackageType family) {
-        VisioDocument drawing = VisioDocument.Create(family);
+        VisioDocument drawing = VisioDocument.Create(new VisioCreateOptions { PackageType = family });
         if (family == VisioPackageType.Stencil) drawing.RegisterMaster("Box", new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Reusable box"));
         else drawing.AddPage("Workflow").Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start workflow"));
-        byte[] bytes = drawing.ToLegacyXmlResult().Value;
+        byte[] bytes = drawing.ToBytes(new VisioSaveOptions { Format = VisioFileFormat.Vdx, LossPolicy = OfficeLossPolicy.Report });
         var reader = new OfficeDocumentReaderBuilder().AddVisioHandler().Build();
         using var stream = new MemoryStream(bytes);
         OfficeDocumentReadResult result = reader.ReadDocument(stream, "workflow." + extension);

@@ -23,7 +23,7 @@ public sealed class CsvAggregateReviewRegressionTests {
             string marker = markers[primitive];
             int getter = primitive, rows = 0;
             string text = "Value\n" + string.Concat(Enumerable.Repeat(marker + "\n", 8));
-            var load = new CsvReaderOptions { NullValue = marker, MaxFieldLength = route == Route.TextGeneral ? 100 : null };
+            var load = new CsvLoadOptions { NullValue = marker, MaxFieldLength = route == Route.TextGeneral ? 100 : null };
             var schema = route == Route.TextSchema ? new CsvSchemaBuilder().Column("Value").AsString().Done().Build() : null;
             load.Schema = schema;
             var parallel = new ParallelRowMappingOptions {
@@ -61,7 +61,7 @@ public sealed class CsvAggregateReviewRegressionTests {
     [InlineData(Route.AsyncParallel)]
     public async Task SchemaDefaultsKeepCanonicalTypedSemanticsAndOriginalMarkerText(Route route) {
         const string text = "Value\n-1\n-1\n-1\n-1\n";
-        var load = new CsvReaderOptions {
+        var load = new CsvLoadOptions {
             NullValue = "-1",
             Schema = new CsvSchemaBuilder().Column("Value").AsInt32().Default(42).Done().Build(),
         };
@@ -92,7 +92,7 @@ public sealed class CsvAggregateReviewRegressionTests {
     [InlineData(1)]
     [InlineData(3)]
     public void RecordProjectionKeepsCustomSchemaConversionAndRawText(int degree) {
-        var reader = new CsvReaderOptions {
+        var reader = new CsvLoadOptions {
             Schema = new CsvSchemaBuilder().Column("Value").AsInt32()
                 .ConvertUsing(value => Convert.ToInt32(value) + 100).Done().Build(),
         };
@@ -216,7 +216,7 @@ public sealed class CsvAggregateReviewRegressionTests {
 
     [Fact]
     public void ParallelTextRoutesEnforceMaxParseErrorsWhenSkippingRows() {
-        var load = new CsvReaderOptions { ParseErrorAction = CsvParseErrorAction.SkipRow, MaxFieldLength = 4, MaxParseErrors = 0 };
+        var load = new CsvLoadOptions { ParseErrorAction = CsvParseErrorAction.SkipRow, MaxFieldLength = 4, MaxParseErrors = 0 };
         const string text = "Name\nabcde\nOK\n";
         Assert.Throws<CsvParseException>(() =>
             CsvDocument.ReadTextRowsAsParallel<string>(text, _ => row => row.GetString(0), load, Options()).ToArray());

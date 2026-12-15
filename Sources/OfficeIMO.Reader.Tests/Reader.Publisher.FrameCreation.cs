@@ -42,7 +42,7 @@ public sealed class ReaderPublisherFrameCreationTests {
         Assert.Same(sourceReport, document.SourceReadReport);
 
         string expected = heading + "\n" + body + "\n";
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult("authored-continuation.pub",
+        OfficeDocumentReadResult result = document.ReadDocument("authored-continuation.pub",
             new ReaderOptions { ComputeHashes = true, MaxChars = 256 });
         Assert.Equal(expected, string.Concat(result.Blocks.Select(block => block.Text)));
         Assert.Equal(expected, string.Concat(result.Chunks.Select(chunk => chunk.Text)));
@@ -56,7 +56,7 @@ public sealed class ReaderPublisherFrameCreationTests {
         document.ReplaceStoryParagraphs(original.StoryId, new[] {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Short", 11, OfficeColor.Black, fontFamily: "Arial") })
         });
-        OfficeDocumentReadResult shorter = document.ToOfficeDocumentReadResult("authored-continuation.pub");
+        OfficeDocumentReadResult shorter = document.ReadDocument("authored-continuation.pub");
         Assert.Equal("Short\n", string.Concat(shorter.Blocks.Select(block => block.Text)));
         Assert.Equal(0, Assert.Single(document.Pages[1].TextFrames).TextLength);
         Assert.Equal(expected, string.Concat(result.Blocks.Select(block => block.Text)));

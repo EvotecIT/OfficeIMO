@@ -21,7 +21,7 @@ internal sealed partial class PdfWorkspace {
         return new() {
             LoadOptions = new PdfLoadOptions {
                 Password = _readOptions.Password,
-                PageSelection = page.HasValue ? PdfPageSelection.From(page.Value) : null
+                PageSelector = page.HasValue ? OfficePageSelector.From(page.Value) : null
             }
         };
     }

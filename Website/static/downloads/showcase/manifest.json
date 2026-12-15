@@ -533,8 +533,8 @@
     {
       "id": "source-officeimo-examples-showcase-realworldworkflowshowcase-cs",
       "path": "/downloads/showcase/source/Showcase/RealWorldWorkflowShowcase.cs.txt",
-      "bytes": 18252,
-      "sha256": "5c447400605db3a72ebc288ed9524d46617f8bbc8b93746ffde0b0c1fbd89af9",
+      "bytes": 18246,
+      "sha256": "7bd13528d6db53f40a459d2e1bb6ac8228674e1639d6cc5d5d696f98e2f2929f",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1221,8 +1221,8 @@
     {
       "id": "source-officeimo-examples-pdf-pdf-showcasemanipulation-cs",
       "path": "/downloads/showcase/source/Pdf/Pdf.ShowcaseManipulation.cs.txt",
-      "bytes": 6115,
-      "sha256": "169708badfaae8758f61fe37e09007ce5d46674c143d987209c56a73920f1fc8",
+      "bytes": 6130,
+      "sha256": "53a11b3be070e0524f7d576d68aedaae2f545b8906d543b8fc6c5730a85b89bd",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1573,8 +1573,8 @@
     {
       "id": "pdf-branded-invoice-source",
       "path": "/downloads/showcase/workflows/pdf-branded-invoice/BrandedInvoice.cs.txt",
-      "bytes": 5150,
-      "sha256": "92da12a00925d7134ded19d07d47a0bc40984594106cb51eec8c40226956e3bb",
+      "bytes": 5195,
+      "sha256": "456d5017d40f673e4c8cd07b4f86916258a2789ae4fa66a720a06f8fadbc8095",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2469,8 +2469,8 @@
     {
       "id": "opendocument-workshop-agenda-source",
       "path": "/downloads/showcase/workflows/opendocument-workshop-agenda/OpenWorkshopAgenda.cs.txt",
-      "bytes": 2770,
-      "sha256": "5ed1236c69f0eb82faa140e144c0ed29235e81bb646b25fe35cf6512b7bd559e",
+      "bytes": 2767,
+      "sha256": "be40421dffcd2e3be7fe4e180f80b228fe3e0cc99601a013360fb7dd9dbcfc0f",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2501,8 +2501,8 @@
     {
       "id": "rtf-support-bulletin-source",
       "path": "/downloads/showcase/workflows/rtf-support-bulletin/SupportBulletin.cs.txt",
-      "bytes": 3818,
-      "sha256": "3264903985c2ac4bdff7ea4e4eff0573029fe130eed5d2628c143b991710ba36",
+      "bytes": 3812,
+      "sha256": "4877e6fbb133900f53cc19053bc7a18df4891d8a23b817e9731a8e3ab1d2daf6",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2621,8 +2621,8 @@
     {
       "id": "project-delivery-gantt-source",
       "path": "/downloads/showcase/workflows/project-delivery-gantt/ProjectDeliveryGantt.cs.txt",
-      "bytes": 3652,
-      "sha256": "e016017d8f73d2f4e72a8677115d4dd37a1ea64ab86f19576d82dd78397ed9fc",
+      "bytes": 3650,
+      "sha256": "c10e0d46958232d39cccbf3102dfcc6dd0d20b6dfe09d5c7ec4441070789be83",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2733,8 +2733,8 @@
     {
       "id": "project-milestone-timeline-source",
       "path": "/downloads/showcase/workflows/project-milestone-timeline/ProjectMilestoneTimeline.cs.txt",
-      "bytes": 2831,
-      "sha256": "122e6d98f46e5bcf8d9f14c8cbaf601ef63cf1180b0f0318e8bd620c389203ab",
+      "bytes": 2835,
+      "sha256": "5eb905e73739cb6f103e19f410bf2dd5b2918b9e821d3431d0632b7170cbdb70",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -3341,8 +3341,8 @@
     {
       "id": "rtf-desk-reference-source",
       "path": "/downloads/showcase/workflows/rtf-desk-reference/DeskReference.cs.txt",
-      "bytes": 3902,
-      "sha256": "e526483d0b1afabe4514e7f27dcb79621377c4f0534d873fc547ee3ce2a26aba",
+      "bytes": 3896,
+      "sha256": "868303f727b2707534bab94997e8965ef046d97e637b4a1dbf3f7f9b4a1a2fdc",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

@@ -91,9 +91,9 @@ Inspection uses the canonical PDF page pipeline and returns successful pages wit
 
 Set `ReaderOptions.Projection = ReaderProjection.TextAndMetadata` to retain plain text chunks and metadata while skipping Markdown, image extraction, assets, visuals, normalized forms and OCR candidates. Combine it with `Inspection` to retain page outcomes and located decoding evidence. Source form counts and descriptors remain available; canonical parsing still retains bounded source field values. `Full` is the default projection.
 
-To project an already loaded `PdfDocumentReadResult`, call `logical.ReadDocument("input.pdf", readerOptions, pdfOptions)`. This uses the same Reader projection and operation budgets without opening the named path, parsing again, or rendering pages. The caller controls the native load, input limits and authentication. Inspection describes the supplied logical pages as `existing-projection`; it does not reassess original page completion or recreate native failure outcomes. Load with native `IncludeImages = false` and `IncludeFormWidgets = false` as well when you need to avoid that work before the Reader projection.
+To project an already loaded `PdfDocumentReadResult`, call `logical.ReadDocument("input.pdf", options, formatOptions)`. This uses the same Reader projection and operation budgets without opening the named path, parsing again, or rendering pages. The caller controls the native load, input limits and authentication. Inspection describes the supplied logical pages as `existing-projection`; it does not reassess original page completion or recreate native failure outcomes. Load with native `IncludeImages = false` and `IncludeFormWidgets = false` as well when you need to avoid that work before the Reader projection.
 
-When you already have a `PdfInspectionReadResult`, call `inspection.ReadDocument("input.pdf", readerOptions, pdfOptions)`. This preserves failed page outcomes and original selection indexes, including repeated pages. Choose pages in the native `ReadForInspection` call; this overload rejects a second page selection during projection. It retains bounded inspection evidence and uses the same Reader output budgets without reopening the source.
+When you already have a `PdfInspectionReadResult`, call `inspection.ReadDocument("input.pdf", options, formatOptions)`. This preserves failed page outcomes and original selection indexes, including repeated pages. Choose pages in the native `ReadForInspection` call; this overload rejects a second page selection during projection. It retains bounded inspection evidence and uses the same Reader output budgets without reopening the source.
 
 ### Discover OCR needs on mixed pages
 
@@ -171,7 +171,7 @@ OfficeDocumentReader largePdfReader = new OfficeDocumentReaderBuilder()
 ```
 
 `ReaderPdfOptions.LoadOptions` is the canonical PDF semantic configuration. Use
-it for `Profile`, `PageSelection`, `LayoutOptions`, custom stages, and semantic
+it for `Profile`, `PageSelector`, `LayoutOptions`, custom stages, and semantic
 work limits; the Reader adapter does not maintain a second set of PDF parsing
 options.
 
@@ -213,7 +213,7 @@ using OfficeIMO.Reader;
 OfficeDocumentReadResult normalized = reader.ReadDocument("manual.pdf");
 OfficeConversionReport report = null!;
 using PdfDocument conversion = normalized.ToPdf(
-    new PdfProjectionOptions {
+    new ReaderPdfExportOptions {
         PagePolicy = PdfProjectionPagePolicy.PreserveSourcePages,
         AssetPolicy = PdfProjectionAssetPolicy.EmbedSupportedImages,
         RasterDecodeOptions = new OfficeRasterDecodeOptions {

@@ -1198,7 +1198,7 @@ public class PdfReadLimitTests {
         PdfDocument opened = PdfDocument.Load(source);
 
         byte[] extracted = opened.Pages.Extract(1).ToBytes();
-        PdfOperationResult<PdfDocument> result = opened.Pages.ExtractResult(PdfPageSelection.From(1));
+        PdfOperationResult<PdfDocument> result = opened.Pages.ExtractResult(OfficePageSelector.From(1));
 
         Assert.Single(PdfReadDocument.Open(extracted).Pages);
         Assert.False(PdfInspector.Preflight(extracted).CanRead);

@@ -71,7 +71,7 @@ public sealed partial class HtmlRenderingTests {
         var document = HtmlConversionDocument.Parse("<picture><source media='print' type='image/avif' "
             + "srcset='https://assets.example.test/selected.avif 1x' width='49' height='33'>"
             + "<img src='https://assets.example.test/fallback.png' width='4' height='2'></picture>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 Profile = avifSelected ? HtmlConversionProfile.HighFidelityPrint : HtmlConversionProfile.Semantic,
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
             });

@@ -33,7 +33,7 @@ public sealed class BookOnixAudienceHeadingTests {
             Assert.Equal(new[] { "eng", "pol" }, element.Elements(Ns + "AudienceHeadingText").Select(e => (string?)e.Attribute("language")));
             Assert.Equal("AudienceHeadingText", element.Elements().Last().Name.LocalName);
         });
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }

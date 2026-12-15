@@ -7,12 +7,16 @@ namespace OfficeIMO.DocBook;
 
 public sealed partial class DocBookDocument {
     /// <summary>Converts the typed common structure to the shared recursive document model.</summary>
-    public DocBookConversionResult<OfficeDocumentModel> ToOfficeDocumentModel(
-        string? sourcePath = null,
-        DocBookConversionOptions? options = null,
-        CancellationToken cancellationToken = default) {
+    /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="DocBookConversionReport"/>, also when nothing was lost and before a refused loss throws.</remarks>
+    public OfficeDocumentModel ToOfficeDocumentModel(DocBookConversionOptions? options = null, CancellationToken cancellationToken = default) {
+        (OfficeDocumentModel model, DocBookConversionReport report) = ProjectOfficeDocumentModel(options, cancellationToken);
+        return DocBookConversionDelivery.Complete(options, model, report);
+    }
+
+    private (OfficeDocumentModel Model, DocBookConversionReport Report) ProjectOfficeDocumentModel(DocBookConversionOptions? options, CancellationToken cancellationToken) {
         options ??= new DocBookConversionOptions();
         options.Validate();
+        string? sourcePath = options.SourcePath;
         cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = new DocBookDiagnosticCollector(options.MaxDetailedDiagnosticsPerCode);
         var textBudget = new DocBookTextProjectionBudget(options.MaxTotalTextCharacters, diagnostics, Namespace, cancellationToken);
@@ -551,7 +555,7 @@ public sealed partial class DocBookDocument {
             Assets = assets,
             Links = links
         };
-        return new DocBookConversionResult<OfficeDocumentModel>(model, diagnostics.ToArray());
+        return (model, new DocBookConversionReport(diagnostics.ToArray()));
 
         string BuildTableHeadingPath(XElement tableElement, string? tableTitle) {
             string path = string.Empty;
@@ -598,14 +602,16 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Creates an article or book from the shared recursive common structure.</summary>
-    public static DocBookConversionResult<DocBookDocument> FromOfficeDocumentModel(
+    internal static (DocBookDocument Document, DocBookConversionReport Report) FromOfficeDocumentModel(
         OfficeDocumentModel model,
-        DocBookDocumentKind? kind = null,
-        DocBookProfile? profile = null,
-        DocBookConversionOptions? options = null) {
+        DocBookConversionOptions? options,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(model);
         options ??= new DocBookConversionOptions();
         options.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+        DocBookDocumentKind? kind = options.Kind;
+        DocBookProfile? profile = options.Profile;
         IReadOnlyList<OfficeDocumentModelNode> structureNodes = OfficeDocumentModelStructureTraversal.ValidateAndFlatten(
             model.Structure, options.MaxStructureDepth, options.MaxStructureNodes);
         ILookup<string, OfficeDocumentModelNode> structureNodesById = structureNodes
@@ -1015,7 +1021,7 @@ public sealed partial class DocBookDocument {
                      item.Severity == DocBookDiagnosticSeverity.Error)) {
             diagnostics.Add(diagnostic);
         }
-        return new DocBookConversionResult<DocBookDocument>(document, diagnostics.ToArray());
+        return (document, new DocBookConversionReport(diagnostics.ToArray()));
 
         void AddAuthor(string displayName) {
             DocBookNode author = new DocBookNode(document, document.EnsureInfo()).Add(DocBookNodeKind.Author);

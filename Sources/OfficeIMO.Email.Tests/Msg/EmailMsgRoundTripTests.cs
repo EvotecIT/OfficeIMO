@@ -254,7 +254,7 @@ public sealed class EmailMsgRoundTripTests {
         });
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
-            source, EmailFileFormat.OutlookMsg, out EmailWriteResult writeResult);
+            source, EmailFileFormat.OutlookMsg, out EmailSaveReport writeResult);
         EmailAttachment roundTrip = Assert.Single(new EmailDocumentReader().ReadDocument(bytes).Document.Attachments);
 
         Assert.Equal(opaque, roundTrip.StructuredStorageStreams["CONTENTS"]);
@@ -277,7 +277,7 @@ public sealed class EmailMsgRoundTripTests {
         });
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
-            source, EmailFileFormat.OutlookMsg, out EmailWriteResult writeResult);
+            source, EmailFileFormat.OutlookMsg, out EmailSaveReport writeResult);
         EmailReadResult readResult = new EmailDocumentReader().ReadDocument(bytes);
         EmailAttachment roundTrip = Assert.Single(readResult.Document.Attachments);
 
@@ -315,7 +315,7 @@ public sealed class EmailMsgRoundTripTests {
         });
 
         EmailDocumentWriter writer = new EmailDocumentWriter();
-        writer.ToBytes(source, EmailFileFormat.OutlookMsg, out EmailWriteResult result);
+        writer.ToBytes(source, EmailFileFormat.OutlookMsg, out EmailSaveReport result);
 
         Assert.True(result.HasErrors);
         Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
@@ -330,7 +330,7 @@ public sealed class EmailMsgRoundTripTests {
         });
 
         new EmailDocumentWriter().ToBytes(
-            source, EmailFileFormat.OutlookMsg, out EmailWriteResult result);
+            source, EmailFileFormat.OutlookMsg, out EmailSaveReport result);
 
         Assert.True(result.HasErrors);
         Assert.Contains(result.NativeDiagnostics, diagnostic =>
@@ -369,7 +369,7 @@ public sealed class EmailMsgRoundTripTests {
         Assert.Contains(limited.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MSG_NESTED_MESSAGE_LIMIT");
 
         byte[] rewritten = new EmailDocumentWriter().ToBytes(
-            limited.Document, EmailFileFormat.OutlookMsg, out EmailWriteResult writeResult);
+            limited.Document, EmailFileFormat.OutlookMsg, out EmailSaveReport writeResult);
         EmailAttachment roundTrip = Assert.Single(new EmailDocumentReader().ReadDocument(rewritten).Document.Attachments);
 
         Assert.DoesNotContain(writeResult.NativeDiagnostics,

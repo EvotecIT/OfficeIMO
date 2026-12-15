@@ -211,7 +211,7 @@ public sealed class StudioSavedFolderJobTests {
             await batch.LoadJobCommand.ExecuteAsync(null);
             var changed = OfficeBatchOptions.Load(path);
             changed.MaxParallelism = 4;
-            (changed).Save(path, overwrite: true);
+            (changed).Save(path, OfficeFileConflictPolicy.Replace);
             await batch.CopyCliCommand.ExecuteAsync(null);
             Assert.Null(copied); Assert.Contains("changed outside Studio", batch.Status);
             await batch.SaveJobCommand.ExecuteAsync(null);

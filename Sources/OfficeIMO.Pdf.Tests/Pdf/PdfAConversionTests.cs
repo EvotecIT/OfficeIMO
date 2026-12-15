@@ -23,7 +23,7 @@ public class PdfAConversionTests {
                 "<< /S /JavaScript /JS (app.alert\\('x'\\)) >>"
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = profile });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = profile });
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         IReadOnlyList<PdfAConversionChange> changes = result.Report.Changes;
@@ -68,7 +68,7 @@ public class PdfAConversionTests {
             .Paragraph(paragraph => paragraph.AddText("Retained as PDF/A; every glyph keeps its width."))
             .ToBytes();
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = profile });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = profile });
 
         if (!HasHelveticaSubstitute()) {
             Assert.False(result.Succeeded);
@@ -99,7 +99,7 @@ public class PdfAConversionTests {
         byte[] source = RawPdf.Build("0 g 0 0 10 10 re f\n", pageEntries: "/Annots [5 0 R]",
             extraObjects: new[] { "<< /Type /Annot /Subtype /Square /Rect [40 40 160 120] /C [0 0 1] /Border [0 0 3] >>" });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA();
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         Assert.Contains(result.Report.Changes, change => change.Kind == PdfAConversionChangeKind.AnnotationAppearanceUpdated && change.ObjectNumber == 5);
@@ -114,8 +114,8 @@ public class PdfAConversionTests {
         byte[] encrypted = PdfDocument.Load(new MemoryStream(plain)).Security
             .Encrypt(PdfStandardEncryptionOptions.ForPermissions("owner", PdfStandardPermissions.Print)).Pdf;
 
-        PdfAConversionResult refused = PdfDocument.Load(new MemoryStream(encrypted)).ConvertToPdfA();
-        PdfAConversionResult converted = PdfDocument.Load(new MemoryStream(encrypted), new PdfLoadOptions { Password = "owner" }).ConvertToPdfA();
+        PdfAAttempt refused = PdfDocument.Load(new MemoryStream(encrypted)).TryConvertToPdfA();
+        PdfAAttempt converted = PdfDocument.Load(new MemoryStream(encrypted), new PdfLoadOptions { Password = "owner" }).TryConvertToPdfA();
 
         Assert.Equal(PdfAConversionRefusalReason.EncryptionNotAuthorized, Assert.Single(refused.Report.Violations).Reason);
         Assert.True(converted.Succeeded, string.Join(Environment.NewLine, converted.Report.Violations));
@@ -134,8 +134,8 @@ public class PdfAConversionTests {
                 RawPdf.Stream("/Type /EmbeddedFile", "<data/>")
             });
 
-        PdfAConversionResult archive3 = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA3B });
-        PdfAConversionResult archive2 = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA2B });
+        PdfAAttempt archive3 = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA3B });
+        PdfAAttempt archive2 = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA2B });
 
         Assert.True(archive3.Succeeded, string.Join(Environment.NewLine, archive3.Report.Violations));
         Assert.Single(archive3.RequireValue().Attachments.Extract());
@@ -166,7 +166,7 @@ public class PdfAConversionTests {
                 RawPdf.Stream("/Type /EmbeddedFile", "<data/>")
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = profile });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = profile });
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         Assert.Equal(profile == PdfComplianceProfile.PdfA4 ? "PDF/A-4" : "PDF/A-4f", result.Report.Target);
@@ -209,7 +209,7 @@ public class PdfAConversionTests {
             trailerEntries: "/Info 5 0 R",
             extraObjects: new[] { "<< /Title (Kept in XMP) /ModDate (D:20240102030405Z) >>" });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4 });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4 });
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         PdfReadDocument output = PdfReadDocument.Open(result.ToBytes());
@@ -229,8 +229,8 @@ public class PdfAConversionTests {
                 RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 20 20]", "0 0 1 rg 0 0 20 20 re f")
             });
 
-        PdfAConversionResult archive4f = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4F });
-        PdfAConversionResult archive4 = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4 });
+        PdfAAttempt archive4f = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4F });
+        PdfAAttempt archive4 = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4 });
 
         Assert.True(archive4f.Succeeded, string.Join(Environment.NewLine, archive4f.Report.Violations));
         Assert.Contains(archive4f.Report.Changes, change => change.Kind == PdfAConversionChangeKind.EmbeddedFileUpdated && change.Location == "catalog names");
@@ -250,7 +250,7 @@ public class PdfAConversionTests {
                 RawPdf.Stream("/N 3", RawPdf.Latin1(PdfIccProfiles.SrgbIec6196621))
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4 });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4 });
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         Assert.Contains(result.Report.Changes, change => change.ObjectNumber == 5 && change.Message.Contains("DestOutputProfileRef", StringComparison.Ordinal));
@@ -273,7 +273,7 @@ public class PdfAConversionTests {
                 RawPdf.Stream(string.Empty, toUnicode)
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4 });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4 });
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         Assert.Contains(result.Report.Changes, change => change.Kind == PdfAConversionChangeKind.FontDescriptorUpdated && change.ObjectNumber == 7);
@@ -299,7 +299,7 @@ public class PdfAConversionTests {
                 "<< /Type /StructElem /S /" + longType + " /P 5 0 R >>"
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA();
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         Assert.Contains(result.Report.Changes, change => change.Kind == PdfAConversionChangeKind.StructureUpdated && change.ObjectNumber == 5);
@@ -318,7 +318,7 @@ public class PdfAConversionTests {
     public void ConvertToPdfA_RejectsPdfA4E() {
         PdfDocument document = PdfDocument.Load(new MemoryStream(RawPdf.Build("0 g 0 0 10 10 re f\n")));
 
-        ArgumentException exception = Assert.Throws<ArgumentException>(() => document.ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4E }));
+        ArgumentException exception = Assert.Throws<ArgumentException>(() => document.TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4E }));
 
         Assert.Contains("PDF/A-4e", exception.Message, StringComparison.Ordinal);
     }
@@ -337,7 +337,7 @@ public class PdfAConversionTests {
                 "<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>"
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = profile });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = profile });
 
         if (!HasSymbolicSubstitutes()) {
             Assert.False(result.Succeeded);
@@ -374,7 +374,7 @@ public class PdfAConversionTests {
         byte[] source = RawPdf.Build("BT /F1 24 Tf 20 120 Td (a) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
             extraObjects: new[] { "<< /Type /Font /Subtype /Type1 /BaseFont /Symbol /FirstChar 97 /LastChar 97 /Widths [100] >>" });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA();
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
 
         Assert.False(result.Succeeded);
         Assert.Equal(PdfEmbeddedFontFamily.TryFromSystem("Symbol", out _) ? PdfAConversionRefusalReason.FontMetricsMismatch : PdfAConversionRefusalReason.FontNotEmbeddable,
@@ -384,14 +384,14 @@ public class PdfAConversionTests {
     [Theory]
     [MemberData(nameof(RefusalCases))]
     public void ConvertToPdfA_RefusesWithEveryReasonAndWritesNothing(string name, PdfAConversionRefusalReason reason, PdfComplianceProfile profile) {
-        PdfAConversionOptions options = new() {
+        PdfAExportOptions options = new() {
             Profile = profile,
             Attachments = name == "embedded file" ? PdfAAttachmentPolicy.Refuse : PdfAAttachmentPolicy.Remove
         };
         byte[] source = CreateRefusalSource(name);
         PdfDocument document = PdfDocument.Load(new MemoryStream(source));
 
-        PdfAConversionResult result = document.ConvertToPdfA(options);
+        PdfAAttempt result = document.TryConvertToPdfA(options);
 
         Assert.False(result.Succeeded);
         Assert.Null(result.Value);
@@ -406,6 +406,30 @@ public class PdfAConversionTests {
         using var stream = new MemoryStream();
         Assert.Throws<PdfAConversionException>(() => document.SaveAsPdfA(stream, options));
         Assert.Equal(0, stream.Length);
+        PdfAConversionReport? delivered = null;
+        options.OnReport = report => delivered = (PdfAConversionReport)report;
+        Assert.Throws<PdfAConversionException>(() => document.ToPdfA(options));
+        Assert.Contains(delivered!.Violations, violation => violation.Reason == reason);
+    }
+
+    [Fact]
+    public async Task ToPdfA_ReturnsTheConvertedDocumentAndReportsTheChanges() {
+        byte[] source = RawPdf.Build("0 g 20 20 50 50 re f\n");
+        using PdfDocument document = PdfDocument.Load(new MemoryStream(source));
+        OfficeConversionReport? delivered = null;
+
+        using PdfDocument converted = document.ToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA3B, OnReport = report => delivered = report });
+        OfficeConversionResult<PdfDocument> async = await document.ToPdfAAsync(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA3B });
+        using var stream = new MemoryStream();
+        OfficeConversionReport saved = await document.SaveAsPdfAAsync(stream, new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA3B });
+
+        PdfAConversionReport report = Assert.IsType<PdfAConversionReport>(delivered);
+        Assert.Contains(report.Changes, change => change.Kind == PdfAConversionChangeKind.OutputIntentAdded);
+        Assert.Equal(converted.Pages.Count, async.Value.Pages.Count);
+        Assert.Contains(Assert.IsType<PdfAConversionReport>(async.Report).Changes, change => change.Kind == PdfAConversionChangeKind.OutputIntentAdded);
+        Assert.False(saved.HasLoss);
+        AssertVeraPdfPasses(stream.ToArray(), "3b");
+        async.Value.Dispose();
     }
 
     [Fact]
@@ -414,7 +438,7 @@ public class PdfAConversionTests {
         using var stream = new MemoryStream();
 
         PdfAConversionReport report = PdfDocument.Load(new MemoryStream(source)).SaveAsPdfA(stream,
-            new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA3B });
+            new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA3B });
 
         Assert.Empty(report.Violations);
         Assert.Equal(PdfComplianceProfile.PdfA3B, report.Profile);
@@ -435,14 +459,14 @@ public class PdfAConversionTests {
         // A family no machine installs, so only the supplied face can stand in for it.
         byte[] source = RawPdf.Build("BT /F1 24 Tf 20 120 Td (AB) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
             extraObjects: new[] { "<< /Type /Font /Subtype /TrueType /BaseFont /OfficeIMOArchiveSans /FirstChar 65 /LastChar 66 /Widths [" + widths + "] /Encoding /WinAnsiEncoding >>" });
-        PdfAConversionResult Convert(PdfAFontSubstitution substitution) => PdfDocument.Load(new MemoryStream(source))
-            .ConvertToPdfA(new PdfAConversionOptions { FontSubstitution = substitution });
+        PdfAAttempt Convert(PdfAFontSubstitution substitution) => PdfDocument.Load(new MemoryStream(source))
+            .TryConvertToPdfA(new PdfAExportOptions { FontSubstitution = substitution });
 
-        PdfAConversionResult supplied = Convert(PdfAFontSubstitution.Supplied(new PdfEmbeddedFontFamily("OfficeIMOArchiveSans", font)));
-        PdfAConversionResult installedOnly = Convert(PdfAFontSubstitution.InstalledFonts);
+        PdfAAttempt supplied = Convert(PdfAFontSubstitution.Supplied(new PdfEmbeddedFontFamily("OfficeIMOArchiveSans", font)));
+        PdfAAttempt installedOnly = Convert(PdfAFontSubstitution.InstalledFonts);
         byte[] restricted = (byte[])font.Clone();
         WriteFsType(restricted, 0x0002);
-        PdfAConversionResult licensed = Convert(PdfAFontSubstitution.Supplied(new PdfEmbeddedFontFamily("OfficeIMOArchiveSans", restricted)).ThenInstalledFonts());
+        PdfAAttempt licensed = Convert(PdfAFontSubstitution.Supplied(new PdfEmbeddedFontFamily("OfficeIMOArchiveSans", restricted)).ThenInstalledFonts());
 
         Assert.True(supplied.Succeeded, string.Join(Environment.NewLine, supplied.Report.Violations));
         Assert.Contains(supplied.Report.Changes, change => change.Kind == PdfAConversionChangeKind.FontEmbedded &&
@@ -471,7 +495,7 @@ public class PdfAConversionTests {
                 RawPdf.Stream("/N 4", RawPdf.Latin1(cmyk))
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4 });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4 });
 
         PdfAConversionViolation violation = Assert.Single(result.Report.Violations, violation => violation.Reason == PdfAConversionRefusalReason.DeviceColorNotCharacterized);
         Assert.StartsWith("page 2", violation.Location, StringComparison.Ordinal);
@@ -494,7 +518,7 @@ public class PdfAConversionTests {
         byte[] source = RawPdf.Build("/F Do\n", resources: "/XObject << /F " + (7 + depth - 1).ToString(CultureInfo.InvariantCulture) + " 0 R >>",
             pageEntries: "/OutputIntents [5 0 R]", extraObjects: objects.ToArray());
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA4 });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA(new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA4 });
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
     }
@@ -505,7 +529,7 @@ public class PdfAConversionTests {
         byte[] source = RawPdf.Build("BT /F1 24 Tf 3 Tr 20 120 Td <80> Tj ET\n", resources: "/Font << /F1 5 0 R >>",
             extraObjects: new[] { "<< /Type /Font /Subtype /Type1 /BaseFont /Symbol >>" });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA();
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
 
         Assert.Equal(PdfAConversionRefusalReason.FontGlyphMissing, Assert.Single(result.Report.Violations).Reason);
     }
@@ -518,8 +542,8 @@ public class PdfAConversionTests {
         byte[] source = RawPdf.Build("BT /F1 24 Tf 20 120 Td <80> Tj ET\n", resources: "/Font << /F1 5 0 R >>",
             extraObjects: new[] { "<< /Type /Font /Subtype /Type1 /BaseFont /" + baseFont + " >>" });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source))
-            .ConvertToPdfA(new PdfAConversionOptions { FontSubstitution = PdfAFontSubstitution.None });
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source))
+            .TryConvertToPdfA(new PdfAExportOptions { FontSubstitution = PdfAFontSubstitution.None });
 
         Assert.Equal(PdfAConversionRefusalReason.FontNotEmbeddable, Assert.Single(result.Report.Violations).Reason);
     }
@@ -646,7 +670,7 @@ public class PdfAConversionTests {
                 "<< /Type /Annot /Subtype /Watermark /Rect [10 10 50 50] /F 4 >>"
             });
 
-        PdfAConversionResult result = PdfDocument.Load(new MemoryStream(source)).ConvertToPdfA();
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
 
         Assert.Contains(result.Report.Violations, violation => violation.Reason == PdfAConversionRefusalReason.DeviceColorNotCharacterized && violation.ObjectNumber == 3);
         Assert.Contains(result.Report.Violations, violation => violation.Reason == PdfAConversionRefusalReason.ForbiddenGraphicsState && violation.ObjectNumber == 5);
@@ -875,6 +899,26 @@ public class PdfAConversionTests {
             Write(257);
             if (bits > 0) output.Add((byte)(buffer << (8 - bits)));
             return Iso88591.GetString(output.ToArray());
+        }
+    }
+}
+
+/// <summary>Converts through the public save, keeping the refusal report the way the conversion tests inspect it.</summary>
+internal sealed record PdfAAttempt(byte[]? Pdf, PdfAConversionReport Report) {
+    public bool Succeeded => Pdf is not null;
+    public PdfDocument? Value => Pdf is null ? null : PdfDocument.Load(Pdf);
+    public PdfDocument RequireValue() => PdfDocument.Load(ToBytes());
+    public byte[] ToBytes() => Pdf is null ? throw new PdfAConversionException(Report) : (byte[])Pdf.Clone();
+}
+
+internal static class PdfAAttemptExtensions {
+    public static PdfAAttempt TryConvertToPdfA(this PdfDocument document, PdfAExportOptions? options = null) {
+        using var stream = new MemoryStream();
+        try {
+            PdfAConversionReport report = document.SaveAsPdfA(stream, options);
+            return new PdfAAttempt(stream.ToArray(), report);
+        } catch (PdfAConversionException refusal) {
+            return new PdfAAttempt(null, refusal.Report);
         }
     }
 }

@@ -41,7 +41,7 @@ internal static class MediaOverlayFixture {
     }
 
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Read-aloud qualification", "en", "urn:officeimo:fixture:read-aloud");
+        var book = EpubPublication.Create("Read-aloud qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:read-aloud" });
         book.Creator = "OfficeIMO validation";
         book.AddStylesheet("style", "EPUB/style.css", "body { font: 1.25em serif; line-height: 1.6; } .narration-active { background: #ffe090; color: #111; }");
         book.AddChapter("chapter", "EPUB/text/chapter.xhtml", "Two narrated sentences",

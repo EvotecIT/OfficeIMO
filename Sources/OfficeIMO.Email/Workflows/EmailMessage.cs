@@ -82,13 +82,13 @@ public sealed class EmailMessage {
     }
 
     /// <summary>Exports a native email artifact. <see cref="OfficeOutputOptions.FileConflict"/> says whether an existing file is replaced.</summary>
-    public EmailWriteResult Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public EmailSaveReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         UseDocument(d => Task.Run(() => d.SaveAsync(path, options, cancellationToken),
             cancellationToken).GetAwaiter().GetResult(), cancellationToken);
 
     /// <summary>Extracts selected top-level attachments through the bounded shared extractor.</summary>
     public EmailAttachmentExtractionResult SaveAttachments(string directory, IEnumerable<int> indexes,
-        CancellationToken cancellationToken = default, string? fileNamePrefix = null) => UseDocument(d => EmailAttachmentExtractor.Extract(d, directory,
+        string? fileNamePrefix = null, CancellationToken cancellationToken = default) => UseDocument(d => EmailAttachmentExtractor.Extract(d, directory,
             new EmailAttachmentExtractionOptions(includeHidden: true, selectedAttachmentIndexes: indexes,
                 fileNamePrefix: fileNamePrefix), cancellationToken), cancellationToken);
 }

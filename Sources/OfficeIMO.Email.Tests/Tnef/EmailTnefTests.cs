@@ -336,7 +336,7 @@ public sealed class EmailTnefTests {
         Assert.Equal("opaque TNEF child", tnefRoundTrip.EmbeddedDocument!.Subject);
 
         byte[] rewrittenMsg = new EmailDocumentWriter().ToBytes(
-            limited.Document, EmailFileFormat.OutlookMsg, out EmailWriteResult msgWriteResult);
+            limited.Document, EmailFileFormat.OutlookMsg, out EmailSaveReport msgWriteResult);
         EmailAttachment msgRoundTrip = Assert.Single(new EmailDocumentReader().ReadDocument(rewrittenMsg).Document.Attachments);
         Assert.DoesNotContain(msgWriteResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
@@ -353,7 +353,7 @@ public sealed class EmailTnefTests {
         source.Attachments.Add(new EmailAttachment { FileName = "資料.txt", Content = new byte[] { 1 }, Length = 1 });
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
-            source, EmailFileFormat.Tnef, out EmailWriteResult writeResult);
+            source, EmailFileFormat.Tnef, out EmailSaveReport writeResult);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(bytes).Document;
 
         Assert.Contains(writeResult.NativeDiagnostics,
@@ -372,7 +372,7 @@ public sealed class EmailTnefTests {
         source.MapiProperties.Add(new MapiProperty(0x66AB, MapiPropertyType.String8, "日本"));
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
-            source, EmailFileFormat.Tnef, out EmailWriteResult writeResult);
+            source, EmailFileFormat.Tnef, out EmailSaveReport writeResult);
         MapiProperty property = new EmailDocumentReader().ReadDocument(bytes).Document.MapiProperties
             .Single(item => item.PropertyId == 0x66AB);
 
@@ -460,7 +460,7 @@ public sealed class EmailTnefTests {
         source.MapiProperties.Add(new MapiProperty(0x66AA, MapiPropertyType.Integer32, 42));
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
-            source, EmailFileFormat.Tnef, out EmailWriteResult writeResult);
+            source, EmailFileFormat.Tnef, out EmailSaveReport writeResult);
         EmailReadResult readResult = new EmailDocumentReader().ReadDocument(bytes);
 
         Assert.True(writeResult.HasErrors);

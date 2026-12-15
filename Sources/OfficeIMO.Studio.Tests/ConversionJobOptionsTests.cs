@@ -31,7 +31,7 @@ public sealed class ConversionJobOptionsTests {
             model.SelectedProfile = model.Profiles.Single(profile => profile.Value == OfficeConversionProfile.TextOnly);
             Assert.Equal(OfficeConversionProfile.PrintReady, runner.Requests[0].OutputProfile);
             Assert.Equal(OfficeConversionProfile.Faithful, runner.Requests[1].OutputProfile);
-            Assert.Equal("2", runner.Requests[1].ConversionOptions!.PdfLoad!.PageSelection!.ToString());
+            Assert.Equal("2", runner.Requests[1].ConversionOptions!.PdfLoad!.PageSelector!.ToString());
             Assert.Equal(WordPdfImportMode.VisualPages, runner.Requests[1].ConversionOptions!.PdfWord!.Mode);
             Assert.Equal(0.75D, runner.Requests[1].ConversionOptions!.PdfWord!.PageImages.Scale);
             runner.Completed.SetResult([]);

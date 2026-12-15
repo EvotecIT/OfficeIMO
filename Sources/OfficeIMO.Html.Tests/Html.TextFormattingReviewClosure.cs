@@ -65,7 +65,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.Contains("data-officeimo-powerpoint-strike=\"None\"", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointTextRun[] runs = Assert.Single(Assert.Single(Assert.Single(imported.Slides).TextBoxes).Paragraphs)
@@ -179,7 +179,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
 
         string html = source.ToHtml(new PowerPointHtmlExportOptions());
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
 
@@ -207,7 +207,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.Contains(">27 August 2026</span>", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointParagraph actual = Assert.Single(Assert.Single(Assert.Single(imported.Slides).TextBoxes).Paragraphs);
@@ -232,7 +232,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.Contains("text-decoration-line:line-through;text-decoration-style:double", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointTextRun actual = Assert.Single(Assert.Single(Assert.Single(imported.Slides).TextBoxes).Paragraphs).Runs.Single();
@@ -294,7 +294,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         Assert.DoesNotContain("text-decoration", styleRule, StringComparison.Ordinal);
 
         using WordDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToWordWithEvidence()
             .RequireValue();
         WordParagraph actual = Assert.Single(imported.Paragraphs);

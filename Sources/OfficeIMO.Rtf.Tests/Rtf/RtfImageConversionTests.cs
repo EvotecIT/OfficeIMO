@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests.Rtf;
 public sealed class RtfImageConversionTests {
     [Fact]
     public async Task ImageBridgeSelectsPagesAndSavesTheSameReportedEncoding() {
-        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw2880\paperh2880\margl144\margr144\margt144\margb144 First\page Second}").Document;
-        var options = new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("2,1,2"), Scale = .5 };
+        RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw2880\paperh2880\margl144\margr144\margt144\margb144 First\page Second}");
+        var options = new RtfImageExportOptions { Format = OfficeImageExportFormat.Png, PageSelector = OfficePageSelector.Parse("2,1,2"), Scale = .5 };
         var results = await document.ToImagesAsync(options);
         Assert.Equal(3, results.Count);
         Assert.All(results, image => {
@@ -37,11 +37,11 @@ public sealed class RtfImageConversionTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Visible text");
         document.AddImage(RtfImageFormat.Emf, new byte[] { 1, 2, 3 });
-        OfficeImageExportResult result = Assert.Single(document.ToImages(new PdfImageExportOptions { Scale = .1 }));
+        OfficeImageExportResult result = Assert.Single(document.ToImages(new RtfImageExportOptions { Scale = .1 }));
         Assert.Contains(result.CreateReport().Diagnostics, finding => finding.Code == "unsupported-image" && finding.LossKind != OfficeConversionLossKind.None);
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-rtf-loss-" + Guid.NewGuid().ToString("N"));
         try {
-            await Assert.ThrowsAnyAsync<OfficeConversionException>(() => document.SaveAsImagesAsync(folder, new PdfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail, Scale = .1 }));
+            await Assert.ThrowsAnyAsync<OfficeConversionException>(() => document.SaveAsImagesAsync(folder, new RtfImageExportOptions { LossPolicy = OfficeLossPolicy.Fail, Scale = .1 }));
             Assert.Empty(Directory.Exists(folder) ? Directory.GetFiles(folder) : Array.Empty<string>());
         } finally { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
     }

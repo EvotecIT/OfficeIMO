@@ -11,7 +11,7 @@ public sealed class XpsImageDefaultsTests {
     public void NativeIntegerImagesRetainSampleColorsAlphaAndTiffSampleOrder(XpsFormat format) {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "ImageDefaults");
         foreach (var group in File.ReadAllLines(Path.Combine(fixtures, "expected.csv")).Skip(1).GroupBy(row => row.Split(',')[0])) {
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string source = document.AddResource("Images/source" + Path.GetExtension(group.Key), File.ReadAllBytes(Path.Combine(fixtures, group.Key)),
                 group.Key.EndsWith(".tif", StringComparison.Ordinal) ? "image/tiff" : "image/jpeg");
             document.AddPage(16, 8).AddImage(source, 0, 0, 16, 8);

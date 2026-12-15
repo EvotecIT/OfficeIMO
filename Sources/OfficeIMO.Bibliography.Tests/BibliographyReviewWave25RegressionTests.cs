@@ -4,11 +4,11 @@ public sealed class BibliographyReviewWave25RegressionTests {
     [Fact]
     public void Empty_primary_EndNote_URL_survives_an_unrelated_strict_edit() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles><urls><related-urls><url/></related-urls></urls></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal(string.Empty, reopened.Url);
     }
@@ -19,11 +19,11 @@ public sealed class BibliographyReviewWave25RegressionTests {
     [InlineData("AN")]
     public void Blank_RIS_identifier_tags_remain_native_after_other_edits(string tag) {
         string source = "TY  - BOOK\nID  - x\n" + tag + "  - \nTI  - Before\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Contains(reopened.NativeFields, field => field.Name == tag && field.Value.Length == 0);
     }
@@ -31,11 +31,11 @@ public sealed class BibliographyReviewWave25RegressionTests {
     [Fact]
     public void NBIB_identifier_scheme_casing_survives_canonical_edits() {
         const string source = "PMID- 1\nAID - value [CustomID]\nTI  - Before\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         Assert.Contains(reopened.Identifiers, identifier => identifier.Scheme == "CustomID" && identifier.Value == "value");
     }
@@ -50,7 +50,7 @@ public sealed class BibliographyReviewWave25RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items[0].Contributors);
+        BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items[0].Contributors);
 
         Assert.Contains("AU  - Smith " + scalar + "N", written.Content, StringComparison.Ordinal);
         Assert.Equal(scalar + " Name", reopened.Name.Given);
@@ -71,7 +71,7 @@ public sealed class BibliographyReviewWave25RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items[0].Contributors);
+        BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Contributors);
 
         Assert.Equal(family, reopened.Name.Family);
         Assert.Null(reopened.Name.Given);

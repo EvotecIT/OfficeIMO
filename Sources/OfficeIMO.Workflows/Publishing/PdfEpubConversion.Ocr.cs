@@ -5,16 +5,14 @@ namespace OfficeIMO.Workflows;
 
 internal static partial class PdfEpubConversion {
     private static async Task<(PdfDocumentReadResult Document, int[] MissingTextPages)> ReadReflowPagesAsync(
-        PdfDocument document, PdfLoadOptions load, int[] selected, PdfEpubOptions options, string sourceName,
+        PdfDocument document, PdfLoadOptions load, int[] selected, HashSet<int>? ocrPages, PdfEpubOptions options, string sourceName,
         List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         int[] uniquePages = selected.Distinct().ToArray();
-        PdfLoadOptions uniqueLoad = load.PageSelection == null ? load :
-            PdfLoadOptions.WithPageSelection(load, PdfPageSelection.From(uniquePages));
+        PdfLoadOptions uniqueLoad = load.PageSelector == null ? load :
+            PdfLoadOptions.WithPageSelector(load, OfficePageSelector.From(uniquePages));
         PdfDocumentReadResult logical = document.Read(uniqueLoad, token);
         int[] needsOcr = logical.Pages.Where(page => !HasBodyText(page)).Select(page => page.PageNumber).ToArray();
-        var eligible = options.OcrPages?.Ranges;
-        int[] requested = eligible == null ? needsOcr : needsOcr.Where(page =>
-            eligible.Any(range => page >= range.FirstPage && page <= range.LastPage)).ToArray();
+        int[] requested = ocrPages == null ? needsOcr : needsOcr.Where(ocrPages.Contains).ToArray();
         if (requested.Length > 0 && options.OcrEngine is { } engine) {
             PdfOcrMergeOptions settings = options.OcrOptions.Clone();
             settings.ReadOptions = uniqueLoad;

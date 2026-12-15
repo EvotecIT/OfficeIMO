@@ -18,7 +18,7 @@ search_terms:
   - "OfficeIMO.Pdf.PowerPoint"
   - "OfficeIMO.Printing"
   - "PdfDocument"
-  - "PdfDocumentBuilder"
+  - "PdfDocumentScope"
   - "PrintJob"
   - "PrintService"
   - "DOCX"
@@ -55,7 +55,7 @@ search_terms:
 | `OfficeIMO.Pdf.PowerPoint` | [OfficeIMO.Pdf.PowerPoint API](/api/pdf-power-point/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | PDF, PPTX |
 | `OfficeIMO.Printing` | [OfficeIMO.Printing API](/api/printing/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
-Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentBuilder`](/api/pdf/officeimo-pdf-pdfdocumentbuilder/), [`PrintJob`](/api/printing/officeimo-printing-printjob/), [`PrintService`](/api/printing/officeimo-printing-printservice/).
+Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`PdfDocumentScope`](/api/pdf/officeimo-pdf-pdfdocumentscope/), [`PrintJob`](/api/printing/officeimo-printing-printjob/), [`PrintService`](/api/printing/officeimo-printing-printservice/).
 
 ## PowerShell cmdlets
 

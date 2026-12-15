@@ -19,7 +19,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .Build();
 
 using var source = new MemoryStream(Encoding.UTF8.GetBytes("# " + notebookTitle + "\n"));
-using JupyterDocument imported = JupyterImporter.Load(source, JupyterImportFormat.Quarto).Value;
+using JupyterDocument imported = JupyterImporter.Load(source, JupyterImportFormat.Quarto);
 imported.AddMarkdownCell(notebookEdit);
 
 using var notebookBytes = new MemoryStream();

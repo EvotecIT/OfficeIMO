@@ -31,7 +31,7 @@ internal static class SupportBulletin {
         StyleTable(table);
         Heading("Close the loop");
         document.AddParagraph("Tell the user whether the request was received and when to expect the next update. Avoid including personal message content in the support record.");
-        File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf().Value);
+        File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf());
 
         void StyleTable(RtfTable styled) {
             foreach (RtfTableCell cell in styled.Rows.SelectMany(row => row.Cells)) {

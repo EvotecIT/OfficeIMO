@@ -293,7 +293,7 @@ public sealed class OfficeOperationCapabilityCatalogTests {
         Assert.Equal(packageId, route.PackageId);
         Assert.Equal(targetExtension, route.TargetExtension);
         if (routeId.StartsWith("bibliography-", StringComparison.Ordinal)) {
-            Assert.Contains(".Document.Save(", route.Api, StringComparison.Ordinal);
+            Assert.Contains("new BibliographyLoadOptions { Format = ", route.Api, StringComparison.Ordinal);
         }
         Assert.Contains(
             OfficeOperationCapabilityCatalog.FindByExtension(sourceExtension),

@@ -131,7 +131,7 @@ internal sealed partial class JupyterMarkdownProjection {
         // Render the bounded semantic table subset through the shared inert HTML importer.
         // An interactive graph usually provides HTML with no actual data table. Prefer its other MIME representations.
         if (value.IndexOf("<table", StringComparison.OrdinalIgnoreCase) < 0) return false;
-        HtmlConversionDocumentOptions settings = HtmlConversionDocumentOptions.UntrustedDefaults;
+        HtmlLoadOptions settings = HtmlLoadOptions.UntrustedDefaults;
         settings.IncludeNormalizedHtml = false;
         settings.Limits.MaxInputCharacters = MaxHtmlOutputCharacters;
         settings.Limits.MaxHtmlNodes = 30_000;

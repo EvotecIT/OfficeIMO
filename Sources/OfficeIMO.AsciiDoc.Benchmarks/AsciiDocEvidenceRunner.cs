@@ -98,7 +98,7 @@ internal static class AsciiDocEvidenceRunner {
         var stopwatch = Stopwatch.StartNew();
         object result = string.Equals(operation, "Parse", StringComparison.Ordinal)
             ? AsciiDocDocument.Parse(fixture.Source)
-            : AsciiDocDocument.Parse(fixture.Source).Document.ToAsciiDoc();
+            : AsciiDocDocument.Parse(fixture.Source).ToAsciiDoc();
         stopwatch.Stop();
         long peakManagedHeap = sampler.Stop();
         long allocatedBytes = GC.GetTotalAllocatedBytes(precise: true) - allocatedBefore;
@@ -123,10 +123,10 @@ internal static class AsciiDocEvidenceRunner {
     }
 
     private static void ValidateMeasuredResult(string operation, AsciiDocBenchmarkFixture fixture, object result) {
-        if (result is AsciiDocParseResult parsed) {
-            if (parsed.HasErrors || !parsed.IsLossless
-                || parsed.Document.BlocksOfType<AsciiDocHeading>().Count() != fixture.SectionCount + 1
-                || parsed.Document.BlocksOfType<AsciiDocTableBlock>().Count() != fixture.SectionCount) {
+        if (result is AsciiDocDocument parsed) {
+            if (parsed.HasErrors || !parsed.SyntaxTree.IsLossless
+                || parsed.BlocksOfType<AsciiDocHeading>().Count() != fixture.SectionCount + 1
+                || parsed.BlocksOfType<AsciiDocTableBlock>().Count() != fixture.SectionCount) {
                 throw new InvalidOperationException(operation + "/" + fixture.Scale + " failed measured parse validation.");
             }
             return;

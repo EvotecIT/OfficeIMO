@@ -36,7 +36,7 @@ public sealed class XpsJpegXrExtendedColorTests {
         }
         foreach (bool embedded in new[] { false, true }) {
             byte[] source = embedded ? OfficeIMO.TestAssets.JpegXrTestFixture.WithField(encoded, 0x8773, 7, profileBytes) : encoded;
-            var document = XpsDocument.Create(XpsFormat.OpenXps);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.OpenXps });
             string imageUri = document.AddResource("Images/source.jxr", source, "image/jxr");
             var page = document.AddPage(19, 13).AddImage(imageUri, 0, 0, 19, 13).Page;
             if (!embedded) {

@@ -6,11 +6,11 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData("   ")]
     public void Blank_NBIB_serial_tags_survive_unrelated_strict_edits(string value) {
         string source = "PMID- 1\nPT  - Journal Article\nTI  - Before\nIS  - " + value + "\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         BibliographyNativeField field = Assert.Single(reopened.NativeFields, candidate => candidate.Format == BibliographyFormat.Nbib && candidate.Name == "IS");
         Assert.Equal(string.Empty, field.Value);
@@ -21,12 +21,12 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Empty_Bib_keyword_positions_survive_unrelated_strict_edits(BibliographyFormat format) {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Before},keywords={alpha,,beta,}}", format).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Before},keywords={alpha,,beta,}}", new BibliographyLoadOptions { Format = format });
         Assert.Equal(new[] { "alpha", "", "beta", "" }, document.Items[0].Keywords);
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
 
         Assert.Equal(new[] { "alpha", "", "beta", "" }, reopened.Keywords);
     }
@@ -35,12 +35,12 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Entirely_empty_Bib_keyword_fields_survive_unrelated_strict_edits(BibliographyFormat format) {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Before},keywords={}}", format).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={Before},keywords={}}", new BibliographyLoadOptions { Format = format });
         Assert.Equal(new[] { "" }, document.Items[0].Keywords);
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
 
         Assert.Equal(new[] { "" }, reopened.Keywords);
     }
@@ -50,11 +50,11 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData(" ")]
     public void EndNote_numeric_year_and_empty_publication_date_remain_distinct(string value) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles><dates><year>2026</year><pub-dates><date>" + value + "</date></pub-dates></dates></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Dates);
 
         Assert.Equal(2026, reopened.Year);
         BibliographyNativeField date = Assert.Single(reopened.NativeFields, field => field.Format == BibliographyFormat.EndNoteXml && field.Name == "date");
@@ -74,7 +74,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV133" && diagnostic.Field == "title");
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, format).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format });
 
         Assert.Contains(written.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV133" && diagnostic.Field == "title");
         Assert.Equal(2, reopened.Items.Count);
@@ -90,7 +90,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Exact\\\\", Publisher = "Publisher" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
 
         Assert.Equal("Exact\\\\", reopened.Title);
         Assert.Equal("Publisher", reopened.Publisher);
@@ -112,7 +112,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV133" && diagnostic.Field == "custom");
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, format).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format });
         Assert.Equal(2, reopened.Items.Count);
         Assert.Contains(reopened.Items[0].NativeFields, field => field.Name == "custom");
         Assert.Equal("Second", reopened.Items[1].Title);
@@ -133,7 +133,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
         Assert.Contains(exception.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV134" && diagnostic.Field == "author");
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, format).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format });
         Assert.Equal(2, reopened.Items.Count);
         Assert.Empty(reopened.Items[0].Contributors);
         Assert.Equal("Publisher", reopened.Items[0].Publisher);

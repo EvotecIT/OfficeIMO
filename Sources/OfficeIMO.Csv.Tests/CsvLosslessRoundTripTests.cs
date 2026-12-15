@@ -42,7 +42,7 @@ public sealed class CsvLosslessRoundTripTests
         {
             string csv = Write(route, CreateTable(includeNullRow: false), new CsvSaveOptions());
 
-            foreach (List<object[]> rows in ReadBoth(csv, new CsvReaderOptions()))
+            foreach (List<object[]> rows in ReadBoth(csv, new CsvLoadOptions()))
             {
                 object[] row = Assert.Single(rows);
                 for (int ordinal = 0; ordinal < Columns.Length; ordinal++)
@@ -119,7 +119,7 @@ public sealed class CsvLosslessRoundTripTests
     public void NullValueMarker_KeepsNullDistinctFromEmptyText(string route)
     {
         var saveOptions = new CsvSaveOptions { NullValue = @"\N" };
-        var readerOptions = new CsvReaderOptions { NullValue = @"\N" };
+        var readerOptions = new CsvLoadOptions { NullValue = @"\N" };
         DataTable table = CreateTable(includeNullRow: true);
         table.Rows[0]["Text"] = string.Empty;
 
@@ -146,7 +146,7 @@ public sealed class CsvLosslessRoundTripTests
         }
 
         var saveOptions = new CsvSaveOptions { QuoteCharacter = quote, EscapeCharacter = escape, NewLine = "\n" };
-        string csv = document.ToString(saveOptions);
+        string csv = document.ToCsv(saveOptions);
         using var rowWriter = new StringWriter();
         using (var writer = new CsvRowWriter(rowWriter, saveOptions))
         {
@@ -159,13 +159,13 @@ public sealed class CsvLosslessRoundTripTests
         Assert.Equal("Value\n" + expectedRecords.Replace('|', '\n') + "\n", csv);
         Assert.Equal(csv, rowWriter.ToString());
 
-        var readerOptions = new CsvReaderOptions { QuoteCharacter = quote, EscapeCharacter = escape };
+        var readerOptions = new CsvLoadOptions { QuoteCharacter = quote, EscapeCharacter = escape };
         foreach (List<object[]> rows in ReadBoth(csv, readerOptions))
         {
             Assert.Equal(values, rows.Select(row => (string)row[0]));
         }
 
-        var loaded = CsvDocument.Parse(csv, new CsvReaderOptions { QuoteCharacter = quote, EscapeCharacter = escape });
+        var loaded = CsvDocument.Parse(csv, new CsvLoadOptions { QuoteCharacter = quote, EscapeCharacter = escape });
         Assert.Equal(values, loaded.AsEnumerable().Select(row => row[0]?.ToString()));
     }
 
@@ -174,7 +174,7 @@ public sealed class CsvLosslessRoundTripTests
     {
         const string csv = "Name,Note\n\"O\\\"Brien\",\"a \\\\ b\"\n";
 
-        using var reader = CsvDocument.OpenReader(new StringReader(csv), new CsvReaderOptions { EscapeCharacter = '\\' });
+        using var reader = CsvDocument.OpenReader(new StringReader(csv), new CsvLoadOptions { EscapeCharacter = '\\' });
 
         Assert.True(reader.Read());
         Assert.Equal("O\"Brien", reader.GetString(0));
@@ -186,7 +186,7 @@ public sealed class CsvLosslessRoundTripTests
     {
         const string csv = "Path\n\"C:\\temp\\new\"\n";
 
-        using var reader = CsvDocument.OpenReader(new StringReader(csv), new CsvReaderOptions { EscapeCharacter = '\\' });
+        using var reader = CsvDocument.OpenReader(new StringReader(csv), new CsvLoadOptions { EscapeCharacter = '\\' });
 
         Assert.True(reader.Read());
         Assert.Equal(@"C:\temp\new", reader.GetString(0));
@@ -195,7 +195,7 @@ public sealed class CsvLosslessRoundTripTests
     [Fact]
     public void CustomQuoting_StrictModeRejectsQuoteInsideUnquotedField()
     {
-        var options = new CsvReaderOptions { EscapeCharacter = '\\', QuoteParsingMode = CsvQuoteParsingMode.Strict };
+        var options = new CsvLoadOptions { EscapeCharacter = '\\', QuoteParsingMode = CsvQuoteParsingMode.Strict };
 
         Assert.Throws<CsvParseException>(() => CsvDocument.Parse("Name,Value\nab\"cd\",42\n", options));
     }
@@ -203,7 +203,7 @@ public sealed class CsvLosslessRoundTripTests
     [Fact]
     public void CustomQuoting_UnclosedCommentStopsAtTheContinuationLimit()
     {
-        var options = new CsvReaderOptions { QuoteCharacter = '\'', SkipCommentRows = true, MaxCommentContinuationLines = 1 };
+        var options = new CsvLoadOptions { QuoteCharacter = '\'', SkipCommentRows = true, MaxCommentContinuationLines = 1 };
 
         var document = CsvDocument.Parse("#,'unfinished\nName,Value\nAlpha,1\n", options);
 
@@ -254,7 +254,7 @@ public sealed class CsvLosslessRoundTripTests
 
         using var reader = CsvDocument.OpenReader(
             new StringReader("When,Offset\n2026-01-02T03:04:05.5,2026-01-02T03:04:05+01:00\n"),
-            new CsvReaderOptions { Culture = culture, Schema = schema });
+            new CsvLoadOptions { Culture = culture, Schema = schema });
 
         Assert.True(reader.Read());
         Assert.Equal(new DateTime(2026, 1, 2, 3, 4, 5, 500), reader.GetDateTime(0));
@@ -316,7 +316,7 @@ public sealed class CsvLosslessRoundTripTests
                     document.AddRow(row.ItemArray.Select(value => value is DBNull ? null : value).ToArray());
                 }
 
-                return document.ToString(options);
+                return document.ToCsv(options);
             default:
                 throw new ArgumentOutOfRangeException(nameof(route));
         }
@@ -325,7 +325,7 @@ public sealed class CsvLosslessRoundTripTests
     }
 
     /// <summary>Reads the text through the text reader and through the UTF-8 stream reader.</summary>
-    private static IEnumerable<List<object[]>> ReadBoth(string csv, CsvReaderOptions options)
+    private static IEnumerable<List<object[]>> ReadBoth(string csv, CsvLoadOptions options)
     {
         var schema = new CsvSchemaBuilder();
         CsvColumnBuilder? column = null;

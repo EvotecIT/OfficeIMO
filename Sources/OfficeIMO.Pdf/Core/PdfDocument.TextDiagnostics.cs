@@ -28,22 +28,13 @@ public sealed partial class PdfDocument {
         options.AddTextShapingDiagnostics(diagnostics, text, deferProviderCoverable);
     }
 
-    /// <summary>
-    /// Analyzes generated document text against the configured PDF text encoding before rendering.
-    /// </summary>
-    /// <remarks>
-    /// Opened byte-backed PDFs do not have generated OfficeIMO blocks to inspect and return an empty result.
-    /// </remarks>
-    public IReadOnlyList<PdfTextEncodingDiagnostic> AnalyzeTextEncoding() =>
-        AnalyzeTextEncoding(System.Threading.CancellationToken.None);
-
-    /// <summary>Analyzes generated PDF text while honoring cancellation during document traversal.</summary>
+    /// <summary>Analyzes generated document text against the configured PDF text encoding before rendering.</summary>
     /// <param name="cancellationToken">Token checked before preflight and while visiting generated content.</param>
     /// <returns>Encoding diagnostics in generated document order.</returns>
     /// <exception cref="OperationCanceledException">The supplied token is canceled.</exception>
     /// <remarks>Opened byte-backed PDFs have no generated blocks and return an empty result after checking cancellation.</remarks>
     public IReadOnlyList<PdfTextEncodingDiagnostic> AnalyzeTextEncoding(
-        System.Threading.CancellationToken cancellationToken) {
+        System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (_source is not null) {
             return Array.Empty<PdfTextEncodingDiagnostic>();

@@ -186,7 +186,7 @@ File.WriteAllBytes("fa3.xml", Fa3InvoiceWriter.Write(polish, national));
 
 ## Render a PDF or a hybrid Factur-X PDF
 
-`PdfInvoiceDocument.Create` captures one snapshot of the invoice, so the visible PDF and the embedded `factur-x.xml` cannot disagree. `SaveAsPdf` writes the hybrid PDF (PDF/A-3a, 3b, or 3u, optionally with PDF/UA-1); pass `embedInvoiceXml: false` for a visible PDF without the XML. `ToPdf` returns the same document as a `PdfDocument`. Labels ship in ten languages. Approval blocks are printed text, not digital signatures. Peppol BIS needs UBL, so it cannot be embedded through this CII adapter.
+`PdfInvoiceDocument.Create` captures one snapshot of the invoice, so the visible PDF and the embedded `factur-x.xml` cannot disagree. `SaveAsPdf` writes the hybrid PDF (PDF/A-3a, 3b, or 3u, optionally with PDF/UA-1); set `EmbedInvoiceXml = false` on `InvoicePdfExportOptions` for a visible PDF without the XML. `ToPdf` returns the same document as a `PdfDocument`. Labels ship in ten languages. Approval blocks are printed text, not digital signatures. Peppol BIS needs UBL, so it cannot be embedded through this CII adapter.
 
 ### C#
 
@@ -203,9 +203,11 @@ PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, contract,
     InvoicePdfLayoutOptions.ForCultures("pl-PL", "en-GB"));
 
 byte[] font = File.ReadAllBytes("invoice-font.ttf");
-PdfCreateOptions options = new PdfCreateOptions()
-    .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Invoice font")
-    .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Invoice font");
+var options = new InvoicePdfExportOptions {
+    PdfOptions = new PdfCreateOptions()
+        .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Invoice font")
+        .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Invoice font")
+};
 
 snapshot.SaveAsPdf("invoice.pdf", options);
 ```

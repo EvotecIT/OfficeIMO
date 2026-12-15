@@ -96,7 +96,7 @@ An already loaded `VisioDocument` can use the same projection without being
 serialized and reopened:
 
 ```csharp
-OfficeDocumentReadResult document = diagram.ToOfficeDocumentReadResult();
+OfficeDocumentReadResult document = diagram.ReadDocument();
 ```
 
 ## What it emits

@@ -20,7 +20,7 @@ public sealed class CsvPendingStreamRowTests {
         bool trim = route != "utf16-bom";
         Encoding encoding = trim ? new UTF8Encoding(false) : Encoding.Unicode;
         byte[] bytes = encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray();
-        var options = new CsvReaderOptions { HasHeaderRow = false, TrimWhitespace = trim };
+        var options = new CsvLoadOptions { HasHeaderRow = false, TrimWhitespace = trim };
         string? path = null;
         using var stream = new MemoryStream(bytes);
         try {
@@ -55,7 +55,7 @@ public sealed class CsvPendingStreamRowTests {
         const int rowCount = 10_002;
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Name,Id\n" + CreateInput("first", rowCount)));
         using DbDataReader reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions { TrimWhitespace = true });
+            options: new CsvLoadOptions { TrimWhitespace = true });
         Assert.Equal("Name", reader.GetName(0));
         for (int index = 0; index < rowCount; index++) {
             Assert.True(reader.Read());

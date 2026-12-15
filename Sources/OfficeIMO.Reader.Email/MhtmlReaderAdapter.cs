@@ -38,8 +38,8 @@ internal static class MhtmlReaderAdapter {
             Path = logicalSourceName,
             SourceId = HtmlReaderAdapter.BuildSourceId(logicalSourceName)
         };
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes,
-            cancellationToken, out bool ownsParseStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes, out bool ownsParseStream,
+            cancellationToken);
         try {
             HtmlReaderAdapter.UpdateSourceMetadataFromSeekableStream(source, parseStream, effective.ComputeHashes);
             MhtmlDocument archive = MhtmlDocument.Load(parseStream, CreateMhtmlReaderOptions(effective),
@@ -83,8 +83,8 @@ internal static class MhtmlReaderAdapter {
             Path = logicalSourceName,
             SourceId = HtmlReaderAdapter.BuildSourceId(logicalSourceName)
         };
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes,
-            cancellationToken, out bool ownsParseStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes, out bool ownsParseStream,
+            cancellationToken);
         try {
             HtmlReaderAdapter.UpdateSourceMetadataFromSeekableStream(source, parseStream, effective.ComputeHashes);
             MhtmlDocument archive = MhtmlDocument.Load(parseStream, CreateMhtmlReaderOptions(effective),
@@ -113,8 +113,8 @@ internal static class MhtmlReaderAdapter {
         return result;
     }
 
-    private static EmailLoadOptions CreateMhtmlReaderOptions(ReaderOptions options) {
-        return new EmailLoadOptions(maxInputBytes: GetMaxInputBytes(options));
+    private static MhtmlLoadOptions CreateMhtmlReaderOptions(ReaderOptions options) {
+        return new MhtmlLoadOptions { MimeOptions = new EmailLoadOptions(maxInputBytes: GetMaxInputBytes(options)) };
     }
 
     private static long GetMaxInputBytes(ReaderOptions options) =>
@@ -129,7 +129,7 @@ internal static class MhtmlReaderAdapter {
             projection.UrlPolicy.AllowedUrlSchemes.Add(archive.BaseUri.Scheme);
         }
         options.HtmlToMarkdownOptions = projection;
-        var conversion = options.ConversionOptions?.Clone() ?? OfficeIMO.Html.HtmlConversionDocumentOptions.UntrustedDefaults;
+        var conversion = options.ConversionOptions?.Clone() ?? OfficeIMO.Html.HtmlLoadOptions.UntrustedDefaults;
         conversion.BaseUri ??= archive.BaseUri;
         if (conversion.ResourceUrlPolicy.RestrictUrlSchemes) {
             conversion.ResourceUrlPolicy.AllowedUrlSchemes.Add("cid");

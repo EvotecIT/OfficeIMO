@@ -84,23 +84,16 @@ public static partial class OfficeImageReader {
     }
 
     /// <summary>
-    /// Validates a complete bounded image payload and returns its metadata. Unlike metadata
-    /// identification, this decodes supported PNG, JPEG, GIF, BMP, TIFF, WebP, and AVIF payloads and
-    /// validates every ICO entry so structurally plausible but incomplete image bodies are rejected.
-    /// </summary>
-    public static bool TryValidateContent(Stream stream, string? fileName, out OfficeImageInfo info) {
-        return TryValidateContent(stream, fileName, CancellationToken.None, out info);
-    }
-
-    /// <summary>
     /// Validates a complete bounded image payload and observes cancellation while reading,
     /// parsing, and decoding the payload.
     /// </summary>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public static bool TryValidateContent(
+#pragma warning restore RS0026
         Stream stream,
         string? fileName,
-        CancellationToken cancellationToken,
-        out OfficeImageInfo info) {
+        out OfficeImageInfo info,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         long originalPosition = stream.CanSeek ? stream.Position : 0L;
         try {
@@ -108,7 +101,7 @@ public static partial class OfficeImageReader {
                 info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
                 return false;
             }
-            return TryValidateContent(data, fileName, cancellationToken, out info);
+            return TryValidateContent(data, fileName, out info, cancellationToken);
         } finally {
             if (stream.CanSeek) stream.Position = originalPosition;
         }
@@ -188,22 +181,15 @@ public static partial class OfficeImageReader {
         TryIdentifyCore(data, fileName, allowExtensionFallback: false, cancellationToken, out info, out pngValidation);
 
     /// <summary>
-    /// Validates a complete bounded image payload and returns its metadata. Unlike metadata
-    /// identification, this decodes supported PNG, JPEG, GIF, BMP, TIFF, WebP, and AVIF payloads and
-    /// validates every ICO entry so structurally plausible but incomplete image bodies are rejected.
-    /// </summary>
-    public static bool TryValidateContent(byte[]? data, string? fileName, out OfficeImageInfo info) {
-        return TryValidateContent(data, fileName, CancellationToken.None, out info);
-    }
-
-    /// <summary>
     /// Validates a complete bounded image payload and observes cancellation while parsing and decoding it.
     /// </summary>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public static bool TryValidateContent(
+#pragma warning restore RS0026
         byte[]? data,
         string? fileName,
-        CancellationToken cancellationToken,
-        out OfficeImageInfo info) {
+        out OfficeImageInfo info,
+        CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (data == null || !OfficeRasterGuards.IsEncodedPayloadWithinLimits(data.Length)) {
             info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);

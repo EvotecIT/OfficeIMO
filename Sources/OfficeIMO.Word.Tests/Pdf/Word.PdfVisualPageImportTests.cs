@@ -32,7 +32,7 @@ public sealed class PdfVisualPageImportTests {
         else word.AddParagraph("Covered content");
         var pdf = word.ToPdf();
         Assert.Contains("Covered", pdf.Reader.Text());
-        var rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() });
+        var rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficePageSelector.From(1) });
         Assert.True(OfficePngReader.TryDecode(rendered[0].Bytes, out var actual));
         Assert.True(actual!.GetPixels().All(value => value == 255), "Opaque white foreground must cover later text and table strokes.");
     }
@@ -42,7 +42,7 @@ public sealed class PdfVisualPageImportTests {
         PdfCore.PdfDocument source = Create();
         var options = new PdfWordExportOptions {
             Mode = WordPdfImportMode.VisualPages, PageImages = { Scale = 0.75 },
-            ReadOptions = new PdfCore.PdfLoadOptions { PageSelection = PdfCore.PdfPageSelection.From(2, 1) }
+            ReadOptions = new PdfCore.PdfLoadOptions { PageSelector = OfficePageSelector.From(2, 1) }
         };
         PdfWordConversionResult result = source.ConvertToWordWithEvidence(options);
         using OfficeWordDocument document = result.Value;
@@ -62,7 +62,7 @@ public sealed class PdfVisualPageImportTests {
             content.CopyTo(bytes); return bytes.ToArray();
         }).ToArray();
         Assert.Equal(2, images.Length);
-        var expected = source.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = options.ReadOptions.PageSelection.ToPageSelector() });
+        var expected = source.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = options.ReadOptions.PageSelector });
         Assert.All(expected, page => Assert.Contains(images, bytes => bytes.SequenceEqual(page.Bytes!)));
         Assert.Empty(package.MainDocumentPart.Document.Descendants<Text>());
     }
@@ -81,7 +81,7 @@ public sealed class PdfVisualPageImportTests {
         var options = PdfWordExportOptions.CreateVisualPages();
         options.PageImages.Scale = 0.75;
         options.ReadOptions = new PdfCore.PdfLoadOptions {
-            PageSelection = PdfCore.PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         };
 
         PdfWordConversionResult result = source.ConvertToWordWithEvidence(options);
@@ -125,7 +125,7 @@ public sealed class PdfVisualPageImportTests {
             Assert.Equal(0, placements[index].Y, 3);
             Assert.Equal(sourceDrawing.Width, placements[index].Width, 3);
             Assert.Equal(sourceDrawing.Height, placements[index].Height, 3);
-            var renderOptions = new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = PdfCore.PdfPageSelection.From(index + 1).ToPageSelector() };
+            var renderOptions = new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficePageSelector.From(index + 1) };
             Assert.True(OfficePngReader.TryDecode(source.Render.Pages(renderOptions)[0].Bytes, out var expected));
             Assert.True(OfficePngReader.TryDecode(result.Render.Pages(renderOptions)[0].Bytes, out var actual));
             Assert.Equal(expected!.GetPixels(), actual!.GetPixels());
@@ -134,7 +134,7 @@ public sealed class PdfVisualPageImportTests {
 
     [Fact]
     public void PageAnchoredImageUsesPhysicalOffsetsWithoutConsumingItsHeightInFlow() {
-        byte[] png = Create().Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 36 / 96D, PageSelector = PdfCore.PdfPageSelection.From(1).ToPageSelector() })[0].Bytes!;
+        byte[] png = Create().Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 36 / 96D, PageSelector = OfficePageSelector.From(1) })[0].Bytes!;
         using OfficeWordDocument word = OfficeWordDocument.Create();
         word.Sections[0].PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(240D);
         word.Sections[0].PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(320D);
@@ -178,7 +178,7 @@ public sealed class PdfVisualPageImportTests {
         Assert.Throws<InvalidOperationException>(() => source.ToWord(new PdfWordExportOptions { Mode = mode, MaxPages = 1 }));
         using OfficeWordDocument word = source.ToWord(new PdfWordExportOptions {
             Mode = mode, MaxPages = 1,
-            ReadOptions = new PdfCore.PdfLoadOptions { PageSelection = PdfCore.PdfPageSelection.From(2) }
+            ReadOptions = new PdfCore.PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }
         });
         Assert.Single(word.Sections);
     }

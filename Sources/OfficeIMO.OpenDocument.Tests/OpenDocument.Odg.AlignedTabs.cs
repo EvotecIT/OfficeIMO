@@ -31,10 +31,10 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     [InlineData("end", "left")]
     public void SupportedAlignedTabParagraphsPassStrictConversionAndPreserveBothContainers(string alignment, string type) {
         var document = Document(alignment, type);
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) }) {
             string before = read.GetXml("content.xml").ToString();
-            var result = read.Pages[0].ToDrawing().RequireSupported();
+            var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var paragraph = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0];
             Assert.Equal(alignment == "center" ? OfficeTextAlignment.Center : alignment == "justify" ? OfficeTextAlignment.Justify : OfficeTextAlignment.Right, paragraph.Alignment);
             Assert.Equal("A\t123,45", string.Concat(paragraph.Runs.Select(r => r.Text)));
@@ -50,8 +50,8 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     [InlineData("right")]
     public void ParagraphAlignmentMovesCompleteTabbedLinesWhileRetainingFieldSpacingAndPlainLineAlignment(string alignment) {
         static double X(XDocument svg, string text) => double.Parse(Assert.Single(svg.Descendants(), e => e.Name.LocalName == "text" && e.Value == text).Attribute("x")!.Value, System.Globalization.CultureInfo.InvariantCulture);
-        var left = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(Document("left", hardBreaks: true).Pages[0].ToDrawing().Value));
-        var aligned = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(Document(alignment, hardBreaks: true).Pages[0].ToDrawing().RequireSupported().Value));
+        var left = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(Document("left", hardBreaks: true).Pages[0].ProjectDrawing().Value));
+        var aligned = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(Document(alignment, hardBreaks: true).Pages[0].ProjectDrawing().RequireSupported().Value));
         Assert.True(X(aligned, "123,45") > X(left, "123,45"));
         Assert.InRange(Math.Abs((X(left, "123,45") - X(left, "A")) - (X(aligned, "123,45") - X(aligned, "A"))), 0, .002);
         Assert.True(X(aligned, "Before") > X(left, "Before")); Assert.True(X(aligned, "After") > X(left, "After"));
@@ -65,10 +65,10 @@ public sealed class OpenDocumentOdgAlignedTabTests {
         var document = Document(alignment, indent: -25);
         document.Pages[0].Shapes[0].Paragraphs[0].MarginLeft = OdfLength.Points(25);
         string before = document.GetXml("content.xml").ToString();
-        var result = document.Pages[0].ToDrawing();
+        var result = document.Pages[0].ProjectDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Equal("A\t123,45", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported()); Assert.Equal(before, document.GetXml("content.xml").ToString());
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported()); Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 
     [Theory]
@@ -77,7 +77,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     [InlineData("end")]
     [InlineData("justify")]
     public void PositiveFirstLineIndentUsesTheQualifiedTabAlignment(string alignment) {
-        var result = Document(alignment, indent: 25).Pages[0].ToDrawing().RequireSupported();
+        var result = Document(alignment, indent: 25).Pages[0].ProjectDrawing().RequireSupported();
         var p = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0];
         Assert.Equal(25, p.Indent.FirstLineOffset); Assert.False(result.Report.HasSkippedOrUnsupported);
     }
@@ -89,16 +89,16 @@ public sealed class OpenDocumentOdgAlignedTabTests {
         var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 15, 5), "");
         var p = box.AddList(ordered: true).AddItem("A\t123,45").Paragraphs[0]; p.TextAlign = alignment;
         p.TabStops(new[] { new OdfTabStop(OdfLength.Points(220)) });
-        string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ToDrawing();
+        string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ProjectDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
         Assert.Contains("123,45", Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).PlainText); Assert.Equal(before, document.GetXml("content.xml").ToString());
     }
 
     [Fact]
     public void NativeResaveRetainsTheQualifiedAndUnqualifiedAlignmentCasesWithoutMutatingXml() {
-        var document = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-aligned-tabs.fodg"));
-        string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ToDrawing();
+        var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-aligned-tabs.fodg"));
+        string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ProjectDrawing();
         Assert.Equal(26, result.Value.Elements.OfType<OfficeDrawingRichText>().Count(t => t.PlainText.Contains('\t')));
         Assert.Equal(21, result.Report.Mappings.Count(m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated));
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);

@@ -1,0 +1,25 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Rtf",
+    "OfficeIMO.AsciiDoc",
+    "OfficeIMO.Latex",
+    "OfficeIMO.Bibliography",
+    "OfficeIMO.Jupyter.Import",
+    "OfficeIMO.Jupyter.Excel",
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Reader.Rtf",
+    "PSWriteOffice"
+  ],
+  "description": "`Load`, `LoadAsync` and `Parse` on RTF, AsciiDoc, LaTeX and bibliography documents, and `JupyterImporter.Load`, return the document; read diagnostics stay on the document and reach `OnReport` on the load options, and input encoding and the bibliography format move to the load options. Notebook tables also save as CSV or XLSX to a path, and notebooks save as Markdown synchronously.",
+  "breaking": [
+    "rtf-asciidoc-latex/rtf-asciidoc-and-latex-reading",
+    "rtf-asciidoc-latex/rtf-writing",
+    "rtf-asciidoc-latex/asciidoc-latex-text-output",
+    "rtf-asciidoc-latex/asciidoc-processor-token",
+    "other-formats/bibliography-reading",
+    "reader/reader-rtf-read-result",
+    "pswriteoffice/text-format-open-asresult"
+  ]
+}

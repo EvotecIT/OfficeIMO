@@ -114,11 +114,11 @@ namespace OfficeIMO.PowerPoint {
         /// Creates a new presentation associated with a file path. The path is not created until
         /// <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/> is called or SaveOnDispose is explicitly enabled.
         /// </summary>
-        public static PowerPointDocument Create(string filePath, PowerPointCreateOptions? options = null) {
-            ArgumentNullException.ThrowIfNull(filePath);
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            OfficeDestinationFormat.RequireOwn(filePath, "PowerPoint", WritableFormats);
-            return CreateInternal(filePath, sourceStream: null, options ?? new PowerPointCreateOptions());
+        public static PowerPointDocument Create(string path, PowerPointCreateOptions? options = null) {
+            ArgumentNullException.ThrowIfNull(path);
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            OfficeDestinationFormat.RequireOwn(path, "PowerPoint", WritableFormats);
+            return CreateInternal(path, sourceStream: null, options ?? new PowerPointCreateOptions());
         }
 
         /// <summary>
@@ -172,10 +172,10 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Loads an existing presentation into detached memory.</summary>
-        public static PowerPointDocument Load(string filePath,
+        public static PowerPointDocument Load(string path,
             PowerPointLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadCore(filePath, options, cancellationToken)),
-                (presentation, elapsed) => presentation.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadCore(path, options, cancellationToken)),
+                (presentation, elapsed) => presentation.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static void DiscardLoaded(PowerPointDocument presentation) {
             presentation._discardChangesOnDispose = true;
@@ -239,11 +239,11 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Asynchronously loads an existing presentation into detached memory.</summary>
         public static Task<PowerPointDocument> LoadAsync(
-            string filePath,
+            string path,
             PowerPointLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadCoreAsync(filePath, options, cancellationToken)),
-                (presentation, elapsed) => presentation.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadCoreAsync(path, options, cancellationToken)),
+                (presentation, elapsed) => presentation.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static async Task<PowerPointDocument> LoadCoreAsync(string filePath, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
             if (options?.Password is string password) return AssociateEncryptedDocument(await LoadEncryptedAsync(filePath, password, options, cancellationToken).ConfigureAwait(false), filePath, password);

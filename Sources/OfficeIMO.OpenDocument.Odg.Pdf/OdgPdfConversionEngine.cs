@@ -16,7 +16,7 @@ internal static class OdgPdfConversionEngine {
             textShapingProvider: pdfOptions.TextShapingProvider, textShapingLanguage: pdfOptions.Language);
         // Each drawing page becomes one PDF page, so the generated page limit (1,000 unless set) is checked before any page
         // is projected.
-        OdfConversionResult<IReadOnlyList<OfficeDrawing>> projected = source.ToDrawings(
+        OdfConversionResult<IReadOnlyList<OfficeDrawing>> projected = source.ConvertToDrawings(
             operation.LossPolicy,
             operation.ForPrint,
             pdfOptions.MaxGeneratedPages ?? OdgPdfExportOptions.DefaultMaxGeneratedPages, token, operation.DateTimeFields, profile, PdfWriter.CreateDrawingTextMetrics(pdfOptions, token));

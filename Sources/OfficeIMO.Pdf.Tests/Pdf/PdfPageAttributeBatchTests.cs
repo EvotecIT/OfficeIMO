@@ -61,14 +61,14 @@ public sealed class PdfPageAttributeBatchTests {
         PdfDocument document = PdfDocument.Load(source);
         foreach (PdfOperationResult<PdfDocument> result in new[] {
             document.Pages.RotateByResult(90, "last"),
-            document.Pages.RotateByResult(90, PdfPageSelection.From(1)),
+            document.Pages.RotateByResult(90, OfficePageSelector.From(1)),
             document.Pages.RotateByResult(90, OfficePageSelector.Parse("odd"))
         }) {
             Assert.Equal(180, result.RequireValue().Inspect().Pages[0].RotationDegrees);
             Assert.Equal(PdfMutationExecutionMode.AppendOnly, result.MutationPlan!.ExecutionMode);
         }
-        Assert.Equal(180, document.Pages.RotateBy(90, "all").Inspect().Pages[0].RotationDegrees);
-        Assert.Equal(180, document.Pages.RotateBy(90, PdfPageSelection.From(1)).Inspect().Pages[0].RotationDegrees);
+        Assert.Equal(180, document.Pages.RotateBy(90, OfficePageSelector.Parse("all")).Inspect().Pages[0].RotationDegrees);
+        Assert.Equal(180, document.Pages.RotateBy(90, OfficePageSelector.From(1)).Inspect().Pages[0].RotationDegrees);
         Assert.Throws<ArgumentOutOfRangeException>(() => document.Pages.ApplyAttributes(
             PdfPageAttributeEdit.RotateBy(90), PdfPageAttributeEdit.CropMargins(10000, 0, 0, 0)));
         Assert.Equal(source, document.ToBytes());

@@ -104,11 +104,11 @@ public class RtfPdfTableGapTests {
         @"{\rtf1\ansi\deff0{\fonttbl{\f0\fnil Helvetica;}}{\colortbl;\red255\green0\blue0;}" +
         @"\paperw12240\paperh15840\margl1440\margr1440\margt1440\margb1440" +
         @"\trowd\trgaph" + gapTwips.ToString(System.Globalization.CultureInfo.InvariantCulture) +
-        @"\trleft0" + cellControls + @"\cellx2880\pard\intbl\f0\fs24 A\cell\row}").Document;
+        @"\trleft0" + cellControls + @"\cellx2880\pard\intbl\f0\fs24 A\cell\row}");
 
     private static RtfDocument ReadNativeGapFixture(int gapTwips) => RtfDocument.Load(Path.Combine(
         AppContext.BaseDirectory, "Documents", "RtfTableGapNative",
-        "table-cell-minimum-exact-gap" + gapTwips.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".rtf")).Document;
+        "table-cell-minimum-exact-gap" + gapTwips.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".rtf"));
 
     private static string WithoutWhiteSpace(string value) => new string(value.Where(character => !char.IsWhiteSpace(character)).ToArray());
 

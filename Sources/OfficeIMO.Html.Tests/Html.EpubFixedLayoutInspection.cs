@@ -148,7 +148,7 @@ public sealed class EpubFixedLayoutInspectionTests {
     [Fact]
     public void TextFallbackAndReflowableChaptersCannotEstablishFixedGeometry() {
         var book = Book(20);
-        var textOnly = EpubDocument.Load(new MemoryStream(book.Write().Bytes));
+        var textOnly = EpubDocument.Load(new MemoryStream(book.ToBytes()));
         Assert.Throws<NotSupportedException>(() => textOnly.InspectFixedLayoutPage(0));
         var reflow = EpubPublication.Create("Reflow", "en"); reflow.AddChapter("page", "EPUB/page.xhtml", "Page", "<p>Text</p>");
         Assert.Throws<NotSupportedException>(() => Read(reflow).InspectFixedLayoutPage(0));
@@ -160,7 +160,7 @@ public sealed class EpubFixedLayoutInspectionTests {
         var xml = book.GetContentXml("page"); xml.Root!.Element(XName.Get("body", "http://www.w3.org/1999/xhtml"))!.Add(
             new XElement(XName.Get("img", "http://www.w3.org/1999/xhtml"), new XAttribute("src", "image.png"), new XAttribute("alt", "Pixel")));
         book.SetContentXml("page", xml);
-        var source = EpubDocument.Load(new MemoryStream(book.Write().Bytes), new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = false });
+        var source = EpubDocument.Load(new MemoryStream(book.ToBytes()), new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = false });
         var result = source.InspectFixedLayoutPage(0);
         Assert.True(result.HasRenderingWarnings);
         Assert.Contains(result.Rendering.Diagnostics, d => d.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable);
@@ -207,6 +207,6 @@ public sealed class EpubFixedLayoutInspectionTests {
         book.SetFixedLayoutPage("page", new EpubFixedLayoutPage(200, 200) { Regions = new[] { new EpubFixedLayoutRegion("frame", 20, top, 100, 20) } });
         return book;
     }
-    private static EpubDocument Read(EpubPublication book) => EpubDocument.Load(new MemoryStream(book.Write().Bytes),
+    private static EpubDocument Read(EpubPublication book) => EpubDocument.Load(new MemoryStream(book.ToBytes()),
         new EpubLoadOptions { IncludeRawHtml = true, IncludeResourceData = true });
 }

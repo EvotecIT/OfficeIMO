@@ -8,7 +8,7 @@ namespace OfficeIMO.Workflows;
 public sealed class BookOnixExportResult {
     internal BookOnixExportResult(byte[] bytes, EpubWriteResult publication,
         IReadOnlyList<OfficeDiagnostic> diagnostics, bool acknowledged) {
-        Bytes = bytes; Publication = publication;
+        Bytes = bytes; PublicationBytes = publication.Bytes; PublicationReport = publication.Report;
         OnixSha256 = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(bytes));
         PublicationSha256 = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(publication.Bytes));
         ImportDiagnostics = Array.AsReadOnly(diagnostics.ToArray()); ImportLossAcknowledged = acknowledged;
@@ -17,9 +17,11 @@ public sealed class BookOnixExportResult {
     public byte[] Bytes { get; }
     /// <summary>Uppercase SHA-256 of Bytes at export time; used to reject altered records during message composition.</summary>
     public string OnixSha256 { get; }
-    /// <summary>Exact EPUB bytes and canonical writer preservation/loss report.</summary>
-    public EpubWriteResult Publication { get; }
-    /// <summary>Uppercase SHA-256 of Publication.Bytes at export time; not a signature or retailer receipt.</summary>
+    /// <summary>Exact EPUB bytes the record describes.</summary>
+    public byte[] PublicationBytes { get; }
+    /// <summary>The EPUB writer's preservation and loss report.</summary>
+    public EpubSaveReport PublicationReport { get; }
+    /// <summary>Uppercase SHA-256 of <see cref="PublicationBytes"/> at export time; not a signature or retailer receipt.</summary>
     public string PublicationSha256 { get; }
     /// <summary>Retained import findings; schema validation does not erase conversion losses.</summary>
     public IReadOnlyList<OfficeDiagnostic> ImportDiagnostics { get; }

@@ -36,12 +36,12 @@ public sealed partial class ArchiveReader {
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="OfficeInvalidFileException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
-    public static ArchiveReader Open(string packagePath, ArchiveReaderOptions? options = null,
+    public static ArchiveReader Open(string path, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
         try {
-            ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
-            using var source = new FileStream(packagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return Open(source, options, cancellationToken, options?.SourceName ?? Path.GetFileName(packagePath));
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return Open(source, options, cancellationToken, options?.SourceName ?? Path.GetFileName(path));
         } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
@@ -52,16 +52,16 @@ public sealed partial class ArchiveReader {
     /// <exception cref="OfficeLimitExceededException">A configured or fixed managed admission ceiling is exhausted.</exception>
     /// <exception cref="OfficeInvalidFileException">The input is malformed or inconsistent.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported container or metadata profile.</exception>
-    public static ArchiveReader Open(Stream source, ArchiveReaderOptions? options = null,
+    public static ArchiveReader Open(Stream stream, ArchiveReaderOptions? options = null,
         CancellationToken cancellationToken = default) {
-        try { return Open(source, options, cancellationToken, options?.SourceName); } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
+        try { return Open(stream, options, cancellationToken, options?.SourceName); } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
     /// <summary>Indexes a stream with a source name that overrides <see cref="ArchiveReaderOptions.SourceName"/>.</summary>
-    internal static ArchiveReader Open(Stream source, ArchiveReaderOptions? options, CancellationToken cancellationToken,
+    internal static ArchiveReader Open(Stream stream, ArchiveReaderOptions? options, CancellationToken cancellationToken,
         string? sourceName) {
         try {
-            return Open(source, options, cancellationToken, sourceName == null ? null : Path.GetFileName(sourceName), formatHint: null);
+            return Open(stream, options, cancellationToken, sourceName == null ? null : Path.GetFileName(sourceName), formatHint: null);
         } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
     }
 
@@ -112,32 +112,32 @@ public sealed partial class ArchiveReader {
         catch (NotSupportedException) { return null; }
     }
 
-    private static ArchiveReader Open(Stream source, ArchiveReaderOptions? options, CancellationToken cancellationToken,
+    private static ArchiveReader Open(Stream stream, ArchiveReaderOptions? options, CancellationToken cancellationToken,
         string? sourceName, ArchiveFormatKind? formatHint, bool inputAdmitted = false, ArchiveLimits? admitted = null) {
-        ArgumentNullException.ThrowIfNull(source);
-        if (!source.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(source));
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanRead) throw new ArgumentException("Inspection requires a readable stream.", nameof(stream));
         var requested = options ?? new ArchiveReaderOptions();
         var limits = admitted ?? CreateLimits(requested);
         int directoryRecords = requested.MaxDirectoryRecords;
         cancellationToken.ThrowIfCancellationRequested();
         formatHint ??= StreamCodecs.FormatFromSourceName(sourceName);
-        if (!source.CanSeek) return SnapshotNonseekable(source, limits, directoryRecords, cancellationToken, formatHint, sourceName);
-        long originalPosition = source.Position;
+        if (!stream.CanSeek) return SnapshotNonseekable(stream, limits, directoryRecords, cancellationToken, formatHint, sourceName);
+        long originalPosition = stream.Position;
         ArchiveReader? inspection = null;
         try {
-            long length = source.Length;
+            long length = stream.Length;
             ArchiveLimits.Check(length, limits.Input, nameof(requested.MaxInputBytes));
             // Input staged under the shared budget was charged as it was read.
             limits.Operation.AdmitInput(inputAdmitted || admitted != null ? 0 : length);
-            source.Position = 0;
+            stream.Position = 0;
             ArchiveFormatKind format = formatHint
-                ?? ArchiveExtractor.Detect(source, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
-            source.Position = 0;
+                ?? ArchiveExtractor.Detect(stream, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
+            stream.Position = 0;
             if (ArchiveReader.UsesStreamInventory(format)) {
                 Stream snapshot = length > MaximumInMemorySnapshotBytes
                     ? ArchiveTemporaryFile.Create() : new MemoryStream((int)length);
                 try {
-                    CopySnapshot(source, snapshot, length, cancellationToken);
+                    CopySnapshot(stream, snapshot, length, cancellationToken);
                     snapshot.Position = 0;
                     inspection = new ArchiveReader(snapshot, limits, directoryRecords, cancellationToken, format, sourceName);
                     return inspection;
@@ -148,7 +148,7 @@ public sealed partial class ArchiveReader {
             int offset = 0;
             while (offset < data.Length) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int read = source.Read(data, offset, Math.Min(65536, data.Length - offset));
+                int read = stream.Read(data, offset, Math.Min(65536, data.Length - offset));
                 if (read <= 0) throw ArchiveCorruption.Create("Package ended before its declared stream length.");
                 offset += read;
             }
@@ -156,7 +156,7 @@ public sealed partial class ArchiveReader {
             inspection = new ArchiveReader(data, limits, directoryRecords, cancellationToken, format);
             return inspection;
         } finally {
-            try { source.Position = originalPosition; }
+            try { stream.Position = originalPosition; }
             catch { inspection?.Dispose(); throw; }
         }
     }

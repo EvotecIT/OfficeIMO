@@ -13,7 +13,7 @@ public sealed class VisioPdfApiConsistencyTests {
         VisioDocument diagram = CreateDiagram();
 
         string? destination = diagram.FilePath;
-        OfficeDocumentReadResult normalized = diagram.ToOfficeDocumentReadResult();
+        OfficeDocumentReadResult normalized = diagram.ReadDocument();
         OfficeConversionReport conversionReport = null!;
         PdfDocument conversion = diagram.ToPdf(new() { OnReport = r => conversionReport = r });
         PdfDocument drawn = PdfDocument.Load(new System.IO.MemoryStream(conversion.ToBytes()));
@@ -62,8 +62,8 @@ public sealed class VisioPdfApiConsistencyTests {
             VisioDocument first = VisioDocument.Load(firstPath);
             VisioDocument second = VisioDocument.Load(secondPath);
 
-            OfficeDocumentReadResult firstResult = first.ToOfficeDocumentReadResult();
-            OfficeDocumentReadResult secondResult = second.ToOfficeDocumentReadResult();
+            OfficeDocumentReadResult firstResult = first.ReadDocument();
+            OfficeDocumentReadResult secondResult = second.ReadDocument();
 
             Assert.Equal(Path.GetFullPath(firstPath), firstResult.Source.Path);
             Assert.Equal(Path.GetFullPath(secondPath), secondResult.Source.Path);

@@ -118,7 +118,7 @@ public sealed class EpubPublishingMetadataContracts {
             Name = "Name", Position = new uint[] { 1 }, FileAs = "Sorting name"
         }));
         Assert.Equal(input, bounded.Write().Bytes);
-        var legacy = EpubPublication.Create("Legacy", "en", version: EpubVersion.Epub2);
+        var legacy = EpubPublication.Create("Legacy", "en", new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
         Assert.Throws<NotSupportedException>(() => legacy.AddCreator("author", new EpubContributorMetadata { Name = "Name" }));
         Assert.Throws<NotSupportedException>(() => legacy.AddCollection("series", new EpubCollectionMetadata { Name = "Name" }));
     }

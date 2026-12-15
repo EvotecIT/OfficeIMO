@@ -422,7 +422,7 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new NotSupportedException("The selected document bundle format is not supported.");
             if (archive.Entries.Count > remainingDiscoveryCapacity) throw DiscoveryLimit();
             discoveredEntryCount = checked(discoveredEntryCount + archive.Entries.Count);
-            IReadOnlyList<string?> portablePaths = archive.GetPortablePaths(cancellationToken, normalizeContainedZipPaths: true);
+            IReadOnlyList<string?> portablePaths = archive.GetPortablePaths(normalizeContainedZipPaths: true, cancellationToken);
             if (compressedTar)
                 CheckRatio(archive.ResourceUsage.ExpandedBytes - expandedBeforeOpen, archiveFileBytes);
 

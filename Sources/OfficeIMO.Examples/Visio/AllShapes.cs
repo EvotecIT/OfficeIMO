@@ -21,7 +21,7 @@ namespace OfficeIMO.Examples.Visio {
                     Path.Combine(baseDir, "DrawingWithShapes.vsdx"),
                     Path.Combine(baseDir, "DrawingWithLotsOfShapresAndArrows.vsdx")
                 };
-                foreach (var c in candidates) if (File.Exists(c)) doc.LearnMastersFromVsdx(c);
+                foreach (var c in candidates) if (File.Exists(c)) doc.ImportMasters(c);
             } catch { /* optional */ }
             doc.RequestRecalcOnOpen();
 

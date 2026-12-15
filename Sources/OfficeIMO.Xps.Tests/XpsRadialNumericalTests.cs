@@ -61,7 +61,7 @@ public sealed class XpsRadialNumericalTests {
     }
 
     internal static XpsDocument Create(XpsFormat format, string spread, bool small) {
-        var document = XpsDocument.Create(format); var page = document.AddPage(200, 160);
+        var document = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = document.AddPage(200, 160);
         var xml = page.GetMarkup(); var ns = xml.Name.Namespace;
         var path = new XElement(ns + "Path", new XAttribute("Data", small ? "M100,79.5H100.1V80.5H100Z" : "M0,0H200V160H0Z"),
             new XAttribute("StrokeThickness", 0));

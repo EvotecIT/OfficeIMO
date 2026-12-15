@@ -50,11 +50,11 @@ internal static partial class HtmlReaderAdapter {
     }
 
     private static IEnumerable<ReaderChunk> Read(Stream htmlStream, SourceMetadata source, ReaderOptions effectiveReaderOptions, ReaderHtmlOptions? htmlOptions, CancellationToken cancellationToken) {
-        var parseStream = ReaderInputLimits.EnsureSeekableReadStream(htmlStream, effectiveReaderOptions.MaxInputBytes, cancellationToken, out var ownsParseStream);
+        var parseStream = ReaderInputLimits.EnsureSeekableReadStream(htmlStream, effectiveReaderOptions.MaxInputBytes, out var ownsParseStream, cancellationToken);
         try {
             UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
             ReaderHtmlOptions effectiveHtmlOptions = ReaderHtmlOptionsCloner.CloneOrDefault(htmlOptions);
-            string html = ReadAllText(parseStream, effectiveHtmlOptions.InputEncoding, cancellationToken);
+            string html = ReadAllText(parseStream, effectiveHtmlOptions.Encoding, cancellationToken);
             foreach (var chunk in ReadContent(html, source, effectiveReaderOptions, htmlOptions, cancellationToken)) {
                 yield return chunk;
             }
@@ -138,9 +138,9 @@ internal static partial class HtmlReaderAdapter {
         }
     }
 
-    private static HtmlConversionDocumentOptions CreateConversionOptions(ReaderHtmlOptions options, Uri? projectionBaseUri) {
-        HtmlConversionDocumentOptions conversionOptions = options.ConversionOptions?.Clone()
-            ?? HtmlConversionDocumentOptions.UntrustedDefaults;
+    private static HtmlLoadOptions CreateConversionOptions(ReaderHtmlOptions options, Uri? projectionBaseUri) {
+        HtmlLoadOptions conversionOptions = options.ConversionOptions?.Clone()
+            ?? HtmlLoadOptions.UntrustedDefaults;
         conversionOptions.UseBodyContentsOnly = false;
         conversionOptions.IncludeNormalizedHtml = false;
         if (projectionBaseUri != null) conversionOptions.BaseUri = projectionBaseUri;

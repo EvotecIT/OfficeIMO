@@ -53,7 +53,7 @@ public sealed class XpsAccessibilityTests {
         var asset = Assert.Single(model.Assets);
         Assert.Equal(Short, asset.Title); Assert.Equal(Alternative, asset.AltText);
         Assert.Equal(1, asset.Location.Page); Assert.Null(asset.PayloadBytes);
-        var result = doc.ToOfficeDocumentReadResult();
+        var result = doc.ReadDocument();
         var restored = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result));
         Assert.Equal(Short, Assert.Single(restored.Assets).Title);
         Assert.Equal(Alternative, Assert.Single(restored.Assets).AltText);
@@ -67,7 +67,7 @@ public sealed class XpsAccessibilityTests {
     public void DescriptionsDoNotInventNativeStoryStructureOrSearchText(XpsFormat format) {
         var doc = Described(format, false);
         Assert.False(doc.ReadLogicalStructure().HasNativeStructure);
-        Assert.Single(doc.ToOfficeDocumentReadResult().Assets);
+        Assert.Single(doc.ReadDocument().Assets);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         Assert.Null(read.TaggedContent); Assert.Empty(read.Pages[0].GetTextSpans());
     }
@@ -99,7 +99,7 @@ public sealed class XpsAccessibilityTests {
     }
 
     internal static XpsDocument Described(XpsFormat format, bool canvas) {
-        var doc = XpsDocument.Create(format); var page = doc.AddPage(100, 80).AddPath("M10,10H70V60H10Z", "#FF336699").Page;
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(100, 80).AddPath("M10,10H70V60H10Z", "#FF336699").Page;
         var xml = page.GetMarkup(); XElement element = xml.Elements().Single();
         if (canvas) { element.Remove(); element = new XElement(xml.Name.Namespace + "Canvas", element); xml.Add(element); }
         element.SetAttributeValue("Name", "Graphic"); element.SetAttributeValue("AutomationProperties.Name", Short);

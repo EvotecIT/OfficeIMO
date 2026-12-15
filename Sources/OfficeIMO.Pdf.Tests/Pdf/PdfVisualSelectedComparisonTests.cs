@@ -45,14 +45,14 @@ public sealed class PdfVisualSelectedComparisonTests {
         Assert.Throws<InvalidOperationException>(() => PdfVisualComparer.Compare(bytes, bytes, options: new() {
             ExpectedPages = OfficePageSelector.Parse("1,1,1"), ActualPages = OfficePageSelector.Parse("2"), MaxPages = 2
         }));
-        Assert.Throws<ArgumentException>(() => PdfVisualComparer.Compare(bytes, bytes, PdfPageSelection.From(1), new() {
+        Assert.Throws<ArgumentException>(() => PdfVisualComparer.Compare(bytes, bytes, OfficePageSelector.From(1), new() {
             ActualPages = OfficePageSelector.Parse("2")
         }));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfVisualComparer.Compare(bytes, bytes, options: new() {
             ActualPages = OfficePageSelector.Parse("8")
         }));
         var cancelled = new CancellationToken(true);
-        Assert.Throws<OperationCanceledException>(() => PdfVisualComparer.Compare(bytes, bytes, cancelled, options: new() {
+        Assert.Throws<OperationCanceledException>(() => PdfVisualComparer.Compare(bytes, bytes, cancellationToken: cancelled, options: new() {
             ExpectedPages = OfficePageSelector.Parse("1"), ActualPages = OfficePageSelector.Parse("2")
         }));
         var report = PdfVisualComparer.Compare(bytes, bytes);

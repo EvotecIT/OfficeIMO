@@ -229,6 +229,34 @@
         "TomlWriterOptions.Clone"
       ],
       "replacement": "`TomlWriterOptions` derives from `OfficeOutputOptions`. `NewLine` is checked when the writer is created instead of in its setter, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected."
+    },
+    {
+      "id": "yaml-and-toml-text-with-options",
+      "title": "YAML and TOML text with save settings",
+      "action": "rename",
+      "old": [
+        "YamlDocument.ToString(YamlSaveOptions)"
+      ],
+      "new": [
+        "YamlDocument.ToYaml",
+        "TomlDocument.ToToml"
+      ],
+      "replacement": "`ToString(options)` is `ToYaml(options, cancellationToken)`, which returns the text like `ToBytes` returns the bytes. `TomlDocument.ToToml(options, cancellationToken)` is the TOML equivalent. `ToString()` without arguments still returns the text.",
+      "renames": [
+        {
+          "old": "document.ToString(options)",
+          "new": "document.ToYaml(options)"
+        }
+      ]
+    },
+    {
+      "id": "toml-load-token",
+      "title": "`TomlDocument.Load` accepts a cancellation token",
+      "action": "change",
+      "old": [
+        "TomlDocument.Load"
+      ],
+      "replacement": "`TomlDocument.Load(path or stream, options = null, cancellationToken = default)` checks the token while reading. Calls compile unchanged."
     }
   ]
 }

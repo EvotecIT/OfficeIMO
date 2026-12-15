@@ -25,7 +25,7 @@ public sealed class VisioNativeReflectionRenderingTests {
         VisioDocument document = Load(Create(flipX, flipY, angle, parentX, parentAngle));
         AssertOutlines(document, coordinates);
         AssertOutlines(VisioDocument.Load(new MemoryStream(document.ToBytes())), coordinates);
-        AssertOutlines(VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value, coordinates);
+        AssertOutlines(VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value, coordinates);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class VisioNativeReflectionRenderingTests {
     }
 
     private static void AssertOutlines(VisioDocument document, string coordinates) {
-        byte[] before = document.ToLegacyXmlResult().Value;
+        byte[] before = document.ToVdx().Value;
         double[] expected = Numbers(coordinates);
         string[] outputs = {
             document.Pages[0].ToSvgText(new VisioImageExportOptions { Scale = 0.75D, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }),
@@ -109,13 +109,13 @@ public sealed class VisioNativeReflectionRenderingTests {
             Assert.True(actual.Length >= expected.Length);
             for (int index = 0; index < expected.Length; index++) Assert.InRange(actual[index], expected[index] - 0.002, expected[index] + 0.002);
         }
-        Assert.Equal(before, document.ToLegacyXmlResult().Value);
+        Assert.Equal(before, document.ToVdx().Value);
     }
 
     private static double[] Numbers(string value) => Regex.Matches(value, @"-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?")
         .Cast<Match>().Select(match => double.Parse(match.Value, CultureInfo.InvariantCulture)).ToArray();
 
-    private static VisioDocument Load(XDocument xml) => VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
+    private static VisioDocument Load(XDocument xml) => VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
 
     private static XDocument Create(bool flipX, bool flipY, double angle = 0, bool parentX = false, double parentAngle = 0) {
         string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);

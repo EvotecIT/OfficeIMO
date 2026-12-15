@@ -51,7 +51,7 @@ public sealed class PdfBridgeApiContracts {
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(pdf));
         var options = new PdfWordExportOptions {
             ReadOptions = new PdfLoadOptions {
-                PageSelection = PdfPageSelection.From(2),
+                PageSelector = OfficePageSelector.From(2),
                 Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 1 }
             }
         };
@@ -63,7 +63,7 @@ public sealed class PdfBridgeApiContracts {
         Assert.DoesNotContain("First page marker", text, StringComparison.Ordinal);
         PdfLoadOptions cloned = options.Clone().ReadOptions!;
         Assert.NotSame(options.ReadOptions, cloned);
-        Assert.Equal(options.ReadOptions.PageSelection, cloned.PageSelection);
+        Assert.Equal(options.ReadOptions.PageSelector, cloned.PageSelector);
         Assert.NotNull(cloned.Pipeline);
         Assert.NotNull(options.ReadOptions.Pipeline);
         Assert.Equal(1, cloned.Pipeline!.MaxPages);

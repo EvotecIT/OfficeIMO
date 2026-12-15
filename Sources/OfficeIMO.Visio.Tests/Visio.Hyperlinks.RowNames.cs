@@ -42,7 +42,7 @@ public sealed class VisioHyperlinkRowNameTests {
         Assert.Equal(expected, copy.Shapes[0].Hyperlinks.Select(row => row.RowName));
         Assert.Equal(expected, copy.Connectors.Single().Hyperlinks.Select(row => row.RowName));
         AssertNames(VisioDocument.Load(new MemoryStream(document.ToBytes())), expected, 5);
-        AssertNames(VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value, expected, 5);
+        AssertNames(VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value, expected, 5);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class VisioHyperlinkRowNameTests {
             + "<Shape ID='3'><XForm1D><BeginX>0</BeginX><BeginY>0</BeginY><EndX>2</EndX><EndY>0</EndY></XForm1D>" + rows + "</Shape></Shapes>"
             + "<Connects><Connect FromSheet='3' FromCell='BeginX' ToSheet='1' ToCell='PinX'/>"
             + "<Connect FromSheet='3' FromCell='EndX' ToSheet='2' ToCell='PinX'/></Connects></Page></Pages></VisioDocument>";
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         foreach (IList<VisioHyperlink> links in new[] {
                      document.Pages[0].Shapes[0].Hyperlinks, document.Pages[0].Connectors.Single().Hyperlinks,
                      document.Masters.Single().Shape.Hyperlinks
@@ -90,7 +90,7 @@ public sealed class VisioHyperlinkRowNameTests {
 
         foreach (VisioDocument saved in new[] {
                      document, VisioDocument.Load(new MemoryStream(document.ToBytes())),
-                     VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
+                     VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
                  }) {
             foreach (XElement[] section in LegacyRows(saved)) {
                 XElement third = section.Single(row => row.Element(Legacy + "Address")!.Value == "https://example.org/third");
@@ -137,7 +137,7 @@ public sealed class VisioHyperlinkRowNameTests {
             + "<Hyperlink ID='2' NameU='Row_2'><Address>https://example.org/child</Address></Hyperlink></Shape></Shapes></Shape></Shapes></Master></Masters>"
             + "<Pages><Page ID='0' Name='Instances'><Shapes><Shape ID='10' Master='1' Type='Group'><Shapes>"
             + "<Shape ID='11' MasterShape='101'/></Shapes></Shape></Shapes></Page></Pages></VisioDocument>";
-        VisioDocument document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         document.WriteMasterDeltasOnly = deltasOnly;
         VisioShape root = document.Pages[0].Shapes[0];
         VisioShape child = root.Children.Single();
@@ -185,7 +185,7 @@ public sealed class VisioHyperlinkRowNameTests {
         Assert.Equal("Row_2", Assert.Single(copy.Hyperlinks).RowName);
         foreach (VisioDocument saved in new[] {
                      document, VisioDocument.Load(new MemoryStream(document.ToBytes())),
-                     VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
+                     VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
                  }) {
             List<XElement[]> native = PackageRows(saved);
             List<XElement[]> legacy = LegacyRows(saved);
@@ -243,7 +243,7 @@ public sealed class VisioHyperlinkRowNameTests {
         Assert.All(native, rows => Assert.Equal(expected, rows.Select(row => (string?)row.Attribute("N"))));
     }
 
-    private static List<XElement[]> LegacyRows(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value))
+    private static List<XElement[]> LegacyRows(VisioDocument document) => XDocument.Load(new MemoryStream(document.ToVdx().Value))
         .Descendants(Legacy + "Shape").Select(shape => shape.Elements(Legacy + "Hyperlink").ToArray()).Where(rows => rows.Length > 0).ToList();
 
     private static List<XElement[]> PackageRows(VisioDocument document) {

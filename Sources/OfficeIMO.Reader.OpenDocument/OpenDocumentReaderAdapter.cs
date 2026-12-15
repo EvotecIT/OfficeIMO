@@ -30,7 +30,7 @@ internal static partial class OpenDocumentReaderAdapter {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("OpenDocument stream must be readable.", nameof(stream));
         ReaderOptions effective = options ?? new ReaderOptions();
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, effective.MaxInputBytes, cancellationToken, out bool ownsStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, effective.MaxInputBytes, out bool ownsStream, cancellationToken);
         try {
             ReaderOpenDocumentOptions formatOptions = (openDocumentOptions ?? new ReaderOpenDocumentOptions()).Clone();
             string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "document.odf" : sourceName!.Trim();
@@ -47,9 +47,9 @@ internal static partial class OpenDocumentReaderAdapter {
         var options = CreateOpenOptions(readerOptions, formatOptions);
         string extension = Path.GetExtension(path).ToLowerInvariant();
         if (GetFlatKind(extension) is OdfDocumentKind flatKind)
-            return RequireFlatKind(OdfDocument.LoadFlatXml(path, options), flatKind);
+            return RequireFlatKind(OdfDocument.Load(path, options, token), flatKind);
 
-        if (IsPackagedExtension(extension)) return OdfDocument.Load(path, options);
+        if (IsPackagedExtension(extension)) return OdfDocument.Load(path, options, token);
         using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         return LoadSource(input, path, readerOptions, formatOptions, token);
     }
@@ -60,12 +60,10 @@ internal static partial class OpenDocumentReaderAdapter {
         var options = CreateOpenOptions(readerOptions, formatOptions);
         string extension = Path.GetExtension(sourceName).ToLowerInvariant();
         if (GetFlatKind(extension) is OdfDocumentKind flatKind)
-            return RequireFlatKind(OdfDocument.LoadFlatXml(input, options), flatKind);
+            return RequireFlatKind(OdfDocument.Load(input, options, token), flatKind);
 
-        return !IsPackagedExtension(extension) && DocumentReaderEngine.HasXmlRoot(input, "document",
-            "urn:oasis:names:tc:opendocument:xmlns:office:1.0", readerOptions.DetectionMaxProbeBytes, token)
-            ? OdfDocument.LoadFlatXml(input, options)
-            : OdfDocument.Load(input, options);
+        // Load tells a flat XML document from a package by its content.
+        return OdfDocument.Load(input, options, token);
     }
 
     private static bool IsPackagedExtension(string extension) => extension is ".odt" or ".ods" or ".odp" or ".odg";

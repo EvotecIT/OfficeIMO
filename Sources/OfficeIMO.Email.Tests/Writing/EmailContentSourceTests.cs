@@ -15,7 +15,7 @@ public sealed class EmailContentSourceTests {
         });
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml,
-            out EmailWriteResult result);
+            out EmailSaveReport result);
 
         Assert.NotEmpty(bytes);
         Assert.True(result.HasErrors);
@@ -146,7 +146,7 @@ public sealed class EmailContentSourceTests {
         var document = CreateStreamingDocument(source, payloadLength, format);
         using var output = new GuardedWriteStream(maximumWriteSize: 128 * 1024);
 
-        EmailWriteResult result = new EmailDocumentWriter().Write(document, output, format);
+        EmailSaveReport result = new EmailDocumentWriter().Write(document, output, format);
         EmailAttachment attachment = Assert.Single(new EmailDocumentReader().ReadDocument(output.ToArray()).Document.Attachments);
 
         Assert.False(result.HasErrors);
@@ -170,7 +170,7 @@ public sealed class EmailContentSourceTests {
         var document = CreateStreamingDocument(source, payloadLength, format);
         using var output = new AsyncOnlyWriteStream();
 
-        EmailWriteResult result = await new EmailDocumentWriter().WriteAsync(
+        EmailSaveReport result = await new EmailDocumentWriter().WriteAsync(
             document, output, format);
         EmailAttachment attachment = Assert.Single(new EmailDocumentReader().ReadDocument(output.ToArray()).Document.Attachments);
 
@@ -193,7 +193,7 @@ public sealed class EmailContentSourceTests {
         var document = CreateStreamingDocument(source, payloadLength, format);
         using var output = new GuardedWriteStream(maximumWriteSize: 128 * 1024);
 
-        EmailWriteResult result = document.Save(output, new EmailSaveOptions { Format = format });
+        EmailSaveReport result = document.Save(output, new EmailSaveOptions { Format = format });
         EmailAttachment attachment = Assert.Single(new EmailDocumentReader().ReadDocument(output.ToArray()).Document.Attachments);
 
         Assert.False(result.HasErrors);
@@ -215,7 +215,7 @@ public sealed class EmailContentSourceTests {
         var document = CreateStreamingDocument(source, payloadLength, format);
         using var output = new AsyncOnlyWriteStream();
 
-        EmailWriteResult result = await document.SaveAsync(output, new EmailSaveOptions { Format = format });
+        EmailSaveReport result = await document.SaveAsync(output, new EmailSaveOptions { Format = format });
         EmailAttachment attachment = Assert.Single(new EmailDocumentReader().ReadDocument(output.ToArray()).Document.Attachments);
 
         Assert.False(result.HasErrors);
@@ -239,7 +239,7 @@ public sealed class EmailContentSourceTests {
             var source = new GeneratedContentSource(payloadLength, allowSynchronous: false);
             var document = CreateStreamingDocument(source, payloadLength, format);
 
-            EmailWriteResult result = await document.SaveAsync(path, new EmailSaveOptions { Format = format });
+            EmailSaveReport result = await document.SaveAsync(path, new EmailSaveOptions { Format = format });
             EmailAttachment attachment = Assert.Single(new EmailDocumentReader().ReadDocument(path).Document.Attachments);
 
             Assert.False(result.HasErrors);

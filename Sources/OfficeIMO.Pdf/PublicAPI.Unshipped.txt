@@ -540,7 +540,6 @@ OfficeIMO.Pdf.ImagePdfExportOptions.MaxEncodedImageBytes.set -> void
 OfficeIMO.Pdf.ImagePdfExportOptions.MaxPageDimension.get -> OfficeIMO.OfficeLength
 OfficeIMO.Pdf.ImagePdfExportOptions.MaxPageDimension.set -> void
 OfficeIMO.Pdf.ImagePdfExportOptionsFluent
-OfficeIMO.Pdf.PdfAConversionOptions.Clone() -> OfficeIMO.Pdf.PdfAConversionOptions!
 OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxRelationships.get -> int
 OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxRelationships.set -> void
 OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions.MaxThreadDepth.get -> int
@@ -585,13 +584,7 @@ OfficeIMO.Pdf.PdfDocumentMetadata.Subject.set -> void
 OfficeIMO.Pdf.PdfDocumentMetadata.Title.get -> string?
 OfficeIMO.Pdf.PdfDocumentMetadata.Title.set -> void
 OfficeIMO.Pdf.PdfDocumentMetadataFluent
-OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfPageRewriteResult!
-OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageRewriteResult!
-OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfPageRewriteResult!
-OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageRewriteResult!
 OfficeIMO.Pdf.PdfDocumentPages.Reorder(params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageRewriteResult!
-OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges) -> OfficeIMO.Pdf.PdfPageRewriteResult!
-OfficeIMO.Pdf.PdfDocumentPages.Reorder(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageRewriteResult!
 OfficeIMO.Pdf.PdfDocumentRenderer.CapabilityDiagnostics(int pageNumber, OfficeIMO.Pdf.PdfImageExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRenderCapabilityDiagnostic!>!
 OfficeIMO.Pdf.PdfDocumentRenderer.Pages(OfficeIMO.Pdf.PdfImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRenderResult!>!
 OfficeIMO.Pdf.PdfImageEditOptions.MaxEncodedImageBytes.get -> long
@@ -633,7 +626,6 @@ OfficeIMO.Pdf.PdfProductionSplitOptions.MaxCumulativeArtifactBytes.get -> long
 OfficeIMO.Pdf.PdfProductionSplitOptions.MaxCumulativeArtifactBytes.set -> void
 OfficeIMO.Pdf.PdfProductionSplitOptions.MaxPagesPerPart.get -> int?
 OfficeIMO.Pdf.PdfProductionSplitOptions.MaxPagesPerPart.set -> void
-OfficeIMO.Pdf.PdfProjectionOptions.Clone() -> OfficeIMO.Pdf.PdfProjectionOptions!
 OfficeIMO.Pdf.PdfReadPage.RotationDegrees.get -> int
 OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaxAnnotations.get -> int
 OfficeIMO.Pdf.PdfRedactionAnnotationOptions.MaxAnnotations.set -> void
@@ -710,13 +702,6 @@ static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.MaxEncodedImageBytes(this Offic
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, long value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.MaxPageDimension(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Progress(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Configure(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<OfficeIMO.Pdf.PdfAConversionOptions!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, long value) -> OfficeIMO.Pdf.PdfAConversionOptions!
-static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Progress(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
 static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxRelationships(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
 static OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptionsFluent.MaxThreadDepth(this OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions! pdfAnnotationReviewCatalogOptions, int value) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalogOptions!
 static OfficeIMO.Pdf.PdfBatesNumberingOptionsFluent.MinDigits(this OfficeIMO.Pdf.PdfBatesNumberingOptions! pdfBatesNumberingOptions, int value) -> OfficeIMO.Pdf.PdfBatesNumberingOptions!
@@ -777,13 +762,6 @@ static OfficeIMO.Pdf.PdfProductionPreflightOptionsFluent.MinImagePpi(this Office
 static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxArtifactProbes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, int value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
 static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxCumulativeArtifactBytes(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, long value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
 static OfficeIMO.Pdf.PdfProductionSplitOptionsFluent.MaxPagesPerPart(this OfficeIMO.Pdf.PdfProductionSplitOptions! pdfProductionSplitOptions, int? value) -> OfficeIMO.Pdf.PdfProductionSplitOptions!
-static OfficeIMO.Pdf.PdfProjectionOptionsFluent.Configure(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.Action<OfficeIMO.Pdf.PdfProjectionOptions!>! configure) -> OfficeIMO.Pdf.PdfProjectionOptions!
-static OfficeIMO.Pdf.PdfProjectionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfProjectionOptions!
-static OfficeIMO.Pdf.PdfProjectionOptionsFluent.Culture(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfProjectionOptions!
-static OfficeIMO.Pdf.PdfProjectionOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfProjectionOptions!
-static OfficeIMO.Pdf.PdfProjectionOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfProjectionOptions!
-static OfficeIMO.Pdf.PdfProjectionOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, long value) -> OfficeIMO.Pdf.PdfProjectionOptions!
-static OfficeIMO.Pdf.PdfProjectionOptionsFluent.Progress(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfProjectionOptions!
 static OfficeIMO.Pdf.PdfRedactionAnnotationOptionsFluent.MaxAnnotations(this OfficeIMO.Pdf.PdfRedactionAnnotationOptions! pdfRedactionAnnotationOptions, int value) -> OfficeIMO.Pdf.PdfRedactionAnnotationOptions!
 static OfficeIMO.Pdf.PdfRedactionApplyOptionsFluent.MaxDecodedImageBytes(this OfficeIMO.Pdf.PdfRedactionApplyOptions! pdfRedactionApplyOptions, int value) -> OfficeIMO.Pdf.PdfRedactionApplyOptions!
 static OfficeIMO.Pdf.PdfRedactionSearchOptionsFluent.Entities(this OfficeIMO.Pdf.PdfRedactionSearchOptions! pdfRedactionSearchOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Pdf.PdfRedactionSearchOptions!
@@ -1085,7 +1063,467 @@ OfficeIMO.Pdf.PdfTableStyle.VerticalAlignments.get -> System.Collections.Generic
 *REMOVED*static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage!>! pages, int maximumComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
 OfficeIMO.Pdf.PdfDocumentAttachments.Extract(OfficeIMO.Pdf.PdfAttachmentInfo! attachment, long maxDecodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfExtractedAttachment!
 OfficeIMO.Pdf.PdfLoadOptions.Clone(long? maxInputBytes, string? passwordOverride) -> OfficeIMO.Pdf.PdfLoadOptions!
-OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title, long maxOutputBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 static OfficeIMO.Pdf.PdfImageDocumentSource.FromFile(string! path, long maxEncodedImageBytes) -> OfficeIMO.Pdf.PdfImageDocumentSource!
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(OfficeIMO.Pdf.PdfDocumentReadResult! document, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage!>! pages, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Attachments.get -> OfficeIMO.Pdf.PdfAAttachmentPolicy
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Attachments.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.FontSubstitution.get -> OfficeIMO.Pdf.PdfAFontSubstitution!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.FontSubstitution.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.OutputIntent.get -> OfficeIMO.Pdf.PdfOutputIntent?
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.OutputIntent.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.PdfAConversionOptions() -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Profile.get -> OfficeIMO.Pdf.PdfComplianceProfile
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptions.Profile.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionOptionsFluent
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Report.get -> OfficeIMO.Pdf.PdfAConversionReport!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.RequireValue() -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Save(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Save(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Succeeded.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.ToBytes() -> byte[]!
+*REMOVED*OfficeIMO.Pdf.PdfAConversionResult.Value.get -> OfficeIMO.Pdf.PdfDocument?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.ConvertToPdfA(OfficeIMO.Pdf.PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(System.IO.Stream! stream, OfficeIMO.Pdf.PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(string! path, OfficeIMO.Pdf.PdfAConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Attachments(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfAAttachmentPolicy value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.FontSubstitution(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfAFontSubstitution! value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfOutputIntent? value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, System.Action<OfficeIMO.Pdf.PdfOutputIntent!>! configure) -> OfficeIMO.Pdf.PdfAConversionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfAConversionOptionsFluent.Profile(this OfficeIMO.Pdf.PdfAConversionOptions! pdfAConversionOptions, OfficeIMO.Pdf.PdfComplianceProfile value) -> OfficeIMO.Pdf.PdfAConversionOptions!
+OfficeIMO.Pdf.PdfAExportOptions
+OfficeIMO.Pdf.PdfAExportOptions.Attachments.get -> OfficeIMO.Pdf.PdfAAttachmentPolicy
+OfficeIMO.Pdf.PdfAExportOptions.Attachments.set -> void
+OfficeIMO.Pdf.PdfAExportOptions.Clone() -> OfficeIMO.Pdf.PdfAExportOptions!
+OfficeIMO.Pdf.PdfAExportOptions.FontSubstitution.get -> OfficeIMO.Pdf.PdfAFontSubstitution!
+OfficeIMO.Pdf.PdfAExportOptions.FontSubstitution.set -> void
+OfficeIMO.Pdf.PdfAExportOptions.OutputIntent.get -> OfficeIMO.Pdf.PdfOutputIntent?
+OfficeIMO.Pdf.PdfAExportOptions.OutputIntent.set -> void
+OfficeIMO.Pdf.PdfAExportOptions.PdfAExportOptions() -> void
+OfficeIMO.Pdf.PdfAExportOptions.Profile.get -> OfficeIMO.Pdf.PdfComplianceProfile
+OfficeIMO.Pdf.PdfAExportOptions.Profile.set -> void
+OfficeIMO.Pdf.PdfAExportOptionsFluent
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(System.IO.Stream! stream, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfA(string! path, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAConversionReport!
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfAAsync(System.IO.Stream! stream, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfDocument.SaveAsPdfAAsync(string! path, OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfDocument.ToPdfA(OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.ToPdfAAsync(OfficeIMO.Pdf.PdfAExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Attachments(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfAAttachmentPolicy value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Configure(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Action<OfficeIMO.Pdf.PdfAExportOptions!>! configure) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Culture(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.FontSubstitution(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfAFontSubstitution! value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.LossPolicy(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, long value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfOutputIntent? value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.OutputIntent(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.Action<OfficeIMO.Pdf.PdfOutputIntent!>! configure) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Profile(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, OfficeIMO.Pdf.PdfComplianceProfile value) -> OfficeIMO.Pdf.PdfAExportOptions!
+static OfficeIMO.Pdf.PdfAExportOptionsFluent.Progress(this OfficeIMO.Pdf.PdfAExportOptions! pdfAExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfAExportOptions!
+*REMOVED*OfficeIMO.Pdf.OfficePageSelectorPdfExtensions
+*REMOVED*OfficeIMO.Pdf.PdfBookmarkPageRange.PageRange.get -> OfficeIMO.Pdf.PdfPageRange
+*REMOVED*OfficeIMO.Pdf.PdfDocumentImageEditor.Extract(OfficeIMO.Pdf.PdfPageSelection! selection, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfExtractedImage!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentImageEditor.Extract(string! pageRanges, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfExtractedImage!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentImageEditor.Placements(OfficeIMO.Pdf.PdfPageSelection! selection, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfImagePlacement!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentImageEditor.Placements(string! pageRanges, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfImagePlacement!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Append(OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Append(System.IO.Stream! sourceStream, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Append(byte[]! sourcePdf, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Append(string! sourcePath, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.CropAndTranslate(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(OfficeIMO.Pdf.PdfPageRange pageRange, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(string! pageRanges) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Delete(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.DestructiveCrop(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfDestructiveCropOptions? options = null, OfficeIMO.Pdf.PdfPageSelection? selection = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDestructiveCropResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(OfficeIMO.Pdf.PdfPageRange pageRange, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(string! pageRanges) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Duplicate(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(OfficeIMO.Pdf.PdfPageRange pageRange, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(System.Threading.CancellationToken cancellationToken, params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(string! pageRanges) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Extract(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.ImposeBooklet(OfficeIMO.Pdf.PdfBookletOptions! options, OfficeIMO.Pdf.PdfPageSelection? selection = null) -> OfficeIMO.Pdf.PdfImpositionResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.ImposeNUp(OfficeIMO.Pdf.PdfNUpOptions! options, OfficeIMO.Pdf.PdfPageSelection? selection = null) -> OfficeIMO.Pdf.PdfImpositionResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, System.IO.Stream! sourceStream, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, byte[]! sourcePdf, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, string! sourcePath, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, OfficeIMO.Pdf.PdfPageRange pageRange, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, string! pageRanges) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.NormalizeRotation(OfficeIMO.Pdf.PdfPageSelection? selection = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Prepend(OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Prepend(System.IO.Stream! sourceStream, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Prepend(byte[]! sourcePdf, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Prepend(string! sourcePath, OfficeIMO.Pdf.PdfPageSelection! sourceSelection, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageResizeOptions! options, OfficeIMO.Pdf.PdfPageSelection? selection = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageSize pageSize, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.Pdf.PdfPageRange pageRange, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, string! pageRanges) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, string! pageRanges, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.RotateBy(int rotationDegrees, OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.RotateBy(int rotationDegrees, OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.RotateBy(int rotationDegrees, OfficeIMO.Pdf.PdfPageSelection! selection) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.RotateBy(int rotationDegrees, OfficeIMO.Pdf.PdfPageSelection! selection, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.RotateBy(int rotationDegrees, string! selector) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.RotateBy(int rotationDegrees, string! selector, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.SetArtBox(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.SetBleedBox(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.SetCropBox(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.SetMediaBox(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.SetPageBox(OfficeIMO.Pdf.PdfPageBoundaryBox box, double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.SetTrimBox(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfPageRange>! pageRanges) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfPageRange>! pageRanges, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageSelection!>! selections, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(int pagesPerDocument, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(params OfficeIMO.Pdf.PdfPageSelection![]! selections) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(string! pageRanges) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(string! pageRanges, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.CompareVisual(OfficeIMO.Pdf.PdfDocument! actualDocument, OfficeIMO.Pdf.PdfPageSelection? selection = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.CompareVisual(OfficeIMO.Pdf.PdfDocument! actualDocument, System.Threading.CancellationToken cancellationToken, OfficeIMO.Pdf.PdfPageSelection? selection = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.CompareVisual(byte[]! actualPdf, OfficeIMO.Pdf.PdfPageSelection? selection = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? actualReadOptions = null) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentResources.Fonts(OfficeIMO.Pdf.PdfPageSelection! selection, OfficeIMO.Pdf.PdfFontInspectionOptions? inspectionOptions = null, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfFontInventory!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentResources.Fonts(string! pageRanges, OfficeIMO.Pdf.PdfFontInspectionOptions? inspectionOptions = null, OfficeIMO.Pdf.PdfLoadOptions? loadOptions = null) -> OfficeIMO.Pdf.PdfFontInventory!
+*REMOVED*OfficeIMO.Pdf.PdfLoadOptions.PageSelection.get -> OfficeIMO.Pdf.PdfPageSelection?
+*REMOVED*OfficeIMO.Pdf.PdfLoadOptions.PageSelection.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageAttributeEdit.Selection.get -> OfficeIMO.Pdf.PdfPageSelection?
+*REMOVED*OfficeIMO.Pdf.PdfPageRange
+*REMOVED*OfficeIMO.Pdf.PdfPageRange.Equals(OfficeIMO.Pdf.PdfPageRange other) -> bool
+*REMOVED*OfficeIMO.Pdf.PdfPageRange.FirstPage.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPageRange.LastPage.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPageRange.PageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPageRange.PdfPageRange() -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageRange.PdfPageRange(int firstPage, int lastPage) -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageSelection
+*REMOVED*OfficeIMO.Pdf.PdfPageSelection.Equals(OfficeIMO.Pdf.PdfPageSelection? other) -> bool
+*REMOVED*OfficeIMO.Pdf.PdfPageSelection.PageCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfPageSelection.Ranges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageRange>!
+*REMOVED*OfficeIMO.Pdf.PdfPageSelection.Resolve(int pageCount) -> System.Collections.Generic.IReadOnlyList<int>!
+*REMOVED*OfficeIMO.Pdf.PdfProductionPreflightOptions.PageSelection.get -> OfficeIMO.Pdf.PdfPageSelection?
+*REMOVED*OfficeIMO.Pdf.PdfProductionPreflightOptions.PageSelection.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.PageSelection.get -> OfficeIMO.Pdf.PdfPageSelection?
+*REMOVED*OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.PageSelection.set -> void
+*REMOVED*override OfficeIMO.Pdf.PdfPageRange.Equals(object? obj) -> bool
+*REMOVED*override OfficeIMO.Pdf.PdfPageRange.GetHashCode() -> int
+*REMOVED*override OfficeIMO.Pdf.PdfPageRange.ToString() -> string!
+*REMOVED*override OfficeIMO.Pdf.PdfPageSelection.Equals(object? obj) -> bool
+*REMOVED*override OfficeIMO.Pdf.PdfPageSelection.GetHashCode() -> int
+*REMOVED*override OfficeIMO.Pdf.PdfPageSelection.ToString() -> string!
+*REMOVED*static OfficeIMO.Pdf.OfficePageSelectorPdfExtensions.ResolveSelection(this OfficeIMO.OfficePageSelector! selector, int pageCount) -> OfficeIMO.Pdf.PdfPageSelection!
+*REMOVED*static OfficeIMO.Pdf.PdfCanvasStampOptionsFluent.TargetPages(this OfficeIMO.Pdf.PdfCanvasStampOptions! pdfCanvasStampOptions, string! selector) -> OfficeIMO.Pdf.PdfCanvasStampOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfImageStampOptionsFluent.PageRange(this OfficeIMO.Pdf.PdfImageStampOptions! pdfImageStampOptions, OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfImageStampOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfImageStampOptionsFluent.PageRanges(this OfficeIMO.Pdf.PdfImageStampOptions! pdfImageStampOptions, params OfficeIMO.Pdf.PdfPageRange[]! pageRanges) -> OfficeIMO.Pdf.PdfImageStampOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfLoadOptionsFluent.PageSelection(this OfficeIMO.Pdf.PdfLoadOptions! pdfLoadOptions, OfficeIMO.Pdf.PdfPageSelection? value) -> OfficeIMO.Pdf.PdfLoadOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfPageAttributeEdit.CropMargins(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+*REMOVED*static OfficeIMO.Pdf.PdfPageAttributeEdit.ResetCrop(OfficeIMO.Pdf.PdfPageSelection? selection = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+*REMOVED*static OfficeIMO.Pdf.PdfPageAttributeEdit.RotateBy(int degrees, OfficeIMO.Pdf.PdfPageSelection? selection = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+*REMOVED*static OfficeIMO.Pdf.PdfPageAttributeEdit.SetBox(OfficeIMO.Pdf.PdfPageBoundaryBox box, double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfPageSelection? selection = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+*REMOVED*static OfficeIMO.Pdf.PdfPageAttributeEdit.SetRotation(int degrees, OfficeIMO.Pdf.PdfPageSelection? selection = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+*REMOVED*static OfficeIMO.Pdf.PdfPageOverlayOptionsFluent.TargetPages(this OfficeIMO.Pdf.PdfPageOverlayOptions! pdfPageOverlayOptions, string! selector) -> OfficeIMO.Pdf.PdfPageOverlayOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfPageRange.From(int firstPage, int lastPage) -> OfficeIMO.Pdf.PdfPageRange
+*REMOVED*static OfficeIMO.Pdf.PdfPageRange.Parse(string! pageRange) -> OfficeIMO.Pdf.PdfPageRange
+*REMOVED*static OfficeIMO.Pdf.PdfPageRange.ParseMany(string! pageRanges) -> OfficeIMO.Pdf.PdfPageRange[]!
+*REMOVED*static OfficeIMO.Pdf.PdfPageRange.TryParse(string? pageRange, out OfficeIMO.Pdf.PdfPageRange range) -> bool
+*REMOVED*static OfficeIMO.Pdf.PdfPageRange.TryParseMany(string? pageRanges, out OfficeIMO.Pdf.PdfPageRange[]! ranges) -> bool
+*REMOVED*static OfficeIMO.Pdf.PdfPageRange.operator !=(OfficeIMO.Pdf.PdfPageRange left, OfficeIMO.Pdf.PdfPageRange right) -> bool
+*REMOVED*static OfficeIMO.Pdf.PdfPageRange.operator ==(OfficeIMO.Pdf.PdfPageRange left, OfficeIMO.Pdf.PdfPageRange right) -> bool
+*REMOVED*static OfficeIMO.Pdf.PdfPageSelection.From(OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfPageSelection!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSelection.From(params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageSelection!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSelection.FromRanges(params OfficeIMO.Pdf.PdfPageRange[]! pageRanges) -> OfficeIMO.Pdf.PdfPageSelection!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSelection.Parse(string! pageRanges) -> OfficeIMO.Pdf.PdfPageSelection!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSelection.TryParse(string? pageRanges, out OfficeIMO.Pdf.PdfPageSelection? selection) -> bool
+*REMOVED*static OfficeIMO.Pdf.PdfProductionPreflightOptionsFluent.PageSelection(this OfficeIMO.Pdf.PdfProductionPreflightOptions! pdfProductionPreflightOptions, OfficeIMO.Pdf.PdfPageSelection? value) -> OfficeIMO.Pdf.PdfProductionPreflightOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.PageSelection(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, OfficeIMO.Pdf.PdfPageSelection? value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTextStampOptionsFluent.PageRange(this OfficeIMO.Pdf.PdfTextStampOptions! pdfTextStampOptions, OfficeIMO.Pdf.PdfPageRange pageRange) -> OfficeIMO.Pdf.PdfTextStampOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfTextStampOptionsFluent.PageRanges(this OfficeIMO.Pdf.PdfTextStampOptions! pdfTextStampOptions, params OfficeIMO.Pdf.PdfPageRange[]! pageRanges) -> OfficeIMO.Pdf.PdfTextStampOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfVisualComparer.Compare(byte[]! expectedPdf, byte[]! actualPdf, OfficeIMO.Pdf.PdfPageSelection? selection = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? expectedReadOptions = null, OfficeIMO.Pdf.PdfLoadOptions? actualReadOptions = null) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+*REMOVED*static OfficeIMO.Pdf.PdfVisualComparer.Compare(byte[]! expectedPdf, byte[]! actualPdf, System.Threading.CancellationToken cancellationToken, OfficeIMO.Pdf.PdfPageSelection? selection = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? expectedReadOptions = null, OfficeIMO.Pdf.PdfLoadOptions? actualReadOptions = null) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+OfficeIMO.Pdf.PdfBookmarkPageRange.FirstPage.get -> int
+OfficeIMO.Pdf.PdfBookmarkPageRange.LastPage.get -> int
+OfficeIMO.Pdf.PdfDocumentPages.Append(OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Append(System.IO.Stream! sourceStream, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Append(byte[]! sourcePdf, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Append(string! sourcePath, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.CropAndTranslate(double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Delete(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.DestructiveCrop(double left, double bottom, double right, double top, OfficeIMO.Pdf.PdfDestructiveCropOptions? options = null, OfficeIMO.OfficePageSelector? selector = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDestructiveCropResult!
+OfficeIMO.Pdf.PdfDocumentPages.Duplicate(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Extract(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.ImposeBooklet(OfficeIMO.Pdf.PdfBookletOptions! options, OfficeIMO.OfficePageSelector? selector = null) -> OfficeIMO.Pdf.PdfImpositionResult!
+OfficeIMO.Pdf.PdfDocumentPages.ImposeNUp(OfficeIMO.Pdf.PdfNUpOptions! options, OfficeIMO.OfficePageSelector? selector = null) -> OfficeIMO.Pdf.PdfImpositionResult!
+OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, System.IO.Stream! sourceStream, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, byte[]! sourcePdf, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Insert(int insertBeforePageNumber, string! sourcePath, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Move(int insertBeforePageNumber, OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.NormalizeRotation(OfficeIMO.OfficePageSelector? selector = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Prepend(OfficeIMO.Pdf.PdfDocument! sourceDocument, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Prepend(System.IO.Stream! sourceStream, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Prepend(byte[]! sourcePdf, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Prepend(string! sourcePath, OfficeIMO.OfficePageSelector! sourceSelector, OfficeIMO.Pdf.PdfPageImportOptions? importOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageRewriteResult!
+OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageResizeOptions! options, OfficeIMO.OfficePageSelector? selector = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageSize pageSize, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.RotateBy(int rotationDegrees, OfficeIMO.OfficePageSelector! selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.SetArtBox(double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.SetBleedBox(double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.SetCropBox(double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.SetMediaBox(double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.SetPageBox(OfficeIMO.Pdf.PdfPageBoundaryBox box, double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.SetTrimBox(double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentPages.Split(System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficePageSelector!>! selectors, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+OfficeIMO.Pdf.PdfDocumentPages.Split(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+OfficeIMO.Pdf.PdfDocumentPages.Split(int pagesPerDocument, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+OfficeIMO.Pdf.PdfDocumentProof.CompareVisual(OfficeIMO.Pdf.PdfDocument! actualDocument, OfficeIMO.OfficePageSelector? selector = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+OfficeIMO.Pdf.PdfDocumentProof.CompareVisual(byte[]! actualPdf, OfficeIMO.OfficePageSelector? selector = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? actualReadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+OfficeIMO.Pdf.PdfLoadOptions.PageSelector.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Pdf.PdfLoadOptions.PageSelector.set -> void
+OfficeIMO.Pdf.PdfPageAttributeEdit.Selector.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Pdf.PdfProductionPreflightOptions.PageSelector.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Pdf.PdfProductionPreflightOptions.PageSelector.set -> void
+OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.PageSelector.get -> OfficeIMO.OfficePageSelector?
+OfficeIMO.Pdf.PdfStaticFormRecognitionOptions.PageSelector.set -> void
+static OfficeIMO.Pdf.PdfLoadOptionsFluent.PageSelector(this OfficeIMO.Pdf.PdfLoadOptions! pdfLoadOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfLoadOptions!
+static OfficeIMO.Pdf.PdfPageAttributeEdit.CropMargins(double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+static OfficeIMO.Pdf.PdfPageAttributeEdit.ResetCrop(OfficeIMO.OfficePageSelector? selector = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+static OfficeIMO.Pdf.PdfPageAttributeEdit.RotateBy(int degrees, OfficeIMO.OfficePageSelector? selector = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+static OfficeIMO.Pdf.PdfPageAttributeEdit.SetBox(OfficeIMO.Pdf.PdfPageBoundaryBox box, double left, double bottom, double right, double top, OfficeIMO.OfficePageSelector? selector = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+static OfficeIMO.Pdf.PdfPageAttributeEdit.SetRotation(int degrees, OfficeIMO.OfficePageSelector? selector = null) -> OfficeIMO.Pdf.PdfPageAttributeEdit!
+static OfficeIMO.Pdf.PdfProductionPreflightOptionsFluent.PageSelector(this OfficeIMO.Pdf.PdfProductionPreflightOptions! pdfProductionPreflightOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfProductionPreflightOptions!
+static OfficeIMO.Pdf.PdfStaticFormRecognitionOptionsFluent.PageSelector(this OfficeIMO.Pdf.PdfStaticFormRecognitionOptions! pdfStaticFormRecognitionOptions, OfficeIMO.OfficePageSelector? value) -> OfficeIMO.Pdf.PdfStaticFormRecognitionOptions!
+static OfficeIMO.Pdf.PdfVisualComparer.Compare(byte[]! expectedPdf, byte[]! actualPdf, OfficeIMO.OfficePageSelector? selector = null, OfficeIMO.Pdf.PdfVisualComparisonOptions? options = null, OfficeIMO.Pdf.PdfLoadOptions? expectedReadOptions = null, OfficeIMO.Pdf.PdfLoadOptions? actualReadOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfVisualComparisonReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.Analyze(OfficeIMO.Pdf.PdfComplianceProfile complianceProfile = OfficeIMO.Pdf.PdfComplianceProfile.None) -> OfficeIMO.Pdf.PdfAnalysisReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.Analyze(OfficeIMO.Pdf.PdfComplianceProfile complianceProfile, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnalysisReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AppendMetadataRevision(System.Threading.CancellationToken cancellationToken, string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = false) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AppendMetadataRevision(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = false) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AssessCompliance(OfficeIMO.Pdf.PdfComplianceProfile profile) -> OfficeIMO.Pdf.PdfComplianceReadinessReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AssessCompliance(OfficeIMO.Pdf.PdfComplianceProfile profile, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfComplianceReadinessReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AssessMutations(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfMutationOperation>? operations = null, System.Collections.Generic.IEnumerable<string!>? fieldNames = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic) -> OfficeIMO.Pdf.PdfMutationPortfolioReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AssessMutations(System.Threading.CancellationToken cancellationToken, System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfMutationOperation>? operations = null, System.Collections.Generic.IEnumerable<string!>? fieldNames = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic) -> OfficeIMO.Pdf.PdfMutationPortfolioReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.FlattenVisualAnnotations() -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.FlattenVisualAnnotations(System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.GetPageLayouts(OfficeIMO.Pdf.PdfLoadOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageLayoutInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.GetPageLayouts(OfficeIMO.Pdf.PdfLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageLayoutInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.GetPrintablePageLayouts(OfficeIMO.Pdf.PdfLoadOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageLayoutInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.GetPrintablePageLayouts(OfficeIMO.Pdf.PdfLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageLayoutInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.Inspect(OfficeIMO.Pdf.PdfLoadOptions? options = null) -> OfficeIMO.Pdf.PdfDocumentInfo!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.Inspect(OfficeIMO.Pdf.PdfLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocumentInfo!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.PlanMutation(OfficeIMO.Pdf.PdfMutationOperation operation, System.Collections.Generic.IEnumerable<string!>? fieldNames = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic) -> OfficeIMO.Pdf.PdfMutationPlan!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.PlanMutation(OfficeIMO.Pdf.PdfMutationOperation operation, System.Collections.Generic.IEnumerable<string!>? fieldNames, OfficeIMO.Pdf.PdfLoadOptions? options, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfMutationPlan!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.ReplaceProperties(OfficeIMO.Pdf.PdfDocumentProperties! metadata) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.ReplaceProperties(OfficeIMO.Pdf.PdfDocumentProperties! metadata, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.SynchronizeMetadata(System.Threading.CancellationToken cancellationToken, string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = true) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.SynchronizeMetadata(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = true) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.UpdateProperties(System.Threading.CancellationToken cancellationToken, string? title = null, string? author = null, string? subject = null, string? keywords = null) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.UpdateProperties(string? title = null, string? author = null, string? subject = null, string? keywords = null) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Arrange(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, OfficeIMO.Pdf.PdfAnnotationOrderChange change) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Arrange(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, OfficeIMO.Pdf.PdfAnnotationOrderChange change, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.CopyMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX = 10, double deltaY = 10) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.CopyMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.CopyManyVisual(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX = 10, double deltaY = 10) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.CopyManyVisual(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.GetEditingInteractions(int pageNumber) -> OfficeIMO.Pdf.PdfPageInteractionMap!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.GetEditingInteractions(int pageNumber, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfPageInteractionMap!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.GetReviewCatalog() -> OfficeIMO.Pdf.PdfAnnotationReviewCatalog!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.GetReviewCatalog(System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalog!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Group(System.Collections.Generic.IReadOnlyList<int>! objectNumbers) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Group(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Move(int objectNumber, double deltaX, double deltaY) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Move(int objectNumber, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.MoveMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.MoveMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.MoveManyVisual(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.MoveManyVisual(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.RemoveMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, bool allowResidualDataInAppendOnly = false) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.RemoveMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, bool allowResidualDataInAppendOnly, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Resize(int objectNumber, OfficeIMO.Pdf.PdfPageRectangle! rectangle) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Resize(int objectNumber, OfficeIMO.Pdf.PdfPageRectangle! rectangle, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.SetReviewState(int objectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic, bool allowResidualDataInAppendOnly = false) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.SetReviewState(int objectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference, bool allowResidualDataInAppendOnly, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Ungroup(System.Collections.Generic.IReadOnlyList<int>! objectNumbers) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.Ungroup(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBookmarks.Validate() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfBookmarkValidationIssue!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBookmarks.Validate(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfBookmarkValidationIssue!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetTableContinuationGroups(OfficeIMO.Pdf.PdfLogicalTableContinuationOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalTableContinuationGroup!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetTableContinuationGroups(OfficeIMO.Pdf.PdfLogicalTableContinuationOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalTableContinuationGroup!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.Decrypt(string! ownerPassword) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.Decrypt(string! ownerPassword, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.Encrypt(OfficeIMO.Pdf.PdfStandardEncryptionOptions! encryption) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.Encrypt(OfficeIMO.Pdf.PdfStandardEncryptionOptions! encryption, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.EncryptForRecipients(OfficeIMO.Pdf.PdfPublicKeyEncryptionOptions! encryption) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.EncryptForRecipients(OfficeIMO.Pdf.PdfPublicKeyEncryptionOptions! encryption, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.Reencrypt(string! currentOwnerPassword, OfficeIMO.Pdf.PdfStandardEncryptionOptions! newEncryption) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentSecurity.Reencrypt(string! currentOwnerPassword, OfficeIMO.Pdf.PdfStandardEncryptionOptions! newEncryption, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentStamper.ReadWatermarks(OfficeIMO.Pdf.PdfLoadOptions? readOptions = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfWatermarkOptions!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentStamper.ReadWatermarks(OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfWatermarkOptions!>!
+*REMOVED*static OfficeIMO.Pdf.PdfAnnotationReviewEditor.SetState(byte[]! pdf, int annotationObjectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic, bool allowResidualDataInAppendOnly = false, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*static OfficeIMO.Pdf.PdfAnnotationReviewEditor.SetState(byte[]! pdf, int annotationObjectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference, bool allowResidualDataInAppendOnly, OfficeIMO.Pdf.PdfLoadOptions? readOptions, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocument.Analyze(OfficeIMO.Pdf.PdfComplianceProfile complianceProfile = OfficeIMO.Pdf.PdfComplianceProfile.None, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnalysisReport!
+OfficeIMO.Pdf.PdfDocument.AppendMetadataRevision(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.AssessCompliance(OfficeIMO.Pdf.PdfComplianceProfile profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfComplianceReadinessReport!
+OfficeIMO.Pdf.PdfDocument.AssessMutations(System.Collections.Generic.IEnumerable<OfficeIMO.Pdf.PdfMutationOperation>? operations = null, System.Collections.Generic.IEnumerable<string!>? fieldNames = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfMutationPortfolioReport!
+OfficeIMO.Pdf.PdfDocument.FlattenVisualAnnotations(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.GetPageLayouts(OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageLayoutInfo!>!
+OfficeIMO.Pdf.PdfDocument.GetPrintablePageLayouts(OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageLayoutInfo!>!
+OfficeIMO.Pdf.PdfDocument.Inspect(OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocumentInfo!
+OfficeIMO.Pdf.PdfDocument.PlanMutation(OfficeIMO.Pdf.PdfMutationOperation operation, System.Collections.Generic.IEnumerable<string!>? fieldNames = null, OfficeIMO.Pdf.PdfLoadOptions? options = null, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfMutationPlan!
+OfficeIMO.Pdf.PdfDocument.ReplaceProperties(OfficeIMO.Pdf.PdfDocumentProperties! metadata, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.SynchronizeMetadata(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.UpdateProperties(string? title = null, string? author = null, string? subject = null, string? keywords = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentAnnotations.Arrange(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, OfficeIMO.Pdf.PdfAnnotationOrderChange change, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.CopyMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX = 10, double deltaY = 10, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.CopyManyVisual(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX = 10, double deltaY = 10, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.GetEditingInteractions(int pageNumber, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfPageInteractionMap!
+OfficeIMO.Pdf.PdfDocumentAnnotations.GetReviewCatalog(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationReviewCatalog!
+OfficeIMO.Pdf.PdfDocumentAnnotations.Group(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.Move(int objectNumber, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.MoveMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.MoveManyVisual(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, double deltaX, double deltaY, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.RemoveMany(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, bool allowResidualDataInAppendOnly = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.Resize(int objectNumber, OfficeIMO.Pdf.PdfPageRectangle! rectangle, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.SetReviewState(int objectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic, bool allowResidualDataInAppendOnly = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentAnnotations.Ungroup(System.Collections.Generic.IReadOnlyList<int>! objectNumbers, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+OfficeIMO.Pdf.PdfDocumentBookmarks.Validate(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfBookmarkValidationIssue!>!
+OfficeIMO.Pdf.PdfDocumentReadResult.GetTableContinuationGroups(OfficeIMO.Pdf.PdfLogicalTableContinuationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalTableContinuationGroup!>!
+OfficeIMO.Pdf.PdfDocumentSecurity.Decrypt(string! ownerPassword, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+OfficeIMO.Pdf.PdfDocumentSecurity.Encrypt(OfficeIMO.Pdf.PdfStandardEncryptionOptions! encryption, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+OfficeIMO.Pdf.PdfDocumentSecurity.EncryptForRecipients(OfficeIMO.Pdf.PdfPublicKeyEncryptionOptions! encryption, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+OfficeIMO.Pdf.PdfDocumentSecurity.Reencrypt(string! currentOwnerPassword, OfficeIMO.Pdf.PdfStandardEncryptionOptions! newEncryption, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfSecurityMutationResult!
+OfficeIMO.Pdf.PdfDocumentStamper.ReadWatermarks(OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfWatermarkOptions!>!
+static OfficeIMO.Pdf.PdfAnnotationReviewEditor.SetState(byte[]! pdf, int annotationObjectNumber, OfficeIMO.Pdf.PdfAnnotationReviewState state, OfficeIMO.Pdf.PdfMutationExecutionPreference executionPreference = OfficeIMO.Pdf.PdfMutationExecutionPreference.Automatic, bool allowResidualDataInAppendOnly = false, OfficeIMO.Pdf.PdfLoadOptions? readOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfAnnotationEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AnalyzeTextEncoding() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AnalyzeTextEncoding(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.GetForEditing() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfAnnotation!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentAnnotations.GetForEditing(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfAnnotation!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBookmarks.Edit(System.Action<OfficeIMO.Pdf.PdfBookmarkEditSession!>! edit) -> OfficeIMO.Pdf.PdfBookmarkEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBookmarks.Edit(System.Action<OfficeIMO.Pdf.PdfBookmarkEditSession!>! edit, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Pdf.PdfBookmarkEditResult!
+OfficeIMO.Pdf.PdfDocument.AnalyzeTextEncoding(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+OfficeIMO.Pdf.PdfDocumentAnnotations.GetForEditing(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfAnnotation!>!
+OfficeIMO.Pdf.PdfDocumentBookmarks.Edit(System.Action<OfficeIMO.Pdf.PdfBookmarkEditSession!>! edit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfBookmarkEditResult!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.Compose(System.Action<OfficeIMO.Pdf.PdfDocumentBuilder!>! compose) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBuilder
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBuilder.Content(System.Action<OfficeIMO.Pdf.PdfContentBuilder!>! build) -> OfficeIMO.Pdf.PdfDocumentBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBuilder.Page(System.Action<OfficeIMO.Pdf.PdfPageBuilder!>! configure) -> OfficeIMO.Pdf.PdfDocumentBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBuilder.Section(System.Action<OfficeIMO.Pdf.PdfPageBuilder!>! configure) -> OfficeIMO.Pdf.PdfDocumentBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBuilder.Settings(System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfDocumentBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentBuilder.Typography(OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> OfficeIMO.Pdf.PdfDocumentBuilder!
+*REMOVED*static OfficeIMO.Pdf.PdfDocument.Create(System.Action<OfficeIMO.Pdf.PdfDocumentBuilder!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocument.Compose(System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose) -> OfficeIMO.Pdf.PdfDocument!
+OfficeIMO.Pdf.PdfDocumentScope
+OfficeIMO.Pdf.PdfDocumentScope.Content(System.Action<OfficeIMO.Pdf.PdfContentBuilder!>! build) -> OfficeIMO.Pdf.PdfDocumentScope!
+OfficeIMO.Pdf.PdfDocumentScope.Page(System.Action<OfficeIMO.Pdf.PdfPageBuilder!>! configure) -> OfficeIMO.Pdf.PdfDocumentScope!
+OfficeIMO.Pdf.PdfDocumentScope.Section(System.Action<OfficeIMO.Pdf.PdfPageBuilder!>! configure) -> OfficeIMO.Pdf.PdfDocumentScope!
+OfficeIMO.Pdf.PdfDocumentScope.Settings(System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfDocumentScope!
+OfficeIMO.Pdf.PdfDocumentScope.Typography(OfficeIMO.Drawing.OfficeRenderingProfile! profile, OfficeIMO.Drawing.OfficeRenderingProfileApplyMode mode = OfficeIMO.Drawing.OfficeRenderingProfileApplyMode.Replace) -> OfficeIMO.Pdf.PdfDocumentScope!
+static OfficeIMO.Pdf.PdfDocument.Create(System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
+static OfficeIMO.Pdf.PdfDocument.Create(string! path, System.Action<OfficeIMO.Pdf.PdfDocumentScope!>! compose, OfficeIMO.Pdf.PdfCreateOptions? options = null) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.AssetPolicy.get -> OfficeIMO.Pdf.PdfProjectionAssetPolicy
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.AssetPolicy.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FormPolicy.get -> OfficeIMO.Pdf.PdfProjectionFormPolicy
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.FormPolicy.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.IncludeMetadata.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.IncludeMetadata.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.LinkPolicy.get -> OfficeIMO.Pdf.PdfProjectionLinkPolicy
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.LinkPolicy.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.PagePolicy.get -> OfficeIMO.Pdf.PdfProjectionPagePolicy
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.PagePolicy.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions?
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.PdfOptions.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.PdfProjectionOptions() -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.RasterDecodeOptions.get -> OfficeIMO.Drawing.OfficeRasterDecodeOptions?
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptions.RasterDecodeOptions.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfProjectionOptionsFluent
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.AssetPolicy(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.Pdf.PdfProjectionAssetPolicy value) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.FormPolicy(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.Pdf.PdfProjectionFormPolicy value) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.IncludeMetadata(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, bool value = true) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.LinkPolicy(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.Pdf.PdfProjectionLinkPolicy value) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.PagePolicy(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.Pdf.PdfProjectionPagePolicy value) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.PdfOptions(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.Pdf.PdfCreateOptions? value) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.PdfOptions(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, OfficeIMO.Drawing.OfficeRasterDecodeOptions? value) -> OfficeIMO.Pdf.PdfProjectionOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfProjectionOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.PdfProjectionOptions! pdfProjectionOptions, System.Action<OfficeIMO.Drawing.OfficeRasterDecodeOptions!>! configure) -> OfficeIMO.Pdf.PdfProjectionOptions!
+OfficeIMO.Pdf.ReaderPdfExportOptions
+OfficeIMO.Pdf.ReaderPdfExportOptions.AssetPolicy.get -> OfficeIMO.Pdf.PdfProjectionAssetPolicy
+OfficeIMO.Pdf.ReaderPdfExportOptions.AssetPolicy.set -> void
+OfficeIMO.Pdf.ReaderPdfExportOptions.Clone() -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+OfficeIMO.Pdf.ReaderPdfExportOptions.FormPolicy.get -> OfficeIMO.Pdf.PdfProjectionFormPolicy
+OfficeIMO.Pdf.ReaderPdfExportOptions.FormPolicy.set -> void
+OfficeIMO.Pdf.ReaderPdfExportOptions.IncludeMetadata.get -> bool
+OfficeIMO.Pdf.ReaderPdfExportOptions.IncludeMetadata.set -> void
+OfficeIMO.Pdf.ReaderPdfExportOptions.LinkPolicy.get -> OfficeIMO.Pdf.PdfProjectionLinkPolicy
+OfficeIMO.Pdf.ReaderPdfExportOptions.LinkPolicy.set -> void
+OfficeIMO.Pdf.ReaderPdfExportOptions.PagePolicy.get -> OfficeIMO.Pdf.PdfProjectionPagePolicy
+OfficeIMO.Pdf.ReaderPdfExportOptions.PagePolicy.set -> void
+OfficeIMO.Pdf.ReaderPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreateOptions?
+OfficeIMO.Pdf.ReaderPdfExportOptions.PdfOptions.set -> void
+OfficeIMO.Pdf.ReaderPdfExportOptions.RasterDecodeOptions.get -> OfficeIMO.Drawing.OfficeRasterDecodeOptions?
+OfficeIMO.Pdf.ReaderPdfExportOptions.RasterDecodeOptions.set -> void
+OfficeIMO.Pdf.ReaderPdfExportOptions.ReaderPdfExportOptions() -> void
+OfficeIMO.Pdf.ReaderPdfExportOptionsFluent
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.AssetPolicy(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Pdf.PdfProjectionAssetPolicy value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.Configure(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Action<OfficeIMO.Pdf.ReaderPdfExportOptions!>! configure) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.Culture(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.Culture(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.FormPolicy(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Pdf.PdfProjectionFormPolicy value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.IncludeMetadata(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, bool value = true) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.LinkPolicy(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Pdf.PdfProjectionLinkPolicy value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, long value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.PagePolicy(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Pdf.PdfProjectionPagePolicy value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Pdf.PdfCreateOptions? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.Progress(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Drawing.OfficeRasterDecodeOptions? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Action<OfficeIMO.Drawing.OfficeRasterDecodeOptions!>! configure) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(System.IO.Stream! stream) -> void
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(string! path) -> void
+*REMOVED*OfficeIMO.Pdf.PdfCiiInvoiceDocument.ToBytes() -> byte[]!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(System.IO.Stream! stream, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.Save(string! path, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.SaveAsync(string! path, OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Pdf.PdfCiiInvoiceDocument.ToBytes(OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions
+OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions.Clone() -> OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions!
+OfficeIMO.Pdf.PdfCiiInvoiceSaveOptions.PdfCiiInvoiceSaveOptions() -> void
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(int pagesPerDocument) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfReadPage.ToDrawing() -> OfficeIMO.Drawing.OfficeDrawing!
+*REMOVED*OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title = null) -> string!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableAnalysis.Analyze(OfficeIMO.Pdf.PdfLogicalTable! table) -> OfficeIMO.Pdf.PdfLogicalTableStructure!
+static OfficeIMO.Pdf.PdfLogicalTableAnalysis.Analyze(OfficeIMO.Pdf.PdfLogicalTable! table, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfLogicalTableStructure!
+OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title = null, long maxOutputBytes = 9223372036854775807, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Pdf.PdfReadPage.ToDrawing(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!

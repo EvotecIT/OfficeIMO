@@ -61,7 +61,7 @@ public sealed partial class BookProject {
             MaxExpandedBytes = options.MaxExpandedBytes, MaxEntries = options.MaxEntries,
             RemoveInvalidatedSignatures = options.RemoveInvalidatedSignatures, ModifiedAt = options.ModifiedAt
         };
-        EpubWriteResult result = Export(writerOptions, cancellationToken);
+        EpubWriteResult result = WriteEpub(writerOptions, cancellationToken);
         report = result.Report;
         byte[] package;
         using (var input = new MemoryStream(result.Bytes, false))

@@ -41,7 +41,7 @@ PdfDocument sourcePdf = PdfDocument.Load("quarterly-update.pdf");
 var semanticOptions = new PdfHtmlExportOptions {
     Style = OfficeVisualThemeKind.TechnicalDocument,
     ReadOptions = new PdfLoadOptions {
-        PageSelection = PdfPageSelection.Parse("1-20"),
+        PageSelector = OfficePageSelector.Parse("1-20"),
         Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 20 }
     }
 };
@@ -73,7 +73,7 @@ The logical positioned projection is used for pages with form widgets, restricte
 
 Semantic output uses the shared crop-, rotation-, spanning-band-, and column-aware PDF reading order by default. Set `PdfHtmlExportOptions.SharedPageReadingOrder = false` only when source sequence is deliberately preferred; positioned-review output always retains source geometry.
 
-`PdfHtmlExportOptions.ReadOptions` configures the canonical semantic read for an opened `PdfDocument`. Existing `PageRanges` take precedence over `ReadOptions.PageSelection`; the profile, layout, and semantic budgets still come from `ReadOptions`. The native read uses the loaded source document and these semantic settings.
+`PdfHtmlExportOptions.ReadOptions` configures the canonical semantic read for an opened `PdfDocument`. `PageSelector` takes precedence over `ReadOptions.PageSelector`; the profile, layout, and semantic budgets still come from `ReadOptions`. The native read uses the loaded source document and these semantic settings.
 
 ## Targets and license
 

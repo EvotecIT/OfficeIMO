@@ -6,7 +6,7 @@ using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
 
 namespace OfficeIMO.Tests.Pdf {
-    public partial class PdfDocumentBuilderPageOptionsTests {
+    public partial class PdfDocumentScopePageOptionsTests {
         [Fact]
         public void StandardFontNames_RejectInvalidValuesInsteadOfFallingBack() {
             Assert.Equal("Helvetica", PdfStandardFont.Helvetica.ToBaseFontName());

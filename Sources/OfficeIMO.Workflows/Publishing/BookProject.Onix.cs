@@ -48,7 +48,7 @@ public sealed partial class BookProject {
         IReadOnlyList<XElement> collections = BuildOnixCollections(metadata, cancellationToken);
         IReadOnlyList<XElement> audience = BuildOnixAudience(metadata.Audience, cancellationToken);
         XElement? collateral = BuildOnixCollateral(metadata.CollateralTexts, metadata.SupportingResources, contributorElements, cancellationToken);
-        EpubWriteResult publication = Export(epubOptions ?? new EpubSaveOptions(), cancellationToken);
+        EpubWriteResult publication = WriteEpub(epubOptions ?? new EpubSaveOptions(), cancellationToken);
         // Inspect the actual exported metadata, including any writer normalization, without rereading chapters.
         XDocument package;
         using (var input = new MemoryStream(publication.Bytes, false))

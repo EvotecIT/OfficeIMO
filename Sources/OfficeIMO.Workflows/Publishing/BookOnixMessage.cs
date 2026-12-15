@@ -62,7 +62,7 @@ public sealed partial class BookOnixMessage {
             if (inputBytes > 16L * 1024 * 1024)
                 throw new InvalidDataException("Combined source ONIX XML exceeds 16 MiB.");
             if (OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(product.Bytes)) != product.OnixSha256 ||
-                OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(product.Publication.Bytes)) != product.PublicationSha256)
+                OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(product.PublicationBytes)) != product.PublicationSha256)
                 throw new InvalidDataException("An exported ONIX record or its associated EPUB has been altered.");
             cancellationToken.ThrowIfCancellationRequested();
             using var input = new MemoryStream(product.Bytes, false);

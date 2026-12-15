@@ -9,8 +9,8 @@ namespace OfficeIMO.Tests;
 public sealed class HtmlFoundationLimitTests {
     private const string TemplateSource = "<!doctype html><template><div><span>x</span></div></template>";
     private static HtmlDocument Parse(string source) => AngleSharpHtmlParser.Instance.ParseDocument(source, new HtmlParseOptions());
-    private static HtmlConversionDocumentOptions Options(int? nodes = null, int? depth = null, int? characters = null) =>
-        new HtmlConversionDocumentOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = nodes, MaxHtmlDepth = depth, MaxInputCharacters = characters } };
+    private static HtmlLoadOptions Options(int? nodes = null, int? depth = null, int? characters = null) =>
+        new HtmlLoadOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = nodes, MaxHtmlDepth = depth, MaxInputCharacters = characters } };
 
     [Theory]
     [InlineData(8, 5, "MaxHtmlNodes")]

@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using OfficeIMO.Epub;
 using OfficeIMO.Epub.Image;
 using OfficeIMO.Drawing;
@@ -82,13 +83,46 @@ public sealed partial class BookProject {
             throw new InvalidOperationException("Failed manuscript dependencies must be repaired before export.");
         ImportLossAcknowledged = true;
     }
-    /// <summary>Exports a complete EPUB after import review and canonical writer validation.</summary>
-    public EpubWriteResult Export(CancellationToken cancellationToken = default) => Export(new EpubSaveOptions(), cancellationToken);
-    /// <summary>Exports a reviewed publication with explicit EPUB writer limits and signature policy.</summary>
-    public EpubWriteResult Export(EpubSaveOptions options, CancellationToken cancellationToken = default) {
+    /// <summary>Writes the reviewed book as an EPUB file after canonical writer validation.</summary>
+    /// <param name="path">The EPUB file to write.</param>
+    /// <param name="options">Writer limits, reader profile and signature policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <returns>The writer's preservation and loss report.</returns>
+    /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
+    public EpubSaveReport SaveAsEpub(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RequireExportable();
+        return _publication.Save(path, options, cancellationToken);
+    }
+
+    /// <summary>Writes the reviewed book as EPUB to a caller-owned stream after canonical writer validation.</summary>
+    /// <param name="stream">Receives the EPUB. Seekable streams are replaced and rewound.</param>
+    /// <param name="options">Writer limits, reader profile and signature policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <returns>The writer's preservation and loss report.</returns>
+    /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
+    public EpubSaveReport SaveAsEpub(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RequireExportable();
+        return _publication.Save(stream, options, cancellationToken);
+    }
+
+    /// <summary>Returns the reviewed book as EPUB bytes. <see cref="OfficeOutputOptions.OnReport"/> receives the writer's report.</summary>
+    /// <param name="options">Writer limits, reader profile and signature policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
+    /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
+    public byte[] ToEpubBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        RequireExportable();
+        return _publication.ToBytes(options, cancellationToken);
+    }
+
+    // The bytes and report together, for deliveries that embed the EPUB and describe it.
+    internal EpubWriteResult WriteEpub(EpubSaveOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(options);
-        if (!CanExport) throw new InvalidOperationException("Review the import report before exporting this book.");
+        RequireExportable();
         return _publication.Write(options, cancellationToken);
+    }
+
+    private void RequireExportable() {
+        if (!CanExport) throw new InvalidOperationException("Review the import report before exporting this book.");
     }
     /// <summary>Moves a chapter and its top-level navigation entry atomically, retaining nested navigation.</summary>
     public void MoveChapter(int fromIndex, int toIndex, CancellationToken cancellationToken = default) {

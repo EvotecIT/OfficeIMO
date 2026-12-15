@@ -11,7 +11,7 @@ public class VisioPackageMetadataContractTests {
     [InlineData(VisioPackageType.Template)]
     [InlineData(VisioPackageType.Stencil)]
     public void GeneratedAndLegacyConvertedPackagesHaveReadableMetadata(VisioPackageType family) {
-        VisioDocument document = VisioDocument.Create(family);
+        VisioDocument document = VisioDocument.Create(new VisioCreateOptions { PackageType = family });
         document.Properties.Title = "Metadata control";
         document.Properties.Author = "Test author";
         if (family == VisioPackageType.Stencil) {
@@ -21,7 +21,7 @@ public class VisioPackageMetadataContractTests {
         }
 
         AssertMetadata(document.ToBytes(), family);
-        VisioDocument converted = VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value), family).Value;
+        VisioDocument converted = VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value), family).Value;
         AssertMetadata(converted.ToBytes(), family);
         VisioDocument reopened = VisioDocument.Load(new MemoryStream(converted.ToBytes()));
         Assert.Equal(family, reopened.PackageType);

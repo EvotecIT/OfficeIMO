@@ -17,16 +17,17 @@ public static partial class OfficeConverter {
         if (id is "notebook-source-ipynb" or "notebook-source-pdf") {
             if (!JupyterImporter.TryGetFormatFromPath(settings.SourceName ?? string.Empty, out JupyterImportFormat format))
                 throw new NotSupportedException("The notebook source extension has no implicit import profile.");
-            var imported = await JupyterImporter.LoadAsync(input, format, new JupyterImportOptions { Limits = load }, token).ConfigureAwait(false);
-            using JupyterDocument source = imported.Value;
+            OfficeConversionReport? imported = null;
+            using JupyterDocument source = await JupyterImporter.LoadAsync(input, format,
+                new JupyterImportOptions { Limits = load, OnReport = report => imported = report }, token).ConfigureAwait(false);
             if (id == "notebook-source-pdf") {
                 string? title = source.Metadata.TryGetValue("title", out JsonElement value) && value.ValueKind == JsonValueKind.String
                     ? value.GetString() : null;
                 return await SaveNotebookPdfAsync(source, output, settings, token, title).ConfigureAwait(false);
             }
-            if (settings.LossPolicy == OfficeLossPolicy.Fail) imported.ThrowIfLoss();
+            if (settings.LossPolicy == OfficeLossPolicy.Fail) imported!.ThrowIfLoss();
             await source.SaveAsync(output, new JupyterSaveOptions { LossPolicy = OfficeLossPolicy.Report }, token).ConfigureAwait(false);
-            return imported.Report;
+            return imported!;
         }
 
         using JupyterDocument notebook = await JupyterDocument.LoadAsync(input, load, token).ConfigureAwait(false);

@@ -6,12 +6,18 @@ namespace OfficeIMO.Rtf;
 public sealed partial class RtfDocument {
     private List<RtfConversionDiagnostic> _sourceNormalizationDiagnostics = new List<RtfConversionDiagnostic>();
 
-    /// <summary>Writes normalized semantic RTF with an operation-scoped report of source content that cannot survive normalization.</summary>
-    /// <remarks>Use the read result's lossless APIs when original syntax must survive. Call ThrowIfLoss on this result before accepting strict semantic output.</remarks>
-    public RtfConversionResult<string> ToRtf(RtfSaveOptions? options = null) {
+    /// <summary>Writes normalized semantic RTF text.</summary>
+    /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the report of source content that cannot survive normalization, and
+    /// <see cref="OfficeLossPolicy.Fail"/> refuses it. Use <see cref="ToRtfLossless"/> when the original syntax must survive.</remarks>
+    /// <param name="options">Writer settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public string ToRtf(RtfSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RtfSaveOptions effective = RtfSaveOptions.CreateEffective(options);
-        string text = WriteNormalized(effective, CancellationToken.None, out RtfConversionReport report);
-        return new RtfConversionResult<string>(OfficeOutputBytes.Check(text, effective.Encoding, effective), report);
+        return OfficeReportDelivery.Run(options?.OnReport, (out OfficeConversionReport report) => {
+            string text = WriteNormalized(effective, cancellationToken, out RtfConversionReport written);
+            report = written;
+            return OfficeIMO.Core.Internal.OfficeOutputBytes.Check(text, effective.Encoding, effective);
+        });
     }
 
     /// <summary>Writes the semantic RTF, reports what normalization loses and applies the loss policy.</summary>

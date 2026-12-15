@@ -105,4 +105,78 @@ public class ExcelConversionTests {
         Assert.Equal("id", sheet.Cell(3, 1).GetValue<string>());
         Assert.Equal("12345678901234567", sheet.Cell(4, 1).GetValue<string>());
     }
+
+    [Theory]
+    [InlineData(DataFormat.Csv, "id,name\n007,Ann\n")]
+    [InlineData(DataFormat.Tsv, "id\tname\n007\tAnn\n")]
+    public void DelimitedDataIsImportedAtThePositionWithoutATable(DataFormat format, string text) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+
+        OfficeConversionReport report = sheet.ImportData(new MemoryStream(Encoding.UTF8.GetBytes(text)), format, startRow: 2, startColumn: 3,
+            new DataConversionOptions { InferTypes = false });
+
+        Assert.Equal(1, report.ItemsWritten);
+        Assert.Equal("id", sheet.Cell(2, 3).GetValue<string>());
+        Assert.Equal("007", sheet.Cell(3, 3).GetValue<string>());
+        Assert.Equal("Ann", sheet.Cell(3, 4).GetValue<string>());
+        Assert.Empty(sheet.GetTables());
+    }
+
+    [Fact]
+    public void WorksheetStreamSavesMatchPathSavesAndObserveCancellation() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("People");
+        sheet.Cell(1, 1).Value("name");
+        sheet.Cell(2, 1).Value("Ann");
+        string folder = Path.Combine(Path.GetTempPath(), "officeimo-stream-saves-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try {
+            foreach ((string extension, Action<string> savePath, Action<Stream, CancellationToken> saveStream) in new (string, Action<string>, Action<Stream, CancellationToken>)[] {
+                ("xml", path => sheet.SaveAsXml(path), (stream, token) => sheet.SaveAsXml(stream, cancellationToken: token)),
+                ("yaml", path => sheet.SaveAsYaml(path), (stream, token) => sheet.SaveAsYaml(stream, cancellationToken: token))
+            }) {
+                string path = Path.Combine(folder, "people." + extension);
+                savePath(path);
+                using var stream = new MemoryStream();
+                saveStream(stream, CancellationToken.None);
+                Assert.Equal(File.ReadAllBytes(path), stream.ToArray());
+
+                using var cancelled = new MemoryStream();
+                Assert.ThrowsAny<OperationCanceledException>(() => saveStream(cancelled, new CancellationToken(canceled: true)));
+                Assert.Equal(0, cancelled.Length);
+            }
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(DataFormat.Csv, "id,count\n007,12\n")]
+    [InlineData(DataFormat.Tsv, "id\tcount\n007\t12\n")]
+    public void DelimitedDataKeepsNonCanonicalNumbersAsTextWhenTypesAreInferred(DataFormat format, string text) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+
+        sheet.ImportData(new MemoryStream(Encoding.UTF8.GetBytes(text)), format);
+
+        Assert.Equal("007", Assert.IsType<string>(sheet.Cell(2, 1).GetValue().Value));
+        Assert.Equal(12, sheet.Cell(2, 2).GetValue<int>());
+    }
+
+    [Fact]
+    public void LiteralDelimitedImportsApplyColumnSelectionAndLimits() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        byte[] csv = Encoding.UTF8.GetBytes("a,b\n1,2\n");
+
+        sheet.ImportData(new MemoryStream(csv), DataFormat.Csv, options: new DataConversionOptions { InferTypes = false, Columns = new[] { "b" } });
+        Assert.Equal("b", sheet.Cell(1, 1).GetValue<string>());
+        Assert.Equal("2", sheet.Cell(2, 1).GetValue<string>());
+        Assert.Null(sheet.Cell(1, 2).GetValue().Value);
+
+        Assert.Throws<InvalidDataException>(() => sheet.ImportData(new MemoryStream(csv), DataFormat.Csv, startRow: 5,
+            options: new DataConversionOptions { InferTypes = false, MaxColumns = 1 }));
+        Assert.Null(sheet.Cell(5, 1).GetValue().Value);
+    }
 }

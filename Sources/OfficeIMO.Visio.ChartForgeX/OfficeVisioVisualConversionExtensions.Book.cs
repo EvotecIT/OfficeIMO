@@ -13,8 +13,9 @@ public static partial class OfficeVisioVisualConversionExtensions {
     /// Input order becomes page order; every page retains its own fidelity report.
     /// </summary>
     public static OfficeVisioVisualBookResult ToOfficeVisioBook(
-        this IEnumerable<VisualArtifactInterchangeEnvelope> envelopes, OfficeVisioVisualOptions? options = null) {
-        return CreateOfficeVisioBook(envelopes, Array.Empty<OfficeVisioVisualBookLink>(), new OfficeVisioVisualBookOptions(), options);
+        this IEnumerable<VisualArtifactInterchangeEnvelope> envelopes, OfficeVisioVisualOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        return CreateOfficeVisioBook(envelopes, Array.Empty<OfficeVisioVisualBookLink>(), new OfficeVisioVisualBookOptions(), options, cancellationToken);
     }
 
     /// <summary>
@@ -25,17 +26,20 @@ public static partial class OfficeVisioVisualConversionExtensions {
         this IEnumerable<VisualArtifactInterchangeEnvelope> envelopes,
         IEnumerable<OfficeVisioVisualBookLink> links,
         OfficeVisioVisualBookOptions? bookOptions = null,
-        OfficeVisioVisualOptions? options = null) {
+        OfficeVisioVisualOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(links);
-        return CreateOfficeVisioBook(envelopes, links, bookOptions ?? new OfficeVisioVisualBookOptions(), options);
+        return CreateOfficeVisioBook(envelopes, links, bookOptions ?? new OfficeVisioVisualBookOptions(), options, cancellationToken);
     }
 
     private static OfficeVisioVisualBookResult CreateOfficeVisioBook(
         IEnumerable<VisualArtifactInterchangeEnvelope> envelopes,
         IEnumerable<OfficeVisioVisualBookLink> links,
         OfficeVisioVisualBookOptions bookOptions,
-        OfficeVisioVisualOptions? options) {
+        OfficeVisioVisualOptions? options,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(envelopes);
+        cancellationToken.ThrowIfCancellationRequested();
         bookOptions.Validate();
         options ??= new OfficeVisioVisualOptions();
         var source = envelopes.ToList();
@@ -55,6 +59,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         var projections = new List<BookPageProjection>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var envelope in source) {
+            cancellationToken.ThrowIfCancellationRequested();
             string baseName = string.IsNullOrWhiteSpace(envelope.Title) ? options.PageName : envelope.Title;
             string name = baseName;
             int suffix = 2;

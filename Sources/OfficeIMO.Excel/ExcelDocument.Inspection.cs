@@ -32,10 +32,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Creates an immutable workbook snapshot that exposes OfficeIMO's current workbook model for downstream integrations.
         /// </summary>
-        public ExcelWorkbookInfo Inspect(ExcelReaderOptions? options = null) => Inspect(options, CancellationToken.None);
-
-        /// <summary>Creates the native immutable workbook snapshot with cancellation between source sheets, rows and cells.</summary>
-        public ExcelWorkbookInfo Inspect(ExcelReaderOptions? options, CancellationToken cancellationToken) =>
+        /// <remarks>Cancellation is checked between source sheets, rows and cells.</remarks>
+        public ExcelWorkbookInfo Inspect(ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) =>
             Inspect(options, cancellationToken, includeCellPresentation: true);
 
         /// <summary>

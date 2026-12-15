@@ -55,7 +55,7 @@ public sealed class SetOfficePdfMetadataCommand : PdfMutationCmdlet {
         if (document.Pipeline.Input == null && !Incremental)
             return document.Meta(Title, Author, Subject, Keywords);
         return Incremental
-            ? document.AppendMetadataRevision(cancellationToken, Title, Author, Subject, Keywords)
-            : document.UpdateProperties(cancellationToken, Title, Author, Subject, Keywords);
+            ? document.AppendMetadataRevision(Title, Author, Subject, Keywords, cancellationToken: cancellationToken)
+            : document.UpdateProperties(Title, Author, Subject, Keywords, cancellationToken);
     }
 }

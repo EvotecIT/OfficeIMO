@@ -94,14 +94,14 @@ internal static partial class EpubReaderAdapter {
         resourcePolicy.ResolvedUrlTransform = transform;
         markdownOptions.ResourceUrlPolicy = resourcePolicy;
 
-        HtmlConversionDocumentOptions conversionOptions = CreateChapterConversionOptions(kind);
+        HtmlLoadOptions conversionOptions = CreateChapterConversionOptions(kind);
         AllowEpubVirtualFileLocations(conversionOptions.UrlPolicy);
         AllowEpubVirtualFileLocations(conversionOptions.ResourceUrlPolicy);
         htmlOptions.ConversionOptions = conversionOptions;
     }
 
-    private static HtmlConversionDocumentOptions CreateChapterConversionOptions(ReaderInputKind kind) {
-        HtmlConversionDocumentOptions options = HtmlConversionDocumentOptions.UntrustedDefaults;
+    private static HtmlLoadOptions CreateChapterConversionOptions(ReaderInputKind kind) {
+        HtmlLoadOptions options = HtmlLoadOptions.UntrustedDefaults;
         if (kind != ReaderInputKind.Epub) options.Limits.MaxHtmlNodes = EpubImportedPublication.MaximumHtmlNodes;
         return options;
     }

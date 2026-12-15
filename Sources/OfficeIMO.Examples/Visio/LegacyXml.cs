@@ -13,18 +13,20 @@ public static class LegacyXml {
         page.Shapes.Add(end);
         page.Connectors.Add(new VisioConnector(start, end));
 
-        var output = document.ToLegacyXmlResult();
-        foreach (var diagnostic in output.Report.Diagnostics)
-            Console.WriteLine(diagnostic.Message);
-        // This example accepts the reported modern theme/resize omissions for its simple drawing.
+        // Visio 2003 XML can't carry everything a modern drawing holds; this example accepts the reported loss.
+        var accept = new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report };
         string path = Path.Combine(folderPath, "workflow.vdx");
-        File.WriteAllBytes(path, output.Value);
-
-        var imported = VisioDocument.LoadLegacyXml(path);
-        foreach (var diagnostic in imported.Report.Diagnostics)
+        OfficeConversionReport saved = document.Save(path, accept);
+        foreach (var diagnostic in saved.Diagnostics)
             Console.WriteLine(diagnostic.Message);
-        imported.Value.Pages[0].Shapes[0].Text = "Reviewed";
-        imported.Value.Save(Path.Combine(folderPath, "workflow.vsdx"));
-        imported.Value.SaveLegacyXml(Path.Combine(folderPath, "workflow-edited.vdx"), allowOmissions: true);
+
+        using VisioDocument imported = VisioDocument.Load(path, new VisioLoadOptions {
+            OnReport = report => {
+                foreach (var diagnostic in report.Diagnostics) Console.WriteLine(diagnostic.Message);
+            }
+        });
+        imported.Pages[0].Shapes[0].Text = "Reviewed";
+        imported.Save(Path.Combine(folderPath, "workflow.vsdx"));
+        imported.Save(Path.Combine(folderPath, "workflow-edited.vdx"), accept);
     }
 }

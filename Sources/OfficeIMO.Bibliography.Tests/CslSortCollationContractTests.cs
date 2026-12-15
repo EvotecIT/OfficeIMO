@@ -96,12 +96,12 @@ public sealed class CslSortCollationContractTests {
         string tail = string.Concat(Enumerable.Repeat(unit, 32768));
         string json = JsonSerializer.Serialize(new[] { new { id = "a", type = "book", title = "A" + tail }, new { id = "b", type = "book", title = "B" + tail } });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text value=\"Cite\"/></layout></citation><bibliography><sort><key variable=\"title\"/></sort><layout><text value=\"Entry\"/></layout></bibliography></style>");
-        var processor = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style, new CslRenderOptions { MaxRenderingOperations = 100 });
+        var processor = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style, new CslRenderOptions { MaxRenderingOperations = 100 });
         Assert.Throws<InvalidDataException>(() => processor.Render(Array.Empty<CslCitation>(), includeUncitedItems: true));
     }
 
     private static CslRenderResult Render(string json, string key, string layout, bool html = false, bool descending = false, string extraKeys = "", string locale = "en-US") {
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\" default-locale=\"" + locale + "\"><macro name=\"names\"><names variable=\"author\"><name/></names></macro><macro name=\"title\"><text variable=\"title\" quotes=\"true\"/></macro><citation><layout><text variable=\"title\"/></layout></citation><bibliography><sort><key " + key + " sort=\"" + (descending ? "descending" : "ascending") + "\"/>" + extraKeys + "</sort><layout>" + layout + "</layout></bibliography></style>");
-        return new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(Array.Empty<CslCitation>(), includeUncitedItems: true);
+        return new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(Array.Empty<CslCitation>(), includeUncitedItems: true);
     }
 }

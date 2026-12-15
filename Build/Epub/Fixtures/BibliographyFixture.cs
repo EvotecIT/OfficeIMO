@@ -7,7 +7,7 @@ internal static class BibliographyFixture {
         var document = BibliographyDocument.Parse("""
             [{"id":"source-one","type":"book","title":"Research & Publishing","author":[{"family":"Example","given":"Ada"}],"issued":{"date-parts":[[2026]]}},
              {"id":"source-two","type":"book","title":"Accessible Books","author":[{"family":"Writer","given":"Alex"}],"issued":{"date-parts":[[2025]]}}]
-            """, BibliographyFormat.CslJson).Document;
+            """, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("""
             <style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text">
               <citation><layout prefix="[" suffix="]" delimiter=", "><text variable="citation-number"/></layout></citation>
@@ -25,7 +25,7 @@ internal static class BibliographyFixture {
             .Render(new[] { first, second, third });
         if (rendered.Bibliography.Count != 2 || rendered.Bibliography[0].Key != "source-two")
             throw new InvalidDataException("The fixture requires title-sorted CSL bibliography output.");
-        var book = EpubPublication.Create("Bibliography qualification", "en", "urn:officeimo:fixture:bibliography");
+        var book = EpubPublication.Create("Bibliography qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:bibliography" });
         book.AddChapter("source", "EPUB/text/chapter.xhtml", "Chapter",
             "<h1>Sources</h1>" + string.Concat(rendered.Citations.Select(citation =>
                 "<p>Citation <a id=\"" + citation.Key + "\">" + citation.Content + "</a>.</p>")));
@@ -36,7 +36,7 @@ internal static class BibliographyFixture {
         book.LinkBibliographyEntry("source", "citation-one", "references", "source-one", "Return to the first citation");
         book.LinkBibliographyEntry("source", "citation-two", "references", "source-one", "Return to the second citation");
         book.LinkBibliographyEntry("source", "citation-three", "references", "source-two", "Return to the third citation");
-        var reopened = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
+        var reopened = EpubPublication.Load(new MemoryStream(book.ToBytes()));
         XNamespace html = "http://www.w3.org/1999/xhtml";
         var entries = reopened.GetContentXml("references").Descendants(html + "li").ToArray();
         if (entries.Length != 2 || entries[0].Attribute("id")?.Value != "source-two" ||

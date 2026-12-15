@@ -302,7 +302,7 @@ public sealed class PdfTaggedTableReconstructionTests {
             canvas => TablePage(canvas, ("Alpha", "1"), ("Beta", "2")));
         using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
 
-        PdfDocumentReadResult read = document.Read(new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) });
+        PdfDocumentReadResult read = document.Read(new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) });
 
         PdfLogicalPage page = Assert.Single(read.Pages);
         Assert.Empty(page.Tables);
@@ -378,7 +378,7 @@ public sealed class PdfTaggedTableReconstructionTests {
             canvas => TablePage(canvas, new[] { ("Gamma", "3") }, header: false));
         using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
 
-        PdfDocumentReadResult read = document.Read(new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) });
+        PdfDocumentReadResult read = document.Read(new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) });
 
         // One body row is enough on the selected page: the rest of the table is on page 1.
         PdfLogicalTable table = Assert.Single(Assert.Single(read.Pages).Tables);
@@ -475,7 +475,7 @@ public sealed class PdfTaggedTableReconstructionTests {
                 new[] { new[] { (0, "Gamma", 1), (1, string.Empty, 1), (2, "3", 1) } }));
         using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes));
 
-        PdfDocumentReadResult read = document.Read(new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) });
+        PdfDocumentReadResult read = document.Read(new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) });
 
         // The Note column is empty on page 2 but filled on page 1, so it stays.
         PdfLogicalTableData data = PdfLogicalTableAnalysis.Extract(Assert.Single(Assert.Single(read.Pages).Tables));
@@ -566,7 +566,7 @@ public sealed class PdfTaggedTableReconstructionTests {
 
         PdfLogicalTable complete = document.Read().Pages[1].Tables.Single();
         PdfLogicalTable selected = Assert.Single(Assert.Single(
-            document.Read(new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) }).Pages).Tables);
+            document.Read(new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }).Pages).Tables);
 
         // The middle column's marked content shows no text on any page, so both reads drop it.
         Assert.Equal(new[] { "Gamma|3" }, complete.Rows.Select(static row => string.Join("|", row)));

@@ -12,7 +12,7 @@ namespace OfficeIMO.Data.Conversions;
 /// <see cref="DataConversionOptions.Sheet"/> and <see cref="DataConversionOptions.Range"/> select workbook cells: CSV and
 /// TSV hold one sheet (the first when none is named), while JSON, YAML, TOML and XML hold every sheet keyed by name. Cells
 /// are written as values; formulas contribute their cached results. A workbook target gets one worksheet per table of the
-/// source. A CSV or TSV source read with <see cref="Csv.CsvReaderOptions.HasHeaderRow"/> off writes no header row, and a
+/// source. A CSV or TSV source read with <see cref="Csv.CsvLoadOptions.HasHeaderRow"/> off writes no header row, and a
 /// CSV or TSV target with <see cref="Csv.CsvSaveOptions.IncludeHeader"/> off reads the first row as data. Between two
 /// workbook formats of one provider the whole workbook is converted; across providers, cell values are copied.
 /// </remarks>

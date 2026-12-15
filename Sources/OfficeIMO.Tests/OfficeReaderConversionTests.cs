@@ -16,7 +16,7 @@ public sealed class OfficeReaderConversionTests {
         using var input = new MemoryStream(word.ToBytes());
         var reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
         OfficeDocumentReadResult source = reader.ReadDocument(input, "source.docx");
-        var options = new PdfProjectionOptions { IncludeMetadata = false };
+        var options = new ReaderPdfExportOptions { IncludeMetadata = false };
         using PdfDocument model = asynchronous
             ? (await source.ToPdfAsync(options)).Value
             : source.ToPdf(options, out _);
@@ -90,7 +90,7 @@ public sealed class OfficeReaderConversionTests {
                 default: {
                     using var input = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text));
                     var reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build();
-                    saved = reader.ReadDocument(input, "source.txt").SaveAsPdf(output, new PdfProjectionOptions { LossPolicy = policy });
+                    saved = reader.ReadDocument(input, "source.txt").SaveAsPdf(output, new ReaderPdfExportOptions { LossPolicy = policy });
                     break;
                 }
             }

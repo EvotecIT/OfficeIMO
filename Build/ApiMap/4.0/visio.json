@@ -239,21 +239,36 @@
     },
     {
       "id": "legacy-visio-import-options",
-      "title": "`VisioLegacyBinaryImportOptions` is `VsdImportOptions`",
+      "title": "Legacy binary import limits are on `VisioLoadOptions.Limits`",
       "action": "move",
       "old": [
         "VisioLegacyBinaryImportOptions"
       ],
       "new": [
-        "VsdImportOptions"
+        "VisioLoadLimits.LegacyBinary",
+        "VisioLoadLimits.MaxLegacyBinaryDecompressedBytes",
+        "VisioLoadLimits.MaxLegacyBinaryDepth"
       ],
-      "replacement": "Add `using OfficeIMO.Visio.Legacy;`. The options are unchanged.",
+      "replacement": "Binary `.vsd`, `.vss` and `.vst` files load through `VisioDocument.Load`, so their budgets sit with the other load limits. The record, item, text and input budgets are `Limits.LegacyBinary`; the decoded-stream and nesting budgets are `MaxLegacyBinaryDecompressedBytes` and `MaxLegacyBinaryDepth`. `Limits.MaxInputBytes` also caps the binary input.",
       "renames": [
         {
-          "old": "VisioLegacyBinaryImportOptions",
-          "new": "VsdImportOptions"
+          "old": "VisioLegacyBinaryImportOptions.Limits",
+          "new": "VisioLoadOptions.Limits.LegacyBinary"
+        },
+        {
+          "old": "VisioLegacyBinaryImportOptions.MaxDecompressedBytes",
+          "new": "VisioLoadOptions.Limits.MaxLegacyBinaryDecompressedBytes"
+        },
+        {
+          "old": "VisioLegacyBinaryImportOptions.MaxDepth",
+          "new": "VisioLoadOptions.Limits.MaxLegacyBinaryDepth"
         }
-      ]
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var imported = VisioDocument.LoadLegacyBinary(\"plan.vsd\", new VisioLegacyBinaryImportOptions { MaxDepth = 32 });",
+        "after": "using VisioDocument document = VisioDocument.Load(\"plan.vsd\", new VisioLoadOptions { Limits = { MaxLegacyBinaryDepth = 32 } });"
+      }
     },
     {
       "id": "visio-text-style-font-size",
@@ -272,6 +287,197 @@
           "new": "FontSize"
         }
       ]
+    },
+    {
+      "id": "visio-legacy-load-save",
+      "title": "Legacy Visio files load and save through `Load` and `Save`",
+      "action": "merge",
+      "old": [
+        "VisioDocument.LoadLegacyBinary",
+        "VisioDocument.LoadLegacyXml",
+        "VisioDocument.SaveLegacyXml",
+        "VisioDocument.ToLegacyXmlResult"
+      ],
+      "new": [
+        "VisioDocument.Load",
+        "VisioDocument.Save",
+        "VisioDocument.ToBytes",
+        "VisioLoadOptions.OnReport",
+        "VisioLoadOptions.PackageType",
+        "VisioSaveOptions.Format",
+        "VisioFileFormat"
+      ],
+      "replacement": "`Load` reads binary `.vsd`, `.vss` and `.vst` files and Visio 2003 XML `.vdx`, `.vsx` and `.vtx` files. Paths are recognized by extension and streams by content. It returns the `VisioDocument` directly; the import report arrives through `VisioLoadOptions.OnReport` (a `LegacyImportReport` or `VisioXmlConversionReport` instance). For a stencil or template stream, set `VisioLoadOptions.PackageType`.\n\n`Save` writes Visio 2003 XML when the path ends in `.vdx`, `.vsx` or `.vtx`, or when `VisioSaveOptions.Format` is `VisioFileFormat.Vdx` for streams and bytes. The save follows `LossPolicy`: the default refuses any omission or approximation, and `OfficeLossPolicy.Report` writes and returns the findings in place of `allowOmissions: true`. A document loaded from a `.vdx` path saves back to it. Binary `.vsd` output is not supported.",
+      "renames": [
+        {
+          "old": "LoadLegacyBinary(path).Value",
+          "new": "Load(path, new VisioLoadOptions { OnReport = ... })"
+        },
+        {
+          "old": "LoadLegacyBinary(stream, packageType)",
+          "new": "Load(stream, new VisioLoadOptions { PackageType = packageType })"
+        },
+        {
+          "old": "LoadLegacyXml(path).Value",
+          "new": "Load(path)"
+        },
+        {
+          "old": "SaveLegacyXml(path, allowOmissions: true)",
+          "new": "Save(path, new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report })"
+        },
+        {
+          "old": "ToLegacyXmlResult()",
+          "new": "ToBytes(new VisioSaveOptions { Format = VisioFileFormat.Vdx, LossPolicy = OfficeLossPolicy.Report })"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "var imported = VisioDocument.LoadLegacyXml(\"flow.vdx\");\nimported.Value.SaveLegacyXml(\"flow-edited.vdx\", allowOmissions: true);",
+        "after": "using VisioDocument document = VisioDocument.Load(\"flow.vdx\", new VisioLoadOptions { OnReport = report => Review(report) });\ndocument.Save(\"flow-edited.vdx\", new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
+      }
+    },
+    {
+      "id": "visio-import-masters",
+      "title": "One `ImportMasters` and `ImportStencilMasters` that return the masters",
+      "action": "merge",
+      "old": [
+        "VisioDocument.LearnMastersFromVsdx",
+        "VisioDocument.ImportMastersAndGet",
+        "VisioDocument.ImportStencilMastersAndGet"
+      ],
+      "new": [
+        "VisioDocument.ImportMasters",
+        "VisioDocument.ImportStencilMasters"
+      ],
+      "replacement": "`ImportMasters` and `ImportStencilMasters` register the masters and return them as `IReadOnlyList<VisioMaster>`. Callers that ignored the result keep working.",
+      "renames": [
+        {
+          "old": "LearnMastersFromVsdx(path, names)",
+          "new": "ImportMasters(path, names)"
+        },
+        {
+          "old": "ImportMastersAndGet(path, names)",
+          "new": "ImportMasters(path, names)"
+        },
+        {
+          "old": "ImportStencilMastersAndGet(...)",
+          "new": "ImportStencilMasters(...)"
+        }
+      ]
+    },
+    {
+      "id": "visio-create-options",
+      "title": "`VisioDocument.Create` takes `VisioCreateOptions`",
+      "action": "change",
+      "old": [
+        "VisioDocument.Create(VisioPackageType)",
+        "VisioDocument.Create(string, VisioPackageType)",
+        "VisioDocument.Create(Stream, VisioPackageType)"
+      ],
+      "new": [
+        "VisioCreateOptions",
+        "VisioCreateOptions.PackageType"
+      ],
+      "replacement": "The package type is `VisioCreateOptions.PackageType`. Leave it null and a path's extension picks the type, as before.",
+      "renames": [
+        {
+          "old": "Create(VisioPackageType.Stencil)",
+          "new": "Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil })"
+        },
+        {
+          "old": "Create(path, packageType)",
+          "new": "Create(path, new VisioCreateOptions { PackageType = packageType })"
+        },
+        {
+          "old": "Create(stream, packageType)",
+          "new": "Create(stream, new VisioCreateOptions { PackageType = packageType })"
+        }
+      ]
+    },
+    {
+      "id": "visio-to-stream",
+      "title": "`ToStream` is removed",
+      "action": "remove",
+      "old": [
+        "VisioDocument.ToStream",
+        "VisioStencilCatalog.ToStream",
+        "VisioStencilPreviewImageData.ToStream"
+      ],
+      "new": [
+        "VisioDocument.ToBytes",
+        "VisioDocument.Save(Stream)"
+      ],
+      "replacement": "Use `ToBytes()` and wrap the result in a `MemoryStream`, or `Save` into a stream you own.",
+      "renames": [
+        {
+          "old": "ToStream()",
+          "new": "new MemoryStream(ToBytes())"
+        }
+      ]
+    },
+    {
+      "id": "visio-path-parameters",
+      "title": "Visio path parameters are named `path`",
+      "action": "rename",
+      "old": [
+        "filePath",
+        "vsdxPath",
+        "packagePath"
+      ],
+      "new": [
+        "path"
+      ],
+      "replacement": "Only callers that pass these arguments by name need a change: `Load`, `Create`, `ImportMasters`, `ListMastersIn`, `OpenInApplication` and the `VisioGallery` writers take `path`.",
+      "renames": [
+        {
+          "old": "filePath:",
+          "new": "path:"
+        }
+      ]
+    },
+    {
+      "id": "visio-stencil-catalog-save",
+      "title": "Stencil catalogs load and save through `VisioStencilCatalog`",
+      "action": "change",
+      "old": [
+        "VisioStencilCatalogManifest",
+        "VisioStencilCatalogManifestLoadOptions",
+        "VisioStencilCatalog.Save",
+        "VisioStencilCatalog.SaveAsync",
+        "VisioStencilCatalog.ToBytes"
+      ],
+      "new": [
+        "VisioStencilCatalog.Load",
+        "VisioStencilCatalog.Save",
+        "VisioStencilCatalog.SaveAsync",
+        "VisioStencilCatalog.ToBytes",
+        "VisioStencilCatalogLoadOptions",
+        "VisioStencilCatalogSaveOptions"
+      ],
+      "replacement": "`VisioStencilCatalog` is the one entry point for catalog manifests; the static `VisioStencilCatalogManifest` class is internal. `Save` and `SaveAsync` take `VisioStencilCatalogSaveOptions` and a cancellation token and return the `OfficeConversionReport`, `ToBytes` takes the same options, and `Load` takes a token. The load options are renamed `VisioStencilCatalogLoadOptions`.",
+      "renames": [
+        {
+          "old": "VisioStencilCatalogManifest.Load(path, options)",
+          "new": "VisioStencilCatalog.Load(path, options)"
+        },
+        {
+          "old": "VisioStencilCatalogManifest.Save(catalog, path)",
+          "new": "catalog.Save(path)"
+        },
+        {
+          "old": "VisioStencilCatalogManifest.ToBytes(catalog)",
+          "new": "catalog.ToBytes()"
+        },
+        {
+          "old": "VisioStencilCatalogManifestLoadOptions",
+          "new": "VisioStencilCatalogLoadOptions"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "VisioStencilCatalogManifest.Save(catalog, \"shapes.xml\");",
+        "after": "catalog.Save(\"shapes.xml\");"
+      }
     }
   ]
 }

@@ -97,20 +97,20 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Creates a Word document associated with a path that is written on explicit save.</summary>
-        /// <param name="filePath">Destination associated with the document.</param>
+        /// <param name="path">Destination associated with the document.</param>
         /// <param name="options">Creation and persistence options.</param>
-        public static WordDocument Create(string filePath, WordCreateOptions? options = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            OfficeDestinationFormat.RequireOwn(filePath, "Word", WordFormatCatalog.All);
+        public static WordDocument Create(string path, WordCreateOptions? options = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            OfficeDestinationFormat.RequireOwn(path, "Word", WordFormatCatalog.All);
             WordCreateOptions resolved = options ?? new WordCreateOptions();
             if (resolved.Template != null) {
                 WordDocument copied = CreateFromTemplate(resolved.Template);
-                copied.FilePath = filePath;
+                copied.FilePath = path;
                 copied._persistenceMode = resolved.PersistenceMode;
                 return ApplyTemplateCreationTheme(copied, resolved.Theme);
             }
-            var documentType = GetDocumentType(filePath);
-            var word = CreateInternal(filePath, null, documentType, resolved.PersistenceMode, resolved.Theme);
+            var documentType = GetDocumentType(path);
+            var word = CreateInternal(path, null, documentType, resolved.PersistenceMode, resolved.Theme);
             return word;
         }
 
@@ -196,14 +196,14 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Loads a Word document from a file.</summary>
-        /// <param name="filePath">Path to a DOCX, DOCM, DOTX, DOTM, DOC, DOT or Word XML file.</param>
+        /// <param name="path">Path to a DOCX, DOCM, DOTX, DOTM, DOC, DOT or Word XML file.</param>
         /// <param name="options">Access, persistence, style, and low-level package options.</param>
         /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>The loaded document, associated with the file.</returns>
         /// <exception cref="FileNotFoundException">The file does not exist.</exception>
-        public static WordDocument Load(string filePath, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Word, () => LoadCore(filePath, options, cancellationToken)),
-                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+        public static WordDocument Load(string path, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Word, () => LoadCore(path, options, cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static WordDocument LoadCore(string filePath, WordLoadOptions? options, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -300,14 +300,14 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Asynchronously loads a <see cref="WordDocument"/> from the given file.
         /// </summary>
-        /// <param name="filePath">Path to the file.</param>
+        /// <param name="path">Path to the file.</param>
         /// <param name="options">Access, persistence, style, and low-level package options.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="WordDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
-        public static Task<WordDocument> LoadAsync(string filePath, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Word, () => LoadCoreAsync(filePath, options, cancellationToken)),
-                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+        public static Task<WordDocument> LoadAsync(string path, WordLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Word, () => LoadCoreAsync(path, options, cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static async Task<WordDocument> LoadCoreAsync(string filePath, WordLoadOptions? options, CancellationToken cancellationToken) {
             if (options?.Password is string password) {

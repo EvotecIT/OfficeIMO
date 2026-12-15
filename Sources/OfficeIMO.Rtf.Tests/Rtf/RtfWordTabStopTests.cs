@@ -72,7 +72,7 @@ public class RtfWordTabStopTests {
     public void DirectTabListClearsReplacedStyleStopsAcrossWordStories(string story) {
         RtfDocument source = CreateDirectTabSource(out RtfParagraph paragraph, story);
         paragraph.AddText("A\tB\tC");
-        string original = source.ToRtf().Value;
+        string original = source.ToRtf();
         AssertRtfTab(Assert.Single(source.ResolveParagraphFormatting(paragraph).TabStops),
             2880, RtfTabAlignment.Left, RtfTabLeader.None);
 
@@ -91,7 +91,7 @@ public class RtfWordTabStopTests {
             2880, TabStopValues.Left, TabStopLeaderCharValues.None);
         Assert.Equal(4320, Assert.Single(stops, stop => stop.Val?.Value == TabStopValues.Clear).Position?.Value);
         Assert.Equal(2, stops.Length);
-        Assert.Equal(original, source.ToRtf().Value);
+        Assert.Equal(original, source.ToRtf());
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class RtfWordTabStopTests {
         AssertWordTab(Assert.Single(cell.ParagraphProperties!.Tabs!.Elements<TabStop>()), 4320, TabStopValues.Right, TabStopLeaderCharValues.Dot);
         AssertWordTab(Assert.Single(noteBody.ParagraphProperties!.Tabs!.Elements<TabStop>()), 4320, TabStopValues.Right, TabStopLeaderCharValues.Dot);
 
-        RtfDocument returned = RtfDocument.Parse(reopened.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value).Document;
+        RtfDocument returned = RtfDocument.Parse(reopened.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
         RtfStyle returnedParent = Assert.Single(returned.Styles, item => item.Name == "RtfP7");
         AssertRtfTab(Assert.Single(returnedParent.TabStops), 4320, RtfTabAlignment.Right, RtfTabLeader.Dots);
         RtfParagraph returnedBody = Assert.Single(returned.Paragraphs, item => item.ToPlainText() == "Styled\tBody");

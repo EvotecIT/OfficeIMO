@@ -1,9 +1,9 @@
 namespace OfficeIMO.OneNote.Markdown;
 
 /// <summary>Shared text and Markdown projection over the typed offline OneNote model.</summary>
-public static class OneNoteMarkdownProjection {
+internal static class OneNoteMarkdownProjection {
     /// <summary>Projects one semantic element and its descendants to plain text.</summary>
-    public static string ToText(OneNoteElement element) {
+    internal static string ToText(OneNoteElement element) {
         ArgumentNullException.ThrowIfNull(element);
         OneNoteMarkdownModelValidator.ValidateElement(element, new OneNoteMarkdownExportOptions());
         var builder = new StringBuilder();
@@ -12,7 +12,7 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects one table cell to plain text.</summary>
-    public static string ToText(OneNoteTableCell cell) {
+    internal static string ToText(OneNoteTableCell cell) {
         ArgumentNullException.ThrowIfNull(cell);
         OneNoteMarkdownModelValidator.ValidateCell(cell, new OneNoteMarkdownExportOptions());
         var builder = new StringBuilder();
@@ -21,7 +21,7 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects one semantic element and its descendants to Markdown.</summary>
-    public static string ToMarkdown(
+    internal static string ToMarkdown(
         OneNoteElement element,
         Func<OneNoteBinaryElement, string?>? assetUriResolver = null) {
         ArgumentNullException.ThrowIfNull(element);
@@ -34,7 +34,7 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects one page to plain text.</summary>
-    public static string ToText(OneNotePage page) {
+    internal static string ToText(OneNotePage page) {
         ArgumentNullException.ThrowIfNull(page);
         OneNoteMarkdownModelValidator.ValidatePageContent(page, new OneNoteMarkdownExportOptions());
         var builder = new StringBuilder();
@@ -44,7 +44,7 @@ public static class OneNoteMarkdownProjection {
     }
 
     /// <summary>Projects one page to Markdown.</summary>
-    public static string ToMarkdown(
+    internal static string ToMarkdown(
         OneNotePage page,
         int headingLevel = 1,
         Func<OneNoteBinaryElement, string?>? assetUriResolver = null) {
@@ -60,11 +60,6 @@ public static class OneNoteMarkdownProjection {
         return builder.ToString().TrimEnd();
     }
 
-    /// <summary>Projects a section, optionally including conflict and historical pages.</summary>
-    /// <remarks><see cref="OfficeOutputOptions.LossPolicy"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> apply to the text as they do to a save.</remarks>
-    public static string ToMarkdown(OneNoteSection section, OneNoteMarkdownExportOptions? options = null) =>
-        OneNoteMarkdownConverterExtensions.ConvertToMarkdownText(section, options);
-
     internal static string Project(OneNoteSection section, OneNoteMarkdownExportOptions options) {
         OneNoteMarkdownExportOptions operation = WithEmbedding(OneNoteMarkdownExportOptions.CreateEffective(options));
         OneNoteMarkdownModelValidator.ValidateSection(section, operation);
@@ -79,11 +74,6 @@ public static class OneNoteMarkdownProjection {
         }
         return builder.ToString().TrimEnd();
     }
-
-    /// <summary>Projects a notebook and its section-group hierarchy.</summary>
-    /// <remarks><see cref="OfficeOutputOptions.LossPolicy"/> and <see cref="OfficeOutputOptions.MaxOutputBytes"/> apply to the text as they do to a save.</remarks>
-    public static string ToMarkdown(OneNoteNotebook notebook, OneNoteMarkdownExportOptions? options = null) =>
-        OneNoteMarkdownConverterExtensions.ConvertToMarkdownText(notebook, options);
 
     internal static string Project(OneNoteNotebook notebook, OneNoteMarkdownExportOptions options) {
         OneNoteMarkdownExportOptions operation = WithEmbedding(OneNoteMarkdownExportOptions.CreateEffective(options));

@@ -1335,7 +1335,7 @@
       ],
       "entryTypes": [
         "OfficeIMO.Pdf.PdfDocument",
-        "OfficeIMO.Pdf.PdfDocumentBuilder",
+        "OfficeIMO.Pdf.PdfDocumentScope",
         "OfficeIMO.Printing.PrintJob",
         "OfficeIMO.Printing.PrintService"
       ]

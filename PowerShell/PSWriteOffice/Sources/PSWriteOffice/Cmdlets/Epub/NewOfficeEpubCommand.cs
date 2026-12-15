@@ -44,7 +44,7 @@ public sealed class NewOfficeEpubCommand : OfficeNewLifecycleCmdlet<EpubPublicat
     /// <inheritdoc />
     protected override void ProcessRecord() => RunDocument(Path, isNew: true, force: Force.IsPresent,
         path => {
-            var publication = EpubPublication.Create(Title, Language, Identifier, Version);
+            var publication = EpubPublication.Create(Title, Language, new EpubPublicationCreateOptions { Identifier = Identifier, Version = Version });
             publication.FilePath = path;
             if (Author != null) publication.Creator = Author;
             return publication;

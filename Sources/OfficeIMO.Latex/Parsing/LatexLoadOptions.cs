@@ -64,6 +64,12 @@ public sealed class LatexLoadOptions {
     /// <summary>Maximum tokens consumed across one explicit safe macro expansion.</summary>
     public int MaxExpansionTokenCount { get; set; } = 2_000_000;
 
+    /// <summary>Encoding used to decode streams and files. Null detects a Unicode byte-order mark and otherwise uses UTF-8.</summary>
+    public Encoding? Encoding { get; set; }
+
+    /// <summary>Receives the read report, with the parser and recovery diagnostics, once for each load or parse.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
     internal LatexLoadOptions Clone() {
         var copy = (LatexLoadOptions)MemberwiseClone();
         // The opaque environment set is mutable and must belong to the snapshot.

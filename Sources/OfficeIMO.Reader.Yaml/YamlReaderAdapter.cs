@@ -48,8 +48,8 @@ internal static class YamlReaderAdapter {
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
             loadOptions.MaxInputBytes,
-            cancellationToken,
-            out var ownsParseStream);
+            out var ownsParseStream,
+            cancellationToken);
         try {
             UpdateSourceMetadataFromSeekableStream(source, parseStream, computeHashes);
             cancellationToken.ThrowIfCancellationRequested();

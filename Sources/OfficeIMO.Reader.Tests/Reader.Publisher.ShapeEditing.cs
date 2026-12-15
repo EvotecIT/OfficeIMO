@@ -16,7 +16,7 @@ public sealed class ReaderPublisherShapeEditingTests {
         PublisherShape original = Assert.Single(document.Pages[0].Shapes, shape => shape.CanEdit);
         var sourceReport = document.SourceReadReport;
         var options = new ReaderOptions { ComputeHashes = true };
-        OfficeDocumentReadResult before = document.ToOfficeDocumentReadResult("shape-edited.pub", options);
+        OfficeDocumentReadResult before = document.ReadDocument("shape-edited.pub", options);
         document.SetShapeBounds(original.Id, OfficeLength.Points(90), OfficeLength.Points(144), OfficeLength.Points(180), OfficeLength.Points(90));
         document.SetShapePaint(original.Id, OfficeColor.FromRgb(0, 90, 170), OfficeColor.Black, OfficeLength.Points(2));
         var inputShape = OfficeShape.Rectangle(60, 40);
@@ -30,7 +30,7 @@ public sealed class ReaderPublisherShapeEditingTests {
         Assert.Equal(90, Assert.Single(document.Pages[0].Shapes, shape => shape.Id == original.Id).X);
         Assert.Equal(OfficeColor.FromRgb(0, 128, 0), created.CreateShape().FillColor);
 
-        OfficeDocumentReadResult after = document.ToOfficeDocumentReadResult("shape-edited.pub", options);
+        OfficeDocumentReadResult after = document.ReadDocument("shape-edited.pub", options);
         Assert.Equal(before.Blocks.Select(block => (block.Id, block.Text)), after.Blocks.Select(block => (block.Id, block.Text)));
         Assert.Equal(before.Chunks.Select(chunk => (chunk.Id, chunk.Text, chunk.ChunkHash)),
             after.Chunks.Select(chunk => (chunk.Id, chunk.Text, chunk.ChunkHash)));

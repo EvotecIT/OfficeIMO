@@ -10,12 +10,12 @@ namespace OfficeIMO.Excel {
         /// </summary>
         /// <param name="pivotTableName">Pivot definition on this worksheet.</param>
         /// <param name="options">Source, measure-input, output and rollback limits. Each cell/work budget uses MaxAffectedCells, capped at one million.</param>
-        /// <param name="cancellationToken">Cancels preparation or rolls back an interrupted write.</param>
         /// <param name="referenceDate">Local calendar date used for relative date filters. Defaults to today's date, captured once for all shared-cache views.</param>
+        /// <param name="cancellationToken">Cancels preparation or rolls back an interrupted write.</param>
         /// <exception cref="NotSupportedException">A cache view uses an unqualified grouping, filter, calculated field, measure layout, or incompatible cache representation.</exception>
         /// <exception cref="InvalidOperationException">A budget or destination collision prevents generation.</exception>
         public ExcelPivotMaterializationResult MaterializePivotTable(string pivotTableName, ExcelMutationPlanOptions? options = null,
-            CancellationToken cancellationToken = default, DateTime? referenceDate = null) {
+            DateTime? referenceDate = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(pivotTableName);
             var effective = (options ?? new ExcelMutationPlanOptions()).CloneAndValidate();
             DateTime pivotReferenceDate = DateTime.SpecifyKind((referenceDate ?? DateTime.Today).Date, DateTimeKind.Unspecified);

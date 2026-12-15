@@ -15,22 +15,22 @@ Update every OfficeIMO package reference to 4.0 together, rebuild, and work thro
 | [OfficeIMO.Core and drawing](core.md) | `OfficeIMO.Core`, `OfficeIMO.Drawing` |
 | [OfficeIMO conversion, validation and workflows](conversion.md) | `OfficeIMO`, `OfficeIMO.Workflows` |
 | [Printing](printing.md) | `OfficeIMO.Printing`, `OfficeIMO.Workflows` |
-| [OfficeIMO.Word](word.md) | `OfficeIMO.Word` |
+| [OfficeIMO.Word](word.md) | `OfficeIMO.Word`, `OfficeIMO.Markup.Word` |
 | [Signing](signing.md) | `OfficeIMO.Security`, `OfficeIMO.Word`, `OfficeIMO.Excel`, `OfficeIMO.PowerPoint` |
-| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel` |
+| [OfficeIMO.Excel](excel.md) | `OfficeIMO.Excel`, `OfficeIMO.Markup.Excel` |
 | [OfficeIMO.PowerPoint](powerpoint.md) | `OfficeIMO.PowerPoint` |
 | [OfficeIMO.Visio](visio.md) | `OfficeIMO.Visio` |
 | [OfficeIMO.Pdf](pdf.md) | `OfficeIMO.Pdf` |
-| [HTML](html.md) | `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Word.Html`, `OfficeIMO.Core`, `OfficeIMO.Excel.Html`, `OfficeIMO.PowerPoint.Html`, `OfficeIMO.Html.Rtf`, `OfficeIMO.Html.Pdf.Browser` |
+| [HTML](html.md) | `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `OfficeIMO.Word.Html`, `OfficeIMO.Core`, `OfficeIMO.Excel.Html`, `OfficeIMO.PowerPoint.Html`, `OfficeIMO.Html.Rtf`, `OfficeIMO.Html.Pdf.Browser`, `OfficeIMO.Mhtml.Pdf` |
 | [OfficeIMO.Markdown](markdown.md) | `OfficeIMO.Markdown`, `OfficeIMO.MarkdownRenderer`, `OfficeIMO.Markdown.Html` |
 | [RTF, AsciiDoc and LaTeX](rtf-asciidoc-latex.md) | `OfficeIMO.Rtf`, `OfficeIMO.AsciiDoc`, `OfficeIMO.Latex`, `OfficeIMO.Rtf.Pdf` |
 | [OfficeIMO.Archives](archives.md) | `OfficeIMO.Archives` |
-| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader` |
+| [OfficeIMO.Reader](reader.md) | `OfficeIMO.Reader`, `OfficeIMO.Reader.Rtf` |
 | [CSV and data conversion](csv.md) | `OfficeIMO.Csv`, `OfficeIMO.Excel` |
 | [YAML and TOML](yaml-toml.md) | `OfficeIMO.Yaml`, `OfficeIMO.Toml` |
 | [OfficeIMO.Email](email.md) | `OfficeIMO.Email` |
 | [Microsoft Project](project.md) | `OfficeIMO.Project`, `OfficeIMO.Project.Pdf`, `OfficeIMO.Workflows` |
-| [Reporting](reporting.md) | `OfficeIMO.Reporting`, `OfficeIMO.Reporting.Crystal`, `OfficeIMO.Reporting.Rdl`, `OfficeIMO.Reporting.Pdf`, `OfficeIMO.Reporting.Excel`, `OfficeIMO.Reporting.Word`, `OfficeIMO.Reporting.Html`, `OfficeIMO.Reporting.Rtf`, `OfficeIMO.Reporting.Csv` |
-| [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography` |
+| [Reporting](reporting.md) | `OfficeIMO.Reporting`, `OfficeIMO.Reporting.Crystal`, `OfficeIMO.Reporting.Rdl`, `OfficeIMO.Reporting.Pdf`, `OfficeIMO.Reporting.Excel`, `OfficeIMO.Reporting.Word`, `OfficeIMO.Reporting.Html`, `OfficeIMO.Reporting.Rtf`, `OfficeIMO.Reporting.Csv`, `OfficeIMO.Email.Image` |
+| [Other formats](other-formats.md) | `OfficeIMO.Access`, `OfficeIMO.OpenDocument`, `OfficeIMO.iWork`, `OfficeIMO.Epub`, `OfficeIMO.OneNote`, `OfficeIMO.Publisher`, `OfficeIMO.Invoicing`, `OfficeIMO.GoogleWorkspace`, `OfficeIMO.Tool`, `OfficeIMO.DjVu`, `OfficeIMO.Bibliography`, `OfficeIMO.OneNote.Markdown`, `OfficeIMO.Confluence`, `OfficeIMO.DocBook`, `OfficeIMO.Opml` |
 | [ChartForgeX in Office visual adapters](chartforgex.md) | `OfficeIMO.ChartForgeX`, `OfficeIMO.Word.ChartForgeX`, `OfficeIMO.Excel.ChartForgeX`, `OfficeIMO.PowerPoint.ChartForgeX`, `OfficeIMO.Pdf.ChartForgeX`, `OfficeIMO.Visio.ChartForgeX`, `OfficeIMO.ChartForgeX.Markdown` |
 | [PSWriteOffice](pswriteoffice.md) | `PSWriteOffice` |

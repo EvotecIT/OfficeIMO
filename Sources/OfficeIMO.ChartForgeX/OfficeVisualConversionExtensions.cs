@@ -12,10 +12,13 @@ public static class OfficeVisualConversionExtensions {
     /// <summary>Renders and converts a visual artifact, preserving appearance with vector output or PNG fallback.</summary>
     public static OfficeVisualConversionResult ToOfficeVisual(
         this VisualArtifact artifact,
-        OfficeVisualConversionOptions? options = null) {
+        OfficeVisualConversionOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(artifact);
+        cancellationToken.ThrowIfCancellationRequested();
         options = OfficeVisualConversionOptions.Snapshot(options);
         string svg = artifact.ToSvg(options.RenderOptions);
+        cancellationToken.ThrowIfCancellationRequested();
         byte[] svgBytes = Encoding.UTF8.GetBytes(svg);
         OfficeSvgDrawingReaderOptions readerOptions = CreateReaderOptions(options);
         bool imported = OfficeSvgDrawingReader.TryRead(
@@ -100,8 +103,10 @@ public static class OfficeVisualConversionExtensions {
     /// <summary>Converts a portable SVG source into reusable Office drawing and placement payloads.</summary>
     public static OfficeVisualConversionResult ToOfficeVisual(
         this OfficeVisualSource source,
-        OfficeVisualConversionOptions? options = null) {
+        OfficeVisualConversionOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
+        cancellationToken.ThrowIfCancellationRequested();
         options = OfficeVisualConversionOptions.Snapshot(options);
         byte[] svgBytes = source.GetSvgBytes();
         OfficeSvgDrawingReaderOptions readerOptions = CreateReaderOptions(options);

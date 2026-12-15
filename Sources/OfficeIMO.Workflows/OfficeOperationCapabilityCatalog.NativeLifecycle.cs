@@ -165,7 +165,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             limitedSupported: new[] { OfficeOperationKind.Create, OfficeOperationKind.Read, OfficeOperationKind.Edit, OfficeOperationKind.Preserve, OfficeOperationKind.Inspect, OfficeOperationKind.Validate },
             limitation: "The bounded LaTeX2e profile preserves unknown syntax but does not compile TeX, execute commands, load packages, or promise typeset layout.");
         AddNativeLifecycle(rows, "bibliography-native", "OfficeIMO.Bibliography", "Bibliography.Native",
-            "BibliographyDocument.Parse / Load / Write / Save",
+            "BibliographyDocument.Parse / Load / ToText / Save",
             "OfficeIMO.Bibliography.Tests codec, editing, exact-source preservation, conversion-report, and bounded I/O contracts",
             new[] { ".bib", ".json", ".ris", ".nbib", ".medline", ".xml" },
             Array.Empty<OfficeOperationKind>(),

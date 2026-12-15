@@ -28,7 +28,7 @@ internal static partial class PdfPageEditor {
         PdfLoadOptions translatedReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, translated);
         var renderOptions = new PdfImageExportOptions {
             Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = effective.Dpi / 96D, BackgroundColor = effective.Background,
-            PageSelector = PdfPageSelection.From(selected).ToPageSelector(), MaxOutputs = selected.Length, MaxRasterPixels = effective.MaxPixelsPerPage,
+            PageSelector = OfficePageSelector.From(selected), MaxOutputs = selected.Length, MaxRasterPixels = effective.MaxPixelsPerPage,
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
         };
         IReadOnlyList<PdfPageRenderResult> renders = PdfPageImageRenderer.RenderPages(translated, renderOptions, translatedReadOptions, cancellationToken);

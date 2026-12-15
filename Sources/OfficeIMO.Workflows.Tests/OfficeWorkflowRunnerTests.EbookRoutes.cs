@@ -61,7 +61,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         using var root = new TestDirectory();
         string input = Path.Combine(root.Path, "fixture.epub");
         string output = Path.Combine(root.Path, "book." + extension);
-        var book = EpubPublication.Create("A publication title", "fr", "urn:fixture:book");
+        var book = EpubPublication.Create("A publication title", "fr", new EpubPublicationCreateOptions { Identifier = "urn:fixture:book" });
         book.Creator = "A book author";
         book.AddDublinCoreMetadata("description", "A publication description");
         book.AddResource("picture", "EPUB/picture.png", "image/png", Convert.FromBase64String(Image));
@@ -102,7 +102,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         using var root = new TestDirectory();
         string input = Path.Combine(root.Path, "legacy-notes.epub");
         string output = Path.Combine(root.Path, "legacy-notes.docx");
-        var book = EpubPublication.Create("Legacy notes", "en", "urn:fixture:legacy-notes");
+        var book = EpubPublication.Create("Legacy notes", "en", new EpubPublicationCreateOptions { Identifier = "urn:fixture:legacy-notes" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter",
             """
             <p>Text<sup><a href="#fn1">1</a></sup><sup><a href="#en1">2</a></sup>

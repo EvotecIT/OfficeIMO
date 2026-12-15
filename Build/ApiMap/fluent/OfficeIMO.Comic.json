@@ -1,0 +1,16 @@
+{
+  "package": "OfficeIMO.Comic",
+  "generatedBy": "Build/ApiMap/FluentLedger",
+  "frameworks": ["net10.0","netstandard2.0"],
+  "rows": [
+    {"id":"M:OfficeIMO.Comic.ComicCbzExportOptions.#ctor","receiver":"OfficeIMO.Comic.ComicCbzExportOptions","kind":"constructor","member":".ctor","signature":"ComicCbzExportOptions()","treatment":"keep-lifecycle","source":"Sources/OfficeIMO.Comic/ComicCbzExportOptions.cs:12"},
+    {"id":"M:OfficeIMO.Comic.ComicCbzExportOptions.Clone","receiver":"OfficeIMO.Comic.ComicCbzExportOptions","kind":"method","member":"Clone","signature":"Clone()","returns":"ComicCbzExportOptions","treatment":"keep-lifecycle","semantics":"returns-new","source":"Sources/OfficeIMO.Comic/ComicCbzExportOptions.cs:26"},
+    {"id":"P:OfficeIMO.Comic.ComicCbzExportOptions.MaxInputBytes","receiver":"OfficeIMO.Comic.ComicCbzExportOptions","kind":"property","member":"MaxInputBytes","signature":"MaxInputBytes { get; set; }","returns":"long","treatment":"generate","proposed":"MaxInputBytes(long value)","powerForge":"generated","source":"Sources/OfficeIMO.Comic/ComicCbzExportOptions.cs:20"},
+    {"id":"P:OfficeIMO.Comic.ComicCbzExportOptions.Password","receiver":"OfficeIMO.Comic.ComicCbzExportOptions","kind":"property","member":"Password","signature":"Password { get; set; }","returns":"string?","treatment":"generate","proposed":"Password(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Comic/ComicCbzExportOptions.cs:23"},
+    {"id":"P:OfficeIMO.Comic.ComicCbzExportOptions.SourceName","receiver":"OfficeIMO.Comic.ComicCbzExportOptions","kind":"property","member":"SourceName","signature":"SourceName { get; set; }","returns":"string?","treatment":"generate","proposed":"SourceName(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Comic/ComicCbzExportOptions.cs:16"},
+    {"id":"M:OfficeIMO.Comic.ComicLoadOptions.#ctor","receiver":"OfficeIMO.Comic.ComicLoadOptions","kind":"constructor","member":".ctor","signature":"ComicLoadOptions()","treatment":"keep-lifecycle"},
+    {"id":"P:OfficeIMO.Comic.ComicLoadOptions.MaxInputBytes","receiver":"OfficeIMO.Comic.ComicLoadOptions","kind":"property","member":"MaxInputBytes","signature":"MaxInputBytes { get; set; }","returns":"long","treatment":"generate","proposed":"MaxInputBytes(long value)","powerForge":"generated","source":"Sources/OfficeIMO.Comic/ComicLoadOptions.cs:11"},
+    {"id":"P:OfficeIMO.Comic.ComicLoadOptions.Password","receiver":"OfficeIMO.Comic.ComicLoadOptions","kind":"property","member":"Password","signature":"Password { get; set; }","returns":"string?","treatment":"generate","proposed":"Password(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Comic/ComicLoadOptions.cs:14"},
+    {"id":"P:OfficeIMO.Comic.ComicLoadOptions.SourceName","receiver":"OfficeIMO.Comic.ComicLoadOptions","kind":"property","member":"SourceName","signature":"SourceName { get; set; }","returns":"string?","treatment":"generate","proposed":"SourceName(string? value)","powerForge":"generated","source":"Sources/OfficeIMO.Comic/ComicLoadOptions.cs:8"}
+  ]
+}

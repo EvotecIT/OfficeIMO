@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
                 </worksheet>
                 """);
             using var document = ExcelDocument.Load(new MemoryStream(input));
-            var result = document.ExportSpreadsheetXml();
+            var result = SpreadsheetXmlRoute.Export(document);
 
             XNamespace spreadsheet = "urn:schemas-microsoft-com:office:spreadsheet";
             XElement xml = XDocument.Load(new MemoryStream(result.Value)).Root!;

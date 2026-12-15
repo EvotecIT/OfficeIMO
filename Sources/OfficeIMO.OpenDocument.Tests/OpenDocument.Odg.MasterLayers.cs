@@ -107,10 +107,10 @@ public class OpenDocumentOdgMasterLayerTests {
             Assert.Equal(shapeXml, read.Pages[0].Element.ToString());
             Assert.Equal(OdgLayerDisplay.Screen, read.Layers.Find("V--")!.Display);
             Assert.Equal(OdgLayerDisplay.Printer, read.Pages[0].MasterLayers.Find("V--")!.Display);
-            var screen = read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>().Select(t => t.PlainText).ToArray();
+            var screen = read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().Select(t => t.PlainText).ToArray();
             Assert.DoesNotContain(screen, text => text.Contains("V--"));
             Assert.Contains(screen, text => text.Contains("V-L"));
-            var print = read.Pages[0].ToDrawing(forPrint: true).Value.Elements.OfType<OfficeDrawingRichText>().Select(t => t.PlainText).ToArray();
+            var print = read.Pages[0].ProjectDrawing(forPrint: true).Value.Elements.OfType<OfficeDrawingRichText>().Select(t => t.PlainText).ToArray();
             Assert.Contains(print, text => text.Contains("V--"));
             Assert.DoesNotContain(print, text => text.Contains("V-L"));
         }
@@ -118,15 +118,15 @@ public class OpenDocumentOdgMasterLayerTests {
 
     private static void AssertLabels(OdgPage page, string? screen, string? print) {
         foreach (var intent in new[] { (ForPrint: false, Label: screen), (ForPrint: true, Label: print) }) {
-            var text = page.ToDrawing(forPrint: intent.ForPrint).Value.Elements.OfType<OfficeDrawingRichText>().ToArray();
+            var text = page.ProjectDrawing(forPrint: intent.ForPrint).Value.Elements.OfType<OfficeDrawingRichText>().ToArray();
             Assert.Equal(intent.Label == null ? 0 : 1, text.Length);
-            if (intent.Label != null) Assert.Contains(">" + intent.Label + "<", OfficeDrawingSvgExporter.ToSvg(page.ToDrawing(forPrint: intent.ForPrint).Value));
+            if (intent.Label != null) Assert.Contains(">" + intent.Label + "<", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing(forPrint: intent.ForPrint).Value));
         }
     }
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         byte[] package = document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource });
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(package)), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(package)), OdgDocument.Load(flat) };
     }
 }

@@ -8,13 +8,13 @@ public sealed class BibliographyReviewWave43RegressionTests {
         string source = recordsRoot
             ? "<e:records xmlns:e=\"urn:endnote\"><e:record><e:rec-number>1</e:rec-number><e:ref-type name=\"Book\">6</e:ref-type><e:titles><e:title>Before</e:title></e:titles></e:record></e:records>"
             : "<e:xml xmlns:e=\"urn:endnote\"><e:records><e:record><e:rec-number>1</e:rec-number><e:ref-type name=\"Book\">6</e:ref-type><e:titles><e:title>Before</e:title></e:titles></e:record></e:records></e:xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         string rootName = recordsRoot ? "records" : "xml";
         string originalCarrier = Assert.Single(document.NativeEntries, entry => entry.Kind == "attributes" && entry.Name == rootName).Value;
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.Contains("<e:" + rootName, written.Content, StringComparison.Ordinal);
         Assert.Equal(originalCarrier, Assert.Single(reopened.NativeEntries, entry => entry.Kind == "attributes" && entry.Name == rootName).Value);
@@ -34,7 +34,7 @@ public sealed class BibliographyReviewWave43RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items).Dates);
+        BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items).Dates);
 
         Assert.Equal(10000, reopened.Year);
         Assert.DoesNotContain(written.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV218");
@@ -54,16 +54,16 @@ public sealed class BibliographyReviewWave43RegressionTests {
         string name = new string('A', length);
         string source = "@book{x,author={" + name + "}}";
         var options = new BibliographyLoadOptions { MaxValueLength = name.Length + 1 };
-        BibliographyDocument.Parse("@book{x,author={Doe}}", BibliographyFormat.BibLatex);
+        BibliographyDocument.Parse("@book{x,author={Doe}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 #if !BIBLIOGRAPHY_PERFORMANCE_EVIDENCE || NET472
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, options);
+        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex));
 #else
         long before = GC.GetAllocatedBytesForCurrentThread();
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, options);
+        BibliographyDocument read = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibLatex));
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 #endif
 
-        Assert.Equal(name, Assert.Single(Assert.Single(read.Document.Items).Contributors).Name.Family);
+        Assert.Equal(name, Assert.Single(Assert.Single(read.Items).Contributors).Name.Family);
 #if BIBLIOGRAPHY_PERFORMANCE_EVIDENCE && !NET472
         Assert.True(allocated < 12 * 1024 * 1024, $"Undelimited Bib name parsing allocated {allocated:N0} bytes.");
 #endif
@@ -72,7 +72,7 @@ public sealed class BibliographyReviewWave43RegressionTests {
     [Fact]
     public void Case_variant_EndNote_type_attributes_are_retained_as_unsupported_native_XML() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type NAME=\"Custom\">17</ref-type><isbn TYPE=\"ISBN\">9781402894626</isbn></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyItem item = Assert.Single(document.Items);
 
         Assert.Contains(item.NativeFields, field => field.Name == "ref-type" && field.RawValue!.Contains("NAME=", StringComparison.Ordinal));
@@ -86,13 +86,13 @@ public sealed class BibliographyReviewWave43RegressionTests {
     [Fact]
     public void NBIB_publication_types_keep_their_order_among_native_extensions() {
         const string source = "ZZ  - first\nPT  - Book\nZY  - second\nPT  - Custom Type\nZX  - third\nPMID- 1\nTI  - Ordered\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
         BibliographyItem item = Assert.Single(document.Items);
         string[] expectedOrder = { "ZZ=first", "PT=Book", "ZY=second", "PT=Custom Type", "ZX=third" };
         Assert.Equal(expectedOrder, item.NativeFields.Select(field => field.Name + "=" + field.Value));
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         Assert.Equal(expectedOrder, reopened.NativeFields.Select(field => field.Name + "=" + field.Value));
     }
@@ -100,7 +100,7 @@ public sealed class BibliographyReviewWave43RegressionTests {
     [Fact]
     public void Declared_EndNote_encoding_loss_returns_replacement_bytes_in_permissive_mode() {
         const string source = "<?xml version=\"1.0\" encoding=\"us-ascii\"?><xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Łódź</title></titles></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         BibliographyWriteResult written = document.Write();
 

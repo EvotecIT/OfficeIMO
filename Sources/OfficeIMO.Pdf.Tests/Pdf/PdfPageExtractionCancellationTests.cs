@@ -153,10 +153,10 @@ public class PdfPageExtractionCancellationTests {
         PdfDocument document = PdfDocument.Load(source);
         cancellation.Cancel();
 
-        Assert.Throws<OperationCanceledException>(() => document.Pages.Extract(cancellation.Token, 1));
+        Assert.Throws<OperationCanceledException>(() => document.Pages.Extract(OfficePageSelector.From(1), cancellation.Token));
         Assert.Equal(source, document.ToBytes());
 
-        PdfDocument extracted = document.Pages.Extract(CancellationToken.None, 1);
+        PdfDocument extracted = document.Pages.Extract(OfficePageSelector.From(1), CancellationToken.None);
         Assert.Contains("Page extraction cancellation", PdfTextExtractor.ExtractAllText(extracted.ToBytes()), StringComparison.Ordinal);
     }
 

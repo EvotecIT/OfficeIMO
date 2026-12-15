@@ -38,15 +38,7 @@ public sealed partial class PdfDocument {
     /// Produces one consolidated health and capability report.
     /// Supply a compliance profile to include artifact readback readiness.
     /// </summary>
-    public PdfAnalysisReport Analyze(PdfComplianceProfile complianceProfile = PdfComplianceProfile.None) =>
-        Analyze(complianceProfile, CancellationToken.None);
-
-    /// <summary>
-    /// Produces one consolidated health and capability report with cooperative cancellation.
-    /// </summary>
-    public PdfAnalysisReport Analyze(
-        PdfComplianceProfile complianceProfile,
-        CancellationToken cancellationToken) {
+    public PdfAnalysisReport Analyze(PdfComplianceProfile complianceProfile = PdfComplianceProfile.None, CancellationToken cancellationToken = default) {
         var snapshot = GetReportSnapshot(options: null, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         snapshot.Document.DemandContentExtraction("analysis report");
@@ -97,13 +89,7 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Inspects metadata, pages, annotations, fields, and catalog-level state.
     /// </summary>
-    public PdfDocumentInfo Inspect(PdfLoadOptions? options = null) =>
-        Inspect(options, CancellationToken.None);
-
-    /// <summary>
-    /// Inspects metadata, pages, annotations, fields, and catalog-level state with cooperative cancellation.
-    /// </summary>
-    public PdfDocumentInfo Inspect(PdfLoadOptions? options, CancellationToken cancellationToken) {
+    public PdfDocumentInfo Inspect(PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         var snapshot = GetReadSnapshot(options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         snapshot.Document.DemandContentExtraction("logical object");
@@ -146,21 +132,7 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Chooses a full-rewrite, append-only, or blocked path for an existing-document mutation.</summary>
-    public PdfMutationPlan PlanMutation(
-        PdfMutationOperation operation,
-        IEnumerable<string>? fieldNames = null,
-        PdfLoadOptions? options = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic) {
-        return PlanMutation(operation, fieldNames, options, executionPreference, CancellationToken.None);
-    }
-
-    /// <summary>Chooses a mutation path while observing cancellation during parsing and preflight.</summary>
-    public PdfMutationPlan PlanMutation(
-        PdfMutationOperation operation,
-        IEnumerable<string>? fieldNames,
-        PdfLoadOptions? options,
-        PdfMutationExecutionPreference executionPreference,
-        CancellationToken cancellationToken) {
+    public PdfMutationPlan PlanMutation(PdfMutationOperation operation, IEnumerable<string>? fieldNames = null, PdfLoadOptions? options = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic, CancellationToken cancellationToken = default) {
         return PlanMutation(operation, fieldNames, options, executionPreference, signatureProfile: null, cancellationToken);
     }
 
@@ -703,10 +675,7 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Creates a new PDF with visual annotation appearance streams painted into page content where supported.
     /// </summary>
-    public PdfDocument FlattenVisualAnnotations() => FlattenVisualAnnotations(CancellationToken.None);
-
-    /// <summary>Flattens supported annotation appearances with cooperative cancellation.</summary>
-    public PdfDocument FlattenVisualAnnotations(CancellationToken cancellationToken) {
+    public PdfDocument FlattenVisualAnnotations(CancellationToken cancellationToken = default) {
         return FlattenVisualAnnotationsWithReadOptions(ReadOptions, cancellationToken);
     }
 
@@ -735,14 +704,8 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Appends a metadata-only incremental revision without rewriting the existing PDF bytes.
     /// </summary>
-    public PdfDocument AppendMetadataRevision(
-        string? title = null,
-        string? author = null,
-        string? subject = null,
-        string? keywords = null,
-        bool createXmpMetadata = false) {
-        return AppendMetadataRevision(title, author, subject, keywords, ReadOptions, createXmpMetadata);
-    }
+    public PdfDocument AppendMetadataRevision(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = false, CancellationToken cancellationToken = default) =>
+        AppendMetadataRevision(title, author, subject, keywords, ReadOptions, createXmpMetadata, cancellationToken);
 
     /// <summary>
     /// Attempts to append a metadata-only incremental revision, returning diagnostics when blocked or failed.
@@ -828,9 +791,8 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Creates a new PDF with updated metadata. Null values preserve existing fields; empty strings clear fields.
     /// </summary>
-    public PdfDocument UpdateProperties(string? title = null, string? author = null, string? subject = null, string? keywords = null) {
-        return UpdateMetadata(title, author, subject, keywords, ReadOptions);
-    }
+    public PdfDocument UpdateProperties(string? title = null, string? author = null, string? subject = null, string? keywords = null, CancellationToken cancellationToken = default) =>
+        UpdateMetadata(title, author, subject, keywords, ReadOptions, cancellationToken);
 
     private PdfDocument UpdateMetadata(string? title, string? author, string? subject, string? keywords, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         ApplyMutation(input => PdfMetadataEditor.UpdateMetadata(input, title, author, subject, keywords, readOptions, cancellationToken),
@@ -840,14 +802,8 @@ public sealed partial class PdfDocument {
     /// Creates a normalized full-rewrite PDF whose Info dictionary and XMP packet share the supplied common fields.
     /// Null values preserve existing values and empty strings clear them.
     /// </summary>
-    public PdfDocument SynchronizeMetadata(
-        string? title = null,
-        string? author = null,
-        string? subject = null,
-        string? keywords = null,
-        bool createXmpMetadata = true) {
-        return SynchronizeMetadata(title, author, subject, keywords, createXmpMetadata, ReadOptions);
-    }
+    public PdfDocument SynchronizeMetadata(string? title = null, string? author = null, string? subject = null, string? keywords = null, bool createXmpMetadata = true, CancellationToken cancellationToken = default) =>
+        SynchronizeMetadata(title, author, subject, keywords, createXmpMetadata, ReadOptions, cancellationToken);
 
     private PdfDocument SynchronizeMetadata(
         string? title,
@@ -947,9 +903,9 @@ public sealed partial class PdfDocument {
     /// <summary>
     /// Creates a new PDF with exactly the supplied metadata.
     /// </summary>
-    public PdfDocument ReplaceProperties(PdfDocumentProperties metadata) {
+    public PdfDocument ReplaceProperties(PdfDocumentProperties metadata, CancellationToken cancellationToken = default) {
         Guard.NotNull(metadata, nameof(metadata));
-        return ReplaceMetadata(metadata, ReadOptions);
+        return ReplaceMetadata(metadata, ReadOptions, cancellationToken);
     }
 
     private PdfDocument ReplaceMetadata(PdfDocumentProperties metadata, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>

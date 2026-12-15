@@ -24,11 +24,11 @@ public static class RdlExportExtensions {
     }
 
     /// <summary>Writes the report layout as RDL to a stream and leaves the stream open.</summary>
-    public static OfficeConversionReport SaveAsRdl(this ReportDocument report, Stream destination, RdlExportOptions? options = null,
+    public static OfficeConversionReport SaveAsRdl(this ReportDocument report, Stream stream, RdlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(stream);
         var (bytes, conversion, effective) = Build(report, null, options, cancellationToken);
-        OfficeStreamWriter.WriteAllBytes(destination, bytes, cancellationToken);
+        OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         return Complete(conversion, bytes, effective);
     }
 
@@ -43,11 +43,11 @@ public static class RdlExportExtensions {
     }
 
     /// <summary>Asynchronously writes the report layout as RDL to a stream and leaves the stream open.</summary>
-    public static async Task<OfficeConversionReport> SaveAsRdlAsync(this ReportDocument report, Stream destination, RdlExportOptions? options = null,
+    public static async Task<OfficeConversionReport> SaveAsRdlAsync(this ReportDocument report, Stream stream, RdlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(stream);
         var (bytes, conversion, effective) = await Task.Run(() => Build(report, null, options, cancellationToken), cancellationToken).ConfigureAwait(false);
-        await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, cancellationToken).ConfigureAwait(false);
+        await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
         return Complete(conversion, bytes, effective);
     }
 

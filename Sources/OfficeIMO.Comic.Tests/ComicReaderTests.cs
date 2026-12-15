@@ -12,7 +12,7 @@ public sealed class ComicReaderTests {
     [InlineData("light.cbt")]
     public void HiddenPreviewDoesNotShiftPageBytesOrComicInfoIndices(string name) {
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
-        var imported = ComicReader.Import(source, name);
+        var imported = EpubImport.Import(source, name);
         using var output = new MemoryStream();
         imported.Value.Save(output);
         output.Position = 0;
@@ -41,7 +41,7 @@ public sealed class ComicReaderTests {
     [InlineData("harbour.cb7", "harbour.cbr")]
     public void ImportsProducerComicsInNumericOrderWithBookmarksAndCanvases(string fixture, string name) {
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
-        var imported = ComicReader.Import(source, name);
+        var imported = EpubImport.Import(source, name);
         using var artifact = new MemoryStream();
         imported.Value.Save(artifact);
         artifact.Position = 0;
@@ -63,7 +63,7 @@ public sealed class ComicReaderTests {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures");
         using Stream source = File.OpenRead(Path.Combine(fixtures, fixture));
         using var output = new MemoryStream();
-        var report = ComicWriter.ExportCbz(source, fixture, output, lossPolicy: OfficeLossPolicy.Fail);
+        var report = ComicWriter.ExportCbz(source, output, new ComicCbzExportOptions { SourceName = fixture, LossPolicy = OfficeLossPolicy.Fail });
         Assert.Equal(3, report.ItemsWritten);
 
         using Stream original = File.OpenRead(Path.Combine(fixtures, "harbour.cbz"));
@@ -87,7 +87,7 @@ public sealed class ComicReaderTests {
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", "sparse-page.cbt"));
         using var output = new MemoryStream();
 
-        var report = ComicWriter.ExportCbz(source, "sparse-page.cbt", output, lossPolicy: OfficeLossPolicy.Fail);
+        var report = ComicWriter.ExportCbz(source, output, new ComicCbzExportOptions { SourceName = "sparse-page.cbt", LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Equal(1, report.ItemsWritten);
         output.Position = 0;
@@ -107,7 +107,7 @@ public sealed class ComicReaderTests {
         Stream[] volumes = Enumerable.Range(1, 4)
             .Select(index => (Stream)File.OpenRead(Path.Combine(fixtures, $"harbour-split.part{index}.rar"))).ToArray();
         try {
-            var imported = ComicReader.ImportRar5Volumes(volumes, "harbour-split.cbr");
+            var imported = EpubImport.Convert(conversion => ComicDocument.LoadRar5Volumes(volumes, new ComicLoadOptions { SourceName = "harbour-split.cbr" }).ToEpub(conversion));
             using var epub = new MemoryStream();
             imported.Value.Save(epub);
             epub.Position = 0;
@@ -115,7 +115,7 @@ public sealed class ComicReaderTests {
             Assert.Equal(new[] { "Cover", "The Signal", "The Ending" }, book.TableOfContents.Select(item => item.Label));
 
             using var output = new MemoryStream();
-            var report = ComicWriter.ExportRar5VolumesAsCbz(volumes, output, "harbour-split.cbr", lossPolicy: OfficeLossPolicy.Fail);
+            var report = ComicWriter.ExportRar5VolumesAsCbz(volumes, output, new ComicCbzExportOptions { SourceName = "harbour-split.cbr", LossPolicy = OfficeLossPolicy.Fail });
             Assert.Equal(3, report.ItemsWritten);
             using var archive = new ZipArchive(output, ZipArchiveMode.Read);
             Assert.Equal(new[] { "cover.png", "page2.png", "page10.png", "ComicInfo.xml" },
@@ -144,7 +144,7 @@ public sealed class ComicReaderTests {
         output.WriteByte(42);
         output.Position = 0;
 
-        var error = Assert.Throws<OfficeLimitExceededException>(() => ComicWriter.ExportCbz(source, "harbour.cbt", output, maxOutputBytes: 32));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => ComicWriter.ExportCbz(source, output, new ComicCbzExportOptions { SourceName = "harbour.cbt", MaxOutputBytes = 32 }));
         Assert.Equal("MaxOutputBytes", error.LimitName);
 
         Assert.Contains("output limit", error.Message, StringComparison.Ordinal);
@@ -157,7 +157,7 @@ public sealed class ComicReaderTests {
         byte[] original = Enumerable.Repeat((byte)42, 8192).ToArray();
         using var output = new NonResizableStream((byte[])original.Clone());
 
-        Assert.Throws<NotSupportedException>(() => ComicWriter.ExportCbz(source, "harbour.cbt", output));
+        Assert.Throws<NotSupportedException>(() => ComicWriter.ExportCbz(source, output, new ComicCbzExportOptions { SourceName = "harbour.cbt" }));
 
         Assert.Equal(original, output.ToArray());
     }
@@ -173,7 +173,7 @@ public sealed class ComicReaderTests {
         output.WriteByte(42);
         output.Position = 0;
 
-        var error = Assert.Throws<OfficeInvalidFileException>(() => ComicWriter.ExportCbz(source, "harbour-linked.cbt", output, lossPolicy: OfficeLossPolicy.Fail));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => ComicWriter.ExportCbz(source, output, new ComicCbzExportOptions { SourceName = "harbour-linked.cbt", LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Contains("page3.png", error.Message, StringComparison.Ordinal);
         Assert.Contains("hard link", error.Message, StringComparison.Ordinal);
@@ -199,7 +199,7 @@ public sealed class ComicReaderTests {
         output.WriteByte(42);
         output.Position = 0;
 
-        var error = Assert.Throws<OfficeConversionException>(() => ComicWriter.ExportCbz(source, "harbour.cbz", output, lossPolicy: OfficeLossPolicy.Fail));
+        var error = Assert.Throws<OfficeConversionException>(() => ComicWriter.ExportCbz(source, output, new ComicCbzExportOptions { SourceName = "harbour.cbz", LossPolicy = OfficeLossPolicy.Fail }));
 
         Assert.Equal(hiddenPaths, error.Report.Diagnostics.Where(diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission)
             .Select(diagnostic => diagnostic.Location).OrderBy(path => path, StringComparer.Ordinal));
@@ -211,7 +211,7 @@ public sealed class ComicReaderTests {
         const string fixture = "harbour-legacy-compressed.cbr";
         using Stream source = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
 
-        var error = Assert.Throws<NotSupportedException>(() => ComicReader.Import(source, fixture));
+        var error = Assert.Throws<NotSupportedException>(() => EpubImport.Import(source, fixture));
 
         Assert.Contains("legacy RAR method", error.Message, StringComparison.Ordinal);
         Assert.Contains(".png", error.Message, StringComparison.Ordinal);
@@ -220,7 +220,7 @@ public sealed class ComicReaderTests {
         using var output = new MemoryStream();
         output.WriteByte(42);
         output.Position = 0;
-        var exportError = Assert.Throws<NotSupportedException>(() => ComicWriter.ExportCbz(source, fixture, output));
+        var exportError = Assert.Throws<NotSupportedException>(() => ComicWriter.ExportCbz(source, output, new ComicCbzExportOptions { SourceName = fixture }));
         Assert.Contains("RAR_LEGACY_COMPRESSION", exportError.Message, StringComparison.Ordinal);
         Assert.Equal(new byte[] { 42 }, output.ToArray());
     }
@@ -235,6 +235,6 @@ public sealed class ComicReaderTests {
             entry.Write(header, 0, header.Length);
         }
         source.Position = 0;
-        Assert.Equal(OfficeLimitOwners.Comic, Assert.Throws<OfficeInvalidFileException>(() => ComicReader.Import(source)).Owner);
+        Assert.Equal(OfficeLimitOwners.Comic, Assert.Throws<OfficeInvalidFileException>(() => EpubImport.Import(source)).Owner);
     }
 }

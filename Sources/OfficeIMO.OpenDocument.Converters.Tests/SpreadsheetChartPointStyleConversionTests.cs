@@ -38,7 +38,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             properties.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "bwMode", "", "black"));
         });
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "charts" && mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -96,7 +96,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             Assert.NotNull(outlined.GetFirstChild<A.Outline>());
         }
 
-        OdsDocument roundTripped = converted.ConvertToOpenDocumentWithEvidence().Value;
+        OdsDocument roundTripped = converted.ConvertToOdsWithEvidence().Value;
         OfficeChartPointStyle?[] styles = Assert.Single(
             Assert.Single(roundTripped.GetSheet("Data")!.Charts).Series).PointStyles!.ToArray();
         Assert.Equal(OfficeColor.Parse("#228844"), styles[0]!.FillColor);
@@ -119,7 +119,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
                 .WithPointStyles(CreatePointStyles()) });
         sheet.AddChart(sourceType, data, new ExcelChartOptions { Row = 2, Column = 4, Title = "Status" });
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         OdsChart chart = Assert.Single(result.Value.GetSheet("Summary")!.Charts);
         Assert.Equal(chartClass, chart.ChartClass);
         OfficeChartPointStyle?[] styles = Assert.Single(chart.Series).PointStyles!.ToArray();
@@ -146,7 +146,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
                 sourceType == OfficeChartType.Pie ? 45 : 0,
                 sourceType == OfficeChartType.Doughnut ? 65 : 50));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "chart-radial-layout" && mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -373,7 +373,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
                 }) });
         sheet.AddChart(OfficeChartType.Line, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "charts" && mapping.Status == OdfConversionMappingStatus.Unsupported &&
@@ -394,7 +394,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
         ExcelChart chart = source.Sheets[0].Charts.Single();
         Assert.False(chart.TryGetSnapshot(out _));
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "charts" && mapping.Status == OdfConversionMappingStatus.Unsupported &&
@@ -431,7 +431,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
                 .GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.SolidFill>());
         }
 
-        OdsDocument restored = excel.ConvertToOpenDocumentWithEvidence().Value;
+        OdsDocument restored = excel.ConvertToOdsWithEvidence().Value;
         OdsChart chart = Assert.Single(restored.GetSheet("Data")!.Charts);
         Assert.Equal(2, chart.Series.Count);
         Assert.Equal(OfficeColor.Parse("#4466AA"), chart.Series[1].PointStyles![0]!.FillColor);
@@ -447,7 +447,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
                 .WithPointStyles(CreatePointStyles()).WithPointExplosions(new[] { 0, 25, 0 }) });
         sheet.AddChart(OfficeChartType.Pie, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "charts" && mapping.Status == OdfConversionMappingStatus.Unsupported &&
@@ -466,7 +466,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
                 }) });
         sheet.AddChart(OfficeChartType.Pie, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 2, Column = 4 });
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         OdsSheet converted = result.Value.GetSheet("Summary")!;
         Assert.Equal("Retained cell", converted.Cell(0, 0).Value.DisplayText);
         Assert.Empty(converted.Charts);

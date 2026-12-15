@@ -1,8 +1,11 @@
 using System.Globalization;
+using OfficeIMO.Excel;
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
 using OfficeIMO.IWork.Internal;
+using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.IWork;
+using OfficeIMO.Word;
 using OfficeIMO.Word.IWork;
 
 namespace OfficeIMO.Workflows.IWork;
@@ -21,20 +24,33 @@ public static partial class IWorkWorkflow {
         IWorkConversionOptions conversion = IWorkWorkflowOptions.SnapshotConversion(conversionOptions);
         var registrations = new List<OfficeWorkflowConversionRegistration> {
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("pages-docx", (input, output, limits, settings, token) => {
-                using PagesToWordResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToWord(settings?.ConversionOptions ?? conversion, cancellationToken: token);
-                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
+                using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+                using WordDocument result = Convert(settings?.ConversionOptions ?? conversion, options => source.ToWord(options, token), out IWorkConversionReport report);
+                return SaveWithEvidence(Evidence(report, source), () => result.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits)),
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("numbers-xlsx", (input, output, limits, settings, token) => {
-                using NumbersToExcelResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToExcel(settings?.ConversionOptions ?? conversion, cancellationToken: token);
-                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
+                using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+                using ExcelDocument result = Convert(settings?.ConversionOptions ?? conversion, options => source.ToExcel(options, token), out IWorkConversionReport report);
+                return SaveWithEvidence(Evidence(report, source), () => result.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits)),
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("keynote-pptx", (input, output, limits, settings, token) => {
-                using KeynoteToPowerPointResult result = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token).ToPowerPoint(settings?.ConversionOptions ?? conversion, cancellationToken: token);
-                return SaveWithEvidence(Evidence(result.Report, result.Source), () => result.Value.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
+                using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+                using PowerPointDocument result = Convert(settings?.ConversionOptions ?? conversion, options => source.ToPowerPoint(options, token), out IWorkConversionReport report);
+                return SaveWithEvidence(Evidence(report, source), () => result.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits))
         };
         AddPdfRegistrations(registrations, reading, conversion);
         return Array.AsReadOnly(registrations.ToArray());
+    }
+
+    /// <summary>Converts through the public adapter entry point and keeps the report it hands to <see cref="OfficeOutputOptions.OnReport"/>.</summary>
+    private static T Convert<T>(IWorkConversionOptions options, Func<IWorkConversionOptions, T> convert, out IWorkConversionReport report) {
+        IWorkConversionReport? delivered = null;
+        IWorkConversionOptions reporting = options.Clone();
+        reporting.OnReport = finished => delivered = (IWorkConversionReport)finished;
+        T value = convert(reporting);
+        report = delivered ?? throw new InvalidOperationException("The iWork adapter returned no conversion report.");
+        return value;
     }
 
     private static OfficeWorkflowConversionEvidence SaveWithEvidence(OfficeWorkflowConversionEvidence evidence, Action save) {

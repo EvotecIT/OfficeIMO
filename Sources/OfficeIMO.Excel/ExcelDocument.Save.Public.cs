@@ -8,8 +8,8 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument : IDisposable, IAsyncDisposable {
 
         /// <summary>Opens the associated workbook in the operating system's registered application.</summary>
-        public void OpenInApplication(string? filePath = null) {
-            string? target = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
+        public void OpenInApplication(string? path = null) {
+            string? target = string.IsNullOrEmpty(path) ? FilePath : path;
             if (string.IsNullOrEmpty(target)) {
                 throw new InvalidOperationException("The workbook has no associated file path.");
             }
@@ -91,6 +91,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
+            }
+            if (IsSpreadsheetXmlPath(string.IsNullOrEmpty(filePath) ? FilePath : filePath)) {
+                SaveSpreadsheetXmlFile((string.IsNullOrEmpty(filePath) ? FilePath : filePath)!, options, cancellationToken);
+                return;
             }
             if (SavesStrict(options, string.IsNullOrEmpty(filePath) ? FilePath : filePath)) {
                 SaveStrictToFile(filePath, options ?? new ExcelSaveOptions(), cancellationToken);
@@ -260,6 +264,15 @@ namespace OfficeIMO.Excel {
 
                 throw new InvalidOperationException("This workbook is not associated with a file path. Provide a file path or call Save(Stream).");
             }
+            if (IsSpreadsheetXmlPath(string.IsNullOrEmpty(filePath) ? FilePath : filePath)) {
+                string xmlPath = (string.IsNullOrEmpty(filePath) ? FilePath : filePath)!;
+                byte[] xml = EncodeSpreadsheetXml(options, cancellationToken);
+                if (File.Exists(xmlPath) && new FileInfo(xmlPath).IsReadOnly) throw new IOException($"Failed to save to '{xmlPath}'. The file is read-only.");
+                EnsureDirectoryWritable(xmlPath);
+                await CommitPreparedPackageToFileAsync(xmlPath, xml, options, cancellationToken).ConfigureAwait(false);
+                FilePath = xmlPath;
+                return;
+            }
             if (SavesStrict(options, string.IsNullOrEmpty(filePath) ? FilePath : filePath)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 SaveStrictToFile(filePath, options ?? new ExcelSaveOptions(), cancellationToken);
@@ -369,6 +382,10 @@ namespace OfficeIMO.Excel {
 
 
         internal void Save(Stream destination, ExcelFileFormat format, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            if (format == ExcelFileFormat.SpreadsheetMl2003) {
+                SaveSpreadsheetXmlToStream(destination, options, cancellationToken);
+                return;
+            }
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
             SaveToStreamCore(destination, format, options, cancellationToken);
             if (destination.CanSeek) {
@@ -538,6 +555,13 @@ namespace OfficeIMO.Excel {
         }
 
         private Task SaveToStreamAsync(Stream destination, ExcelSaveOptions? options, CancellationToken cancellationToken) {
+            if (options?.Format == ExcelFileFormat.SpreadsheetMl2003) {
+                ArgumentNullException.ThrowIfNull(destination);
+                if (!destination.CanWrite) throw new ArgumentException("Destination stream must be writable.", nameof(destination));
+                byte[] xml = EncodeSpreadsheetXml(options, cancellationToken);
+                EnsureWithinOutputLimit(xml.LongLength, options);
+                return OfficeStreamWriter.WriteAllBytesAsync(destination, xml, cancellationToken);
+            }
             if (SavesStrict(options)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 using var staging = new MemoryStream();

@@ -44,7 +44,7 @@ public sealed class BibliographyReviewWave55RegressionTests {
         document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyNativeEntry reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.NativeEntries,
+        BibliographyNativeEntry reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).NativeEntries,
             entry => entry.Kind == kind && entry.Name == "metadata");
 
         Assert.Contains("😀", reopened.Value, StringComparison.Ordinal);

@@ -240,7 +240,7 @@ publication.Navigation(new[] {
 });
 publication.AddMetadataProperty("schema:accessMode", "textual");
 publication.AddMetadataProperty("schema:accessibilityFeature", "structuralNavigation");
-EpubWriteReport report = publication.Save("book.epub");
+EpubSaveReport report = publication.Save("book.epub");
 report.ThrowIfLoss();
 ```
 
@@ -549,9 +549,8 @@ XDocument chapter = publication.GetContentXml(chapterId);
 XNamespace xhtml = "http://www.w3.org/1999/xhtml";
 chapter.Root!.Element(xhtml + "body")!.Add(new XElement(xhtml + "p", "An added paragraph."));
 publication.SetContentXml(chapterId, chapter);
-EpubWriteResult result = publication.Write();
-Console.WriteLine($"{result.Report.PreservedEntries.Count} unchanged entry payloads");
-publication.Save("revised.epub");
+EpubSaveReport report = publication.Save("revised.epub");
+Console.WriteLine($"{report.PreservedEntries.Count} unchanged entry payloads");
 ```
 
 Loaded publications retain all bounded file entries, including unmanifested extension
@@ -851,7 +850,7 @@ SVG presentation URLs retain their owning chapter during reference repair.
 The same reflowable, resource-inspection, retention and atomicity limits as
 splitting apply. Reader layout and accessibility assessment remain separate checks.
 
-`EpubWriteReport` identifies preserved, regenerated, and removed entries. Its
+`EpubSaveReport` identifies preserved, regenerated, and removed entries. Its
 `RenamedEntries` map distinguishes original paths relocated by the rename API from
 content omissions. `MergedEntries` identifies original resources consolidated into
 retained chapters; later renames follow that identity, and deleting the retained
@@ -1241,7 +1240,7 @@ the profile to its output and leaves the editable publication as it was.
 | --- | --- |
 | `Standard` | Standard EPUB. An unedited import retains its original bytes when the default write policy applies. |
 | `Kobo` | Reflowable EPUB 2 or 3 with pagination wrappers and stable `koboSpan` reading locations in XHTML. Save to a `.kepub.epub` path. |
-| `SendToKindle` | Standard EPUB with offline compatibility findings in `EpubWriteReport.ReaderPreflight`. Use `publication.Preflight(options)` to check without publishing a file. |
+| `SendToKindle` | Standard EPUB with offline compatibility findings in `EpubSaveReport.ReaderPreflight`. Use `publication.Preflight(options)` to check without publishing a file. |
 | `EInkCompact` | Reflowable stylesheet and a 1080 × 1440 pixel box for the embedded raster images. |
 | `EInkLarge` | The same stylesheet and a 1440 × 1920 pixel box. |
 

@@ -17,14 +17,6 @@ public sealed class PdfDocumentImageEditor {
         PdfImageExtractor.VisitImages(_document.GetReadDocument(_document.ReadOptions, cancellationToken), visit,
             cancellationToken);
 
-    /// <summary>Extracts embedded images referenced by a caller-ordered page selection.</summary>
-    public IReadOnlyList<PdfExtractedImage> Extract(PdfPageSelection selection, PdfLoadOptions? readOptions = null) =>
-        _document.Reader.Images(selection, readOptions);
-
-    /// <summary>Extracts embedded images referenced by parsed one-based page ranges.</summary>
-    public IReadOnlyList<PdfExtractedImage> Extract(string pageRanges, PdfLoadOptions? readOptions = null) =>
-        _document.Reader.Images(pageRanges, readOptions);
-
     /// <summary>Extracts embedded images referenced by a document-relative page selector.</summary>
     public IReadOnlyList<PdfExtractedImage> Extract(OfficePageSelector selector, PdfLoadOptions? readOptions = null) =>
         _document.Reader.Images(selector, readOptions);
@@ -36,14 +28,6 @@ public sealed class PdfDocumentImageEditor {
     /// <summary>Returns every image placement invocation in page paint order.</summary>
     public IReadOnlyList<PdfImagePlacement> Placements(PdfLoadOptions? readOptions = null) =>
         PdfImageEditor.Placements(_document.GetBytesForOperation(), readOptions ?? _document.ReadOptions);
-
-    /// <summary>Returns image placements referenced by a caller-ordered page selection.</summary>
-    public IReadOnlyList<PdfImagePlacement> Placements(PdfPageSelection selection, PdfLoadOptions? readOptions = null) =>
-        SelectPlacements(selection, readOptions);
-
-    /// <summary>Returns image placements referenced by parsed one-based page ranges.</summary>
-    public IReadOnlyList<PdfImagePlacement> Placements(string pageRanges, PdfLoadOptions? readOptions = null) =>
-        SelectPlacements(PdfPageSelection.Parse(pageRanges), readOptions);
 
     /// <summary>Returns image placements referenced by a document-relative page selector.</summary>
     public IReadOnlyList<PdfImagePlacement> Placements(OfficePageSelector selector, PdfLoadOptions? readOptions = null) {

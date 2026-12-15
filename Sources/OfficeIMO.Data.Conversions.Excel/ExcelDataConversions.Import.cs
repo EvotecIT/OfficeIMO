@@ -18,7 +18,7 @@ public static partial class ExcelDataConversions {
     /// The data is read and converted before the worksheet changes, so invalid input or a loss refused with
     /// <see cref="OfficeLossPolicy.Fail"/> leaves the worksheet as it was. Data holding several tables needs
     /// <see cref="DataConversionOptions.Select"/> to choose one. A CSV or TSV source read with
-    /// <see cref="OfficeIMO.Csv.CsvReaderOptions.HasHeaderRow"/> off writes no header row.
+    /// <see cref="OfficeIMO.Csv.CsvLoadOptions.HasHeaderRow"/> off writes no header row.
     /// </remarks>
     /// <param name="sheet">The worksheet that receives the rows.</param>
     /// <param name="input">The data to read, from its current position; left open.</param>
@@ -56,7 +56,7 @@ public static partial class ExcelDataConversions {
 
     /// <summary>
     /// Imports the rows of an XML document into an existing worksheet, such as the output of
-    /// <see cref="ToXml(ExcelSheet, DataConversionOptions?)"/>. Column names are written as the first row and text stays literal.
+    /// <see cref="ToXml(ExcelSheet, DataConversionOptions?, CancellationToken)"/>. Column names are written as the first row and text stays literal.
     /// </summary>
     /// <inheritdoc cref="ImportData(ExcelSheet, Stream, DataFormat, int, int, DataConversionOptions?, CancellationToken)"/>
     public static OfficeConversionReport ImportData(this ExcelSheet sheet, XDocument document, int startRow = 1, int startColumn = 1,

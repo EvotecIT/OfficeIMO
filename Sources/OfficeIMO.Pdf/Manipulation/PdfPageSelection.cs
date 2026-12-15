@@ -5,7 +5,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Represents caller-ordered one-based PDF page selections.
 /// </summary>
-public sealed class PdfPageSelection : IEquatable<PdfPageSelection> {
+internal sealed class PdfPageSelection : IEquatable<PdfPageSelection> {
     private readonly PdfPageRange[] _ranges;
 
     private PdfPageSelection(PdfPageRange[] ranges) {

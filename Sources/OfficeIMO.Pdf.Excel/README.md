@@ -35,7 +35,7 @@ OfficeConversionReport report = pdf.SaveAsExcel(
     "bank-statement-q1.xlsx",
     new PdfExcelExportOptions {
         ReadOptions = new PdfLoadOptions {
-            PageSelection = PdfPageSelection.Parse("1-3")
+            PageSelector = OfficePageSelector.Parse("1-3")
         },
         MaxRows = 250
     });

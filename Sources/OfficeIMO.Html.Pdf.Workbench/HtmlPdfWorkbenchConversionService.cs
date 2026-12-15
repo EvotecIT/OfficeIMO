@@ -32,7 +32,7 @@ public sealed class HtmlPdfWorkbenchConversionService {
         cancellationToken.ThrowIfCancellationRequested();
 
         long elapsedMilliseconds = (long)Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        using PdfDocument pdf = PdfDocument.Load(payload.PdfBytes, loadOptions: null, cancellationToken);
+        using PdfDocument pdf = PdfDocument.Load(payload.PdfBytes, options: null, cancellationToken);
         PdfDocumentInfo pdfInfo = pdf.Inspect(options: null, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var evidence = new HtmlPdfWorkbenchEvidence(

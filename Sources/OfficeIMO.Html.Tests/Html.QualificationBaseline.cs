@@ -48,7 +48,7 @@ public sealed class HtmlQualificationBaselineTests {
                 }
             };
 
-            HtmlConversionDocument source = HtmlConversionDocument.Parse(corpus.EntryHtml, new HtmlConversionDocumentOptions {
+            HtmlConversionDocument source = HtmlConversionDocument.Parse(corpus.EntryHtml, new HtmlLoadOptions {
                 BaseUri = corpus.BaseUri,
                 Trust = HtmlInputTrust.Untrusted,
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),

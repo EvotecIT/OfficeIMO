@@ -17,7 +17,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         if (pageFill != null) Bind(document, page.Element, "content.xml", "Shared", pageFill, "#2040e0");
         page.Shapes.AddRectangle(new OdfRect(P(20), P(20), P(20), P(20))).FillColor = OdfColor.Parse("#00ff00");
         foreach (var read in RoundTrips(document)) {
-            string[] before = Parts(read); var result = read.Pages[0].ToDrawing().RequireSupported();
+            string[] before = Parts(read); var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var background = Assert.IsType<OfficeDrawingShape>(result.Value.Elements.First());
             Assert.Equal(OfficeColor.Parse("#e07020"), background.Shape.FillColor);
             var pixels = OfficeDrawingRasterRenderer.Render(result.Value);
@@ -33,11 +33,11 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         var specific = Bind(document, page.Element, "content.xml", "Shared", "solid", "#2040e0");
         specific.SetAttributeValue(OdfNamespaces.Draw + "background-size", "full"); SetMargins(page, "10pt", "20pt", "15pt", "5pt");
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(); var background = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
+            var result = read.Pages[0].ProjectDrawing(); var background = Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Equal(OfficeColor.Parse("#2040e0"), background.Shape.FillColor);
             Assert.Equal(10, background.X); Assert.Equal(15, background.Y); Assert.Equal(70, background.Shape.Width); Assert.Equal(60, background.Shape.Height);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background:page-area" && mapping.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
         }
     }
 
@@ -46,7 +46,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         var document = Drawing(); var page = document.Pages[0];
         var properties = Bitmap(document); SetMargins(page, "10pt", "20pt", "15pt", "5pt"); properties.SetAttributeValue(OdfNamespaces.Draw + "opacity", "50%");
         foreach (var read in RoundTrips(document)) {
-            string[] before = Parts(read); var result = read.Pages[0].ToDrawing().RequireSupported();
+            string[] before = Parts(read); var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var background = Assert.Single(result.Value.Elements.OfType<OfficeDrawingImage>());
             Assert.Equal(Png, background.Bytes); Assert.Equal(10, background.Projection.Placement.X); Assert.Equal(15, background.Projection.Placement.Y);
             Assert.Equal(70, background.Projection.Placement.Width); Assert.Equal(60, background.Projection.Placement.Height); Assert.Equal(.5, background.Opacity);
@@ -64,7 +64,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
             .Single(element => (string?)element.Attribute(OdfNamespaces.Draw + "name") == "background");
         byte[] expected = document.GetPackageEntryBytes((string)definition.Attribute(OdfNamespaces.XLink + "href")!);
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(); var background = Assert.IsType<OfficeDrawingImage>(result.Value.Elements.First());
+            var result = read.Pages[0].ProjectDrawing(); var background = Assert.IsType<OfficeDrawingImage>(result.Value.Elements.First());
             Assert.Equal(expected, background.Bytes);
             Assert.Equal(OdfLength.Centimeters(1).ToPoints(), background.Projection.Placement.X, 6);
             Assert.Equal(OdfLength.Centimeters(19).ToPoints(), background.Projection.Placement.Width, 6);
@@ -81,7 +81,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         properties.SetAttributeValue(OdfNamespaces.Draw + "fill-image-ref-point", "bottom-right");
         properties.SetAttributeValue(OdfNamespaces.Draw + "tile-repeat-offset", "50% horizontal");
         string before = properties.ToString();
-        var background = Assert.Single(document.Pages[0].ToDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>());
+        var background = Assert.Single(document.Pages[0].ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingImage>());
         Assert.Equal(100, background.Projection.Placement.Width); Assert.Equal(80, background.Projection.Placement.Height);
         Assert.Equal(before, properties.ToString());
     }
@@ -100,7 +100,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [InlineData("no-repeat")]
     public void BitmapRepeatModesAreReportedWithoutStretchFallback(string repeat) {
         var document = Drawing(); Bitmap(document).SetAttributeValue(OdfNamespaces.Style + "repeat", repeat);
-        var result = document.Pages[0].ToDrawing(); Assert.Empty(result.Value.Elements);
+        var result = document.Pages[0].ProjectDrawing(); Assert.Empty(result.Value.Elements);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Skipped);
     }
 
@@ -112,7 +112,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         var definition = document.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "fill-image").Single();
         if (duplicate) definition.AddAfterSelf(new XElement(definition));
         else definition.SetAttributeValue(OdfNamespaces.XLink + "href", "https://example.invalid/background.png");
-        string[] before = Parts(document); var result = document.Pages[0].ToDrawing(); Assert.Empty(result.Value.Elements);
+        string[] before = Parts(document); var result = document.Pages[0].ProjectDrawing(); Assert.Empty(result.Value.Elements);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Skipped);
         Assert.Equal(before, Parts(document));
     }
@@ -128,10 +128,10 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     }
 
     private static void AssertOmittedBackground(OdgDocument document) {
-        string[] before = Parts(document); var result = document.Pages[0].ToDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
+        string[] before = Parts(document); var result = document.Pages[0].ProjectDrawing(); Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Skipped);
         Assert.Equal(before, Parts(document));
-        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());
     }
     private static OdgDocument Drawing() { var document = OdgDocument.Create(); document.AddPage("Background", P(100), P(80)); return document; }
     private static XElement Bind(OdgDocument document, XElement owner, string part, string name, string fill, string? color = null) {
@@ -155,7 +155,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     private static OdfLength P(double value) => OdfLength.Points(value);
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(flat) };
     }
 }

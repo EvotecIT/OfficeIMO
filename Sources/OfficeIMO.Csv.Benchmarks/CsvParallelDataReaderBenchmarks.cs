@@ -115,7 +115,7 @@ public class CsvParallelDataReaderBenchmarks
     public CsvReaderChecksum OfficeIMOSequential()
     {
         using var reader = CsvDocument.OpenReader(_path,
-            options: new CsvReaderOptions { Schema = _officeSchema });
+            options: new CsvLoadOptions { Schema = _officeSchema });
         return Consume(reader);
     }
 
@@ -124,7 +124,7 @@ public class CsvParallelDataReaderBenchmarks
     public CsvReaderChecksum OfficeIMOParallel()
     {
         using var reader = CsvDocument.OpenReader(_path,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
             {
                 Schema = _officeSchema,
                 ParallelProcessing = new CsvDataReaderParallelOptions

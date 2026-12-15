@@ -9,7 +9,7 @@ public sealed class EmailStoreSalvageOptions {
     /// Per-item output format. Null keeps each source's native preservation: recovered DBX MIME bytes are written
     /// unchanged as EML, and OLM items are written as MSG.
     /// </param>
-    /// <param name="overwriteExisting">Whether existing artifacts and the manifest may be replaced.</param>
+    /// <param name="fileConflict">Whether existing artifacts and the manifest are replaced or the call fails.</param>
     /// <param name="writeManifest">Whether a provenance manifest is written next to the recovered items.</param>
     /// <param name="maxRecoveredItems">Maximum item outcomes produced before recovery stops.</param>
     /// <param name="includeUnindexedFragmentChains">
@@ -23,7 +23,7 @@ public sealed class EmailStoreSalvageOptions {
     /// </param>
     public EmailStoreSalvageOptions(
         EmailFileFormat? format = null,
-        bool overwriteExisting = false,
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
         bool writeManifest = true,
         int maxRecoveredItems = 10_000,
         bool includeUnindexedFragmentChains = true,
@@ -35,7 +35,9 @@ public sealed class EmailStoreSalvageOptions {
         }
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRecoveredItems);
         Format = format;
-        OverwriteExisting = overwriteExisting;
+        if (fileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
+            throw new ArgumentOutOfRangeException(nameof(fileConflict), fileConflict, "Use Fail or Replace; this output keeps the names it was given.");
+        FileConflict = fileConflict;
         WriteManifest = writeManifest;
         MaxRecoveredItems = maxRecoveredItems;
         IncludeUnindexedFragmentChains = includeUnindexedFragmentChains;
@@ -45,8 +47,10 @@ public sealed class EmailStoreSalvageOptions {
 
     /// <summary>Requested output format, or null for the source's native preservation format.</summary>
     public EmailFileFormat? Format { get; }
-    /// <summary>Whether existing artifacts and the manifest may be replaced.</summary>
-    public bool OverwriteExisting { get; }
+    /// <summary>Whether existing artifacts and the manifest are replaced (<see cref="OfficeFileConflictPolicy.Replace"/>) or the call fails (<see cref="OfficeFileConflictPolicy.Fail"/>, the default).</summary>
+    public OfficeFileConflictPolicy FileConflict { get; }
+
+    internal bool OverwriteExisting => FileConflict == OfficeFileConflictPolicy.Replace;
     /// <summary>Whether a provenance manifest is written.</summary>
     public bool WriteManifest { get; }
     /// <summary>Maximum item outcomes produced before recovery stops.</summary>

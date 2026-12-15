@@ -8,7 +8,7 @@ public sealed class BibliographyRichTextConversionTests {
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void CrossFormatExportReportsLiteralCslRichTextSemantics(BibliographyFormat target) {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"title\":\"<i>Italic</i> &amp; meaning\"}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         Assert.Equal(source, document.Write().Content);
         BibliographyWriteResult result = document.Write(new BibliographySaveOptions { Format = target, Mode = BibliographyWriterMode.Canonical });
         Assert.True(result.Report.HasLoss);
@@ -19,7 +19,7 @@ public sealed class BibliographyRichTextConversionTests {
 
     [Fact]
     public void BibCaseProtectionIsExplicitWhenExportedToCsl() {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={A {DNA} study}}", BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{x,title={A {DNA} study}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         BibliographyWriteResult result = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson });
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV252" && diagnostic.Field == "title");
         Assert.Equal("A {DNA} study", document.Items[0].Title);

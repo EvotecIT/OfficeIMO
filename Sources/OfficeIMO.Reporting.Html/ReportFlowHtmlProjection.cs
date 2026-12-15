@@ -96,7 +96,7 @@ internal sealed class ReportFlowHtmlProjection {
 
     private void ValidateImage(PlacedReportImage image, string location, CancellationToken token) {
         if (_imageTypes.ContainsKey(image.Bytes)) return;
-        if (!OfficeImageReader.TryValidateContent(image.Bytes, null, token, out var info)
+        if (!OfficeImageReader.TryValidateContent(image.Bytes, null, out var info, token)
             || !OfficeImageInfo.IsBrowserPreviewSafeFormat(info.Format)) {
             throw new ReportException("REPORT_FLOW_IMAGE", location,
                 "The report contains an invalid picture or a picture format without a qualified inline browser representation.");

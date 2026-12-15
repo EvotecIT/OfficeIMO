@@ -54,16 +54,13 @@ public sealed class PdfVisualComparisonReport {
     internal bool HasDifferences => StructuralDifferences.Count > 0 || DifferentPageCount > 0;
 
     /// <summary>Builds a self-contained HTML human-review gallery with expected, actual, and highlighted diff images.</summary>
-    public string ToHtmlGallery(string? title = null) =>
-        ToHtmlGallery(title, long.MaxValue, CancellationToken.None);
-
-    /// <summary>Builds a self-contained HTML gallery without allowing its UTF-8 representation to exceed the supplied byte limit.</summary>
-#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
+    /// <param name="title">Gallery heading, or null for the default.</param>
+    /// <param name="maxOutputBytes">Largest UTF-8 size the gallery may reach.</param>
+    /// <param name="cancellationToken">Cancels the build between pages.</param>
     public string ToHtmlGallery(
-        string? title,
-        long maxOutputBytes,
+        string? title = null,
+        long maxOutputBytes = long.MaxValue,
         CancellationToken cancellationToken = default) {
-#pragma warning restore RS0026
         var html = new BoundedUtf8HtmlBuilder(maxOutputBytes);
         string heading = title ?? "PDF visual comparison";
         html.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>");

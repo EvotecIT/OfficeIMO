@@ -8,7 +8,7 @@ internal static class CsvUtf8NumericSmoke {
             + "255;-32768;2147483647;-9223372036854775808;-0.0000\n"
             + "2.55e2;-3.2768e4;2.147483647e9;-9.223372036854775808e18;1,234.5000\n";
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(csv));
-        using var reader = CsvDocument.OpenReader(input, new CsvReaderOptions {
+        using var reader = CsvDocument.OpenReader(input, new CsvLoadOptions {
             Delimiter = ';', Culture = CultureInfo.InvariantCulture
         });
         for (int row = 0; row < 2; row++) {

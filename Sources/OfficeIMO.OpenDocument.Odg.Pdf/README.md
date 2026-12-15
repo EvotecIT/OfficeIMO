@@ -8,7 +8,7 @@ using OfficeIMO.OpenDocument;
 using OfficeIMO.OpenDocument.Odg.Pdf;
 
 OdgDocument drawing = OdgDocument.Load("diagram.odg");
-// For flat XML, use OdgDocument.LoadFlatXml("diagram.fodg").
+// Load also reads flat XML: OdgDocument.Load("diagram.fodg").
 OfficeConversionReport report = drawing.SaveAsPdf("diagram.pdf");
 
 foreach (var diagnostic in report.Diagnostics)

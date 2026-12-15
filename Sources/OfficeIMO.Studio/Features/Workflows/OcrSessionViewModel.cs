@@ -199,9 +199,10 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
                 if (ReferenceEquals(_cancellation, operation) && !_disposed) Apply(result);
             });
             dispatched = true;
-            var results = await new OfficeWorkflowRunner().RunOcrSessionAsync(requests, engine, progress, completed, operation.Token,
+            var results = await new OfficeWorkflowRunner().RunOcrSessionAsync(requests, engine, progress, completed,
                 Items.Where(item => item.HasOutput).Select(item => item.OutputPath!).ToArray(),
-                Items.Select(item => new OfficeWorkflowProtectedSource(item.InputPath, _storage?.CreateWorkflowInput(item.InputPath))).ToArray()).ConfigureAwait(true);
+                Items.Select(item => new OfficeWorkflowProtectedSource(item.InputPath, _storage?.CreateWorkflowInput(item.InputPath))).ToArray(),
+                operation.Token).ConfigureAwait(true);
             foreach (var result in results) Apply(result);
             Status = _localizer.FormatOrDefault("OcrSession.Outcomes", "Last run: {0} saved · {1} failed · {2} cancelled · {3} need checking. Saved outputs were retained.",
                 candidates.Count(item => item.Status == OfficeWorkflowStatus.Completed), candidates.Count(item => item.Status == OfficeWorkflowStatus.Failed),

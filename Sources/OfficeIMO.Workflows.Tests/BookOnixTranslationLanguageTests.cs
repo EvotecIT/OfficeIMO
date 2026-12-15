@@ -31,7 +31,7 @@ public sealed class BookOnixTranslationLanguageTests {
         Assert.Null(XDocument.Load(new MemoryStream(single.Bytes)).Descendants(ns + element).Single().Attribute("language"));
         var translated = project.ExportOnix(Options(field, true, true), BookOnixTests.TestSchema());
         Assert.Equal(new[] { "eng", "pol" }, XDocument.Load(new MemoryStream(translated.Bytes)).Descendants(ns + element).Select(e => (string?)e.Attribute("language")));
-        Assert.Equal(single.Publication.Bytes, translated.Publication.Bytes);
+        Assert.Equal(single.PublicationBytes, translated.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

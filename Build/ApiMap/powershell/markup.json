@@ -3646,8 +3646,8 @@
       "name": "Open-OfficeRtf",
       "alias": null,
       "status": "renamed",
-      "synopsis": "Reads an RTF file or RTF text into a read result with the document, embedded payloads and diagnostics.",
-      "outputType": "OfficeIMO.Rtf.RtfDocument, OfficeIMO.Rtf.RtfReadResult",
+      "synopsis": "Reads an RTF file or RTF text into an RtfDocument with its embedded payloads and diagnostics.",
+      "outputType": "OfficeIMO.Rtf.RtfDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -3661,12 +3661,6 @@
               "position": 0,
               "pipeline": "byValue",
               "wildcards": true
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         },
@@ -3684,12 +3678,6 @@
                 "PSPath",
                 "FullName"
               ]
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         },
@@ -3702,21 +3690,15 @@
               "type": "string",
               "mandatory": true,
               "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         }
       ],
-      "notes": "Returns the RtfDocument, ready for Add-OfficeRtfParagraph and Save-OfficeRtf; -AsResult returns the RtfReadResult (document plus read diagnostics and lossless-save support), as Open-OfficeAsciiDoc and Open-OfficeEmail do. No content block; lossless in-place edits stay on Update-OfficeRtfText.",
+      "notes": "Returns the RtfDocument, ready for Add-OfficeRtfParagraph and Save-OfficeRtf; read diagnostics are on its Diagnostics property. No content block; lossless in-place edits stay on Update-OfficeRtfText.",
       "examples": [
         {
           "title": "Read an RTF file",
-          "description": "Returns the read result; its Document holds the paragraphs.",
+          "description": "Returns the RtfDocument with its paragraphs.",
           "code": "$rtf = Open-OfficeRtf -Path .\\Contract.rtf"
         },
         {
@@ -6087,7 +6069,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Parses a AsciiDoc file or text into a OfficeIMO.AsciiDoc.AsciiDocDocument.",
-      "outputType": "OfficeIMO.AsciiDoc.AsciiDocDocument, OfficeIMO.AsciiDoc.AsciiDocParseResult",
+      "outputType": "OfficeIMO.AsciiDoc.AsciiDocDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -6105,12 +6087,6 @@
             {
               "name": "LoadOptions",
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6136,12 +6112,6 @@
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         },
@@ -6160,17 +6130,11 @@
               "type": "OfficeIMO.AsciiDoc.AsciiDocLoadOptions",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         }
       ],
-      "notes": "-AsResult returns the parse result with diagnostics. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeAsciiDocLoadOptions.",
+      "notes": "Parse diagnostics are on the document's Diagnostics property. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeAsciiDocLoadOptions.",
       "examples": [
         {
           "title": "Open an AsciiDoc file",
@@ -6179,8 +6143,8 @@
         },
         {
           "title": "Check a docs folder for parse problems",
-          "description": "Returns the parse result with diagnostics for every AsciiDoc file.",
-          "code": "Get-ChildItem -Path .\\docs -Filter *.adoc -Recurse | ForEach-Object {\n    $result = Open-OfficeAsciiDoc -LiteralPath $_.FullName -AsResult\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $result.Diagnostics.Count }\n}"
+          "description": "Counts the parse diagnostics for every AsciiDoc file.",
+          "code": "Get-ChildItem -Path .\\docs -Filter *.adoc -Recurse | ForEach-Object {\n    $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }\n}"
         }
       ]
     },
@@ -6328,7 +6292,7 @@
         {
           "title": "Check uploaded docs before publishing",
           "description": "Report parse diagnostics for each file under the same limits.",
-          "code": "$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000\nGet-ChildItem -Path .\\Uploads -Filter *.adoc | ForEach-Object {\n    $result = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options -AsResult\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $result.Diagnostics.Count }\n}"
+          "code": "$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000\nGet-ChildItem -Path .\\Uploads -Filter *.adoc | ForEach-Object {\n    $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }\n}"
         }
       ]
     },
@@ -6337,7 +6301,7 @@
       "alias": null,
       "status": "renamed",
       "synopsis": "Parses a Latex file or text into a OfficeIMO.Latex.LatexDocument.",
-      "outputType": "OfficeIMO.Latex.LatexDocument, OfficeIMO.Latex.LatexParseResult",
+      "outputType": "OfficeIMO.Latex.LatexDocument",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -6355,12 +6319,6 @@
             {
               "name": "LoadOptions",
               "type": "OfficeIMO.Latex.LatexLoadOptions",
-              "mandatory": false,
-              "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
               "mandatory": false,
               "pipeline": "none"
             }
@@ -6386,12 +6344,6 @@
               "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         },
@@ -6410,17 +6362,11 @@
               "type": "OfficeIMO.Latex.LatexLoadOptions",
               "mandatory": false,
               "pipeline": "none"
-            },
-            {
-              "name": "AsResult",
-              "type": "switch",
-              "mandatory": false,
-              "pipeline": "none"
             }
           ]
         }
       ],
-      "notes": "-AsResult returns the parse result with diagnostics. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeLatexLoadOptions.",
+      "notes": "Parse diagnostics are on the document's Diagnostics property. No content block or New-: PSWriteOffice has no DSL for this format; documents are edited through the object model and written with Save-. -Options takes New-OfficeLatexLoadOptions.",
       "examples": [
         {
           "title": "Open a LaTeX file",
@@ -6429,8 +6375,8 @@
         },
         {
           "title": "Check a thesis for parse problems",
-          "description": "Returns the parse result with diagnostics for each chapter file.",
-          "code": "Get-ChildItem -Path .\\thesis\\chapters -Filter *.tex | ForEach-Object {\n    $result = Open-OfficeLatex -LiteralPath $_.FullName -AsResult\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $result.Diagnostics.Count }\n}"
+          "description": "Counts the parse diagnostics for each chapter file.",
+          "code": "Get-ChildItem -Path .\\thesis\\chapters -Filter *.tex | ForEach-Object {\n    $doc = Open-OfficeLatex -LiteralPath $_.FullName\n    [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }\n}"
         }
       ]
     },
@@ -6590,7 +6536,7 @@
         {
           "title": "Bound untrusted LaTeX",
           "description": "Cap tokens and expansion for files submitted through a portal.",
-          "code": "$options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8\nOpen-OfficeLatex -Path .\\Submissions\\abstract.tex -LoadOptions $options -AsResult"
+          "code": "$options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8\nOpen-OfficeLatex -Path .\\Submissions\\abstract.tex -LoadOptions $options"
         }
       ]
     },

@@ -39,14 +39,14 @@ public class CsvColumnMappingOptionsTests {
     [InlineData(2)]
     [InlineData(3)]
     public void OptionalAliasesCultureAndFormatsApplyAcrossMappingPaths(int path) {
-        var document = CsvDocument.Parse(Text, new CsvReaderOptions { Delimiter = ';' });
+        var document = CsvDocument.Parse(Text, new CsvLoadOptions { Delimiter = ';' });
         Item[] items;
         if (path == 0) items = document.RowsAs<Item>(Configure).ToArray();
         else if (path == 1) {
             using var reader = document.CreateDataReader();
             items = reader.RowsAs<Item>(Configure).ToArray();
         } else if (path == 2) {
-            using var reader = CsvDocument.OpenReader(new System.IO.StringReader(Text), options: new CsvReaderOptions { Delimiter = ';' });
+            using var reader = CsvDocument.OpenReader(new System.IO.StringReader(Text), options: new CsvLoadOptions { Delimiter = ';' });
             items = reader.RowsAsParallel<Item>(Configure, new ParallelRowMappingOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 }).ToArray();
         } else {
             var table = new DataTable();
@@ -94,7 +94,7 @@ public class CsvColumnMappingOptionsTests {
     [InlineData(true)]
     public void PerColumnConvertersHandleDeclineNullAndRedactedErrors(bool parallel) {
         var document = CsvDocument.Parse("Id,Note\n7,clear\n8,keep\n",
-            CsvProfiles.CreateReaderOptions(CsvProfile.Strict));
+            CsvProfiles.CreateLoadOptions(CsvProfile.Strict));
         Action<RowMapper<Item>> configure = map => {
             map.FromColumn<int>("Id", (row, value) => { row.Id = value; return row; }, new RowMappingColumnOptions {
                 TypeConverter = (raw, type, culture) => raw.Equals("7") ? (true, 70) : (false, null)
@@ -162,7 +162,7 @@ public class CsvColumnMappingOptionsTests {
 
     [Fact]
     public async Task AsyncMappingUsesSamePerColumnControls() {
-        using var reader = CsvDocument.OpenReader(new System.IO.StringReader(Text), options: new CsvReaderOptions { Delimiter = ';' });
+        using var reader = CsvDocument.OpenReader(new System.IO.StringReader(Text), options: new CsvLoadOptions { Delimiter = ';' });
         var rows = new System.Collections.Generic.List<Item>();
         await foreach (Item item in reader.RowsAsAsync<Item>(Configure)) rows.Add(item);
         Assert.Equal(new[] { 12.50m, 14.75m }, rows.Select(row => row.Price));

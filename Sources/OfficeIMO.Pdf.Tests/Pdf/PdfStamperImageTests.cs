@@ -50,22 +50,6 @@ public partial class PdfStamperTests {
     }
 
     [Fact]
-    public void StampImage_UsesInclusivePageRangeListSelectionAndDeduplicatesOverlap() {
-        byte[] source = BuildTwoPagePdf();
-        byte[] image = CreateMinimalRgbPng();
-
-        byte[] stamped = PdfStamper.StampImage(source, image, new PdfImageStampOptions {
-            Width = global::OfficeIMO.OfficeLength.Points(12),
-            Height = global::OfficeIMO.OfficeLength.Points(12)
-        }.PageRanges(PdfPageRange.ParseMany("1-2,2")));
-
-        string firstPageStreams = string.Join("\n", GetPageContentStreams(stamped, 1));
-        string secondPageStreams = string.Join("\n", GetPageContentStreams(stamped, 2));
-        Assert.Equal(1, CountOccurrences(firstPageStreams, "/OIMOStampIm1 Do"));
-        Assert.Equal(1, CountOccurrences(secondPageStreams, "/OIMOStampIm1 Do"));
-    }
-
-    [Fact]
     public void StampImage_WithRgbaPng_PreservesSoftMaskImageObject() {
         byte[] source = BuildTwoPagePdf();
 

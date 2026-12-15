@@ -14,7 +14,7 @@ public class OpenDocumentOdgOpacityTests {
         line.StrokeOpacity = .75;
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(.5, read.Pages[0].Shapes[0].FillOpacity); Assert.Equal(.25, read.Pages[0].Shapes[0].StrokeOpacity);
-            var scene = read.Pages[0].ToDrawing().Value;
+            var scene = read.Pages[0].ProjectDrawing().Value;
             var projected = scene.Elements.OfType<OfficeDrawingShape>().ToArray();
             Assert.Equal(.5, projected[0].Shape.FillOpacity); Assert.Equal(.25, projected[0].Shape.StrokeOpacity);
             Assert.Equal(.75, projected[1].Shape.StrokeOpacity); Assert.Null(projected[1].Shape.FillColor);
@@ -78,8 +78,8 @@ public class OpenDocumentOdgOpacityTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2), "Invalid");
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", (name == "opacity" ? OdfNamespaces.Draw : OdfNamespaces.Svg) + name, value);
-        Assert.Empty(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Empty(page.ProjectDrawing().Value.Elements);
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -91,8 +91,8 @@ public class OpenDocumentOdgOpacityTests {
         Assert.Throws<NotSupportedException>(() => shape.FillOpacity = .5);
         Assert.Throws<NotSupportedException>(() => shape.FillOpacity);
         Assert.Equal(before, document.GetXml("content.xml").ToString());
-        Assert.Single(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Single(page.ProjectDrawing().Value.Elements);
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public class OpenDocumentOdgOpacityTests {
             Assert.Equal(png, read.Pages[0].Shapes[0].GetImageBytes());
             Assert.Equal(.8, read.Pages[0].Shapes[0].FillOpacity);
             Assert.Equal(.4, read.Pages[0].Shapes[0].ImageOpacity);
-            Assert.Equal(.4, Assert.Single(read.Pages[0].ToDrawing().Value.Elements.OfType<OfficeDrawingImage>()).Opacity);
+            Assert.Equal(.4, Assert.Single(read.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingImage>()).Opacity);
         }
     }
 
@@ -113,8 +113,8 @@ public class OpenDocumentOdgOpacityTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var group = page.Shapes.AddGroup("Transparent group"); group.FillOpacity = .5;
         group.Children.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
-        Assert.Single(page.ToDrawing().Value.Elements);
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Single(page.ProjectDrawing().Value.Elements);
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -122,15 +122,15 @@ public class OpenDocumentOdgOpacityTests {
         var presentation = OdpPresentation.Create();
         var shape = presentation.AddSlide("Opacity").AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
         shape.FillOpacity = .2; shape.StrokeOpacity = .8;
-        using var flat = new MemoryStream(); presentation.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var read in new[] { OdpPresentation.Load(new MemoryStream(presentation.ToBytes())), OdpPresentation.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); presentation.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var read in new[] { OdpPresentation.Load(new MemoryStream(presentation.ToBytes())), OdpPresentation.Load(flat) }) {
             Assert.Equal(.2, read.Slides[0].Shapes[0].FillOpacity);
             Assert.Equal(.8, read.Slides[0].Shapes[0].StrokeOpacity);
         }
     }
 
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
 }

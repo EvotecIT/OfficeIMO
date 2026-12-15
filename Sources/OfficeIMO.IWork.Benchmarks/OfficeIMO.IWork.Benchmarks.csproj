@@ -10,6 +10,7 @@
     <ProjectReference Include="../OfficeIMO.Word.IWork/OfficeIMO.Word.IWork.csproj" />
     <ProjectReference Include="../OfficeIMO.Excel.IWork/OfficeIMO.Excel.IWork.csproj" />
     <ProjectReference Include="../OfficeIMO.PowerPoint.IWork/OfficeIMO.PowerPoint.IWork.csproj" />
+    <Compile Include="..\TestSupport\IWork\IWorkConversionCapture.cs" Link="Shared\IWorkConversionCapture.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Open XML SDK is a comparison lane and an independent check of written packages here; OfficeIMO does not use it. -->

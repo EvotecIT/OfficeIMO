@@ -112,12 +112,12 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 string initUri = $"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives={Bool(Options.SupportsAllDrives)}&fields={Escape(DefaultFileFields)}";
                 GoogleWorkspaceHttpResponse initiation = await Transport.SendRawAsync(token, HttpMethod.Post, initUri,
                     () => new StringContent(metadataJson, Encoding.UTF8, "application/json"),
-                    GoogleWorkspaceRequestSafety.NonIdempotent, "Google Drive API", report, cancellationToken,
+                    GoogleWorkspaceRequestSafety.NonIdempotent, "Google Drive API", report,
                     request => { request.Headers.TryAddWithoutValidation("X-Upload-Content-Type", contentType); request.Headers.TryAddWithoutValidation("X-Upload-Content-Length", length.ToString(System.Globalization.CultureInfo.InvariantCulture)); },
                     mutationKind: GoogleWorkspaceMutationKind.Action,
                     revisionPrecondition: GoogleWorkspaceRevisionPrecondition.ResumableSessionState(
                         CreateResumableInitiationState(metadataJson, contentType, length)),
-                    requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                    requiredScopes: Options.WriteScopes, cancellationToken: cancellationToken).ConfigureAwait(false);
                 string sessionUri = initiation.GetHeader("Location") ?? throw new InvalidOperationException("Google Drive did not return a resumable upload session URI.");
                 state = GoogleDriveResumableUploadCheckpoint.Create(sessionUri, sourceFingerprint, metadataFingerprint, length, 0);
                 if (checkpointSink != null) await checkpointSink(state, cancellationToken).ConfigureAwait(false);

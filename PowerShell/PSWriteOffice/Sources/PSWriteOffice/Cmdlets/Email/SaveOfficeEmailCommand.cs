@@ -42,7 +42,7 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
         SaveDocument(output, "Save email artifact", () => Save(output));
     }
 
-    private EmailWriteResult Save(string output) {
+    private EmailSaveReport Save(string output) {
         EmailSaveOptions options = SaveOptions?.Clone() ?? new EmailSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (Format.HasValue) options.Format = Format;
@@ -51,7 +51,7 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
             return Document.Save(output, options);
         }
         options.Format = null;
-        EmailWriteResult result = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
+        EmailSaveReport result = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
             LossPolicy = options.LossPolicy,
             FileConflict = options.FileConflict,
             MaxOutputBytes = options.MaxOutputBytes,

@@ -40,7 +40,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-citations" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -60,11 +60,11 @@ public sealed class WordOdtNotesConversionTests {
             anchor.ParagraphProperties.ParagraphStyleId = new W.ParagraphStyleId { Val = "StyledNoteAnchor" };
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -83,12 +83,12 @@ public sealed class WordOdtNotesConversionTests {
                 new W.Footnote(new W.Paragraph(new W.Run(new W.Text("Unreferenced")))) { Id = 99 }));
         }
 
-        OdfConversionResult<OdtDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> result = source.ConvertToOdtWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == (endnote ? "source-endnotes" : "source-footnotes") &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -104,7 +104,7 @@ public sealed class WordOdtNotesConversionTests {
         WordPartXml.EditFootnotes(source, partXml => partXml.Append(
             new W.Footnote(new W.Paragraph(new W.Run(new W.Text("Unreferenced")))) { Id = 99 }));
 
-        OdfConversionResult<OdtDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> result = source.ConvertToOdtWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "source-footnotes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -122,12 +122,12 @@ public sealed class WordOdtNotesConversionTests {
             paragraph.Append(new W.Run(new W.FootnoteReference { Id = 99 }));
         });
 
-        OdfConversionResult<OdtDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> result = source.ConvertToOdtWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "source-footnotes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class WordOdtNotesConversionTests {
         WordPartXml.EditFootnotes(source, footnotes => footnotes.Append(
             new W.Footnote(new W.Paragraph(new W.Run(new W.Text("Second")))) { Id = original.Id!.Value }));
 
-        OdfConversionResult<OdtDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> result = source.ConvertToOdtWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping =>
             mapping.Feature == "source-footnotes" && mapping.Status == OdfConversionMappingStatus.Unsupported &&
             mapping.Count == 1);
@@ -161,7 +161,7 @@ public sealed class WordOdtNotesConversionTests {
             anchor.RunProperties?.Remove();
         });
 
-        OdtDocument converted = source.ToOpenDocument();
+        OdtDocument converted = source.ToOdt();
         OdtNote note = Assert.Single(Assert.Single(converted.Paragraphs).Notes);
         Assert.Equal(endnote ? OdtNoteKind.Endnote : OdtNoteKind.Footnote, note.Kind);
         Assert.Equal("Note body", note.Paragraphs[0].Text);
@@ -179,11 +179,11 @@ public sealed class WordOdtNotesConversionTests {
             }));
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-content" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -197,11 +197,11 @@ public sealed class WordOdtNotesConversionTests {
                 new W.Run(new W.Text("Field result"))) { Instruction = "DATE" });
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-content" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -211,13 +211,13 @@ public sealed class WordOdtNotesConversionTests {
         WordPartXml.EditStyles(source, styles => styles.DocDefaults!
             .RunPropertiesDefault!.RunPropertiesBaseStyle!.Append(new W.Bold()));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -232,11 +232,11 @@ public sealed class WordOdtNotesConversionTests {
             body.RunProperties.RunStyle = new W.RunStyle { Val = "Emphasis" };
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -253,11 +253,11 @@ public sealed class WordOdtNotesConversionTests {
             else mark.Remove();
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -272,11 +272,11 @@ public sealed class WordOdtNotesConversionTests {
             note.Elements<W.Paragraph>().Single().Append(markRun);
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -290,7 +290,7 @@ public sealed class WordOdtNotesConversionTests {
             markRun.Append(new W.Text("Styled text"));
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -302,11 +302,11 @@ public sealed class WordOdtNotesConversionTests {
         WordPartXml.EditStyles(source, styles => styles.DocDefaults!
             .RunPropertiesDefault!.RunPropertiesBaseStyle!.GetFirstChild<W.FontSize>()!.Val = "30");
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -320,7 +320,7 @@ public sealed class WordOdtNotesConversionTests {
                 new W.Text("Middle"), new W.Break(), new W.Text("After")));
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-content" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Contains("\tMiddle\nAfter", Assert.Single(Assert.Single(conversion.Value.Paragraphs).Notes).Paragraphs[0].Text);
@@ -354,11 +354,11 @@ public sealed class WordOdtNotesConversionTests {
         });
         Assert.Equal(2, source.InspectFeatures().Features.Single(feature => feature.Name == "Footnotes").Count);
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "footnotes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -371,7 +371,7 @@ public sealed class WordOdtNotesConversionTests {
             note.Append(new W.Paragraph());
         });
 
-        OdtDocument converted = source.ToOpenDocument();
+        OdtDocument converted = source.ToOdt();
         OdtNote odtNote = Assert.Single(Assert.Single(converted.Paragraphs).Notes);
         Assert.Equal(new[] { "First paragraph", "" }, odtNote.Paragraphs.Select(paragraph => paragraph.Text));
     }
@@ -393,7 +393,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -413,7 +413,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -433,11 +433,11 @@ public sealed class WordOdtNotesConversionTests {
             run.Append(new W.Break { Type = W.BreakValues.Page });
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -452,11 +452,11 @@ public sealed class WordOdtNotesConversionTests {
         });
         Assert.Empty(source.ValidateDocument());
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -471,11 +471,11 @@ public sealed class WordOdtNotesConversionTests {
         });
         Assert.Empty(source.ValidateDocument());
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -490,7 +490,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -508,7 +508,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -526,13 +526,13 @@ public sealed class WordOdtNotesConversionTests {
             separator.Descendants<W.Run>().Single().Append(new W.Text("custom rule"));
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-citations" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-separators" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -544,7 +544,7 @@ public sealed class WordOdtNotesConversionTests {
                 Type = W.FootnoteEndnoteValues.ContinuationNotice, Id = -3
             }));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-separators" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "source-footnotes" &&
@@ -567,13 +567,13 @@ public sealed class WordOdtNotesConversionTests {
         });
         Assert.Empty(source.ValidateDocument());
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-separators" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-numbering-placement" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -600,7 +600,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => reopened.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -624,7 +624,7 @@ public sealed class WordOdtNotesConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Empty(word.ValidateDocument());
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -646,7 +646,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "source-text-notes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -665,7 +665,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-configuration" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -685,11 +685,11 @@ public sealed class WordOdtNotesConversionTests {
         });
         Assert.Empty(source.ValidateDocument());
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-content" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -700,7 +700,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.NotNull(noteParagraphs);
         noteParagraphs![0].LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -721,7 +721,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-configuration" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -731,11 +731,11 @@ public sealed class WordOdtNotesConversionTests {
         source.AddSection().AddFootnoteProperties(numberingFormat: WordNumberFormat.UpperRoman);
         source.Sections[1].AddParagraph("Second section");
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-numbering-placement" &&
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -744,11 +744,11 @@ public sealed class WordOdtNotesConversionTests {
         source.AddParagraph("No note references");
         source.AddFootnoteProperties(WordNumberFormat.UpperRoman);
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-numbering-placement" &&
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -758,11 +758,11 @@ public sealed class WordOdtNotesConversionTests {
         WordPartXml.EditSettings(source, partXml => partXml.AddChild(
             new W.FootnoteDocumentWideProperties(new W.FootnoteSpecialReference { Id = -2 }), true));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-separators" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -779,7 +779,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-configuration" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -792,11 +792,11 @@ public sealed class WordOdtNotesConversionTests {
             baseStyle.Append(new W.StyleRunProperties(new W.Color { Val = "AA0000" }));
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -811,11 +811,11 @@ public sealed class WordOdtNotesConversionTests {
             }, anchor);
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-position" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -828,7 +828,7 @@ public sealed class WordOdtNotesConversionTests {
             style.StyleRunProperties!.Append(new W.Color { Val = "AA0000" });
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
@@ -845,7 +845,7 @@ public sealed class WordOdtNotesConversionTests {
             noteRun.Append(new W.Break());
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-reference-position" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -860,11 +860,11 @@ public sealed class WordOdtNotesConversionTests {
         source.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
         source.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-numbering-placement" &&
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 2);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -875,11 +875,11 @@ public sealed class WordOdtNotesConversionTests {
         Assert.NotNull(noteParagraphs);
         noteParagraphs![0].Style = WordParagraphStyles.Heading1;
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -892,11 +892,11 @@ public sealed class WordOdtNotesConversionTests {
             style.StyleRunProperties!.GetFirstChild<W.FontSize>()!.Val = "28";
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -909,11 +909,11 @@ public sealed class WordOdtNotesConversionTests {
             normal.Append(new W.StyleRunProperties(new W.Bold()));
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -934,11 +934,11 @@ public sealed class WordOdtNotesConversionTests {
             });
         });
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -961,7 +961,7 @@ public sealed class WordOdtNotesConversionTests {
     public void ExistingWordNoteFixtureKeepsBothNoteKindsThroughOdt() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "DocumentWithFootNotes.docx");
         using WordDocument source = WordDocument.Load(path);
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.True(conversion.Value.Validate().IsValid);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "footnotes" &&
             mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 3);
@@ -985,7 +985,7 @@ public sealed class WordOdtNotesConversionTests {
         paragraph.AddEndNote("Endnote text");
         paragraph.AddText(" after");
 
-        OdfConversionResult<OdtDocument> toOdt = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> toOdt = source.ConvertToOdtWithEvidence();
         Assert.True(toOdt.Value.Validate().IsValid);
         Assert.Contains(toOdt.Report.Mappings, mapping => mapping.Feature == "footnotes" &&
             mapping.Status == OdfConversionMappingStatus.Converted && mapping.Count == 1);
@@ -1040,7 +1040,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => reopened.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -1065,7 +1065,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-content" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => reopened.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -1127,7 +1127,7 @@ public sealed class WordOdtNotesConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-content" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -1141,10 +1141,10 @@ public sealed class WordOdtNotesConversionTests {
         WordPartXml.EditBody(source, body => body.Elements<W.Paragraph>().Last()
             .Append(new W.Run(new W.FootnoteReference { Id = id.Value })));
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "footnotes" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdtWithEvidence(
+            new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

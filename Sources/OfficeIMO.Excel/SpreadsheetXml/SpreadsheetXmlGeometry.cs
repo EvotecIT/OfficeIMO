@@ -19,7 +19,10 @@ internal static class SpreadsheetXmlGeometry {
             format = ExcelSheet.InsertWorksheetElement(worksheet, "sheetFormatPr");
             format.SetDoubleAttribute("defaultRowHeight", 15);
         }
-        double digit = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null) ? DigitWidth(stylesheet, context) : 7;
+        bool hasWidths = table.Attribute(Ss + "DefaultColumnWidth") != null || table.Elements(Ss + "Column").Any(item => item.Attribute(Ss + "Width") != null);
+        double digit = hasWidths ? DigitWidth(stylesheet, context) : 7;
+        // A sheet without point widths keeps Excel's default column width, read with a seven-pixel digit.
+        if (!hasWidths) context.ResolvedDigitWidth ??= digit;
         if (table.Attribute(Ss + "DefaultColumnWidth") is XAttribute width) format.SetDoubleAttribute("defaultColWidth", Width(width.Value, digit));
         if (table.Attribute(Ss + "DefaultRowHeight") is XAttribute height) format.SetDoubleAttribute("defaultRowHeight", Dimension(height.Value, 409));
         OfficeXmlNode columns = default;
@@ -86,8 +89,12 @@ internal static class SpreadsheetXmlGeometry {
     }
 
     private static double DigitWidth(OfficeXmlNode stylesheet, SpreadsheetXmlContext context) {
-        if (context.Options.DefaultFontMaximumDigitWidth is OfficeLength measured) return measured.ToPixels();
+        if (context.Options.DefaultFontMaximumDigitWidth is OfficeLength measured) return (context.ResolvedDigitWidth = measured.ToPixels()).Value;
+        // A workbook read from XML Spreadsheet 2003 writes its point widths back with the digit width it was read with,
+        // so the points round-trip exactly and the conversion is not an approximation.
+        if (context.Options.RoundTripDigitWidth is double roundTrip) return (context.ResolvedDigitWidth = roundTrip).Value;
         double digit = ExcelColumnGeometry.GetMaximumDigitWidth(stylesheet, out bool resolved);
+        context.ResolvedDigitWidth = digit;
         if (!resolved) context.Approximate("Default font metrics are unavailable; column point conversion uses a seven-pixel digit width at 96 DPI.");
         else context.Approximate("Column point conversion uses whole-pixel default-font metrics at 96 DPI. Native Excel can rasterize the font at a different window DPI, so physical column widths can differ.");
         return digit;

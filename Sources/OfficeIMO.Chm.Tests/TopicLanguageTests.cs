@@ -9,7 +9,7 @@ public sealed class TopicLanguageTests {
         ChmDocument book = ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/topic.html"] = ChmFixture.Html("<html lang='ar'><head><meta charset='utf-8'></head><body dir='rtl'><p>Text</p></body></html>")
         }), new ChmLoadOptions { MaxHtmlDepth = 3 });
-        var projected = book.ToHtmlDocumentResult().Value;
+        var projected = book.ProjectHtml().Value;
         Assert.Equal("Text", projected.CreateDocumentForConversion().QuerySelector("p")!.TextContent);
         Assert.Contains("Text", book.ConvertToMarkdownWithEvidence().Value);
         Assert.True(book.ConvertToEpubWithEvidence().Succeeded);
@@ -22,7 +22,7 @@ public sealed class TopicLanguageTests {
                 "<body id='body' style='color: navy'><p>مرحبا</p><a href='#body'>Body</a></body></html>"),
             ["/b.html"] = ChmFixture.Html("<html lang='en' dir='ltr'><head><meta charset='utf-8'></head><body lang='fr'><p>Bonjour</p></body></html>")
         }));
-        var projected = book.ToHtmlDocumentResult();
+        var projected = book.ProjectHtml();
         Assert.Equal("ar", projected.Value.Document.DocumentElement!.GetAttribute("lang"));
         var sections = projected.Value.Document.QuerySelectorAll("section[data-chm-topic]");
         Assert.Equal("ar", sections[0].GetAttribute("lang")); Assert.Equal("rtl", sections[0].GetAttribute("dir"));
@@ -43,7 +43,7 @@ public sealed class TopicLanguageTests {
         ChmDocument book = ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/#SYSTEM"] = ChmFixture.SystemMetadata(1045), ["/topic.html"] = ChmFixture.Html("<meta charset='utf-8'><body bgcolor='white'><p>Łódź</p></body>")
         }));
-        var projection = book.ToHtmlDocumentResult();
+        var projection = book.ProjectHtml();
         Assert.Equal("pl-PL", projection.Value.Document.QuerySelector("section")!.GetAttribute("lang"));
         Assert.Contains(projection.Report.Diagnostics, item => item.Code == "CHM_CONTAINER_ATTRIBUTE_OMITTED");
         Assert.Equal("pl-PL", book.ConvertToEpubWithEvidence().Publication.Language);

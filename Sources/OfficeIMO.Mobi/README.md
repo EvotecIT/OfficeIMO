@@ -12,15 +12,18 @@ dotnet add package OfficeIMO.Mobi
 ```
 
 ```csharp
+using OfficeIMO.Epub;
 using OfficeIMO.Mobi;
 
-using var source = File.OpenRead("book.azw3");
-var imported = MobiReader.Import(source, "book.azw3");
-imported.Value.Save("book.epub");
+MobiDocument book = MobiDocument.Load("book.azw3");
+EpubPublication epub = book.ToEpub(new EpubConversionOptions {
+    OnReport = report => Console.WriteLine($"{report.Diagnostics.Count} diagnostics")
+});
+epub.Save("book.epub");
 ```
 
-DRM-protected input is refused. Review `imported.Report.Diagnostics` for source
-features that cannot be carried forward.
+DRM-protected input is refused. The report's diagnostics list source features
+that cannot be carried forward.
 
 `OfficeIMO.Reader.All` supplies the rich Reader projection. Workflows and the CLI
 can write EPUB, PDF, HTML or Markdown.
@@ -39,7 +42,7 @@ using var azw3 = File.Create("book.azw3");
 OfficeIMO.OfficeConversionReport report = MobiWriter.WriteAzw3(epub, azw3);
 ```
 
-The report lists conversion losses. Pass `lossPolicy: OfficeLossPolicy.Fail` to reject a
+The report lists conversion losses. Set `LossPolicy = OfficeLossPolicy.Fail` on `EpubAzw3ExportOptions` to reject a
 conversion with reported loss before the writer emits bytes. For staged file
 publication with overwrite protection, use the conversion hosts.
 

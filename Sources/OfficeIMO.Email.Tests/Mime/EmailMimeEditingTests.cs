@@ -22,7 +22,7 @@ public sealed class EmailMimeEditingTests {
 
         Assert.False(writer.AnalyzeConversion(document).HasLoss);
         using var output = new MemoryStream();
-        EmailWriteResult result = await writer.WriteAsync(document, output);
+        EmailSaveReport result = await writer.WriteAsync(document, output);
 
         byte[] expected = Encoding.ASCII.GetBytes(Digest.Replace(OriginalSubject, "Subject: Revised archive summary\r\n"));
         Assert.Equal(expected, output.ToArray());
@@ -54,7 +54,7 @@ public sealed class EmailMimeEditingTests {
         Assert.Contains(report.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved);
         Assert.Contains(report.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeAddressStructureNotPreserved);
         using var output = new MemoryStream();
-        EmailWriteResult blocked = strict.Write(document, output);
+        EmailSaveReport blocked = strict.Write(document, output);
         Assert.Equal(EmailConversionLossDisposition.Blocked, blocked.LossDisposition);
         Assert.Equal(0, output.Length);
 
@@ -62,7 +62,7 @@ public sealed class EmailMimeEditingTests {
             LossPolicy = OfficeLossPolicy.Report,
             PreserveRawSource = true
         });
-        EmailWriteResult accepted = permissive.Write(document, output);
+        EmailSaveReport accepted = permissive.Write(document, output);
         Assert.Equal(EmailConversionLossDisposition.Accepted, accepted.LossDisposition);
         Assert.Contains(accepted.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved);
         output.Position = 0;
@@ -79,7 +79,7 @@ public sealed class EmailMimeEditingTests {
         var parent = new EmailDocument { Subject = "Outer" };
         parent.Attachments.Add(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = read.Document });
 
-        byte[] data = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] data = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Eml, out EmailSaveReport result);
 
         Assert.Empty(data);
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
@@ -98,7 +98,7 @@ public sealed class EmailMimeEditingTests {
         read.Document.Subject = "Revised";
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
-        byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport result);
 
         Assert.Equal(EmailArtifactSourceSelection.Regenerated, result.SourceSelection);
         using var output = new MemoryStream(data);
@@ -122,7 +122,7 @@ public sealed class EmailMimeEditingTests {
         var report = writer.AnalyzeConversion(read.Document);
         using var output = new MemoryStream();
 
-        EmailWriteResult result = writer.Write(read.Document, output);
+        EmailSaveReport result = writer.Write(read.Document, output);
 
         Assert.False(report.CanWrite);
         Assert.Contains(report.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&

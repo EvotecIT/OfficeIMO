@@ -31,10 +31,10 @@ public static partial class ReportExcelExtensions {
     /// worksheets may need small changes to box and font sizes so every value gets its own cell; the returned report lists them,
     /// and <see cref="OfficeLossPolicy.Fail"/> stops the export instead.
     /// </remarks>
-    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportExcelExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, destination, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+        return ReportExporter.Save(report, stream, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report as an Excel workbook.</summary>
@@ -45,19 +45,19 @@ public static partial class ReportExcelExtensions {
     }
 
     /// <summary>Asynchronously writes the report as an Excel workbook to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportExcelExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, destination, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+        return ReportExporter.SaveAsync(report, stream, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
     }
 
     private static ReportOutputs OutputFor(ReportExcelExportOptions options) =>
         options.Layout == ReportExcelLayout.Data ? ReportOutputs.ExcelData : ReportOutputs.ExcelPages;
 
     private static Func<ReportResult, Stream, CancellationToken, ReportWritten> WriterFor(ReportExcelExportOptions options) =>
-        options.Layout == ReportExcelLayout.Data ? WriteData : (report, destination, token) => WritePages(report, destination, OfficeLossPolicy.Report, token);
+        options.Layout == ReportExcelLayout.Data ? WriteData : (report, stream, token) => WritePages(report, stream, OfficeLossPolicy.Report, token);
 
-    internal static ReportWritten WriteData(ReportResult report, Stream destination, CancellationToken cancellationToken) {
+    internal static ReportWritten WriteData(ReportResult report, Stream stream, CancellationToken cancellationToken) {
         report.Require(ReportOutputs.ExcelData);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -65,7 +65,7 @@ public static partial class ReportExcelExtensions {
             ValidateNumericCells(table, cancellationToken);
         }
 
-        using var workbook = ExcelDocument.CreateWriter(destination,
+        using var workbook = ExcelDocument.CreateWriter(stream,
             new ExcelWriterOptions { CreateTable = true, SaveOptions = new ExcelSaveOptions() }, leaveOpen: true);
         try {
             var sheetNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

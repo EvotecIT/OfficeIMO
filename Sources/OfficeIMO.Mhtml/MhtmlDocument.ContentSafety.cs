@@ -102,7 +102,7 @@ public sealed partial class MhtmlDocument {
         CancellationToken cancellationToken) {
         EmailLoadOptions readerOptions = IntersectReaderOptions(mimeOptions ?? EmailLoadOptions.Default, options);
         using var stream = new MemoryStream(archiveBytes, writable: false);
-        MhtmlDocument document = Load(stream, readerOptions, cancellationToken: cancellationToken);
+        MhtmlDocument document = Load(stream, new MhtmlLoadOptions { MimeOptions = readerOptions }, cancellationToken);
         if (document._mimeDocument.Body.HtmlMimeHeaders.Any(header => IsActiveContentSecurityPolicyHeader(header.Name))) {
             throw new InvalidDataException(
                 "MHTML content-safety inspection cannot model an active Content Security Policy on the selected HTML root.");

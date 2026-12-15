@@ -4,7 +4,8 @@
   "id": "word",
   "title": "OfficeIMO.Word",
   "packages": [
-    "OfficeIMO.Word"
+    "OfficeIMO.Word",
+    "OfficeIMO.Markup.Word"
   ],
   "entries": [
     {
@@ -945,6 +946,77 @@
         "WordParagraph.ListStyle"
       ],
       "replacement": "Read `WordParagraph.ListStyle`; it returns the same value."
+    },
+    {
+      "id": "word-image-embedded-to-stream",
+      "title": "`ToStream` is removed from images and embedded documents",
+      "action": "remove",
+      "old": [
+        "WordImage.ToStream",
+        "WordEmbeddedDocument.ToStream"
+      ],
+      "new": [
+        "WordImage.ToBytes",
+        "WordImage.Save(Stream)"
+      ],
+      "replacement": "`ToStream` returned `new MemoryStream(ToBytes())`. Call `ToBytes()` for the bytes or `Save(stream)` to write into a stream you own."
+    },
+    {
+      "id": "markup-word-save-options",
+      "title": "Markup to Word saves read the save options from `MarkupWordExportOptions.Save`",
+      "action": "change",
+      "old": [
+        "OfficeMarkupWordConverterExtensions.SaveAsWord",
+        "OfficeMarkupWordConverterExtensions.SaveAsWordAsync"
+      ],
+      "new": [
+        "MarkupWordExportOptions.Save"
+      ],
+      "replacement": "`SaveAsWord` and `SaveAsWordAsync` on an `OfficeMarkupDocument` lose their `saveOptions` parameter. Put the `WordSaveOptions` in `MarkupWordExportOptions.Save`.",
+      "example": {
+        "language": "csharp",
+        "before": "markup.SaveAsWord(path, options, saveOptions: new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });",
+        "after": "options.Save = new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };\nmarkup.SaveAsWord(path, options);"
+      }
+    },
+    {
+      "id": "word-save-macros",
+      "title": "`ExtractMacros` and `SaveMacros` take an optional size limit",
+      "action": "merge",
+      "old": [
+        "WordDocument.ExtractMacros()",
+        "WordDocument.ExtractMacros(long)",
+        "WordDocument.SaveMacros(string)",
+        "WordDocument.SaveMacros(string, long)"
+      ],
+      "new": [
+        "WordDocument.ExtractMacros(long?)",
+        "WordDocument.SaveMacros(string, long?)"
+      ],
+      "replacement": "Each pair is one method with an optional `maxBytes`, matching Excel. Calls without a limit compile unchanged; a method group such as `document.ExtractMacros` needs a lambda.",
+      "example": {
+        "language": "csharp",
+        "before": "Func<byte[]> extract = document.ExtractMacros;",
+        "after": "Func<byte[]> extract = () => document.ExtractMacros();"
+      }
+    },
+    {
+      "id": "word-inspect-review-token-last",
+      "title": "`WordDocument.InspectReview` takes the actions as a list and the token last",
+      "action": "merge",
+      "old": [
+        "WordDocument.InspectReview(params WordRevisionOperationReport[])",
+        "WordDocument.InspectReview(CancellationToken, params WordRevisionOperationReport[])"
+      ],
+      "new": [
+        "WordDocument.InspectReview(actions, cancellationToken)"
+      ],
+      "replacement": "`InspectReview(IEnumerable<WordRevisionOperationReport>? actions = null, CancellationToken cancellationToken = default)` replaces both `params` overloads. Pass the operation reports as a collection.",
+      "example": {
+        "language": "csharp",
+        "before": "WordReviewReport report = document.InspectReview(token, accepted, rejected);",
+        "after": "WordReviewReport report = document.InspectReview([accepted, rejected], token);"
+      }
     }
   ]
 }

@@ -127,7 +127,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         // A PST text body remains message content even when the item also projects a vCard or calendar part.
         if (document.Body.Text != null) document.MimeHasMessageBody = true;
         long start = output.Position;
-        EmailWriteResult write;
+        EmailSaveReport write;
         string rawFingerprint;
         try {
             write = writer.WriteThunderbirdEntry(EmailStoreSession.CreateMboxEntry(document), output, flags,

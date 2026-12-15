@@ -38,7 +38,7 @@ public sealed partial class PdfLoadOptions {
     public bool RecoverDecodableTextForInspection { get; init; }
 
     /// <summary>Optional caller-ordered page selection. Null reads every page in document order.</summary>
-    public PdfPageSelection? PageSelection { get; set; }
+    public OfficePageSelector? PageSelector { get; set; }
 
     /// <summary>Layout and geometry settings shared by every built-in semantic stage.</summary>
     public PdfTextLayoutOptions LayoutOptions { get; init; } = new PdfTextLayoutOptions();
@@ -53,9 +53,9 @@ public sealed partial class PdfLoadOptions {
 
 
 
-    internal static PdfLoadOptions WithPageSelection(PdfLoadOptions options, PdfPageSelection? pageSelection) {
+    internal static PdfLoadOptions WithPageSelector(PdfLoadOptions options, OfficePageSelector? pageSelector) {
         PdfLoadOptions clone = Resolve(options).Clone();
-        clone.PageSelection = pageSelection;
+        clone.PageSelector = pageSelector;
         return clone;
     }
 

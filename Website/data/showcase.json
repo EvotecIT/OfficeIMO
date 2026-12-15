@@ -6402,7 +6402,7 @@
           },
           {
             "title": "Export flat XML from C#",
-            "body": "Call SaveFlatXml to write example.fodt from the same document model."
+            "body": "Call SaveCopy with a .fodt path to write example.fodt as flat XML from the same document model."
           }
         ],
         "adapt": "Replace the timings and activities with your session plan. Use the FODT download when a single XML file is useful for inspection or controlled exchange.",

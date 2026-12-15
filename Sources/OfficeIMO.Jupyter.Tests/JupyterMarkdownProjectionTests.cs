@@ -40,6 +40,19 @@ public sealed class JupyterMarkdownProjectionTests {
         Assert.Equal(notebook.ToMarkdownText(exact), Encoding.UTF8.GetString(destination.ToArray()));
         Assert.Throws<OfficeConversionException>(() => notebook.ToMarkdownText(tooSmall));
         await Assert.ThrowsAsync<OfficeConversionException>(() => notebook.SaveAsMarkdownAsync(new MemoryStream(), tooSmall));
+
+        using var syncDestination = new MemoryStream();
+        notebook.SaveAsMarkdown(syncDestination, exact);
+        Assert.Equal(destination.ToArray(), syncDestination.ToArray());
+        Assert.Throws<OfficeConversionException>(() => notebook.SaveAsMarkdown(new MemoryStream(), tooSmall));
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-notebook-" + Guid.NewGuid().ToString("N") + ".md");
+        try {
+            OfficeConversionReport report = notebook.SaveAsMarkdown(path, exact);
+            Assert.Equal(Path.GetFullPath(path), report.OutputPath);
+            Assert.Equal(destination.ToArray(), File.ReadAllBytes(path));
+        } finally {
+            File.Delete(path);
+        }
     }
 
     [Fact]

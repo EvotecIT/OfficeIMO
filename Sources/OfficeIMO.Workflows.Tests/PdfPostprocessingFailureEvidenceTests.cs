@@ -25,7 +25,7 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
             } else if (extension == ".vdx") {
                 var source = VisioDocument.Create();
                 source.AddPage("Page").AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Caption");
-                source.SaveLegacyXml(input, allowOmissions: true);
+                source.Save(input, new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             } else if (extension == ".docx") {
                 using var source = WordDocument.Create(input);
                 source.AddParagraph("Caption").FontFamily = "OfficeIMO Missing Postprocessing Font";

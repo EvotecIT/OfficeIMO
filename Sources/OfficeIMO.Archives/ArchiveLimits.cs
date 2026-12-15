@@ -45,7 +45,7 @@ internal sealed partial class ArchiveLimits {
                 throw new ArgumentOutOfRangeException(nameof(extraction.UnixPermissions));
             if (!Enum.IsDefined(typeof(ArchiveExtractionLinks), extraction.Links))
                 throw new ArgumentOutOfRangeException(nameof(extraction.Links));
-            Overwrite = extraction.Overwrite;
+            Overwrite = extraction.FileConflict;
             UnixPermissions = extraction.UnixPermissions;
             Links = extraction.Links;
         }

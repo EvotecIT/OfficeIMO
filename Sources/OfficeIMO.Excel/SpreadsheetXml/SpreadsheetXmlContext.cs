@@ -14,6 +14,8 @@ internal sealed class SpreadsheetXmlContext {
     private int _names;
     private readonly Dictionary<string, HashSet<uint?>> _definedNameScopes = new(StringComparer.OrdinalIgnoreCase);
     internal readonly Dictionary<uint, uint> DateStyles = new();
+    /// <summary>The default-font digit width, in pixels, that this read or write used to convert column widths.</summary>
+    internal double? ResolvedDigitWidth;
 
     // The diagnostic report has historically listed declared attributes in schema order.
     private static readonly string[] WorkbookPropertyAttributes = {
@@ -34,7 +36,7 @@ internal sealed class SpreadsheetXmlContext {
     }
     internal void DefinedName(string name, uint? scope) {
         Options.CancellationToken.ThrowIfCancellationRequested();
-        if (_names >= Options.MaxNames) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxNames", Options.MaxNames, message: "XML Spreadsheet exceeds MaxNames.");
+        if (_names >= Options.MaxDefinedNames) throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxDefinedNames", Options.MaxDefinedNames, message: "XML Spreadsheet exceeds MaxDefinedNames.");
         if (!_definedNameScopes.TryGetValue(name, out HashSet<uint?>? scopes))
             _definedNameScopes[name] = scopes = new HashSet<uint?>();
         if (!scopes.Add(scope)) throw new InvalidDataException("Duplicate XML Spreadsheet defined name.");

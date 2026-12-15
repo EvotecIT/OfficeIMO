@@ -1,4 +1,7 @@
+using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
+using OfficeIMO.PowerPoint.IWork;
+using OfficeIMO.Word.IWork;
 
 namespace OfficeIMO.IWork.Tests;
 
@@ -42,23 +45,17 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         opening.Cancel();
 
-        using IDisposable result = kind switch {
+        IDisposable Convert() => kind switch {
             IWorkDocumentKind.Pages => source.ToWord(options, operation.Token),
             IWorkDocumentKind.Numbers => source.ToExcel(options, operation.Token),
             IWorkDocumentKind.Keynote => source.ToPowerPoint(options, operation.Token),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
-        IWorkSourceDocument conversionSource = result switch {
-            PagesToWordResult pages => pages.Source,
-            NumbersToExcelResult numbers => numbers.Source,
-            KeynoteToPowerPointResult keynote => keynote.Source,
-            _ => throw new InvalidOperationException()
-        };
 
-        Project(conversionSource);
-        operation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => Project(conversionSource));
+        using (Convert()) { }
         Assert.Throws<OperationCanceledException>(() => Project(source));
+        operation.Cancel();
+        Assert.Throws<OperationCanceledException>(() => Convert());
     }
 
     [Fact]
@@ -102,18 +99,18 @@ public sealed partial class IWorkBoundaryTests {
 
     private static void ConvertForCancellation(IWorkSourceDocument source) {
         using IDisposable result = source.Kind switch {
-            IWorkDocumentKind.Pages => WordIWorkConverter.ToWord(source),
-            IWorkDocumentKind.Numbers => ExcelIWorkConverter.ToExcel(source),
-            IWorkDocumentKind.Keynote => PowerPointIWorkConverter.ToPowerPoint(source),
+            IWorkDocumentKind.Pages => source.ConvertToWord(),
+            IWorkDocumentKind.Numbers => source.ConvertToExcel(),
+            IWorkDocumentKind.Keynote => source.ConvertToPowerPoint(),
             _ => throw new ArgumentOutOfRangeException()
         };
     }
 
     private static void ConvertForCancellation(Stream input, IWorkDocumentKind kind, CancellationToken token) {
         using IDisposable result = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, null, token).ToWord(cancellationToken: token),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, null, token).ToExcel(cancellationToken: token),
-            IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, null, token).ToPowerPoint(cancellationToken: token),
+            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, null, token).ConvertToWord(cancellationToken: token),
+            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, null, token).ConvertToExcel(cancellationToken: token),
+            IWorkDocumentKind.Keynote => IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, null, token).ConvertToPowerPoint(cancellationToken: token),
             _ => throw new ArgumentOutOfRangeException()
         };
     }

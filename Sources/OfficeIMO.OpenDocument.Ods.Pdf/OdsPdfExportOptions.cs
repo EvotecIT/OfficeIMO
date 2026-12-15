@@ -11,11 +11,11 @@ namespace OfficeIMO.OpenDocument.Ods.Pdf;
 /// ones on <see cref="ExcelPdfOptions"/> for the call.
 /// </remarks>
 public sealed class OdsPdfExportOptions : OfficeOutputOptions {
-    private ExcelOpenDocumentConversionOptions _conversionOptions = new();
+    private OdsExcelExportOptions _conversionOptions = new();
     private ExcelPdf.ExcelPdfExportOptions _pdfOptions = new();
 
     /// <summary>OpenDocument import settings for the intermediate Excel document. Its loss policy is taken from this object.</summary>
-    public ExcelOpenDocumentConversionOptions ConversionOptions {
+    public OdsExcelExportOptions OdsExcelOptions {
         get => _conversionOptions;
         set => _conversionOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
@@ -32,7 +32,7 @@ public sealed class OdsPdfExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new OdsPdfExportOptions {
-            ConversionOptions = ConversionOptions.Clone(),
+            OdsExcelOptions = OdsExcelOptions.Clone(),
             ExcelPdfOptions = ExcelPdfOptions.Clone()
         };
         CopyOutputOptionsTo(copy);
@@ -41,7 +41,7 @@ public sealed class OdsPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        ConversionOptions.Validate();
+        OdsExcelOptions.Validate();
         ExcelPdfOptions.Validate();
     }
 
@@ -49,7 +49,7 @@ public sealed class OdsPdfExportOptions : OfficeOutputOptions {
         OdsPdfExportOptions effective = (options ?? new OdsPdfExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.ExcelPdfOptions);
         // Fail stops at the OpenDocument stage, so callers get the located OdfConversionLossException for source loss.
-        effective.ConversionOptions.LossPolicy = effective.LossPolicy;
+        effective.OdsExcelOptions.LossPolicy = effective.LossPolicy;
         effective.Validate();
         return effective;
     }
@@ -62,7 +62,7 @@ public sealed class OdsPdfExportOptions : OfficeOutputOptions {
 /// </remarks>
 public sealed class PdfOdsExportOptions : OfficeOutputOptions {
     private PdfExcel.PdfExcelExportOptions _pdfOptions = new();
-    private ExcelOpenDocumentConversionOptions _openDocumentOptions = new();
+    private ExcelOdsExportOptions _openDocumentOptions = new();
 
     /// <summary>PDF reconstruction settings for the intermediate Excel document. Its shared settings are taken from this object.</summary>
     public PdfExcel.PdfExcelExportOptions PdfExcelOptions {
@@ -71,7 +71,7 @@ public sealed class PdfOdsExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>OpenDocument export settings for the reconstructed document. Its loss policy is taken from this object.</summary>
-    public ExcelOpenDocumentConversionOptions OpenDocumentOptions {
+    public ExcelOdsExportOptions ExcelOdsOptions {
         get => _openDocumentOptions;
         set => _openDocumentOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
@@ -83,7 +83,7 @@ public sealed class PdfOdsExportOptions : OfficeOutputOptions {
     protected override OfficeOutputOptions CloneCore() {
         var copy = new PdfOdsExportOptions {
             PdfExcelOptions = PdfExcelOptions.Clone(),
-            OpenDocumentOptions = OpenDocumentOptions.Clone()
+            ExcelOdsOptions = ExcelOdsOptions.Clone()
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -91,7 +91,7 @@ public sealed class PdfOdsExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        OpenDocumentOptions.Validate();
+        ExcelOdsOptions.Validate();
         PdfExcelOptions.Validate();
     }
 
@@ -99,7 +99,7 @@ public sealed class PdfOdsExportOptions : OfficeOutputOptions {
         PdfOdsExportOptions effective = (options ?? new PdfOdsExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.PdfExcelOptions);
         effective.Validate();
-        effective.OpenDocumentOptions.LossPolicy = effective.LossPolicy;
+        effective.ExcelOdsOptions.LossPolicy = effective.LossPolicy;
         return effective;
     }
 }

@@ -177,7 +177,7 @@ public partial class PdfDocumentReadResultTests {
         })).ToDocument();
 
         PdfDocumentReadResult result = document.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1, 1)
+            PageSelector = OfficePageSelector.From(1, 1)
         });
         PdfLogicalFormWidget first = Assert.Single(result.Pages[0].FormWidgets);
         PdfLogicalFormWidget second = Assert.Single(result.Pages[1].FormWidgets);

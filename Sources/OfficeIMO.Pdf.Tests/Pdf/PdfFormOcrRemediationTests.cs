@@ -65,9 +65,9 @@ public sealed class PdfFormOcrRemediationTests {
     public async Task RepeatedPhysicalPagesAreRecognizedOnceWithoutChangingCallerSelection(string selection, int maxPages, int[] expected) {
         var source = PdfFormOcrReviewTests.Fixture("reportlab-scanned-form.pdf");
         var original = source.ToBytes();
-        var selected = PdfPageSelection.Parse(selection);
+        var selected = OfficePageSelector.Parse(selection);
         var options = new PdfOcrMergeOptions {
-            ReadOptions = new() { PageSelection = selected }, Dpi = 72,
+            ReadOptions = new() { PageSelector = selected }, Dpi = 72,
             MaxPages = maxPages, MaxConcurrentPages = 1
         };
         var calls = new List<int>();
@@ -81,7 +81,7 @@ public sealed class PdfFormOcrRemediationTests {
         Assert.Equal(2, review.Ocr.Pages.Count);
         Assert.Equal(7, review.Proposals.Count);
         Assert.All(review.Proposals, proposal => Assert.False(proposal.IsAmbiguous));
-        Assert.Same(selected, options.ReadOptions.PageSelection);
+        Assert.Same(selected, options.ReadOptions.PageSelector);
         Assert.Equal(original, source.ToBytes());
     }
 

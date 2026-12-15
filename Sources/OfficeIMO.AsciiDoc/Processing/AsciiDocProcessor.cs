@@ -2,22 +2,19 @@ namespace OfficeIMO.AsciiDoc;
 
 /// <summary>Opt-in, bounded preprocessor for attributes, conditionals, and includes.</summary>
 public static class AsciiDocProcessor {
-    /// <summary>Processes a source string without changing the lossless original document.</summary>
-    public static AsciiDocProcessingResult Process(string source, AsciiDocProcessorOptions? options = null) =>
-        Process(source, options, System.Threading.CancellationToken.None);
-
     /// <summary>Processes source with bounded includes, output, and cooperative cancellation.</summary>
-    public static AsciiDocProcessingResult Process(string source, AsciiDocProcessorOptions? options, System.Threading.CancellationToken cancellationToken) {
+    public static AsciiDocProcessingResult Process(string source, AsciiDocProcessorOptions? options = null,
+        System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         options ??= new AsciiDocProcessorOptions();
         ValidateOptions(options);
 
         AsciiDocLoadOptions parseOptions = AsciiDocLoadOptions.CreateProfile(options.Profile);
-        AsciiDocDocument sourceDocument = AsciiDocDocument.Parse(source, parseOptions, cancellationToken).Document;
+        AsciiDocDocument sourceDocument = AsciiDocParser.Parse(source, parseOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var state = new PreprocessorState(options, cancellationToken);
         AsciiDocProcessedSource processed = state.ProcessSource(source, options.SourceName, 0);
-        AsciiDocDocument document = AsciiDocDocument.Parse(processed.Content, parseOptions, cancellationToken).Document;
+        AsciiDocDocument document = AsciiDocParser.Parse(processed.Content, parseOptions, cancellationToken);
         return new AsciiDocProcessingResult(sourceDocument, document, processed.Content, state.Attributes, state.Diagnostics,
             new AsciiDocProcessingSourceMap(processed.Entries, processed.Content.Length));
     }

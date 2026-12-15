@@ -13,10 +13,10 @@ public sealed class OfficeConverterEpubTests {
     public async Task EpubPdfCompressionUsesTheSelectedRoutePassword(OfficeConversionProfile profile) {
         const string htmlPassword = "styled-epub-password";
         const string readerPassword = "reader-epub-password";
-        var book = EpubPublication.Create("Protected publication", "en", "urn:officeimo:epub-compression-security");
+        var book = EpubPublication.Create("Protected publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-compression-security" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<p>Protected EPUB content</p>");
 
-        using var input = new MemoryStream(book.Write().Bytes);
+        using var input = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
         var options = new OfficeConversionOptions {
             OutputProfile = profile,
@@ -44,7 +44,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubConversionUsesSpineOrderLinkedStylesImagesAndNavigation() {
-        var book = EpubPublication.Create("A publication", "en", "urn:officeimo:styled-epub-pdf-test");
+        var book = EpubPublication.Create("A publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:styled-epub-pdf-test" });
         book.AddResource("figure", "EPUB/art/dot.png", "image/png",
             OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.FromRgb(38, 95, 112)), OfficeImageExportFormat.Png));
         book.AddStylesheet("print", "EPUB/styles/book.css", "h1 { font-size: 22pt } img { width: 24px; height: 24px } "
@@ -66,7 +66,7 @@ public sealed class OfficeConverterEpubTests {
         parent.RemoveAttributes();
         book.SetContentXml("navigation", navigation);
 
-        using var source = new MemoryStream(book.Write().Bytes);
+        using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
         OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf,
             new OfficeConversionOptions { Html = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail } });
@@ -115,12 +115,12 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubKeepsAuthoredFragmentsAndGeneratedFootnoteLinksDistinct() {
-        var book = EpubPublication.Create("Notes", "en", "urn:officeimo:epub-pdf-footnote-destinations");
+        var book = EpubPublication.Create("Notes", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdf-footnote-destinations" });
         book.AddChapter("notes", "EPUB/text/notes.xhtml", "Notes",
             "<h1 id='officeimo-footnote-call-1'>Notes</h1>"
             + "<p>Body <span style='float:footnote'>Footnote text.</span> after the call.</p>"
             + "<p><a href='#officeimo-footnote-call-1'>Go to heading</a></p>");
-        using var source = new MemoryStream(book.Write().Bytes);
+        using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
         OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf);
         using var pdf = PdfDocument.Load(output.ToArray());
@@ -138,12 +138,12 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubConversionKeepsMixedFixedAndReflowableSpinePageSizes() {
-        var book = EpubPublication.Create("Mixed layout", "en", "urn:officeimo:epub-pdf-fixed-layout");
+        var book = EpubPublication.Create("Mixed layout", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdf-fixed-layout" });
         book.AddChapter("reflow", "EPUB/text/reflow.xhtml", "Reflow", "<h1>Reflowable chapter</h1>");
         book.AddChapter("fixed", "EPUB/text/fixed.xhtml", "Fixed", "<h1>Fixed-layout chapter</h1>");
         book.SetFixedLayoutPage("fixed", new EpubFixedLayoutPage(400, 240));
 
-        using var source = new MemoryStream(book.Write().Bytes);
+        using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
         OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf);
         using var pdf = PdfDocument.Load(output.ToArray());
@@ -157,7 +157,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubOutlineTargetsTaggedContentForPdfUa2() {
-        var book = EpubPublication.Create("Tagged publication", "en", "urn:officeimo:epub-pdfua-outline");
+        var book = EpubPublication.Create("Tagged publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdfua-outline" });
         book.AddChapter("one", "EPUB/text/one.xhtml", "Opening", "<h1>First heading</h1><p>First chapter.</p>");
         book.AddChapter("two", "EPUB/text/two.xhtml", "Closing", "<h1 id='closing'>Second heading</h1><p>Second chapter.</p>");
         book.Navigation([new EpubNavigationEntry("Opening", "EPUB/text/one.xhtml"),
@@ -165,7 +165,7 @@ public sealed class OfficeConverterEpubTests {
         string font = Path.Combine(AppContext.BaseDirectory, "Fixtures", "OfficeIMOBaselineSans-Regular.ttf");
         var html = new HtmlPdfExportOptions { PdfOptions = new PdfCreateOptions()
             .FontFamily("OfficeIMO Baseline Sans", font).PdfUa(PdfComplianceProfile.PdfUa2, "en") };
-        using var source = new MemoryStream(book.Write().Bytes);
+        using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
         OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { Html = html });
         using var pdf = PdfDocument.Load(output.ToArray());

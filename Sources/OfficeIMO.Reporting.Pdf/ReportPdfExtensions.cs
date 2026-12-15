@@ -24,10 +24,10 @@ public static partial class ReportPdfExtensions {
     }
 
     /// <summary>Writes the report as a PDF to a stream and leaves the stream open.</summary>
-    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static OfficeConversionReport SaveAsPdf(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportPdfExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Pdf, "PDF",
+        return ReportExporter.Save(report, stream, data, effective, ReportOutputs.Pdf, "PDF",
             (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
     }
 
@@ -40,18 +40,18 @@ public static partial class ReportPdfExtensions {
     }
 
     /// <summary>Asynchronously writes the report as a PDF to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsPdfAsync(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportPdfExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Pdf, "PDF",
+        return ReportExporter.SaveAsync(report, stream, data, effective, ReportOutputs.Pdf, "PDF",
             (result, output, token) => WritePdf(result, output, OfficeLossPolicy.Report, token), cancellationToken);
     }
 
-    internal static ReportWritten WritePdf(ReportResult report, Stream destination, OfficeLossPolicy lossPolicy, CancellationToken cancellationToken) {
+    internal static ReportWritten WritePdf(ReportResult report, Stream stream, OfficeLossPolicy lossPolicy, CancellationToken cancellationToken) {
         report.Require(ReportOutputs.Pdf);
         var titleFitDiagnostics = lossPolicy == OfficeLossPolicy.Report ? new List<OfficeDiagnostic>() : null;
         using var pdf = CreateDocument(report.Pages, UsesStandardFonts(report, cancellationToken), cancellationToken, titleFitDiagnostics, report.WorkLimit);
-        pdf.Save(destination, cancellationToken: cancellationToken);
+        pdf.Save(stream, cancellationToken: cancellationToken);
         return new ReportWritten(report.PageCount, titleFitDiagnostics);
     }
 

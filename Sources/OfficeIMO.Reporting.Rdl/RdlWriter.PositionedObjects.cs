@@ -365,7 +365,7 @@ internal sealed partial class RdlWriter {
             if (data.Length > RdlReport.MaxXmlCharacters * 3 / 4) {
                 throw new ReportException("RDL_EXPORT_LIMIT", name, "The Crystal picture exceeds the RDL embedded resource limit.");
             }
-            if (!OfficeImageReader.TryValidateContent(data, null, _token, out var info)) {
+            if (!OfficeImageReader.TryValidateContent(data, null, out var info, _token)) {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_IMAGE", name, "The Crystal picture is malformed.");
             }
             string mime;

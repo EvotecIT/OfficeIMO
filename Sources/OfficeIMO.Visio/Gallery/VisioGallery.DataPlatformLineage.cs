@@ -6,8 +6,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven platform lineage graph that demonstrates lake, warehouse, quality, catalog, API, and analytics flows.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateDataPlatformLineageGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateDataPlatformLineageGraph(string path) {
             VisioGraphNodeRecord source = CreateNode("source-system", "Source System", VisioStencils.CollaborationBusiness, "system", "application");
             source.IsRoot = true;
             source.ShapeData.Add("Domain", "Orders");
@@ -106,7 +106,7 @@ namespace OfficeIMO.Visio {
             VisioGraphClusterRecord serving = new("serving-cluster", "Quality, Serving, and Governance", new[] { "quality-gate", "data-lake", "warehouse", "catalog", "query-api", "analytics" });
             serving.ShapeData.Add("Owner", "Data Platform");
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("Data Platform Lineage Graph", graph => graph
                     .Title("Orders Data Platform Lineage")
                     .Theme(VisioStyleTheme.Technical())

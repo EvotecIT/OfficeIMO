@@ -94,7 +94,7 @@ public sealed class EpubFixedLayoutRegionContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Positioned regions", "en", "urn:example:regions");
+        var book = EpubPublication.Create("Positioned regions", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:regions" });
         book.AddChapter("page", "EPUB/page.xhtml", "Page", "<section id='first' aria-labelledby='heading'><h1 id='heading'>First</h1><p id='nested'>Nested text</p></section><section id='second'><h2>Second</h2><a href='#heading'>Return</a></section>");
         return book;
     }

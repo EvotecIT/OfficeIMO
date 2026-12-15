@@ -7,7 +7,7 @@ namespace OfficeIMO.OpenDocument.Tests;
 public class OpenDocumentOdgRichTextTests {
     [Fact]
     public void TargetedRunEditInIndependentDrawPreservesGeometryAndNativeStyles() {
-        var document = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
+        var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var shape = document.Pages[0].Shapes[0];
         XElement geometry = new XElement(shape.ToXml().Element(OdfNamespaces.Draw + "enhanced-geometry")!);
         var styles = document.Styles.Named.Concat(document.Styles.Automatic).ToDictionary(s => (s.Family, s.Name), s => StyleProperties(s.Element));
@@ -59,7 +59,7 @@ public class OpenDocumentOdgRichTextTests {
             Assert.True(XNode.DeepEquals(bookmark, p.ToXml().Element(OdfNamespaces.Text + "bookmark")));
             Assert.True(XNode.DeepEquals(annotation, p.ToXml().Element(OdfNamespaces.Office + "annotation")));
             Assert.True(text.Lists.Single().IsOrdered);
-            Assert.Contains(read.Pages[0].ToDrawing().Report.Mappings, m => m.Feature.EndsWith(":text", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated);
+            Assert.Contains(read.Pages[0].ProjectDrawing().Report.Mappings, m => m.Feature.EndsWith(":text", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated);
         }
     }
 
@@ -142,7 +142,7 @@ public class OpenDocumentOdgRichTextTests {
     [InlineData(false)]
     [InlineData(true)]
     public void AppendingAndReplacingCustomShapeTextKeepsEnhancedGeometryLast(bool replace) {
-        var document = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
+        var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var shape = document.Pages[0].Shapes[0]; var geometry = new XElement(shape.ToXml().Element(OdfNamespaces.Draw + "enhanced-geometry")!);
         if (replace) shape.Text = "One\nTwo";
         else { shape.AddParagraph("Two"); shape.AddList(true).AddItem("Three"); }
@@ -182,8 +182,8 @@ public class OpenDocumentOdgRichTextTests {
     }
 
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
     private static XElement Payload(OdgDocument document, string part) => new XElement("payload", document.GetXml(part).Root!.Elements());
     private static XElement StyleProperties(XElement element) {

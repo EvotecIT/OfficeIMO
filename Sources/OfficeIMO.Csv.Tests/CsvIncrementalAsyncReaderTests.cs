@@ -13,7 +13,7 @@ public class CsvIncrementalAsyncReaderTests
     public async Task Parser_Disposal_Failure_Preserves_Error_And_Ends_Both_Advance_Routes()
     {
         var input = new ThrowingDisposeTextReader("Value\n1\n");
-        var parser = new CsvParser.IncrementalRecords(input, new CsvReaderOptions());
+        var parser = new CsvParser.IncrementalRecords(input, new CsvLoadOptions());
         Assert.True(await parser.ReadAsync(asynchronous: true, CancellationToken.None));
 
         Assert.Same(input.Failure, Assert.Throws<IOException>(() => parser.Dispose()));
@@ -34,7 +34,7 @@ public class CsvIncrementalAsyncReaderTests
     public async Task Incremental_Reader_Matches_Canonical_Parsing_Through_Chunk_Boundaries(string delimiter, int chunk)
     {
         string text = $"Name{delimiter}Notes\r\nAlpha{delimiter}\"first\r\nsecond\rthird\nfourth \"\"quoted\"\"\"\r\nBeta{delimiter} last \n";
-        var options = new CsvReaderOptions { DelimiterText = delimiter, TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict };
+        var options = new CsvLoadOptions { DelimiterText = delimiter, TrimWhitespace = true, QuoteParsingMode = CsvQuoteParsingMode.Strict };
         using var expectedStream = new MemoryStream(Encoding.UTF8.GetBytes(text));
         using var expected = CsvDocument.OpenReader(expectedStream, options: options);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(text), chunk);
@@ -86,7 +86,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Id,Notes\n1,\"a\r\nb\"\n2,last\n"), 1, blockAtEnd: true);
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { InferSchema = true, SchemaSampleRows = 2 });
+            options: new CsvLoadOptions { InferSchema = true, SchemaSampleRows = 2 });
         Assert.Equal(typeof(int), reader.GetFieldType(0));
         Assert.True(await reader.ReadAsync());
         Assert.Equal(1, reader.GetInt32(0));
@@ -116,7 +116,7 @@ public class CsvIncrementalAsyncReaderTests
         await CsvDocument.Parse("Name,Value\nŻółć 😀,7\n").SaveAsync(bytes,
             new CsvSaveOptions { Encoding = encoding, CompressionType = compression });
         using var input = new AsyncInput(bytes.ToArray(), chunk);
-        using (var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvReaderOptions { CompressionType = compression }))
+        using (var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvLoadOptions { CompressionType = compression }))
         {
             Assert.Equal("Name", reader.GetName(0));
             Assert.True(await reader.ReadAsync());
@@ -146,7 +146,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("preamble\n1\n2,last\n"), 2);
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
         {
             Header = new[] { "Id", "Notes" }, SkipInitialRecords = 1,
             StaticColumns = new Dictionary<string, object?> { ["Source"] = "fixture" }
@@ -164,11 +164,11 @@ public class CsvIncrementalAsyncReaderTests
     public async Task Strict_Parse_Errors_And_Input_Limits_Do_Not_Close_Caller_Stream()
     {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Name\n\"unfinished"), 1);
-        using (var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvReaderOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict }))
+        using (var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict }))
             await Assert.ThrowsAsync<CsvParseException>(() => reader.ReadAsync());
         Assert.True(input.CanRead);
         using var limited = new AsyncInput(Encoding.UTF8.GetBytes("Name\nAlpha\n"), 1);
-        using (var reader = await CsvDocument.OpenReaderAsync(limited, options: new CsvReaderOptions { MaxInputBytes = 8 }))
+        using (var reader = await CsvDocument.OpenReaderAsync(limited, options: new CsvLoadOptions { MaxInputBytes = 8 }))
             await Assert.ThrowsAsync<InvalidDataException>(() => reader.ReadAsync());
         Assert.True(limited.CanRead);
     }
@@ -180,7 +180,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Name\nAlpha\nBeta\n\"Gamma \"\"quoted\"\"\"\nDelta\n"));
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { InferSchema = inferSchema, SchemaSampleRows = 2 });
+            options: new CsvLoadOptions { InferSchema = inferSchema, SchemaSampleRows = 2 });
         Assert.True(reader.HasRows);
         Assert.True(await reader.ReadAsync());
         Assert.Equal("Alpha", reader.GetString(0));
@@ -206,7 +206,7 @@ public class CsvIncrementalAsyncReaderTests
     public async Task Headerless_Input_Replays_Its_First_Record(string text)
     {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(text), 1);
-        using var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvReaderOptions { HasHeaderRow = false });
+        using var reader = await CsvDocument.OpenReaderAsync(input, options: new CsvLoadOptions { HasHeaderRow = false });
         if (text.Length == 0) { Assert.Equal(0, reader.FieldCount); Assert.False(await reader.ReadAsync()); return; }
         Assert.Equal(2, reader.FieldCount);
         Assert.True(await reader.ReadAsync());
@@ -219,7 +219,7 @@ public class CsvIncrementalAsyncReaderTests
     [Fact]
     public async Task Static_Null_And_Typed_Values_Match_Existing_Reader_Projection()
     {
-        var options = new CsvReaderOptions
+        var options = new CsvLoadOptions
         {
             StaticColumns = new Dictionary<string, object?> { ["Missing"] = null, ["Count"] = 7, ["Active"] = true }
         };
@@ -246,7 +246,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new AsyncInput(Array.Empty<byte>(), 1, blockAtEnd: true);
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { ParallelProcessing = new CsvDataReaderParallelOptions { BatchSize = 0 } }));
+            options: new CsvLoadOptions { ParallelProcessing = new CsvDataReaderParallelOptions { BatchSize = 0 } }));
         Assert.False(input.Blocked.Task.IsCompleted);
         Assert.True(input.CanRead);
     }
@@ -259,7 +259,7 @@ public class CsvIncrementalAsyncReaderTests
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv.ToString()), 3);
         var schema = new CsvSchemaBuilder().Column("Id").AsInt32().Column("Name").AsString().Done().Build();
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { DetectDelimiter = true, Schema = schema,
+            options: new CsvLoadOptions { DetectDelimiter = true, Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions { BatchSize = 127, MaxDegreeOfParallelism = 3 } });
         int expected = 0;
         while (await reader.ReadAsync())
@@ -282,7 +282,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Id\n1\n"), 1, blockAtEnd: true);
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
         {
             Schema = new CsvSchemaBuilder().Column("Id").AsInt32().Done().Build(),
             ParallelProcessing = new CsvDataReaderParallelOptions { BatchSize = 2, MaxDegreeOfParallelism = 2 }
@@ -305,7 +305,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Id\n1\n2\nbad\n4\n"));
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
         {
             Schema = new CsvSchemaBuilder().Column("Id").AsInt32().Done().Build(),
             ParallelProcessing = new CsvDataReaderParallelOptions { BatchSize = 2, MaxDegreeOfParallelism = 3 }
@@ -329,7 +329,7 @@ public class CsvIncrementalAsyncReaderTests
     public async Task Detection_Replays_Comments_Skips_And_Multiline_Records(int chunk)
     {
         const string csv = "# generated \"by tool\r\nignored\r\nName;Value\r\nAlpha;\"one\r\ntwo,three\"\r\nBeta;7\r\n";
-        var options = new CsvReaderOptions { DetectDelimiter = true, SkipInitialRecords = 1 };
+        var options = new CsvLoadOptions { DetectDelimiter = true, SkipInitialRecords = 1 };
         using var expectedInput = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var expected = CsvDocument.OpenReader(expectedInput, options: options);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv), chunk);
@@ -354,7 +354,7 @@ public class CsvIncrementalAsyncReaderTests
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv), 4096, blockAtEnd: true);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { DetectDelimiter = true },
+            options: new CsvLoadOptions { DetectDelimiter = true },
             cancellationToken: timeout.Token);
         Assert.True(await reader.ReadAsync(timeout.Token));
         Assert.Equal("Alpha", reader.GetString(0));
@@ -371,7 +371,7 @@ public class CsvIncrementalAsyncReaderTests
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv), chunk, blockAtEnd: true);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { DetectDelimiter = true },
+            options: new CsvLoadOptions { DetectDelimiter = true },
             cancellationToken: timeout.Token);
         Assert.True(await reader.ReadAsync(timeout.Token));
         Assert.Equal("Alpha", reader.GetString(0));
@@ -387,7 +387,7 @@ public class CsvIncrementalAsyncReaderTests
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(csv), 1, blockAtEnd: true);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { DetectDelimiter = true },
+            options: new CsvLoadOptions { DetectDelimiter = true },
             cancellationToken: timeout.Token);
         for (int row = 0; row < 62; row++)
         {
@@ -406,7 +406,7 @@ public class CsvIncrementalAsyncReaderTests
         string name = new string('x', 70_000);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes(name + "|7\n"), 4096);
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { DetectDelimiter = true, Delimiter = '|', Header = new[] { "Name", "Value" } });
+            options: new CsvLoadOptions { DetectDelimiter = true, Delimiter = '|', Header = new[] { "Name", "Value" } });
         Assert.True(await reader.ReadAsync());
         Assert.Equal(name, reader.GetString(0));
         Assert.Equal("7", reader.GetString(1));
@@ -419,7 +419,7 @@ public class CsvIncrementalAsyncReaderTests
         using var input = new AsyncInput(Array.Empty<byte>(), 1, blockAtEnd: true);
         using var cancellation = new CancellationTokenSource();
         Task<CsvDataReader> opening = CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { DetectDelimiter = true },
+            options: new CsvLoadOptions { DetectDelimiter = true },
             cancellationToken: cancellation.Token);
         await input.Blocked.Task.WaitAsync(TimeSpan.FromSeconds(10));
         cancellation.Cancel();
@@ -432,7 +432,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Name||Value\nAlpha||7\n"), 1);
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions { DetectDelimiter = true, DelimiterText = "||" });
+            options: new CsvLoadOptions { DetectDelimiter = true, DelimiterText = "||" });
         Assert.Equal("||", reader.DelimiterText);
         Assert.Equal(2, reader.FieldCount);
         Assert.True(await reader.ReadAsync());
@@ -447,7 +447,7 @@ public class CsvIncrementalAsyncReaderTests
         try
         {
             await CsvDocument.Parse("Name\nAlpha\n").SaveAsync(path, new CsvSaveOptions { CompressionType = CsvCompressionType.GZip });
-            await Assert.ThrowsAsync<InvalidDataException>(() => CsvDocument.OpenReaderAsync(path, options: new CsvReaderOptions { MaxInputBytes = 2 }));
+            await Assert.ThrowsAsync<InvalidDataException>(() => CsvDocument.OpenReaderAsync(path, options: new CsvLoadOptions { MaxInputBytes = 2 }));
             using var exclusive = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         }
         finally { File.Delete(path); }
@@ -485,7 +485,7 @@ public class CsvIncrementalAsyncReaderTests
                 }
             }
 
-            var options = new CsvReaderOptions
+            var options = new CsvLoadOptions
             {
                 MaxInputBytes = new FileInfo(path).Length,
                 QuoteParsingMode = CsvQuoteParsingMode.Strict
@@ -525,7 +525,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(mismatch ? "Name\nAlpha\nBeta,Extra\nGamma\n" : "Name\nAlpha\n\"unfinished"));
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
         {
             QuoteParsingMode = CsvQuoteParsingMode.Strict, ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict
         });
@@ -542,10 +542,11 @@ public class CsvIncrementalAsyncReaderTests
         using var cancellation = new CancellationTokenSource();
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Name\nAlpha\nBeta\n"));
         using var reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
         {
-            ProgressReportInterval = 1
-        }, progress: new SyncProgress<CsvProgress>(progress => { if (progress.RecordsRead == 2) cancellation.Cancel(); }));
+            ProgressReportInterval = 1,
+            Progress = new SyncProgress<CsvProgress>(progress => { if (progress.RecordsRead == 2) cancellation.Cancel(); })
+        });
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.ReadAsync(cancellation.Token));
         Assert.Equal(0, reader.RecordNumber);
         await Assert.ThrowsAsync<InvalidOperationException>(() => reader.ReadAsync());
@@ -571,7 +572,7 @@ public class CsvIncrementalAsyncReaderTests
     {
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var input = new AsyncInput(Encoding.UTF8.GetBytes("Value;Name\n1;Ada\ntext;Jan\n"), 1, readGate: gate.Task);
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             Delimiter = ';', InferSchema = true, SchemaSampleRows = 1,
             ParallelProcessing = new CsvDataReaderParallelOptions { MaxDegreeOfParallelism = 2, BatchSize = 1 }
         };

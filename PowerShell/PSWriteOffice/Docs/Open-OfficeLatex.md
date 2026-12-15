@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Open-OfficeLatex
 ## SYNOPSIS
-Parses a LaTeX file or source string into OfficeIMO's native document model.
+Parses a LaTeX file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeLatex [-Path] <string> [-LoadOptions <LatexLoadOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeLatex [-Path] <string> [-LoadOptions <LatexLoadOptions>] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeLatex -LiteralPath <string> [-LoadOptions <LatexLoadOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeLatex -LiteralPath <string> [-LoadOptions <LatexLoadOptions>] [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeLatex -Text <string> [-LoadOptions <LatexLoadOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeLatex -Text <string> [-LoadOptions <LatexLoadOptions>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -48,22 +48,6 @@ Open-OfficeLatex -Text 'Value'
 
 
 ## PARAMETERS
-
-### -AsResult
-Return the parse result with diagnostics instead of only the document.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -LiteralPath
 Exact input path without wildcard expansion.
@@ -139,7 +123,6 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Latex.LatexDocument`
-- `OfficeIMO.Latex.LatexParseResult`
 
 ## RELATED LINKS
 

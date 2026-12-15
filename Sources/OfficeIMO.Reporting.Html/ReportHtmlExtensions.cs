@@ -18,10 +18,10 @@ public static class ReportHtmlExtensions {
 
     /// <summary>Writes the report as one self-contained HTML file to a stream and leaves the stream open.</summary>
     /// <remarks>Pictures and styles are embedded. <see cref="ReportHtmlExportOptions.Layout"/> picks printed pages or a reading view.</remarks>
-    public static OfficeConversionReport SaveAsHtml(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static OfficeConversionReport SaveAsHtml(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportHtmlExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, destination, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
+        return ReportExporter.Save(report, stream, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report as one self-contained HTML file.</summary>
@@ -32,10 +32,10 @@ public static class ReportHtmlExtensions {
     }
 
     /// <summary>Asynchronously writes the report as one self-contained HTML file to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsHtmlAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsHtmlAsync(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportHtmlExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, destination, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
+        return ReportExporter.SaveAsync(report, stream, data, effective, OutputFor(effective), "HTML", WriterFor(effective), cancellationToken);
     }
 
     private static ReportOutputs OutputFor(ReportHtmlExportOptions options) =>

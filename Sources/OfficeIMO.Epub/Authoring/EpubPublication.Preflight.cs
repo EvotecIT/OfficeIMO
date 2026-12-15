@@ -14,7 +14,7 @@ public sealed partial class EpubPublication {
         EpubPreflightReport? readerPreflight = null;
         var package = new List<EpubDiagnostic>();
         try {
-            EpubWriteReport report = Write(options, cancellationToken).Report;
+            EpubSaveReport report = Write(options, cancellationToken).Report;
             readerPreflight = report.ReaderPreflight;
             foreach (var diagnostic in report.Diagnostics.Where(diagnostic =>
                 !diagnostic.Code.StartsWith("send-to-kindle-", StringComparison.Ordinal) &&

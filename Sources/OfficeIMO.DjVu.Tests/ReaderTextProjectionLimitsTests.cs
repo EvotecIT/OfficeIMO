@@ -15,13 +15,13 @@ public sealed class ReaderTextProjectionLimitsTests {
         };
         var document = DjVuDocument.Load(source);
         Assert.Equal(DjVuTextStatus.Present, document.Pages[0].GetText().Status);
-        var accepted = document.ToReadResult(options);
+        var accepted = document.ReadDocument(formatOptions: options);
         Assert.Equal(new[] { "abc", "abc", "abc" }, accepted.Blocks.Select(block => block.Text));
 
         options.ReadOptions.MaxTextCharacters = 8;
         var reader = new OfficeDocumentReaderBuilder().AddDjVuHandler(options).Build();
         var error = Assert.Throws<OfficeLimitExceededException>(() => {
-            if (entryPoint == "direct") document.ToReadResult(options);
+            if (entryPoint == "direct") document.ReadDocument(formatOptions: options);
             else if (entryPoint == "document") reader.ReadDocument(source, "words.djvu");
             else reader.Enumerate(source, "words.djvu").ToArray();
         });
@@ -45,9 +45,9 @@ public sealed class ReaderTextProjectionLimitsTests {
         var options = new ReaderDjVuOptions {
             ReadOptions = new DjVuLoadOptions { MaxTextCharacters = acceptedCharacters }
         };
-        Assert.Equal(acceptedCharacters, document.ToReadResult(options).Blocks.Sum(block => block.Text!.Length));
+        Assert.Equal(acceptedCharacters, document.ReadDocument(formatOptions: options).Blocks.Sum(block => block.Text!.Length));
         options.ReadOptions.MaxTextCharacters--;
-        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToReadResult(options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(formatOptions: options));
         Assert.Equal(nameof(DjVuLoadOptions.MaxTextCharacters), error.LimitName);
         Assert.Equal(acceptedCharacters - 1, error.Limit);
     }

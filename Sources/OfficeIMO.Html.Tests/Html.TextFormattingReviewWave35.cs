@@ -60,7 +60,7 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
             """;
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointTextBox[] boxes = Assert.Single(imported.Slides).TextBoxes.ToArray();

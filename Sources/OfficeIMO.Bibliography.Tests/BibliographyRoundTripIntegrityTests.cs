@@ -17,7 +17,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items[0].Contributors);
+        BibliographyContributor reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items[0].Contributors);
 
         Assert.Equal("World Health Organization", reopened.Name.Literal);
         Assert.Null(reopened.Name.Given);
@@ -32,10 +32,10 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("PB", "PB")]
     public void Repeated_RIS_scalar_values_survive_canonical_reopen(string firstTag, string secondTag) {
         string source = $"TY  - BOOK\nID  - x\n{firstTag}  - First\n{secondTag}  - Second\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
 
         BibliographyWriteResult first = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(first.Content, BibliographyFormat.Ris).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(first.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
         BibliographyWriteResult second = reopened.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Contains(reopened.Items[0].NativeFields, field => field.Name == secondTag && field.Value == "Second");
@@ -45,10 +45,10 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [Fact]
     public void Repeated_RIS_scalar_continuation_stays_with_the_repeated_value() {
         const string source = "TY  - BOOK\nID  - x\nUR  - https://first.example\nL1  - https://second.example/path\n      continued\nER  -\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Ris).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Ris });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Ris).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Ris }).Items);
 
         Assert.Equal("https://first.example", reopened.Url);
         Assert.Equal("https://second.example/path continued", Assert.Single(reopened.NativeFields, field => field.Name == "L1").Value);
@@ -57,10 +57,10 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [Fact]
     public void Repeated_NBIB_scalar_values_survive_canonical_reopen() {
         const string source = "PMID- 12345\nTI  - First\nTI  - Second\n";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         Assert.Equal("First", reopened.Title);
         Assert.Equal("Second", Assert.Single(reopened.NativeFields, field => field.Name == "TI").Value);
@@ -84,11 +84,11 @@ public sealed class BibliographyRoundTripIntegrityTests {
     public void Blank_line_ends_a_PMID_less_NBIB_record() {
         const string source = "DP  - 2024\nVI  - 1\n\nTI  - Second record\n";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.Nbib);
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib });
 
-        Assert.Equal(2, read.Document.Items.Count);
-        Assert.Equal("1", read.Document.Items[0].Volume);
-        Assert.Equal("Second record", read.Document.Items[1].Title);
+        Assert.Equal(2, read.Items.Count);
+        Assert.Equal("1", read.Items[0].Volume);
+        Assert.Equal("Second record", read.Items[1].Title);
     }
 
     [Theory]
@@ -101,13 +101,13 @@ public sealed class BibliographyRoundTripIntegrityTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Identifiers);
+        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Identifiers);
 
         Assert.Contains($"type=\"{scheme}\"", written.Content, StringComparison.Ordinal);
         Assert.Equal(scheme, reopened.Scheme);
         Assert.Equal("catalogue-value (print)", reopened.Value);
 
-        BibliographyDocument reopenedDocument = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument reopenedDocument = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyWriteResult second = reopenedDocument.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
         Assert.Equal(written.Content, second.Content);
     }
@@ -116,14 +116,14 @@ public sealed class BibliographyRoundTripIntegrityTests {
     public void Qualified_EndNote_serial_identifier_is_inferred_from_the_identifier_not_the_qualifier() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><isbn>978-1-4028-9462-6 (paperback)</isbn></record></records></xml>";
 
-        BibliographyIdentifier identifier = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document.Items[0].Identifiers);
+        BibliographyIdentifier identifier = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Identifiers);
 
         Assert.Equal("ISBN", identifier.Scheme);
     }
 
     [Fact]
     public void RIS_type_tag_observes_the_value_length_limit() {
-        BibliographyReadResult read = BibliographyDocument.Parse("TY  - BOOK\nER  -\n", BibliographyFormat.Ris, new BibliographyLoadOptions { MaxValueLength = 3 });
+        BibliographyDocument read = BibliographyDocument.Parse("TY  - BOOK\nER  -\n", new BibliographyLoadOptions { MaxValueLength = 3, Format = BibliographyFormat.Ris });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
@@ -134,7 +134,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("[{\"id\":\"x\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"extension\":{\"a\":\"1234567890\",\"b\":\"1234567890\"}}]}]")]
     [InlineData("[{\"id\":\"x\",\"type\":\"book\",\"issued\":{\"literal\":\"2024\",\"extension\":{\"a\":\"1234567890\",\"b\":\"1234567890\"}}}]")]
     public void Aggregate_native_CSL_values_observe_the_value_length_limit(string source) {
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, new BibliographyLoadOptions { MaxValueLength = 30 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 30, Format = BibliographyFormat.CslJson });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
@@ -146,7 +146,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("// JSON comment\n[{\"id\":\"x\",\"type\":\"book\"}]", BibliographyFormat.CslJson)]
     [InlineData("/* JSON comment */ [{\"id\":\"x\",\"type\":\"book\"}]", BibliographyFormat.CslJson)]
     public void Format_detection_skips_supported_leading_comments(string source, BibliographyFormat expected) {
-        Assert.Equal(expected, BibliographyDocument.Parse(source).Document.SourceFormat);
+        Assert.Equal(expected, BibliographyDocument.Parse(source).SourceFormat);
     }
 
     [Theory]
@@ -174,14 +174,14 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [Fact]
     public void EndNote_record_discovery_ignores_records_nested_in_root_extensions() {
         const string source = "<xml><extension><record><rec-number>hidden</rec-number><titles><title>Hidden</title></titles></record></extension><records><record><rec-number>visible</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Visible</title></titles></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         BibliographyItem item = Assert.Single(document.Items);
         Assert.Equal("visible", item.Key);
         Assert.Single(document.NativeEntries);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         Assert.Equal("visible", Assert.Single(reopened.Items).Key);
     }
 
@@ -189,7 +189,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     public void EndNote_records_root_parses_its_direct_records() {
         const string source = "<records><record><rec-number>visible</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Visible</title></titles></record></records>";
 
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.Equal("visible", Assert.Single(document.Items).Key);
         Assert.Empty(document.NativeEntries);
@@ -199,7 +199,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData(BibliographyFormat.Ris, "TY  - BOOK\nID  - x\nAU  - World Health,\n      Organization\nER  -\n")]
     [InlineData(BibliographyFormat.Nbib, "PMID- 12345\nCN  - World Health\n      Organization\n")]
     public void Tagged_literal_contributor_continuations_remain_literal(BibliographyFormat format, string source) {
-        BibliographyName name = Assert.Single(BibliographyDocument.Parse(source, format).Document.Items[0].Contributors).Name;
+        BibliographyName name = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = format }).Items[0].Contributors).Name;
 
         Assert.Equal("World Health Organization", name.Literal);
         Assert.Null(name.Family);
@@ -208,10 +208,10 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [Fact]
     public void Repeated_known_Bib_fields_survive_strict_canonical_reopen() {
         const string source = "@book{x,title={First},title={Second},year={2024},year={2025}}";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 
         BibliographyWriteResult first = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(first.Content, BibliographyFormat.BibLatex).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(first.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
         BibliographyWriteResult second = reopened.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Equal("First", reopened.Items[0].Title);
@@ -224,7 +224,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("[{\"id\":\"x\",\"type\":\"book\",\"author\":[{\"family\":\"First\",\"family\":\"Second\"}]}]")]
     [InlineData("[{\"id\":\"x\",\"type\":\"book\",\"issued\":{\"literal\":\"First\",\"literal\":\"Second\"}}]")]
     public void Duplicate_known_CSL_properties_are_retained_and_block_lossless_canonical_output(string source) {
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -236,7 +236,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("<titles><title>First</title><title>Second</title></titles>")]
     public void Duplicate_known_EndNote_values_are_retained_and_block_lossless_canonical_output(string repeatedContent) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type>" + repeatedContent + "</record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Collections.ObjectModel;
 using OfficeIMO.Drawing;
 
@@ -169,9 +170,8 @@ public sealed class HtmlRenderArchiveResult {
     public byte[] Bytes => (byte[])_bytes.Clone();
 
     /// <summary>Writes the ZIP payload to a caller-owned stream without closing it.</summary>
-    public HtmlRenderArchiveResult Save(Stream stream) {
-        ArgumentNullException.ThrowIfNull(stream);
-        stream.Write(_bytes, 0, _bytes.Length);
+    public HtmlRenderArchiveResult Save(Stream stream, CancellationToken cancellationToken = default) {
+        OfficeStreamWriter.WriteAllBytes(stream, _bytes, cancellationToken);
         return this;
     }
 

@@ -23,7 +23,7 @@ public sealed class ArchiveExtractionOverwriteTests {
         File.SetLastWriteTimeUtc(Path.Combine(destination, "older.txt"), ArchiveTime.UtcDateTime.AddDays(-1));
         File.WriteAllText(Path.Combine(destination, "unrelated.txt"), "kept");
 
-        ArchiveExtractionResult result = ArchiveReader.Extract(archive, destination, new ArchiveExtractionOptions { Overwrite = policy });
+        ArchiveExtractionResult result = ArchiveReader.Extract(archive, destination, new ArchiveExtractionOptions { FileConflict = policy });
 
         Assert.Equal(newerExisting, File.ReadAllText(Path.Combine(destination, "newer.txt")));
         Assert.Equal(olderExisting, File.ReadAllText(Path.Combine(destination, "older.txt")));
@@ -46,7 +46,7 @@ public sealed class ArchiveExtractionOverwriteTests {
 
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination));
         Assert.Throws<IOException>(() => ArchiveReader.Extract(archive, fixture.Destination,
-            new ArchiveExtractionOptions { Overwrite = ArchiveExtractionOverwrite.Overwrite }));
+            new ArchiveExtractionOptions { FileConflict = ArchiveExtractionOverwrite.Overwrite }));
         Assert.Equal("a file named like the folder", File.ReadAllText(Path.Combine(fixture.Destination, "docs")));
     }
 
@@ -67,7 +67,7 @@ public sealed class ArchiveExtractionOverwriteTests {
         File.SetLastWriteTimeUtc(target, archived.AddDays(1));
 
         ArchiveExtractionResult result = ArchiveReader.Extract(archive, fixture.Destination, new ArchiveExtractionOptions {
-            Overwrite = ArchiveExtractionOverwrite.OverwriteIfNewer, IncludeFile = path => path == member
+            FileConflict = ArchiveExtractionOverwrite.OverwriteIfNewer, IncludeFile = path => path == member
         });
 
         Assert.Contains(member, result.SkippedFiles);

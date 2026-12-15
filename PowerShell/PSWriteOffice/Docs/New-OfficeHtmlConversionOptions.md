@@ -117,7 +117,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Html.HtmlConversionDocumentOptions`
+- `OfficeIMO.Html.HtmlLoadOptions`
 
 ## RELATED LINKS
 

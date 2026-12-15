@@ -93,6 +93,6 @@ public sealed partial class OpenDocumentOdgImportTests {
             new XAttribute(OdfNamespaces.Style + "family", family), new XElement(OdfNamespaces.Style + "text-properties", attributes)));
         document.MarkPartDirty("styles.xml");
     }
-    private static System.Collections.Generic.IEnumerable<OfficeRichTextRun> DrawingRuns(OdgPage page) => page.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>()
+    private static System.Collections.Generic.IEnumerable<OfficeRichTextRun> DrawingRuns(OdgPage page) => page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>()
         .SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs);
 }

@@ -8,6 +8,24 @@ public enum EpubVersion {
     Epub3
 }
 
+/// <summary>Identity, package generation and retention limits for <see cref="EpubPublication.Create(string, string, EpubPublicationCreateOptions?)"/>.</summary>
+[PowerForge.Fluent.Fluent]
+public sealed class EpubPublicationCreateOptions {
+    private EpubPublicationLoadOptions _limits = new EpubPublicationLoadOptions();
+
+    /// <summary>The unique identifier written to <c>dc:identifier</c>, or null to generate a <c>urn:uuid:</c> value.</summary>
+    public string? Identifier { get; set; }
+
+    /// <summary>The package generation to write. Defaults to <see cref="EpubVersion.Epub3"/>.</summary>
+    public EpubVersion Version { get; set; } = EpubVersion.Epub3;
+
+    /// <summary>Bounds on the package retained for editing; the same limits a loaded publication uses. Never null.</summary>
+    public EpubPublicationLoadOptions Limits {
+        get => _limits;
+        set => _limits = value ?? throw new ArgumentNullException(nameof(value));
+    }
+}
+
 /// <summary>Bounds the complete package retained for editing, independently of chapter extraction.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class EpubPublicationLoadOptions {
@@ -105,8 +123,8 @@ public sealed class EpubSaveOptions : OfficeOutputOptions {
 }
 
 /// <summary>Preservation and omission evidence for one writer operation; this is not a conformance certificate.</summary>
-public sealed class EpubWriteReport : OfficeConversionReport {
-    internal EpubWriteReport(bool usedOriginal, IReadOnlyCollection<string> preserved, IReadOnlyCollection<string> regenerated, IEnumerable<string> removed,
+public sealed class EpubSaveReport : OfficeConversionReport {
+    internal EpubSaveReport(bool usedOriginal, IReadOnlyCollection<string> preserved, IReadOnlyCollection<string> regenerated, IEnumerable<string> removed,
         IEnumerable<OfficeDiagnostic> diagnostics, IReadOnlyDictionary<string, string>? renamed = null, IReadOnlyDictionary<string, string>? merged = null,
         EpubReaderProfile readerProfile = EpubReaderProfile.Standard, EpubPreflightReport? readerPreflight = null)
         : base("EPUB", "EPUB", preserved.Count + regenerated.Count, TimeSpan.Zero) {
@@ -146,11 +164,11 @@ public sealed class EpubWriteReport : OfficeConversionReport {
 }
 
 /// <summary>Serialized EPUB bytes and their operation-level preservation report.</summary>
-public sealed class EpubWriteResult : OfficeConversionResult<byte[]> {
+internal sealed class EpubWriteResult : OfficeConversionResult<byte[]> {
     /// <summary>Gets the typed conversion report.</summary>
-    public new EpubWriteReport Report => (EpubWriteReport)base.Report;
+    public new EpubSaveReport Report => (EpubSaveReport)base.Report;
 
-    internal EpubWriteResult(byte[] bytes, EpubWriteReport report) : base(bytes, report) { }
+    internal EpubWriteResult(byte[] bytes, EpubSaveReport report) : base(bytes, report) { }
     /// <summary>Complete serialized artifact.</summary>
     public byte[] Bytes => Value;
 }

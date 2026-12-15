@@ -62,7 +62,7 @@ public sealed class ScanCleanupTests {
             var settings = new OfficeScanCleanupOptions {
                 AcknowledgeRasterOutput = true,
                 ExpectedSourceSha256 = Convert.ToHexString(SHA256.HashData(source)),
-                Preparation = new() { Dpi = 72, ReadOptions = new() { PageSelection = PdfPageSelection.From(2) }, ScanProcessing = new() { Deskew = false, NormalizeBackground = false } }
+                Preparation = new() { Dpi = 72, ReadOptions = new() { PageSelector = OfficePageSelector.From(2) }, ScanProcessing = new() { Deskew = false, NormalizeBackground = false } }
             };
             var request = new OfficeWorkflowRequest { Operation = OfficeWorkflowOperation.ScanCleanup, InputPath = input, OutputPath = output, ScanCleanup = settings };
             var result = await new OfficeWorkflowRunner().RunAsync(request);
@@ -81,7 +81,7 @@ public sealed class ScanCleanupTests {
             };
             Assert.NotEqual(OfficeWorkflowStatus.Completed, (await new OfficeWorkflowRunner().RunAsync(overwrite)).Status);
             Assert.Equal(source, await File.ReadAllBytesAsync(input));
-            settings.Preparation.ReadOptions = new() { PageSelection = PdfPageSelection.From(1, 2) };
+            settings.Preparation.ReadOptions = new() { PageSelector = OfficePageSelector.From(1, 2) };
             settings.Preparation.Regions = new[] { new PdfOcrPageRegion(2, 0, 0, 0.5, 1) };
             var cropped = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.Equal(OfficeWorkflowStatus.Completed, cropped.Status);

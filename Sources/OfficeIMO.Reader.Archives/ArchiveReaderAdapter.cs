@@ -87,8 +87,8 @@ internal static partial class ArchiveReaderAdapter {
         var effectiveZipOptions = zipOptions ?? new ArchiveTraversalOptions();
         ReaderArchiveOptions archiveOptions = Normalize(readerArchiveOptions);
         string logicalSourceName = string.IsNullOrWhiteSpace(sourceName) ? "archive.zip" : sourceName!.Trim();
-        var archiveStream = ReaderInputLimits.EnsureSeekableReadStream(zipStream, InputLimit(effectiveReaderOptions, archiveOptions),
-            cancellationToken, out var ownsArchiveStream);
+        var archiveStream = ReaderInputLimits.EnsureSeekableReadStream(zipStream, InputLimit(effectiveReaderOptions, archiveOptions), out var ownsArchiveStream,
+            cancellationToken);
         try {
             var source = BuildArchiveSourceMetadataFromStream(archiveStream, logicalSourceName, effectiveReaderOptions.ComputeHashes);
             var context = new ReadContext(source, effectiveReaderOptions, effectiveZipOptions, archiveOptions, cancellationToken);

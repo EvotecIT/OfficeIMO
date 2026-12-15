@@ -122,7 +122,7 @@ internal static class ExternalEmailCorpusHarness {
         Check(read.Document.RawSource != null,
             "Malformed recovery did not retain the independently produced source bytes.");
         byte[] emitted = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true }).ToBytes(
-            read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
+            read.Document, EmailFileFormat.Eml, out EmailSaveReport result);
         Check(result.UsedPreservedSource,
             "An unchanged malformed artifact was regenerated instead of preserved.");
         Check(File.ReadAllBytes(path).SequenceEqual(emitted),
@@ -299,7 +299,7 @@ internal static class ExternalEmailCorpusHarness {
             byte[] preserved = new EmailDocumentWriter(new EmailSaveOptions {
                 PreserveRawSource = true
             }).ToBytes(entry.Entry.Document, EmailFileFormat.Eml,
-                out EmailWriteResult result);
+                out EmailSaveReport result);
             Check(result.UsedPreservedSource && preserved.SequenceEqual(entry.Entry.Document.RawSource!),
                 "Malformed mailbox recovery did not emit the exact retained message source.");
         }

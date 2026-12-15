@@ -65,7 +65,7 @@ public sealed class ConversionBatchCommandTests {
             page.Layers.Add("Print", OdgLayerDisplay.Printer);
             page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 1), "BatchScreenOnly").Layer = "Screen";
             page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 3, 8, 1), "BatchPrintOnly").Layer = "Print";
-            drawing.SaveFlatXml(Path.Combine(input, "layers.fodg"));
+            drawing.Save(Path.Combine(input, "layers.fodg"), new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
 
             var run = await RunBatch(["--input-directory", input, "--output-directory", destination, "--diagram-layers", "screen", "--diagram-max-pages", "1"]);
 
@@ -109,7 +109,7 @@ public sealed class ConversionBatchCommandTests {
         var drawing = OdgDocument.Create();
         drawing.AddPage("Native capitalization").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), string.Empty)
             .AddParagraph("native capitalization").TextTransform = OdfTextTransform.Capitalize;
-        drawing.SaveFlatXml(path);
+        drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
     }
 
     private static async Task<(int Code, string Output, string Error)> RunBatch(string[] args) {

@@ -23,7 +23,7 @@ public sealed class BookOnixEditionTests {
         Assert.All(statements, e => Assert.Equal("06", (string?)e.Attribute("textformat")));
         Assert.Equal("Second revised & annotated edition", statements[0].Value);
         Assert.Equal("Language", statements.Last().ElementsAfterSelf().First().Name.LocalName);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

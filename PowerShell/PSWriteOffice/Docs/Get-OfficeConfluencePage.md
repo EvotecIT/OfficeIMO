@@ -204,7 +204,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 - `OfficeIMO.Confluence.ConfluencePage`
 - `OfficeIMO.Confluence.ConfluencePageBatch`
-- `OfficeIMO.Confluence.ConfluenceContentConversionResult[System.String]`
+- `System.String`
 
 ## RELATED LINKS
 

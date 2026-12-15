@@ -7,7 +7,7 @@ internal static class EpubImportedPublication {
     internal const int MaximumHtmlNodes = EpubPublication.MaximumContentValidationNodes;
 
     internal static EpubPublication Create(string title, string language, string? identifier) =>
-        EpubPublication.Create(title, language, identifier);
+        EpubPublication.Create(title, language, new EpubPublicationCreateOptions { Identifier = identifier });
 
     private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
     internal static EpubDocument Open(EpubPublication publication, CancellationToken token, bool includePresentationResources = false) {
@@ -237,7 +237,7 @@ internal static class EpubImportedPublication {
         OfficeImageReader.TryIdentifyByContent(data, name, token, out image) &&
         image.Format is (OfficeImageFormat.Png or OfficeImageFormat.Jpeg or OfficeImageFormat.Gif or OfficeImageFormat.Webp) &&
         image.Width > 0 && image.Height > 0 && (long)image.Width * image.Height <= 40_000_000 &&
-        OfficeImageReader.TryValidateContent(data, name, token, out image);
+        OfficeImageReader.TryValidateContent(data, name, out image, token);
 
     internal static IEnumerable<(string Name, string Value)> MetadataFields(EpubDocument book) {
         foreach (EpubMetadataEntry item in book.Metadata) {

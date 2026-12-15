@@ -571,7 +571,7 @@ public partial class PdfPageImageRendererTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => {
-            OfficeImageReader.TryValidateContent(payload, "scan.jp2", cancellation.Token, out _);
+            OfficeImageReader.TryValidateContent(payload, "scan.jp2", out _, cancellation.Token);
         });
     }
 

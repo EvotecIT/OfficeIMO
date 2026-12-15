@@ -16,7 +16,7 @@ public class VisioMasterInstancesTests {
         var instance = document.AddPage("Page").AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)));
         string assigned = instance.Children[0].MasterShapeId!;
         root.Children.Insert(0, new VisioShape(assigned, OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
-        foreach (var loaded in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
+        foreach (var loaded in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value }) {
             var child = loaded.Pages[0].Shapes[0].Children[0];
             Assert.Equal(assigned, child.MasterShapeId);
             Assert.Equal("original", child.MasterShape!.Text);
@@ -30,8 +30,8 @@ public class VisioMasterInstancesTests {
     public void MasterFormattingDoesNotDuplicatePreservedLocalTextSections(bool multipleRows) {
         string extraRows = multipleRows ? "<Char IX='1'><Size>0.2</Size></Char><Para IX='1'><HorzAlign>2</HorzAlign></Para>" : "";
         string xml = "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Masters><Master ID='1' NameU='Text'><Shapes><Shape ID='1'><XForm><Width>2</Width><Height>1</Height></XForm><Char IX='0'><Size>0.1666666666666667</Size></Char><Para IX='0'><HorzAlign>1</HorzAlign></Para></Shape></Shapes></Master></Masters><Pages><Page ID='1'><Shapes><Shape ID='1' Master='1'><Char IX='0'><Size>0.1</Size><FontScale>1</FontScale></Char><Para IX='0'><HorzAlign>0</HorzAlign><IndLeft>0.1</IndLeft></Para>" + extraRows + "<Text><cp IX='0'/><pp IX='0'/>Local text</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
-        foreach (byte[] bytes in new[] { document.ToLegacyXmlResult().Value, VisioDocument.Load(new MemoryStream(document.ToBytes())).ToLegacyXmlResult().Value }) {
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        foreach (byte[] bytes in new[] { document.ToVdx().Value, VisioDocument.Load(new MemoryStream(document.ToBytes())).ToVdx().Value }) {
             var saved = XDocument.Load(new MemoryStream(bytes)); XNamespace ns = saved.Root!.Name.Namespace;
             var shape = saved.Descendants(ns + "Page").Descendants(ns + "Shape").Single();
             Assert.Equal(multipleRows ? 2 : 1, shape.Elements(ns + "Char").Count());
@@ -47,7 +47,7 @@ public class VisioMasterInstancesTests {
 
     [Fact]
     public void ImportedSymbolTextIsAvailableImmediatelyAndCanBeCleared() {
-        var document = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
+        var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
         var page = document.AddPage("Symbols");
         var master = document.GetMaster("Equivalent");
         var symbol = page.AddShape("symbol", master, OfficeLength.Inches(3), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2));
@@ -55,7 +55,7 @@ public class VisioMasterInstancesTests {
         Assert.Contains("=", page.ToSvgText());
         foreach (string? empty in new string?[] { "", null }) {
             symbol.Text = empty;
-            foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
+            foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value }) {
                 Assert.Equal("", saved.Pages.Single(p => p.Name == "Symbols").Shapes[0].Text);
                 Assert.Equal(master.Shape.Text, saved.GetMaster("Equivalent").Shape.Text);
             }
@@ -72,7 +72,7 @@ public class VisioMasterInstancesTests {
         foreach (var shape in page.Shapes) { shape.LocPinX = OfficeLength.Inches(0); shape.LocPinY = OfficeLength.Inches(0); }
         foreach (bool deltasOnly in new[] { true, false }) {
             document.WriteMasterDeltasOnly = deltasOnly;
-            foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
+            foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value }) {
                 Assert.All(saved.Pages[0].Shapes, shape => { Assert.Equal(0, shape.LocPinX.ToInches()); Assert.Equal(0, shape.LocPinY.ToInches()); });
             }
         }
@@ -82,7 +82,7 @@ public class VisioMasterInstancesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ImportIntoDocumentWithExistingFontsKeepsBothFontFamilies(bool guardedFont) {
-        var stencil = VisioDocument.Create(VisioPackageType.Stencil);
+        var stencil = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
         var root = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "");
         root.Children.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Imported") { TextStyle = new VisioTextStyle { FontFamily = "Consolas", FontSize = OfficeLength.Points(12) } });
         stencil.RegisterMaster("Group", root);
@@ -121,14 +121,14 @@ public class VisioMasterInstancesTests {
     [Fact]
     public void MinimalNativeInstanceInheritsChildPlacementTextAndStyleBeforeEditing() {
         const string xml = "<VisioDocument xmlns='http://schemas.microsoft.com/visio/2003/core'><Fonts><FontEntry ID='0' Name='Arial'/></Fonts><Masters><Master ID='1' NameU='Group'><Shapes><Shape ID='7' Type='Group'><XForm><Width>4</Width><Height>2</Height><LocPinX>2</LocPinX><LocPinY>1</LocPinY></XForm><Shapes><Shape ID='8'><XForm><PinX>1</PinX><PinY>0.5</PinY><Width>2</Width><Height>1</Height><LocPinX>1</LocPinX><LocPinY>0.5</LocPinY></XForm><Fill><FillForegnd>#FF0000</FillForegnd></Fill><Char IX='0'><Font>0</Font><Size>0.1666666666666667</Size></Char><Text>Inherited child</Text></Shape></Shapes></Shape></Shapes></Master></Masters><Pages><Page ID='0'><Shapes><Shape ID='10' Master='1' Type='Group'><XForm><PinX>5</PinX><PinY>5</PinY><Width>8</Width><Height>4</Height><LocPinX>4</LocPinX><LocPinY>2</LocPinY></XForm><Shapes><Shape ID='11' MasterShape='8'/></Shapes></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         var child = document.Pages[0].Shapes[0].Children[0];
         Assert.Equal(2, child.PinX.ToInches()); Assert.Equal(1, child.PinY.ToInches()); Assert.Equal(4, child.Width.ToInches()); Assert.Equal(2, child.Height.ToInches());
         Assert.Equal("Inherited child", child.Text);
         Assert.Equal(OfficeIMO.OfficeColor.Red, child.FillColor);
         Assert.Equal("Arial", child.TextStyle!.FontFamily); Assert.Equal(12, child.TextStyle.FontSize!.Value.ToPoints(), 6);
         child.PinX = OfficeLength.Inches(3); child.Text = "edited";
-        foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
+        foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value }) {
             var reopened = saved.Pages[0].Shapes[0].Children[0];
             Assert.Equal(3, reopened.PinX.ToInches()); Assert.Equal(4, reopened.Width.ToInches()); Assert.Equal("edited", reopened.Text);
             Assert.Equal(OfficeIMO.OfficeColor.Red, reopened.FillColor);
@@ -141,7 +141,7 @@ public class VisioMasterInstancesTests {
     [InlineData(true)]
     public void IndependentGroupedStencilCreatesEditableInstancesThatReopen(bool importPackage) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx");
-        var document = VisioDocument.LoadLegacyXml(path).Value;
+        var document = VisioLegacyRoutes.LoadXml(path).Value;
         if (importPackage) {
             string package = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
             try {
@@ -168,7 +168,7 @@ public class VisioMasterInstancesTests {
         Assert.Contains("Edited relation", page.ToSvgText());
         foreach (var loaded in new[] {
             VisioDocument.Load(new MemoryStream(document.ToBytes())),
-            VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value
+            VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value
         }) {
             var savedPage = loaded.Pages.Single(p => p.Name == "Instances");
             var instance = savedPage.FindShapeById("first")!;
@@ -191,11 +191,11 @@ public class VisioMasterInstancesTests {
 
     [Fact]
     public void ImportedGeometryCachesFollowRequestedSizeIncludingCircularArcs() {
-        var document = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
+        var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
         var page = document.AddPage("Scaled");
         var master = document.GetMaster("Atom");
         var instance = page.AddShape("scaled", master, OfficeLength.Inches(4), OfficeLength.Inches(4), master.Shape.Width * 3, master.Shape.Height * 2);
-        var xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         XNamespace ns = xml.Root!.Name.Namespace;
         var group = xml.Descendants(ns + "Page").Single(p => (string?)p.Attribute("Name") == "Scaled").Element(ns + "Shapes")!.Elements(ns + "Shape").Single();
         var line = group.Element(ns + "Shapes")!.Elements(ns + "Shape").First().Element(ns + "Geom")!.Elements(ns + "LineTo").First();
@@ -204,7 +204,7 @@ public class VisioMasterInstancesTests {
         page.AddShape("warning", warning, OfficeLength.Inches(5), OfficeLength.Inches(5), warning.Shape.Width * 2, warning.Shape.Height * 3);
         Assert.Equal(2, page.Shapes.Count);
         Assert.Equal("scaled", page.Shapes[0].Id);
-        xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         Assert.NotEmpty(xml.Descendants(ns + "Page").Single(p => (string?)p.Attribute("Name") == "Scaled").Descendants(ns + "EllipticalArcTo"));
     }
 
@@ -225,7 +225,7 @@ public class VisioMasterInstancesTests {
         Assert.Equal(4, first.Children[0].Width.ToInches());
         Assert.Equal(2, first.Children[0].PinX.ToInches());
         Assert.Equal(2, first.Children[0].Children[0].Width.ToInches());
-        var xml = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         XNamespace ns = xml.Root!.Name.Namespace;
         var root = xml.Descendants(ns + "Page").Descendants(ns + "Shape").Single(s => (string?)s.Element(ns + "Text") == "root");
         string nativeId = (string)root.Attribute("ID")!;

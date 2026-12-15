@@ -105,7 +105,7 @@ public sealed partial class OpenDocumentOdgImportTests {
     [InlineData("libreoffice-transparent-text.fodg")]
     public void ImportsIndependentProducerPageWithoutChangingProjection(string fixture) {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", fixture);
-        var source = fixture.EndsWith(".fodg", StringComparison.Ordinal) ? OdgDocument.LoadFlatXml(path) : OdgDocument.Load(path);
+        var source = fixture.EndsWith(".fodg", StringComparison.Ordinal) ? OdgDocument.Load(path) : OdgDocument.Load(path);
         string[] sourceParts = Parts(source);
         var destination = OdgDocument.Create(); var imported = destination.ImportPage(source, 0);
         Assert.Equal(sourceParts, Parts(source)); Assert.Equal(Svg(source.Pages[0]), Svg(imported));
@@ -146,7 +146,7 @@ public sealed partial class OpenDocumentOdgImportTests {
             case "legacyAngle":
                 source.Styles.CreateGradient("Angle", new OdfGradientPattern(OdfGradientStyle.Linear, OdfColor.Parse("ff0000"), OdfColor.Parse("0000ff")));
                 source.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "gradient").Single().SetAttributeValue(OdfNamespaces.Draw + "angle", "450"); shape.FillGradientName = "Angle";
-                using (var flat = new MemoryStream()) { source.SaveFlatXml(flat); string xml = System.Text.Encoding.UTF8.GetString(flat.ToArray()).Replace("office:version=\"1.4\"", "office:version=\"1.2\""); source = OdgDocument.LoadFlatXml(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml))); } break;
+                using (var flat = new MemoryStream()) { source.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); string xml = System.Text.Encoding.UTF8.GetString(flat.ToArray()).Replace("office:version=\"1.4\"", "office:version=\"1.2\""); source = OdgDocument.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml))); } break;
             case "destinationVersion": destination = OdgDocument.Load(new MemoryStream(destination.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 }))); break;
             case "styleDepth":
                 for (int i = 0; i < 270; i++) source.Styles.CreateNamed("Depth" + i, OdfStyleFamily.Graphic, i == 269 ? null : "Depth" + (i + 1));
@@ -197,7 +197,7 @@ public sealed partial class OpenDocumentOdgImportTests {
         Assert.Equal(Svg(page), Svg(imported));
         foreach (var read in RoundTrips(target)) Assert.Equal(Svg(page), Svg(read.Pages[0]));
         imported.Shapes[0].FontSize = OdfLength.Points(35);
-        Assert.All(imported.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs), run => Assert.Equal(35, run.FontSize));
+        Assert.All(imported.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs), run => Assert.Equal(35, run.FontSize));
     }
 
     [Theory]
@@ -268,10 +268,10 @@ public sealed partial class OpenDocumentOdgImportTests {
         document.MarkPartDirty("styles.xml");
     }
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
-    private static string Svg(OdgPage page) => OfficeDrawingSvgExporter.ToSvg(page.ToDrawing().Value);
+    private static string Svg(OdgPage page) => OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value);
     private static OdfRect Rect(double x, double y, double width, double height) => new OdfRect(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
 }

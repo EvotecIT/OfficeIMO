@@ -70,3 +70,7 @@ Sizes and positions are `OfficeLength` values with plain names. Write `Width = O
 | `SubtitleSizePoints` | `SubtitleSize` |
 | `leftPoints` | `left` |
 | `topPoints` | `top` |
+
+## ChartForgeX Office and Visio conversions accept a cancellation token
+
+Each accepts `CancellationToken cancellationToken = default` as its last parameter. Calls compile unchanged.

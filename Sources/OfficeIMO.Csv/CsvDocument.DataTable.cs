@@ -89,7 +89,7 @@ public sealed partial class CsvDocument
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "CSV schema projection creates scalar DataColumns only and never uses DataColumn expressions; DataTable.Load therefore has no expression-member preservation requirement here.")]
     private DataTable ToStreamingDataTable(CsvDataTableOptions options)
     {
-        using var reader = CreateDataReader(new CsvReaderOptions
+        using var reader = CreateDataReader(new CsvLoadOptions
         {
             Schema = options.Schema,
             InferSchema = options.InferSchema,

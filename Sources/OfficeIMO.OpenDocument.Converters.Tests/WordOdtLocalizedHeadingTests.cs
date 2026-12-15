@@ -15,7 +15,7 @@ public sealed class WordOdtLocalizedHeadingTests {
         source.Styles.AddParagraphStyle(localizedHeading2, "heading 2");
         source.AddParagraph("Localized heading").StyleId(localizedHeading2);
 
-        OdtDocument odt = source.ToOpenDocument();
+        OdtDocument odt = source.ToOdt();
 
         OdtParagraph heading = Assert.Single(odt.ContentBlocks, block => block.Paragraph?.Text == "Localized heading").Paragraph!;
         Assert.True(heading.IsHeading);

@@ -23,12 +23,12 @@ public sealed class PdfReverseAttachmentLossTests {
             .ToBytes();
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(source));
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         });
         Assert.Null(selected.TaggedContent);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+            ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
         });
         using (word.Value) {
             Assert.Contains(word.Report.Warnings, static warning =>
@@ -38,14 +38,14 @@ public sealed class PdfReverseAttachmentLossTests {
         }
 
         PdfHtmlConversionResult html = opened.ToHtmlResult(new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         });
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.PdfTaggedStructureOmitted &&
             warning.LossKind == OfficeConversionLossKind.Omission);
 
         PdfWordExportOptions visualWordOptions = PdfWordExportOptions.CreateVisualPages();
-        visualWordOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) };
+        visualWordOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
         PdfWordConversionResult visualWord = opened.ConvertToWordWithEvidence(visualWordOptions);
         using (visualWord.Value) {
             Assert.True(visualWord.HasLoss);
@@ -55,7 +55,7 @@ public sealed class PdfReverseAttachmentLossTests {
         }
 
         PdfPowerPointExportOptions visualPowerPointOptions = PdfPowerPointExportOptions.CreateVisualPages();
-        visualPowerPointOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) };
+        visualPowerPointOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
         PdfPowerPointConversionResult visualPowerPoint = opened.ConvertToPowerPointWithEvidence(visualPowerPointOptions);
         using (visualPowerPoint.Value) {
             Assert.True(visualPowerPoint.Report.HasOmittedPageContent);
@@ -114,14 +114,14 @@ public sealed class PdfReverseAttachmentLossTests {
             .ToBytes();
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(source));
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         });
         Assert.Empty(selected.Attachments);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(1, scope.AttachmentCount);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+            ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
         });
         using (word.Value) {
             Assert.Contains(word.Report.Warnings, static warning =>
@@ -131,7 +131,7 @@ public sealed class PdfReverseAttachmentLossTests {
         }
 
         PdfHtmlConversionResult html = opened.ToHtmlResult(new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         });
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.PdfAttachmentsOmitted &&
@@ -148,7 +148,7 @@ public sealed class PdfReverseAttachmentLossTests {
         }
 
         PdfPowerPointExportOptions visualOptions = PdfPowerPointExportOptions.CreateVisualPages();
-        visualOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) };
+        visualOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
         PdfPowerPointConversionResult visual = opened.ConvertToPowerPointWithEvidence(visualOptions);
         using (visual.Value) {
             Assert.True(visual.Report.HasOmittedPageContent);
@@ -208,7 +208,7 @@ public sealed class PdfReverseAttachmentLossTests {
         });
 
         PdfWordExportOptions wordOptions = PdfWordExportOptions.CreateVisualPages();
-        wordOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) };
+        wordOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) };
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(wordOptions);
         using (word.Value) {
             Assert.Contains(word.Report.Warnings, static warning =>
@@ -221,7 +221,7 @@ public sealed class PdfReverseAttachmentLossTests {
         }
 
         PdfPowerPointExportOptions powerPointOptions = PdfPowerPointExportOptions.CreateVisualPages();
-        powerPointOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) };
+        powerPointOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) };
         PdfPowerPointConversionResult powerPoint = opened.ConvertToPowerPointWithEvidence(powerPointOptions);
         using (powerPoint.Value) {
             Assert.True(powerPoint.Report.HasOmittedPageContent);

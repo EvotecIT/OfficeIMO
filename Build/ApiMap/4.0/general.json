@@ -890,6 +890,93 @@
         "before": "var limits = new OfficeOperationLimits { MaximumOutputBytes = 64L * 1024 * 1024 };",
         "after": "var limits = new OfficeOperationLimits { MaxOutputBytes = 64L * 1024 * 1024 };"
       }
+    },
+    {
+      "id": "load-and-save-parameter-names",
+      "title": "Load, create and save parameters are named `path`, `stream`, `bytes` and `options`",
+      "action": "rename",
+      "old": [
+        "filePath",
+        "fileName",
+        "fileToSave",
+        "packagePath",
+        "archivePath",
+        "destinationPath",
+        "reportPath",
+        "source",
+        "destination",
+        "data",
+        "pdf",
+        "loadOptions",
+        "readOptions"
+      ],
+      "new": [
+        "path",
+        "stream",
+        "bytes",
+        "options"
+      ],
+      "replacement": "Only callers that pass these arguments by name need a change. `Load`, `LoadAsync`, `Create`, `Save`, `SaveAsync`, `Open`, `Extract` and `OpenInApplication` in Word, Excel, PowerPoint, PDF, Markdown, email, PST writing, iWork, archives, Parquet, Visio stencil packages, Crystal and RDL reports and report export take `path` for a file, `stream` for a stream, `bytes` for a byte array and `options` for their load options.",
+      "renames": [
+        {
+          "old": "filePath:",
+          "new": "path:"
+        },
+        {
+          "old": "fileName:",
+          "new": "path:",
+          "note": "On `WordEmbeddedDocument.Save`."
+        },
+        {
+          "old": "fileToSave:",
+          "new": "path:",
+          "note": "On `WordImage.SaveToFile`."
+        },
+        {
+          "old": "packagePath:",
+          "new": "path:"
+        },
+        {
+          "old": "archivePath:",
+          "new": "path:"
+        },
+        {
+          "old": "destinationPath:",
+          "new": "path:"
+        },
+        {
+          "old": "reportPath:",
+          "new": "path:",
+          "note": "On `OfficeReportExport.Load`."
+        },
+        {
+          "old": "source:",
+          "new": "stream:"
+        },
+        {
+          "old": "destination:",
+          "new": "stream:",
+          "note": "On stream saves; `OfficeReportExport.SaveAsync` takes `path`."
+        },
+        {
+          "old": "data:",
+          "new": "bytes:"
+        },
+        {
+          "old": "pdf:",
+          "new": "bytes:",
+          "note": "On `PdfDocument.Load` and `LoadAsync`."
+        },
+        {
+          "old": "loadOptions:",
+          "new": "options:"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using var document = PdfDocument.Load(pdf: bytes, loadOptions: options);",
+        "after": "using var document = PdfDocument.Load(bytes: bytes, options: options);"
+      }
     }
   ]
 }

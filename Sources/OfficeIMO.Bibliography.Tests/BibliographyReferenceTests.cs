@@ -133,7 +133,7 @@ public sealed class BibliographyReferenceTests {
     [Fact]
     public void SnapshotCopyKeepsNumericIdentityAndDoesNotReviveEditedNativeRawValues() {
         BibliographyDocument source = BibliographyDocument.Parse("{\"id\":14.0,\"type\":\"book\",\"title\":\"Work\",\"vendor\":3," +
-            "\"author\":[{\"family\":\"Doe\",\"vendor\":true}]}", BibliographyFormat.CslJson).Document;
+            "\"author\":[{\"family\":\"Doe\",\"vendor\":true}]}", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         source.Items[0].NativeFields[0].Value = "7";
         BibliographyReferenceResult result = source.ResolveReferences();
         result.Document.Items[0].Contributors[0].Name.NativeFields[0].Value = "false";
@@ -182,7 +182,7 @@ public sealed class BibliographyReferenceTests {
         Assert.Throws<InvalidOperationException>(() => expanded.ResolveReferences(new BibliographyReferenceOptions { MaxValues = 5 }));
     }
 
-    private static BibliographyDocument Parse(string text, BibliographyFormat format = BibliographyFormat.BibTex) => BibliographyDocument.Parse(text, format).Document;
+    private static BibliographyDocument Parse(string text, BibliographyFormat format = BibliographyFormat.BibTex) => BibliographyDocument.Parse(text, new BibliographyLoadOptions { Format = format });
 
     private static void ReverseItems(BibliographyDocument document) {
         BibliographyItem[] reversed = document.Items.Reverse().ToArray();

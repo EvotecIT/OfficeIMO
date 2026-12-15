@@ -44,7 +44,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(18, 1)]
     public void Default_text_and_boolean_formats_keep_editable_typed_saved_output(int bit, int formatType) {
         using var package = ScalarFormatPackage(IWorkDocumentKind.Numbers, bit, VarintField(1, (ulong)formatType));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel();
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
         Assert.False(result.IsVisualFallback);
         Assert.Equal(IWorkCellUnsupportedFeatures.None, result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.UnsupportedFeatures);
         Assert.Empty(result.Report.SourceDeclarationIssues);
@@ -64,7 +64,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] format = Message(VarintField(1, 260), customSettings ? VarintField(99, 0) : Message());
         using var package = TableDependencyPackage(IWorkDocumentKind.Numbers, ReferenceField(22, 13), cellPayload: cell,
             additionalRecords: ArchiveRecord(13, 6005, Message(VarintField(1, 2), BytesField(3, FormatEntry(format)))));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         var selected = result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!;
         Assert.Equal(IWorkCellKind.Empty, selected.Kind);
         Assert.Equal(customSettings ? IWorkCellUnsupportedFeatures.TextFormat : IWorkCellUnsupportedFeatures.None,
@@ -168,14 +168,14 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToWord(options); partial.Value.Save(saved); saved.Position = 0;
+            using var automatic = source.ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
+            using var partial = source.ConvertToWord(options); partial.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             Assert.Equal(cell.CachedDisplayText, reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
             Assert.Empty(reopened.ValidateDocument());
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var automatic = source.ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToExcel(options); partial.Value.Save(saved); saved.Position = 0;
+            using var automatic = source.ConvertToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
+            using var partial = source.ConvertToExcel(options); partial.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
             if (cell.Value is DateTime date) Assert.Equal(date.ToOADate(), reopened.Sheets[0].Cell(1, 1).GetValue<double>(), 10);
             else if (cell.Value is bool) Assert.Equal(cell.Value, reopened.Sheets[0].Cell(1, 1).GetValue<bool>());
@@ -184,8 +184,8 @@ public sealed partial class IWorkBoundaryTests {
                 reopened.Sheets[0].Cell(1, 1).GetValue<double>());
             Assert.Empty(reopened.ValidateDocument());
         } else {
-            using var automatic = source.ToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToPowerPoint(options); partial.Value.Save(saved); saved.Position = 0;
+            using var automatic = source.ConvertToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(automatic.IsVisualFallback);
+            using var partial = source.ConvertToPowerPoint(options); partial.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.PowerPoint.PowerPointDocument.Load(saved);
             Assert.Equal(cell.CachedDisplayText, Assert.Single(reopened.Slides[0].Tables).GetCell(0, 0).Text);
             Assert.Empty(reopened.ValidateDocument());

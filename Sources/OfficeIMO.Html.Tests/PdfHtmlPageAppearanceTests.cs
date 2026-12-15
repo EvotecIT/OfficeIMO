@@ -290,7 +290,7 @@ public sealed class PdfHtmlPageAppearanceTests {
     public void AppearanceKeepsSourcePageSelectionAndRotatedGeometry() {
         var pdf = PdfDocument.Load(Source(twoPages: true));
         var options = PdfHtmlExportOptions.CreatePositionedReviewProfile();
-        options.PageRanges = new[] { new PdfPageRange(2, 2) };
+        options.PageSelector = OfficePageSelector.FromRange(2, 2);
         var result = pdf.ToHtmlResult(options);
         using var html = new HtmlParser().ParseDocument(result.Value);
         var page = Assert.Single(html.QuerySelectorAll("section.pdf-page"));
@@ -303,7 +303,7 @@ public sealed class PdfHtmlPageAppearanceTests {
         Assert.Contains("rotate(90", Assert.Single(textOverlay.QuerySelectorAll("text")).GetAttribute("transform"));
         Assert.Equal(new[] { 2 }, result.Summary.PageNumbers);
         Assert.Equal(2, result.Summary.SourcePageCount);
-        Assert.Single(options.PageRanges);
+        Assert.Equal(OfficePageSelector.FromRange(2, 2), options.PageSelector);
     }
 
     [Fact]

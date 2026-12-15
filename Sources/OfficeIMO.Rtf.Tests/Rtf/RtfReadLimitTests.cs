@@ -190,10 +190,10 @@ public class RtfReadLimitTests {
     public void Untrusted_Profile_Blocks_Objects_And_File_References_With_Diagnostics() {
         const string rtf = @"{\rtf1{\filetbl{\file\fid0 C:\\private.txt;}}{\object\objemb{\*\objdata 0102}}Visible}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
+        RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
 
-        Assert.Empty(result.Document.FileReferences);
-        Assert.Empty(result.Document.Blocks.OfType<RtfObject>());
+        Assert.Empty(result.FileReferences);
+        Assert.Empty(result.Blocks.OfType<RtfObject>());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF105");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF106");
         Assert.Equal(rtf, result.ToRtfLossless());
@@ -203,11 +203,11 @@ public class RtfReadLimitTests {
     public void Default_Profile_Blocks_Objects_File_References_And_Unsafe_Hyperlinks() {
         const string rtf = @"{\rtf1{\filetbl{\file\fid0 C:\\private.txt;}}{\object\objemb{\*\objdata 0102}}{\field{\*\fldinst HYPERLINK ""file:///C:/private.txt""}{\fldrslt Visible}}}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Empty(result.Document.FileReferences);
-        Assert.Empty(result.Document.Blocks.OfType<RtfObject>());
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        Assert.Empty(result.FileReferences);
+        Assert.Empty(result.Blocks.OfType<RtfObject>());
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Visible", paragraph.ToPlainText());
         Assert.Empty(paragraph.Inlines.OfType<RtfField>());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF105");
@@ -220,9 +220,9 @@ public class RtfReadLimitTests {
     public void Unknown_Ignorable_Destination_Is_Preserved_And_Diagnosed() {
         const string rtf = @"{\rtf1{\*\vendorprivate secret}Visible}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.Equal("Visible", result.Document.Paragraphs[0].ToPlainText());
+        Assert.Equal("Visible", result.Paragraphs[0].ToPlainText());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Message.Contains("vendorprivate"));
         Assert.Equal(rtf, result.ToRtfLossless());
     }
@@ -233,9 +233,9 @@ public class RtfReadLimitTests {
     public void Untrusted_Profile_Flattens_Unsafe_Hyperlink_Fields(string target) {
         string rtf = "{\\rtf1{\\field{\\*\\fldinst HYPERLINK \\\"" + target + "\\\"}{\\fldrslt Visible}}}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
+        RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
 
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Visible", paragraph.ToPlainText());
         Assert.Empty(paragraph.Inlines.OfType<RtfField>());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF107");
@@ -246,9 +246,9 @@ public class RtfReadLimitTests {
     public void Untrusted_Profile_Preserves_Web_Hyperlink_Fields() {
         const string rtf = @"{\rtf1{\field{\*\fldinst HYPERLINK ""https://example.test/""}{\fldrslt Visible}}}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
+        RtfDocument result = RtfDocument.Parse(rtf, RtfLoadOptions.UntrustedDefaults);
 
-        Assert.Single(Assert.Single(result.Document.Paragraphs).Inlines.OfType<RtfField>());
+        Assert.Single(Assert.Single(result.Paragraphs).Inlines.OfType<RtfField>());
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF107");
     }
 
@@ -261,11 +261,11 @@ public class RtfReadLimitTests {
         RtfField authoredField = authored.AddParagraph().AddField(
             new RtfHyperlinkFieldInfo { Target = new Uri(target, UriKind.RelativeOrAbsolute) }.ToInstruction());
         authoredField.Result.AddText("Visible");
-        string rtf = authored.ToRtf().Value;
+        string rtf = authored.ToRtf();
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal("Visible", paragraph.ToPlainText());
         Assert.Empty(paragraph.Inlines.OfType<RtfField>());
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF107");
@@ -278,9 +278,9 @@ public class RtfReadLimitTests {
             new RtfHyperlinkFieldInfo { SubAddress = "bookmark" }.ToInstruction());
         authoredField.Result.AddText("Jump");
 
-        RtfReadResult result = RtfDocument.Parse(authored.ToRtf().Value);
+        RtfDocument result = RtfDocument.Parse(authored.ToRtf());
 
-        RtfField field = Assert.Single(Assert.Single(result.Document.Paragraphs).Inlines.OfType<RtfField>());
+        RtfField field = Assert.Single(Assert.Single(result.Paragraphs).Inlines.OfType<RtfField>());
         Assert.Null(field.HyperlinkField!.Target);
         Assert.Equal("bookmark", field.HyperlinkField.SubAddress);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF107");

@@ -94,7 +94,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Notebook content selection and media limits for standalone Markdown.</summary>
     public Jupyter.Markdown.JupyterMarkdownExportOptions? JupyterMarkdown { get; set; }
     /// <summary>HTML source decoding, base URI and parsing limits.</summary>
-    public HtmlConversionDocumentOptions? HtmlLoad { get; set; }
+    public HtmlLoadOptions? HtmlLoad { get; set; }
     /// <summary>Source-neutral Reader extraction limits and policies.</summary>
     public ReaderOptions? Reader { get; set; }
     /// <summary>Email parsing, attachments and concealed-text policy.</summary>
@@ -107,7 +107,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Visio semantic fallback and preview policies.</summary>
     public ReaderVisioOptions? ReaderVisio { get; set; }
     /// <summary>Reader-to-PDF pagination, resource and attachment policy.</summary>
-    public PdfProjectionOptions? ReaderPdf { get; set; }
+    public ReaderPdfExportOptions? ReaderPdf { get; set; }
     /// <summary>Styled email-to-PDF header, body, attachment-list and page settings. The TextOnly output profile uses the Reader projection instead.</summary>
     public OfficeIMO.Email.EmailPdfExportOptions? EmailPdf { get; set; }
     /// <summary>HTML-to-PDF rendering and resource settings.</summary>

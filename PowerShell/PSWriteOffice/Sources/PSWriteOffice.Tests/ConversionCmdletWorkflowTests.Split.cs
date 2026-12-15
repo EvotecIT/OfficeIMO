@@ -37,7 +37,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 Assert.Equal(pages.Length, actual.Count);
                 for (int index = 0; index < pages.Length; index++)
                     {
-                    using var selected = document.Pages.Extract(PdfPageSelection.Parse((index + 1).ToString()));
+                    using var selected = document.Pages.Extract(OfficePageSelector.Parse((index + 1).ToString()));
                     Assert.Contains("Page " + pages[index] + " evidence", selected.Read().Text, StringComparison.Ordinal);
                 }
             }

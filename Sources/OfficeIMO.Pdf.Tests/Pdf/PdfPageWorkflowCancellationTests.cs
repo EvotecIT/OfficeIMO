@@ -11,17 +11,15 @@ public class PdfPageWorkflowCancellationTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         CancellationToken token = cancellation.Token;
-        PdfPageSelection selection = PdfPageSelection.From(1);
-        OfficePageSelector selector = OfficePageSelector.Parse("1");
+        OfficePageSelector selection = OfficePageSelector.From(1);
+        OfficePageSelector selector = OfficePageSelector.Parse("last");
         Action[] edits = {
-            () => document.Pages.Delete(PdfPageSelection.From(1), token),
             () => document.Pages.Delete(selection, token),
             () => document.Pages.Delete(selector, token),
-            () => document.Pages.Delete("1", token),
-            () => document.Pages.Reorder(PdfPageSelection.From(2, 1), token),
+            () => document.Pages.Reorder(OfficePageSelector.From(2, 1), token),
             () => document.Pages.Duplicate(selection, token),
             () => document.Pages.Move(3, selector, token),
-            () => document.Pages.Rotate(90, "1", token),
+            () => document.Pages.Rotate(90, selection, token),
             () => document.Pages.RotateBy(90, selection, token),
             () => document.Pages.SetCropBox(20, 20, 400, 700, selection, token),
             () => document.Pages.Resize(new PdfPageResizeOptions(PdfPageSizes.Letter), selection, token),
@@ -60,7 +58,7 @@ public class PdfPageWorkflowCancellationTests {
             () => document.Pages.RotateResult(90, selection, token),
             () => document.Pages.RotateByResult(90, selector, token),
             () => document.Pages.SetPageBoxResult(PdfPageBoundaryBox.CropBox, 20, 20, 400, 700, selection, token),
-            () => document.Pages.ApplyAttributesResult(new[] { PdfPageAttributeEdit.RotateBy(90, selection) }, cancellationToken: token),
+            () => document.Pages.ApplyAttributesResult(new[] { PdfPageAttributeEdit.RotateBy(90, selector) }, cancellationToken: token),
             () => document.Pages.ExtractResult(selection, token),
             () => document.Pages.ExtractResult(selector, token),
             () => document.Pages.ExtractResult("1", token),

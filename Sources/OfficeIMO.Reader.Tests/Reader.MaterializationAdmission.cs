@@ -58,17 +58,17 @@ public sealed class ReaderMaterializationAdmissionTests {
             var document = new OfficeDocumentReadResult {
                 Assets = new[] { new OfficeDocumentAsset { Id = "shared", FileName = "shared.bin", PayloadBytes = Encoding.UTF8.GetBytes(payload) } }
             };
-            return Assert.Single(document.WriteAssetsToDirectory(directory, new OfficeDocumentAssetMaterializationOptions { Overwrite = false })).Written;
+            return Assert.Single(document.WriteAssetsToDirectory(directory, new OfficeDocumentAssetMaterializationOptions { FileConflict = OfficeFileConflictPolicy.Fail })).Written;
         }
         if (family == "table") {
             var exports = new[] { new ReaderTableExportBundle { Id = "shared", FileNamePrefix = "shared", Csv = payload } };
             return Assert.Single(exports.WriteTableExportsToDirectory(directory, new ReaderTableExportMaterializationOptions {
-                Overwrite = false, IncludeCsv = true, IncludeMarkdown = false, IncludeJson = false
+                FileConflict = OfficeFileConflictPolicy.Fail, IncludeCsv = true, IncludeMarkdown = false, IncludeJson = false
             })).Written;
         }
         var visuals = new[] { new ReaderVisualExportBundle { Id = "shared", FileNamePrefix = "shared", PayloadExtension = ".txt", Payload = payload } };
         return Assert.Single(visuals.WriteVisualExportsToDirectory(directory, new ReaderVisualExportMaterializationOptions {
-            Overwrite = false, IncludePayload = true, IncludeJson = false
+            FileConflict = OfficeFileConflictPolicy.Fail, IncludePayload = true, IncludeJson = false
         })).Written;
     }
 

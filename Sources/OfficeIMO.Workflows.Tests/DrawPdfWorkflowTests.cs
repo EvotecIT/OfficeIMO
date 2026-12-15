@@ -16,7 +16,7 @@ public sealed class DrawPdfWorkflowTests {
             const string family = "Workflow Arabic", text = "مرحبا";
             drawing.AddPage("Unicode").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), string.Empty)
                 .AddParagraph(text).FontFamily = family;
-            drawing.SaveFlatXml(input);
+            drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(text.Select(c => (int)c).Distinct().ToArray());
             var options = new OdgPdfExportOptions {
                 PdfOptions = new PdfCreateOptions()
@@ -65,7 +65,7 @@ public sealed class DrawPdfWorkflowTests {
                 new OdfRect(OdfLength.Points(240), OdfLength.Points(30), OdfLength.Points(70), OdfLength.Points(120))).AddParagraph("ImageCaption");
             caption.FontFamily = "Arial"; caption.FontSize = OdfLength.Points(10);
             drawing.AddPage("Empty", OdfLength.Points(180), OdfLength.Points(120));
-            if (extension == ".fodg") drawing.SaveFlatXml(input); else drawing.Save(input);
+            if (extension == ".fodg") drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(input);
             byte[] before = File.ReadAllBytes(input);
             var result = await OfficeWorkflow.RunAsync((new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert,
@@ -116,7 +116,7 @@ public sealed class DrawPdfWorkflowTests {
             var drawing = OdgDocument.Create();
             drawing.Properties.Title = "Unprojected metadata";
             drawing.AddPage("Rejected");
-            if (extension == ".fodg") drawing.SaveFlatXml(input); else drawing.Save(input);
+            if (extension == ".fodg") drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(input);
             byte[] original = { 1, 2, 3 };
             File.WriteAllBytes(output, original);
             var result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
@@ -147,7 +147,7 @@ public sealed class DrawPdfWorkflowTests {
         Directory.CreateDirectory(directory);
         try {
             string input = Path.Combine(directory, "source.fodg"), output = Path.Combine(directory, "result.pdf");
-            var drawing = OdgDocument.Create(); drawing.AddPage("One"); drawing.AddPage("Two"); drawing.SaveFlatXml(input);
+            var drawing = OdgDocument.Create(); drawing.AddPage("One"); drawing.AddPage("Two"); drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             var result = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert,
                 InputPath = input,

@@ -10,15 +10,15 @@ public sealed class ConversionOptionsTests {
     [Fact]
     public void ClonedConversionSettingsRetainIndependentFormatOptions() {
         var settings = new OfficeConversionOptions {
-            PdfLoad = new PdfLoadOptions { PageSelection = PdfPageSelection.Parse("2") },
+            PdfLoad = new PdfLoadOptions { PageSelector = OfficePageSelector.Parse("2") },
             PdfWord = PdfWordExportOptions.CreateVisualPages()
         };
         OfficeConversionOptions first = settings.Clone();
-        settings.PdfLoad.PageSelection = PdfPageSelection.Parse("1");
-        Assert.Equal("2", first.PdfLoad!.PageSelection!.ToString());
+        settings.PdfLoad.PageSelector = OfficePageSelector.Parse("1");
+        Assert.Equal("2", first.PdfLoad!.PageSelector!.ToString());
         OfficeConversionOptions second = first.Clone();
-        first.PdfLoad.PageSelection = PdfPageSelection.Parse("3");
-        Assert.Equal("2", second.PdfLoad!.PageSelection!.ToString());
+        first.PdfLoad.PageSelector = OfficePageSelector.Parse("3");
+        Assert.Equal("2", second.PdfLoad!.PageSelector!.ToString());
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class ConversionOptionsTests {
             PdfWord = new PdfWordExportOptions { Mode = (WordPdfImportMode)999 }
         }).Snapshot(route));
         if (!pages) Assert.Throws<ArgumentException>(() => OfficeIMO.Workflows.OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions {
-            PdfLoad = "1" == null ? null : new OfficeIMO.Pdf.PdfLoadOptions { PageSelection = OfficeIMO.Pdf.PdfPageSelection.Parse("1") }
+            PdfLoad = "1" == null ? null : new OfficeIMO.Pdf.PdfLoadOptions { PageSelector = OfficePageSelector.Parse("1") }
         }).Snapshot(route));
         if (!route.SupportsPdfCompression) Assert.Throws<ArgumentException>(() => OfficeIMO.Workflows.OfficeWorkflowRenderingOptions.Capture(new OfficeConversionOptions {
             CompressPdfOutput = true
@@ -68,7 +68,7 @@ public sealed class ConversionOptionsTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionOptions = (new OfficeConversionOptions() {
-                    PdfLoad = new PdfLoadOptions { PageSelection = PdfPageSelection.Parse("2") },
+                    PdfLoad = new PdfLoadOptions { PageSelector = OfficePageSelector.Parse("2") },
                     PdfWord = new PdfWordExportOptions { Mode = mode, PageImages = { Scale = mode == WordPdfImportMode.VisualPages ? 0.75 : 1.5 } }
                 }
 

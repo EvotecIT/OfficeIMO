@@ -72,7 +72,7 @@ if (!string.Equals(value, "token-marker", StringComparison.Ordinal)) {
 
 using var tabularStream = new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes("Id,Name\n1,Ada\n"));
 using var csvReader = CsvDocument.OpenReader(tabularStream,
-            options: new CsvReaderOptions { InferSchema = true });
+            options: new CsvLoadOptions { InferSchema = true });
 if (!csvReader.Read() || csvReader.GetInt32(0) != 1 || csvReader.GetString(1) != "Ada") {
     throw new InvalidOperationException("The canonical tabular reader did not read its NativeAOT CSV fixture.");
 }
@@ -102,7 +102,7 @@ if (generatedRow.Id != 3 || generatedRow.Name != "Katherine") {
 }
 
 using var arrowReader = CsvDocument.OpenReader(new System.IO.StringReader("Id,Name\n4,Dorothy\n"),
-            options: new CsvReaderOptions { InferSchema = true });
+            options: new CsvLoadOptions { InferSchema = true });
 using RecordBatch arrowBatch = arrowReader
     .ReadArrowBatches(new ArrowReadOptions { BatchSize = 1 })
     .Single();

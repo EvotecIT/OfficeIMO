@@ -412,14 +412,9 @@ public interface IOfficeProvenanceVerifier {
     /// <summary>Gets the provider name.</summary>
     string Name { get; }
     /// <summary>Verifies provenance carried by an asset file.</summary>
-    OfficeProvenanceVerificationResult Verify(string filePath, OfficeProvenanceVerificationOptions? options = null);
-}
-
-/// <summary>Optional cancellation-aware extension for cryptographic provenance verification providers.</summary>
-public interface ICancellableOfficeProvenanceVerifier : IOfficeProvenanceVerifier {
-    /// <summary>Verifies provenance carried by an asset file while observing cancellation.</summary>
-    OfficeProvenanceVerificationResult Verify(
-        string filePath,
-        OfficeProvenanceVerificationOptions? options,
-        CancellationToken cancellationToken);
+    /// <param name="filePath">Asset to verify.</param>
+    /// <param name="options">Verification policy, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels long-running provider work.</param>
+    OfficeProvenanceVerificationResult Verify(string filePath, OfficeProvenanceVerificationOptions? options = null,
+        CancellationToken cancellationToken = default);
 }

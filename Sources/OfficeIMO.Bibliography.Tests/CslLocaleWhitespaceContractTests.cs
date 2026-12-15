@@ -53,7 +53,7 @@ public sealed class CslLocaleWhitespaceContractTests {
             "<citation><layout><number variable=\"volume\" form=\"ordinal\"/></layout></citation></style>";
         var options = new CslRenderOptions { OutputFormat = CslOutputFormat.Html };
         if (external) options.Locales["en-US"] = locale;
-        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"volume\":1}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"volume\":1}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var cite = new CslCitation("one"); cite.Items.Add(new CslCitationItem("one"));
         Assert.Equal("1", new CslProcessor(data, CslStyle.Parse(xml), options).Render(new[] { cite }).Citations.Single().Content);
     }
@@ -75,7 +75,7 @@ public sealed class CslLocaleWhitespaceContractTests {
             (external ? string.Empty : locale) + "<citation><layout><text term=\"and\" plural=\"" + (plural ? "true" : "false") + "\"/></layout></citation></style>";
         var options = new CslRenderOptions { OutputFormat = CslOutputFormat.Html };
         if (external) options.Locales["en-US"] = locale;
-        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var cite = new CslCitation("one"); cite.Items.Add(new CslCitationItem("one"));
         return new CslProcessor(data, CslStyle.Parse(xml), options).Render(new[] { cite }).Citations.Single();
     }

@@ -26,10 +26,10 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
 
         foreach (OdgDocument read in RoundTrips(document)) {
             string[] before = XmlState(read);
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Terminal:text:text-chain-flow" &&
                 m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
             if (placement != "other-page") {
                 Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Source:text:text-chain-flow" &&
                     m.Status == OdfConversionMappingStatus.Unsupported);
@@ -51,7 +51,7 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
         Box(page.Shapes, "Independent", LongText());
         linked.TextRoot.SetAttributeValue(OdfNamespaces.Draw + "chain-next-name", "Missing target");
         document.MarkPartDirty("content.xml");
-        var result = page.ToDrawing();
+        var result = page.ProjectDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Linked:text:text-chain-flow" &&
             m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature == "shape:Independent:text:text-chain-flow");
@@ -77,7 +77,7 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
     private static IEnumerable<OdgDocument> RoundTrips(OdgDocument document) {
         using var package = new MemoryStream(); document.Save(package); package.Position = 0;
         yield return OdgDocument.Load(package);
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        yield return OdgDocument.LoadFlatXml(flat);
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        yield return OdgDocument.Load(flat);
     }
 }

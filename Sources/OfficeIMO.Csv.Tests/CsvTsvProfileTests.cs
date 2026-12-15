@@ -34,13 +34,13 @@ public class CsvTsvProfileTests {
     public void TsvSaveRejectsFieldsItCannotRepresent(string value) {
         var document = CsvDocument.Create().Header("Id", "Value").AddRow(1, value);
         CsvSaveOptions options = CsvProfiles.CreateSaveOptions(CsvProfile.Tsv);
-        Assert.Throws<CsvException>(() => document.ToString(options));
+        Assert.Throws<CsvException>(() => document.ToCsv(options));
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tsv");
         try {
             Assert.Throws<CsvException>(() => document.Save(path, options));
             Assert.Throws<CsvException>(() => document.Save(path));
         } finally { File.Delete(path); }
-        string quotes = CsvDocument.Create().Header("Id", "Value").AddRow(1, "say \"hi\"").ToString(options);
+        string quotes = CsvDocument.Create().Header("Id", "Value").AddRow(1, "say \"hi\"").ToCsv(options);
         Assert.Equal("Id\tValue\n1\tsay \"hi\"\n", quotes);
     }
 
@@ -52,28 +52,28 @@ public class CsvTsvProfileTests {
             .AddRow(3, "C:\\path \\N \"quoted\"");
         CsvSaveOptions save = CsvProfiles.CreateSaveOptions(CsvProfile.Tsv);
         save.EscapeMode = CsvEscapeMode.Backslash;
-        string text = document.ToString(save);
+        string text = document.ToCsv(save);
         Assert.Equal("Id\tValue\n1\ttab\\there\n2\tline\\nbreak\\r\\nend\n3\tC:\\\\path \\\\N \"quoted\"\n", text);
 
-        CsvReaderOptions load = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
+        CsvLoadOptions load = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
         load.EscapeMode = CsvEscapeMode.Backslash;
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tsv");
         try {
             File.WriteAllText(path, text + "4\t\\N unknown \\x stays\n");
-            var reader = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
+            var reader = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
             reader.EscapeMode = CsvEscapeMode.Backslash;
             using CsvDataReader rows = CsvDocument.OpenReader(path, reader);
             var values = new List<string>();
             while (rows.Read()) values.Add(rows.GetString(1));
             Assert.Equal(new[] { "tab\there", "line\nbreak\r\nend", "C:\\path \\N \"quoted\"", "\\N unknown \\x stays" }, values);
             CsvDocument loaded = CsvDocument.Parse(text, load);
-            Assert.Equal(text, loaded.ToString(save));
+            Assert.Equal(text, loaded.ToCsv(save));
         } finally { File.Delete(path); }
 
         load.QuoteParsingMode = CsvQuoteParsingMode.Strict;
         Assert.Throws<ArgumentException>(() => CsvDocument.Parse(text, load));
         save.QuoteMode = CsvQuoteMode.AsNeeded;
-        Assert.Throws<ArgumentException>(() => document.ToString(save));
+        Assert.Throws<ArgumentException>(() => document.ToCsv(save));
     }
 
     [Theory]
@@ -114,10 +114,10 @@ public class CsvTsvProfileTests {
     }
 
     private static async Task<string[][]> ReadAsync(ReadRoute route, string text, bool trim) {
-        CsvReaderOptions load = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
+        CsvLoadOptions load = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
         load.HasHeaderRow = false;
         load.TrimWhitespace = trim;
-        CsvReaderOptions reader = CsvProfiles.CreateReaderOptions(CsvProfile.Tsv);
+        CsvLoadOptions reader = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
         reader.HasHeaderRow = false;
         reader.TrimWhitespace = trim;
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".tsv");

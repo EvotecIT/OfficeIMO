@@ -11,7 +11,7 @@ public sealed class BibliographyReviewWave54RegressionTests {
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
-        BibliographyNativeEntry reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document.NativeEntries,
+        BibliographyNativeEntry reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).NativeEntries,
             entry => entry.Kind == kind && entry.Name == "metadata");
 
         Assert.Equal("<metadata>A\nB</metadata>", reopened.Value.Replace("\r\n", "\n"));

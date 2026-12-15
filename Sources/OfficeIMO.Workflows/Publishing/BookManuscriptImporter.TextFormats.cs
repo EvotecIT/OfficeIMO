@@ -19,7 +19,7 @@ public static partial class BookManuscriptImporter {
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static async Task<EpubManuscriptResult> ImportOtherManuscriptAsync(Stream input, string extension,
-        EpubManuscriptOptions options, HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, bool forWrite,
+        EpubManuscriptOptions options, HtmlLoadOptions? htmlOptions, string? fallbackTitle, bool forWrite,
         long maximumXmlCharacters, OfficeWorkflowRouteOptions? settings, string? sourcePassword, CancellationToken token) {
         if (extension == ".txt") {
             ReaderChunk[] chunks = PlainTextReader.Enumerate(input, "manuscript.txt", new ReaderOptions { ComputeHashes = false }, token).ToArray();
@@ -42,8 +42,8 @@ public static partial class BookManuscriptImporter {
         string? description = null;
         string? subject = null;
         if (extension == ".rtf") {
-            RtfReadResult rtf = await RtfDocument.LoadAsync(input, settings?.RtfLoad, cancellationToken: token).ConfigureAwait(false);
-            using RtfDocument source = rtf.Document;
+            RtfDocument rtf = await RtfDocument.LoadAsync(input, settings?.RtfLoad, cancellationToken: token).ConfigureAwait(false);
+            using RtfDocument source = rtf;
             projected = await rtf.ToWordAsync(settings?.RtfWord, token).ConfigureAwait(false);
         } else {
             OdfLoadOptions load = settings?.OpenDocumentLoad ?? new OdfLoadOptions();
@@ -56,7 +56,7 @@ public static partial class BookManuscriptImporter {
             if (!string.IsNullOrWhiteSpace(source.Properties.Language)) options.Language ??= source.Properties.Language;
             description = source.Properties.Description;
             subject = source.Properties.Subject;
-            projected = await source.ToWordAsync(settings?.WordOpenDocument, token).ConfigureAwait(false);
+            projected = await source.ToWordAsync(settings?.OdtWord, token).ConfigureAwait(false);
         }
         using WordDocument document = projected.Value;
         if (!string.IsNullOrWhiteSpace(document.Properties.Title)) options.Title ??= document.Properties.Title;
@@ -68,7 +68,7 @@ public static partial class BookManuscriptImporter {
         return imported.WithSourceReports(projected.Report);
     }
 
-    private static HtmlConversionDocument ProjectText(TextReader reader, HtmlConversionDocumentOptions? options, CancellationToken token) {
+    private static HtmlConversionDocument ProjectText(TextReader reader, HtmlLoadOptions? options, CancellationToken token) {
         var html = new StringBuilder("<!doctype html><html><body>");
         bool inParagraph = false;
         int maximumCharacters = options?.Limits.MaxInputCharacters ?? HtmlConversionLimits.UntrustedDefaults.MaxInputCharacters ?? int.MaxValue;

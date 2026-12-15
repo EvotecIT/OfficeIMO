@@ -20,7 +20,7 @@ public sealed class VisioShapeSheetSectionPreservationTests {
     public void LoadedSectionsSupportReplacementRemovalAndAddition(bool connector, bool package, bool directCellEdit) {
         string oneD = connector ? "<XForm1D><BeginX>1</BeginX><BeginY>1</BeginY><EndX>3</EndX><EndY>1</EndY></XForm1D>" : "";
         string source = $"<VisioDocument xmlns='{Legacy}'><Pages><Page ID='0'><Shapes><Shape ID='1' Type='Shape'><XForm><PinX>2</PinX><PinY>1</PinY><Width>2</Width><Height>1</Height></XForm>{oneD}<Scratch IX='0'><X F='Sheet.99!Width' Err='#REF!'>1</X><Y F='Inh'>2</Y></Scratch><Text>Label</Text></Shape></Shapes></Page></Pages></VisioDocument>";
-        var document = VisioDocument.LoadLegacyXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
+        var document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
         var shape = connector ? null : document.Pages[0].Shapes[0];
         var edge = connector ? document.Pages[0].Connectors[0] : null;
         var section = (shape?.GetShapeSheetSections() ?? edge!.GetShapeSheetSections()).Single(s => s.Name == "Scratch");
@@ -53,7 +53,7 @@ public sealed class VisioShapeSheetSectionPreservationTests {
         void Set(VisioShapeSheetSection value) { if (shape != null) shape.ShapeSheetSection(value); else edge!.ShapeSheetSection(value); }
         XElement XmlShape(bool throughPackage) {
             var candidate = throughPackage ? VisioDocument.Load(new MemoryStream(document.ToBytes())) : document;
-            return XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value)).Descendants(Legacy + "Pages").Descendants(Legacy + "Shape").Single();
+            return XDocument.Load(new MemoryStream(candidate.ToVdx().Value)).Descendants(Legacy + "Pages").Descendants(Legacy + "Shape").Single();
         }
     }
 
@@ -62,8 +62,8 @@ public sealed class VisioShapeSheetSectionPreservationTests {
     [InlineData("pronom-visio2002.vsx")]
     [InlineData("pronom-visio2002.vtx")]
     public void IndependentMasterFontOverridesPersistWithoutChangingTextAndFields(string file) {
-        var document = VisioDocument.LoadLegacyXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", file)).Value;
-        var before = XDocument.Load(new MemoryStream(document.ToLegacyXmlResult().Value));
+        var document = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", file)).Value;
+        var before = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         var candidates = document.Masters.SelectMany(master => Tree(master.Shape).Select(shape => (master, shape)))
             .Where(pair => !string.IsNullOrWhiteSpace(pair.shape.Text)).ToArray();
         var selected = candidates.FirstOrDefault(pair => pair.shape.GetShapeSheetSections().Any(s => s.Name == "Character"));
@@ -74,7 +74,7 @@ public sealed class VisioShapeSheetSectionPreservationTests {
         row.SetCell("Size", "0.25", unit: "PT");
         selected.shape.ShapeSheetSection(character);
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var xml = XDocument.Load(new MemoryStream(candidate.ToLegacyXmlResult().Value));
+            var xml = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
             var master = xml.Descendants(Legacy + "Master").Single(m => (string?)m.Attribute("NameU") == selected.master.NameU);
             var shape = master.Descendants(Legacy + "Shape").Single(s => (string?)s.Attribute("ID") == selected.shape.Id);
             var saved = Assert.Single(shape.Elements(Legacy + "Char"));

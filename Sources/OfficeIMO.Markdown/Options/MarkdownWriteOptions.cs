@@ -104,12 +104,12 @@ public sealed class MarkdownSaveOptions : OfficeOutputOptions {
     public MarkdownTextEscapingMode TextEscapingMode { get; set; } = MarkdownTextEscapingMode.Default;
 
     /// <summary>
-    /// Controls how YAML front matter is emitted by <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?)"/>.
+    /// Controls how YAML front matter is emitted by <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?, CancellationToken)"/>.
     /// </summary>
     public MarkdownFrontMatterRenderingMode FrontMatterRendering { get; set; } = MarkdownFrontMatterRenderingMode.Preserve;
 
     /// <summary>
-    /// Controls how parse-owned abbreviation definitions are emitted by <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?)"/>.
+    /// Controls how parse-owned abbreviation definitions are emitted by <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?, CancellationToken)"/>.
     /// </summary>
     public MarkdownAbbreviationDefinitionRenderingMode AbbreviationDefinitionRendering { get; set; } = MarkdownAbbreviationDefinitionRenderingMode.Preserve;
 

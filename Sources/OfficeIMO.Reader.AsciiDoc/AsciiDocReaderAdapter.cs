@@ -15,8 +15,8 @@ internal static class AsciiDocReaderAdapter {
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderInputLimits.EnforceFileSize(path, reader.MaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        AsciiDocDocument document = AsciiDocDocument.Load(path, ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions).ParseOptions, null, cancellationToken).Document;
-        var result = new AsciiDocParseResult(document, document.Diagnostics);
+        AsciiDocDocument document = AsciiDocDocument.Load(path, ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions).ParseOptions, cancellationToken);
+        var result = document;
         return ReadAsciiDocResult(result, path, reader, asciiDocOptions, cancellationToken);
     }
 
@@ -32,10 +32,10 @@ internal static class AsciiDocReaderAdapter {
 
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderAsciiDocOptions adapter = ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions);
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, reader.MaxInputBytes, cancellationToken, out bool ownsStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, reader.MaxInputBytes, out bool ownsStream, cancellationToken);
         try {
-            AsciiDocDocument document = AsciiDocDocument.Load(parseStream, adapter.ParseOptions, null, cancellationToken).Document;
-            var result = new AsciiDocParseResult(document, document.Diagnostics);
+            AsciiDocDocument document = AsciiDocDocument.Load(parseStream, adapter.ParseOptions, cancellationToken);
+        var result = document;
             string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "document.adoc" : sourceName!.Trim();
             return ReadAsciiDocResult(result, logicalName, reader, adapter, cancellationToken).ToArray();
         } finally {
@@ -52,12 +52,12 @@ internal static class AsciiDocReaderAdapter {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(sourceName);
-        var result = new AsciiDocParseResult(document, document.Diagnostics);
+        var result = document;
         return ReadAsciiDocResult(result, sourceName, readerOptions ?? new ReaderOptions(), asciiDocOptions, cancellationToken);
     }
 
     private static IEnumerable<ReaderChunk> ReadAsciiDocResult(
-        AsciiDocParseResult result,
+        AsciiDocDocument result,
         string sourceName,
         ReaderOptions readerOptions,
         ReaderAsciiDocOptions? asciiDocOptions,

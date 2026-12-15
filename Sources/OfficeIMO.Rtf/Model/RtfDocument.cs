@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Rtf.Syntax;
+using OfficeIMO.Rtf.Diagnostics;
 using OfficeIMO.Rtf.Writing;
 
 namespace OfficeIMO.Rtf;
@@ -125,42 +126,70 @@ public sealed partial class RtfDocument {
         return document;
     }
 
-    /// <summary>Parses RTF text and returns the semantic document, lossless syntax, and diagnostics.</summary>
-    public static RtfReadResult Parse(string rtf, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Parses RTF text into the semantic document, keeping its lossless syntax and diagnostics on the document.</summary>
+    /// <param name="rtf">RTF source text.</param>
+    /// <param name="options">Reader settings and limits, or null for the untrusted-input defaults.</param>
+    /// <param name="cancellationToken">Cancels parsing.</param>
+    public static RtfDocument Parse(string rtf, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => ParseCore(rtf, options ?? new RtfLoadOptions(), cancellationToken),
+            (document, elapsed) => CreateReadReport(document, "RTF", elapsed), static _ => { });
+
+    private static RtfDocument ParseCore(string rtf, RtfLoadOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(rtf);
-        RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
-        RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf, readOptions, cancellationToken);
-        return RtfSemanticReader.Read(tree, readOptions, cancellationToken);
+        RtfSyntaxTree tree = RtfSyntaxTree.Parse(rtf, options, cancellationToken);
+        return RtfSemanticReader.Read(tree, options, cancellationToken);
     }
 
-    /// <summary>Loads RTF from a file and returns the semantic document, lossless syntax, and diagnostics.</summary>
-    public static RtfReadResult Load(string path, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
-        string fullPath = Path.GetFullPath(path);
-        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        RtfReadResult result = Load(stream, readOptions, encoding, cancellationToken);
-        result.Document.FilePath = fullPath;
-        return result;
-    }
+    /// <summary>Loads RTF from a file, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static RtfDocument Load(string path, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
+            string fullPath = Path.GetFullPath(path);
+            using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            RtfDocument document = LoadBytes(RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.Limits.MaxInputBytes, cancellationToken), readOptions, cancellationToken);
+            document.FilePath = fullPath;
+            return document;
+        }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
 
-    /// <summary>Loads RTF from source bytes using the byte-preserving lossless representation.</summary>
-    public static RtfReadResult Load(byte[] bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(bytes);
-        RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
-        new RtfReadLimitGuard(readOptions, cancellationToken).CheckInputBytes(bytes.LongLength);
-        return Parse(RtfBytePreservingEncoding.GetString(bytes), readOptions, cancellationToken)
-            .AttachOwnedOriginalBytes((byte[])bytes.Clone());
-    }
+    /// <summary>Loads RTF from source bytes, keeping the bytes for lossless saves.</summary>
+    /// <param name="bytes">Source bytes. The document keeps its own copy.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static RtfDocument Load(byte[] bytes, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(bytes);
+            RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
+            new RtfReadLimitGuard(readOptions, cancellationToken).CheckInputBytes(bytes.LongLength);
+            return LoadBytes((byte[])bytes.Clone(), readOptions, cancellationToken);
+        }, (document, elapsed) => CreateReadReport(document, "RTF", elapsed), static _ => { });
 
-    /// <summary>Loads RTF from a stream and returns the semantic document, lossless syntax, and diagnostics.</summary>
-    public static RtfReadResult Load(Stream stream, RtfLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(stream);
-        RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
-        byte[] bytes = RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.Limits.MaxInputBytes, cancellationToken);
-        string rtf = DecodeInput(bytes, encoding);
-        return Parse(rtf, readOptions, cancellationToken).AttachOwnedOriginalBytes(bytes);
-    }
+    /// <summary>Loads RTF from a stream, keeping its lossless syntax, original bytes and diagnostics on the document.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Reader settings, limits and input encoding, or null for the untrusted-input defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static RtfDocument Load(Stream stream, RtfLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(stream);
+            RtfLoadOptions readOptions = options ?? new RtfLoadOptions();
+            return LoadBytes(RtfBytePreservingEncoding.ReadBytesToEnd(stream, readOptions.Limits.MaxInputBytes, cancellationToken), readOptions, cancellationToken);
+        }, (document, elapsed) => CreateReadReport(document, "RTF", elapsed), static _ => { });
+
+    // Takes ownership of the bytes.
+    private static RtfDocument LoadBytes(byte[] bytes, RtfLoadOptions options, CancellationToken cancellationToken) =>
+        ParseCore(DecodeInput(bytes, options.Encoding), options, cancellationToken).AttachOwnedOriginalBytes(bytes);
+
+    private static OfficeConversionReport CreateReadReport(RtfDocument document, string source, TimeSpan elapsed) =>
+        new OfficeConversionReport(source, "RTF", itemsWritten: document.Blocks.Count, elapsed: elapsed,
+            diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
+                diagnostic.Severity switch {
+                    RtfDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    RtfDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
+                }, diagnostic.Message, format: "RTF")));
 
     private static string DecodeInput(byte[] bytes, Encoding? encoding) {
         if (encoding == null) return RtfBytePreservingEncoding.GetString(bytes);
@@ -393,9 +422,6 @@ public sealed partial class RtfDocument {
     }
 
     internal string WriteRtf(RtfSaveOptions? options = null) => RtfDocumentWriter.Write(this, options ?? new RtfSaveOptions());
-
-    /// <summary>Serializes the document to an encoded RTF memory stream.</summary>
-    public MemoryStream ToStream(RtfSaveOptions? options = null) => new MemoryStream(ToBytes(options));
 
     private byte[] Encode(RtfSaveOptions effective, OfficeSaveReport saved, CancellationToken cancellationToken) {
         string text = WriteNormalized(effective, cancellationToken, out RtfConversionReport written);

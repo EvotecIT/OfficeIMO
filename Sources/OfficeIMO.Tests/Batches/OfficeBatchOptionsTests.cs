@@ -202,9 +202,9 @@ public sealed class OfficeBatchOptionsTests {
     [Fact]
     public void SavingProtectsInputsAndDefinitions() {
         using var scope = new JobDirectory(); string source = scope.Source("notes.txt", "Keep original"); var job = scope.Job();
-        Assert.Throws<InvalidDataException>(() => job.Save(source, overwrite: true)); Assert.Equal("Keep original", File.ReadAllText(source));
+        Assert.Throws<InvalidDataException>(() => job.Save(source, OfficeFileConflictPolicy.Replace)); Assert.Equal("Keep original", File.ReadAllText(source));
         string path = Path.Combine(scope.Root, "O'Brien $report.officeimo.json"); job.Save(path); string before = File.ReadAllText(path); job.Name = "Changed";
-        Assert.Throws<IOException>(() => job.Save(path)); Assert.Equal(before, File.ReadAllText(path)); job.Save(path, overwrite: true);
+        Assert.Throws<IOException>(() => job.Save(path)); Assert.Equal(before, File.ReadAllText(path)); job.Save(path, OfficeFileConflictPolicy.Replace);
         Assert.Equal("Changed", OfficeBatchOptions.Load(path).Name);
     }
 

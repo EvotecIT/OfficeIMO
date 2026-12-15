@@ -37,10 +37,10 @@ public static partial class RdlReport {
 
     /// <summary>Loads an RDL or RDLC report from the current stream position and leaves the stream open.</summary>
     /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
-    public static ReportDocument Load(Stream source, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+    public static ReportDocument Load(Stream stream, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         options ??= new RdlReportLoadOptions();
         options.Validate();
-        XDocument document = ReadDocument(source, cancellationToken, options.MaxInputCharacters);
+        XDocument document = ReadDocument(stream, cancellationToken, options.MaxInputCharacters);
         cancellationToken.ThrowIfCancellationRequested();
         return new RdlReader(document, cancellationToken).Read();
     }
@@ -56,12 +56,12 @@ public static partial class RdlReport {
 
     /// <summary>Asynchronously reads and loads an RDL or RDLC report from the current stream position. Leaves the stream open.</summary>
     /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
-    public static async Task<ReportDocument> LoadAsync(Stream source, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
+    public static async Task<ReportDocument> LoadAsync(Stream stream, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
         options ??= new RdlReportLoadOptions();
         options.Validate();
         // No supported encoding needs more than four bytes per character, and none has a longer byte order mark.
-        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(source, cancellationToken, 4L * options.MaxInputCharacters + 4).ConfigureAwait(false);
+        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, 4L * options.MaxInputCharacters + 4).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }

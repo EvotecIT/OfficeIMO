@@ -25,7 +25,7 @@ public class HtmlRtfStructuredResult {
     public void HtmlRtf_UsesSharedDocumentBaseUriForRelativeHyperlinks() {
         HtmlConversionDocument source = OfficeIMO.Html.HtmlConversionDocument.Parse(
             "<p><a href='docs/start.html'>Guide</a></p>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 BaseUri = new Uri("https://example.test/root/page.html")
             });
 

@@ -260,7 +260,7 @@ internal static class Program
 
             string adapterExcelPath = Path.Combine(workingPath, "csv-import.xlsx");
             CsvDocument csv = CsvDocument.Load(csvPath);
-            using (ExcelDocument imported = csv.ToExcel(new ExcelCsvOptions
+            using (ExcelDocument imported = csv.ToExcel(new CsvExcelExportOptions
             {
                 SheetName = "Data",
                 CreateTable = false

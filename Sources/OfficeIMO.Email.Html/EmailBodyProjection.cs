@@ -64,7 +64,7 @@ public sealed class EmailBodyProjectionOptions {
     /// <summary>Optional base URI used for content-location resolution.</summary>
     public Uri? BaseUri { get; set; }
     /// <summary>Optional shared HTML policy. An untrusted profile is used when null.</summary>
-    public HtmlConversionDocumentOptions? HtmlOptions { get; set; }
+    public HtmlLoadOptions? HtmlOptions { get; set; }
 
     internal EmailBodyProjectionOptions CloneAndValidate() {
         if (!Enum.IsDefined(typeof(EmailConcealedTextPolicy), ConcealedTextPolicy)) {
@@ -204,8 +204,8 @@ public static class EmailBodyProjection {
             .ToArray();
         var resourceIdentity = new EmailBodyResourceIdentityIndex(projectedResources);
         Uri? baseUri = effective.BaseUri ?? ResolveBaseUri(source.Body.HtmlContentLocation);
-        HtmlConversionDocumentOptions htmlOptions = effective.HtmlOptions?.Clone() ??
-            HtmlConversionDocumentOptions.UntrustedDefaults;
+        HtmlLoadOptions htmlOptions = effective.HtmlOptions?.Clone() ??
+            HtmlLoadOptions.UntrustedDefaults;
         htmlOptions.BaseUri ??= baseUri;
         baseUri = htmlOptions.BaseUri;
         htmlOptions.UseBodyContentsOnly = true;
@@ -251,7 +251,7 @@ public static class EmailBodyProjection {
         string rtf = CheckBodySource(source.Body.Rtf!, maximumCharacters);
         try {
             sourceKind = EmailBodySourceKind.Rtf;
-            string html = RtfDocument.Parse(rtf).Document.ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
+            string html = RtfDocument.Parse(rtf).ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
             diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_RTF_PROJECTED",
                 "The RTF body was projected through OfficeIMO.Html.Rtf.",
                 EmailDiagnosticSeverity.Information, "message/body"));

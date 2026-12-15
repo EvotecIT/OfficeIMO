@@ -30,8 +30,8 @@ public static class CsvProfiles
     /// as data, strict column counts, BOM-detected encodings and repaired headers. Compatibility
     /// retains existing defaults.
     /// </summary>
-    public static CsvReaderOptions CreateReaderOptions(CsvProfile profile) =>
-        new CsvReaderOptions { Parsing = CreateParsingSettings(profile) };
+    public static CsvLoadOptions CreateLoadOptions(CsvProfile profile) =>
+        new CsvLoadOptions { Parsing = CreateParsingSettings(profile) };
 
     private static CsvParsingSettings CreateParsingSettings(CsvProfile profile)
     {
@@ -111,8 +111,8 @@ public static class CsvProfiles
     internal static CsvSaveOptions CreateDefaultSaveOptions(string path) =>
         IsTabSeparatedPath(path) ? CreateSaveOptions(CsvProfile.Tsv) : new CsvSaveOptions();
 
-    internal static CsvReaderOptions CreateDefaultReaderOptions(string path) =>
-        new CsvReaderOptions { Parsing = CreateDefaultParsingSettings(path) };
+    internal static CsvLoadOptions CreateDefaultLoadOptions(string path) =>
+        new CsvLoadOptions { Parsing = CreateDefaultParsingSettings(path) };
 
     /// <summary>Returns whether a path names tab-separated values (<c>.tsv</c> or <c>.tab</c>), ignoring a compression suffix.</summary>
     internal static bool IsTabSeparatedPath(string path)

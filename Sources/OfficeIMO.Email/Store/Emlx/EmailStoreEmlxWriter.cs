@@ -37,7 +37,7 @@ public sealed class EmailStoreEmlxWriter {
     }
 
     /// <summary>Atomically writes one EMLX file using a bounded, owner-only staging file.</summary>
-    public EmailWriteResult Write(EmailDocument document, string filePath) {
+    public EmailSaveReport Write(EmailDocument document, string filePath) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         using EmlxArtifact artifact = Stage(document);
@@ -47,7 +47,7 @@ public sealed class EmailStoreEmlxWriter {
     }
 
     /// <summary>Writes one EMLX artifact to a caller-owned stream without closing it.</summary>
-    public EmailWriteResult Write(EmailDocument document, Stream stream) {
+    public EmailSaveReport Write(EmailDocument document, Stream stream) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         using EmlxArtifact artifact = Stage(document);
@@ -57,7 +57,7 @@ public sealed class EmailStoreEmlxWriter {
     }
 
     /// <summary>Asynchronously stages message and attachment I/O and atomically writes one EMLX file.</summary>
-    public async Task<EmailWriteResult> WriteAsync(EmailDocument document, string filePath,
+    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, string filePath,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
@@ -69,7 +69,7 @@ public sealed class EmailStoreEmlxWriter {
     }
 
     /// <summary>Asynchronously writes to a caller-owned stream without closing it.</summary>
-    public async Task<EmailWriteResult> WriteAsync(EmailDocument document, Stream stream,
+    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, Stream stream,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
@@ -80,7 +80,7 @@ public sealed class EmailStoreEmlxWriter {
         return Completed(artifact.Result);
     }
 
-    private EmailWriteResult Completed(EmailWriteResult result, string? path = null) {
+    private EmailSaveReport Completed(EmailSaveReport result, string? path = null) {
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path,
             completedBytes: result.BytesWritten));
         return result;
@@ -91,7 +91,7 @@ public sealed class EmailStoreEmlxWriter {
         if (diagnostics.Any(item => item.Severity == EmailDiagnosticSeverity.Error)) return Blocked(document, diagnostics);
         FileStream message = OfficeTemporaryFile.Create("OfficeIMO.Email.Emlx.", ".eml", FileOptions.SequentialScan, out _);
         try {
-            EmailWriteResult result = CreateMessageWriter(metadata.Length, addSeparator).Write(document, message);
+            EmailSaveReport result = CreateMessageWriter(metadata.Length, addSeparator).Write(document, message);
             return Complete(document, message, metadata, addSeparator, diagnostics, result);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
             message.Dispose();
@@ -108,7 +108,7 @@ public sealed class EmailStoreEmlxWriter {
         FileStream message = OfficeTemporaryFile.Create("OfficeIMO.Email.Emlx.", ".eml",
             FileOptions.Asynchronous | FileOptions.SequentialScan, out _);
         try {
-            EmailWriteResult result = await CreateMessageWriter(metadata.Length, addSeparator).WriteAsync(document, message,
+            EmailSaveReport result = await CreateMessageWriter(metadata.Length, addSeparator).WriteAsync(document, message,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
             return Complete(document, message, metadata, addSeparator, diagnostics, result);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailSaveOptions.MaxOutputBytes)) {
@@ -130,7 +130,7 @@ public sealed class EmailStoreEmlxWriter {
     }
 
     private EmlxArtifact Complete(EmailDocument document, FileStream message, byte[] metadata, bool addSeparator,
-        List<EmailDiagnostic> diagnostics, EmailWriteResult messageResult) {
+        List<EmailDiagnostic> diagnostics, EmailSaveReport messageResult) {
         diagnostics.AddRange(messageResult.NativeDiagnostics);
         if (messageResult.HasErrors) {
             message.Dispose();
@@ -143,7 +143,7 @@ public sealed class EmailStoreEmlxWriter {
         }
         bool loss = messageResult.LossDisposition == EmailConversionLossDisposition.Accepted ||
             diagnostics.Any(item => item.LossKind != OfficeConversionLossKind.None);
-        return new EmlxArtifact(message, prefix, metadata, addSeparator, new EmailWriteResult(total, document.Format, EmailFileFormat.Emlx,
+        return new EmlxArtifact(message, prefix, metadata, addSeparator, new EmailSaveReport(total, document.Format, EmailFileFormat.Emlx,
             diagnostics.AsReadOnly(), EmailArtifactSourceSelection.Regenerated,
             loss ? EmailConversionLossDisposition.Accepted : EmailConversionLossDisposition.None,
             messageResult.AttachmentContentLifetime));
@@ -151,7 +151,7 @@ public sealed class EmailStoreEmlxWriter {
 
     private static EmlxArtifact Blocked(EmailDocument document, List<EmailDiagnostic> diagnostics) =>
         new EmlxArtifact(null, Array.Empty<byte>(), Array.Empty<byte>(), false,
-            new EmailWriteResult(0, document.Format, EmailFileFormat.Emlx, diagnostics.AsReadOnly(),
+            new EmailSaveReport(0, document.Format, EmailFileFormat.Emlx, diagnostics.AsReadOnly(),
                 EmailArtifactSourceSelection.None, EmailConversionLossDisposition.Blocked, EmailAttachmentContentLifetime.NotAccessed));
 
     private byte[] PrepareMetadata(EmailDocument document, out List<EmailDiagnostic> diagnostics, out bool addSeparator) {
@@ -187,14 +187,14 @@ public sealed class EmailStoreEmlxWriter {
         private readonly byte[] _prefix;
         private readonly byte[] _metadata;
         private readonly bool _addSeparator;
-        internal EmlxArtifact(FileStream? message, byte[] prefix, byte[] metadata, bool addSeparator, EmailWriteResult result) {
+        internal EmlxArtifact(FileStream? message, byte[] prefix, byte[] metadata, bool addSeparator, EmailSaveReport result) {
             _message = message;
             _prefix = prefix;
             _metadata = metadata;
             _addSeparator = addSeparator;
             Result = result;
         }
-        internal EmailWriteResult Result { get; }
+        internal EmailSaveReport Result { get; }
         internal void CopyTo(Stream output) {
             output.Write(_prefix, 0, _prefix.Length);
             _message!.Position = 0;

@@ -9,7 +9,7 @@ namespace OfficeIMO.Html;
 public sealed partial class HtmlConversionDocument {
     private IHtmlDocument? _sourceDocument;
     private readonly Lazy<Dom.HtmlDocument> _document;
-    private readonly HtmlConversionDocumentOptions _options;
+    private readonly HtmlLoadOptions _options;
     private readonly HtmlCssMediaContext _mediaContext;
     private readonly Lazy<IHtmlDocument> _adapterDocument;
     private readonly Lazy<HtmlLogicalDocument> _logicalDocument;
@@ -26,7 +26,7 @@ public sealed partial class HtmlConversionDocument {
     internal HtmlConversionDocument(
         string sourceHtml,
         IHtmlDocument sourceDocument,
-        HtmlConversionDocumentOptions options,
+        HtmlLoadOptions options,
         Uri? baseUri,
         Dom.HtmlDocument? sourceSnapshot = null) {
         SourceHtml = sourceHtml ?? throw new ArgumentNullException(nameof(sourceHtml));

@@ -21,7 +21,7 @@ public sealed class VisioConnectorLabelRenderingTests {
 
         VisioDocument reopened = package
             ? VisioDocument.Load(new MemoryStream(document.ToBytes()))
-            : VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+            : VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
 
         VisioConnector connector = Assert.Single(reopened.Pages[0].Connectors);
         Assert.Equal(0.4, connector.LabelPlacement!.Width, 8);
@@ -37,7 +37,7 @@ public sealed class VisioConnectorLabelRenderingTests {
     [InlineData(90, false)]
     [InlineData(90, true)]
     public void NativeOffCenterTextPinRotatesWithinTheAuthoredLabelBox(double angleDegrees, bool resolveOverlaps) {
-        XDocument native = XDocument.Load(new MemoryStream(CreateLabelDocument().ToLegacyXmlResult().Value));
+        XDocument native = XDocument.Load(new MemoryStream(CreateLabelDocument().ToVdx().Value));
         XElement textTransform = Assert.Single(native.Descendants(Legacy + "TextXForm"));
         textTransform.Element(Legacy + "TxtLocPinX")!.Value = "0.05";
         textTransform.Element(Legacy + "TxtLocPinY")!.Value = "0.01";
@@ -46,7 +46,7 @@ public sealed class VisioConnectorLabelRenderingTests {
         using var stream = new MemoryStream();
         native.Save(stream);
         stream.Position = 0;
-        VisioPage page = VisioDocument.LoadLegacyXml(stream).Value.Pages[0];
+        VisioPage page = VisioLegacyRoutes.LoadXml(stream).Value.Pages[0];
 
         // The authored .4 x .12 box has a center .15 x .05 from its explicit local pin.
         // Renderer minimum fitting dimensions must not become part of that native transform.

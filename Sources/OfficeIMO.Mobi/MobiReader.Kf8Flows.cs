@@ -7,7 +7,7 @@ using OfficeIMO.Html;
 
 namespace OfficeIMO.Mobi;
 
-public static partial class MobiReader {
+internal static partial class MobiReader {
     private sealed partial class Projection {
         private readonly Dictionary<string, string> _remappedIds = new(StringComparer.Ordinal);
         private readonly HashSet<string> _replacementIds = new(StringComparer.Ordinal);

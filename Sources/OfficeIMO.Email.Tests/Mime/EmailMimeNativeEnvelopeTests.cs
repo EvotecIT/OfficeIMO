@@ -13,7 +13,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(writer.ToBytes(message, EmailFileFormat.OutlookMsg));
         Assert.Equal(new[] { EmailRecipientKind.Room, EmailRecipientKind.Resource }, read.Document.Recipients.Select(item => item.Kind));
 
-        byte[] blocked = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] blocked = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport result);
 
         Assert.Empty(blocked);
         Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
@@ -22,7 +22,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
             .Select(item => item.Location));
 
         var permissive = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report });
-        byte[] regenerated = permissive.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult accepted);
+        byte[] regenerated = permissive.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport accepted);
         Assert.Equal(EmailConversionLossDisposition.Accepted, accepted.LossDisposition);
         Assert.DoesNotContain("room@example.test", Encoding.UTF8.GetString(regenerated), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("resource@example.test", Encoding.UTF8.GetString(regenerated), StringComparison.OrdinalIgnoreCase);
@@ -39,7 +39,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         Assert.Equal("EX", Assert.Single(read.Document.Recipients).Address.AddressType);
 
         EmailConversionReport report = writer.AnalyzeConversion(read.Document);
-        byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport result);
 
         Assert.Equal(resolved, report.CanWrite);
         if (resolved) {
@@ -67,7 +67,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         message.Headers.Add(new EmailHeader("Sender", retainedPortable ? "sender@example.test" : "Broken <"));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
-        byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailSaveReport result);
 
         if (!projectedPortable && !retainedPortable) {
             Assert.Empty(data);
@@ -100,7 +100,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
             RequirePortableMailboxAddresses = true
         });
 
-        byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] data = writer.ToBytes(message, EmailFileFormat.Eml, out EmailSaveReport result);
 
         Assert.False(result.HasErrors);
         using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(data);
@@ -125,7 +125,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
         message.Headers.Add(new EmailHeader("To", value));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
-        byte[] eml = writer.ToBytes(message, EmailFileFormat.Eml, out EmailWriteResult write);
+        byte[] eml = writer.ToBytes(message, EmailFileFormat.Eml, out EmailSaveReport write);
 
         if (!valid) {
             Assert.Empty(eml);

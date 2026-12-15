@@ -58,7 +58,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Load("Service-review.pdf")
     .Append("Appendix.pdf")
-    .Pages.Rotate(90, "2")
+    .Pages.Rotate(90, 2)
     .Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();

@@ -74,7 +74,7 @@ public sealed class CslNameSortProjectionTests {
     private static string Names(string form) => "<names variable=\"author\"><name form=\"" + form + "\"/></names>";
 
     private static CslRenderResult Render(string json, string macro, string key, string demote = "display-and-sort") {
-        BibliographyDocument document = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse($"""
             <style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text" demote-non-dropping-particle="{demote}">
               <macro name="authors">{macro}</macro>

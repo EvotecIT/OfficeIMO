@@ -164,7 +164,7 @@ Console.WriteLine(message.Subject);
 Console.WriteLine(message.Body.Text);
 
 var options = new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report };
-EmailWriteResult result = message.Save("message.eml", options);
+EmailSaveReport result = message.Save("message.eml", options);
 foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
     Console.WriteLine(diagnostic.Message);
 }
@@ -255,14 +255,14 @@ foreach (EmailDiagnostic diagnostic in report.NativeDiagnostics) {
 }
 
 if (report.CanWrite) {
-    EmailWriteResult result = writer.Write(message, "converted.eml");
+    EmailSaveReport result = writer.Write(message, "converted.eml");
     result.ThrowIfLoss();
 }
 ```
 
 Use `OfficeLossPolicy.Report` only when the application has made an explicit decision to accept a documented
 loss. With that policy, opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning and
-the common message remains writable. Every artifact writer returns the same `EmailWriteResult`. `SourceSelection` says whether
+the common message remains writable. Every artifact writer returns the same `EmailSaveReport`. `SourceSelection` says whether
 preserved bytes or regenerated model content was emitted, `AttachmentContentLifetime` records whether bounded content
 sources were opened for that operation, `DiagnosticCodes` retains stable evidence, and `LossDisposition` distinguishes
 no known loss, explicitly accepted loss, and a blocked write. Transport adapters can carry that result without defining
@@ -273,7 +273,7 @@ another message or artifact model.
 ```csharp
 EmailDocument message = EmailDocument.Load("archive.eml", new EmailLoadOptions(preserveRawSource: true));
 message.Subject = "Revised archive summary";
-EmailWriteResult edit = message.Save("archive-edited.eml", new EmailSaveOptions { PreserveRawSource = true });
+EmailSaveReport edit = message.Save("archive-edited.eml", new EmailSaveOptions { PreserveRawSource = true });
 ```
 
 With both options enabled, an eligible subject-only edit of a CRLF EML reports `PreservedSourceWithSubjectEdit`.

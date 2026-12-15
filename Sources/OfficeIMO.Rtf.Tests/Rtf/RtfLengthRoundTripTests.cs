@@ -24,7 +24,7 @@ public class RtfLengthRoundTripTests {
         row.PreferredWidth = RtfTableWidth.Percent(75);
         row.Cells[0].PreferredWidth = RtfTableWidth.Length(OfficeLength.Inches(2));
 
-        using RtfDocument read = RtfDocument.Parse(document.ToRtf().Value).Document;
+        using RtfDocument read = RtfDocument.Parse(document.ToRtf());
 
         Assert.Equal(OfficeLength.Inches(8.5), read.PageSetup.PaperWidth);
         Assert.Equal(OfficeLength.Inches(11), read.PageSetup.PaperHeight);

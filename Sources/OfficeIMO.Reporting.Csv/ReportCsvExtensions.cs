@@ -28,10 +28,10 @@ public static class ReportCsvExtensions {
     /// The file is UTF-8 without a byte order mark. Numbers and dates use a neutral format, and nulls are empty fields.
     /// Text that a spreadsheet could run as a formula gets a leading apostrophe.
     /// </remarks>
-    public static OfficeConversionReport SaveAsCsv(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static OfficeConversionReport SaveAsCsv(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportCsvExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportCsvExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Csv, "CSV",
+        return ReportExporter.Save(report, stream, data, effective, ReportOutputs.Csv, "CSV",
             (result, output, token) => Write(result, effective.DatasetName ?? report.OnlyDataset(), output, token), cancellationToken);
     }
 
@@ -44,18 +44,18 @@ public static class ReportCsvExtensions {
     }
 
     /// <summary>Asynchronously writes the report dataset as CSV to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsCsvAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsCsvAsync(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportCsvExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportCsvExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Csv, "CSV",
+        return ReportExporter.SaveAsync(report, stream, data, effective, ReportOutputs.Csv, "CSV",
             (result, output, token) => Write(result, effective.DatasetName ?? report.OnlyDataset(), output, token), cancellationToken);
     }
 
-    internal static ReportWritten Write(ReportResult report, string datasetName, Stream destination, CancellationToken token) {
+    internal static ReportWritten Write(ReportResult report, string datasetName, Stream stream, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         var dataset = report.GetDataset(datasetName);
         using var rows = dataset.CreateDataReader();
-        using var writer = CsvRowWriter.CreateStream(destination, new CsvSaveOptions {
+        using var writer = CsvRowWriter.CreateStream(stream, new CsvSaveOptions {
             Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true),
             NewLine = "\r\n",
             DateTimeFormat = "O",

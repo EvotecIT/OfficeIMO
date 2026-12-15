@@ -541,7 +541,7 @@ public class CsvWideBenchmarks
             {
                 checksum += MeasureValues(values);
             },
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         return checksum;
     }
@@ -558,7 +558,7 @@ public class CsvWideBenchmarks
             {
                 checksum += 1 + value.Length;
             },
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         return checksum;
     }
@@ -572,7 +572,7 @@ public class CsvWideBenchmarks
         CsvDocument.ReadFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         return visitor.FieldCount + visitor.TextLength;
     }
@@ -585,7 +585,7 @@ public class CsvWideBenchmarks
         CsvDocument.ReadFieldSpansFromText(
             _csvText,
             ref visitor,
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
 
         return visitor.FieldCount + visitor.TextLength;
     }
@@ -594,7 +594,7 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableStrings")]
     public int OfficeIMO_ReadDataTableStrings()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.InMemory });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.InMemory });
         var table = document.ToDataTable();
         return DataTableBenchmarkUtilities.Measure(table);
     }
@@ -603,7 +603,7 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableInferredSchema")]
     public int OfficeIMO_ReadDataTableInferredSchema()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         var table = document.ToDataTable(new CsvDataTableOptions { InferSchema = true, SchemaSampleRows = RowCount });
         return DataTableBenchmarkUtilities.Measure(table);
     }
@@ -612,7 +612,7 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableLoadDataReaderStrings")]
     public int OfficeIMO_ReadDataTableLoadDataReaderStrings()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         using var csv = document.CreateDataReader();
         var table = new System.Data.DataTable();
         table.Load(csv);
@@ -623,8 +623,8 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataTableLoadDataReaderInferredSchema")]
     public int OfficeIMO_ReadDataTableLoadDataReaderInferredSchema()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
-        using var csv = document.CreateDataReader(new CsvReaderOptions { InferSchema = true, SchemaSampleRows = RowCount });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        using var csv = document.CreateDataReader(new CsvLoadOptions { InferSchema = true, SchemaSampleRows = RowCount });
         var table = new System.Data.DataTable();
         table.Load(csv);
         return DataTableBenchmarkUtilities.Measure(table);
@@ -634,7 +634,7 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataReaderStrings")]
     public int OfficeIMO_ReadDataReaderStrings()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         using var csv = document.CreateDataReader();
         return DataTableBenchmarkUtilities.Measure(csv);
     }
@@ -643,7 +643,7 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataReaderGetStrings")]
     public int OfficeIMO_ReadDataReaderGetStrings()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
         using var csv = document.CreateDataReader();
         var fieldCount = 0;
         while (csv.Read())
@@ -661,8 +661,8 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataReaderInferredSchema")]
     public int OfficeIMO_ReadDataReaderInferredSchema()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
-        using var csv = document.CreateDataReader(new CsvReaderOptions { InferSchema = true, SchemaSampleRows = RowCount });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        using var csv = document.CreateDataReader(new CsvLoadOptions { InferSchema = true, SchemaSampleRows = RowCount });
         return DataTableBenchmarkUtilities.Measure(csv);
     }
 
@@ -670,8 +670,8 @@ public class CsvWideBenchmarks
     [BenchmarkCategory("library:OfficeIMO", "case:ReadDataReaderExplicitSchema")]
     public int OfficeIMO_ReadDataReaderExplicitSchema()
     {
-        var document = CsvDocument.Parse(_csvText, new CsvReaderOptions { Mode = CsvLoadMode.Stream });
-        using var csv = document.CreateDataReader(new CsvReaderOptions { Schema = _wideSchema });
+        var document = CsvDocument.Parse(_csvText, new CsvLoadOptions { Mode = CsvLoadMode.Stream });
+        using var csv = document.CreateDataReader(new CsvLoadOptions { Schema = _wideSchema });
         return DataTableBenchmarkUtilities.Measure(csv);
     }
 
@@ -680,7 +680,7 @@ public class CsvWideBenchmarks
     public int OfficeIMO_ReadFileDataReaderExplicitSchema()
     {
         using var csv = CsvDocument.OpenReader(_csvPath,
-            options: new CsvReaderOptions { Schema = _wideSchema });
+            options: new CsvLoadOptions { Schema = _wideSchema });
         return DataTableBenchmarkUtilities.Measure(csv);
     }
 
@@ -693,7 +693,7 @@ public class CsvWideBenchmarks
         CsvDocument.ReadFieldSpans(
             reader,
             ref visitor,
-            new CsvReaderOptions { SkipInitialRecords = 1 });
+            new CsvLoadOptions { SkipInitialRecords = 1 });
         visitor.Complete();
         return visitor.FieldCount + visitor.TextLength;
     }

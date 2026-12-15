@@ -2,7 +2,7 @@ using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Tool.Agent;
 
-/// <summary>PDF/A conversion choices shared by the CLI and MCP adapters, named after <see cref="PdfAConversionOptions"/>.</summary>
+/// <summary>PDF/A conversion choices shared by the CLI and MCP adapters, named after <see cref="PdfAExportOptions"/>.</summary>
 internal sealed class PdfAWorkflowSettings {
     internal const int MaximumFonts = 64;
     private const long MaximumIccProfileBytes = 4L * 1024 * 1024;
@@ -32,7 +32,7 @@ internal sealed class PdfAWorkflowSettings {
         ParseFonts(Fonts).Select(font => font.Path).Concat(OutputIntent is null ? [] : [OutputIntent]);
 
     /// <summary>Builds library options from files already resolved through the host's path policy.</summary>
-    internal PdfAConversionOptions ToOptions(Func<string, string> resolveInput) {
+    internal PdfAExportOptions ToOptions(Func<string, string> resolveInput) {
         Validate();
         var families = new List<PdfEmbeddedFontFamily>();
         foreach (IGrouping<string, FontFace> family in ParseFonts(Fonts).GroupBy(font => font.Family, StringComparer.OrdinalIgnoreCase)) {
@@ -44,7 +44,7 @@ internal sealed class PdfAWorkflowSettings {
         PdfAFontSubstitution substitution = families.Count == 0
             ? installed ? PdfAFontSubstitution.InstalledFonts : PdfAFontSubstitution.None
             : installed ? PdfAFontSubstitution.Supplied(families.ToArray()).ThenInstalledFonts() : PdfAFontSubstitution.Supplied(families.ToArray());
-        return new PdfAConversionOptions {
+        return new PdfAExportOptions {
             Profile = ParseProfile(Profile),
             Attachments = ParseAttachments(Attachments),
             FontSubstitution = substitution,

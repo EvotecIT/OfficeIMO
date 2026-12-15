@@ -220,33 +220,54 @@
     },
     {
       "id": "adf-conversion-options-base",
-      "title": "ADF conversion options use the shared output options",
+      "title": "ADF conversions are methods on the documents",
       "action": "change",
       "old": [
+        "AdfConverter",
+        "AdfConversionResult<T>",
+        "AdfConversionOptions",
         "AdfProcessingOptions.CancellationToken",
         "AdfConversionOptions.EmitUnsupportedPlaceholders",
         "AdfValidationOptions.MaximumSchemaEvaluations"
       ],
       "new": [
-        "AdfConversionOptions.Limits",
-        "AdfConversionOptions.UnsupportedContent",
+        "AdfDocument.ToMarkdown",
+        "AdfDocument.ToHtml",
+        "AdfConversionExtensions.ToAdf",
+        "AdfMarkdownExportOptions",
+        "AdfHtmlExportOptions",
+        "MarkdownAdfExportOptions",
+        "HtmlAdfExportOptions",
         "AdfValidationOptions.MaxSchemaEvaluations",
-        "OfficeOutputOptions.LossPolicy"
+        "OfficeOutputOptions.OnReport"
       ],
-      "replacement": "`AdfConversionOptions` derives from `OfficeOutputOptions` instead of `AdfProcessingOptions`.\n\n- Input, graph and text limits are in `Limits`. `MaxOutputBytes` on the conversion options limits the converted Markdown or HTML text.\n- `Parse`, `ToJson`, `Validate` and every `AdfConverter` method take the cancellation token as a parameter instead of an options property.\n- `LossPolicy = OfficeLossPolicy.Fail` rejects a lossy result. HTML conversions always report an approximation, so `Fail` rejects them.",
+      "replacement": "The static `AdfConverter` class and `AdfConversionResult<T>` are removed. Convert with `AdfDocument.ToMarkdown(...)` (returns a `MarkdownDocument`) and `ToHtml(...)` (returns a string), and into ADF with `ToAdf(...)` on a `MarkdownDocument` or `HtmlConversionDocument`. Each direction has its own options class deriving from `OfficeOutputOptions`.\n\n- Input, graph and text limits are in `Limits`. `MaxOutputBytes` limits the converted Markdown or HTML text.\n- The `AdfConversionReport` arrives through `OnReport` instead of the result's `Report`; `LossPolicy = OfficeLossPolicy.Fail` throws on a lossy result. HTML conversions always report an approximation, so `Fail` rejects them.\n- `Parse`, `ToJson`, `Validate` and the conversions take the cancellation token as a parameter instead of an options property.\n- HTML conversion settings move into the options: `AdfHtmlExportOptions.Html` and `HtmlAdfExportOptions.Markdown`.\n- `AdfDocument.Parse`, `ToJson` and `Validate` each have one overload with optional options and cancellation token: `ToJson(options, indented, cancellationToken)`; pass `indented:` by name when you leave the options out.",
       "renames": [
         {
+          "old": "AdfConverter.ToMarkdown(document, options).Value",
+          "new": "document.ToMarkdown(options).ToMarkdown()",
+          "note": "`ToMarkdown` returns the `MarkdownDocument` model; call its `ToMarkdown()` for text."
+        },
+        {
+          "old": "AdfConverter.ToHtml(document, options).Value",
+          "new": "document.ToHtml(options)"
+        },
+        {
+          "old": "AdfConverter.FromMarkdown(markdown, options).Value",
+          "new": "MarkdownDocument.Parse(markdown).ToAdf(options)"
+        },
+        {
+          "old": "AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions).Value",
+          "new": "HtmlConversionDocument.Parse(html).ToAdf(new HtmlAdfExportOptions { Markdown = htmlOptions })"
+        },
+        {
           "old": "new AdfConversionOptions { MaxNodes = 64 }",
-          "new": "new AdfConversionOptions { Limits = { MaxNodes = 64 } }",
+          "new": "new AdfMarkdownExportOptions { Limits = { MaxNodes = 64 } }",
           "note": "The same applies to `MaxInputBytes`, `MaxDepth`, `MaxTextCharacters` and `MaxOutputCharacters`."
         },
         {
           "old": "EmitUnsupportedPlaceholders = true",
           "new": "UnsupportedContent = OfficeUnsupportedContentMode.Keep"
-        },
-        {
-          "old": "AdfConverter.FromHtml(html, options: htmlOptions, adfOptions: adfOptions)",
-          "new": "AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions)"
         },
         {
           "old": "MaximumSchemaEvaluations",
@@ -255,8 +276,8 @@
       ],
       "example": {
         "language": "csharp",
-        "before": "AdfConverter.ToMarkdown(document, new AdfConversionOptions {\n    MaxNodes = 5000,\n    CancellationToken = token\n});",
-        "after": "AdfConverter.ToMarkdown(document, new AdfConversionOptions {\n    Limits = { MaxNodes = 5000 }\n}, token);"
+        "before": "AdfConversionResult<string> result = AdfConverter.ToMarkdown(document, new AdfConversionOptions {\n    MaxNodes = 5000,\n    CancellationToken = token\n});\nstring markdown = result.Value;",
+        "after": "string markdown = document.ToMarkdown(new AdfMarkdownExportOptions {\n    Limits = { MaxNodes = 5000 },\n    OnReport = report => Log(report)\n}, token).ToMarkdown();"
       }
     },
     {
@@ -435,6 +456,22 @@
         "before": "var options = new HtmlMarkdownExportOptions {\n    PreserveUnsupportedBlocks = false,\n    Base64Images = MarkdownHtmlBase64ImageHandling.SaveToFile,\n    Base64ImageOutputDirectory = \"images\"\n};",
         "after": "var options = new HtmlMarkdownExportOptions {\n    UnknownBlockHandling = MarkdownHtmlUnknownTagHandling.Bypass,\n    ImageExportMode = OfficeImageExportMode.Files,\n    ImageDirectory = \"images\"\n};"
       }
+    },
+    {
+      "id": "markdown-cancellation-tokens",
+      "title": "Markdown writing and HTML export take one optional cancellation token",
+      "action": "merge",
+      "old": [
+        "MarkdownDocument.ToMarkdown()",
+        "MarkdownDocument.ToMarkdown(MarkdownSaveOptions)",
+        "MarkdownDocument.ToHtml",
+        "MarkdownDocument.ToHtmlParts",
+        "MarkdownDocument.SaveAsHtml"
+      ],
+      "new": [
+        "MarkdownDocument.ToMarkdown(options, cancellationToken)"
+      ],
+      "replacement": "`ToMarkdown` is one method with optional options and token. `ToHtml`, `ToHtmlParts` and both `SaveAsHtml` overloads accept `CancellationToken cancellationToken = default` last. Calls compile unchanged."
     }
   ]
 }

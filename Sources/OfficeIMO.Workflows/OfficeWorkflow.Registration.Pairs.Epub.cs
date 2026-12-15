@@ -11,7 +11,7 @@ public static partial class OfficeWorkflow {
         routeId is "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "rtf-epub" or "odt-epub" or "pdf-epub" or "web-articles-epub";
 
     internal static void ValidateAzw3Artifact(Stream output, string name, long maximumOutputBytes, CancellationToken token) =>
-        _ = MobiReader.Import(output, name, maximumOutputBytes, token);
+        _ = ImportMobi(output, name, maximumOutputBytes, token);
 
     internal static async Task ValidateManuscriptArtifactAsync(Stream output, long maximumOutputBytes,
         EpubPublicationLoadOptions? retentionLimits, CancellationToken token) {
@@ -40,7 +40,7 @@ public static partial class OfficeWorkflow {
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token).ConfigureAwait(false);
             if (!imported.Succeeded || conversion.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
 
-            EpubWriteReport write;
+            EpubSaveReport write;
             try {
                 var save = new EpubSaveOptions {
                     MaxOutputBytes = conversion.MaxOutputBytes,
@@ -63,8 +63,10 @@ public static partial class OfficeWorkflow {
         private static OfficeConversionReport ConvertAzw3(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken token, long? stagedInputLimit = null) {
             try {
-                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaxInputBytes,
-                    options.MaxOutputBytes, options.LossPolicy, token);
+                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, new EpubAzw3ExportOptions {
+                    MaxInputBytes = stagedInputLimit ?? options.MaxInputBytes, MaxOutputBytes = options.MaxOutputBytes,
+                    LossPolicy = options.LossPolicy
+                }, token);
                 return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: report.ItemsWritten,
                     diagnostics: report.Diagnostics);
             } catch (OfficeConversionException error) {
@@ -79,28 +81,28 @@ public static partial class OfficeWorkflow {
             EpubManuscriptResult imported = await ImportManuscriptAsync(input, conversion, options, settings, token,
                 includeWordShellStyles: false).ConfigureAwait(false);
             if (!imported.Succeeded || conversion.LossPolicy == OfficeLossPolicy.Fail) imported.Report.ThrowIfLoss();
-            using var package = new OfficeBoundedMemoryStream(MobiReader.MaxInputBytes);
+            using var package = new OfficeBoundedMemoryStream(MobiDocument.MaxInputBytes);
             var save = new EpubSaveOptions {
-                MaxOutputBytes = MobiReader.MaxInputBytes,
+                MaxOutputBytes = MobiDocument.MaxInputBytes,
                 MaxExpandedBytes = options.RetentionLimits.MaxExpandedBytes,
                 MaxEntries = options.RetentionLimits.MaxEntries
             };
-            EpubWriteReport written = imported.Publication.WriteStaged(package, save, token);
+            EpubSaveReport written = imported.Publication.WriteStaged(package, save, token);
             package.Position = 0;
             var stage = new OfficeConversionReport(conversion.SourceName!, "EPUB",
                 diagnostics: imported.Report.Diagnostics.Concat(written.Diagnostics));
             return await RetainSourceAsync(stage, () => Task.FromResult(
-                ConvertAzw3(package, output, conversion, token, MobiReader.MaxInputBytes)), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
+                ConvertAzw3(package, output, conversion, token, MobiDocument.MaxInputBytes)), conversion.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
         }
 
         private static Task<EpubManuscriptResult> ImportManuscriptAsync(Stream input, OfficeConversionOptions conversion,
             EpubManuscriptOptions options, OfficeWorkflowRouteOptions settings, CancellationToken token, bool includeWordShellStyles = true) {
             string sourceName = conversion.SourceName!;
-            HtmlConversionDocumentOptions? htmlOptions = conversion.HtmlLoad?.Clone();
+            HtmlLoadOptions? htmlOptions = conversion.HtmlLoad?.Clone();
             if (conversion.ResourceDirectory != null) {
                 string sourcePath = conversion.ResourceSourcePath ?? Path.Combine(conversion.ResourceDirectory, Path.GetFileName(sourceName));
                 bool defaultPolicy = htmlOptions == null;
-                htmlOptions ??= new HtmlConversionDocumentOptions();
+                htmlOptions ??= new HtmlLoadOptions();
                 htmlOptions.BaseUri ??= new Uri(Path.GetFullPath(sourcePath));
                 if (defaultPolicy) htmlOptions.ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy();
                 if (conversion.ResourceSnapshots != null || options.ResourceResolver == null)

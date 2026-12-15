@@ -76,7 +76,7 @@ public static partial class WebArticleEpubCapture {
                     _ => null
                 };
                 if (type == null || (long)info.Width * info.Height > MaximumImagePixels ||
-                    !OfficeImageReader.TryValidateContent(bytes, null, token, out _))
+                    !OfficeImageReader.TryValidateContent(bytes, null, out _, token))
                     return Reject("The image was unsupported, oversized or invalid.");
                 resources.Add(uri.AbsoluteUri, (HtmlResolvedResource.FromOwnedBytes(bytes, type), null));
                 return null;

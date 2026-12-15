@@ -211,7 +211,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     [Fact]
     public void DeletePrunesOnlyRemovedTagsParentEntriesIdsBookmarksAndIncomingActions() {
         PdfDocument source = PdfDocument.Load(CreateTaggedSource());
-        var result = source.Pages.DeleteResult(PdfPageSelection.From(2));
+        var result = source.Pages.DeleteResult(OfficePageSelector.From(2));
         var output = result.RequireValue(); var read = PdfReadDocument.Open(output.ToBytes());
         Assert.Equal(PdfMutationOperation.OrganizePages, result.MutationPlan!.Operation);
         Assert.Equal(PdfMutationExecutionMode.FullRewrite, result.MutationPlan.ExecutionMode);
@@ -227,7 +227,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
     [Fact]
     public void CompoundExtractionCreatesIndependentPrunedStructureGraphs() {
         byte[] source = CreateTaggedSource(); PdfDocument document = PdfDocument.Load(source);
-        var parts = document.Pages.Split(PdfPageSelection.From(1), PdfPageSelection.From(2));
+        var parts = document.Pages.Split(new[] { OfficePageSelector.From(1), OfficePageSelector.From(2) });
         Assert.Equal(source, document.ToBytes());
         Assert.Equal(2, parts.Count);
         foreach (var part in parts) AssertStructure(PdfReadDocument.Open(part.ToBytes()), 1);
@@ -256,7 +256,7 @@ public sealed partial class PdfTaggedPageOrganizationTests {
             return security.InfoObjectNumber;
         });
         PdfDocument document = PdfDocument.Load(source);
-        var result = document.Pages.DeleteResult(PdfPageSelection.From(2));
+        var result = document.Pages.DeleteResult(OfficePageSelector.From(2));
         Assert.False(result.Succeeded); Assert.Equal(source, document.ToBytes());
         Assert.Contains("surviving reference", result.Exception!.Message);
     }

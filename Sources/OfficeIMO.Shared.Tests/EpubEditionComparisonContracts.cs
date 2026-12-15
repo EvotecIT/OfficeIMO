@@ -117,7 +117,7 @@ public sealed class EpubEditionComparisonContracts {
     }
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Book", "en", version: version);
+        var book = EpubPublication.Create("Book", "en", new EpubPublicationCreateOptions { Version = version });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p id='paragraph'>Original</p>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Second</p>");
         return book;

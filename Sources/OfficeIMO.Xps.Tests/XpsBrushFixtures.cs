@@ -6,7 +6,7 @@ namespace OfficeIMO.Xps.Tests;
 internal static class XpsBrushFixtures {
     internal static XpsDocument Create(string scenario, XpsFormat format = XpsFormat.Xps) {
         if (scenario == "mask-group-opacity") {
-            var masked = XpsDocument.Create(format); var maskedPage = masked.AddPage(120, 100);
+            var masked = XpsDocument.Create(new XpsCreateOptions { Format = format }); var maskedPage = masked.AddPage(120, 100);
             var markup = maskedPage.GetMarkup(); var n = markup.Name.Namespace;
             var red = new XElement(n + "Path", new XAttribute("Data", "M10,10H100V90H10Z"), new XAttribute("Fill", "#FFFF0000"));
             markup.Add(new XElement(n + "Canvas", new XAttribute("Opacity", "0.5"), new XAttribute("OpacityMask", "#80000000"), red, new XElement(red)));
@@ -24,7 +24,7 @@ internal static class XpsBrushFixtures {
             }
             nestedPage.ReplaceMarkup(markup); return nested;
         }
-        var doc = XpsDocument.Create(format); var page = doc.AddPage(120, 100); var xml = page.GetMarkup(); XNamespace ns = xml.Name.Namespace;
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); var page = doc.AddPage(120, 100); var xml = page.GetMarkup(); XNamespace ns = xml.Name.Namespace;
         XElement Path(string data, string fill) => new(ns + "Path", new XAttribute("Data", data), new XAttribute("Fill", fill));
         XElement Gradient() => new(ns + "LinearGradientBrush", new XAttribute("MappingMode", "Absolute"), new XAttribute("StartPoint", "0,0"), new XAttribute("EndPoint", "40,0"),
             new XElement(ns + "LinearGradientBrush.GradientStops", new XElement(ns + "GradientStop", new XAttribute("Offset", "0"), new XAttribute("Color", "#FFFF0000")), new XElement(ns + "GradientStop", new XAttribute("Offset", "1"), new XAttribute("Color", "#FF0000FF"))));

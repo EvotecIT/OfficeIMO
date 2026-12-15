@@ -11,7 +11,7 @@ public sealed class PdfColumnFlowProseTableTests {
         string path = Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Pdf", "IndependentCorpus",
             "acl-2021-mt5-multilingual.pdf");
         PdfDocumentReadResult result = PdfDocument.Load(path, new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1, 2, 3, 4)
+            PageSelector = OfficePageSelector.From(1, 2, 3, 4)
         }).Read();
 
         PdfLogicalPage first = result.Pages[0];

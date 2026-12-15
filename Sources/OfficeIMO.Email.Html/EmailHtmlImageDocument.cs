@@ -58,7 +58,7 @@ public sealed class EmailHtmlImageDocument {
         ArgumentNullException.ThrowIfNull(html);
 
         HtmlUrlPolicy compatibleResources = HtmlUrlPolicy.CreateOfficeIMOProfile();
-        var options = HtmlConversionDocumentOptions.UntrustedDefaults;
+        var options = HtmlLoadOptions.UntrustedDefaults;
         options.IncludeNormalizedHtml = false;
         options.UseBodyContentsOnly = false;
         options.ResourceUrlPolicy = compatibleResources;

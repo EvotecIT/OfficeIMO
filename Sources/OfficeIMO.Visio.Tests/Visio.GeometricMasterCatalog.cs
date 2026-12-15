@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
 
-            IReadOnlyList<VisioMaster> imported = document.ImportMastersAndGet(template, new[] { "Parallelogram", "Hexagon", "Trapezoid", "Pentagon" });
+            IReadOnlyList<VisioMaster> imported = document.ImportMasters(template, new[] { "Parallelogram", "Hexagon", "Trapezoid", "Pentagon" });
 
             Assert.Equal(
                 new[] { "Parallelogram", "Hexagon", "Trapezoid", "Pentagon" }.OrderBy(name => name),

@@ -119,16 +119,16 @@ namespace OfficeIMO.GoogleWorkspace {
             Func<HttpRequestMessage> requestFactory,
             GoogleWorkspaceRetryOptions retryOptions,
             GoogleWorkspaceRequestSafety requestSafety,
-            CancellationToken cancellationToken,
-            Action<GoogleWorkspaceRetryEvent>? onRetry = null) {
+            Action<GoogleWorkspaceRetryEvent>? onRetry = null,
+            CancellationToken cancellationToken = default) {
             return SendAsync(
                 client,
                 requestFactory,
                 retryOptions,
                 requestSafety,
                 Timeout.InfiniteTimeSpan,
-                cancellationToken,
-                onRetry);
+                onRetry,
+                cancellationToken: cancellationToken);
         }
 
         /// <summary>Sends a request with retry policy and a per-attempt timeout.</summary>
@@ -140,8 +140,8 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceRetryOptions retryOptions,
             GoogleWorkspaceRequestSafety requestSafety,
             TimeSpan requestTimeout,
-            CancellationToken cancellationToken,
-            Action<GoogleWorkspaceRetryEvent>? onRetry = null) {
+            Action<GoogleWorkspaceRetryEvent>? onRetry = null,
+            CancellationToken cancellationToken = default) {
             return await SendCoreAsync(
                 client,
                 requestFactory,

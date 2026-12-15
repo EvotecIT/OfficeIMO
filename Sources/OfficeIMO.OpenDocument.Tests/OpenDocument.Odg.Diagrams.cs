@@ -11,11 +11,11 @@ public class OpenDocumentOdgDiagramTests {
         Assert.Equal(7, document.Layers.Count);
         Assert.Equal(OdgLayerDisplay.Screen, document.Layers.Find("V--")!.Display);
         Assert.True(document.Layers.Find("V-L")!.IsProtected);
-        Assert.Empty(document.Pages[0].ToDrawing(forPrint: true).Value.Elements);
+        Assert.Empty(document.Pages[0].ProjectDrawing(forPrint: true).Value.Elements);
         document.Layers.Find("V--")!.Display = OdgLayerDisplay.Printer;
         document.Layers.Find("V-L")!.IsProtected = false;
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        var reopened = OdgDocument.LoadFlatXml(flat);
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        var reopened = OdgDocument.Load(flat);
         Assert.Equal(OdgLayerDisplay.Printer, reopened.Layers.Find("V--")!.Display);
         Assert.False(reopened.Layers.Find("V-L")!.IsProtected);
         // The legacy producer reads its saved-view masks; confirm the edit survives without explicit attributes too.
@@ -40,8 +40,8 @@ public class OpenDocumentOdgDiagramTests {
         Assert.Equal("renamed", connector.StartShapeId);
         Assert.Equal(6, connector.X1.ToCentimeters(), 3); Assert.Equal(5, connector.Y1.ToCentimeters(), 3);
         Assert.Throws<InvalidOperationException>(() => connector.X1 = OdfLength.Points(50));
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        var reopened = OdgDocument.LoadFlatXml(flat); var read = reopened.Pages[0].Shapes[2];
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        var reopened = OdgDocument.Load(flat); var read = reopened.Pages[0].Shapes[2];
         Assert.Equal(6, read.X1.ToCentimeters(), 3);
         reopened.Pages[0].Shapes.RemoveAt(0);
         Assert.Null(read.StartShapeId); Assert.Equal(6, read.X1.ToCentimeters(), 3);
@@ -69,13 +69,13 @@ public class OpenDocumentOdgDiagramTests {
         foreach (string name in new[] { "Screen", "Print", "Hidden" }) {
             var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2), name); shape.Layer = name; shape.Text = name;
         }
-        Assert.Single(page.ToDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
-        Assert.Contains("Screen", OfficeDrawingSvgExporter.ToSvg(page.ToDrawing().Value));
-        Assert.DoesNotContain(">Hidden<", OfficeDrawingSvgExporter.ToSvg(page.ToDrawing().Value));
-        Assert.Contains("Print", OfficeDrawingSvgExporter.ToSvg(page.ToDrawing(forPrint: true).Value));
+        Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
+        Assert.Contains("Screen", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value));
+        Assert.DoesNotContain(">Hidden<", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value));
+        Assert.Contains("Print", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing(forPrint: true).Value));
         page.Layers.Add("Hidden", OdgLayerDisplay.Always);
         Assert.Equal(3, page.Shapes.Count);
-        Assert.Contains("Hidden", OfficeDrawingSvgExporter.ToSvg(page.ToDrawing().Value));
+        Assert.Contains("Hidden", OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value));
         var read = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Single(read.Pages[0].EffectiveLayers); Assert.Equal(3, read.Layers.Count);
     }
@@ -88,7 +88,7 @@ public class OpenDocumentOdgDiagramTests {
         var target = page.Shapes.AddEllipse(new OdfRect(OdfLength.Points(150), OdfLength.Points(60), OdfLength.Points(20), OdfLength.Points(20)));
         var connector = page.Shapes.AddConnector(rotated.AddGluePoint(OdgGluePointAlignment.Right), target.AddGluePoint(OdgGluePointAlignment.Left));
         Assert.Equal(95, connector.X1.ToPoints(), 3); Assert.Equal(70, connector.Y1.ToPoints(), 3);
-        var result = page.ToDrawing();
+        var result = page.ProjectDrawing();
         Assert.False(result.Report.HasSkippedOrUnsupported);
         var transformed = Assert.Single(result.Value.Elements.OfType<OfficeDrawingEffectGroup>());
         var painted = Assert.Single(transformed.Drawing.Elements.OfType<OfficeDrawingShape>());
@@ -96,7 +96,7 @@ public class OpenDocumentOdgDiagramTests {
         Assert.Equal(100, origin.X, 3); Assert.Equal(50, origin.Y, 3);
         Assert.Contains("matrix", OfficeDrawingSvgExporter.ToSvg(result.Value));
         rotated.Transform = "unsupported(1)";
-        Assert.Throws<OdfConversionLossException>(() => page.ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class OpenDocumentOdgDiagramTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         page.Shapes.AddLine(OdfLength.Points(0), page.Height, page.Width, page.Height);
         page.Shapes.AddLine(page.Width, OdfLength.Points(0), page.Width, page.Height);
-        var result = page.ToDrawing().RequireSupported();
+        var result = page.ProjectDrawing().RequireSupported();
         Assert.Equal(2, result.Value.Elements.Count);
     }
 
@@ -141,6 +141,6 @@ public class OpenDocumentOdgDiagramTests {
         connector.ConnectorKind = OdgConnectorKind.Curve;
         var reopened = OdgDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(OdgConnectorKind.Curve, reopened.Pages[0].Shapes[2].ConnectorKind);
-        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => reopened.Pages[0].ProjectDrawing().RequireSupported());
     }
 }

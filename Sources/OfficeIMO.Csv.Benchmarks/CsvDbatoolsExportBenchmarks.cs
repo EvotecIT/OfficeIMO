@@ -213,7 +213,7 @@ public class CsvDbatoolsExportBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:TypedRead")]
     public long OfficeIMO_TypedRead() {
-        using var reader = CsvDocument.OpenReader(_readPath, new CsvReaderOptions {
+        using var reader = CsvDocument.OpenReader(_readPath, new CsvLoadOptions {
             Schema = _officeSchema,
             DateTimeFormats = [DateFormat],
             DetectDelimiter = false

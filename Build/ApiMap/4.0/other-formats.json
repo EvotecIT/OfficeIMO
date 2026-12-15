@@ -14,7 +14,11 @@
     "OfficeIMO.GoogleWorkspace",
     "OfficeIMO.Tool",
     "OfficeIMO.DjVu",
-    "OfficeIMO.Bibliography"
+    "OfficeIMO.Bibliography",
+    "OfficeIMO.OneNote.Markdown",
+    "OfficeIMO.Confluence",
+    "OfficeIMO.DocBook",
+    "OfficeIMO.Opml"
   ],
   "entries": [
     {
@@ -176,6 +180,37 @@
         "OdgBackground.NoFill"
       ],
       "replacement": "`page.Background.UseNoFill()` is `page.Background.NoFill()`, and it returns the background so calls can be chained."
+    },
+    {
+      "id": "odg-drawing-projection",
+      "title": "Draw page projection",
+      "action": "change",
+      "old": [
+        "OdgPage.ToDrawing(lossPolicy, forPrint, ...)",
+        "OdgPage.ToDrawing(renderingProfile, lossPolicy, forPrint, cancellationToken, dateTimeFields)",
+        "OdgDocument.ToDrawings(lossPolicy, forPrint, maxPages, ...)",
+        "OdgDocument.ToDrawings(renderingProfile, lossPolicy, forPrint, maxPages, cancellationToken, dateTimeFields)"
+      ],
+      "new": [
+        "OdgDrawingOptions",
+        "OdgPage.ToDrawing(options, cancellationToken)",
+        "OdgDocument.ToDrawings(options, cancellationToken)"
+      ],
+      "replacement": "`OdgPage.ToDrawing` and `OdgDocument.ToDrawings` take one `OdgDrawingOptions` object and the cancellation token last. They return the `OfficeDrawing` or the list of drawings instead of `OdfConversionResult<T>`; the `OdfConversionReport` goes to `OnReport` on the options. Move positional arguments to `LossPolicy`, `ForPrint`, `MaxPages`, `DateTimeFields` and `RenderingProfile`. To accept approximations but reject skipped content, keep `LossPolicy = OfficeLossPolicy.Report` and call `RequireNoSkippedOrUnsupported()` on the report.",
+      "renames": [
+        {
+          "old": "page.ToDrawing(OfficeLossPolicy.Report, false, token, fieldOptions)",
+          "new": "page.ToDrawing(new OdgDrawingOptions { DateTimeFields = fieldOptions }, token)"
+        },
+        {
+          "old": "document.ToDrawings(profile, lossPolicy, forPrint, maxPages)",
+          "new": "document.ToDrawings(new OdgDrawingOptions { RenderingProfile = profile, LossPolicy = lossPolicy, ForPrint = forPrint, MaxPages = maxPages })"
+        },
+        {
+          "old": "projection.Value / projection.Report",
+          "new": "the returned drawing / the report passed to OnReport"
+        }
+      ]
     },
     {
       "id": "iwork-set-methods",
@@ -421,29 +456,58 @@
       "old": [
         "WordIWorkConverter.ToWordResult",
         "ExcelIWorkConverter.ToExcelResult",
-        "PowerPointIWorkConverter.ToPowerPointResult"
+        "PowerPointIWorkConverter.ToPowerPointResult",
+        "PagesToWordResult",
+        "NumbersToExcelResult",
+        "KeynoteToPowerPointResult"
       ],
       "new": [
-        "ToWord"
+        "ToWord",
+        "ToExcel",
+        "ToPowerPoint",
+        "IWorkConversionReport.WorksheetMappings"
       ],
-      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` too.",
+      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return the `WordDocument`, `ExcelDocument` or `PowerPointDocument`, like every other conversion. The `IWorkConversionReport` goes to `OnReport` on the options; `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` return `OfficeConversionResult<T>` with the document and the report. `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult` are removed: read the typed projection with `source.ReadPages()`, `ReadNumbers()` or `ReadKeynote()`, keep the source you loaded, and call `RequireCompleteEditableReconstruction()` or `ThrowIfLoss()` on the report. `NumbersWorksheetMapping` moves to the `OfficeIMO.IWork` namespace and the worksheet mappings are on `IWorkConversionReport.WorksheetMappings`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` and return the report.",
       "renames": [
         {
           "old": "ToWordResult(options)",
-          "new": "ToWord(options)"
+          "new": "ToWord(options)",
+          "note": "Returns the `WordDocument`; the report goes to `OnReport`."
         },
         {
           "old": "ToExcelResult(options)",
-          "new": "ToExcel(options)"
+          "new": "ToExcel(options)",
+          "note": "Returns the `ExcelDocument`; the report goes to `OnReport`."
         },
         {
           "old": "ToPowerPointResult(options)",
-          "new": "ToPowerPoint(options)"
+          "new": "ToPowerPoint(options)",
+          "note": "Returns the `PowerPointDocument`; the report goes to `OnReport`."
         },
         {
           "old": "ToWord(new PagesWordExportOptions { ConversionOptions = options }, out OfficeConversionReport report)",
-          "new": "using PagesToWordResult result = source.ToWord(options);",
-          "note": "Read `result.Value` and `result.Report`. Excel and PowerPoint follow the same pattern."
+          "new": "using WordDocument document = source.ToWord(options);",
+          "note": "Set `options.OnReport` to receive the report. Excel and PowerPoint follow the same pattern."
+        },
+        {
+          "old": "result.Projection",
+          "new": "source.ReadPages() / ReadNumbers() / ReadKeynote()"
+        },
+        {
+          "old": "result.Source",
+          "new": "the IWorkSourceDocument you loaded"
+        },
+        {
+          "old": "result.RequireCompleteEditableReconstruction()",
+          "new": "report.RequireCompleteEditableReconstruction()"
+        },
+        {
+          "old": "NumbersToExcelResult.WorksheetMappings",
+          "new": "IWorkConversionReport.WorksheetMappings"
+        },
+        {
+          "old": "OfficeIMO.Excel.IWork.NumbersWorksheetMapping",
+          "new": "OfficeIMO.IWork.NumbersWorksheetMapping"
         },
         {
           "old": "FailOnLoss = true",
@@ -633,6 +697,56 @@
         "EpubImageExportOptions.Clone"
       ],
       "replacement": "`EpubImageExportOptions.ChapterIndex` and `ChapterCount` → `PageSelector`; `IncludeChapterTitle` → `IncludeChapterHeadings`; `CloneEpub` → `Clone`."
+    },
+    {
+      "id": "ebook-import-documents",
+      "title": "FB2, Mobipocket and comic import",
+      "action": "change",
+      "old": [
+        "Fb2Reader.Import(...)",
+        "MobiReader.Import(...)",
+        "ComicReader.Import(...)",
+        "ComicReader.ImportRar5Volumes(...)",
+        "Fb2Reader.MaxInputBytes",
+        "MobiReader.MaxInputBytes",
+        "ComicReader.MaxInputBytes"
+      ],
+      "new": [
+        "Fb2Document",
+        "MobiDocument",
+        "ComicDocument",
+        "Fb2LoadOptions",
+        "MobiLoadOptions",
+        "ComicLoadOptions",
+        "EpubConversionOptions"
+      ],
+      "replacement": "FB2, Mobipocket and Kindle books and comic archives load like every other document: `Fb2Document.Load`, `MobiDocument.Load` and `ComicDocument.Load` take a path or stream, the format's load options and the cancellation token last. `ToEpub(options, cancellationToken)` returns the `EpubPublication`; the conversion report goes to `OnReport` on `EpubConversionOptions`, and `LossPolicy = OfficeLossPolicy.Fail` refuses a lossy book. The source name, input limit and comic password move to the load options; loading from a path uses the file name. `Fb2Reader`, `MobiReader` and `ComicReader` are no longer public, and their `MaxInputBytes` constants are on the document types.",
+      "renames": [
+        {
+          "old": "Fb2Reader.Import(stream, sourceName, maxInputBytes, cancellationToken)",
+          "new": "Fb2Document.Load(stream, new Fb2LoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes }, cancellationToken).ToEpub(options, cancellationToken)"
+        },
+        {
+          "old": "MobiReader.Import(stream, sourceName, maxInputBytes, cancellationToken)",
+          "new": "MobiDocument.Load(stream, new MobiLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes }, cancellationToken).ToEpub(options, cancellationToken)"
+        },
+        {
+          "old": "ComicReader.Import(stream, sourceName, maxInputBytes, sourcePassword, cancellationToken)",
+          "new": "ComicDocument.Load(stream, new ComicLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes, Password = sourcePassword }, cancellationToken).ToEpub(options, cancellationToken)"
+        },
+        {
+          "old": "ComicReader.ImportRar5Volumes(volumes, sourceName, maxInputBytes, cancellationToken)",
+          "new": "ComicDocument.LoadRar5Volumes(volumes, new ComicLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes }, cancellationToken).ToEpub()"
+        },
+        {
+          "old": "imported.Value / imported.Report",
+          "new": "the returned EpubPublication / the report passed to OnReport"
+        },
+        {
+          "old": "Fb2Reader.MaxInputBytes, MobiReader.MaxInputBytes, ComicReader.MaxInputBytes",
+          "new": "Fb2Document.MaxInputBytes, MobiDocument.MaxInputBytes, ComicDocument.MaxInputBytes"
+        }
+      ]
     },
     {
       "id": "onenote-page-image-options",
@@ -961,10 +1075,10 @@
       ],
       "new": [
         "OfficeLossPolicy",
-        "ExcelOpenDocumentConversionOptions.MaxCells",
-        "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+        "OdsExcelExportOptions.MaxCells",
+        "OdtWordExportOptions.MaxTotalImageBytes"
       ],
-      "replacement": "`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
+      "replacement": "The Word, Excel and PowerPoint OpenDocument conversion options derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
       "renames": [
         {
           "old": "OdfConversionLossPolicy.ReportOnly",
@@ -976,33 +1090,271 @@
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumExpandedCells",
-          "new": "ExcelOpenDocumentConversionOptions.MaxCells"
+          "new": "OdsExcelExportOptions.MaxCells"
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumRowLayoutRows",
-          "new": "ExcelOpenDocumentConversionOptions.MaxRowLayoutRows"
+          "new": "OdsExcelExportOptions.MaxRowLayoutRows"
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumRows",
-          "new": "ExcelOpenDocumentConversionOptions.MaxRows"
+          "new": "OdsExcelExportOptions.MaxRows"
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumColumns",
-          "new": "ExcelOpenDocumentConversionOptions.MaxColumns"
+          "new": "OdsExcelExportOptions.MaxColumns"
         },
         {
           "old": "WordOpenDocumentConversionOptions.MaxConvertedImageBytes",
-          "new": "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+          "new": "OdtWordExportOptions.MaxTotalImageBytes"
         },
         {
           "old": "WordOpenDocumentConversionOptions.MaxConvertedTableCells",
-          "new": "WordOpenDocumentConversionOptions.MaxTableCells"
+          "new": "OdtWordExportOptions.MaxTableCells"
         },
         {
           "old": "WordOpenDocumentConversionOptions.MaxConvertedTableTextCharacters",
-          "new": "WordOpenDocumentConversionOptions.MaxTableTextCharacters"
+          "new": "OdtWordExportOptions.MaxTableTextCharacters"
         }
       ]
+    },
+    {
+      "id": "opendocument-conversion-directions",
+      "title": "OpenDocument conversions are named after the target format and take options per direction",
+      "action": "rename",
+      "old": [
+        "ToOpenDocument",
+        "ToOpenDocumentAsync",
+        "SaveAsOpenDocument",
+        "SaveAsOpenDocumentAsync",
+        "WordOpenDocumentConversionOptions",
+        "ExcelOpenDocumentConversionOptions",
+        "PowerPointOpenDocumentConversionOptions",
+        "WordOpenDocumentConversionExtensions",
+        "ExcelOpenDocumentConversionExtensions",
+        "PowerPointOpenDocumentConversionExtensions",
+        "ExcelOpenDocumentImageExportExtensions",
+        "PowerPointOpenDocumentImageExportExtensions"
+      ],
+      "new": [
+        "ToOdt",
+        "ToOds",
+        "ToOdp",
+        "SaveAsOdt",
+        "SaveAsOds",
+        "SaveAsOdp",
+        "WordOdtExportOptions",
+        "OdtWordExportOptions",
+        "ExcelOdsExportOptions",
+        "OdsExcelExportOptions",
+        "PowerPointOdpExportOptions",
+        "OdpPowerPointExportOptions"
+      ],
+      "replacement": "Word, Excel and PowerPoint convert with `ToOdt`, `ToOds` and `ToOdp` (and `SaveAsOdt`, `SaveAsOds`, `SaveAsOdp`). Each direction has its own options class with only the settings it reads: for example `WordOdtExportOptions` for Word to ODT and `OdtWordExportOptions` for ODT to Word, which keeps the image and table import limits.",
+      "renames": [
+        {
+          "old": "WordDocument.ToOpenDocument",
+          "new": "WordDocument.ToOdt"
+        },
+        {
+          "old": "WordDocument.ToOpenDocumentAsync",
+          "new": "WordDocument.ToOdtAsync"
+        },
+        {
+          "old": "WordDocument.SaveAsOpenDocument",
+          "new": "WordDocument.SaveAsOdt"
+        },
+        {
+          "old": "WordDocument.SaveAsOpenDocumentAsync",
+          "new": "WordDocument.SaveAsOdtAsync"
+        },
+        {
+          "old": "ExcelDocument.ToOpenDocument",
+          "new": "ExcelDocument.ToOds"
+        },
+        {
+          "old": "ExcelDocument.ToOpenDocumentAsync",
+          "new": "ExcelDocument.ToOdsAsync"
+        },
+        {
+          "old": "ExcelDocument.SaveAsOpenDocument",
+          "new": "ExcelDocument.SaveAsOds"
+        },
+        {
+          "old": "ExcelDocument.SaveAsOpenDocumentAsync",
+          "new": "ExcelDocument.SaveAsOdsAsync"
+        },
+        {
+          "old": "PowerPointDocument.ToOpenDocument",
+          "new": "PowerPointDocument.ToOdp"
+        },
+        {
+          "old": "PowerPointDocument.ToOpenDocumentAsync",
+          "new": "PowerPointDocument.ToOdpAsync"
+        },
+        {
+          "old": "PowerPointDocument.SaveAsOpenDocument",
+          "new": "PowerPointDocument.SaveAsOdp"
+        },
+        {
+          "old": "PowerPointDocument.SaveAsOpenDocumentAsync",
+          "new": "PowerPointDocument.SaveAsOdpAsync"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions (Word to ODT)",
+          "new": "WordOdtExportOptions"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions (ODT to Word)",
+          "new": "OdtWordExportOptions"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions (Excel to ODS)",
+          "new": "ExcelOdsExportOptions"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions (ODS to Excel)",
+          "new": "OdsExcelExportOptions"
+        },
+        {
+          "old": "PowerPointOpenDocumentConversionOptions (PowerPoint to ODP)",
+          "new": "PowerPointOdpExportOptions"
+        },
+        {
+          "old": "PowerPointOpenDocumentConversionOptions (ODP to PowerPoint)",
+          "new": "OdpPowerPointExportOptions"
+        },
+        {
+          "old": "WordOpenDocumentConversionExtensions",
+          "new": "WordOdtConverterExtensions"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionExtensions",
+          "new": "ExcelOdsConverterExtensions"
+        },
+        {
+          "old": "PowerPointOpenDocumentConversionExtensions",
+          "new": "PowerPointOdpConverterExtensions"
+        },
+        {
+          "old": "ExcelOpenDocumentImageExportExtensions",
+          "new": "OdsImageExportExtensions"
+        },
+        {
+          "old": "PowerPointOpenDocumentImageExportExtensions",
+          "new": "OdpImageExportExtensions"
+        },
+        {
+          "old": "OdtPdfExportOptions.ConversionOptions",
+          "new": "OdtPdfExportOptions.OdtWordOptions"
+        },
+        {
+          "old": "OdsPdfExportOptions.ConversionOptions",
+          "new": "OdsPdfExportOptions.OdsExcelOptions"
+        },
+        {
+          "old": "OdpPdfExportOptions.ConversionOptions",
+          "new": "OdpPdfExportOptions.OdpPowerPointOptions"
+        },
+        {
+          "old": "PdfOdtExportOptions.OpenDocumentOptions",
+          "new": "PdfOdtExportOptions.WordOdtOptions"
+        },
+        {
+          "old": "PdfOdsExportOptions.OpenDocumentOptions",
+          "new": "PdfOdsExportOptions.ExcelOdsOptions"
+        },
+        {
+          "old": "PdfOdpExportOptions.OpenDocumentOptions",
+          "new": "PdfOdpExportOptions.PowerPointOdpOptions"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.WordOpenDocument",
+          "new": "OfficeWorkflowRouteOptions.WordOdt and OdtWord"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.ExcelOpenDocument",
+          "new": "OfficeWorkflowRouteOptions.ExcelOds and OdsExcel"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.PowerPointOpenDocument",
+          "new": "OfficeWorkflowRouteOptions.PowerPointOdp and OdpPowerPoint"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using OdtDocument odt = word.ToOpenDocument(new WordOpenDocumentConversionOptions { IncludeImages = false });\nusing WordDocument back = odt.ToWord(new WordOpenDocumentConversionOptions { MaxTableCells = 10_000 });",
+        "after": "using OdtDocument odt = word.ToOdt(new WordOdtExportOptions { IncludeImages = false });\nusing WordDocument back = odt.ToWord(new OdtWordExportOptions { MaxTableCells = 10_000 });"
+      }
+    },
+    {
+      "id": "opendocument-flat-xml-load-save",
+      "title": "Flat OpenDocument XML loads and saves through Load and Save",
+      "action": "merge",
+      "old": [
+        "OdfDocument.SaveFlatXml",
+        "OdfDocument.LoadFlatXml",
+        "OdtDocument.LoadFlatXml",
+        "OdsDocument.LoadFlatXml",
+        "OdpPresentation.LoadFlatXml",
+        "OdgDocument.LoadFlatXml",
+        "OdfDocument.ToFlatXml"
+      ],
+      "new": [
+        "OdfDocument.Load",
+        "OdfDocument.Save",
+        "OdfSaveOptions.Format",
+        "OdfFileFormat"
+      ],
+      "replacement": "`Load` reads `.fodt`, `.fods`, `.fodp` and `.fodg` files and tells flat XML streams from packages by their content. `Save`, `SaveCopy` and `ToBytes` write flat XML for those extensions, or for streams and bytes when `OdfSaveOptions.Format` is `OdfFileFormat.FlatXml`. A flat save that can't carry every package entry (thumbnails, signatures, embedded objects) now follows `LossPolicy`: the default `Fail` refuses it before writing, and `Report` writes it and lists the entries in the report. `ToFlatXml()` is no longer public; save to a stream and parse it if you need the XML tree.",
+      "example": {
+        "language": "csharp",
+        "before": "OdfSaveResult saved = document.SaveFlatXml(\"report.fodt\");\nusing OdtDocument flat = OdtDocument.LoadFlatXml(\"report.fodt\");",
+        "after": "OdfSaveReport saved = document.SaveCopy(\"report.fodt\", new OdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });\nusing OdtDocument flat = OdtDocument.Load(\"report.fodt\");"
+      }
+    },
+    {
+      "id": "opendocument-create-options",
+      "title": "`OdfDocument.Create` takes `OdfCreateOptions`",
+      "action": "change",
+      "old": [
+        "OdfDocument.Create(OdfDocumentKind, string?)"
+      ],
+      "new": [
+        "OdfDocument.Create(OdfCreateOptions?)",
+        "OdfDocument.Create(string, OdfCreateOptions?)",
+        "OdtDocument.Create(string)"
+      ],
+      "replacement": "Pass the document kind in `OdfCreateOptions.Kind` (text by default), and the associated path as the first argument when the document should be saved with `Save()`. The typed documents gain `Create(path)` as well.",
+      "example": {
+        "language": "csharp",
+        "before": "OdfDocument sheet = OdfDocument.Create(OdfDocumentKind.Spreadsheet, \"budget.ods\");",
+        "after": "OdfDocument sheet = OdfDocument.Create(\"budget.ods\", new OdfCreateOptions { Kind = OdfDocumentKind.Spreadsheet });"
+      }
+    },
+    {
+      "id": "opendocument-cancellation-last",
+      "title": "OpenDocument loads, feature inspection and Draw projection take one optional cancellation token",
+      "action": "change",
+      "old": [
+        "OdfDocument.Load",
+        "OdfDocument.InspectFeatures()",
+        "OdfDocument.InspectFeatures(CancellationToken)",
+        "OdgPage.ToDrawing",
+        "OdgDocument.ToDrawings"
+      ],
+      "new": [
+        "OdfDocument.Load(path, options, cancellationToken)",
+        "OdfDocument.InspectFeatures(cancellationToken)",
+        "OdgPage.ToDrawing(lossPolicy, forPrint, dateTimeFields, cancellationToken)",
+        "OdgDocument.ToDrawings(lossPolicy, forPrint, maxPages, dateTimeFields, cancellationToken)"
+      ],
+      "replacement": "`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` have one overload each (plus the rendering-profile one), with `dateTimeFields` before the token, so pass the token by name or after the field options.",
+      "example": {
+        "language": "csharp",
+        "before": "var drawings = drawing.ToDrawings(OdfConversionLossPolicy.ReportOnly, false, 1000, token, fields);",
+        "after": "var drawings = drawing.ToDrawings(OfficeLossPolicy.Report, false, 1000, fields, token);"
+      }
     },
     {
       "id": "onenote-markdown-options-base",
@@ -1075,6 +1427,25 @@
         {
           "old": "ConversionOptions = new ChmConversionOptions { MaxOutputBytes = limit }",
           "new": "MaxOutputBytes = limit"
+        }
+      ]
+    },
+    {
+      "id": "chm-html-document",
+      "title": "CHM HTML projection",
+      "action": "change",
+      "old": [
+        "ChmDocument.ToHtmlDocumentResult(...)",
+        "ChmConversionResult<T>"
+      ],
+      "new": [
+        "ChmDocument.ToHtmlDocument(options, cancellationToken)"
+      ],
+      "replacement": "`ChmDocument.ToHtmlDocument(options, cancellationToken)` returns the `HtmlConversionDocument` like every other `To{Target}` method. The `ChmConversionReport` goes to `OnReport` on `ChmConversionOptions`; `LossPolicy = OfficeLossPolicy.Fail` throws `OfficeConversionException` after the report is delivered. `ChmConversionResult<T>` is no longer public.",
+      "renames": [
+        {
+          "old": "var result = chm.ToHtmlDocumentResult(options); var html = result.Value; var report = result.Report;",
+          "new": "options.OnReport = r => report = (ChmConversionReport)r; HtmlConversionDocument html = chm.ToHtmlDocument(options);"
         }
       ]
     },
@@ -1355,6 +1726,29 @@
       ]
     },
     {
+      "id": "bibliography-reading",
+      "title": "Bibliography reading",
+      "action": "change",
+      "old": [
+        "BibliographyReadResult",
+        "BibliographyDocument.Load(path, format, options, encoding, cancellationToken)",
+        "BibliographyDocument.Parse(source, format, options, cancellationToken)"
+      ],
+      "new": [
+        "BibliographyDocument.Load",
+        "BibliographyDocument.Parse",
+        "BibliographyLoadOptions.Format",
+        "BibliographyLoadOptions.Encoding",
+        "BibliographyLoadOptions.OnReport"
+      ],
+      "replacement": "`BibliographyDocument.Parse`, `Load` and `LoadAsync` return the `BibliographyDocument`, and `BibliographyReadResult` is gone. Each has one overload per source, `(source, options = null, cancellationToken = default)`.\n\n- The `format` and `encoding` parameters move to `BibliographyLoadOptions.Format` and `Encoding`. Without `Format`, `Parse` and stream loads detect the format from the content and path loads use the file extension.\n- Read diagnostics stay on `document.Diagnostics`, with `HasErrors` for error-level findings. `OnReport` on the options receives them as an `OfficeConversionReport`.\n- Drop `.Document` after the call.",
+      "example": {
+        "language": "csharp",
+        "before": "BibliographyReadResult read = BibliographyDocument.Load(\"refs.txt\", BibliographyFormat.Ris, encoding: Encoding.Latin1);\nBibliographyDocument library = read.Document;",
+        "after": "BibliographyDocument library = BibliographyDocument.Load(\"refs.txt\", new BibliographyLoadOptions {\n    Format = BibliographyFormat.Ris,\n    Encoding = Encoding.Latin1\n});"
+      }
+    },
+    {
       "id": "onenote-page-orientation",
       "title": "`OneNotePage.Orientation`",
       "action": "merge",
@@ -1378,6 +1772,374 @@
         "OfficeAlignment"
       ],
       "replacement": "`OdtParagraph.Alignment` and `OdpParagraph.Alignment` take the shared `OfficeAlignment`, with the same `Start`, `Center`, `End`, `Justify`, `Left` and `Right` members. Replace the type name; code that stored the values as numbers must map them by name, because the numbers differ."
+    },
+    {
+      "id": "onenote-markdown-projection-internal",
+      "title": "`OneNoteMarkdownProjection` is internal",
+      "action": "internalize",
+      "old": [
+        "OneNoteMarkdownProjection"
+      ],
+      "new": [
+        "OneNoteSection.ToMarkdown",
+        "OneNoteSection.SaveAsMarkdown"
+      ],
+      "replacement": "The static helper repeated the conversion extensions with loose parameters. Use `section.ToMarkdown(options)` or `notebook.ToMarkdown(options)` for the Markdown model and `SaveAsMarkdown(path | stream, options)` for the text; `HeadingLevel` and `AssetUriResolver` are on `OneNoteMarkdownExportOptions`."
+    },
+    {
+      "id": "confluence-content-conversions",
+      "title": "Confluence content conversions are methods on the page and the source documents",
+      "action": "change",
+      "old": [
+        "ConfluenceContentConverter",
+        "ConfluenceContentConverter.ToMarkdown",
+        "ConfluenceContentConverter.ToHtml",
+        "ConfluenceContentConverter.FromMarkdown",
+        "ConfluenceContentConverter.FromHtml"
+      ],
+      "new": [
+        "ConfluencePage.ToMarkdown",
+        "ConfluencePage.ToHtml",
+        "ConfluenceContentConversions.ToConfluence",
+        "ConfluenceMarkdownExportOptions",
+        "ConfluenceHtmlExportOptions",
+        "MarkdownConfluenceExportOptions",
+        "HtmlConfluenceExportOptions"
+      ],
+      "replacement": "The static `ConfluenceContentConverter` is removed. `page.ToMarkdown(...)` returns a `MarkdownDocument`, `page.ToHtml(...)` returns a string, and `ToConfluence(...)` on a `MarkdownDocument` or `HtmlConversionDocument` returns a `ConfluencePageBody`; `Format` on the options picks ADF or storage format. The `AdfConversionReport` arrives through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` throws on a lossy result.",
+      "renames": [
+        {
+          "old": "ConfluenceContentConverter.ToMarkdown(page).Value",
+          "new": "page.ToMarkdown().ToMarkdown()"
+        },
+        {
+          "old": "ConfluenceContentConverter.ToHtml(page).Value",
+          "new": "page.ToHtml()"
+        },
+        {
+          "old": "ConfluenceContentConverter.FromMarkdown(markdown, format).Value",
+          "new": "MarkdownDocument.Parse(markdown).ToConfluence(new MarkdownConfluenceExportOptions { Format = format })"
+        },
+        {
+          "old": "ConfluenceContentConverter.FromHtml(html, format).Value",
+          "new": "HtmlConversionDocument.Parse(html).ToConfluence(new HtmlConfluenceExportOptions { Format = format })"
+        }
+      ]
+    },
+    {
+      "id": "docbook-opml-model-conversions",
+      "title": "DocBook and OPML model conversions return the converted value",
+      "action": "change",
+      "old": [
+        "DocBookConversionResult<T>",
+        "OpmlConversionResult<T>",
+        "DocBookDocument.FromOfficeDocumentModel",
+        "OpmlDocument.FromOfficeDocumentModel",
+        "DocBookDocument.ToOfficeDocumentModel",
+        "OpmlDocument.ToOfficeDocumentModel"
+      ],
+      "new": [
+        "DocBookDocumentModelExtensions.ToDocBook",
+        "OpmlDocumentModelExtensions.ToOpml",
+        "DocBookConversionReport",
+        "OpmlConversionReport",
+        "DocBookConversionOptions.SourcePath",
+        "DocBookConversionOptions.Kind",
+        "DocBookConversionOptions.Profile",
+        "OpmlConversionOptions.SourcePath",
+        "OpmlConversionOptions.Version"
+      ],
+      "replacement": "`ToOfficeDocumentModel(...)` returns the `OfficeDocumentModel` itself, and the static `FromOfficeDocumentModel` factories become the `model.ToDocBook(...)` and `model.ToOpml(...)` extensions, which return the document. `DocBookConversionOptions` and `OpmlConversionOptions` derive from `OfficeOutputOptions`: the diagnostics arrive as a `DocBookConversionReport` or `OpmlConversionReport` through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` throws on a lossy conversion. The source path, document kind, profile and OPML version that were separate parameters are option properties. `OpmlDocument.Validate` has one overload, `Validate(options, cancellationToken)`; pass the token by name when you leave the options out.",
+      "renames": [
+        {
+          "old": "document.ToOfficeDocumentModel(\"guide.xml\", options).Value",
+          "new": "document.ToOfficeDocumentModel(new DocBookConversionOptions { SourcePath = \"guide.xml\" })"
+        },
+        {
+          "old": "DocBookDocument.FromOfficeDocumentModel(model, kind, profile, options).Value",
+          "new": "model.ToDocBook(new DocBookConversionOptions { Kind = kind, Profile = profile })"
+        },
+        {
+          "old": "OpmlDocument.FromOfficeDocumentModel(model, version, options).Value",
+          "new": "model.ToOpml(new OpmlConversionOptions { Version = version })"
+        },
+        {
+          "old": "result.Diagnostics",
+          "new": "OnReport = report => diagnostics = report.Diagnostics",
+          "note": "`DocBookConversionReport.Diagnostics` and `OpmlConversionReport.Diagnostics` keep the format's own diagnostics."
+        },
+        {
+          "old": "opml.Validate(cancellationToken)",
+          "new": "opml.Validate(cancellationToken: cancellationToken)"
+        }
+      ]
+    },
+    {
+      "id": "epub-save-report",
+      "title": "`EpubWriteReport` is `EpubSaveReport`",
+      "action": "rename",
+      "old": [
+        "EpubWriteReport"
+      ],
+      "new": [
+        "EpubSaveReport"
+      ],
+      "replacement": "`EpubPublication.Save` and `SaveAsync` return `EpubSaveReport`, named like `OdfSaveReport` and `PublisherSaveReport`. Its members are unchanged.",
+      "renames": [
+        {
+          "old": "EpubWriteReport",
+          "new": "EpubSaveReport"
+        }
+      ]
+    },
+    {
+      "id": "xps-create-options",
+      "title": "`XpsDocument.Create` takes `XpsCreateOptions`",
+      "action": "change",
+      "old": [
+        "XpsDocument.Create(XpsFormat)"
+      ],
+      "new": [
+        "XpsDocument.Create(XpsCreateOptions?)",
+        "XpsCreateOptions.Format"
+      ],
+      "replacement": "Pick XPS or OpenXPS with `XpsCreateOptions.Format`, like the create options of the other engines. `Create()` still makes OpenXPS.",
+      "example": {
+        "language": "csharp",
+        "before": "var document = XpsDocument.Create(XpsFormat.Xps);",
+        "after": "var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps });"
+      }
+    },
+    {
+      "id": "comic-and-mobi-writer-options",
+      "title": "Comic and AZW3 writer options",
+      "action": "change",
+      "old": [
+        "ComicWriter.ExportCbz(Stream, Stream, long, long, OfficeLossPolicy, string?)",
+        "ComicWriter.ExportRar5VolumesAsCbz",
+        "MobiWriter.WriteAzw3(Stream, Stream, long, long, OfficeLossPolicy)"
+      ],
+      "new": [
+        "ComicCbzExportOptions",
+        "EpubAzw3ExportOptions"
+      ],
+      "replacement": "`ComicWriter.ExportCbz` and `ExportRar5VolumesAsCbz` take `(source, destination, ComicCbzExportOptions? options, cancellationToken)`, and `MobiWriter.WriteAzw3` takes `(source, destination, EpubAzw3ExportOptions? options, cancellationToken)`. The limits, loss policy, source name and password are properties of the options object.",
+      "example": {
+        "language": "csharp",
+        "before": "ComicWriter.ExportCbz(source, destination, maxInputBytes, maxOutputBytes, OfficeLossPolicy.Fail);",
+        "after": "ComicWriter.ExportCbz(source, destination, new ComicCbzExportOptions {\n    MaxInputBytes = maxInputBytes,\n    MaxOutputBytes = maxOutputBytes,\n    LossPolicy = OfficeLossPolicy.Fail\n});"
+      }
+    },
+    {
+      "id": "epub-write-result",
+      "title": "`EpubPublication.Write` and `EpubWriteResult`",
+      "action": "remove",
+      "old": [
+        "EpubPublication.Write",
+        "EpubWriteResult"
+      ],
+      "new": [
+        "EpubPublication.ToBytes",
+        "EpubPublication.Save"
+      ],
+      "replacement": "Use `ToBytes(options)` for the bytes and `Save(path or stream, options)` for the `EpubSaveReport`; `ToBytes` hands the report to `OnReport`.",
+      "renames": [
+        {
+          "old": "publication.Write(options).Bytes",
+          "new": "publication.ToBytes(options)"
+        },
+        {
+          "old": "publication.Write(options).Report",
+          "new": "publication.Save(stream, options)"
+        }
+      ]
+    },
+    {
+      "id": "book-project-epub-output",
+      "title": "Book project EPUB output",
+      "action": "change",
+      "old": [
+        "BookProject.Export",
+        "BookOnixExportResult.Publication"
+      ],
+      "new": [
+        "BookProject.SaveAsEpub",
+        "BookProject.ToEpubBytes",
+        "BookOnixExportResult.PublicationBytes",
+        "BookOnixExportResult.PublicationReport"
+      ],
+      "replacement": "`BookProject.Export()` returned an `EpubWriteResult`. Use `ToEpubBytes(options)` for the bytes or `SaveAsEpub(path or stream, options)` for the `EpubSaveReport`. `BookOnixExportResult` exposes `PublicationBytes` and `PublicationReport`.",
+      "renames": [
+        {
+          "old": "book.Export().Bytes",
+          "new": "book.ToEpubBytes()"
+        },
+        {
+          "old": "book.Export().Report",
+          "new": "book.SaveAsEpub(stream)"
+        },
+        {
+          "old": "result.Publication.Bytes",
+          "new": "result.PublicationBytes"
+        },
+        {
+          "old": "result.Publication.Report",
+          "new": "result.PublicationReport"
+        }
+      ]
+    },
+    {
+      "id": "opendocument-image-export-options",
+      "title": "OpenDocument image export options",
+      "action": "change",
+      "old": [
+        "OdtImageExportExtensions.ToImages(WordImageExportOptions, OdtWordExportOptions)",
+        "OdsImageExportExtensions.ToImages(ExcelImageExportOptions, OdsExcelExportOptions)",
+        "OdpImageExportExtensions.ToImages(PowerPointImageExportOptions, OdpPowerPointExportOptions)"
+      ],
+      "new": [
+        "OdtImageExportOptions",
+        "OdsImageExportOptions",
+        "OdpImageExportOptions"
+      ],
+      "replacement": "The ODT, ODS and ODP image exports take one options object, like the RTF and MHTML image exports. Image settings are set on it directly; the conversion settings are its `OdtWordOptions`, `OdsExcelOptions` or `OdpPowerPointOptions`, and the target renderer settings its `WordImageOptions`, `ExcelImageOptions` or `PowerPointImageOptions`.",
+      "renames": [
+        {
+          "old": "document.ToImages(new WordImageExportOptions { Format = format }, conversionOptions)",
+          "new": "document.ToImages(new OdtImageExportOptions { Format = format, OdtWordOptions = conversionOptions })"
+        }
+      ]
+    },
+    {
+      "id": "opendocument-pdf-converter-extensions",
+      "title": "OpenDocument PDF extension classes",
+      "action": "rename",
+      "old": [
+        "OdtPdfConversionExtensions",
+        "OdsPdfConversionExtensions",
+        "OdpPdfConversionExtensions",
+        "OdgPdfConversionExtensions"
+      ],
+      "new": [
+        "OdtPdfConverterExtensions",
+        "OdsPdfConverterExtensions",
+        "OdpPdfConverterExtensions",
+        "OdgPdfConverterExtensions"
+      ],
+      "replacement": "The static classes are named like the other `…PdfConverterExtensions`. Extension-method calls compile unchanged; only static calls through the class name change.",
+      "renames": [
+        {
+          "old": "OdtPdfConversionExtensions",
+          "new": "OdtPdfConverterExtensions"
+        },
+        {
+          "old": "OdsPdfConversionExtensions",
+          "new": "OdsPdfConverterExtensions"
+        },
+        {
+          "old": "OdpPdfConversionExtensions",
+          "new": "OdpPdfConverterExtensions"
+        },
+        {
+          "old": "OdgPdfConversionExtensions",
+          "new": "OdgPdfConverterExtensions"
+        }
+      ]
+    },
+    {
+      "id": "odf-serialize",
+      "title": "`OdfDocument.Serialize` and `OdfSaveResult`",
+      "action": "remove",
+      "old": [
+        "OdfDocument.Serialize",
+        "OdfSaveResult"
+      ],
+      "new": [
+        "OdfDocument.ToBytes",
+        "OdfDocument.Save"
+      ],
+      "replacement": "Use `ToBytes(options)` for the bytes, with the `OdfSaveReport` delivered through `OnReport`, or `Save(stream, options)`, which returns the report.",
+      "renames": [
+        {
+          "old": "document.Serialize(options).RequireValue()",
+          "new": "document.ToBytes(options)"
+        },
+        {
+          "old": "document.Serialize(options).Report",
+          "new": "document.Save(stream, options)"
+        }
+      ]
+    },
+    {
+      "id": "bibliography-text",
+      "title": "Bibliography text and `Write`",
+      "action": "change",
+      "old": [
+        "BibliographyDocument.Write",
+        "BibliographyWriteResult"
+      ],
+      "new": [
+        "BibliographyDocument.ToText",
+        "BibliographyDocument.ToBytes",
+        "BibliographyDocument.Save"
+      ],
+      "replacement": "`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format.",
+      "renames": [
+        {
+          "old": "document.Write(options).Content",
+          "new": "document.ToText(options)"
+        },
+        {
+          "old": "document.Write(options).Bytes",
+          "new": "document.ToBytes(options)"
+        },
+        {
+          "old": "document.Write(options).Report",
+          "new": "document.Save(stream, options)"
+        }
+      ]
+    },
+    {
+      "id": "epub-publication-create-options",
+      "title": "`EpubPublication.Create` takes `EpubPublicationCreateOptions`",
+      "action": "change",
+      "old": [
+        "EpubPublication.Create(string, string, string?, EpubVersion, EpubPublicationLoadOptions?)"
+      ],
+      "new": [
+        "EpubPublication.Create(string, string, EpubPublicationCreateOptions?)",
+        "EpubPublicationCreateOptions.Identifier",
+        "EpubPublicationCreateOptions.Version",
+        "EpubPublicationCreateOptions.Limits"
+      ],
+      "replacement": "The title and language stay as arguments. The identifier, the package version and the retention limits move to `EpubPublicationCreateOptions`, like the create options of the other engines.",
+      "example": {
+        "language": "csharp",
+        "before": "var book = EpubPublication.Create(\"Guide\", \"en\", \"urn:example:guide\", EpubVersion.Epub2);",
+        "after": "var book = EpubPublication.Create(\"Guide\", \"en\", new EpubPublicationCreateOptions { Identifier = \"urn:example:guide\", Version = EpubVersion.Epub2 });"
+      }
+    },
+    {
+      "id": "other-formats-cancellation-tokens",
+      "title": "OneNote, TOML, DocBook, OPML and Google Workspace methods take the token last",
+      "action": "change",
+      "old": [
+        "OneNoteSection.Load",
+        "OneNotePage.ToDrawing",
+        "DocBookDocument.ToDocBook",
+        "OpmlDocument.ToOpml",
+        "GoogleDriveClient.DownloadAsync",
+        "GoogleDriveClient.ExportAsync",
+        "GoogleWorkspaceHttpTransport.SendJsonAsync",
+        "GoogleWorkspaceHttpTransport.SendAsync",
+        "GoogleWorkspaceHttpTransport.SendBytesAsync",
+        "GoogleWorkspaceHttpTransport.SendRawAsync",
+        "GoogleWorkspaceRetryPolicy.SendAsync"
+      ],
+      "new": [
+        "OneNoteSection.LoadAsync"
+      ],
+      "replacement": "`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client, transport and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`."
     }
   ]
 }

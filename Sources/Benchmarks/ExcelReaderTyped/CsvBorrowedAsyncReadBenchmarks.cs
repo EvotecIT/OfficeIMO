@@ -3,7 +3,7 @@ using BenchmarkDotNet.Attributes;
 using ExcelReader.Core.Reader;
 using ExcelReader.Core.Reader.Csv;
 using OfficeIMO.Csv;
-using CsvReaderOptions = OfficeIMO.Csv.CsvReaderOptions;
+using CsvLoadOptions = OfficeIMO.Csv.CsvLoadOptions;
 using OfficeIMO.Data;
 using System.Globalization;
 using System.Text;
@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             static () => default(AggregateState),
             static _ => AccumulateOffice,
             static (left, right) => new AggregateState { Count = left.Count + right.Count, Sum = unchecked(left.Sum + right.Sum) },
-            options: new CsvReaderOptions { HasHeaderRow = false },
+            options: new CsvLoadOptions { HasHeaderRow = false },
             parallelOptions: new ParallelRowMappingOptions { MaxDegreeOfParallelism = 1 });
             return CsvBenchmarkFixture.Check(state.Sum, state.Count, RowCount, _expected);
         }
@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
                         };
                     },
             static (left, right) => new AggregateState { Count = left.Count + right.Count },
-            options: new CsvReaderOptions { HasHeaderRow = false },
+            options: new CsvLoadOptions { HasHeaderRow = false },
             parallelOptions: new ParallelRowMappingOptions { MaxDegreeOfParallelism = 1 });
                 if (state.Count != rowCount) throw new InvalidDataException("OfficeIMO borrowed CSV row count differs.");
             }

@@ -17,7 +17,7 @@ public sealed class CslEmptyEntryContractTests {
         string number = bibliographyNumbers ? "<text variable=\"citation-number\" suffix=\". \"/>" : "";
         CslStyle style = CslStyle.Parse(Header + "<citation><layout delimiter=\";\"><text variable=\"citation-number\"/></layout></citation><bibliography><sort><key variable=\"title\"/></sort><layout><choose><if type=\"book\">" + number + "<text variable=\"title\"/></if></choose></layout></bibliography></style>");
         var cluster = new CslCitation("cluster"); foreach (string key in new[] { "a", "b", "c" }) cluster.Items.Add(new CslCitationItem(key));
-        CslRenderResult result = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { cluster });
+        CslRenderResult result = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { cluster });
         Assert.Equal("1;2;3", result.Citations.Single().Content);
         Assert.Equal(new[] { "a", "b", "c" }, result.Bibliography.Select(entry => entry.Key));
         Assert.Equal(new[] { false, true, false }, result.Bibliography.Select(entry => entry.IsEmpty));
@@ -30,7 +30,7 @@ public sealed class CslEmptyEntryContractTests {
     [InlineData(false)]
     [InlineData(true)]
     public void APrintedCitationNumberIsContentEvenWhenTheTitleIsMissing(bool html) {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"title\"/></layout></citation><bibliography><layout><text variable=\"citation-number\" prefix=\"[\" suffix=\"]\"/><text variable=\"title\"/></layout></bibliography></style>");
         CslRenderedEntry entry = new CslProcessor(data, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).RenderBibliography().Single();
         Assert.False(entry.IsEmpty);
@@ -41,7 +41,7 @@ public sealed class CslEmptyEntryContractTests {
     [InlineData(false)]
     [InlineData(true)]
     public void ExplicitStyleWhitespaceIsRetainedAsContent(bool html) {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text value=\" \"/></layout></citation><bibliography><layout><text value=\" \"/></layout></bibliography></style>");
         CslRenderedEntry entry = new CslProcessor(data, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).RenderBibliography().Single();
         Assert.False(entry.IsEmpty);
@@ -52,7 +52,7 @@ public sealed class CslEmptyEntryContractTests {
     [InlineData(false)]
     [InlineData(true)]
     public void EmptinessReflectsTheTextAfterLocaleQuoteNormalization(bool html) {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"“”\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"“”\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<locale><terms><term name=\"open-quote\"></term><term name=\"close-quote\"></term></terms></locale><citation><layout><text variable=\"title\"/></layout></citation><bibliography><layout><text variable=\"title\"/></layout></bibliography></style>");
         var cluster = new CslCitation("cluster"); cluster.Items.Add(new CslCitationItem("a"));
         CslRenderResult result = new CslProcessor(data, style, new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { cluster });
@@ -65,7 +65,7 @@ public sealed class CslEmptyEntryContractTests {
 
     [Fact]
     public void EmptyAndRemovedCitationClustersRemainDistinctInDocumentSnapshots() {
-        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Alpha\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Alpha\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<citation><layout><text variable=\"title\"/></layout></citation></style>");
         var empty = new CslCitation("empty"); var present = new CslCitation("present"); present.Items.Add(new CslCitationItem("a"));
         var processor = new CslProcessor(data, style);

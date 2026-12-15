@@ -51,7 +51,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             var options = new PdfImageExportOptions {
                 Scale = validated.Scale,
                 Format = validated.Format,
-                PageSelector = OfficePageSelector.Parse(PdfPageSelection.From(pageNumbers).ToString()),
+                PageSelector = OfficePageSelector.Parse(OfficePageSelector.From(pageNumbers).ToString()),
                 RasterEncoding = validated.RasterEncoding,
                 MaxOutputWidth = validated.MaxDimension,
                 MaxOutputHeight = validated.MaxDimension,
@@ -83,7 +83,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                 OfficeImageExportSavedFile file = saved.Files[index];
                 outputBytes = checked(outputBytes + file.EncodedLength);
                 byte[] bytes = await OfficeRuntimeCompatibility.ReadAllBytesAsync(file.Path, cancellationToken).ConfigureAwait(false);
-                if (!OfficeImageReader.TryValidateContent(bytes, file.Path, cancellationToken, out OfficeImageInfo imageInfo) ||
+                if (!OfficeImageReader.TryValidateContent(bytes, file.Path, out OfficeImageInfo imageInfo, cancellationToken) ||
                     imageInfo.Width != file.Width || imageInfo.Height != file.Height) {
                     throw new InvalidOperationException("A staged page image failed content and dimension validation.");
                 }

@@ -8,7 +8,7 @@ public sealed class BibliographyReviewWave47RegressionTests {
     [InlineData("subsidiary-authors")]
     public void Empty_EndNote_contributor_groups_mixed_with_typed_names_block_strict_canonical_output(string emptyGroup) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><contributors><authors><author>Doe, Jane</author></authors><" + emptyGroup + "/></contributors></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Publisher = "After";
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>

@@ -6,22 +6,22 @@ schema: 2.0.0
 ---
 # Open-OfficeRtf
 ## SYNOPSIS
-Reads an RTF file or RTF text into a read result with the document, embedded payloads and diagnostics.
+Reads an RTF file or RTF text into a document that keeps its original source, embedded payloads and diagnostics.
 
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeRtf [-Path] <string> [-AsResult] [<CommonParameters>]
+Open-OfficeRtf [-Path] <string> [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeRtf -LiteralPath <string> [-AsResult] [<CommonParameters>]
+Open-OfficeRtf -LiteralPath <string> [<CommonParameters>]
 ```
 
 ### Text
 ```powershell
-Open-OfficeRtf -Text <string> [-AsResult] [<CommonParameters>]
+Open-OfficeRtf -Text <string> [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -36,22 +36,6 @@ $rtf = Open-OfficeRtf -Path .\Contract.rtf
 
 
 ## PARAMETERS
-
-### -AsResult
-AsResult for this operation.
-
-```yaml
-Type: SwitchParameter
-Parameter Sets: Path, LiteralPath, Text
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
 
 ### -LiteralPath
 LiteralPath for this operation.

@@ -59,12 +59,12 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void ImportMastersAndGetReturnsRegisteredMastersForReuse() {
+        public void ImportMastersReturnsRegisteredMastersForReuse() {
             string template = Path.Combine(AssetsPath, "VisioTemplates", "DrawingWithShapes.vsdx");
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
 
-            IReadOnlyList<VisioMaster> imported = document.ImportMastersAndGet(template, new[] { "Rectangle", "Circle" });
+            IReadOnlyList<VisioMaster> imported = document.ImportMasters(template, new[] { "Rectangle", "Circle" });
 
             Assert.Equal(2, imported.Count);
             Assert.Contains(imported, master => master.NameU == "Rectangle");

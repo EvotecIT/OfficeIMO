@@ -89,10 +89,7 @@ public sealed class HtmlCssSelector {
     public IReadOnlyList<HtmlCssCombinator> Combinators => _combinators;
 
     /// <summary>Matches an element using only owned DOM state.</summary>
-    public bool Matches(HtmlElement element) => Matches(element, CancellationToken.None);
-
-    /// <summary>Matches an element using only owned DOM state and observes cancellation while traversing the tree.</summary>
-    public bool Matches(HtmlElement element, CancellationToken cancellationToken) {
+    public bool Matches(HtmlElement element, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(element);
         return Matches(new OwnedSelectorElement(element), null, cancellationToken);
     }
@@ -184,9 +181,7 @@ public sealed class HtmlCssSelectorList {
     /// <summary>Selectors in authored order.</summary>
     public IReadOnlyList<HtmlCssSelector> Selectors => _selectors;
     /// <summary>Matches when any selector in the list matches the element.</summary>
-    public bool Matches(HtmlElement element) => Matches(element, CancellationToken.None);
-    /// <summary>Matches when any selector in the list matches, observing cancellation while traversing the tree.</summary>
-    public bool Matches(HtmlElement element, CancellationToken cancellationToken) {
+    public bool Matches(HtmlElement element, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(element);
         var adapted = new OwnedSelectorElement(element);
         var context = new HtmlCssSelectorMatchContext(null, cancellationToken);

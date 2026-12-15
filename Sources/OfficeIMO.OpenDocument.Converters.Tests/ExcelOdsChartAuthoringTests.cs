@@ -22,7 +22,7 @@ public sealed class ExcelOdsChartAuthoringTests {
             new[] { new OfficeSeries("Sales", new[] { 10d, 20d }) });
         sheet.AddChart(type, data, new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4, Width = OfficeLength.Pixels(480), Height = OfficeLength.Pixels(300), Title = "Sales" });
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
@@ -51,8 +51,8 @@ public sealed class ExcelOdsChartAuthoringTests {
         Assert.True(converted.TryGetData(out OfficeChartData actual));
         Assert.Equal(new[] { "Jan", "Feb" }, actual.Categories);
         Assert.Equal(new[] { 10d, 20d }, Assert.Single(actual.Series).Values);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class ExcelOdsChartAuthoringTests {
                 drawing.Save();
             }
             using ExcelDocument imported = ExcelDocument.Load(path);
-            OdfConversionResult<OdsDocument> result = imported.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdsDocument> result = imported.ConvertToOdsWithEvidence();
             Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -107,7 +107,7 @@ public sealed class ExcelOdsChartAuthoringTests {
                 frame.Ancestors<Xdr.WorksheetDrawing>().Single().Save();
             }
             using ExcelDocument imported = ExcelDocument.Load(path);
-            OdfConversionResult<OdsDocument> result = imported.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdsDocument> result = imported.ConvertToOdsWithEvidence();
             Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
@@ -137,7 +137,7 @@ public sealed class ExcelOdsChartAuthoringTests {
                 drawing.Save();
             }
             using ExcelDocument imported = ExcelDocument.Load(path);
-            OdfConversionResult<OdsDocument> result = imported.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdsDocument> result = imported.ConvertToOdsWithEvidence();
             Assert.Single(result.Value.GetSheet("Summary")!.Charts);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -162,7 +162,7 @@ public sealed class ExcelOdsChartAuthoringTests {
                 source.Save();
             }
             using ExcelDocument imported = ExcelDocument.Load(path);
-            OdfConversionResult<OdsDocument> result = imported.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdsDocument> result = imported.ConvertToOdsWithEvidence();
             Assert.Single(result.Value.GetSheet("Summary")!.Charts);
             Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
                 mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -180,7 +180,7 @@ public sealed class ExcelOdsChartAuthoringTests {
             new OfficeSeries("Trend", new[] { 12d, 22d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 5, Column = 4 });
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -195,7 +195,7 @@ public sealed class ExcelOdsChartAuthoringTests {
         ExcelChartDataRange range = chart.DataRange!;
         source[range.SheetName].Cell(range.SeriesStartRow, range.SeriesStartColumn).Value("not numeric");
 
-        OdfConversionResult<OdsDocument> result = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> result = source.ConvertToOdsWithEvidence();
         Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -231,7 +231,7 @@ public sealed class ExcelOdsChartAuthoringTests {
                 space.Save();
             }
             using ExcelDocument reloaded = ExcelDocument.Load(path);
-            OdfConversionResult<OdsDocument> result = reloaded.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdsDocument> result = reloaded.ConvertToOdsWithEvidence();
             Assert.Empty(result.Value.GetSheet("Summary")!.Charts);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "charts" &&
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -262,7 +262,7 @@ public sealed class ExcelOdsChartAuthoringTests {
                 space.Save();
             }
             using ExcelDocument reloaded = ExcelDocument.Load(path);
-            OdsChart chart = Assert.Single(reloaded.ConvertToOpenDocumentWithEvidence().Value.GetSheet("Summary")!.Charts);
+            OdsChart chart = Assert.Single(reloaded.ConvertToOdsWithEvidence().Value.GetSheet("Summary")!.Charts);
             SpreadsheetRangeReference address = SpreadsheetRangeReference.Parse(
                 chart.CategoriesAddress!, SpreadsheetAddressDialect.OpenDocument);
             Assert.Equal(dataSheet, address.Start.SheetName);

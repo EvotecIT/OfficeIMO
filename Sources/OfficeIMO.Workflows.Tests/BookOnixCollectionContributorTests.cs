@@ -28,7 +28,7 @@ public sealed class BookOnixCollectionContributorTests {
         Assert.Null(credits[1].Element(Ns + "PersonName"));
         Assert.Equal("1", collections[1].Element(Ns + "Contributor")!.Element(Ns + "SequenceNumber")!.Value);
         Assert.Equal("Author", descriptive.Elements(Ns + "Contributor").Single().Element(Ns + "PersonName")!.Value);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

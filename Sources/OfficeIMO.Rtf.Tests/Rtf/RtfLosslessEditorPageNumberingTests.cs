@@ -19,14 +19,14 @@ public class RtfLosslessEditorPageNumberingTests {
         const string expected = @"{\rtf1\ansi\pgnstarts5\pgnrestart\pgnx720\pgny900\pgnlcrm{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
-        RtfPageSetup pageSetup = read.Document.PageSetup;
+        RtfDocument read = editor.ToDocument();
+        RtfPageSetup pageSetup = read.PageSetup;
         Assert.Equal(5, pageSetup.PageNumberStart);
         Assert.True(pageSetup.PageNumberRestart);
         Assert.Equal(720, pageSetup.PageNumberPositionXTwips);
         Assert.Equal(900, pageSetup.PageNumberPositionYTwips);
         Assert.Equal(RtfPageNumberFormat.LowerRoman, pageSetup.PageNumberFormat);
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -45,7 +45,7 @@ public class RtfLosslessEditorPageNumberingTests {
         const string expected = @"{\rtf1\ansi\pgnstarts3\pgncont\pgnx360\pgny480\pgnucltr{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfPageSetup pageSetup = editor.ToReadResult().Document.PageSetup;
+        RtfPageSetup pageSetup = editor.ToDocument().PageSetup;
         Assert.Equal(3, pageSetup.PageNumberStart);
         Assert.False(pageSetup.PageNumberRestart);
         Assert.Equal(360, pageSetup.PageNumberPositionXTwips);
@@ -55,7 +55,7 @@ public class RtfLosslessEditorPageNumberingTests {
         editor.PageNumbering();
 
         Assert.Equal(rtf, editor.ToRtf());
-        pageSetup = editor.ToReadResult().Document.PageSetup;
+        pageSetup = editor.ToDocument().PageSetup;
         Assert.Null(pageSetup.PageNumberStart);
         Assert.Null(pageSetup.PageNumberRestart);
         Assert.Null(pageSetup.PageNumberPositionXTwips);

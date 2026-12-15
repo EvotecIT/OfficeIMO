@@ -35,7 +35,7 @@ public static partial class EpubManuscript {
         var source = manuscript.CreateSourceDocumentForConversion();
         string title = options.Title ?? source.Title ?? string.Empty;
         string language = options.Language ?? source.DocumentElement?.GetAttribute("lang") ?? source.DocumentElement?.GetAttribute("xml:lang") ?? "en";
-        var publication = EpubPublication.Create(title, language, options.Identifier, retentionLimits: options.RetentionLimits);
+        var publication = EpubPublication.Create(title, language, new EpubPublicationCreateOptions { Identifier = options.Identifier, Limits = options.RetentionLimits });
         string? creator = options.Creator ?? source.QuerySelector("meta[name='author']")?.GetAttribute("content");
         if (!string.IsNullOrWhiteSpace(creator)) publication.Creator = creator;
         foreach (string name in new[] { "description", "rights" }) {

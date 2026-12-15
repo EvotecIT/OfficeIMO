@@ -72,7 +72,7 @@ public sealed class EpubAccessibilityMetadataContracts {
         book.AccessibilityMetadata(Claims());
         Assert.Equal(EpubPreflightStatus.Passed, Discovery(book).Status);
         Assert.Equal(2, Discovery(book).Diagnostics.Count);
-        var legacy = EpubPublication.Create("Legacy", "en", version: EpubVersion.Epub2);
+        var legacy = EpubPublication.Create("Legacy", "en", new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
         Assert.Equal(EpubPreflightStatus.NotChecked, Discovery(legacy).Status);
         Assert.Throws<NotSupportedException>(() => legacy.AccessibilityMetadata(Claims()));
     }

@@ -136,10 +136,10 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 cancellationToken.ThrowIfCancellationRequested(); long end = Math.Min(total - 1, offset + chunkSize - 1); long expected = end - offset + 1;
                 byte[] bytes = await Transport.SendBytesAsync(token, HttpMethod.Get,
                     $"https://www.googleapis.com/drive/v3/files/{Escape(fileId)}?alt=media&supportsAllDrives={Bool(Options.SupportsAllDrives)}",
-                    GoogleWorkspaceRequestSafety.Safe, "Google Drive API", report, cancellationToken,
+                    GoogleWorkspaceRequestSafety.Safe, "Google Drive API", report,
                     maxResponseBytes: expected,
                     configureRequest: request => request.Headers.Range = new RangeHeaderValue(offset, end),
-                    validateResponse: response => ValidateRangedDownloadResponse(response, offset, end, total)).ConfigureAwait(false);
+                    validateResponse: response => ValidateRangedDownloadResponse(response, offset, end, total), cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (bytes.LongLength != expected) throw new InvalidDataException("Google Drive returned an unexpected ranged-download length.");
                 GoogleDriveDownloadFileGuard.EnsurePathReferencesHandle(fullPath, output);
                 await output.WriteAsync(bytes, 0, bytes.Length, cancellationToken).ConfigureAwait(false);

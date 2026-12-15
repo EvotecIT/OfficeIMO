@@ -42,7 +42,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument.Load("Service-review.pdf")
     .Append("Appendix.pdf")
-    .Pages.Rotate(90, "2")
+    .Pages.Rotate(90, 2)
     .Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
@@ -58,20 +58,19 @@ Stamp and watermark operations support text, images and imported pages. Annotati
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfAConversionResult archive = PdfDocument.Load("Service-review.pdf").ConvertToPdfA(new PdfAConversionOptions {
-    Profile = PdfComplianceProfile.PdfA3B,
-    Attachments = PdfAAttachmentPolicy.Refuse
-});
-if (!archive.Succeeded) {
-    foreach (PdfAConversionViolation violation in archive.Report.Violations) {
+try {
+    PdfDocument.Load("Service-review.pdf").SaveAsPdfA("Service-review-archive.pdf", new PdfAExportOptions {
+        Profile = PdfComplianceProfile.PdfA3B,
+        Attachments = PdfAAttachmentPolicy.Refuse
+    });
+} catch (PdfAConversionException refused) {
+    foreach (PdfAConversionViolation violation in refused.Report.Violations) {
         Console.WriteLine($"{violation.Reason} at {violation.Location}: {violation.Message}");
     }
-} else {
-    archive.Save("Service-review-archive.pdf");
 }
 ```
 
-Conversion targets PDF/A-2b, 2u, 3b, 3u, 4 or 4f. It fixes what it can without moving anything on the page and lists every change in `Report.Changes`. When something cannot be made compliant without changing the content, nothing is produced and `Report.Violations` lists every reason by location and object number. `SaveAsPdfA(path)` does the same in one call and throws `PdfAConversionException` on refusal.
+Conversion targets PDF/A-2b, 2u, 3b, 3u, 4 or 4f. It fixes what it can without moving anything on the page and lists every change in `Report.Changes`. When something cannot be made compliant without changing the content, nothing is produced and `PdfAConversionException.Report.Violations` lists every reason by location and object number. `ToPdfA` returns the converted document instead of writing it, and `SaveAsPdfAAsync` writes without blocking.
 
 The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO.Workflows`, as `officeimo pdf convert-to-pdfa` in the command-line tool, and as the `officeimo_pdf_convert_to_pdfa` MCP tool.
 

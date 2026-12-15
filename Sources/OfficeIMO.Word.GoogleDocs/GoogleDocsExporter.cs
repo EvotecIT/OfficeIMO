@@ -107,7 +107,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         "Google Docs API",
                         batch.Report,
                         GoogleDocsJsonSerializerContext.Default.GoogleDocsApiDocumentResponse,
-                        cancellationToken).ConfigureAwait(false);
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
 
                     ConfigureExistingDocumentWrite(batch, existingDocument, effectiveOptions);
 
@@ -181,9 +181,9 @@ namespace OfficeIMO.Word.GoogleDocs {
                     batch.Report,
                     GoogleDocsJsonSerializerContext.Default.GoogleDocsApiCreateDocumentPayload,
                     GoogleDocsJsonSerializerContext.Default.GoogleDocsApiCreateDocumentResponse,
-                    cancellationToken,
                     mutationKind: GoogleWorkspaceMutationKind.Create,
-                    requiredScopes: GoogleWorkspaceScopeCatalog.DocsAuthoring).ConfigureAwait(false);
+                    requiredScopes: GoogleWorkspaceScopeCatalog.DocsAuthoring,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 if (string.IsNullOrWhiteSpace(createResponse.DocumentId)) {
                     throw new InvalidOperationException("Google Docs create response did not return a documentId.");

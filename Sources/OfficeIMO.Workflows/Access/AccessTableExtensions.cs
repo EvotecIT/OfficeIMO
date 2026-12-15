@@ -44,14 +44,23 @@ public static class AccessTableExtensions {
         var settings = Effective(options);
         var timer = Stopwatch.StartNew();
         using AccessDataReader reader = OpenScalarReader(table, settings, cancellationToken, out _);
-        OfficeConversionReport written = CsvDocument.WriteDataReader(path, reader, new CsvSaveOptions {
-            DateTimeFormat = "O",
-            FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
-            FileConflict = settings.FileConflict,
-            MaxOutputBytes = settings.MaxOutputBytes
-        }, cancellationToken);
-        return Report(table, "Csv", path, timer,
-            "CSV renders null and empty text as blank fields. Formula-like text is escaped with a leading apostrophe.").WithAddedDiagnostics(written.Diagnostics);
+        OfficeConversionReport written = CsvDocument.WriteDataReader(path, reader, CsvSettings(settings), cancellationToken);
+        return Report(table, "Csv", Path.GetFullPath(path), timer, CsvNote).WithAddedDiagnostics(written.Diagnostics);
+    }
+
+    /// <summary>Writes the rows of one table as CSV to a caller-owned stream, left open.</summary>
+    /// <remarks>Columns must hold single values; use <see cref="AccessTable.ExportAttachments"/> for attachments. Null and empty text both become
+    /// blank fields, and text that starts like a formula gets a leading apostrophe.</remarks>
+#pragma warning disable RS0026 // The required string or Stream argument keeps the path and stream overloads unambiguous.
+    public static OfficeConversionReport SaveAsCsv(this AccessTable table, Stream stream, AccessTableExportOptions? options = null,
+#pragma warning restore RS0026
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        var settings = Effective(options);
+        var timer = Stopwatch.StartNew();
+        using AccessDataReader reader = OpenScalarReader(table, settings, cancellationToken, out _);
+        OfficeConversionReport written = CsvDocument.WriteDataReader(stream, reader, CsvSettings(settings), leaveOpen: true, cancellationToken);
+        return Report(table, "Csv", null, timer, CsvNote).WithAddedDiagnostics(written.Diagnostics);
     }
 
     /// <summary>Saves the rows of one table as an Excel workbook with a single Data sheet.</summary>
@@ -66,9 +75,36 @@ public static class AccessTableExtensions {
         using (var workbook = ExcelDocument.CreateWriter(path, new ExcelWriterOptions {
             FileConflict = settings.FileConflict, MaxOutputBytes = settings.MaxOutputBytes
         })) workbook.WriteTable("Data", ReadRows(reader), columns, WriteExcelRow, cancellationToken);
-        return Report(table, "Excel", path, timer,
-            "Dates outside Excel's display range or millisecond precision are written as ISO text. Integers and decimals wider than 15 significant digits are written as text.");
+        return Report(table, "Excel", Path.GetFullPath(path), timer, ExcelNote);
     }
+
+    /// <summary>Writes the rows of one table as an Excel workbook with a single Data sheet to a caller-owned stream, left open.</summary>
+    /// <remarks>Columns must hold single values; use <see cref="AccessTable.ExportAttachments"/> for attachments. Dates that Excel cannot show
+    /// and numbers with more than 15 significant digits are written as text.</remarks>
+#pragma warning disable RS0026 // The required string or Stream argument keeps the path and stream overloads unambiguous.
+    public static OfficeConversionReport SaveAsExcel(this AccessTable table, Stream stream, AccessTableExportOptions? options = null,
+#pragma warning restore RS0026
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        var settings = Effective(options);
+        var timer = Stopwatch.StartNew();
+        using AccessDataReader reader = OpenScalarReader(table, settings, cancellationToken, out string[] columns);
+        using (var workbook = ExcelDocument.CreateWriter(stream, new ExcelWriterOptions {
+            MaxOutputBytes = settings.MaxOutputBytes
+        }, leaveOpen: true)) workbook.WriteTable("Data", ReadRows(reader), columns, WriteExcelRow, cancellationToken);
+        return Report(table, "Excel", null, timer, ExcelNote);
+    }
+
+    private const string CsvNote = "CSV renders null and empty text as blank fields. Formula-like text is escaped with a leading apostrophe.";
+
+    private const string ExcelNote = "Dates outside Excel's display range or millisecond precision are written as ISO text. Integers and decimals wider than 15 significant digits are written as text.";
+
+    private static CsvSaveOptions CsvSettings(AccessTableExportOptions settings) => new() {
+        DateTimeFormat = "O",
+        FormulaInjectionPolicy = CsvFormulaInjectionPolicy.Escape,
+        FileConflict = settings.FileConflict,
+        MaxOutputBytes = settings.MaxOutputBytes
+    };
 
     private static AccessTableExportOptions Effective(AccessTableExportOptions? options) {
         var settings = options?.Clone() ?? new AccessTableExportOptions();
@@ -98,8 +134,8 @@ public static class AccessTableExtensions {
         }
     }
 
-    private static OfficeConversionReport Report(AccessTable table, string target, string path, Stopwatch timer, string note) =>
-        new("Access", target, Path.GetFullPath(path), table.RowCount, timer.Elapsed, [
+    private static OfficeConversionReport Report(AccessTable table, string target, string? outputPath, Stopwatch timer, string note) =>
+        new("Access", target, outputPath, table.RowCount, timer.Elapsed, [
             new OfficeDiagnostic("ACCESS_TABLE_REPRESENTATION", OfficeDiagnosticSeverity.Information, note, table.Name, "Access")
         ]);
 

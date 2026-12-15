@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel.IWork;
 
 /// <summary>Projects Apple Numbers sources into editable OfficeIMO Excel workbooks.</summary>
 public static partial class ExcelIWorkConverter {
-    private static NumbersToExcelResult ProjectNumbers(IWorkSourceDocument source,
+    private static NumbersExcelConversion ProjectNumbers(IWorkSourceDocument source,
         IWorkConversionOptions? options = null, bool renderSourcePadding = false) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
@@ -304,9 +304,9 @@ public static partial class ExcelIWorkConverter {
                 ? IWorkProjectionKind.EditableReconstruction
                 : IWorkProjectionKind.VisualFallback;
             cancellationToken.ThrowIfCancellationRequested();
-            return new NumbersToExcelResult(document, source, projection,
+            return new NumbersExcelConversion(document, projection,
                 projection.CreateConversionReport(kind, preview, destinationDiagnostics,
-                    settings.KeepPartialEditableContent), worksheetMappings);
+                    settings.KeepPartialEditableContent).WithWorksheetMappings(worksheetMappings));
         } catch {
             document.Dispose();
             throw;

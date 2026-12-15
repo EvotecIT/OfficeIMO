@@ -73,8 +73,8 @@ namespace OfficeIMO.Archives.Qualification {
                 using var source = new RestoreFailureFile(args[0]);
                 try {
                     if (route == "ReaderSync") {
-                        using var snapshot = ReaderInputLimits.EnsureSeekableReadStream(source, 512L * 1024 * 1024,
-                            CancellationToken.None, out _);
+                        using var snapshot = ReaderInputLimits.EnsureSeekableReadStream(source, 512L * 1024 * 1024, out _,
+                            CancellationToken.None);
                     } else if (route == "ReaderAsync") {
                         using var snapshot = ReaderInputLimits.EnsureSeekableReadStreamAsync(source, 512L * 1024 * 1024)
                             .GetAwaiter().GetResult();

@@ -15,7 +15,7 @@ public sealed class HtmlEditableLayoutReviewWave19Tests {
         string image = "data:image/png;base64," + Convert.ToBase64String(PdfPngTestImages.CreateRgbPng(2, 2));
         string html = "<div style='position:absolute;width:180px;height:70px'>Projected"
             + "<img alt='Rejected marker' src='" + image + "' style='width:24px;height:18px'></div>";
-        var documentOptions = new HtmlConversionDocumentOptions {
+        var documentOptions = new HtmlLoadOptions {
             ResourceUrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
         };
 

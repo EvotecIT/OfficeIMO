@@ -4,25 +4,37 @@ using OfficeIMO.IWork;
 namespace OfficeIMO.PowerPoint.IWork;
 
 public static partial class PowerPointIWorkConverter {
-    /// <summary>Converts a Keynote presentation and returns the PowerPoint model together with the typed source projection and loss report.</summary>
-    /// <remarks>The result keeps the opened source package and its typed projection. Partial reconstructions are returned with their report;
-    /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="KeynoteToPowerPointResult.RequireCompleteEditableReconstruction"/> to reject visual fallbacks
-    /// and incomplete reconstruction. A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
-    public static KeynoteToPowerPointResult ToPowerPoint(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    /// <summary>Converts a Keynote presentation to an editable PowerPoint presentation.</summary>
+    /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="IWorkConversionReport"/>. Partial reconstructions are returned and reported;
+    /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="IWorkConversionReport.RequireCompleteEditableReconstruction"/>
+    /// on the report to reject visual fallbacks and incomplete reconstruction. The typed source projection comes from the source document.
+    /// A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
+    public static PowerPointDocument ToPowerPoint(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
-        KeynoteToPowerPointResult result = ProjectKeynote(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
-        return effective.ApplyLossPolicy(result, result.Report);
+        return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
+            KeynotePowerPointConversion converted = Convert(package, effective, cancellationToken);
+            report = converted.Report;
+            return converted.Value;
+        });
     }
 
-    /// <summary>Converts a Keynote presentation on the thread pool and returns the PowerPoint model together with the typed source projection and loss report.</summary>
+    /// <summary>Converts a Keynote presentation on the thread pool and returns the PowerPoint presentation with its <see cref="IWorkConversionReport"/>.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static Task<KeynoteToPowerPointResult> ToPowerPointAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    public static Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
-        return Task.Run(() => package.ToPowerPoint(effective, cancellationToken), cancellationToken);
+        return Task.Run(() => {
+            KeynotePowerPointConversion converted = Convert(package, effective, cancellationToken);
+            return new OfficeConversionResult<PowerPointDocument>(converted.Value, converted.Report);
+        }, cancellationToken);
+    }
+
+    private static KeynotePowerPointConversion Convert(IWorkSourceDocument package, IWorkConversionOptions effective, CancellationToken cancellationToken) {
+        KeynotePowerPointConversion converted = ProjectKeynote(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
+        return effective.ApplyLossPolicy(converted, converted.Report);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
@@ -73,7 +85,7 @@ public static partial class PowerPointIWorkConverter {
 
     private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, string? path, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
-        using KeynoteToPowerPointResult result = package.ToPowerPoint(effective, cancellationToken);
+        using KeynotePowerPointConversion result = Convert(package, effective, cancellationToken);
         OfficeConversionReport report = result.Report;
         return (OfficeConversionOutput.Encode<PowerPointSaveOptions>(ref report, effective, save => path == null ? result.Value.ToBytes(save) : result.Value.EncodeForPath(path, save)), report);
     }

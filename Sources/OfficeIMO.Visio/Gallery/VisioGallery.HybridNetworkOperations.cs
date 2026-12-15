@@ -6,8 +6,8 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Creates a data-driven hybrid network operations graph that demonstrates racks, servers, storage, edge routing, and telemetry.
         /// </summary>
-        /// <param name="filePath">Target VSDX file path.</param>
-        public static VisioDocument CreateHybridNetworkOperationsGraph(string filePath) {
+        /// <param name="path">Target VSDX file path.</param>
+        public static VisioDocument CreateHybridNetworkOperationsGraph(string path) {
             VisioGraphNodeRecord users = CreateNode("users", "Remote Users", VisioStencils.CollaborationBusiness, "person", "actor");
             users.IsRoot = true;
             users.ShapeData.Add("Population", "Hybrid workforce");
@@ -155,7 +155,7 @@ namespace OfficeIMO.Visio {
             VisioGraphClusterRecord operationsCluster = new("operations-cluster", "Operations Review", new[] { "monitor", "noc" });
             operationsCluster.ShapeData.Add("Owner", "SRE");
 
-            return VisioDocument.Create(filePath)
+            return VisioDocument.Create(path)
                 .GraphDiagram("Hybrid Network Operations Graph", graph => graph
                     .Title("Hybrid Network Operations Map")
                     .Theme(VisioStyleTheme.Technical())

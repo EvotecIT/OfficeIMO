@@ -997,8 +997,8 @@ Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-Of
 ### [New-OfficeExcelMergeOptions](New-OfficeExcelMergeOptions.md)
 Creates native import policies and typed worksheet selections for Merge-OfficeDocument.
 
-### [New-OfficeExcelOpenDocumentOptions](New-OfficeExcelOpenDocumentOptions.md)
-Creates Excel/OpenDocument conversion settings.
+### [New-OfficeExcelOdsOptions](New-OfficeExcelOdsOptions.md)
+Creates Excel to ODS conversion settings.
 
 ### [New-OfficeExcelPdfOptions](New-OfficeExcelPdfOptions.md)
 Creates discoverable Excel-to-PDF conversion options for Convert-OfficeDocument -To Pdf.
@@ -1071,6 +1071,15 @@ Creates a live Jupyter notebook that can be populated and saved without running 
 
 ### [New-OfficeOcrOptions](New-OfficeOcrOptions.md)
 Creates OCR settings without starting a provider or downloading language data.
+
+### [New-OfficeOdpPowerPointOptions](New-OfficeOdpPowerPointOptions.md)
+Creates ODP to PowerPoint conversion settings.
+
+### [New-OfficeOdsExcelOptions](New-OfficeOdsExcelOptions.md)
+Creates ODS to Excel conversion settings.
+
+### [New-OfficeOdtWordOptions](New-OfficeOdtWordOptions.md)
+Creates ODT to Word conversion settings.
 
 ### [New-OfficeOneNoteLoadOptions](New-OfficeOneNoteLoadOptions.md)
 Creates native OneNoteLoadOptions settings for document operations.
@@ -1147,8 +1156,8 @@ Creates discoverable slide rendering settings for Export-OfficeDocumentImage.
 ### [New-OfficePowerPointInspectionOptions](New-OfficePowerPointInspectionOptions.md)
 Chooses native presentation inspection reports without changing a document.
 
-### [New-OfficePowerPointOpenDocumentOptions](New-OfficePowerPointOpenDocumentOptions.md)
-Creates PowerPoint/OpenDocument conversion settings.
+### [New-OfficePowerPointOdpOptions](New-OfficePowerPointOdpOptions.md)
+Creates PowerPoint to ODP conversion settings.
 
 ### [New-OfficePowerPointPdfOptions](New-OfficePowerPointPdfOptions.md)
 Creates native PowerPoint-to-PDF options for Convert-OfficeDocument.
@@ -1204,8 +1213,8 @@ Creates discoverable page and rendering settings for Export-OfficeDocumentImage 
 ### [New-OfficeWordMarkdownOptions](New-OfficeWordMarkdownOptions.md)
 Creates native Word-to-Markdown options for Convert-OfficeDocument.
 
-### [New-OfficeWordOpenDocumentOptions](New-OfficeWordOpenDocumentOptions.md)
-Creates Word/OpenDocument conversion settings.
+### [New-OfficeWordOdtOptions](New-OfficeWordOdtOptions.md)
+Creates Word to ODT conversion settings.
 
 ### [New-OfficeWordPdfOptions](New-OfficeWordPdfOptions.md)
 Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument.
@@ -1226,7 +1235,7 @@ Trains a Zstandard dictionary from sample files, for compressing many small, sim
 Opens an Access database without running its queries, macros, VBA or linked connections.
 
 ### [Open-OfficeAsciiDoc](Open-OfficeAsciiDoc.md)
-Parses an AsciiDoc file or source string into OfficeIMO's native document model.
+Parses an AsciiDoc file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.
 
 ### [Open-OfficeEmail](Open-OfficeEmail.md)
 Reads a native EML, EMLX, MSG, or TNEF artifact with bounded diagnostics.
@@ -1244,7 +1253,7 @@ Opens a workbook for explicit editing, or atomically saves a completed content b
 Reads a supported Apple Pages, Numbers, or Keynote package without launching iWork.
 
 ### [Open-OfficeLatex](Open-OfficeLatex.md)
-Parses a LaTeX file or source string into OfficeIMO's native document model.
+Parses a LaTeX file or source string into OfficeIMO's native document model, with its parser diagnostics on Diagnostics.
 
 ### [Open-OfficeMarkdown](Open-OfficeMarkdown.md)
 Opens native Markdown from a file or parses text; a file content block saves atomically.
@@ -1268,7 +1277,7 @@ Opens a presentation for explicit editing, or atomically saves a completed conte
 Loads a project without calculating or executing its content.
 
 ### [Open-OfficeRtf](Open-OfficeRtf.md)
-Reads an RTF file or RTF text into a read result with the document, embedded payloads and diagnostics.
+Reads an RTF file or RTF text into a document that keeps its original source, embedded payloads and diagnostics.
 
 ### [Open-OfficeToml](Open-OfficeToml.md)
 Opens a TOML file, stream or text as a lossless live document; a file content block saves atomically.

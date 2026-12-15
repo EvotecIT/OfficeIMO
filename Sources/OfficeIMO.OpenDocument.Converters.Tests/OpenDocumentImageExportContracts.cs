@@ -20,9 +20,9 @@ public sealed class OpenDocumentImageExportContracts {
         string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-odf-images-" + System.Guid.NewGuid().ToString("N"));
         try {
             OfficeConversionReport[] reports = {
-                await text.SaveAsImagesAsync(System.IO.Path.Combine(folder, "odt"), new WordImageExportOptions { Format = OfficeImageExportFormat.Svg }),
-                await spreadsheet.SaveAsImagesAsync(System.IO.Path.Combine(folder, "ods"), new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg }),
-                await presentation.SaveAsImagesAsync(System.IO.Path.Combine(folder, "odp"), new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg })
+                await text.SaveAsImagesAsync(System.IO.Path.Combine(folder, "odt"), new OdtImageExportOptions { Format = OfficeImageExportFormat.Svg }),
+                await spreadsheet.SaveAsImagesAsync(System.IO.Path.Combine(folder, "ods"), new OdsImageExportOptions { Format = OfficeImageExportFormat.Svg }),
+                await presentation.SaveAsImagesAsync(System.IO.Path.Combine(folder, "odp"), new OdpImageExportOptions { Format = OfficeImageExportFormat.Svg })
             };
             Assert.Equal(new[] { "ODT", "ODS", "ODP" }, reports.Select(report => report.Source));
             Assert.All(reports, report => { Assert.Equal(1, report.ItemsWritten); Assert.Equal("Svg", report.Target); });
@@ -61,9 +61,9 @@ public sealed class OpenDocumentImageExportContracts {
         slideRun.UnderlineStyle = OdfTextDecorationStyle.Wave;
         slideRun.TextPosition = OdfTextPosition.Superscript;
 
-        OfficeImageExportResult odt = Assert.Single(text.ToImages(new WordImageExportOptions { Format = format }));
-        OfficeImageExportResult ods = Assert.Single(spreadsheet.ToImages(new ExcelImageExportOptions { Format = format }));
-        OfficeImageExportResult odp = Assert.Single(presentation.ToImages(new PowerPointImageExportOptions { Format = format }));
+        OfficeImageExportResult odt = Assert.Single(text.ToImages(new OdtImageExportOptions { Format = format }));
+        OfficeImageExportResult ods = Assert.Single(spreadsheet.ToImages(new OdsImageExportOptions { Format = format }));
+        OfficeImageExportResult odp = Assert.Single(presentation.ToImages(new OdpImageExportOptions { Format = format }));
 
         Assert.All(new[] { odt, ods, odp }, result => {
             Assert.Equal(format, result.Format);
@@ -91,7 +91,7 @@ public sealed class OpenDocumentImageExportContracts {
     public void OdtImageBridgeAppliesAggregateLossPolicyAfterConversion() {
         OdtDocument source = OdtDocument.Create();
         source.AddTrackedParagraphInsertion("Unsupported change", "Reviewer");
-        var options = new WordImageExportOptions {
+        var options = new OdtImageExportOptions {
             Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
         };
 
@@ -105,7 +105,7 @@ public sealed class OpenDocumentImageExportContracts {
         source.AddSheet("One").Cell(0, 0).Text("First");
         source.AddSheet("Two").Cell(0, 0).Number(2);
         IReadOnlyList<OfficeImageExportResult> results =
-            source.ToImages(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Svg });
+            source.ToImages(new OdsImageExportOptions { Format = OfficeImageExportFormat.Svg });
 
         Assert.Equal(new[] { "One", "Two" }, results.Select(result => result.Name));
     }

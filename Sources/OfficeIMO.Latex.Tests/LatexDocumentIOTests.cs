@@ -6,19 +6,19 @@ namespace OfficeIMO.Latex.Tests;
 
 public sealed class LatexDocumentIOTests {
     [Fact]
-    public void ParseAndLoadExposeDirectAndStructuredLifecycleResults() {
+    public void ParseAndLoadReturnTheDocumentAndReportReadDiagnostics() {
         const string source = "\\documentclass{article}\n\\begin{document}\nBody\n\\end{document}\n";
+        var reports = new List<OfficeConversionReport>();
+        var options = new LatexLoadOptions { OnReport = reports.Add };
 
-        LatexDocument direct = LatexDocument.Parse(source).Document;
-        LatexParseResult parsed = LatexDocument.Parse(source);
+        LatexDocument parsed = LatexDocument.Parse(source, options);
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(source));
-        LatexDocument loaded = LatexDocument.Load(stream).Document;
+        LatexDocument loaded = LatexDocument.Load(stream, options);
 
-        Assert.Equal(source, direct.ToLatex());
+        Assert.Equal(source, parsed.ToLatex());
         Assert.Equal(source, loaded.ToLatex());
-        Assert.IsAssignableFrom<IOfficeResult<LatexDocument>>(parsed);
-        Assert.Same(parsed.Document, parsed.Value);
-        Assert.Same(parsed.Document, parsed.RequireValue());
+        Assert.Equal(2, reports.Count);
+        Assert.All(reports, report => Assert.Equal(parsed.Diagnostics.Count, report.Diagnostics.Count));
     }
 
     [Fact]
@@ -27,24 +27,24 @@ public sealed class LatexDocumentIOTests {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes(source));
         input.Position = 5;
 
-        LatexParseResult loaded = await LatexDocument.LoadAsync(input);
+        LatexDocument loaded = await LatexDocument.LoadAsync(input);
 
         Assert.Equal(5, input.Position);
         input.ReadByte();
-        Assert.Equal(source, loaded.Document.ToLatex());
+        Assert.Equal(source, loaded.ToLatex());
 
         using var output = new MemoryStream(new byte[128], writable: true);
         output.Position = 23;
-        await loaded.Document.SaveAsync(output);
+        await loaded.SaveAsync(output);
 
         Assert.Equal(0, output.Position);
-        Assert.Equal(loaded.Document.ToBytes(), output.ToArray());
+        Assert.Equal(loaded.ToBytes(), output.ToArray());
         output.WriteByte(0);
     }
 
     [Fact]
     public async Task AsyncLifecycle_HonorsPreCanceledTokensWithoutMutatingStreams() {
-        LatexDocument document = LatexDocument.Parse("Body\n").Document;
+        LatexDocument document = LatexDocument.Parse("Body\n");
         using var output = new MemoryStream(new byte[] { 1, 2, 3 });
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
@@ -75,9 +75,9 @@ public sealed class LatexDocumentIOTests {
         byte[] payload = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(source)).ToArray();
         using var input = new MemoryStream(payload);
 
-        LatexParseResult result = LatexDocument.Load(input);
+        LatexDocument result = LatexDocument.Load(input);
 
-        Assert.Equal(source, result.Document.ToLatex());
+        Assert.Equal(source, result.ToLatex());
     }
 
     [Fact]
@@ -96,9 +96,9 @@ public sealed class LatexDocumentIOTests {
                 byte[] payload = encoding.GetPreamble().Concat(encoding.GetBytes(source)).ToArray();
                 File.WriteAllBytes(path, payload);
 
-                LatexParseResult result = LatexDocument.Load(path);
+                LatexDocument result = LatexDocument.Load(path);
 
-                Assert.Equal(source, result.Document.ToLatex());
+                Assert.Equal(source, result.ToLatex());
             } finally {
                 if (File.Exists(path)) File.Delete(path);
             }

@@ -82,7 +82,7 @@ internal static partial class PdfRedactionVerification {
             int pageCount = rendered.Pages.Count;
             long totalOutputBytes = 0;
             for (int first = 1; first <= pageCount; first += batchPages) {
-                renderOptions.PageSelector = PdfPageSelection.From(new PdfPageRange(first, Math.Min(pageCount, first + batchPages - 1))).ToPageSelector();
+                renderOptions.PageSelector = OfficePageSelector.FromRange(first, Math.Min(pageCount, first + batchPages - 1));
                 foreach (PdfPageRenderResult render in PdfImageExportEngine.RenderPages(_ => rendered, renderOptions, options.CancellationToken)) {
                     totalOutputBytes = checked(totalOutputBytes + render.OutputByteLength);
                     if (totalOutputBytes > renderOptions.MaxOutputBytes)

@@ -1,0 +1,25 @@
+using OfficeIMO.Email;
+using OfficeIMO.Html;
+
+namespace OfficeIMO.Mhtml;
+
+/// <summary>Settings for loading an MHTML archive: the bounded MIME reader and the HTML parse of the root document.</summary>
+public sealed class MhtmlLoadOptions {
+    private EmailLoadOptions _mimeOptions = EmailLoadOptions.Default;
+    private HtmlLoadOptions _htmlOptions = new HtmlLoadOptions();
+
+    /// <summary>Limits of the MIME reader that unpacks the archive. Defaults to <see cref="EmailLoadOptions.Default"/>.</summary>
+    public EmailLoadOptions MimeOptions {
+        get => _mimeOptions;
+        set => _mimeOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Parser, trust and URL settings for the root HTML document. The archive base URI and embedded resources are applied on top.</summary>
+    public HtmlLoadOptions HtmlOptions {
+        get => _htmlOptions;
+        set => _htmlOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Creates an independent copy, including the HTML settings.</summary>
+    public MhtmlLoadOptions Clone() => new MhtmlLoadOptions { MimeOptions = MimeOptions, HtmlOptions = HtmlOptions.Clone() };
+}

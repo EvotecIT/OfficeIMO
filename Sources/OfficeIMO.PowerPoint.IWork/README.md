@@ -11,15 +11,18 @@ using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("source.key");
-using KeynoteToPowerPointResult result = source.ToPowerPoint(
-    new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
+IWorkConversionReport? report = null;
+using PowerPointDocument converted = source.ToPowerPoint(new IWorkConversionOptions {
+    Mode = IWorkConversionMode.Auto,
+    OnReport = finished => report = (IWorkConversionReport)finished
+});
 
-Console.WriteLine(result.Report.ProjectionKind);
-Console.WriteLine(result.HasLoss);
-result.Value.Save("converted.pptx");
+Console.WriteLine(report!.ProjectionKind);
+Console.WriteLine(report.HasLoss);
+converted.Save("converted.pptx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options)` returns the presentation together with the typed Keynote projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsPowerPoint` writes the presentation and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options)` returns the presentation and hands its `IWorkConversionReport` (diagnostics, preserved source records and whether the output is editable or a visual fallback) to `OnReport`; `ToPowerPointAsync` returns both in an `OfficeConversionResult`. Partial reconstructions are returned and reported, and `report.ThrowIfLoss()` or `report.RequireCompleteEditableReconstruction()` rejects them. The typed Keynote projection comes from `source.ReadKeynote()`. `SaveAsPowerPoint` writes the presentation and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
 
 The same options control loss and output. `LossPolicy = OfficeLossPolicy.Fail` rejects a conversion that reports loss, `FileConflict = OfficeFileConflictPolicy.Fail` keeps an existing file, and `MaxOutputBytes` (1 GiB by default) limits the saved file.
 
@@ -53,7 +56,7 @@ var options = new IWorkConversionOptions {
 };
 ```
 
-This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `KeepPartialEditableContent` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, use the result API with `RequireCompleteVisualCoverage = false` and inspect its coverage and fidelity report. `ToPowerPoint` can return permitted partial or preview output; retain the common report when using that path. `result.RequireCompleteEditableReconstruction()` returns the destination after checking assessed content completeness and disposes rejected output; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
+This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `KeepPartialEditableContent` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, set `RequireCompleteVisualCoverage = false` and inspect the coverage and fidelity report delivered to `OnReport`. `ToPowerPoint` can return permitted partial or preview output, so keep that report when using it. `report.RequireCompleteEditableReconstruction()` checks assessed content completeness; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
 
 Qualified non-tiered decimal levels 0 and 1 retain starts, restarts and parent resets. Resuming after ordinary text, returning to a parent level or changing the qualified marker font/size restates the recovered counter for the receiving application. Counters outside 1–32767 are rejected before destination mutation. The bounded decimal marker profile stores a whole-point marker size independently of uniform body-run size through `BulletSize`, preserving 11-point marker declarations with 12-point text without percentage rounding. Other marker profiles keep their existing measurement and fidelity checks; native Keynote rendering retains its own qualification boundary.
 
@@ -67,7 +70,7 @@ Loading and converting both accept cancellation:
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
     "source.key", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Keynote }, cancellation.Token);
-using KeynoteToPowerPointResult cancellable = cancellableSource.ToPowerPoint(options, cancellation.Token);
+using PowerPointDocument cancellable = cancellableSource.ToPowerPoint(options, cancellation.Token);
 ```
 
 The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.

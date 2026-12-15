@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Html;
 /// Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $document</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHtmlConversionOptions", DefaultParameterSetName = "Default")]
-[OutputType(typeof(HtmlConversionDocumentOptions))]
+[OutputType(typeof(HtmlLoadOptions))]
 public sealed class NewOfficeHtmlConversionOptionsCommand : PSCmdlet {
     /// <summary>Built-in conversion profile.</summary>
     [Parameter(ParameterSetName = "Default")] public HtmlConversionProfile? Profile { get; set; }
@@ -26,7 +26,7 @@ public sealed class NewOfficeHtmlConversionOptionsCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new HtmlConversionDocumentOptions();
+        var options = new HtmlLoadOptions();
         if (Profile.HasValue) options.Profile = Profile.Value;
         if (Trust.HasValue) options.Trust = Trust.Value;
         if (!string.IsNullOrWhiteSpace(BaseUri)) options.BaseUri = HtmlOptionsCommandUtilities.NormalizeBaseUri(SessionState, BaseUri!);

@@ -66,7 +66,7 @@ public sealed class XpsReaderTests {
         var page = doc.Pages[0]; var xml = page.GetMarkup();
         xml.Elements().First().SetAttributeValue("FixedPage.NavigateUri", "https://example.test/native");
         xml.Elements().Last().SetAttributeValue("FixedPage.NavigateUri", "/" + doc.Pages[1].PartName + "#Target"); page.ReplaceMarkup(xml);
-        var result = doc.ToOfficeDocumentReadResult();
+        var result = doc.ReadDocument();
         Assert.Equal(2, result.Links.Count); Assert.Equal("https://example.test/native", result.Links[0].Uri);
         Assert.Equal(2, result.Links[1].DestinationPageNumber); Assert.Equal("Target", result.Links[1].DestinationName);
         Assert.Equal(1, result.Links[1].Location.Page); Assert.Equal("Internal", result.Links[1].Text);
@@ -77,7 +77,7 @@ public sealed class XpsReaderTests {
     public void OverlappingNativeTextOwnershipIsRejected() {
         var doc = Create(XpsFormat.Xps, new[] { "Text" }); var ns = doc.StructureNamespace;
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, Paragraph(ns, "Text", "Text")));
-        Assert.Throws<NotSupportedException>(() => doc.ToOfficeDocumentReadResult());
+        Assert.Throws<NotSupportedException>(() => doc.ReadDocument());
     }
 
     [Theory]
@@ -112,7 +112,7 @@ public sealed class XpsReaderTests {
         Assert.Equal(bytes.LongLength, result.Source.LengthBytes);
         Assert.Equal(OfficeDocumentAssetHash.ComputeSha256Hex(bytes), result.Source.SourceHash);
         Assert.Equal("Text", Assert.Single(result.Chunks).Text);
-        var loaded = doc.ToOfficeDocumentReadResult(); Assert.Null(loaded.Source.SourceHash); Assert.Null(Assert.Single(loaded.Chunks).SourceHash);
+        var loaded = doc.ReadDocument(); Assert.Null(loaded.Source.SourceHash); Assert.Null(Assert.Single(loaded.Chunks).SourceHash);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class XpsReaderTests {
                 new XElement(ns + "TableRowStructure", new XElement(ns + "TableCellStructure", Paragraph(ns, "Other")))))));
         var native = doc.ToOfficeDocumentModel();
         var table = Assert.Single(native.Tables); Assert.Equal(new[] { "Cell", "", "" }, table.Rows[0]); Assert.Equal(new[] { "", "", "Other" }, table.Rows[1]);
-        var result = doc.ToOfficeDocumentReadResult(readerOptions: new ReaderOptions { MaxTableRows = 1 });
+        var result = doc.ReadDocument(options: new ReaderOptions { MaxTableRows = 1 });
         var projected = Assert.Single(result.Tables); Assert.Single(projected.Rows); Assert.True(projected.Truncated); Assert.Equal(2, projected.TotalRowCount);
         Assert.Equal(new[] { "Marker", "Body", "Cell", "Other" }, result.Chunks.Select(c => c.Text));
         Assert.Equal("list-marker", result.Blocks[0].Kind);
@@ -156,7 +156,7 @@ public sealed class XpsReaderTests {
                 new XElement(ns + "TableRowStructure", new XElement(ns + "TableCellStructure", Paragraph(ns, "FirstCell"))),
                 new XElement(ns + "TableRowStructure", new XElement(ns + "TableCellStructure", Paragraph(ns, "LastCell")))))));
         foreach (int rows in new[] { 1, 2 }) {
-            var result = doc.ToOfficeDocumentReadResult(readerOptions: new ReaderOptions { MaxTableRows = rows });
+            var result = doc.ReadDocument(options: new ReaderOptions { MaxTableRows = rows });
             string markdown = Assert.Single(result.GetPageMarkdown()).Markdown;
             Assert.Equal(1, markdown.Split(new[] { "FirstCell" }, StringSplitOptions.None).Length - 1);
             Assert.Equal(1, markdown.Split(new[] { "LastCell" }, StringSplitOptions.None).Length - 1);
@@ -167,7 +167,7 @@ public sealed class XpsReaderTests {
 
     [Fact]
     public void SummaryCountsDescribeNativeBlocksRatherThanChunkSplits() {
-        var result = Create(XpsFormat.OpenXps, new[] { new string('x', 9000) }).ToOfficeDocumentReadResult();
+        var result = Create(XpsFormat.OpenXps, new[] { new string('x', 9000) }).ReadDocument();
         Assert.Single(result.Blocks); Assert.Equal(2, result.Chunks.Count);
         Assert.Equal("1", Assert.Single(result.Metadata, m => m.Id == "reader-block-count").Value);
         Assert.Equal("2", Assert.Single(result.Metadata, m => m.Id == "reader-chunk-count").Value);
@@ -180,7 +180,7 @@ public sealed class XpsReaderTests {
         XElement Table(params XElement[] children) => new(ns + "TableStructure", new XElement(ns + "TableRowGroupStructure",
             new XElement(ns + "TableRowStructure", new XElement(ns + "TableCellStructure", children))));
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, null, null, Table(Paragraph(ns, "Before"), Table(Paragraph(ns, "Inner")), Paragraph(ns, "After"))));
-        var result = doc.ToOfficeDocumentReadResult();
+        var result = doc.ReadDocument();
         Assert.Equal(2, result.Tables.Count); Assert.Single(result.Pages[0].Tables);
         foreach (var transport in new[] { result, OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(result)) }) {
             string markdown = Assert.Single(transport.GetPageMarkdown()).Markdown;
@@ -197,7 +197,7 @@ public sealed class XpsReaderTests {
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "one", Table("Alpha")));
         doc.Pages[1].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "two", Table("Beta")));
         doc.Documents[0].ReplaceDocumentStructureMarkup(Story(doc, "body", (1, "one"), (2, "two")));
-        var result = doc.ToOfficeDocumentReadResult();
+        var result = doc.ReadDocument();
         Assert.Single(result.Tables); Assert.All(result.Pages, page => Assert.Empty(page.Tables));
         var markdown = result.GetPageMarkdown();
         Assert.Contains("Alpha", markdown[0].Markdown); Assert.DoesNotContain("Beta", markdown[0].Markdown);
@@ -229,7 +229,7 @@ public sealed class XpsReaderTests {
                 new XElement(xml.Name.Namespace + "Glyphs", new XAttribute("UnicodeString", "ResourceOnly")))))));
         page.ReplaceMarkup(xml);
         Assert.DoesNotContain("ResourceOnly", page.ExtractText());
-        var result = doc.ToOfficeDocumentReadResult(); Assert.Equal("Visible", Assert.Single(result.Chunks).Text);
+        var result = doc.ReadDocument(); Assert.Equal("Visible", Assert.Single(result.Chunks).Text);
         Assert.Contains(result.Diagnostics, d => d.Code == "XpsGlyphTextUnavailable");
         Assert.Contains(result.Diagnostics, d => d.Code == "XpsMarkupTextOrder");
     }
@@ -238,7 +238,7 @@ public sealed class XpsReaderTests {
     public void BoundedChunksKeepAllUnicodeScalars() {
         string text = new string('a', 255) + "😀b";
         var doc = Create(XpsFormat.OpenXps, new[] { text });
-        var result = doc.ToOfficeDocumentReadResult(readerOptions: new ReaderOptions { MaxChars = 256 });
+        var result = doc.ReadDocument(options: new ReaderOptions { MaxChars = 256 });
         Assert.Equal(2, result.Chunks.Count);
         Assert.Equal(text, string.Concat(result.Chunks.Select(c => c.Text)));
         Assert.All(result.Chunks, c => Assert.False(char.IsHighSurrogate(c.Text[c.Text.Length - 1])));
@@ -248,10 +248,10 @@ public sealed class XpsReaderTests {
     [Fact]
     public void PreviewUsesNativeSvgAndPreCanceledProjectionStops() {
         var doc = Create(XpsFormat.OpenXps, new[] { "Text" });
-        var result = doc.ToOfficeDocumentReadResult(xpsOptions: new ReaderXpsOptions { IncludeSvgPreviewAssets = true });
+        var result = doc.ReadDocument(formatOptions: new ReaderXpsOptions { IncludeSvgPreviewAssets = true });
         var asset = Assert.Single(result.Assets); Assert.Equal("image/svg+xml", asset.MediaType); Assert.NotEmpty(asset.PayloadBytes!);
         using var canceled = new CancellationTokenSource(); canceled.Cancel();
-        Assert.Throws<OperationCanceledException>(() => doc.ToOfficeDocumentReadResult(cancellationToken: canceled.Token));
+        Assert.Throws<OperationCanceledException>(() => doc.ReadDocument(cancellationToken: canceled.Token));
     }
 
     private sealed class NonSeekable : Stream {

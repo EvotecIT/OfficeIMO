@@ -118,7 +118,7 @@ public static class ReaderInputLimits {
     /// Seekable inputs are read from the beginning and restored to their original position.
     /// Non-seekable inputs are read from their current forward position.
     /// </summary>
-    public static Stream EnsureSeekableReadStream(Stream stream, long? maxInputBytes, CancellationToken cancellationToken, out bool ownsStream) =>
+    public static Stream EnsureSeekableReadStream(Stream stream, long? maxInputBytes, out bool ownsStream, CancellationToken cancellationToken = default) =>
         MarkSnapshotExposed(EnsureSeekableReadStream(
             stream, maxInputBytes, inputLimitProbe: null, cancellationToken, out ownsStream));
 

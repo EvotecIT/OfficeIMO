@@ -64,7 +64,7 @@ public sealed class GetOfficePdfImageCommand : PSCmdlet {
     private void Inspect(PdfDocument document) {
         string? directory = OutputDirectory == null ? null : OfficePath.ResolveOutput(SessionState, OutputDirectory, directory: true);
         if (directory != null && !ShouldProcess(directory, "Extract PDF images")) return;
-        var images = Page == null ? document.Images.Extract() : document.Images.Extract(Page.ToString());
+        var images = Page == null ? document.Images.Extract() : document.Images.Extract(Page.Selection);
         int savedIndex = 0;
         foreach (var image in images) {
             if (directory == null) { WriteObject(image); continue; }

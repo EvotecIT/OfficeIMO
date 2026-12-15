@@ -191,3 +191,7 @@ Add `using OfficeIMO.PowerPoint.Legacy;`. Types for the binary PowerPoint format
 ## `PowerPointImage.MimeType`
 
 Read `ContentType`, like `WordImage.ContentType` and `ExcelImage.ContentType`; it returns the same value.
+
+## `PowerPointDocument.InspectReviewComments`
+
+The overloads with and without a token are one method with `CancellationToken cancellationToken = default`. Calls compile unchanged.

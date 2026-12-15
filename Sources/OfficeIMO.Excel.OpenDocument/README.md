@@ -9,7 +9,7 @@ using OfficeIMO.OpenDocument;
 
 using ExcelDocument workbook = ExcelDocument.Load("report.xlsx");
 OfficeConversionReport report = null!;
-using OdsDocument converted = workbook.ToOpenDocument(new() { OnReport = r => report = r });
+using OdsDocument converted = workbook.ToOds(new() { OnReport = r => report = r });
 converted.Save("report.ods");
 
 foreach (var mapping in ((OdfConversionReport)report).Mappings) {
@@ -37,7 +37,7 @@ ODF permits one annotation per spreadsheet cell. An Excel threaded discussion is
 
 Formula and address conversion uses typed Excel A1/OpenFormula syntax. Quoted worksheet names, absolute references, ranges, arrays, unions, intersections, strings, and separator changes are handled structurally; unsupported structured or external references fail closed and retain cached ODS values where available.
 
-`ExcelOpenDocumentConversionOptions` bounds rows, columns, converted cells, and merge or validation-range materialization in both directions. Content omitted by those limits or disabled style options is returned as a `Skipped` mapping rather than silently disappearing. Set `LossPolicy = OfficeLossPolicy.Fail` when a workflow must reject any approximation, skipped feature, or unsupported mapping.
+`ExcelOdsExportOptions` (Excel to ODS) and `OdsExcelExportOptions` (ODS to Excel, which also limits row layouts) bound rows, columns, converted cells, and merge or validation-range materialization. Content omitted by those limits or disabled style options is returned as a `Skipped` mapping rather than silently disappearing. Set `LossPolicy = OfficeLossPolicy.Fail` when a workflow must reject any approximation, skipped feature, or unsupported mapping.
 
 ## Install
 
@@ -57,7 +57,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
 
 using var source = OdsDocument.Load("input.ods");
-var options = new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
+var options = new OdsImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 IReadOnlyList<OfficeImageExportResult> images = source.ToImages(options);
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```

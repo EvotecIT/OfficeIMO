@@ -5,7 +5,7 @@ order: 54
 packages:
   - OfficeIMO.Excel.Csv
   - OfficeIMO.Csv
-limits: "Conversion reports list omitted headers and schema projection; set `LossPolicy` to `OfficeLossPolicy.Fail` in `ExcelCsvOptions` to reject them before writing."
+limits: "Conversion reports list omitted headers and schema projection; set `LossPolicy` to `OfficeLossPolicy.Fail` in `CsvExcelExportOptions` to reject them before writing."
 search_terms:
   - csv to excel
   - csv to xlsx
@@ -33,10 +33,10 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
 
 using var book = ExcelDocument.Create();
-ExcelCsvReport imported = book.ImportCsvFile("sales.csv", new ExcelCsvOptions {
+ExcelCsvReport imported = book.ImportCsv("sales.csv", new CsvExcelExportOptions {
     SheetName = "Sales",
     TableName = "Sales",
-    CsvReader = new CsvReaderOptions { DetectDelimiter = true, InferSchema = true, SchemaSampleRows = 1000 }
+    CsvLoad = new CsvLoadOptions { DetectDelimiter = true, InferSchema = true, SchemaSampleRows = 1000 }
 });
 Console.WriteLine($"Delimiter '{imported.DelimiterText}', table {imported.TableName}, {imported.ItemsWritten} rows");
 book.Save("sales.xlsx");

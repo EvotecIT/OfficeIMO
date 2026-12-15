@@ -243,6 +243,9 @@ internal sealed class CsvParsingSettings
     /// <summary>How often <see cref="ProgressCallback"/> is called, in emitted records; <c>0</c> disables it.</summary>
     public int ProgressReportInterval { get; set; } = 10_000;
 
+    /// <summary>The progress receiver the caller configured; <see cref="BeginRead"/> binds it to one read.</summary>
+    public IProgress<CsvProgress>? Progress { get; set; }
+
     /// <summary>The progress sink of the read these settings belong to.</summary>
     public Action<CsvProgress>? ProgressCallback { get; set; }
 
@@ -262,10 +265,10 @@ internal sealed class CsvParsingSettings
     /// Attaches the cancellation token and progress sink of one read, and a fresh error list when malformed records
     /// are skipped. Called on a copy at every public entry point, so options can be reused.
     /// </summary>
-    internal void BeginRead(IProgress<CsvProgress>? progress, CancellationToken cancellationToken)
+    internal void BeginRead(CancellationToken cancellationToken)
     {
         CancellationToken = cancellationToken;
-        ProgressCallback = progress is null ? null : progress.Report;
+        ProgressCallback = Progress is null ? null : Progress.Report;
         ParseErrors = ParseErrorAction == CsvParseErrorAction.SkipRow ? new List<CsvParseError>() : null;
     }
 
@@ -314,5 +317,5 @@ internal sealed class CsvParsingSettings
         return clone;
     }
 
-    public static implicit operator CsvParsingSettings(CsvReaderOptions options) => options.Parsing;
+    public static implicit operator CsvParsingSettings(CsvLoadOptions options) => options.Parsing;
 }

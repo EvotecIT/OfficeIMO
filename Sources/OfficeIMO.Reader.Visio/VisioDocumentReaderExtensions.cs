@@ -9,19 +9,19 @@ public static class VisioDocumentReaderExtensions {
     /// <summary>
     /// Converts an already loaded Visio document into the shared structured read result without serializing and reopening it.
     /// </summary>
-    public static OfficeDocumentReadResult ToOfficeDocumentReadResult(
+    public static OfficeDocumentReadResult ReadDocument(
         this VisioDocument document,
         string? sourceName = null,
-        ReaderOptions? readerOptions = null,
-        ReaderVisioOptions? visioOptions = null,
+        ReaderOptions? options = null,
+        ReaderVisioOptions? formatOptions = null,
         CancellationToken cancellationToken = default) {
         ReaderOptions effectiveReaderOptions =
-            DocumentReaderEngine.NormalizeOptions(readerOptions);
+            DocumentReaderEngine.NormalizeOptions(options);
         return VisioReaderAdapter.ReadDocument(
             document,
             sourceName,
             effectiveReaderOptions,
-            visioOptions,
+            formatOptions,
             cancellationToken);
     }
 }

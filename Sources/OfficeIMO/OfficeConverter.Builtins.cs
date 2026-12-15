@@ -91,11 +91,10 @@ public static partial class OfficeConverter {
                 break;
             }
             case "spreadsheet-xml-xlsx": {
-                var xmlOptions = new ExcelSpreadsheetXmlOptions { CancellationToken = token };
-                xmlOptions.MaxInputBytes = (int)Math.Min(xmlOptions.MaxInputBytes, settings.MaxInputBytes);
-                var converted = ExcelDocument.ImportSpreadsheetXml(input, xmlOptions);
-                using ExcelDocument document = converted.Value;
-                sourceReport = converted.Report;
+                using ExcelDocument document = await ExcelDocument.LoadAsync(input, ExcelInputOptions(settings), token).ConfigureAwait(false);
+                if (document.SourceFormat != ExcelFileFormat.SpreadsheetMl2003)
+                    throw new NotSupportedException("This route requires an XML Spreadsheet 2003 workbook.");
+                sourceReport = document.CreateLoadReport(settings.SourceName!, timer.Elapsed);
                 if (settings.LossPolicy == OfficeLossPolicy.Fail) sourceReport.ThrowIfLoss();
                 await document.SaveAsync(output, settings.ExcelSave, token).ConfigureAwait(false);
                 result = new OfficeConversionReport(settings.SourceName!, settings.TargetName!, itemsWritten: 1);
@@ -178,7 +177,7 @@ public static partial class OfficeConverter {
                 } else {
                     PdfHtmlExportOptions options = settings.PdfHtml?.Clone() ?? new();
                     // The load options carry the page selection unless the HTML options choose their own pages.
-                    if (options.PageRanges == null) options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad);
+                    if (options.PageSelector == null) options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad);
                     if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     // A character takes at least one byte, so a smaller byte limit also stops the rendering early.
                     bool byteLimitApplies = settings.MaxOutputBytes < (options.MaxOutputCharacters ?? int.MaxValue);
@@ -238,7 +237,7 @@ public static partial class OfficeConverter {
             case "html-docx":
             case "html-markdown":
             case "html-pdf": {
-                HtmlConversionDocumentOptions sourceOptions = settings.HtmlLoad ?? new();
+                HtmlLoadOptions sourceOptions = settings.HtmlLoad ?? new();
                 if (sourceOptions.BaseUri == null && settings.ResourceDirectory != null)
                     sourceOptions.BaseUri = new Uri(settings.ResourceSourcePath ?? Path.Combine(settings.ResourceDirectory, settings.SourceName!));
                 if (settings.ResourceDirectory != null && settings.HtmlLoad == null) sourceOptions.ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy();
@@ -293,9 +292,9 @@ public static partial class OfficeConverter {
 
     // The load options carry the page selection unless the export options choose their own pages.
     private static PdfLoadOptions WithLoadPageSelection(PdfLoadOptions read, PdfLoadOptions? load) {
-        if (load?.PageSelection == null || read.PageSelection != null) return read;
+        if (load?.PageSelector == null || read.PageSelector != null) return read;
         PdfLoadOptions selected = read.Clone();
-        selected.PageSelection = load.PageSelection;
+        selected.PageSelector = load.PageSelector;
         return selected;
     }
 

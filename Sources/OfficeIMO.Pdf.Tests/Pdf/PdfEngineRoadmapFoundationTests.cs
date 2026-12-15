@@ -162,7 +162,7 @@ public class PdfEngineRoadmapFoundationTests {
             }
         };
 
-        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             AssetPolicy = PdfProjectionAssetPolicy.ListMetadata
         });
 
@@ -211,7 +211,7 @@ public class PdfEngineRoadmapFoundationTests {
             }
         };
 
-        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             AssetPolicy = PdfProjectionAssetPolicy.ListMetadata
         });
 
@@ -295,7 +295,7 @@ public class PdfEngineRoadmapFoundationTests {
             ApplyExifOrientation = false,
             CancellationToken = callerCancellation.Token
         };
-        var projectionOptions = new PdfProjectionOptions { RasterDecodeOptions = decodeOptions };
+        var projectionOptions = new ReaderPdfExportOptions { RasterDecodeOptions = decodeOptions };
 
         PdfDocumentConversionResult limited = source.ToPdfDocumentResult(projectionOptions);
         Assert.Empty(limited.Value.Images.Placements());
@@ -327,7 +327,7 @@ public class PdfEngineRoadmapFoundationTests {
         };
 
         PdfDocumentConversionResult selected = source.ToPdfDocumentResult();
-        PdfDocumentConversionResult rejected = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        PdfDocumentConversionResult rejected = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             RasterDecodeOptions = new OfficeRasterDecodeOptions {
                 FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
             }
@@ -349,7 +349,7 @@ public class PdfEngineRoadmapFoundationTests {
         };
 
         PdfDocumentConversionResult selected = source.ToPdfDocumentResult();
-        PdfDocumentConversionResult rejected = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        PdfDocumentConversionResult rejected = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             RasterDecodeOptions = new OfficeRasterDecodeOptions {
                 FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
             }
@@ -372,7 +372,7 @@ public class PdfEngineRoadmapFoundationTests {
             }
         };
 
-        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PdfOptions = new PdfCreateOptions().CatalogUriBase("https://officeimo.net/")
         });
         byte[] bytes = result.ToBytes();
@@ -396,7 +396,7 @@ public class PdfEngineRoadmapFoundationTests {
             }
         };
 
-        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        PdfDocumentConversionResult result = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             AssetPolicy = PdfProjectionAssetPolicy.ListMetadata
         });
 

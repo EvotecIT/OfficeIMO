@@ -100,7 +100,7 @@ public sealed class PdfConversionScenarioManifestTests {
             "* Native AsciiDoc parser\n" +
             "* Shared Markdown PDF renderer\n";
 
-        var result = AsciiDocDocument.Parse(source).Document.ConvertToPdfWithEvidence(null, default);
+        var result = AsciiDocDocument.Parse(source).ConvertToPdfWithEvidence(null, default);
         byte[] pdf = result.ToBytes();
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
         AsciiDocToMarkdownReport projection = Assert.IsType<AsciiDocToMarkdownReport>(
@@ -129,7 +129,7 @@ public sealed class PdfConversionScenarioManifestTests {
             "Semantic route marker with citation \\cite{officeimo} and math $x^2$.\n" +
             "\\end{document}\n";
 
-        var result = LatexDocument.Parse(source).Document.ConvertToPdfWithEvidence(null, default);
+        var result = LatexDocument.Parse(source).ConvertToPdfWithEvidence(null, default);
         byte[] pdf = result.ToBytes();
         string text = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
         LatexToMarkdownReport projection = Assert.IsType<LatexToMarkdownReport>(
@@ -326,7 +326,7 @@ public sealed class PdfConversionScenarioManifestTests {
         PdfCore.PdfReadDocument read = PdfCore.PdfReadDocument.Open(pdf);
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf, layoutOptions);
         RtfDocument imported = logical.ToRtf(new PdfRtfExportOptions());
-        string importedRtf = imported.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string importedRtf = imported.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         string importedText = string.Join("\n", imported.Paragraphs.Select(paragraph => paragraph.ToPlainText()));
 
         Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdf, 0, 5), StringComparison.Ordinal);
@@ -1912,7 +1912,7 @@ public sealed class PdfConversionScenarioManifestTests {
         byte[] pdf = CreateCatalogAdditionalActionMultiPagePdf();
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
         var options = new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfCore.PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         };
 
         PdfHtmlConversionResult result = PdfHtmlConverterExtensions.ToHtmlResult(logical, options);
@@ -1940,7 +1940,7 @@ public sealed class PdfConversionScenarioManifestTests {
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
             IncludeOutlines = true,
-            PageRanges = new[] { PdfCore.PdfPageRange.From(2, 2) }
+            PageSelector = OfficePageSelector.FromRange(2, 2)
         };
 
         PdfHtmlConversionResult result = PdfHtmlConverterExtensions.ToHtmlResult(logical, options);
@@ -1993,7 +1993,7 @@ public sealed class PdfConversionScenarioManifestTests {
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
             IncludeLinkAnnotations = true,
-            PageRanges = new[] { PdfCore.PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         };
 
         PdfHtmlConversionResult result = PdfHtmlConverterExtensions.ToHtmlResult(logical, options);

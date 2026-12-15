@@ -9,10 +9,10 @@ public sealed partial class HtmlConversionDocument {
     /// <param name="html">HTML source text.</param>
     /// <param name="options">Parsing and trust options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels parsing.</param>
-    public static HtmlConversionDocument Parse(string html, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
+    public static HtmlConversionDocument Parse(string html, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(html);
 
-        HtmlConversionDocumentOptions resolved = options?.Clone() ?? new HtmlConversionDocumentOptions();
+        HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         HtmlConversionInputGuard.ValidateSource(html, resolved.Limits);
@@ -46,9 +46,9 @@ public sealed partial class HtmlConversionDocument {
     /// <param name="document">Owned tree to capture. It is copied; later edits to it do not change the snapshot.</param>
     /// <param name="options">Trust and limit options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels validation, cloning, projection and serialization.</param>
-    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
+    public static HtmlConversionDocument FromDocument(Dom.HtmlDocument document, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        HtmlConversionDocumentOptions resolved = options?.Clone() ?? new HtmlConversionDocumentOptions();
+        HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         Dom.HtmlDocument snapshot = HtmlConversionInputGuard.CaptureOwnedTree(document, resolved.Limits, cancellationToken);
@@ -79,13 +79,13 @@ public sealed partial class HtmlConversionDocument {
     internal static IHtmlDocument ParseSourceDocumentForAnalysis(string html, HtmlConversionLimits limits) =>
         Parse(
             html,
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 IncludeNormalizedHtml = false,
                 Limits = (limits ?? HtmlConversionLimits.UntrustedDefaults).Clone()
             })
         .CreateSourceDocumentForConversion();
 
-    private static HtmlNormalizationOptions ConfigureNormalization(IHtmlDocument document, HtmlConversionDocumentOptions options) {
+    private static HtmlNormalizationOptions ConfigureNormalization(IHtmlDocument document, HtmlLoadOptions options) {
         HtmlNormalizationOptions source = options.NormalizationOptions ?? new HtmlNormalizationOptions();
         return new HtmlNormalizationOptions {
             BaseUri = source.BaseUri ?? HtmlDocumentParser.ResolveEffectiveBaseUri(document, options.BaseUri),
@@ -102,7 +102,7 @@ public sealed partial class HtmlConversionDocument {
         };
     }
 
-    private static HtmlNormalizationOptions ConfigureAdapterNormalization(IHtmlDocument document, HtmlConversionDocumentOptions options) {
+    private static HtmlNormalizationOptions ConfigureAdapterNormalization(IHtmlDocument document, HtmlLoadOptions options) {
         HtmlNormalizationOptions normalization = ConfigureNormalization(document, options);
         HtmlNormalizationOptions source = options.NormalizationOptions ?? new HtmlNormalizationOptions();
         normalization.BaseElementBaseUri = source.BaseElementBaseUri ?? source.BaseUri ?? options.BaseUri;

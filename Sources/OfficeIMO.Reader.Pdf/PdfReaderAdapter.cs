@@ -193,7 +193,7 @@ internal static partial class PdfReaderAdapter {
 
     private static IReadOnlyList<PdfLogicalPage> GetReaderPages(PdfDocumentReadResult document, ReaderPdfOptions options) {
         return document.ProjectPages(
-            options.LoadOptions.PageSelection,
+            options.LoadOptions.PageSelector,
             nameof(ReaderPdfOptions.LoadOptions)).Pages;
     }
 

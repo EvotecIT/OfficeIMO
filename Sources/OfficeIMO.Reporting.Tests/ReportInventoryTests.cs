@@ -81,6 +81,10 @@ public sealed class ReportInventoryTests {
             result.SaveAsHtml(html);
             string jsonText = File.ReadAllText(json);
             string htmlText = File.ReadAllText(html);
+            using (var stream = new MemoryStream()) {
+                result.SaveAsJson(stream);
+                Assert.Equal(File.ReadAllBytes(json), stream.ToArray());
+            }
             Assert.Contains("Archived &amp; current/byte-copy.rdlc", htmlText);
             var report = JsonData.Parse(jsonText);
             Assert.True(report.TryGetProperty("reports", out var reports));

@@ -31,7 +31,7 @@ public sealed class VisioLayerRenderingTests {
     public void LayerModesKeepIndependentFlagsAndMixedMembershipAfterNativeReload(VisioLayerRenderMode mode) {
         foreach (VisioDocument document in NativeVersions(CreateLayerDocument())) {
             VisioPage page = document.Pages[0];
-            byte[] nativeBefore = document.ToLegacyXmlResult().Value;
+            byte[] nativeBefore = document.ToVdx().Value;
             string svg = page.ToSvgText(new VisioImageExportOptions { LayerMode = mode });
             AssertLayerShapes(XDocument.Parse(svg), mode);
             Assert.Equal(mode == VisioLayerRenderMode.All, svg.Contains("Disabled text"));
@@ -51,7 +51,7 @@ public sealed class VisioLayerRenderingTests {
             });
             AssertLayerPixels(Decode(canonical.Bytes), PixelsPerInch, mode);
 
-            Assert.Equal(nativeBefore, document.ToLegacyXmlResult().Value);
+            Assert.Equal(nativeBefore, document.ToVdx().Value);
             Assert.Equal(5, page.Shapes.Count);
             Assert.False(page.FindLayer("Disabled")!.Visible);
             Assert.False(page.FindLayer("Disabled")!.Print);
@@ -308,7 +308,7 @@ public sealed class VisioLayerRenderingTests {
 
     private static IEnumerable<VisioDocument> NativeVersions(VisioDocument document) {
         yield return document;
-        yield return VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value;
+        yield return VisioLegacyRoutes.LoadXml(new MemoryStream(document.ToVdx().Value)).Value;
         yield return VisioDocument.Load(new MemoryStream(document.ToBytes()));
     }
 

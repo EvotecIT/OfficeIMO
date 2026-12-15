@@ -111,7 +111,7 @@ public sealed class ReaderFilePublicationConcurrencyTests {
                 return new Publisher(payload, () => {
                     OfficeDocumentMaterializedAsset result = Assert.Single(document.WriteAssetsToDirectory(
                         folder,
-                        new OfficeDocumentAssetMaterializationOptions { Overwrite = false, CreateDirectory = false }));
+                        new OfficeDocumentAssetMaterializationOptions { FileConflict = OfficeFileConflictPolicy.Fail, CreateDirectory = false }));
                     return new PublicationOutcome { Written = result.Written, Path = result.Path, SkippedReason = result.SkippedReason };
                 });
             }
@@ -124,7 +124,7 @@ public sealed class ReaderFilePublicationConcurrencyTests {
                     ReaderTableMaterializedExport result = Assert.Single(exports.WriteTableExportsToDirectory(
                         folder,
                         new ReaderTableExportMaterializationOptions {
-                            Overwrite = false,
+                            FileConflict = OfficeFileConflictPolicy.Fail,
                             CreateDirectory = false,
                             IncludeCsv = true,
                             IncludeMarkdown = false,
@@ -147,7 +147,7 @@ public sealed class ReaderFilePublicationConcurrencyTests {
                     ReaderVisualMaterializedExport result = Assert.Single(exports.WriteVisualExportsToDirectory(
                         folder,
                         new ReaderVisualExportMaterializationOptions {
-                            Overwrite = false,
+                            FileConflict = OfficeFileConflictPolicy.Fail,
                             CreateDirectory = false,
                             IncludePayload = true,
                             IncludeJson = false

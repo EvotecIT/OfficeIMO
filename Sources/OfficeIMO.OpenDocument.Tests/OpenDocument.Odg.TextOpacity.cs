@@ -12,12 +12,12 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     [InlineData("50%", 128)]
     [InlineData("100%", 255)]
     public void ImportedBodyOpacityRetainsTextAndDeclarationsThroughBothContainers(string value, byte alpha) {
-        var document = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
+        var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var run = document.Pages[0].Shapes[0].Paragraphs[0].Runs.Single();
         run.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", LoExt + "opacity", value);
         string before = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             var text = Text(result.Value);
             Assert.Equal("asdf", text.PlainText);
             Assert.Equal(OfficeColor.FromRgba(255, 0, 0, alpha), text.Paragraphs[0].Runs.Single().Color);
@@ -46,7 +46,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
         var nested = first.AddRun("B"); Set(nested, alternate ? LoExt : OdfNamespaces.Draw, "100%");
         var link = paragraph.AddHyperlink("C", "https://example.invalid/"); Set(link, LoExt, "0%");
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing().RequireSupported();
+            var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var text = Text(result.Value); Assert.Equal("PABC", text.PlainText);
             Assert.Equal(new byte[] { 128, 64, 255, 0 }, text.Paragraphs[0].Runs.Select(r => r.Color.A));
             Assert.All(text.Paragraphs[0].Runs, r => Assert.Equal((byte)255, r.Color.R));
@@ -65,10 +65,10 @@ public sealed class OpenDocumentOdgTextOpacityTests {
         XNamespace ns = prefix == "loext" ? LoExt : prefix == "draw" ? OdfNamespaces.Draw : "urn:example:unqualified";
         Set(p, ns, value);
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             Assert.Equal(OfficeColor.Red, Text(result.Value).Paragraphs[0].Runs.Single().Color);
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
             Assert.Equal(value, read.Pages[0].Shapes[0].Paragraphs[0].Styles.Select(s => (string?)s.TextProperties?.Attribute(ns + "opacity")).First(v => v != null));
         }
     }
@@ -80,10 +80,10 @@ public sealed class OpenDocumentOdgTextOpacityTests {
             var p = shape.AddParagraph("Aliases"); p.Color = OdfColor.Parse("#FF0000");
             Set(p, LoExt, "50%"); Set(p, OdfNamespaces.Draw, draw);
             foreach (var read in RoundTrips(document)) {
-                var result = read.Pages[0].ToDrawing();
+                var result = read.Pages[0].ProjectDrawing();
                 Assert.Equal(draw == "25%" ? (byte)255 : (byte)128, Text(result.Value).Paragraphs[0].Runs.Single().Color.A);
-                if (draw == "25%") Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
-                else read.Pages[0].ToDrawing().RequireSupported();
+                if (draw == "25%") Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
+                else read.Pages[0].ProjectDrawing().RequireSupported();
             }
         }
     }
@@ -99,10 +99,10 @@ public sealed class OpenDocumentOdgTextOpacityTests {
             p.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "use-window-font-color", "true");
         }
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             Assert.Equal(windowColor ? OfficeColor.Red : OfficeColor.Black, Text(result.Value).Paragraphs[0].Runs.Single().Color);
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
         }
     }
 
@@ -128,15 +128,15 @@ public sealed class OpenDocumentOdgTextOpacityTests {
             foreground == "window" ? new XAttribute(OdfNamespaces.Style + "use-window-font-color", "true") : null,
             new XAttribute(OdfNamespaces.Fo + "font-family", "Arial"), new XAttribute(OdfNamespaces.Fo + "font-size", "100%")));
         foreach (var read in RoundTrips(document)) {
-            var result = read.Pages[0].ToDrawing(); var paragraph = Text(result.Value).Paragraphs.Single();
+            var result = read.Pages[0].ProjectDrawing(); var paragraph = Text(result.Value).Paragraphs.Single();
             Assert.Equal(OfficeColor.Black, paragraph.Label!.Run.Color); Assert.Equal(OfficeColor.Black, paragraph.Runs.Single().Color);
             Assert.Equal("1.", paragraph.Label.Run.Text);
             if (foreground == "level") {
                 Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal));
-                read.Pages[0].ToDrawing().RequireSupported();
+                read.Pages[0].ProjectDrawing().RequireSupported();
             } else {
                 Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
-                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+                Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
             }
         }
     }
@@ -157,7 +157,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
                 levelOpacity ? new XAttribute(LoExt + "opacity", opacity) : null));
             string before = document.GetXml("content.xml").ToString();
             foreach (var read in RoundTrips(document)) {
-                var result = read.Pages[0].ToDrawing().RequireSupported();
+                var result = read.Pages[0].ProjectDrawing().RequireSupported();
                 var paragraph = Text(result.Value).Paragraphs.Single();
                 Assert.Equal(OfficeColor.Black, paragraph.Label!.Run.Color);
                 Assert.Equal(levelOpacity ? (byte)255 : bodyAlpha, paragraph.Runs.Single().Color.A);
@@ -181,7 +181,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     }
     private static OfficeDrawingRichText Text(OfficeDrawing drawing) => Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(flat) };
     }
 }

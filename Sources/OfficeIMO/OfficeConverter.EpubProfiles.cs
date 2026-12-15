@@ -16,7 +16,7 @@ public static partial class OfficeConverter {
         OfficeConversionOptions options, long maximumInputBytes, CancellationToken token) {
         using var publication = ReadProfileEpub(input, maximumInputBytes, token);
         try {
-            EpubWriteReport result = WriteProfileEpub(publication, output, options, token);
+            EpubSaveReport result = WriteProfileEpub(publication, output, options, token);
             return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: 1, diagnostics: result.Diagnostics);
         } catch (Exception error) when (options.EpubProfile == EpubReaderProfile.SendToKindle &&
             error is InvalidDataException or OfficeInvalidFileException or OfficeLimitExceededException or NotSupportedException
@@ -33,7 +33,7 @@ public static partial class OfficeConverter {
 
     private static OfficeConversionReport ApplyConvertedEpubReaderProfile(Stream staged, OfficeConversionOptions options,
         OfficeConversionReport report, CancellationToken token) {
-        EpubWriteReport result = null!;
+        EpubSaveReport result = null!;
         OfficeConversionFailures.Run(report, () => {
             staged.Position = 0;
             using var publication = ReadProfileEpub(staged, options.MaxOutputBytes, token);
@@ -48,7 +48,7 @@ public static partial class OfficeConverter {
     private static EpubPublication ReadProfileEpub(Stream input, long maximumInputBytes, CancellationToken token) =>
         EpubPublication.Load(input, new EpubPublicationLoadOptions { MaxInputBytes = maximumInputBytes }, token);
 
-    private static EpubWriteReport WriteProfileEpub(EpubPublication publication, Stream output,
+    private static EpubSaveReport WriteProfileEpub(EpubPublication publication, Stream output,
         OfficeConversionOptions options, CancellationToken token) =>
         publication.WriteStaged(output, CreateReaderSaveOptions(options), token);
 

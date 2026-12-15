@@ -139,7 +139,7 @@ $familyDefinitions = @(
         id = 'open-document'; title = 'OpenDocument'; description = 'Create, open, edit and save ODT text documents, ODS spreadsheets and ODP presentations.'
         docs = 'open-text-formats'; examples = $examplesRoot
         samples = @('New-OfficeOpenDocument', 'Add-OfficeOpenDocumentParagraph', 'Set-OfficeOpenDocumentCell', 'Save-OfficeOpenDocument')
-        nouns = @('OfficeOpenDocument')
+        nouns = @('OfficeOpenDocument', 'OfficeOdt', 'OfficeOds', 'OfficeOdp')
     }
     [ordered]@{
         id = 'email'; title = 'Email'; description = 'Read and write EML, EMLX, MSG and TNEF messages and mbox mailboxes, with reader and writer settings and fidelity diagnostics.'

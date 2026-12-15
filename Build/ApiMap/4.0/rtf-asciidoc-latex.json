@@ -538,14 +538,24 @@
       "action": "change",
       "old": [
         "LoadResult",
-        "LoadResultAsync"
+        "LoadResultAsync",
+        "ParseResult",
+        "RtfReadResult",
+        "AsciiDocParseResult",
+        "LatexParseResult"
       ],
       "new": [
         "Parse",
         "Load",
-        "LoadAsync"
+        "LoadAsync",
+        "RtfLoadOptions.Encoding",
+        "AsciiDocLoadOptions.Encoding",
+        "LatexLoadOptions.Encoding",
+        "RtfLoadOptions.OnReport",
+        "AsciiDocLoadOptions.OnReport",
+        "LatexLoadOptions.OnReport"
       ],
-      "replacement": "`Parse`, `Load` and `LoadAsync` on `RtfDocument`, `AsciiDocDocument` and `LatexDocument` return the read result (`RtfReadResult`, `AsciiDocParseResult` or `LatexParseResult`), which carries the document and its diagnostics; add `.Document` where the document was used: `RtfDocument document = RtfDocument.Load(path).Document;`. `RtfDocument.Load` still takes a path, bytes or a stream. The AsciiDoc and LaTeX overloads with and without a `CancellationToken` are one method each, with `cancellationToken = default`, and `LatexDocument.Load(path, ...)` now takes a token too.",
+      "replacement": "`ParseResult`, `LoadResult` and `LoadResultAsync` on `RtfDocument`, `AsciiDocDocument` and `LatexDocument` are gone, together with `RtfReadResult`, `AsciiDocParseResult` and `LatexParseResult`. `Parse`, `Load` and `LoadAsync` return the document, one overload per source with `(source, options = null, cancellationToken = default)`.\n\n- Read diagnostics stay on the document (`Diagnostics`, plus `HasErrors` on AsciiDoc and LaTeX). `OnReport` on the load options receives the same findings as an `OfficeConversionReport`.\n- The `encoding` parameter moves to `Encoding` on the load options: `RtfDocument.Load(path, new RtfLoadOptions { Encoding = Encoding.UTF8 })`.\n- The RTF source members of `RtfReadResult` are on the loaded `RtfDocument`: `SyntaxTree`, `HasOriginalBytes`, `CanWriteLosslessBytes`, `ToRtfLossless`, `ToBytesLossless`, `TryGetLosslessBytes`, `EditLossless`, `SaveLossless` and `SaveLosslessAsync`. They throw `InvalidOperationException` on a document that was created rather than read.\n- AsciiDoc and LaTeX `IsLossless` is `document.SyntaxTree.IsLossless`.\n- `RtfLosslessEditor.ToReadResult` → `ToDocument`, and the editor constructor that took `RtfReadResult` is gone; call `document.EditLossless()`.",
       "renames": [
         {
           "old": "ParseResult(...)",
@@ -558,12 +568,16 @@
         {
           "old": "LoadResultAsync(...)",
           "new": "LoadAsync(...)"
+        },
+        {
+          "old": "RtfLosslessEditor.ToReadResult",
+          "new": "RtfLosslessEditor.ToDocument"
         }
       ],
       "example": {
         "language": "csharp",
-        "before": "RtfDocument document = RtfDocument.Load(\"letter.rtf\");\nFile.WriteAllText(\"copy.rtf\", document.ToRtf());",
-        "after": "RtfDocument document = RtfDocument.Load(\"letter.rtf\").Document;\nFile.WriteAllText(\"copy.rtf\", document.ToRtf().Value);"
+        "before": "RtfReadResult read = RtfDocument.LoadResult(\"letter.rtf\", encoding: Encoding.UTF8);\nforeach (RtfDiagnostic diagnostic in read.Diagnostics) Console.WriteLine(diagnostic);\nread.SaveLossless(\"copy.rtf\");",
+        "after": "RtfDocument document = RtfDocument.Load(\"letter.rtf\", new RtfLoadOptions { Encoding = Encoding.UTF8 });\nforeach (RtfDiagnostic diagnostic in document.Diagnostics) Console.WriteLine(diagnostic);\ndocument.SaveLossless(\"copy.rtf\");"
       }
     },
     {
@@ -571,9 +585,46 @@
       "title": "RTF writing",
       "action": "change",
       "old": [
-        "RtfDocument.ToRtfResult"
+        "RtfDocument.ToRtfResult",
+        "RtfDocument.ToStream"
       ],
-      "replacement": "`RtfDocument.ToRtf(options)` returns `RtfConversionResult<string>` with the normalization report, and `ToRtfResult` is gone. Read `.Value` for the text: `File.WriteAllText(path, document.ToRtf().Value)`, or call `document.Save(path)`."
+      "replacement": "`ToRtfResult` is gone. `RtfDocument.ToRtf(options = null, cancellationToken = default)` returns the RTF text; `OnReport` on `RtfSaveOptions` receives the normalization report, as an `RtfConversionReport`. `ToStream` is gone too: call `ToBytes(options)` for a byte array or `Save(stream, options)` to write into a stream you own.",
+      "example": {
+        "language": "csharp",
+        "before": "using MemoryStream stream = document.ToStream(options);",
+        "after": "using var stream = new MemoryStream();\ndocument.Save(stream, options);"
+      }
+    },
+    {
+      "id": "asciidoc-latex-text-output",
+      "title": "AsciiDoc and LaTeX text output",
+      "action": "merge",
+      "old": [
+        "AsciiDocDocument.ToAsciiDoc(AsciiDocWriterMode)",
+        "LatexDocument.ToLatex()"
+      ],
+      "new": [
+        "AsciiDocDocument.ToAsciiDoc",
+        "LatexDocument.ToLatex"
+      ],
+      "replacement": "`ToAsciiDoc` and `ToLatex` are one method each: `ToAsciiDoc(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default)` and the same shape for LaTeX. The writer mode moves to the options: `ToAsciiDoc(AsciiDocWriterMode.Normalize)` becomes `ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize })`.",
+      "example": {
+        "language": "csharp",
+        "before": "string text = document.ToAsciiDoc(AsciiDocWriterMode.Normalize);",
+        "after": "string text = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize });"
+      }
+    },
+    {
+      "id": "asciidoc-processor-token",
+      "title": "`AsciiDocProcessor.Process`",
+      "action": "merge",
+      "old": [
+        "AsciiDocProcessor.Process(string, AsciiDocProcessorOptions, CancellationToken)"
+      ],
+      "new": [
+        "AsciiDocProcessor.Process"
+      ],
+      "replacement": "The overloads with and without a token are one method, `Process(source, options = null, cancellationToken = default)`. Calls compile unchanged."
     },
     {
       "id": "rtf-word-workflows",
@@ -593,7 +644,7 @@
         "Merge",
         "Compare"
       ],
-      "replacement": "The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` and `RtfReadResult` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult(\"Contoso Ltd.\", \"Contoso Europe\")` becomes `rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")`.",
+      "replacement": "The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult(\"Contoso Ltd.\", \"Contoso Europe\")` becomes `rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")`. The overloads that took `RtfReadResult` are gone; the `RtfDocument` overloads cover a loaded document, and Word conversion evidence includes its read diagnostics.",
       "renames": [
         {
           "old": "MailMergeResult(...)",
@@ -807,6 +858,27 @@
           "new": "LatexLoadOptions"
         }
       ]
+    },
+    {
+      "id": "rtf-image-options",
+      "title": "RTF image export takes one `RtfImageExportOptions`",
+      "action": "change",
+      "old": [
+        "RtfImageConversionExtensions.ToImages",
+        "RtfImageConversionExtensions.ToImagesAsync",
+        "RtfImageConversionExtensions.SaveAsImages",
+        "RtfImageConversionExtensions.SaveAsImagesAsync"
+      ],
+      "new": [
+        "RtfImageExportOptions",
+        "RtfImageExportOptions.LayoutOptions"
+      ],
+      "replacement": "`ToImages`, `ToImagesAsync`, `SaveAsImages` and `SaveAsImagesAsync` on an `RtfDocument` take one `RtfImageExportOptions` instead of a `PdfImageExportOptions` and an `RtfPdfExportOptions`. The PDF layout settings move to `LayoutOptions`; loss handling stays on the image options, so `LayoutOptions.LossPolicy` must stay at `Report`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.SaveAsImages(\"pages\", new PdfImageExportOptions { Scale = 2 }, new RtfPdfExportOptions { Title = \"Report\" });",
+        "after": "document.SaveAsImages(\"pages\", new RtfImageExportOptions {\n    Scale = 2,\n    LayoutOptions = new RtfPdfExportOptions { Title = \"Report\" }\n});"
+      }
     }
   ]
 }

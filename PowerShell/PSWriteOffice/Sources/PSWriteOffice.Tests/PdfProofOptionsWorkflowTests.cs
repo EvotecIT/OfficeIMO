@@ -22,7 +22,7 @@ public sealed class PdfProofOptionsWorkflowTests {
                 document.Save(source);
             }
             using (var original = PdfDocument.Load(source)) {
-                using var changed = original.UpdateProperties(CancellationToken.None, title: "Changed title");
+                using var changed = original.UpdateProperties(title: "Changed title", cancellationToken: CancellationToken.None);
                 changed.Save(difference);
             }
             using var runspace = OpenRunspace();

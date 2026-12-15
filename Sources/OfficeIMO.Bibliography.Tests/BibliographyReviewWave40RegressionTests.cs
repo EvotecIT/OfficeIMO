@@ -15,13 +15,13 @@ public sealed class BibliographyReviewWave40RegressionTests {
     [Fact]
     public void Additional_EndNote_record_attribute_carriers_are_diagnosed_and_omitted() {
         const string source = "<xml><records><record first=\"1\"><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "@record-attributes", "<record second=\"2\" />"));
 
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
-        BibliographyNativeField reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document.Items).NativeFields,
+        BibliographyNativeField reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(permissive.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items).NativeFields,
             field => field.Name == "@record-attributes");
 
         Assert.Contains("first=\"1\"", reopened.Value, StringComparison.Ordinal);
@@ -38,7 +38,7 @@ public sealed class BibliographyReviewWave40RegressionTests {
     public void Retained_EndNote_containers_cannot_restore_cleared_typed_owners(string container, string nested, string marker) {
         string first = FirstContainer(container);
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type>" + first + "<" + container + ">" + nested + "</" + container + "></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyItem item = Assert.Single(document.Items);
         ClearOwner(item, container);
 

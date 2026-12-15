@@ -1004,7 +1004,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
         internal string? ObservedPath { get; private set; }
 
-        public OfficeProvenanceSignalResult Detect(string filePath) {
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
             ObservedPath = Path.GetFullPath(filePath);
             File.WriteAllText(_originalPath, "<!doctype html><html><body>replacement</body></html>");
             bool detected = File.ReadAllText(filePath).Contains("c2pa-manifest", StringComparison.OrdinalIgnoreCase);
@@ -1015,15 +1015,14 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         }
     }
 
-    private sealed class BlockingCancellationDetector : ICancellableOfficeProvenanceSignalDetector {
+    private sealed class BlockingCancellationDetector : IOfficeProvenanceSignalDetector {
         public string Name => "blocking-cancellation";
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
         internal TaskCompletionSource<bool> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal bool CancellationObserved { get; private set; }
 
-        public OfficeProvenanceSignalResult Detect(string filePath) => Detect(filePath, CancellationToken.None);
 
-        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken) {
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
             Started.TrySetResult(true);
             cancellationToken.WaitHandle.WaitOne();
             CancellationObserved = cancellationToken.IsCancellationRequested;
@@ -1032,22 +1031,16 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         }
     }
 
-    private sealed class BlockingCancellationVerifier : ICancellableOfficeProvenanceVerifier {
+    private sealed class BlockingCancellationVerifier : IOfficeProvenanceVerifier {
         public string Name => "blocking-cancellation";
         internal TaskCompletionSource<bool> Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal bool CancellationObserved { get; private set; }
 
-        public OfficeProvenanceVerificationResult Verify(
-            string filePath,
-            OfficeProvenanceVerificationOptions? options = null) => Verify(
-                filePath,
-                options,
-                CancellationToken.None);
 
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options,
-            CancellationToken cancellationToken) {
+            OfficeProvenanceVerificationOptions? options = null,
+            CancellationToken cancellationToken = default) {
             Started.TrySetResult(true);
             cancellationToken.WaitHandle.WaitOne();
             CancellationObserved = cancellationToken.IsCancellationRequested;
@@ -1063,7 +1056,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
 
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) {
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
             ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
             string manifestPath = Path.Combine(ObservedDirectory!, "claim.c2pa");
             SawRelativeManifest = File.Exists(manifestPath) && File.ReadAllText(manifestPath) == "immutable claim";
@@ -1082,7 +1075,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
 
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) {
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
             ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
             string manifestPath = Path.Combine(ObservedDirectory!, "claim.c2pa");
             string replacementPath = manifestPath + ".replacement";
@@ -1108,7 +1101,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
 
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) {
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
             ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
             string manifestPath = Path.Combine(ObservedDirectory!, "sub", "claim.c2pa");
             SawRelativeManifest = File.Exists(manifestPath) &&
@@ -1135,7 +1128,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
 
         public OfficeProvenanceVerificationResult Verify(
             string filePath,
-            OfficeProvenanceVerificationOptions? options = null) {
+            OfficeProvenanceVerificationOptions? options = null, CancellationToken cancellationToken = default) {
             ObservedDirectory = Path.GetDirectoryName(Path.GetFullPath(filePath));
             string manifestPath = Path.Combine(ObservedDirectory!, _relativePath);
             SawRelativeManifest = File.Exists(manifestPath) &&
@@ -1179,7 +1172,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         public OfficeProvenanceSignalKind SignalKind => OfficeProvenanceSignalKind.DeterministicArtifact;
         internal bool Replaced { get; private set; }
 
-        public OfficeProvenanceSignalResult Detect(string filePath) {
+        public OfficeProvenanceSignalResult Detect(string filePath, CancellationToken cancellationToken = default) {
             // A hostile in-process provider can change permissions on its owner-owned directory.
             // Exercise the identity/content guard after that bypass, not merely the read-only seal.
             if (!OperatingSystem.IsWindows())

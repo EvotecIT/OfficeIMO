@@ -45,6 +45,15 @@ public sealed class RtfLoadOptions {
 
     /// <summary>Whether unsupported ANSI code pages should produce warning diagnostics before falling back to Windows-1252.</summary>
     public bool WarnOnUnsupportedCodePages { get; set; } = true;
+
+    /// <summary>
+    /// Encoding used to decode streams and files before parsing. Null (the default) reads the bytes as RTF's 8-bit source and
+    /// keeps them for lossless saves; RTF escapes and code pages declare the text encoding.
+    /// </summary>
+    public Encoding? Encoding { get; set; }
+
+    /// <summary>Receives the read report, with the parser and binder diagnostics, once for each load or parse.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
 }
 
 /// <summary>

@@ -11,11 +11,11 @@ namespace OfficeIMO.OpenDocument.Odt.Pdf;
 /// ones on <see cref="WordPdfOptions"/> for the call.
 /// </remarks>
 public sealed class OdtPdfExportOptions : OfficeOutputOptions {
-    private WordOpenDocumentConversionOptions _conversionOptions = new();
+    private OdtWordExportOptions _conversionOptions = new();
     private WordPdf.WordPdfExportOptions _pdfOptions = new();
 
     /// <summary>OpenDocument import settings for the intermediate Word document. Its loss policy is taken from this object.</summary>
-    public WordOpenDocumentConversionOptions ConversionOptions {
+    public OdtWordExportOptions OdtWordOptions {
         get => _conversionOptions;
         set => _conversionOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
@@ -32,7 +32,7 @@ public sealed class OdtPdfExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = new OdtPdfExportOptions {
-            ConversionOptions = ConversionOptions.Clone(),
+            OdtWordOptions = OdtWordOptions.Clone(),
             WordPdfOptions = WordPdfOptions.Clone()
         };
         CopyOutputOptionsTo(copy);
@@ -41,7 +41,7 @@ public sealed class OdtPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        ConversionOptions.Validate();
+        OdtWordOptions.Validate();
         WordPdfOptions.Validate();
     }
 
@@ -49,7 +49,7 @@ public sealed class OdtPdfExportOptions : OfficeOutputOptions {
         OdtPdfExportOptions effective = (options ?? new OdtPdfExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.WordPdfOptions);
         // Fail stops at the OpenDocument stage, so callers get the located OdfConversionLossException for source loss.
-        effective.ConversionOptions.LossPolicy = effective.LossPolicy;
+        effective.OdtWordOptions.LossPolicy = effective.LossPolicy;
         effective.Validate();
         return effective;
     }
@@ -62,7 +62,7 @@ public sealed class OdtPdfExportOptions : OfficeOutputOptions {
 /// </remarks>
 public sealed class PdfOdtExportOptions : OfficeOutputOptions {
     private PdfWord.PdfWordExportOptions _pdfOptions = new();
-    private WordOpenDocumentConversionOptions _openDocumentOptions = new();
+    private WordOdtExportOptions _openDocumentOptions = new();
 
     /// <summary>PDF reconstruction settings for the intermediate Word document. Its shared settings are taken from this object.</summary>
     public PdfWord.PdfWordExportOptions PdfWordOptions {
@@ -71,7 +71,7 @@ public sealed class PdfOdtExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>OpenDocument export settings for the reconstructed document. Its loss policy is taken from this object.</summary>
-    public WordOpenDocumentConversionOptions OpenDocumentOptions {
+    public WordOdtExportOptions WordOdtOptions {
         get => _openDocumentOptions;
         set => _openDocumentOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
@@ -83,7 +83,7 @@ public sealed class PdfOdtExportOptions : OfficeOutputOptions {
     protected override OfficeOutputOptions CloneCore() {
         var copy = new PdfOdtExportOptions {
             PdfWordOptions = PdfWordOptions.Clone(),
-            OpenDocumentOptions = OpenDocumentOptions.Clone()
+            WordOdtOptions = WordOdtOptions.Clone()
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -91,7 +91,7 @@ public sealed class PdfOdtExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        OpenDocumentOptions.Validate();
+        WordOdtOptions.Validate();
         PdfWordOptions.Validate();
     }
 
@@ -99,7 +99,7 @@ public sealed class PdfOdtExportOptions : OfficeOutputOptions {
         PdfOdtExportOptions effective = (options ?? new PdfOdtExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.PdfWordOptions);
         effective.Validate();
-        effective.OpenDocumentOptions.LossPolicy = effective.LossPolicy;
+        effective.WordOdtOptions.LossPolicy = effective.LossPolicy;
         return effective;
     }
 }

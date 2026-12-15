@@ -7,7 +7,7 @@ public sealed partial class CsvDocument
     /// <summary>
     /// Writes a <see cref="DataTable"/> as CSV: its column names as the header, then its rows in order without the
     /// deleted ones, each value from the row's current version. The output is the same as writing the table's
-    /// <see cref="DataTable.CreateDataReader()"/> with <see cref="WriteDataReader(TextWriter, IDataReader, CsvSaveOptions?)"/>,
+    /// <see cref="DataTable.CreateDataReader()"/> with <see cref="WriteDataReader(TextWriter, IDataReader, CsvSaveOptions?, CancellationToken)"/>,
     /// without the data table reader's cost per value.
     /// </summary>
     /// <param name="writer">Destination text writer.</param>

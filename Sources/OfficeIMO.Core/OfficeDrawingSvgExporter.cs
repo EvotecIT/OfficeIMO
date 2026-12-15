@@ -7,40 +7,6 @@ namespace OfficeIMO.Drawing;
 /// Exports dependency-free OfficeIMO drawings to SVG for consumers that need a portable visual fallback.
 /// </summary>
 public static partial class OfficeDrawingSvgExporter {
-    /// <summary>
-    /// Converts a drawing to an SVG document.
-    /// </summary>
-    /// <param name="drawing">Drawing to export.</param>
-    /// <returns>SVG markup representing the drawing.</returns>
-    public static string ToSvg(OfficeDrawing drawing) {
-        return ToSvg(drawing, 1D);
-    }
-
-    /// <summary>
-    /// Converts a drawing to an SVG document with a scaled output surface.
-    /// </summary>
-    /// <param name="drawing">Drawing to export.</param>
-    /// <param name="scale">Scale applied to the exported SVG width and height.</param>
-    /// <returns>SVG markup representing the drawing.</returns>
-    public static string ToSvg(OfficeDrawing drawing, double scale) {
-        return ToSvg(drawing, scale, OfficeSvgSizeUnit.Point);
-    }
-
-    /// <summary>
-    /// Converts a drawing to UTF-8 SVG bytes.
-    /// </summary>
-    /// <param name="drawing">Drawing to export.</param>
-    /// <returns>UTF-8 encoded SVG bytes.</returns>
-    public static byte[] ToSvgBytes(OfficeDrawing drawing) => Encoding.UTF8.GetBytes(ToSvg(drawing));
-
-    /// <summary>
-    /// Converts a drawing to UTF-8 SVG bytes with a scaled output surface.
-    /// </summary>
-    /// <param name="drawing">Drawing to export.</param>
-    /// <param name="scale">Scale applied to the exported SVG width and height.</param>
-    /// <returns>UTF-8 encoded SVG bytes.</returns>
-    public static byte[] ToSvgBytes(OfficeDrawing drawing, double scale) => Encoding.UTF8.GetBytes(ToSvg(drawing, scale));
-
     internal static void AppendEmbeddedFonts(
         StringBuilder sb,
         OfficeFontFaceCollection fonts,

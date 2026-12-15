@@ -26,40 +26,40 @@ public partial class RtfDocumentRichFeatureTests {
         document.PageSetup.PageBorders.Bottom.Style(RtfPageBorderStyle.Double).Width(OfficeLength.Points(0.9)).Space(OfficeLength.Points(30)).ColorIndex(blue);
         document.AddParagraph("Landscape body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(16838, read.Document.PageSetup.PaperWidthTwips);
-        Assert.Equal(11906, read.Document.PageSetup.PaperHeightTwips);
-        Assert.Equal(9, read.Document.PageSetup.PrinterPaperSize);
-        Assert.Equal(7, read.Document.PageSetup.FirstPagePaperSource);
-        Assert.Equal(8, read.Document.PageSetup.OtherPagesPaperSource);
-        Assert.Equal(1440, read.Document.PageSetup.MarginLeftTwips);
-        Assert.Equal(720, read.Document.PageSetup.MarginRightTwips);
-        Assert.Equal(1080, read.Document.PageSetup.MarginTopTwips);
-        Assert.Equal(1080, read.Document.PageSetup.MarginBottomTwips);
-        Assert.Equal(180, read.Document.PageSetup.GutterWidthTwips);
-        Assert.Equal(360, read.Document.PageSetup.HeaderDistanceTwips);
-        Assert.Equal(540, read.Document.PageSetup.FooterDistanceTwips);
-        Assert.True(read.Document.PageSetup.RtlGutter);
-        Assert.Equal(5, read.Document.PageSetup.PageNumberStart);
-        Assert.True(read.Document.PageSetup.PageNumberRestart);
-        Assert.Equal(720, read.Document.PageSetup.PageNumberPositionXTwips);
-        Assert.Equal(900, read.Document.PageSetup.PageNumberPositionYTwips);
-        Assert.Equal(RtfPageNumberFormat.LowerRoman, read.Document.PageSetup.PageNumberFormat);
-        Assert.True(read.Document.PageSetup.PageBorders.IncludeHeader);
-        Assert.True(read.Document.PageSetup.PageBorders.IncludeFooter);
-        Assert.True(read.Document.PageSetup.PageBorders.SnapToPageBorder);
-        Assert.Equal(RtfPageBorderScope.AllExceptFirstPageInSection, read.Document.PageSetup.PageBorders.Scope);
-        Assert.False(read.Document.PageSetup.PageBorders.DisplayBehindText);
-        Assert.Equal(RtfPageBorderOffset.PageEdge, read.Document.PageSetup.PageBorders.OffsetFrom);
-        Assert.Equal(RtfPageBorderStyle.Single, read.Document.PageSetup.PageBorders.Top.Style);
-        Assert.Equal(red, read.Document.PageSetup.PageBorders.Top.ColorIndex);
-        Assert.Equal(RtfPageBorderStyle.Double, read.Document.PageSetup.PageBorders.Bottom.Style);
-        Assert.Equal(blue, read.Document.PageSetup.PageBorders.Bottom.ColorIndex);
-        Assert.True(read.Document.PageSetup.Landscape);
-        Assert.True(read.Document.PageSetup.DifferentFirstPageHeaderFooter);
-        Assert.Equal("Landscape body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal(16838, read.PageSetup.PaperWidthTwips);
+        Assert.Equal(11906, read.PageSetup.PaperHeightTwips);
+        Assert.Equal(9, read.PageSetup.PrinterPaperSize);
+        Assert.Equal(7, read.PageSetup.FirstPagePaperSource);
+        Assert.Equal(8, read.PageSetup.OtherPagesPaperSource);
+        Assert.Equal(1440, read.PageSetup.MarginLeftTwips);
+        Assert.Equal(720, read.PageSetup.MarginRightTwips);
+        Assert.Equal(1080, read.PageSetup.MarginTopTwips);
+        Assert.Equal(1080, read.PageSetup.MarginBottomTwips);
+        Assert.Equal(180, read.PageSetup.GutterWidthTwips);
+        Assert.Equal(360, read.PageSetup.HeaderDistanceTwips);
+        Assert.Equal(540, read.PageSetup.FooterDistanceTwips);
+        Assert.True(read.PageSetup.RtlGutter);
+        Assert.Equal(5, read.PageSetup.PageNumberStart);
+        Assert.True(read.PageSetup.PageNumberRestart);
+        Assert.Equal(720, read.PageSetup.PageNumberPositionXTwips);
+        Assert.Equal(900, read.PageSetup.PageNumberPositionYTwips);
+        Assert.Equal(RtfPageNumberFormat.LowerRoman, read.PageSetup.PageNumberFormat);
+        Assert.True(read.PageSetup.PageBorders.IncludeHeader);
+        Assert.True(read.PageSetup.PageBorders.IncludeFooter);
+        Assert.True(read.PageSetup.PageBorders.SnapToPageBorder);
+        Assert.Equal(RtfPageBorderScope.AllExceptFirstPageInSection, read.PageSetup.PageBorders.Scope);
+        Assert.False(read.PageSetup.PageBorders.DisplayBehindText);
+        Assert.Equal(RtfPageBorderOffset.PageEdge, read.PageSetup.PageBorders.OffsetFrom);
+        Assert.Equal(RtfPageBorderStyle.Single, read.PageSetup.PageBorders.Top.Style);
+        Assert.Equal(red, read.PageSetup.PageBorders.Top.ColorIndex);
+        Assert.Equal(RtfPageBorderStyle.Double, read.PageSetup.PageBorders.Bottom.Style);
+        Assert.Equal(blue, read.PageSetup.PageBorders.Bottom.ColorIndex);
+        Assert.True(read.PageSetup.Landscape);
+        Assert.True(read.PageSetup.DifferentFirstPageHeaderFooter);
+        Assert.Equal("Landscape body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Fact]
@@ -72,18 +72,18 @@ public partial class RtfDocumentRichFeatureTests {
             .EndnotePlacement(RtfEndnotePlacement.DocumentEnd);
         document.AddParagraph("Notes body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(5, read.Document.NoteSettings.FootnoteStartNumber);
-        Assert.Equal(RtfNoteNumberRestart.EachSection, read.Document.NoteSettings.FootnoteRestart);
-        Assert.Equal(RtfNoteNumberFormat.LowerRoman, read.Document.NoteSettings.FootnoteNumberFormat);
-        Assert.Equal(RtfFootnotePlacement.BeneathText, read.Document.NoteSettings.FootnotePlacement);
-        Assert.Equal(7, read.Document.NoteSettings.EndnoteStartNumber);
-        Assert.Equal(RtfNoteNumberRestart.Continuous, read.Document.NoteSettings.EndnoteRestart);
-        Assert.Equal(RtfNoteNumberFormat.Arabic, read.Document.NoteSettings.EndnoteNumberFormat);
-        Assert.Equal(RtfEndnotePlacement.DocumentEnd, read.Document.NoteSettings.EndnotePlacement);
-        Assert.Equal("Notes body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal(5, read.NoteSettings.FootnoteStartNumber);
+        Assert.Equal(RtfNoteNumberRestart.EachSection, read.NoteSettings.FootnoteRestart);
+        Assert.Equal(RtfNoteNumberFormat.LowerRoman, read.NoteSettings.FootnoteNumberFormat);
+        Assert.Equal(RtfFootnotePlacement.BeneathText, read.NoteSettings.FootnotePlacement);
+        Assert.Equal(7, read.NoteSettings.EndnoteStartNumber);
+        Assert.Equal(RtfNoteNumberRestart.Continuous, read.NoteSettings.EndnoteRestart);
+        Assert.Equal(RtfNoteNumberFormat.Arabic, read.NoteSettings.EndnoteNumberFormat);
+        Assert.Equal(RtfEndnotePlacement.DocumentEnd, read.NoteSettings.EndnotePlacement);
+        Assert.Equal("Notes body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Theory]
@@ -96,11 +96,11 @@ public partial class RtfDocumentRichFeatureTests {
         document.NoteSettings.FootnotePlacement(placement);
         document.AddParagraph("Footnote placement");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(controlWord, rtf, StringComparison.Ordinal);
-        Assert.Equal(placement, read.Document.NoteSettings.FootnotePlacement);
+        Assert.Equal(placement, read.NoteSettings.FootnotePlacement);
     }
 
     [Theory]
@@ -113,11 +113,11 @@ public partial class RtfDocumentRichFeatureTests {
         document.NoteSettings.EndnotePlacement(placement);
         document.AddParagraph("Endnote placement");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(controlWord, rtf, StringComparison.Ordinal);
-        Assert.Equal(placement, read.Document.NoteSettings.EndnotePlacement);
+        Assert.Equal(placement, read.NoteSettings.EndnotePlacement);
     }
 
     [Fact]
@@ -141,46 +141,46 @@ public partial class RtfDocumentRichFeatureTests {
         document.Settings.Direction = RtfTextDirection.RightToLeft;
         document.AddParagraph("Settings body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
-        Assert.Equal(RtfDocumentCharacterSet.Ansi, read.Document.Settings.CharacterSet);
-        Assert.Equal(1250, read.Document.Settings.AnsiCodePage);
-        Assert.Equal(2, read.Document.Settings.UnicodeSkipCount);
-        Assert.Equal(720, read.Document.Settings.DefaultTabWidthTwips);
-        Assert.Equal(1045, read.Document.Settings.DefaultLanguageId);
-        Assert.Equal(1041, read.Document.Settings.DefaultFarEastLanguageId);
-        Assert.Equal(1033, read.Document.Settings.DefaultAlternateLanguageId);
-        Assert.Equal(4, read.Document.Settings.ViewKind);
-        Assert.Equal(125, read.Document.Settings.ViewScale);
-        Assert.Equal(2, read.Document.Settings.ZoomKind);
-        Assert.Equal(1, read.Document.Settings.ViewBackspaceBehavior);
-        Assert.True(read.Document.Settings.WidowOrphanControl);
-        Assert.False(read.Document.Settings.AutoHyphenation);
-        Assert.True(read.Document.Settings.HyphenateCaps);
-        Assert.Equal(3, read.Document.Settings.ConsecutiveHyphenLimit);
-        Assert.Equal(360, read.Document.Settings.HyphenationZoneTwips);
-        Assert.True(read.Document.Settings.FacingPages);
-        Assert.True(read.Document.Settings.MirrorMargins);
-        Assert.True(read.Document.Settings.FormProtection);
-        Assert.False(read.Document.Settings.RevisionProtection);
-        Assert.True(read.Document.Settings.AnnotationProtection);
-        Assert.False(read.Document.Settings.ReadOnlyProtection);
-        Assert.True(read.Document.Settings.HasEditingProtection);
-        Assert.False(read.Document.Settings.IsContentEncrypted);
-        Assert.True(read.Document.Settings.TrackRevisions);
-        Assert.Equal(3, read.Document.Settings.RevisionDisplayStyle);
-        Assert.Equal(2, read.Document.Settings.RevisionBarPlacement);
-        Assert.Equal(120, read.Document.Settings.DrawingGridHorizontalSpacingTwips);
-        Assert.Equal(180, read.Document.Settings.DrawingGridVerticalSpacingTwips);
-        Assert.Equal(720, read.Document.Settings.DrawingGridHorizontalOriginTwips);
-        Assert.Equal(900, read.Document.Settings.DrawingGridVerticalOriginTwips);
-        Assert.Equal(2, read.Document.Settings.DrawingGridHorizontalShow);
-        Assert.Equal(3, read.Document.Settings.DrawingGridVerticalShow);
-        Assert.True(read.Document.Settings.SnapToDrawingGrid);
-        Assert.False(read.Document.Settings.DrawingGridUsesMargins);
-        Assert.Equal(RtfTextDirection.RightToLeft, read.Document.Settings.Direction);
-        Assert.Equal("Settings body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal(RtfDocumentCharacterSet.Ansi, read.Settings.CharacterSet);
+        Assert.Equal(1250, read.Settings.AnsiCodePage);
+        Assert.Equal(2, read.Settings.UnicodeSkipCount);
+        Assert.Equal(720, read.Settings.DefaultTabWidthTwips);
+        Assert.Equal(1045, read.Settings.DefaultLanguageId);
+        Assert.Equal(1041, read.Settings.DefaultFarEastLanguageId);
+        Assert.Equal(1033, read.Settings.DefaultAlternateLanguageId);
+        Assert.Equal(4, read.Settings.ViewKind);
+        Assert.Equal(125, read.Settings.ViewScale);
+        Assert.Equal(2, read.Settings.ZoomKind);
+        Assert.Equal(1, read.Settings.ViewBackspaceBehavior);
+        Assert.True(read.Settings.WidowOrphanControl);
+        Assert.False(read.Settings.AutoHyphenation);
+        Assert.True(read.Settings.HyphenateCaps);
+        Assert.Equal(3, read.Settings.ConsecutiveHyphenLimit);
+        Assert.Equal(360, read.Settings.HyphenationZoneTwips);
+        Assert.True(read.Settings.FacingPages);
+        Assert.True(read.Settings.MirrorMargins);
+        Assert.True(read.Settings.FormProtection);
+        Assert.False(read.Settings.RevisionProtection);
+        Assert.True(read.Settings.AnnotationProtection);
+        Assert.False(read.Settings.ReadOnlyProtection);
+        Assert.True(read.Settings.HasEditingProtection);
+        Assert.False(read.Settings.IsContentEncrypted);
+        Assert.True(read.Settings.TrackRevisions);
+        Assert.Equal(3, read.Settings.RevisionDisplayStyle);
+        Assert.Equal(2, read.Settings.RevisionBarPlacement);
+        Assert.Equal(120, read.Settings.DrawingGridHorizontalSpacingTwips);
+        Assert.Equal(180, read.Settings.DrawingGridVerticalSpacingTwips);
+        Assert.Equal(720, read.Settings.DrawingGridHorizontalOriginTwips);
+        Assert.Equal(900, read.Settings.DrawingGridVerticalOriginTwips);
+        Assert.Equal(2, read.Settings.DrawingGridHorizontalShow);
+        Assert.Equal(3, read.Settings.DrawingGridVerticalShow);
+        Assert.True(read.Settings.SnapToDrawingGrid);
+        Assert.False(read.Settings.DrawingGridUsesMargins);
+        Assert.Equal(RtfTextDirection.RightToLeft, read.Settings.Direction);
+        Assert.Equal("Settings body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Theory]
@@ -192,13 +192,13 @@ public partial class RtfDocumentRichFeatureTests {
         document.Settings.CharacterSet(characterSet);
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.StartsWith(expectedPrefix, rtf, StringComparison.Ordinal);
-        Assert.Equal(characterSet, read.Document.Settings.CharacterSet);
-        Assert.Null(read.Document.Settings.AnsiCodePage);
-        Assert.Equal("Body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal(characterSet, read.Settings.CharacterSet);
+        Assert.Null(read.Settings.AnsiCodePage);
+        Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Fact]
@@ -236,57 +236,57 @@ public partial class RtfDocumentRichFeatureTests {
         second.LineNumbering.CountBy(0).Restart(RtfLineNumberRestart.Continuous);
         second.AddParagraph("Second");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\sectd\sbkodd\pgwsxn10000\pghsxn12000\psz5\binfsxn6\binsxn7\marglsxn720\guttersxn240\headery300\footery420\rtlgutter\pgnstarts3\pgnrestart\pgnucrm\pgbrdropt41\pgbrdrl\brdrdot\brdrw8\brsp12\pgbrdrr\brdrdash\brdrw10\brsp14\lndscpsxn\titlepg\vertalc\rtlsect\ftnstart3\ftnrstpg\ftnnauc\ftnbj\aftnstart9\aftnrestart\aftnnalc\aendnotes\linemod2\linex360\linestarts10\lineppage\cols2\colsx720\colno1\colw3000\colsr360\colno2\colw4000\colsr0\linebetcol", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\sectd\sbknone\vertalb\linemod0\linecont\cols1", rtf, StringComparison.Ordinal);
         Assert.Equal(2, document.Paragraphs.Count);
-        Assert.Equal(2, read.Document.Sections.Count);
-        Assert.Equal("First", Assert.IsType<RtfParagraph>(Assert.Single(read.Document.Sections[0].Blocks)).ToPlainText());
-        Assert.Equal(RtfSectionBreakKind.OddPage, read.Document.Sections[0].BreakKind);
-        Assert.Equal(2, read.Document.Sections[0].ColumnCount);
-        Assert.Equal(2, read.Document.Sections[0].Columns.Count);
-        Assert.Equal(3000, read.Document.Sections[0].Columns[0].WidthTwips);
-        Assert.Equal(360, read.Document.Sections[0].Columns[0].SpaceAfterTwips);
-        Assert.Equal(4000, read.Document.Sections[0].Columns[1].WidthTwips);
-        Assert.Equal(0, read.Document.Sections[0].Columns[1].SpaceAfterTwips);
-        Assert.True(read.Document.Sections[0].ColumnSeparator);
-        Assert.Equal(2, read.Document.Sections[0].LineNumbering.CountBy);
-        Assert.Equal(360, read.Document.Sections[0].LineNumbering.DistanceFromTextTwips);
-        Assert.Equal(10, read.Document.Sections[0].LineNumbering.StartNumber);
-        Assert.Equal(RtfLineNumberRestart.EachPage, read.Document.Sections[0].LineNumbering.Restart);
-        Assert.Equal(RtfSectionVerticalAlignment.Center, read.Document.Sections[0].VerticalAlignment);
-        Assert.Equal(RtfTextDirection.RightToLeft, read.Document.Sections[0].Direction);
-        Assert.Equal(5, read.Document.Sections[0].PageSetup.PrinterPaperSize);
-        Assert.Equal(6, read.Document.Sections[0].PageSetup.FirstPagePaperSource);
-        Assert.Equal(7, read.Document.Sections[0].PageSetup.OtherPagesPaperSource);
-        Assert.Equal(240, read.Document.Sections[0].PageSetup.GutterWidthTwips);
-        Assert.Equal(300, read.Document.Sections[0].PageSetup.HeaderDistanceTwips);
-        Assert.Equal(420, read.Document.Sections[0].PageSetup.FooterDistanceTwips);
-        Assert.True(read.Document.Sections[0].PageSetup.RtlGutter);
-        Assert.Equal(3, read.Document.Sections[0].PageSetup.PageNumberStart);
-        Assert.True(read.Document.Sections[0].PageSetup.PageNumberRestart);
-        Assert.Equal(RtfPageNumberFormat.UpperRoman, read.Document.Sections[0].PageSetup.PageNumberFormat);
-        Assert.True(read.Document.Sections[0].PageSetup.DifferentFirstPageHeaderFooter);
-        Assert.Equal(3, read.Document.Sections[0].NoteSettings.FootnoteStartNumber);
-        Assert.Equal(RtfNoteNumberRestart.EachPage, read.Document.Sections[0].NoteSettings.FootnoteRestart);
-        Assert.Equal(RtfNoteNumberFormat.UpperLetter, read.Document.Sections[0].NoteSettings.FootnoteNumberFormat);
-        Assert.Equal(RtfFootnotePlacement.PageBottom, read.Document.Sections[0].NoteSettings.FootnotePlacement);
-        Assert.Equal(9, read.Document.Sections[0].NoteSettings.EndnoteStartNumber);
-        Assert.Equal(RtfNoteNumberRestart.EachSection, read.Document.Sections[0].NoteSettings.EndnoteRestart);
-        Assert.Equal(RtfNoteNumberFormat.LowerLetter, read.Document.Sections[0].NoteSettings.EndnoteNumberFormat);
-        Assert.Equal(RtfEndnotePlacement.SectionEnd, read.Document.Sections[0].NoteSettings.EndnotePlacement);
-        Assert.Equal(RtfPageBorderScope.FirstPageInSection, read.Document.Sections[0].PageSetup.PageBorders.Scope);
-        Assert.True(read.Document.Sections[0].PageSetup.PageBorders.DisplayBehindText);
-        Assert.Equal(RtfPageBorderOffset.PageEdge, read.Document.Sections[0].PageSetup.PageBorders.OffsetFrom);
-        Assert.Equal(RtfPageBorderStyle.Dotted, read.Document.Sections[0].PageSetup.PageBorders.Left.Style);
-        Assert.Equal(RtfPageBorderStyle.Dashed, read.Document.Sections[0].PageSetup.PageBorders.Right.Style);
-        Assert.Equal("Second", Assert.IsType<RtfParagraph>(Assert.Single(read.Document.Sections[1].Blocks)).ToPlainText());
-        Assert.Equal(RtfSectionBreakKind.Continuous, read.Document.Sections[1].BreakKind);
-        Assert.Equal(RtfSectionVerticalAlignment.Bottom, read.Document.Sections[1].VerticalAlignment);
-        Assert.Equal(0, read.Document.Sections[1].LineNumbering.CountBy);
-        Assert.Equal(RtfLineNumberRestart.Continuous, read.Document.Sections[1].LineNumbering.Restart);
+        Assert.Equal(2, read.Sections.Count);
+        Assert.Equal("First", Assert.IsType<RtfParagraph>(Assert.Single(read.Sections[0].Blocks)).ToPlainText());
+        Assert.Equal(RtfSectionBreakKind.OddPage, read.Sections[0].BreakKind);
+        Assert.Equal(2, read.Sections[0].ColumnCount);
+        Assert.Equal(2, read.Sections[0].Columns.Count);
+        Assert.Equal(3000, read.Sections[0].Columns[0].WidthTwips);
+        Assert.Equal(360, read.Sections[0].Columns[0].SpaceAfterTwips);
+        Assert.Equal(4000, read.Sections[0].Columns[1].WidthTwips);
+        Assert.Equal(0, read.Sections[0].Columns[1].SpaceAfterTwips);
+        Assert.True(read.Sections[0].ColumnSeparator);
+        Assert.Equal(2, read.Sections[0].LineNumbering.CountBy);
+        Assert.Equal(360, read.Sections[0].LineNumbering.DistanceFromTextTwips);
+        Assert.Equal(10, read.Sections[0].LineNumbering.StartNumber);
+        Assert.Equal(RtfLineNumberRestart.EachPage, read.Sections[0].LineNumbering.Restart);
+        Assert.Equal(RtfSectionVerticalAlignment.Center, read.Sections[0].VerticalAlignment);
+        Assert.Equal(RtfTextDirection.RightToLeft, read.Sections[0].Direction);
+        Assert.Equal(5, read.Sections[0].PageSetup.PrinterPaperSize);
+        Assert.Equal(6, read.Sections[0].PageSetup.FirstPagePaperSource);
+        Assert.Equal(7, read.Sections[0].PageSetup.OtherPagesPaperSource);
+        Assert.Equal(240, read.Sections[0].PageSetup.GutterWidthTwips);
+        Assert.Equal(300, read.Sections[0].PageSetup.HeaderDistanceTwips);
+        Assert.Equal(420, read.Sections[0].PageSetup.FooterDistanceTwips);
+        Assert.True(read.Sections[0].PageSetup.RtlGutter);
+        Assert.Equal(3, read.Sections[0].PageSetup.PageNumberStart);
+        Assert.True(read.Sections[0].PageSetup.PageNumberRestart);
+        Assert.Equal(RtfPageNumberFormat.UpperRoman, read.Sections[0].PageSetup.PageNumberFormat);
+        Assert.True(read.Sections[0].PageSetup.DifferentFirstPageHeaderFooter);
+        Assert.Equal(3, read.Sections[0].NoteSettings.FootnoteStartNumber);
+        Assert.Equal(RtfNoteNumberRestart.EachPage, read.Sections[0].NoteSettings.FootnoteRestart);
+        Assert.Equal(RtfNoteNumberFormat.UpperLetter, read.Sections[0].NoteSettings.FootnoteNumberFormat);
+        Assert.Equal(RtfFootnotePlacement.PageBottom, read.Sections[0].NoteSettings.FootnotePlacement);
+        Assert.Equal(9, read.Sections[0].NoteSettings.EndnoteStartNumber);
+        Assert.Equal(RtfNoteNumberRestart.EachSection, read.Sections[0].NoteSettings.EndnoteRestart);
+        Assert.Equal(RtfNoteNumberFormat.LowerLetter, read.Sections[0].NoteSettings.EndnoteNumberFormat);
+        Assert.Equal(RtfEndnotePlacement.SectionEnd, read.Sections[0].NoteSettings.EndnotePlacement);
+        Assert.Equal(RtfPageBorderScope.FirstPageInSection, read.Sections[0].PageSetup.PageBorders.Scope);
+        Assert.True(read.Sections[0].PageSetup.PageBorders.DisplayBehindText);
+        Assert.Equal(RtfPageBorderOffset.PageEdge, read.Sections[0].PageSetup.PageBorders.OffsetFrom);
+        Assert.Equal(RtfPageBorderStyle.Dotted, read.Sections[0].PageSetup.PageBorders.Left.Style);
+        Assert.Equal(RtfPageBorderStyle.Dashed, read.Sections[0].PageSetup.PageBorders.Right.Style);
+        Assert.Equal("Second", Assert.IsType<RtfParagraph>(Assert.Single(read.Sections[1].Blocks)).ToPlainText());
+        Assert.Equal(RtfSectionBreakKind.Continuous, read.Sections[1].BreakKind);
+        Assert.Equal(RtfSectionVerticalAlignment.Bottom, read.Sections[1].VerticalAlignment);
+        Assert.Equal(0, read.Sections[1].LineNumbering.CountBy);
+        Assert.Equal(RtfLineNumberRestart.Continuous, read.Sections[1].LineNumbering.Restart);
     }
 
     [Theory]
@@ -300,11 +300,11 @@ public partial class RtfDocumentRichFeatureTests {
         section.VerticalAlignment(alignment);
         section.AddParagraph("Vertical alignment");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(controlWord, rtf, StringComparison.Ordinal);
-        Assert.Equal(alignment, Assert.Single(read.Document.Sections).VerticalAlignment);
+        Assert.Equal(alignment, Assert.Single(read.Sections).VerticalAlignment);
     }
 
     [Theory]
@@ -317,11 +317,11 @@ public partial class RtfDocumentRichFeatureTests {
         section.LineNumbering.Restart(restart);
         section.AddParagraph("Line numbering");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(controlWord, rtf, StringComparison.Ordinal);
-        Assert.Equal(restart, Assert.Single(read.Document.Sections).LineNumbering.Restart);
+        Assert.Equal(restart, Assert.Single(read.Sections).LineNumbering.Restart);
     }
 
     [Fact]
@@ -332,21 +332,21 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddFooter().AddParagraph("Page footer");
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\header\pard\ql Default header\b  bold\b0 \par", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\headerf\pard\ql First header\par", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\footer\pard\ql Page footer\par", rtf, StringComparison.Ordinal);
-        Assert.Equal("Body", Assert.Single(read.Document.Paragraphs).ToPlainText());
-        Assert.Equal(3, read.Document.HeaderFooters.Count);
-        Assert.Equal(RtfHeaderFooterKind.Header, read.Document.HeaderFooters[0].Kind);
-        Assert.Equal("Default header bold", read.Document.HeaderFooters[0].ToPlainText());
-        Assert.Contains(read.Document.HeaderFooters[0].Paragraphs[0].Runs, run => run.Text == " bold" && run.Bold);
-        Assert.Equal(RtfHeaderFooterKind.FirstHeader, read.Document.HeaderFooters[1].Kind);
-        Assert.Equal("First header", read.Document.HeaderFooters[1].ToPlainText());
-        Assert.Equal(RtfHeaderFooterKind.Footer, read.Document.HeaderFooters[2].Kind);
-        Assert.Equal("Page footer", read.Document.HeaderFooters[2].ToPlainText());
+        Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
+        Assert.Equal(3, read.HeaderFooters.Count);
+        Assert.Equal(RtfHeaderFooterKind.Header, read.HeaderFooters[0].Kind);
+        Assert.Equal("Default header bold", read.HeaderFooters[0].ToPlainText());
+        Assert.Contains(read.HeaderFooters[0].Paragraphs[0].Runs, run => run.Text == " bold" && run.Bold);
+        Assert.Equal(RtfHeaderFooterKind.FirstHeader, read.HeaderFooters[1].Kind);
+        Assert.Equal("First header", read.HeaderFooters[1].ToPlainText());
+        Assert.Equal(RtfHeaderFooterKind.Footer, read.HeaderFooters[2].Kind);
+        Assert.Equal("Page footer", read.HeaderFooters[2].ToPlainText());
     }
 
     [Fact]
@@ -357,17 +357,17 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddFootnote("1", "Footnote text");
         paragraph.AddText(" after");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\super 1{\footnote\pard\ql \chftn Footnote text}", rtf, StringComparison.Ordinal);
-        Assert.Equal("Body1 after", Assert.Single(read.Document.Paragraphs).ToPlainText());
-        RtfRun referenceRun = read.Document.Paragraphs[0].Runs.Single(run => run.Text == "1");
+        Assert.Equal("Body1 after", Assert.Single(read.Paragraphs).ToPlainText());
+        RtfRun referenceRun = read.Paragraphs[0].Runs.Single(run => run.Text == "1");
         Assert.Equal(RtfVerticalPosition.Superscript, referenceRun.VerticalPosition);
         Assert.NotNull(referenceRun.Note);
         Assert.Equal(RtfNoteKind.Footnote, referenceRun.Note!.Kind);
         Assert.Equal("Footnote text", referenceRun.Note.ToPlainText());
-        RtfNote note = Assert.Single(read.Document.Notes);
+        RtfNote note = Assert.Single(read.Notes);
         Assert.Same(referenceRun.Note, note);
     }
 
@@ -379,17 +379,17 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.AddEndnote("i", "Endnote text");
         paragraph.AddText(" after");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\super i{\footnote\ftnalt\pard\ql \chftn Endnote text}", rtf, StringComparison.Ordinal);
-        Assert.Equal("Bodyi after", Assert.Single(read.Document.Paragraphs).ToPlainText());
-        RtfRun referenceRun = read.Document.Paragraphs[0].Runs.Single(run => run.Text == "i");
+        Assert.Equal("Bodyi after", Assert.Single(read.Paragraphs).ToPlainText());
+        RtfRun referenceRun = read.Paragraphs[0].Runs.Single(run => run.Text == "i");
         Assert.Equal(RtfVerticalPosition.Superscript, referenceRun.VerticalPosition);
         Assert.NotNull(referenceRun.Note);
         Assert.Equal(RtfNoteKind.Endnote, referenceRun.Note!.Kind);
         Assert.Equal("Endnote text", referenceRun.Note.ToPlainText());
-        RtfNote note = Assert.Single(read.Document.Notes);
+        RtfNote note = Assert.Single(read.Notes);
         Assert.Same(referenceRun.Note, note);
     }
 }

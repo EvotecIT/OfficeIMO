@@ -26,7 +26,7 @@ public sealed class BookOnixCollateralXhtmlTests {
         Assert.Equal("bold", text.Descendants(Ns + "strong").Single().Value);
         Assert.Equal("https://example.org/?a=1&b=2", (string?)text.Descendants(Ns + "a").Single().Attribute("href"));
         Assert.Equal("3", (string?)text.Element(Ns + "ol")!.Attribute("start"));
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

@@ -18,7 +18,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(input.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }
         using var result = IWorkSourceDocument.Load(CorpusFixture("native-exports/" +
-            evidence.GetProperty(changed ? "changedSource" : "source").GetString()), IWorkDocumentKind.Numbers).ToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
+            evidence.GetProperty(changed ? "changedSource" : "source").GetString()), IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_TABLE_FORMULA_PARTIAL");
         IWorkTable operands = result.Projection.Sheets[0].Tables.Single(), checks = result.Projection.Sheets[1].Tables.Single();
         Assert.Equal(IWorkCellKind.Text, operands.GetCell(4, 2)!.Kind);
@@ -113,7 +113,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("12", true)]
     public void Integer_text_references_require_complete_decoded_rich_text(string nativeText, bool complete) {
         using var package = CreateNumbersWithPartialRichCell(hasFormula: false, richText: nativeText);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
         IWorkTable table = result.Projection.Sheets.Single().Tables.Single();
         IWorkTableCell source = table.Cells.Single();
         Assert.Equal("12", source.Value);

@@ -20,14 +20,14 @@ public sealed class EmlxMetadataPreservationTests {
         original.MessageMetadata.IsRead = false;
         original.Subject = "Edited subject";
         using var portable = new MemoryStream();
-        EmailWriteResult portableResult = new EmailDocumentWriter(new EmailSaveOptions {
+        EmailSaveReport portableResult = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(original, portable);
         Assert.Equal(EmailConversionLossDisposition.Accepted, portableResult.LossDisposition);
         Assert.Contains(portableResult.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_NOT_REPRESENTED");
         Assert.Throws<OfficeConversionException>(() => portableResult.ThrowIfLoss());
         using var output = new MemoryStream();
-        EmailWriteResult result = new EmailStoreEmlxWriter().Write(original, output);
+        EmailSaveReport result = new EmailStoreEmlxWriter().Write(original, output);
         result.ThrowIfLoss();
         EmailDocument rewritten = new EmailStoreReader().Read(output, "rewritten.emlx").Store.Folders.Single().Items.Single().Document;
 
@@ -77,7 +77,7 @@ public sealed class EmlxMetadataPreservationTests {
         var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy });
         using var output = new MemoryStream();
         output.WriteByte(123);
-        EmailWriteResult result = writer.Write(document, output);
+        EmailSaveReport result = writer.Write(document, output);
 
         Assert.Contains(result.NativeDiagnostics, item => item.Code == "EMAIL_EMLX_METADATA_OPAQUE");
         Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());

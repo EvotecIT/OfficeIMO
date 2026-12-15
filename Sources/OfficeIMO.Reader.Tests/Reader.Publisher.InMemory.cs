@@ -18,7 +18,7 @@ public sealed class ReaderPublisherInMemoryTests {
         Assert.NotEqual(originalFrames[0].PageId, originalFrames[1].PageId);
         uint storyId = originalFrames[0].StoryId;
         PublisherTextStory originalStory = Assert.Single(document.TextStories, story => story.Id == storyId);
-        OfficeDocumentReadResult original = document.ToOfficeDocumentReadResult(path,
+        OfficeDocumentReadResult original = document.ReadDocument(path,
             new ReaderOptions { MaxChars = 256, ComputeHashes = true });
         OfficeDocumentReadResult fileResult = new OfficeDocumentReaderBuilder().AddPublisherHandler().Build()
             .ReadDocument(path, new ReaderOptions { ComputeHashes = true });
@@ -53,7 +53,7 @@ public sealed class ReaderPublisherInMemoryTests {
             Assert.Equal(36, currentFrames[index].Height);
         }
 
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult(path,
+        OfficeDocumentReadResult result = document.ReadDocument(path,
             new ReaderOptions { MaxChars = 256, ComputeHashes = true });
         string anchor = "publisher-story-" + storyId.ToString(CultureInfo.InvariantCulture);
         OfficeDocumentBlock[] blocks = result.Blocks.Where(block => block.Location.BlockAnchor == anchor).ToArray();
@@ -99,7 +99,7 @@ public sealed class ReaderPublisherInMemoryTests {
     [InlineData("  edited.pub  ", "edited.pub")]
     public void InMemoryPublisherProjectionNormalizesLogicalNamesAndReaderOptions(string? sourceName, string expectedName) {
         PublisherDocument document = PublisherDocument.Load(NewsletterPath());
-        OfficeDocumentReadResult result = document.ToOfficeDocumentReadResult(sourceName,
+        OfficeDocumentReadResult result = document.ReadDocument(sourceName,
             new ReaderOptions { MaxChars = 0, ComputeHashes = false });
         Assert.Equal(expectedName, result.Source.Path);
         Assert.NotEmpty(result.Chunks);
@@ -115,23 +115,23 @@ public sealed class ReaderPublisherInMemoryTests {
     [Fact]
     public void InMemoryPublisherProjectionEnforcesSharedOutputBudgets() {
         PublisherDocument document = PublisherDocument.Load(NewsletterPath());
-        Assert.Throws<OfficeLimitExceededException>(() => document.ToOfficeDocumentReadResult(readerOptions:
+        Assert.Throws<OfficeLimitExceededException>(() => document.ReadDocument(options:
             new ReaderOptions { MaxChars = 256, ResourceLimits = new ReaderResourceLimits { MaxChunks = 1 } }));
     }
 
     [Fact]
     public void InMemoryPublisherProjectionRejectsNullAndHonorsCancellation() {
-        Assert.Throws<ArgumentNullException>(() => ((PublisherDocument)null!).ToOfficeDocumentReadResult());
+        Assert.Throws<ArgumentNullException>(() => ((PublisherDocument)null!).ReadDocument());
         PublisherDocument document = PublisherDocument.Load(NewsletterPath());
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
-        Assert.ThrowsAny<OperationCanceledException>(() => document.ToOfficeDocumentReadResult(cancellationToken: cancelled.Token));
+        Assert.ThrowsAny<OperationCanceledException>(() => document.ReadDocument(cancellationToken: cancelled.Token));
     }
 
     [Fact]
     public void InMemoryPublisherProjectionKeepsUnsupportedProjectionModesExplicit() {
         PublisherDocument document = PublisherDocument.Load(NewsletterPath());
-        Assert.Throws<NotSupportedException>(() => document.ToOfficeDocumentReadResult(readerOptions:
+        Assert.Throws<NotSupportedException>(() => document.ReadDocument(options:
             new ReaderOptions { Projection = ReaderProjection.TextAndMetadata }));
     }
 

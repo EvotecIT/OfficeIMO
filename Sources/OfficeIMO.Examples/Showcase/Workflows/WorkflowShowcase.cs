@@ -187,7 +187,7 @@ internal static class WorkflowShowcase {
                 OdtDocument.Load(Path.Combine(folder, "example.odt")).SaveAsPdf(preview);
                 break;
             case "rtf":
-                RtfDocument.Load(Path.Combine(folder, "example.rtf")).Document.SaveAsPdf(preview);
+                RtfDocument.Load(Path.Combine(folder, "example.rtf")).SaveAsPdf(preview);
                 break;
             case "visio":
                 var diagram = VisioDocument.Load(Path.Combine(folder, "example.vsdx"));

@@ -10,9 +10,11 @@ public sealed class OfficeDocumentAssetMaterializationOptions {
     public bool CreateDirectory { get; set; } = true;
 
     /// <summary>
-    /// Overwrites an existing file with the same deterministic filename. Defaults to true.
+    /// What happens when a file with the same deterministic filename exists. <see cref="OfficeFileConflictPolicy.Replace"/>,
+    /// the default, replaces it; <see cref="OfficeFileConflictPolicy.Fail"/> leaves it and records the item as skipped.
+    /// <see cref="OfficeFileConflictPolicy.Rename"/> is not supported, because the filenames are deterministic.
     /// </summary>
-    public bool Overwrite { get; set; } = true;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
 
     /// <summary>
     /// When true, validates an asset payload against <see cref="OfficeDocumentAsset.PayloadHash"/> when the hash is present.
@@ -75,6 +77,8 @@ public static class OfficeDocumentAssetMaterializer {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
 
         OfficeDocumentAssetMaterializationOptions effectiveOptions = options ?? new OfficeDocumentAssetMaterializationOptions();
+
+        RequireSupportedConflict(effectiveOptions.FileConflict);
         List<OfficeDocumentAsset> selectedAssets = ReaderMaterializationPreflight.ToList(
             SelectAssets(result, effectiveOptions),
             cancellationToken);
@@ -106,12 +110,12 @@ public static class OfficeDocumentAssetMaterializer {
                 continue;
             }
 
-            if (!effectiveOptions.Overwrite && File.Exists(outputPath)) {
+            if (effectiveOptions.FileConflict != OfficeFileConflictPolicy.Replace && File.Exists(outputPath)) {
                 results.Add(Skipped(asset, fileName, outputPath, "Destination file already exists."));
                 continue;
             }
 
-            if (!ReaderFileCommit.WriteAllBytes(outputPath, payload, effectiveOptions.Overwrite)) {
+            if (!ReaderFileCommit.WriteAllBytes(outputPath, payload, effectiveOptions.FileConflict == OfficeFileConflictPolicy.Replace)) {
                 results.Add(Skipped(asset, fileName, outputPath, "Destination file exists or is being committed."));
                 continue;
             }
@@ -142,6 +146,8 @@ public static class OfficeDocumentAssetMaterializer {
         ArgumentNullException.ThrowIfNull(writeAsset);
 
         OfficeDocumentAssetMaterializationOptions effectiveOptions = options ?? new OfficeDocumentAssetMaterializationOptions();
+
+        RequireSupportedConflict(effectiveOptions.FileConflict);
         var results = new List<OfficeDocumentMaterializedAsset>();
         foreach (OfficeDocumentAsset asset in SelectAssets(result, effectiveOptions)) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -218,5 +224,10 @@ public static class OfficeDocumentAssetMaterializer {
             Written = false,
             SkippedReason = reason
         };
+    }
+
+    private static void RequireSupportedConflict(OfficeFileConflictPolicy conflict) {
+        if (conflict != OfficeFileConflictPolicy.Replace && conflict != OfficeFileConflictPolicy.Fail)
+            throw new ArgumentOutOfRangeException(nameof(conflict), conflict, "Materialized files have deterministic names, so FileConflict must be Replace or Fail.");
     }
 }

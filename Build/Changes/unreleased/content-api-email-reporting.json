@@ -1,0 +1,30 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Html",
+    "OfficeIMO.Email.Image",
+    "OfficeIMO.OneNote.Markdown",
+    "OfficeIMO.Reporting",
+    "OfficeIMO.Reporting.Csv",
+    "OfficeIMO.Reporting.Excel",
+    "OfficeIMO.Reporting.Html",
+    "OfficeIMO.Reporting.Pdf",
+    "OfficeIMO.Reporting.Rdl",
+    "OfficeIMO.Reporting.Rtf",
+    "OfficeIMO.Reporting.Word",
+    "OfficeIMO.Word"
+  ],
+  "description": "Email converts to HTML with `SaveAsHtml` and `ToHtml`, the email save report is `EmailSaveReport`, PST maintenance and salvage options take `FileConflict`, and report inventories save to streams and asynchronously. Duplicate `ToStream` methods and the public OneNote Markdown projection helper are gone.",
+  "breaking": [
+    "email/email-html-save-as-html",
+    "email/email-to-stream",
+    "email/email-save-report",
+    "email/email-store-file-conflict",
+    "email/email-save-attachments-token-last",
+    "word/word-image-embedded-to-stream",
+    "other-formats/onenote-markdown-projection-internal",
+    "reporting/reporting-stream-parameter"
+  ]
+}

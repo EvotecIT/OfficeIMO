@@ -1,0 +1,24 @@
+using OfficeIMO.Rtf;
+
+namespace OfficeIMO.Reader.Rtf;
+
+/// <summary>Projects caller-owned RTF documents through the canonical Reader adapter.</summary>
+public static class RtfDocumentReaderExtensions {
+    /// <summary>Reads a loaded RTF document into the shared document envelope, retaining its parser diagnostics.</summary>
+    /// <remarks>The document and its original-source payload inventory remain caller-owned. Reader projection
+    /// and output budgets apply here; input and parser limits must be enforced during the preceding native load.
+    /// This method does not reopen the source or defer data already decoded. The logical source name is not opened or hashed.</remarks>
+    public static OfficeDocumentReadResult ReadDocument(this RtfDocument document, string? sourceName = null,
+        ReaderOptions? options = null, ReaderRtfOptions? formatOptions = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(document);
+        cancellationToken.ThrowIfCancellationRequested();
+        ReaderOptions effective = DocumentReaderEngine.NormalizeOptions(options);
+        ReaderRtfOptions format = ReaderRtfOptionsCloner.CloneOrDefault(formatOptions);
+        string name = string.IsNullOrWhiteSpace(sourceName) ? "document.rtf" : sourceName!.Trim();
+        using var scope = ReaderReadScope.Enter(effective);
+        OfficeDocumentReadResult result = RtfReaderAdapter.ProjectDocument(document, name, effective, format, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        result.Source.Path ??= name;
+        return ReaderReadScope.Complete(result);
+    }
+}

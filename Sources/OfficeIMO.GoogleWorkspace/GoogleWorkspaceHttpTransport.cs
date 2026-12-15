@@ -86,12 +86,12 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceRequestSafety requestSafety,
             string serviceName,
             TranslationReport report,
-            CancellationToken cancellationToken = default,
             long? maxResponseBytes = null,
             GoogleWorkspaceMutationKind mutationKind = GoogleWorkspaceMutationKind.Unspecified,
             GoogleWorkspaceRevisionPrecondition? revisionPrecondition = null,
             IReadOnlyCollection<string>? requiredScopes = null,
-            bool potentialDataLoss = false) {
+            bool potentialDataLoss = false,
+            CancellationToken cancellationToken = default) {
             return SendAsync<TResponse>(
                 accessToken,
                 method,
@@ -102,12 +102,12 @@ namespace OfficeIMO.GoogleWorkspace {
                 requestSafety,
                 serviceName,
                 report,
-                cancellationToken,
                 maxResponseBytes,
                 mutationKind,
                 revisionPrecondition,
                 requiredScopes,
-                potentialDataLoss);
+                potentialDataLoss,
+                cancellationToken: cancellationToken);
         }
 
         /// <summary>
@@ -123,12 +123,12 @@ namespace OfficeIMO.GoogleWorkspace {
             TranslationReport report,
             JsonTypeInfo<TRequest> requestTypeInfo,
             JsonTypeInfo<TResponse> responseTypeInfo,
-            CancellationToken cancellationToken = default,
             long? maxResponseBytes = null,
             GoogleWorkspaceMutationKind mutationKind = GoogleWorkspaceMutationKind.Unspecified,
             GoogleWorkspaceRevisionPrecondition? revisionPrecondition = null,
             IReadOnlyCollection<string>? requiredScopes = null,
-            bool potentialDataLoss = false) {
+            bool potentialDataLoss = false,
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(requestTypeInfo);
             ArgumentNullException.ThrowIfNull(responseTypeInfo);
             return SendAsync(
@@ -140,12 +140,12 @@ namespace OfficeIMO.GoogleWorkspace {
                 serviceName,
                 report,
                 responseTypeInfo,
-                cancellationToken,
                 maxResponseBytes,
                 mutationKind,
                 revisionPrecondition,
                 requiredScopes,
-                potentialDataLoss);
+                potentialDataLoss,
+                cancellationToken: cancellationToken);
         }
 
         /// <summary>
@@ -160,12 +160,12 @@ namespace OfficeIMO.GoogleWorkspace {
             string serviceName,
             TranslationReport report,
             JsonTypeInfo<TResponse> responseTypeInfo,
-            CancellationToken cancellationToken = default,
             long? maxResponseBytes = null,
             GoogleWorkspaceMutationKind mutationKind = GoogleWorkspaceMutationKind.Unspecified,
             GoogleWorkspaceRevisionPrecondition? revisionPrecondition = null,
             IReadOnlyCollection<string>? requiredScopes = null,
-            bool potentialDataLoss = false) {
+            bool potentialDataLoss = false,
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(responseTypeInfo);
             return SendAsync(
                 accessToken,
@@ -178,12 +178,12 @@ namespace OfficeIMO.GoogleWorkspace {
                 serviceName,
                 report,
                 responseTypeInfo,
-                cancellationToken,
                 maxResponseBytes,
                 mutationKind,
                 revisionPrecondition,
                 requiredScopes,
-                potentialDataLoss);
+                potentialDataLoss,
+                cancellationToken: cancellationToken);
         }
 
         /// <summary>Sends content produced for each attempt and deserializes a successful JSON response.</summary>
@@ -198,12 +198,12 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceRequestSafety requestSafety,
             string serviceName,
             TranslationReport report,
-            CancellationToken cancellationToken = default,
             long? maxResponseBytes = null,
             GoogleWorkspaceMutationKind mutationKind = GoogleWorkspaceMutationKind.Unspecified,
             GoogleWorkspaceRevisionPrecondition? revisionPrecondition = null,
             IReadOnlyCollection<string>? requiredScopes = null,
-            bool potentialDataLoss = false) {
+            bool potentialDataLoss = false,
+            CancellationToken cancellationToken = default) {
             return SendAsyncCore(
                 accessToken,
                 method,
@@ -233,12 +233,12 @@ namespace OfficeIMO.GoogleWorkspace {
             string serviceName,
             TranslationReport report,
             JsonTypeInfo<TResponse> responseTypeInfo,
-            CancellationToken cancellationToken = default,
             long? maxResponseBytes = null,
             GoogleWorkspaceMutationKind mutationKind = GoogleWorkspaceMutationKind.Unspecified,
             GoogleWorkspaceRevisionPrecondition? revisionPrecondition = null,
             IReadOnlyCollection<string>? requiredScopes = null,
-            bool potentialDataLoss = false) {
+            bool potentialDataLoss = false,
+            CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(responseTypeInfo);
             return SendAsyncCore(
                 accessToken,
@@ -361,7 +361,6 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceRequestSafety requestSafety,
             string serviceName,
             TranslationReport report,
-            CancellationToken cancellationToken = default,
             bool preserveRequestUri = false,
             bool includeAuthorization = true,
             long? maxResponseBytes = null,
@@ -370,7 +369,8 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceRevisionPrecondition? revisionPrecondition = null,
             Action<HttpResponseMessage>? validateResponse = null,
             IReadOnlyCollection<string>? requiredScopes = null,
-            bool potentialDataLoss = false) {
+            bool potentialDataLoss = false,
+            CancellationToken cancellationToken = default) {
             ThrowIfDisposed();
             if (maxResponseBytes.HasValue && maxResponseBytes.Value <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(maxResponseBytes));
@@ -638,7 +638,6 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceRequestSafety requestSafety,
             string serviceName,
             TranslationReport report,
-            CancellationToken cancellationToken = default,
             Action<HttpRequestMessage>? configureRequest = null,
             IReadOnlyCollection<HttpStatusCode>? additionalSuccessStatusCodes = null,
             bool preserveRequestUri = false,
@@ -646,7 +645,8 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceMutationKind mutationKind = GoogleWorkspaceMutationKind.Unspecified,
             GoogleWorkspaceRevisionPrecondition? revisionPrecondition = null,
             IReadOnlyCollection<string>? requiredScopes = null,
-            bool potentialDataLoss = false) {
+            bool potentialDataLoss = false,
+            CancellationToken cancellationToken = default) {
             return SendRawAsyncCore(accessToken, method, uri, contentFactory, requestSafety, serviceName,
                 report, cancellationToken, configureRequest, additionalSuccessStatusCodes, preserveRequestUri,
                 diagnosticTarget, mutationKind, revisionPrecondition, requiredScopes, potentialDataLoss,

@@ -43,7 +43,7 @@ public sealed class BibliographyReviewWave60RegressionTests {
         string escapedValue = string.Concat(Enumerable.Repeat("\\u0061", 4 * 1024 * 1024));
         string source = "[{\"id\":\"x\",\"type\":\"book\",\"custom\":\"" + escapedValue + "\",\"title\":\"Before\"}]";
         var options = new BibliographyLoadOptions { MaxInputCharacters = source.Length + 1, MaxValueLength = 4 * 1024 * 1024 + 1 };
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, options).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
         document.Items[0].Title = "After";
 
         BibliographyCancellationTest.AssertObserved(token =>
@@ -53,12 +53,12 @@ public sealed class BibliographyReviewWave60RegressionTests {
     [Fact]
     public void CSL_strict_native_JSON_keeps_its_exact_raw_formatting_after_segmented_validation() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"custom\":{ \"a\" : 1 },\"title\":\"Before\"}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
         Assert.Contains("{ \"a\" : 1 }", written.Content, StringComparison.Ordinal);
-        Assert.Equal("{ \"a\" : 1 }", Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].NativeFields).RawValue);
+        Assert.Equal("{ \"a\" : 1 }", Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].NativeFields).RawValue);
     }
 }

@@ -110,7 +110,7 @@ public sealed class EmlxStreamingTests {
                     new EmailStoreEmlxWriter().WriteAsync(document, path, cancellation.Token));
                 Assert.Equal("Existing artifact", File.ReadAllText(path));
             } else {
-                EmailWriteResult result = await new EmailStoreEmlxWriter().WriteAsync(document, path, cancellation.Token);
+                EmailSaveReport result = await new EmailStoreEmlxWriter().WriteAsync(document, path, cancellation.Token);
                 result.ThrowIfLoss();
                 Assert.Equal(new byte[] { 1, 2, 3, 4 }, new EmailStoreReader().Read(path)
                     .Store.Folders.Single().Items.Single().Document.Attachments.Single().Content);

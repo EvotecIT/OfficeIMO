@@ -33,7 +33,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         }
         using ExcelDocument source = ExcelDocument.Load(new MemoryStream(package));
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Empty(conversion.Value.Validations);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "validations"
@@ -75,7 +75,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         });
         sheet.Range("C2:C3").Validation().List(new[] { "New", "On \"Hold\"", "Done" });
 
-        OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> toOds = source.ConvertToOdsWithEvidence();
         Assert.Equal(2, toOds.Value.Validations.Count);
         Assert.Contains(toOds.Value.Validations, validation =>
             validation.ParsedCondition?.ValueKind == OdsValidationValueKind.WholeNumber
@@ -116,7 +116,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             PreserveShowMessageFlags = true
         });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsValidation validation = Assert.Single(conversion.Value.Validations);
         Assert.True(validation.HasHelpMessage);
         Assert.True(validation.ShowHelpMessage);
@@ -144,7 +144,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         sheet.Range("A1:A2").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 0);
         sheet.Range("A2:A3").Validation().Decimal(ExcelDataValidationOperator.LessThan, 10);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsSheet converted = conversion.Value.Sheets.Single();
 
         Assert.NotEqual(converted.Cell(0, 0).ValidationName, converted.Cell(1, 0).ValidationName);
@@ -153,8 +153,8 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             mapping.Feature == "validation-overlaps"
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -181,7 +181,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         ExcelSheet sheet = source.AddSheet("Data");
         sheet.SetComment("C4", "Review  this\tvalue\nbefore release", "Alice");
 
-        OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> toOds = source.ConvertToOdsWithEvidence();
         OdsAnnotation annotation = Assert.Single(toOds.Value.GetSheet("Data")!.Cell(3, 2).Annotations);
         Assert.Equal("Alice", annotation.Creator);
         Assert.Equal("Review  this\tvalue\nbefore release", annotation.Text);
@@ -212,7 +212,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "comments" && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             Date = timestamp.AddMinutes(5)
         });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsAnnotation annotation = Assert.Single(conversion.Value.GetSheet("Data")!.Cell(0, 0).Annotations);
 
         Assert.Equal("Alice", annotation.Creator);
@@ -262,7 +262,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             Date = timestamp
         });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsAnnotation annotation = Assert.Single(conversion.Value.GetSheet("Data")!.Cell(0, 0).Annotations);
 
         Assert.Contains("Legacy note", annotation.Text, StringComparison.Ordinal);
@@ -279,13 +279,13 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         sheet.Cell(1, 1).Value(1D);
         sheet.Cell(1, 2).Formula("A1+1");
 
-        OdfConversionResult<OdsDocument> accepted = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> accepted = source.ConvertToOdsWithEvidence();
 
         Assert.True(accepted.HasLoss);
         Assert.False(accepted.Report.HasSkippedOrUnsupported);
 
         OdfConversionLossException exception = Assert.Throws<OdfConversionLossException>(() =>
-            source.ConvertToOpenDocumentWithEvidence(new ExcelOpenDocumentConversionOptions {
+            source.ConvertToOdsWithEvidence(new ExcelOdsExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
         Assert.Contains(exception.Report.Mappings, mapping =>
@@ -299,7 +299,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         cell.Value(0.5D);
         cell.NumberFormat("0.00\"%\"");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDataStyle style = Assert.Single(conversion.Value.DataStyles);
 
         Assert.Equal(OdsDataStyleKind.Number, style.Kind);
@@ -315,13 +315,13 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         cell.Value(12000D);
         cell.NumberFormat("#,##0,");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "cell-format-details"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() =>
-            source.ConvertToOpenDocumentWithEvidence(new ExcelOpenDocumentConversionOptions {
+            source.ConvertToOdsWithEvidence(new ExcelOdsExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -364,7 +364,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         using var stream = new MemoryStream();
         flat.Save(stream);
         stream.Position = 0;
-        OdsDocument loaded = OdsDocument.LoadFlatXml(stream);
+        OdsDocument loaded = OdsDocument.Load(stream);
 
         OdsDataStyle style = Assert.Single(loaded.DataStyles);
 
@@ -385,7 +385,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdsDataStyle style = Assert.Single(OdsDocument.LoadFlatXml(stream).DataStyles);
+        OdsDataStyle style = Assert.Single(OdsDocument.Load(stream).DataStyles);
 
         Assert.Equal(0, style.MinimumIntegerDigits);
         Assert.Equal(expected, style.ToExcelNumberFormatCode());
@@ -409,7 +409,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         using var stream = new MemoryStream();
         flat.Save(stream);
         stream.Position = 0;
-        OdsDocument localized = OdsDocument.LoadFlatXml(stream);
+        OdsDocument localized = OdsDocument.Load(stream);
 
         OdfConversionResult<ExcelDocument> conversion = localized.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
@@ -438,7 +438,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => localized.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -454,13 +454,13 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         cell.Value(12345D);
         cell.NumberFormat(numberFormat);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "cell-format-details" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -473,13 +473,13 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         sheet.Cell(1, 1).Strikethrough();
         sheet.Cell(1, 1).WrapText();
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "cell-format-details" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -503,7 +503,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             mapping.Status == OdfConversionMappingStatus.Unsupported &&
             mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+            new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -521,7 +521,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         using var stream = new MemoryStream();
         flat.Save(stream);
         stream.Position = 0;
-        OdsDocument loaded = OdsDocument.LoadFlatXml(stream);
+        OdsDocument loaded = OdsDocument.Load(stream);
 
         Assert.False(Assert.Single(loaded.DataStyles).TryGetExcelNumberFormatCode(out _));
         OdfConversionResult<ExcelDocument> conversion = loaded.ConvertToExcelWithEvidence();
@@ -531,7 +531,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -547,7 +547,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
         using var stream = new MemoryStream();
         flat.Save(stream);
         stream.Position = 0;
-        OdsDocument loaded = OdsDocument.LoadFlatXml(stream);
+        OdsDocument loaded = OdsDocument.Load(stream);
 
         Assert.False(Assert.Single(loaded.DataStyles).TryGetExcelNumberFormatCode(out _));
         OdfConversionResult<ExcelDocument> conversion = loaded.ConvertToExcelWithEvidence();
@@ -557,7 +557,7 @@ public sealed class SpreadsheetNumberFormatConversionTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+            new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }

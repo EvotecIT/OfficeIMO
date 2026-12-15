@@ -504,7 +504,7 @@ public partial class Html {
             </html>
             """;
 
-        HtmlConversionDocument conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Profile = HtmlConversionProfile.Document,
             BaseUri = new Uri("https://example.test/reports/"),
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
@@ -559,7 +559,7 @@ public partial class Html {
 
         HtmlConversionDocument nullPolicyConversion = OfficeIMO.Html.HtmlConversionDocument.Parse(
             "<main><img src=\"chart.png\" alt=\"Chart\"></main>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 BaseUri = new Uri("https://example.test/reports/"),
                 UrlPolicy = null!
             });
@@ -567,7 +567,7 @@ public partial class Html {
 
         HtmlConversionDocument adapterOnlyConversion = OfficeIMO.Html.HtmlConversionDocument.Parse(
             "<main onclick=\"alert(1)\"><img src=\"file:///secret/chart.png\"><a href=\"javascript:alert(1)\">Unsafe</a></main>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 IncludeNormalizedHtml = false,
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
             });
@@ -578,7 +578,7 @@ public partial class Html {
 
         HtmlConversionDocument reviewOnlyNormalization = OfficeIMO.Html.HtmlConversionDocument.Parse(
             "<html><head><style>.keep { color: red; }</style></head><body><p class=\"keep\">Styled</p></body></html>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 NormalizationOptions = new HtmlNormalizationOptions {
                     PreserveStyleElements = false
                 }
@@ -589,7 +589,7 @@ public partial class Html {
 
     [Fact]
     public void HtmlEnginePlatform_NormalizationOptionsCanBeReusedAcrossDocuments() {
-        var sharedOptions = new HtmlConversionDocumentOptions {
+        var sharedOptions = new HtmlLoadOptions {
             IncludeNormalizedHtml = true,
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
             NormalizationOptions = new HtmlNormalizationOptions()
@@ -603,7 +603,7 @@ public partial class Html {
             sharedOptions);
         HtmlConversionDocument relativeBase = OfficeIMO.Html.HtmlConversionDocument.Parse(
             "<html><head><base href=\"assets/\"></head><body><img src=\"chart.png\"></body></html>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 BaseUri = new Uri("https://example.test/root/page.html"),
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
                 UseBodyContentsOnly = false
@@ -660,11 +660,11 @@ public partial class Html {
             </html>
             """;
 
-        HtmlConversionDocument screen = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument screen = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Profile = HtmlConversionProfile.Semantic,
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
         });
-        HtmlConversionDocument print = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument print = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Profile = HtmlConversionProfile.HighFidelityPrint,
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
         });
@@ -731,7 +731,7 @@ public partial class Html {
             </html>
             """;
 
-        HtmlConversionDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument document = OfficeIMO.Html.HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Profile = HtmlConversionProfile.Semantic,
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
         });

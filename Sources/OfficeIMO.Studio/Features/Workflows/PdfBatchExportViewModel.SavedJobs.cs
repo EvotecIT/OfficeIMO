@@ -260,7 +260,7 @@ public sealed partial class PdfBatchExportViewModel {
         void Add(string name, string fallback, object? value) {
             if (value is not null) extra.Add(_localizer.FormatOrDefault("Conversion.SavedJob.Option." + name, fallback, value));
         }
-        Add("Pages", "Pages: {0}", options.PdfLoad?.PageSelection);
+        Add("Pages", "Pages: {0}", options.PdfLoad?.PageSelector);
         Add("Word", "PDF to Word: {0}", options.PdfWord?.Mode);
         Add("Slides", "PDF to slides: {0}", options.PdfPowerPoint?.Mode);
         Add("Dpi", "Raster resolution: {0} DPI", (options.PdfWord?.PageImages ?? options.PdfPowerPoint?.PageImages) is { } images ? Math.Round(images.Scale * 96D, 2) : null);

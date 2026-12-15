@@ -66,7 +66,7 @@ public sealed partial class HtmlRenderingTests {
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="));
             string htmlPath = Path.Combine(directory, "page.html");
             File.WriteAllText(htmlPath, "<p><img src='pixel.png' alt='Pixel' width='20' height='20'></p>");
-            HtmlConversionDocument document = HtmlConversionDocument.Load(htmlPath, new HtmlConversionDocumentOptions {
+            HtmlConversionDocument document = HtmlConversionDocument.Load(htmlPath, new HtmlLoadOptions {
                 Trust = HtmlInputTrust.Trusted,
                 BaseUri = new Uri(directory + Path.DirectorySeparatorChar)
             });

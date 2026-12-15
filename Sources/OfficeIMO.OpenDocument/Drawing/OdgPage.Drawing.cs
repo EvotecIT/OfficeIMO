@@ -1,38 +1,27 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdgPage {
     /// <summary>Projects supported backgrounds, master artwork and page shapes, applying transforms and layer visibility.</summary>
-    /// <param name="lossPolicy"><see cref="OfficeLossPolicy.Fail"/> rejects approximated shapes too; to accept those, keep <see cref="OfficeLossPolicy.Report"/> and call <see cref="OdfConversionReport.RequireNoSkippedOrUnsupported"/>.</param>
-    /// <param name="forPrint">Selects print-visible layers instead of screen-visible layers.</param>
-    public OdfConversionResult<OfficeDrawing> ToDrawing(OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false) =>
-        ToDrawing(lossPolicy, forPrint, CancellationToken.None);
-
-    /// <summary>Projects supported shapes with cooperative cancellation before each shape and nested group.</summary>
-    public OdfConversionResult<OfficeDrawing> ToDrawing(OfficeLossPolicy lossPolicy, bool forPrint, CancellationToken cancellationToken) =>
-        ToDrawing(lossPolicy, forPrint, cancellationToken, null);
-
-    /// <summary>Projects a page with deterministic, opt-in date/time field evaluation.</summary>
-    public OdfConversionResult<OfficeDrawing> ToDrawing(OfficeLossPolicy lossPolicy, bool forPrint,
-        CancellationToken cancellationToken, OdfDateTimeFieldProjectionOptions? dateTimeFields) =>
-        ToDrawing(lossPolicy, forPrint, cancellationToken, 0, 0, new OdfDateTimeFieldProjection(_document, dateTimeFields));
-
-    /// <summary>Projects a page using caller-supplied fonts and shaping before assessing text fitting and clipping.</summary>
-    /// <remarks>The returned drawing retains the profile's resources. Changing those resources later can change text layout without updating this operation's loss report.</remarks>
-    public OdfConversionResult<OfficeDrawing> ToDrawing(OfficeRenderingProfile renderingProfile,
-        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, bool forPrint = false,
-        CancellationToken cancellationToken = default, OdfDateTimeFieldProjectionOptions? dateTimeFields = null) {
-        ArgumentNullException.ThrowIfNull(renderingProfile);
-        return ToDrawing(lossPolicy, forPrint, cancellationToken, 0, 0, new OdfDateTimeFieldProjection(_document, dateTimeFields), renderingProfile, null);
+    /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="OdfConversionReport"/>. Cancellation is checked before each shape and nested group.</remarks>
+    public OfficeDrawing ToDrawing(OdgDrawingOptions? options = null, CancellationToken cancellationToken = default) {
+        OdgDrawingOptions effective = OdgDrawingOptions.CreateEffective(options);
+        return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
+            OdfConversionResult<OfficeDrawing> projected = ConvertToDrawing(OfficeLossPolicy.Report, effective.ForPrint, cancellationToken, 0, 0,
+                new OdfDateTimeFieldProjection(_document, effective.DateTimeFields), effective.RenderingProfile, null);
+            report = projected.Report;
+            return projected.ApplyPolicy(effective.LossPolicy).Value;
+        });
     }
 
-    // The document projection already knows each page's position in its operation-local snapshot.
-    internal OdfConversionResult<OfficeDrawing> ToDrawing(OfficeLossPolicy lossPolicy, bool forPrint,
-        CancellationToken cancellationToken, int logicalPageNumber, int logicalPageCount, OdfDateTimeFieldProjection dateTimeFields) =>
-        ToDrawing(lossPolicy, forPrint, cancellationToken, logicalPageNumber, logicalPageCount, dateTimeFields, null, null);
+    /// <summary>Projects the page with a renderer's profile and returns the report with it, for image export.</summary>
+    internal OdfConversionResult<OfficeDrawing> ConvertToDrawing(OfficeRenderingProfile renderingProfile, CancellationToken cancellationToken) =>
+        ConvertToDrawing(OfficeLossPolicy.Report, false, cancellationToken, 0, 0, new OdfDateTimeFieldProjection(_document, null), renderingProfile, null);
 
-    internal OdfConversionResult<OfficeDrawing> ToDrawing(OfficeLossPolicy lossPolicy, bool forPrint,
+    // The document projection already knows each page's position in its operation-local snapshot.
+    internal OdfConversionResult<OfficeDrawing> ConvertToDrawing(OfficeLossPolicy lossPolicy, bool forPrint,
         CancellationToken cancellationToken, int logicalPageNumber, int logicalPageCount, OdfDateTimeFieldProjection dateTimeFields,
         OfficeRenderingProfile? renderingProfile, OfficeDrawingTextMetrics? layoutMetrics) {
         cancellationToken.ThrowIfCancellationRequested();

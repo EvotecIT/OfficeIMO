@@ -20,7 +20,7 @@ namespace OfficeIMO.Access {
         internal static byte[] EncodePng(byte[] bitmap, CancellationToken token) {
             if (!AccessDesignerNode.TryDecodeBitmap(bitmap, out var image, token, allowIndexed: true))
                 throw new InvalidDataException("Invalid embedded bitmap.");
-            return OfficePngWriter.Encode(image!, token);
+            return OfficePngWriter.Encode(image!, cancellationToken: token);
         }
 
         // A bound text box uses the field's display defaults. This is separate

@@ -67,7 +67,7 @@ internal sealed class ReportFixedHtmlWriter {
                         if (text.IsFixedRightAlignedTitle) _ = FixedTitleScale(text, location);
                         break;
                     case PlacedReportImage image when !imageTypes.ContainsKey(image.Bytes):
-                        if (!OfficeImageReader.TryValidateContent(image.Bytes, null, token, out var info)
+                        if (!OfficeImageReader.TryValidateContent(image.Bytes, null, out var info, token)
                             || !OfficeImageInfo.IsBrowserPreviewSafeFormat(info.Format)) {
                             throw new ReportException("REPORT_FIXED_HTML_IMAGE", location,
                                 "The page contains an invalid picture or a picture format without a qualified inline browser representation.");

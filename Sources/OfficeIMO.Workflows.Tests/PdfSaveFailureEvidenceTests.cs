@@ -23,7 +23,7 @@ public sealed class PdfSaveFailureEvidenceTests {
             else {
                 var drawing = OdgDocument.Create();
                 drawing.AddPage("Unicode").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), text);
-                drawing.SaveFlatXml(input);
+                drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             }
             byte[] source = File.ReadAllBytes(input), destination = { 1, 2, 3 };
             File.WriteAllBytes(output, destination);

@@ -2930,7 +2930,7 @@ static OfficeIMO.Markdown.MarkdownCodeFenceInfo.Parse(string? infoString) -> Off
 static OfficeIMO.Markdown.MarkdownContributingScaffold.Contributing(string? projectName = null) -> OfficeIMO.Markdown.MarkdownDocument!
 static OfficeIMO.Markdown.MarkdownCreateOptionsFluent.Template(this OfficeIMO.Markdown.MarkdownCreateOptions! markdownCreateOptions, string? value) -> OfficeIMO.Markdown.MarkdownCreateOptions!
 static OfficeIMO.Markdown.MarkdownDocument.Create(OfficeIMO.Markdown.MarkdownCreateOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
-static OfficeIMO.Markdown.MarkdownDocument.Create(string! filePath, OfficeIMO.Markdown.MarkdownCreateOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
+static OfficeIMO.Markdown.MarkdownDocument.Create(string! path, OfficeIMO.Markdown.MarkdownCreateOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
 static OfficeIMO.Markdown.MarkdownDocument.Load(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownLoadOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!
 static OfficeIMO.Markdown.MarkdownDocument.Load(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Markdown.MarkdownDocument!
 static OfficeIMO.Markdown.MarkdownDocument.Load(string! path, OfficeIMO.Markdown.MarkdownLoadOptions? options = null) -> OfficeIMO.Markdown.MarkdownDocument!

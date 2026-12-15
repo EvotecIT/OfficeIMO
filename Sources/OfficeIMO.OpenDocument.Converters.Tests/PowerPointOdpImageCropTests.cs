@@ -28,7 +28,7 @@ public sealed class PowerPointOdpImageCropTests {
             picture.Crop(25, 12.5, 12.5, 12.5);
         }
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
         OdpImage[] images = reopened.Slides[0].Shapes.OfType<OdpImage>().ToArray();
         Assert.Equal(2, images.Length);
@@ -110,7 +110,7 @@ public sealed class PowerPointOdpImageCropTests {
         AssertCrop(picture, 0, 0, 0, 0);
         AssertCropLoss(conversion.Report);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -144,14 +144,14 @@ public sealed class PowerPointOdpImageCropTests {
         raw.BlipFill.SourceRectangle.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "l", "", left));
         raw.BlipFill.SourceRectangle.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "r", "", right));
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
         Assert.Equal(bytes, image.GetImageBytes());
         Assert.Equal(240, image.Bounds.Width.ToPoints());
         AssertCropLoss(conversion.Report);
-        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
+            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class PowerPointOdpImageCropTests {
         PowerPointImage picture = source.AddSlide().AddImage(stream, OfficeImageFormat.Svg, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
         picture.Bounds = new PowerPointLayoutBox(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
         picture.Crop(25, 0, 0, 0);
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
         Assert.Equal(bytes, image.GetImageBytes());
@@ -184,7 +184,7 @@ public sealed class PowerPointOdpImageCropTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         using var stream = new MemoryStream(bytes);
         source.AddSlide().AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90))).Crop(99.999, 0, 0, 0);
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
         Assert.Equal(bytes, image.GetImageBytes());

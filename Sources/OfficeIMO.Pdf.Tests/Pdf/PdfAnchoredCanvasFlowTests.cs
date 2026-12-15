@@ -24,11 +24,11 @@ public sealed class PdfAnchoredCanvasFlowTests {
             var reopened = PdfDocument.Load(document.ToBytes());
             var placement = Assert.Single(reopened.Images.Placements());
             int anchorPage = Assert.Single(reopened.Reader.Pages(), page =>
-                reopened.Reader.Text(PdfPageSelection.From(page.PageNumber)).Contains("ANCHOR")).PageNumber;
+                reopened.Reader.Text(OfficePageSelector.From(page.PageNumber)).Contains("ANCHOR")).PageNumber;
             Assert.Equal(anchorPage, placement.PageNumber);
             Assert.Equal(5, placement.X, 3);
             Assert.Equal(183, placement.Y, 3);
-            Assert.Contains("continuation", reopened.Reader.Text(PdfPageSelection.From(reopened.Reader.Pages().Count)));
+            Assert.Contains("continuation", reopened.Reader.Text(OfficePageSelector.From(reopened.Reader.Pages().Count)));
         }
     }
 

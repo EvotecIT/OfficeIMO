@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // The required path or stream keeps the save overloads unambiguous.
 using OfficeIMO.Core.Internal;
 using System.Text;
 using OfficeIMO.Excel;
@@ -10,59 +11,59 @@ namespace OfficeIMO.Workflows;
 /// <summary>Exports Project reports to Word, Excel, PowerPoint, HTML and images. PDF export is in OfficeIMO.Project.Pdf.</summary>
 public static partial class ProjectReportExtensions {
     /// <summary>Creates a Word document with chart pages and editable tables. Dispose it when finished.</summary>
-    public static WordDocument ToWord(this ProjectView view, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static WordDocument ToWord(this ProjectView view, ProjectWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => WordOutput(view, options).Create(out report, cancellationToken));
 
     /// <summary>Creates a Word document with chart pages and editable tables. Also returns the conversion report.</summary>
-    internal static WordDocument ToWord(this ProjectView view, ProjectOfficeExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+    internal static WordDocument ToWord(this ProjectView view, ProjectWordExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         WordOutput(view, options).Create(out report, cancellationToken);
 
     /// <summary>Creates a Word document with chart pages and editable tables. The work runs on the thread pool and returns the result with its report.</summary>
-    public static Task<OfficeConversionResult<WordDocument>> ToWordAsync(this ProjectView view, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static Task<OfficeConversionResult<WordDocument>> ToWordAsync(this ProjectView view, ProjectWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
         WordOutput(view, options).CreateAsync(cancellationToken);
 
     /// <summary>Saves the report to a Word file and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsWord(this ProjectView view, string path, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static OfficeConversionReport SaveAsWord(this ProjectView view, string path, ProjectWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
         WordOutput(view, options).Save(path, cancellationToken);
 
     /// <summary>Writes the report to a stream, which stays open, and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsWord(this ProjectView view, Stream stream, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static OfficeConversionReport SaveAsWord(this ProjectView view, Stream stream, ProjectWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
         WordOutput(view, options).Save(stream, cancellationToken);
 
     /// <summary>Asynchronously saves the report to a Word file and returns the conversion report.</summary>
-    public static Task<OfficeConversionReport> SaveAsWordAsync(this ProjectView view, string path, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static Task<OfficeConversionReport> SaveAsWordAsync(this ProjectView view, string path, ProjectWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
         WordOutput(view, options).SaveAsync(path, cancellationToken);
 
     /// <summary>Asynchronously writes the report to a stream, which stays open, and returns the conversion report.</summary>
-    public static Task<OfficeConversionReport> SaveAsWordAsync(this ProjectView view, Stream stream, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static Task<OfficeConversionReport> SaveAsWordAsync(this ProjectView view, Stream stream, ProjectWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
         WordOutput(view, options).SaveAsync(stream, cancellationToken);
 
     /// <summary>Creates a presentation with chart slides and editable table slides. Dispose it when finished.</summary>
-    public static PowerPointDocument ToPowerPoint(this ProjectView view, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static PowerPointDocument ToPowerPoint(this ProjectView view, ProjectPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => PowerPointOutput(view, options).Create(out report, cancellationToken));
 
     /// <summary>Creates a presentation with chart slides and editable table slides. Also returns the conversion report.</summary>
-    internal static PowerPointDocument ToPowerPoint(this ProjectView view, ProjectOfficeExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
+    internal static PowerPointDocument ToPowerPoint(this ProjectView view, ProjectPowerPointExportOptions? options, out OfficeConversionReport report, CancellationToken cancellationToken = default) =>
         PowerPointOutput(view, options).Create(out report, cancellationToken);
 
     /// <summary>Creates a presentation with chart slides and editable table slides. The work runs on the thread pool and returns the result with its report.</summary>
-    public static Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this ProjectView view, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static Task<OfficeConversionResult<PowerPointDocument>> ToPowerPointAsync(this ProjectView view, ProjectPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
         PowerPointOutput(view, options).CreateAsync(cancellationToken);
 
     /// <summary>Saves the report to a PowerPoint file and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsPowerPoint(this ProjectView view, string path, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static OfficeConversionReport SaveAsPowerPoint(this ProjectView view, string path, ProjectPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
         PowerPointOutput(view, options).Save(path, cancellationToken);
 
     /// <summary>Writes the report to a stream, which stays open, and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsPowerPoint(this ProjectView view, Stream stream, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static OfficeConversionReport SaveAsPowerPoint(this ProjectView view, Stream stream, ProjectPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
         PowerPointOutput(view, options).Save(stream, cancellationToken);
 
     /// <summary>Asynchronously saves the report to a PowerPoint file and returns the conversion report.</summary>
-    public static Task<OfficeConversionReport> SaveAsPowerPointAsync(this ProjectView view, string path, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static Task<OfficeConversionReport> SaveAsPowerPointAsync(this ProjectView view, string path, ProjectPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
         PowerPointOutput(view, options).SaveAsync(path, cancellationToken);
 
     /// <summary>Asynchronously writes the report to a stream, which stays open, and returns the conversion report.</summary>
-    public static Task<OfficeConversionReport> SaveAsPowerPointAsync(this ProjectView view, Stream stream, ProjectOfficeExportOptions? options = null, CancellationToken cancellationToken = default) =>
+    public static Task<OfficeConversionReport> SaveAsPowerPointAsync(this ProjectView view, Stream stream, ProjectPowerPointExportOptions? options = null, CancellationToken cancellationToken = default) =>
         PowerPointOutput(view, options).SaveAsync(stream, cancellationToken);
 
     /// <summary>Creates a workbook with the report values in typed cells. Dispose it when finished.</summary>
@@ -121,17 +122,17 @@ public static partial class ProjectReportExtensions {
     public static Task<OfficeConversionReport> SaveAsHtmlAsync(this ProjectView view, Stream stream, ProjectHtmlExportOptions? options = null, CancellationToken cancellationToken = default) =>
         HtmlOutput(view, options).SaveAsync(stream, cancellationToken);
 
-    private static ProjectExportOutput<WordDocument> WordOutput(ProjectView view, ProjectOfficeExportOptions? options) {
+    private static ProjectExportOutput<WordDocument> WordOutput(ProjectView view, ProjectWordExportOptions? options) {
         ArgumentNullException.ThrowIfNull(view);
-        ProjectOfficeExportOptions effective = (options ?? new ProjectOfficeExportOptions()).Clone();
+        ProjectWordExportOptions effective = (options ?? new ProjectWordExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<WordDocument>("Word", view.Rows.Count, view.Report.Diagnostics, effective,
             (findings, token) => CreateWord(view, effective, findings, token), document => document.ToBytes());
     }
 
-    private static ProjectExportOutput<PowerPointDocument> PowerPointOutput(ProjectView view, ProjectOfficeExportOptions? options) {
+    private static ProjectExportOutput<PowerPointDocument> PowerPointOutput(ProjectView view, ProjectPowerPointExportOptions? options) {
         ArgumentNullException.ThrowIfNull(view);
-        ProjectOfficeExportOptions effective = (options ?? new ProjectOfficeExportOptions()).Clone();
+        ProjectPowerPointExportOptions effective = (options ?? new ProjectPowerPointExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<PowerPointDocument>("PowerPoint", view.Rows.Count, view.Report.Diagnostics, effective,
             (findings, token) => CreatePowerPoint(view, effective, findings, token), document => document.ToBytes());

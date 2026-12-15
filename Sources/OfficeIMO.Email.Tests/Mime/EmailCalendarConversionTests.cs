@@ -294,7 +294,7 @@ public sealed class EmailCalendarConversionTests {
             new EmailAddress("projector@example.com", "Projector")));
 
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = portableMailbox });
-        byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult write);
+        byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailSaveReport write);
         Assert.False(write.HasErrors);
         EmailDocument result = new EmailDocumentReader().ReadDocument(eml).Document;
         using var stream = new MemoryStream(eml);
@@ -325,7 +325,7 @@ public sealed class EmailCalendarConversionTests {
             new EmailAddress("/o=Example/ou=Recipients/cn=Projector") { AddressType = "SMTP" }));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
-        byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult write);
+        byte[] eml = writer.ToBytes(source, EmailFileFormat.Eml, out EmailSaveReport write);
 
         Assert.Empty(eml);
         Assert.Contains(write.NativeDiagnostics, diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
@@ -335,7 +335,7 @@ public sealed class EmailCalendarConversionTests {
             LossPolicy = OfficeLossPolicy.Report,
             RequirePortableMailboxAddresses = true
         });
-        byte[] accepted = warn.ToBytes(source, EmailFileFormat.Eml, out EmailWriteResult warned);
+        byte[] accepted = warn.ToBytes(source, EmailFileFormat.Eml, out EmailSaveReport warned);
 
         Assert.Equal(EmailConversionLossDisposition.Accepted, warned.LossDisposition);
         using EmailReadResult reopened = new EmailDocumentReader().ReadDocument(accepted);

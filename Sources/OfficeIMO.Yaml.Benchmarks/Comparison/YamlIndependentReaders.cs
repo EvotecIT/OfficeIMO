@@ -84,7 +84,7 @@ internal static class YamlIndependentReaders {
     private static bool ReformatAgrees(IYamlConformanceEngine reader, IYamlConformanceEngine officeImo, byte[] output) {
         try {
             using var document = YamlDocument.Load(new MemoryStream(output, writable: false));
-            byte[] normalized = Utf8.GetBytes(document.ToString(new YamlSaveOptions { Reformat = true }));
+            byte[] normalized = Utf8.GetBytes(document.ToYaml(new YamlSaveOptions { Reformat = true }));
             var expected = officeImo.Load(output);
             return YamlJsonEquivalence.FindDifference(expected, officeImo.Load(normalized)) == null &&
                    YamlJsonEquivalence.FindDifference(expected, reader.Load(normalized)) == null;

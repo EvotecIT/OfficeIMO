@@ -38,7 +38,7 @@ public sealed class EmailMailboxTests {
         });
         using var output = new MemoryStream();
 
-        EmailWriteResult result = new EmailMailboxWriter().Write(mailbox, output);
+        EmailSaveReport result = new EmailMailboxWriter().Write(mailbox, output);
         string serialized = Encoding.ASCII.GetString(output.ToArray());
 
         Assert.Contains(result.NativeDiagnostics, diagnostic =>
@@ -151,7 +151,7 @@ public sealed class EmailMailboxTests {
         var entries = new[] { new EmailMailboxEntry(first), new EmailMailboxEntry(second) };
         using var output = new MemoryStream();
 
-        EmailWriteResult result = new EmailMailboxWriter(new EmailMailboxSaveOptions { MessageOptions = messageOptions })
+        EmailSaveReport result = new EmailMailboxWriter(new EmailMailboxSaveOptions { MessageOptions = messageOptions })
             .WriteEntries(entries, output);
 
         Assert.True(result.BytesWritten > messageOptions.MaxOutputBytes);
@@ -176,7 +176,7 @@ public sealed class EmailMailboxTests {
         mailbox.Messages.Add(new EmailMailboxEntry(document));
 
         using var output = new MemoryStream();
-        EmailWriteResult result = new EmailMailboxWriter().Write(mailbox, output);
+        EmailSaveReport result = new EmailMailboxWriter().Write(mailbox, output);
 
         Assert.Contains(result.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE");
@@ -192,7 +192,7 @@ public sealed class EmailMailboxTests {
         var mailbox = new EmailMailbox();
         mailbox.Messages.Add(new EmailMailboxEntry(document));
         using var output = new MemoryStream();
-        EmailWriteResult result = new EmailMailboxWriter(
+        EmailSaveReport result = new EmailMailboxWriter(
             new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Report }).Write(mailbox, output);
 
         EmailDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics,
@@ -217,7 +217,7 @@ public sealed class EmailMailboxTests {
         using var output = new MemoryStream();
         output.Write(old, 0, old.Length);
 
-        EmailWriteResult result = new EmailMailboxWriter(new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Fail })
+        EmailSaveReport result = new EmailMailboxWriter(new EmailMailboxSaveOptions { LossPolicy = OfficeLossPolicy.Fail })
             .WriteEntries(entries, output);
 
         Assert.Equal(blocked, result.HasErrors);
@@ -241,7 +241,7 @@ public sealed class EmailMailboxTests {
 
         EmailMailboxEntryReadResult[] entries = reader.ReadEntries(input).ToArray();
         using var output = new MemoryStream();
-        EmailWriteResult write = new EmailMailboxWriter().WriteEntries(entries.Select(item => item.Entry), output);
+        EmailSaveReport write = new EmailMailboxWriter().WriteEntries(entries.Select(item => item.Entry), output);
         EmailMailboxEntryReadResult[] roundTrip = reader.ReadEntries(new MemoryStream(output.ToArray())).ToArray();
 
         Assert.Equal(3, input.Position);

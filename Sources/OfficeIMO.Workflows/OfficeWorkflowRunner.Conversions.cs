@@ -172,15 +172,15 @@ public sealed partial class OfficeWorkflowRunner {
                 break;
             }
             case "rtf-pdf": {
-                RtfReadResult imported = RtfDocument.Load(input, cancellationToken: cancellationToken);
+                RtfDocument imported = RtfDocument.Load(input, cancellationToken: cancellationToken);
                 foreach (var finding in imported.Diagnostics) diagnostics.Add(WorkflowDiagnostics.Create(finding.Code, finding.Message,
                     finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Info ? OfficeDiagnosticSeverity.Information :
                     finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                     "import", new Dictionary<string, string> { ["position"] = finding.Position.ToString(System.Globalization.CultureInfo.InvariantCulture) }, format: "RTF"));
                 if (imported.Diagnostics.Any(finding => finding.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error))
                     throw new InvalidDataException("RTF import reported invalid or unsupported content that prevents conversion.");
-                if (request.UnifiedConversionOptions?.Theme is { } theme) imported.Document.ApplyTheme(theme);
-                PdfDocumentConversionResult conversion = imported.Document.ConvertToPdfWithEvidence(settings.Rtf, cancellationToken);
+                if (request.UnifiedConversionOptions?.Theme is { } theme) imported.ApplyTheme(theme);
+                PdfDocumentConversionResult conversion = imported.ConvertToPdfWithEvidence(settings.Rtf, cancellationToken);
                 (bytes, evidence) = SerializePdfConversion(conversion, maximumOutputBytes, cancellationToken);
                 hasLoss = conversion.HasLoss || imported.Diagnostics.Any(finding => finding.Severity != OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Info);
                 break;
@@ -291,7 +291,7 @@ public sealed partial class OfficeWorkflowRunner {
         using var source = new MemoryStream(input, writable: false);
         return HtmlConversionDocument.LoadAsync(
             source,
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 BaseUri = new Uri(Path.GetFullPath(inputPath)),
                 ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy()
             },

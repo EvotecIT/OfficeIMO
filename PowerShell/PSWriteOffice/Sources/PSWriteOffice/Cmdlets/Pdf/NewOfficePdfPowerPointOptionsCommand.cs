@@ -64,7 +64,7 @@ public sealed class NewOfficePdfPowerPointOptionsCommand : OfficeCmdlet {
         if (Mode.HasValue) options.Mode = Mode.Value;
         if (Page != null)
         {
-            options.ReadOptions = new PdfLoadOptions { PageSelection = Page.Selection };
+            options.ReadOptions = new PdfLoadOptions { PageSelector = Page.Selection };
         }
         if (Dpi.HasValue) options.PageImages.Scale = Dpi.Value / 96D;
         if (MaxPages.HasValue) options.MaxPages = MaxPages.Value;

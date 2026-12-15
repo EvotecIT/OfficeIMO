@@ -27,7 +27,7 @@ public sealed class BookDeliveryTests {
         Assert.Equal(delivery, project.ToDeliveryBytes(options));
         var entries = Entries(delivery);
         Assert.Equal(new[] { "manifest.json", "package.opf", publicationName }, entries.Keys.Order());
-        Assert.Equal(project.Export(options).Bytes, entries[publicationName]);
+        Assert.Equal(project.ToEpubBytes(options), entries[publicationName]);
         var epubEntries = Entries(entries[publicationName]);
         Assert.Equal(epubEntries[project.Publication.PackagePath], entries["package.opf"]);
         var package = XDocument.Load(new MemoryStream(entries["package.opf"]));
@@ -69,7 +69,7 @@ public sealed class BookDeliveryTests {
     [Fact]
     public void InvalidatedSignaturesRequireExplicitRemovalAndRemainReported() {
         using var source = new MemoryStream();
-        byte[] original = BookProject.Create("Signed title").Export().Bytes;
+        byte[] original = BookProject.Create("Signed title").ToEpubBytes();
         source.Write(original);
         using (var archive = new ZipArchive(source, ZipArchiveMode.Update, true)) {
             using var writer = new StreamWriter(archive.CreateEntry("META-INF/signatures.xml").Open());
@@ -84,7 +84,7 @@ public sealed class BookDeliveryTests {
         Assert.Contains(json.RootElement.GetProperty("WriterDiagnostics").EnumerateArray(),
             finding => finding.GetProperty("Code").GetString() == "EPUB_WRITE_SIGNATURE_REMOVED");
         // Export policy does not silently remove the signature from the editable source model.
-        Assert.Throws<InvalidOperationException>(() => project.Export());
+        Assert.Throws<InvalidOperationException>(() => project.ToEpubBytes());
     }
 
     [Fact]

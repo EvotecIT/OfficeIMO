@@ -75,7 +75,7 @@ public sealed class XpsJpegXrTests {
         }) {
             byte[] encoded = File.ReadAllBytes(Path.Combine(Corpus, sourceName + ".jxr"));
             byte[] expected = File.ReadAllBytes(Path.Combine(Corpus, sourceName + ".rgba"));
-            var document = XpsDocument.Create(format);
+            var document = XpsDocument.Create(new XpsCreateOptions { Format = format });
             string uri = document.AddResource("Images/source.jxr", encoded, contentType);
             Assert.True(OfficeImageReader.TryIdentifyByContent(encoded, null, out var metadata));
             int width = metadata.Width, height = metadata.Height;

@@ -11,7 +11,7 @@ public sealed partial class IWorkBoundaryTests {
         string path = CorpusFixture(expectedSource.GetProperty("path").GetString()!);
         Assert.Equal(expectedSource.GetProperty("sha256").GetString(), Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
         Assert.False(result.IsVisualFallback);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Independent_selected_Pages_cell_fills_and_layout_survive_saved_DOCX_including_empty_cells() {
         using var manifest = JsonDocument.Parse(File.ReadAllText(CorpusFixture("pages-cell-fills.json")));
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
@@ -99,7 +99,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[]? declaration = mode == "inherit" ? null : mode == "none" ? Array.Empty<byte>() : FillColor(0, 0, 1);
         using var package = CellFillPackage(new[] { FillStyle(30, declaration, 31), FillStyle(31, FillColor(1, 0, 0)) });
         IWorkSourceDocument source = IWorkSourceDocument.Load(package);
-        using var result = source.ToWord();
+        using var result = source.ConvertToWord();
         Assert.False(result.IsVisualFallback);
         IWorkTable table = Assert.Single(result.Projection.Tables);
         Assert.Equal(2, table.Cells.Count);
@@ -149,7 +149,7 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions {
             MaxTextStyleInheritanceDepth = defect == "depth" ? 1 : 128
         });
-        using var result = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = source.ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         IWorkTable table = Assert.Single(result.Projection.Tables);
         Assert.Equal(42d, table.GetCell(1, 1)!.Value);
@@ -194,7 +194,7 @@ public sealed partial class IWorkBoundaryTests {
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcel(policy);
+            using var result = source.ConvertToExcel(policy);
             Assert.False(result.IsVisualFallback);
             Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_FILL_OMITTED");
             result.Value.Save(saved); saved.Position = 0;
@@ -204,7 +204,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.True(reopened.Sheets[0].TryGetCellValueSnapshot(1, 1, out var value));
             Assert.Equal(OfficeIMO.Excel.ExcelCellValueKind.Number, value!.Kind); Assert.Equal("42", value.RawValue);
         } else {
-            using var result = source.ToPowerPoint(policy);
+            using var result = source.ConvertToPowerPoint(policy);
             Assert.False(result.IsVisualFallback);
             Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_KEYNOTE_CELL_FILL_OMITTED");
             result.Value.Save(saved); saved.Position = 0;
@@ -244,18 +244,18 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ToWord(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.Equal(coveredContent, result.IsVisualFallback);
             if (!coveredContent) {
                 Assert.Equal(2, result.Value.Tables[0].Rows[0].Cells[0].ColumnSpan);
                 Assert.Equal("42", result.Value.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
             }
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var result = source.ToExcel(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToExcel(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.Equal(coveredContent, result.IsVisualFallback);
             if (!coveredContent) Assert.Equal("A1:B1", Assert.Single(result.Value.Sheets[0].GetMergedRanges()).A1Range);
         } else {
-            using var result = source.ToPowerPoint(IWorkTestPolicy.ForIncompletePreview(policy));
+            using var result = source.ConvertToPowerPoint(IWorkTestPolicy.ForIncompletePreview(policy));
             Assert.Equal(coveredContent, result.IsVisualFallback);
             if (!coveredContent) Assert.Equal((1, 2), Assert.Single(result.Value.Slides[0].Tables).GetCell(0, 0).Merge);
         }

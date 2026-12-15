@@ -108,10 +108,20 @@ public static partial class OfficeInvoiceBufferWorkflow {
                  output, outputXml);
     }
 
-    private static byte[] RenderPdf(PdfInvoiceDocument invoice, OfficeIMO.Pdf.PdfCreateOptions? options, bool embedInvoiceXml,
+    private static byte[] RenderPdf(PdfInvoiceDocument invoice, OfficeIMO.Pdf.PdfCreateOptions? pdfOptions, bool embedInvoiceXml,
         CancellationToken token) {
+        var options = new InvoicePdfExportOptions { EmbedInvoiceXml = embedInvoiceXml };
+        if (pdfOptions != null) {
+            // The export options own the output byte limit, so a limit set on the writer settings moves there.
+            OfficeIMO.Pdf.PdfCreateOptions writer = pdfOptions.Clone();
+            if (writer.MaxGeneratedOutputBytes is long limit) {
+                options.MaxOutputBytes = limit;
+                writer.MaxGeneratedOutputBytes = null;
+            }
+            options.PdfOptions = writer;
+        }
         using var output = new MemoryStream();
-        invoice.SaveAsPdf(output, options, embedInvoiceXml, token);
+        invoice.SaveAsPdf(output, options, token);
         return output.ToArray();
     }
 

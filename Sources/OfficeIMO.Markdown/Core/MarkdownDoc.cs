@@ -38,10 +38,10 @@ public partial class MarkdownDocument : MarkdownObject {
     }
 
     /// <summary>Creates a Markdown document associated with a path, without writing the file.</summary>
-    public static MarkdownDocument Create(string filePath, MarkdownCreateOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
+    public static MarkdownDocument Create(string path, MarkdownCreateOptions? options = null) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         MarkdownDocument document = Create(options);
-        document._filePath = System.IO.Path.GetFullPath(filePath);
+        document._filePath = System.IO.Path.GetFullPath(path);
         return document;
     }
 
@@ -498,7 +498,8 @@ public partial class MarkdownDocument : MarkdownObject {
 
     /// <summary>Returns rendered parts for advanced embedding (Head, Body, Css, Scripts).</summary>
     /// <remarks>The loss policy, size limit and report callback apply to the parts as they do to the text of a complete conversion.</remarks>
-    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null) {
+    public MarkdownHtmlParts ToHtmlParts(MarkdownHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
         return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
             MarkdownHtmlParts parts = CollectFindings(effective, () => HtmlRenderer.RenderParts(this, effective), out OfficeConversionReport findings);

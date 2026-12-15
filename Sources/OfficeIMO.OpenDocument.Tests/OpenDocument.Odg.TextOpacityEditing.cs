@@ -10,7 +10,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     [InlineData(0.5D, 128)]
     [InlineData(1D, 255)]
     public void TypedEditingRetainsImportedTextAndUpdatesBothContainers(double opacity, byte alpha) {
-        var doc = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
+        var doc = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var imported = doc.Pages[0].Shapes[0].Paragraphs[0].Runs.Single();
         byte[] before = doc.GetPackageEntryBytes("content.xml")!;
         Assert.Equal(0.25D, imported.TextOpacity);
@@ -21,7 +21,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
             Assert.Equal(opacity, run.TextOpacity);
             Assert.Equal("asdf", run.Text);
             Assert.Equal(OdfColor.Parse("#FF0000"), run.Color);
-            var projected = read.Pages[0].ToDrawing();
+            var projected = read.Pages[0].ProjectDrawing();
             Assert.Equal(alpha, Text(projected.Value).Paragraphs.Single().Runs.Single().Color.A);
             Assert.DoesNotContain(projected.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal));
         }
@@ -51,7 +51,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
             var actual = read.Pages[0].Shapes.Single().Paragraphs.Single();
             Assert.Equal(new double?[] { 0.5D, 0.25D, 0.75D }, actual.Runs.Select(r => r.TextOpacity));
             Assert.Equal(1D, actual.Hyperlinks.Single().TextOpacity);
-            var projected = read.Pages[0].ToDrawing().RequireSupported();
+            var projected = read.Pages[0].ProjectDrawing().RequireSupported();
             Assert.Equal(new byte[] { 128, 64, 191, 255 }, Text(projected.Value).Paragraphs.Single().Runs.Select(r => r.Color.A));
             Assert.Equal("ADBC", Text(projected.Value).PlainText);
         }
@@ -74,7 +74,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
         if (invalid) {
             Assert.Throws<InvalidDataException>(() => style.TextOpacity);
             Assert.Throws<InvalidDataException>(() => p.TextOpacity);
-            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ProjectDrawing().RequireSupported());
         } else {
             Assert.Equal(0.5D, style.TextOpacity); Assert.Equal(0.5D, p.TextOpacity);
         }
@@ -100,10 +100,10 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
         p.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.LoExt + "opacity", "101%");
         var run = p.AddRun("Nearest"); run.TextOpacity = 1D;
         Assert.Equal(1D, run.TextOpacity);
-        doc.Pages[0].ToDrawing().RequireSupported();
+        doc.Pages[0].ProjectDrawing().RequireSupported();
         run.TextOpacity = null;
         Assert.Throws<InvalidDataException>(() => run.TextOpacity);
-        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ToDrawing().RequireSupported());
+        Assert.Throws<OdfConversionLossException>(() => doc.Pages[0].ProjectDrawing().RequireSupported());
     }
 
     [Theory]
@@ -132,7 +132,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
             var actual = read.Pages[0].Shapes.Single(); var text = actual.Paragraphs.Single();
             Assert.InRange(Math.Abs(text.TextOpacity!.Value / 1e-20D - 1D), 0D, 1e-15D);
             Assert.InRange(Math.Abs(actual.FillOpacity!.Value / 1e-20D - 1D), 0D, 1e-15D);
-            read.Pages[0].ToDrawing().RequireSupported();
+            read.Pages[0].ProjectDrawing().RequireSupported();
             text.TextOpacity = -0D; actual.FillOpacity = -0D;
             Assert.Equal(0D, text.TextOpacity); Assert.Equal(0D, actual.FillOpacity);
         }
@@ -146,7 +146,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     }
     private static OfficeDrawingRichText Text(OfficeDrawing drawing) => Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
     private static OdgDocument[] RoundTrips(OdgDocument doc) {
-        using var flat = new MemoryStream(); doc.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); doc.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { doc, OdgDocument.Load(new MemoryStream(doc.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(flat) };
     }
 }

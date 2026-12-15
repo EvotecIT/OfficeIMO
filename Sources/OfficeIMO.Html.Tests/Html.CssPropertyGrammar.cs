@@ -255,7 +255,7 @@ public sealed class HtmlCssPropertyGrammarTests {
         limits.MaxTotalCssBytes = 16;
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(
             "<p id='bounded' style='color:red;opacity:.5'>Bounded</p>",
-            new HtmlConversionDocumentOptions { Limits = limits }));
+            new HtmlLoadOptions { Limits = limits }));
         Assert.Equal(HtmlConversionDiagnosticCodes.CssSizeLimitExceeded, exception.Code);
         Assert.Equal(nameof(HtmlConversionLimits.MaxCssBytes), exception.LimitName);
     }
@@ -266,7 +266,7 @@ public sealed class HtmlCssPropertyGrammarTests {
         limits.MaxCssTokens = 2;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<p id='bounded' style='color:red'>Bounded</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(document));
 
@@ -283,7 +283,7 @@ public sealed class HtmlCssPropertyGrammarTests {
         limits.MaxCssSyntaxNodes = 1;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<p id='bounded' style='color:red'>Bounded</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(document));
 

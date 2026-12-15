@@ -17,14 +17,14 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
         var style = paragraph.EnsureStyle(); SetWindowPolicy(style, policy); SetOpacity(style, opacity);
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             Assert.Equal(OfficeColor.Red, Text(result.Value).Paragraphs.Single().Runs.Single().Color);
             AssertLoss(result.Report, "text-window-color", true);
             AssertLoss(result.Report, "text-opacity", opacity == "25%");
             var paint = Assert.Single(TextPaint(result.Value));
             Assert.Equal("Window", paint.Value); Assert.Equal("#FF0000", (string?)paint.Attribute("fill"));
             Assert.Null(paint.Attribute("fill-opacity"));
-            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
+            Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
             var actual = read.Pages[0].Shapes.Single().Paragraphs.Single().Styles.First().TextProperties!;
             Assert.Equal(policy, (string?)actual.Attribute(OdfNamespaces.Style + "use-window-font-color"));
             Assert.Equal(opacity, (string?)actual.Attribute(OdfNamespaces.LoExt + "opacity"));
@@ -51,15 +51,15 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
         if (color != null) nested.Color = OdfColor.Parse(color);
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
-            var result = read.Pages[0].ToDrawing();
+            var result = read.Pages[0].ProjectDrawing();
             var run = Text(result.Value).Paragraphs.Single().Runs.Single();
             Assert.Equal("Nested", run.Text); Assert.True(run.Bold);
             byte alpha = windowColor ? (byte)255 : (byte)128;
             Assert.Equal(color == null ? OfficeColor.FromRgba(255, 0, 0, alpha) : OfficeColor.FromRgba(0, 0, 255, alpha), run.Color);
             AssertLoss(result.Report, "text-window-color", windowColor);
             AssertLoss(result.Report, "text-opacity", windowColor);
-            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
-            else read.Pages[0].ToDrawing().RequireSupported();
+            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
+            else read.Pages[0].ProjectDrawing().RequireSupported();
             Assert.Equal(before, Parts(read));
         }
     }
@@ -92,7 +92,7 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
         }
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
-            var result = read.Pages[0].ToDrawing(); var paragraph = Text(result.Value).Paragraphs.Single();
+            var result = read.Pages[0].ProjectDrawing(); var paragraph = Text(result.Value).Paragraphs.Single();
             AssertLoss(result.Report, "text-window-color", windowColor);
             AssertLoss(result.Report, "text-opacity", label && windowColor && opacity == "25%");
             var paint = TextPaint(result.Value);
@@ -107,8 +107,8 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
                 Assert.Equal("#0000FF", (string?)glyph.Attribute("fill"));
                 Assert.Equal(opacity == "25%" ? OfficeSvgFormatting.FormatNumber(64 / 255D) : "1", (string?)glyph.Attribute("fill-opacity") ?? "1");
             }
-            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ToDrawing().RequireSupported());
-            else read.Pages[0].ToDrawing().RequireSupported();
+            if (windowColor) Assert.Throws<OdfConversionLossException>(() => read.Pages[0].ProjectDrawing().RequireSupported());
+            else read.Pages[0].ProjectDrawing().RequireSupported();
             Assert.Equal(before, Parts(read));
         }
     }
@@ -131,7 +131,7 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
         .Descendants(XName.Get("text", "http://www.w3.org/2000/svg")).ToArray();
     private static string[] Parts(OdgDocument document) => new[] { "content.xml", "styles.xml" }.Select(part => document.GetXml(part).ToString()).ToArray();
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource }))), OdgDocument.Load(flat) };
     }
 }

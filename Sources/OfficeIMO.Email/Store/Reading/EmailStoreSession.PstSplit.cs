@@ -101,7 +101,7 @@ public sealed partial class EmailStoreSession {
             if (File.Exists(part.DestinationPath) && !effective.OverwriteExisting) {
                 diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_PST_SPLIT_DESTINATION_EXISTS",
-                    "A planned part already exists and overwriteExisting is false.",
+                    "A planned part already exists and FileConflict is Fail.",
                     EmailStoreDiagnosticSeverity.Error,
                     part.DestinationPath));
             }

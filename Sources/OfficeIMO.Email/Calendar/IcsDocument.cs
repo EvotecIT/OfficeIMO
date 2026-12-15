@@ -42,16 +42,19 @@ public sealed partial class IcsDocument {
             decodeRfc6868Parameters: false));
 
     /// <summary>Loads an iCalendar stream from memory.</summary>
-    public static IcsDocument Load(byte[] bytes, ContentLineLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
+    public static IcsDocument Load(byte[] bytes, ContentLineLoadOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
             decodeRfc6868Parameters: false)));
+    }
 
     /// <summary>Loads an iCalendar file.</summary>
-    public static IcsDocument Load(string filePath, ContentLineLoadOptions? options = null,
+    public static IcsDocument Load(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
-        IcsDocument document = Load(ContentLineDocumentIO.Read(filePath, effective, cancellationToken), effective);
-        document.FilePath = Path.GetFullPath(filePath);
+        IcsDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective);
+        document.FilePath = Path.GetFullPath(path);
         return document;
     }
 
@@ -63,12 +66,12 @@ public sealed partial class IcsDocument {
     }
 
     /// <summary>Asynchronously loads an iCalendar file.</summary>
-    public static async Task<IcsDocument> LoadAsync(string filePath, ContentLineLoadOptions? options = null,
+    public static async Task<IcsDocument> LoadAsync(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
-        IcsDocument document = Load(await ContentLineDocumentIO.ReadAsync(filePath, effective, cancellationToken)
+        IcsDocument document = Load(await ContentLineDocumentIO.ReadAsync(path, effective, cancellationToken)
             .ConfigureAwait(false), effective);
-        document.FilePath = Path.GetFullPath(filePath);
+        document.FilePath = Path.GetFullPath(path);
         return document;
     }
 
@@ -81,7 +84,10 @@ public sealed partial class IcsDocument {
     }
 
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
-    public string Serialize(ContentLineSaveOptions? options = null) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public string ToIcs(ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         ContentLineSaveOptions effective = ContentLineSaveOptions.Snapshot(options);
         return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
             var saved = new OfficeSaveReport("iCalendar");

@@ -8,7 +8,7 @@ public sealed class XpsInterleavingTests {
     [InlineData(XpsFormat.Xps)]
     [InlineData(XpsFormat.OpenXps)]
     public void InterleavedMetadataPagesAndResourcesLoadAndSaveAsLogicalParts(XpsFormat format) {
-        var doc = XpsDocument.Create(format); doc.AddPage(100, 80).AddPath("M0,0H20V20Z");
+        var doc = XpsDocument.Create(new XpsCreateOptions { Format = format }); doc.AddPage(100, 80).AddPath("M0,0H20V20Z");
         doc.AddResource("Metadata/data.bin", new byte[] { 1, 2, 3, 4, 5 }, "application/octet-stream");
         byte[] interleaved = Interleave(doc.ToBytes());
         var loaded = XpsDocument.Load(interleaved);

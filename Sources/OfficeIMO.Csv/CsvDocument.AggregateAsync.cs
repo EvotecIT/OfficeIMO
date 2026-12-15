@@ -32,7 +32,7 @@ public sealed partial class CsvDocument
         string path, Func<TAccumulator> createAccumulator,
         CsvRecordAccumulatorBuilder<TAccumulator> accumulatorBuilder,
         Func<TAccumulator, TAccumulator, TAccumulator> merge,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         ParallelRowMappingOptions? parallelOptions = null, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -61,7 +61,7 @@ public sealed partial class CsvDocument
         Stream stream, Func<TAccumulator> createAccumulator,
         CsvRecordAccumulatorBuilder<TAccumulator> accumulatorBuilder,
         Func<TAccumulator, TAccumulator, TAccumulator> merge,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         ParallelRowMappingOptions? parallelOptions = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
@@ -72,18 +72,18 @@ public sealed partial class CsvDocument
     }
 
     private static async Task<TAccumulator> AggregateRowsAsParallelAsyncCore<TAccumulator>(
-        Func<CsvReaderOptions, CancellationToken, Task<CsvDataReader>> openReader,
+        Func<CsvLoadOptions, CancellationToken, Task<CsvDataReader>> openReader,
         Func<TAccumulator> createAccumulator, CsvRecordAccumulatorBuilder<TAccumulator> accumulatorBuilder,
-        Func<TAccumulator, TAccumulator, TAccumulator> merge, CsvReaderOptions? options, ParallelRowMappingOptions? parallelOptions, CancellationToken token)
+        Func<TAccumulator, TAccumulator, TAccumulator> merge, CsvLoadOptions? options, ParallelRowMappingOptions? parallelOptions, CancellationToken token)
     {
         ArgumentNullException.ThrowIfNull(createAccumulator);
         ArgumentNullException.ThrowIfNull(accumulatorBuilder);
         ArgumentNullException.ThrowIfNull(merge);
         if (options?.ParallelProcessing is not null)
-            throw new ArgumentException("AggregateRowsAsParallelAsync uses parallelOptions; CsvReaderOptions.ParallelProcessing must be omitted.", nameof(options));
+            throw new ArgumentException("AggregateRowsAsParallelAsync uses parallelOptions; CsvLoadOptions.ParallelProcessing must be omitted.", nameof(options));
         var parallel = parallelOptions ?? new ParallelRowMappingOptions();
         int degree = parallel.GetDegreeOfParallelism(), batchSize = parallel.GetBatchSize(1024);
-        var parsing = options?.Clone() ?? new CsvReaderOptions();
+        var parsing = options?.Clone() ?? new CsvLoadOptions();
         CancellationToken loadToken = parsing.CancellationToken;
         token.ThrowIfCancellationRequested();
         loadToken.ThrowIfCancellationRequested();

@@ -292,6 +292,17 @@
       "replacement": "`Import-OfficeCsv` and `ConvertFrom-OfficeCsv` no longer have it. With `-ParseErrorAction SkipRow`, skipped records are written as non-terminating errors; capture them with `-ErrorVariable`."
     },
     {
+      "id": "text-format-open-asresult",
+      "title": "`-AsResult` on `Open-OfficeRtf`, `Open-OfficeAsciiDoc` and `Open-OfficeLatex`",
+      "action": "remove",
+      "replacement": "The switch is gone because the commands now return the document, which carries the read diagnostics in `Diagnostics`. Read `$document.Diagnostics` instead of `$result.Diagnostics`, and use the document directly instead of `$result.Document`. RTF source members such as `SyntaxTree` and `SaveLossless()` are on the document.",
+      "example": {
+        "language": "powershell",
+        "before": "$result = Open-OfficeRtf -Path .\\letter.rtf -AsResult\n$result.Diagnostics\n$result.Document.Paragraphs",
+        "after": "$rtf = Open-OfficeRtf -Path .\\letter.rtf\n$rtf.Diagnostics\n$rtf.Paragraphs"
+      }
+    },
+    {
       "id": "word-members-in-powershell",
       "title": "Word members in PowerShell",
       "action": "change",
@@ -435,11 +446,11 @@
         "New-OfficeExcelOpenDocumentOptions -MaximumColumns"
       ],
       "new": [
-        "New-OfficeExcelOpenDocumentOptions -MaxCells",
-        "New-OfficeExcelOpenDocumentOptions -MaxRows",
-        "New-OfficeExcelOpenDocumentOptions -MaxColumns"
+        "New-OfficeExcelOdsOptions -MaxCells",
+        "New-OfficeExcelOdsOptions -MaxRows",
+        "New-OfficeExcelOdsOptions -MaxColumns"
       ],
-      "replacement": "`-LossPolicy` on `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions` and `New-OfficePowerPointOpenDocumentOptions` takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.",
+      "replacement": "`-LossPolicy` on the OpenDocument conversion option cmdlets takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.",
       "renames": [
         {
           "old": "-LossPolicy ReportOnly",
@@ -462,6 +473,56 @@
           "new": "-MaxColumns"
         }
       ]
+    },
+    {
+      "id": "opendocument-option-cmdlet-directions",
+      "title": "OpenDocument conversion option cmdlets are split by direction",
+      "action": "rename",
+      "old": [
+        "New-OfficeWordOpenDocumentOptions",
+        "New-OfficeExcelOpenDocumentOptions",
+        "New-OfficePowerPointOpenDocumentOptions"
+      ],
+      "new": [
+        "New-OfficeWordOdtOptions",
+        "New-OfficeOdtWordOptions",
+        "New-OfficeExcelOdsOptions",
+        "New-OfficeOdsExcelOptions",
+        "New-OfficePowerPointOdpOptions",
+        "New-OfficeOdpPowerPointOptions"
+      ],
+      "replacement": "Use the cmdlet for the direction you convert, named source first like `New-OfficeHtmlWordOptions`: `New-OfficeWordOdtOptions` for Word to ODT and `New-OfficeOdtWordOptions` for ODT to Word, and the same pairs for Excel/ODS and PowerPoint/ODP. The parameters are unchanged.",
+      "renames": [
+        {
+          "old": "New-OfficeWordOpenDocumentOptions (Word to ODT)",
+          "new": "New-OfficeWordOdtOptions"
+        },
+        {
+          "old": "New-OfficeWordOpenDocumentOptions (ODT to Word)",
+          "new": "New-OfficeOdtWordOptions"
+        },
+        {
+          "old": "New-OfficeExcelOpenDocumentOptions (Excel to ODS)",
+          "new": "New-OfficeExcelOdsOptions"
+        },
+        {
+          "old": "New-OfficeExcelOpenDocumentOptions (ODS to Excel)",
+          "new": "New-OfficeOdsExcelOptions"
+        },
+        {
+          "old": "New-OfficePowerPointOpenDocumentOptions (PowerPoint to ODP)",
+          "new": "New-OfficePowerPointOdpOptions"
+        },
+        {
+          "old": "New-OfficePowerPointOpenDocumentOptions (ODP to PowerPoint)",
+          "new": "New-OfficeOdpPowerPointOptions"
+        }
+      ],
+      "example": {
+        "language": "powershell",
+        "before": "$options = New-OfficeWordOpenDocumentOptions -NoImages\nConvert-OfficeDocument -Path .\\Report.docx -OutputPath .\\Report.odt -Options $options",
+        "after": "$options = New-OfficeWordOdtOptions -NoImages\nConvert-OfficeDocument -Path .\\Report.docx -OutputPath .\\Report.odt -Options $options"
+      }
     },
     {
       "id": "word-markdown-option-cmdlets",
