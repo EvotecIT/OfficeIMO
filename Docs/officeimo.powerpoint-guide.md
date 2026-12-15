@@ -52,7 +52,7 @@ slide.AddTitle("Revenue by region", titleBand);
 PowerPointTable table = slide.AddTable(regions);
 halves[0].ApplyTo(table);
 
-slide.AddChart(OfficeChartType.Column, OfficeChartData.From(regions, nameof(Region.Name), nameof(Region.Revenue)), new PowerPointChartOptions {
+slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(regions, nameof(Region.Name), nameof(Region.Revenue)), new PowerPointChartOptions {
     Title = "Revenue (USD m)",
     Left = halves[1].Left, Top = halves[1].Top, Width = halves[1].Width, Height = halves[1].Height
 });
@@ -403,7 +403,7 @@ surface charts support in-place data updates when their referenced caches and
 embedded workbook can be changed consistently. `InspectImportedContent()`
 reports the native family and export boundary. Image and PDF export draw these
 families as an explicit flat 2-D projection and report what it leaves out
-(`chart-projected` in both PDF and images);
+(`chart-flattened` in both PDF and images);
 producer-specific storage or chart groups that do not have a safe model remain
 preservation-only. Series and slices that store no colour or marker take the
 colours and markers PowerPoint gives them, from the chart's classic style
@@ -669,7 +669,7 @@ these overrides, including sparse and theme-based fills, so saved and reopened p
 charts retain their colours in managed image and PDF exports. A null entry inherits the chart's normal
 colour selection. The [image export capability matrix](../Docs/officeimo.image-export-capability-matrix.md#powerpoint)
 tracks the exact chart appearance boundary.
-PDF export uses the native chart style unless `PowerPointPdfExportOptions.ChartStyle` supplies an override.
+PDF export uses the native chart style unless `PowerPointPdfExportOptions.ChartRendering.Style` supplies an override.
 
 Charts made by PowerPoint, Excel or Word draw with their default formatting, including round line caps,
 series and point data labels, error bars, trendlines with their forecasts and legend entries, best-fit pie labels
@@ -699,13 +699,18 @@ using OfficeIMO.Drawing;
 var sharedData = new OfficeChartData(
     new[] { "Q1", "Q2", "Q3", "Q4" },
     new[] {
-        new OfficeSeries("Revenue", new[] { 120d, 145d, 172d, 190d },
-            xValues: null, color: OfficeColor.Parse("#0B7FAB"), pointColors: null,
-            showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-        new OfficeSeries("Margin", new[] { 22d, 26d, 31d, 35d },
-            xValues: null, color: OfficeColor.Parse("#E85D04"), pointColors: null,
-            showMarkers: true, markerSize: OfficeLength.Points(8), renderKind: OfficeChartType.Line,
-            axisGroup: OfficeChartAxisGroup.Secondary)
+        new OfficeSeries("Revenue", new[] { 120d, 145d, 172d, 190d }) {
+            Color = OfficeColor.Parse("#0B7FAB"),
+            ShowMarkers = false,
+            ChartType = OfficeChartType.ColumnClustered
+        },
+        new OfficeSeries("Margin", new[] { 22d, 26d, 31d, 35d }) {
+            Color = OfficeColor.Parse("#E85D04"),
+            ShowMarkers = true,
+            MarkerSize = OfficeLength.Points(8),
+            ChartType = OfficeChartType.Line,
+            AxisGroup = OfficeChartAxisGroup.Secondary
+        }
     });
 
 PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, sharedData, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = OfficeIMO.OfficeLength.Centimeters(1.5), Top = OfficeIMO.OfficeLength.Centimeters(3), Width = OfficeIMO.OfficeLength.Centimeters(22), Height = OfficeIMO.OfficeLength.Centimeters(9), Accessibility = new PowerPointChartAccessibilityOptions {
@@ -757,7 +762,7 @@ they share an axis pair; repeated layers of the same family and axis group
 with different axis pairs reject shared replacement.
 Legacy category-only updates require a single native chart layer; use shared
 `OfficeChartData` for supported combinations. For shared scatter and bubble
-authoring, each series' `RenderKind` must match the chart kind or be omitted.
+authoring, each series' `ChartType` must match the chart kind or be omitted.
 
 ```csharp
 var mix = new OfficeChartData(
@@ -771,7 +776,7 @@ slide.AddChart(OfficeChartType.Doughnut, mix, new OfficeIMO.PowerPoint.PowerPoin
 
 ### Individual chart point styles
 
-Attach `OfficeSeries.WithPointStyles` when authoring shared chart data, or call
+Attach `OfficeSeries.PointStyles` when authoring shared chart data, or call
 `chart.SetDataPointStyle(seriesIndex, pointIndex, style)` to edit an existing native chart.
 Styles support solid fill, explicit no-fill, outlines, and seven hatch patterns from
 `OfficeIMO.OfficeChartHatchPattern`. A null style clears the point's fill and outline

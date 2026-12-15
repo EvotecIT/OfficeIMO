@@ -1420,7 +1420,7 @@ using OfficeIMO;
 using OfficeIMO.Excel;
 
 var trend = new[] { new RevenueTrend("First", 12.5m), new RevenueTrend("Next", 19.75m) };
-ExcelChart trendChart = sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(trend,
+ExcelChart trendChart = sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(trend,
     nameof(RevenueTrend.Week), nameof(RevenueTrend.Revenue)), new ExcelChartOptions {
         Title = "Weekly revenue", Row = 2, Column = 5,
         Width = OfficeLength.Centimeters(16), Height = OfficeLength.Centimeters(9)
@@ -1519,7 +1519,7 @@ modernChart.Title("Current pipeline")
 
 ### Individual chart point styles
 
-Shared chart authoring accepts `OfficeSeries.WithPointStyles`; existing native charts
+Shared chart authoring accepts `OfficeSeries.PointStyles`; existing native charts
 can be edited with `chart.SetDataPointStyle(seriesIndex, pointIndex, style)`. Solid fills,
 explicit no-fill, outlines, and seven hatch patterns remain editable in Excel and survive
 save/reopen. A null style clears the point's fill and outline overrides.

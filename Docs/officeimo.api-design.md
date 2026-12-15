@@ -133,7 +133,7 @@ There is one authoring model per format: the object model. The `AsFluent()` APIs
 doc.AddTable(rows);                                         // IEnumerable<T>, columns from properties
 doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, t => t.Week,
     OfficeSeries.From(trend, t => t.Complete, "Complete")));
-doc.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
+doc.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
 ```
 
   Series values accept any numeric type, and series names come from the property name or are given explicitly.
