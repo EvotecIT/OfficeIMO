@@ -132,14 +132,20 @@ namespace OfficeIMO.Word.Html {
                 return (options.ImagePathPrefix ?? string.Empty) + Uri.EscapeDataString(fileName);
             }
 
-            // A metafile that converts only in part keeps its original bytes, so the full picture is never replaced by a partial one.
+            // A browser cannot show a metafile at all, so a picture drawn in part is still written as SVG and reported.
             bool TryConvertMetafile(byte[] metafile, out byte[] svg) {
-                if (global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, out bool complete, cancellationToken) && complete) return true;
-                svg = Array.Empty<byte>();
-                AddExportDiagnostic(options, "word-image-metafile-not-converted",
-                    "An EMF or WMF picture could not be fully converted to SVG, so it is written as a metafile that browsers do not display.",
-                    OfficeConversionLossKind.Omission);
-                return false;
+                if (!global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, out bool complete, cancellationToken)) {
+                    AddExportDiagnostic(options, "word-image-metafile-not-converted",
+                        "An EMF or WMF picture could not be converted to SVG, so it is written as a metafile that browsers do not display.",
+                        OfficeConversionLossKind.Omission);
+                    return false;
+                }
+                if (!complete) {
+                    AddExportDiagnostic(options, "word-image-metafile-approximated",
+                        "An EMF or WMF picture was converted to SVG, but some of its drawing records (such as arcs, regions or gradient fills) were not drawn.",
+                        OfficeConversionLossKind.Approximation);
+                }
+                return true;
             }
 
             byte[] ReadEmbeddedImageBytes(WordImage image, string source, string? base64Mime = null, bool inlineMarkup = false) {

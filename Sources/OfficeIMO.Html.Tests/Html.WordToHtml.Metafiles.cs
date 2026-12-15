@@ -50,16 +50,15 @@ public class HtmlWordToHtmlMetafiles {
     }
 
     [Fact]
-    public void MetafileWithARecordTheConverterCannotDrawKeepsItsBytesAndIsReported() {
+    public void MetafileWithARecordTheConverterCannotDrawIsWrittenAsSvgAndReportedAsApproximated() {
         using var document = WordDocument.Create();
         // A rectangle the converter draws beside an arc (EMR_ARC) it does not.
-        byte[] emf = BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(45, 10, 10, 90, 90, 90, 50, 50, 10));
-        AddPicture(document, emf, "arc.emf");
+        AddPicture(document, BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(45, 10, 10, 90, 90, 90, 50, 50, 10)), "arc.emf");
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
 
-        string source = SingleImageSource(result.RequireValue());
-        Assert.Equal(emf, Convert.FromBase64String(source.Substring(source.IndexOf(',') + 1)));
-        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-image-metafile-not-converted");
+        Assert.StartsWith("data:image/svg+xml;base64,", SingleImageSource(result.RequireValue()), StringComparison.Ordinal);
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-image-metafile-approximated");
+        Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-image-metafile-not-converted");
     }
 
     private static void AddPicture(WordDocument document, byte[] bytes, string fileName) {
