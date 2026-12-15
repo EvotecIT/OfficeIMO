@@ -97,6 +97,36 @@ namespace OfficeIMO.Tests {
             Assert.Contains("word-image-effect-omitted", diagnostics);
         }
 
+        [Fact]
+        public void Test_WordToHtml_CroppedInlineSvgKeepsItsRootPaintStyle() {
+            using WordDocument document = WordDocument.Create();
+            byte[] svg = System.Text.Encoding.UTF8.GetBytes(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" style=\"fill:red;width:4px\"><rect width=\"4\" height=\"4\"/></svg>");
+            using (var stream = new MemoryStream(svg)) {
+                document.AddParagraph().AddImage(stream, "picture.svg", OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36));
+            }
+            document.Images.Last().CropLeftRatio = 0.25D;
+
+            IElement frame = Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("span.officeimo-image-crop"));
+
+            Assert.Equal("fill:red;display:block;max-width:none;width:64px;height:36px;margin:0px 0 0 -16px", Assert.Single(frame.Children).GetAttribute("style"));
+        }
+
+        // Fixed opacity replaces the picture's alpha, which CSS opacity can only approximate.
+        [Fact]
+        public void Test_WordToHtml_FixedOpacityIsReportedAsApproximation() {
+            using WordDocument document = WordDocument.Create();
+            AddEffectPicture(document).FixedOpacity = 50;
+            var diagnostics = new List<string>();
+
+            string html = document.ToHtml(new WordHtmlExportOptions {
+                OnReport = _ => diagnostics.AddRange(_.Diagnostics.Select(diagnostic => diagnostic.Code))
+            });
+
+            Assert.Equal("opacity:0.5", Assert.Single(new HtmlParser().ParseDocument(html).QuerySelectorAll("img")).GetAttribute("style"));
+            Assert.Contains("word-image-effect-approximation", diagnostics);
+        }
+
         private static WordImage AddEffectPicture(WordDocument document) {
             byte[] pixels = Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");

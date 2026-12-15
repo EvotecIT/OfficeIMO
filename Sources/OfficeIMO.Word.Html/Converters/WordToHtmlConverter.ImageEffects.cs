@@ -33,12 +33,15 @@ namespace OfficeIMO.Word.Html {
                 return outer;
             }
 
-            double? opacity = !blip.Child(WordXml.A, "alphaRepl").IsNone && source.FixedOpacity is int fixedOpacity ? fixedOpacity / 100D
+            // Fixed opacity replaces the picture's own alpha; CSS opacity scales it, so the two differ only where the
+            // picture is already partly transparent.
+            bool fixedOpacity = !blip.Child(WordXml.A, "alphaRepl").IsNone && source.FixedOpacity is int;
+            double? opacity = fixedOpacity ? source.FixedOpacity!.Value / 100D
                 : source.Transparency is int transparency ? (100 - transparency) / 100D : null;
             if (opacity is double alpha && alpha < 1D) styles.Add("opacity:" + FormatImageEffectNumber(Math.Max(alpha, 0D)));
 
             var filters = new List<string>();
-            bool approximated = false;
+            bool approximated = fixedOpacity;
             if (source.GrayScale == true) filters.Add("grayscale(1)");
             if (!blip.Child(WordXml.A, "biLevel").IsNone) {
                 // Black and white: a gray picture pushed to full contrast around its threshold.
@@ -67,7 +70,7 @@ namespace OfficeIMO.Word.Html {
 
             if (approximated) {
                 AddExportDiagnostic(options, "word-image-effect-approximation",
-                    "A Word picture's brightness, contrast, blur or black-and-white effect is drawn with the nearest CSS filter.",
+                    "A Word picture's fixed opacity, brightness, contrast, blur or black-and-white effect is drawn with the nearest CSS equivalent.",
                     OfficeConversionLossKind.Approximation);
             }
             if (blip.Elements().Any(_ => _.NamespaceId == WordXml.A && !DrawnImageEffects.Contains(_.LocalName)) ||
@@ -98,10 +101,16 @@ namespace OfficeIMO.Word.Html {
             SetOutputAttribute(owner, frame, "style",
                 "display:inline-block;overflow:hidden;vertical-align:bottom;width:" + FormatImageEffectNumber(width) + "px;height:" + FormatImageEffectNumber(height) + "px",
                 "Image:crop");
+            // An inline SVG can carry its own paint styles (fill, stroke, color) on its root; keep them and replace only geometry.
+            string geometry = "display:block;max-width:none;width:" + FormatImageEffectNumber(fullWidth) + "px;height:" + FormatImageEffectNumber(fullHeight) +
+                "px;margin:" + FormatImageEffectNumber(-top * fullHeight) + "px 0 0 " + FormatImageEffectNumber(-left * fullWidth) + "px";
+            string[] ownDeclarations = (image.GetAttribute("style") ?? string.Empty)
+                .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(_ => _.Trim())
+                .Where(_ => _.Length > 0 && !IsCropGeometryDeclaration(_))
+                .ToArray();
             SetOutputAttribute(owner, image, "style",
-                "display:block;max-width:none;width:" + FormatImageEffectNumber(fullWidth) + "px;height:" + FormatImageEffectNumber(fullHeight) +
-                "px;margin:" + FormatImageEffectNumber(-top * fullHeight) + "px 0 0 " + FormatImageEffectNumber(-left * fullWidth) + "px",
-                "Image:crop");
+                ownDeclarations.Length == 0 ? geometry : string.Join(";", ownDeclarations) + ";" + geometry, "Image:crop");
             frame.AppendChild(image);
             return frame;
         }
@@ -138,6 +147,13 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
+        private static bool IsCropGeometryDeclaration(string declaration) {
+            int colon = declaration.IndexOf(':');
+            string property = (colon < 0 ? declaration : declaration.Substring(0, colon)).Trim().ToLowerInvariant();
+            return property is "display" or "max-width" or "width" or "height" or "margin" ||
+                property.StartsWith("margin-", StringComparison.Ordinal);
+        }
+
         private static void AppendStyles(IDocument owner, IElement element, List<string> styles) {
             if (styles.Count == 0) return;
             string? ownStyle = element.GetAttribute("style");
@@ -146,6 +162,7 @@ namespace OfficeIMO.Word.Html {
                 string.IsNullOrWhiteSpace(ownStyle) ? added : ownStyle!.TrimEnd(' ', ';') + ";" + added, "Image:effects");
         }
 
-        private static string FormatImageEffectNumber(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+        // Adding zero turns -0 into 0, so an uncropped edge writes "0px" rather than "-0px".
+        private static string FormatImageEffectNumber(double value) => (value + 0D).ToString("0.##", CultureInfo.InvariantCulture);
     }
 }
