@@ -32,9 +32,11 @@ var contract = new InvoiceXmlOptions(
 var layout = InvoicePdfLayoutOptions.ForCultures("pl-PL", "en-GB");
 var snapshot = PdfInvoiceDocument.Create(invoice, contract, layout);
 byte[] font = File.ReadAllBytes("invoice-font.ttf");
-var options = new PdfCreateOptions()
-    .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Invoice font")
-    .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Invoice font");
+var options = new InvoicePdfExportOptions {
+    PdfOptions = new PdfCreateOptions()
+        .EmbedStandardFont(PdfStandardFont.Helvetica, font, "Invoice font")
+        .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Invoice font")
+};
 File.WriteAllBytes("invoice.xml", snapshot.ToXmlBytes());
 snapshot.SaveAsPdf("invoice.pdf", options);
 ```
@@ -59,9 +61,11 @@ branded.SaveAsPdf("invoice.pdf", options);
 The modern theme is opt-in; existing layouts keep their established appearance.
 Approval blocks are printed identity and date fields. They are not PDF digital
 signatures and do not provide cryptographic proof. For a visible PDF without the
-CII attachment, such as a presentation-only comparison, pass
-`embedInvoiceXml: false` to `ToPdf` or `SaveAsPdf`. Presentation-only rendering rejects `PdfCreateOptions` already configured for Factur-X/ZUGFeRD so it cannot silently retain an unrelated electronic-invoice attachment. The default, `embedInvoiceXml: true`, writes the hybrid Factur-X/ZUGFeRD output.
-`ToPdf` returns the composed `PdfDocument`; call `ToBytes()` on it when you need the bytes in memory.
+CII attachment, such as a presentation-only comparison, set
+`InvoicePdfExportOptions.EmbedInvoiceXml` to `false`. Presentation-only rendering rejects `PdfOptions` already configured for Factur-X/ZUGFeRD so it cannot silently retain an unrelated electronic-invoice attachment. The default, `EmbedInvoiceXml = true`, writes the hybrid Factur-X/ZUGFeRD output.
+`ToPdf` returns the composed `PdfDocument`; call `ToBytes()` on it when you need the bytes in memory. `SaveAsPdf` and
+`SaveAsPdfAsync` write a file or stream and return the conversion report. `MaxOutputBytes` limits the written PDF and
+defaults to 32 MiB for an invoice.
 
 Later edits to `invoice` cannot change the snapshot. `ToInvoice()` returns an
 independent editable model. Reuse the captured `Release` and `Profile` when
@@ -171,7 +175,7 @@ A profile-only `PdfUa1` request configures PDF/UA-1 and uses the default A-3b
 invoice carrier when no archival profile is configured.
 The adapter preserves the configured PDF/A-3 and PDF/UA-1 profiles when attaching
 its captured XML. PDF/A-2, PDF/A-4, PDF/A-4e, PDF/A-4f and PDF/UA-2 hybrid
-requests are rejected with the supported profile list. Pass `embedInvoiceXml: false` for a PDF
+requests are rejected with the supported profile list. Set `EmbedInvoiceXml = false` for a PDF
 without invoice XML; presentation-only PDF/A-4, PDF/A-4e and PDF/A-4f remain
 available under their normal profile requirements.
 
