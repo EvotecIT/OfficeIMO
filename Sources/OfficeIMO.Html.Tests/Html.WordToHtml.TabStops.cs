@@ -255,6 +255,51 @@ namespace OfficeIMO.Tests {
             Assert.Equal("8640", box.GetAttribute("data-word-tab-position"));
         }
 
+        [Fact]
+        public void WordToHtml_PositionalTabAtTheCurrentPosition_GetsAnEmptyBox() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph("Start");
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Run run = WordPackageFixture.Body(package).Descendants<Run>().Single();
+                run.InsertAt(new PositionalTab {
+                    Alignment = AbsolutePositionTabAlignmentValues.Left,
+                    RelativeTo = AbsolutePositionTabPositioningBaseValues.Margin,
+                    Leader = AbsolutePositionTabLeaderCharValues.None
+                }, run.RunProperties == null ? 0 : 1);
+            });
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("0", box.GetAttribute("data-word-tab-position"));
+            Assert.Contains("min-width:0pt", box.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("", box.TextContent);
+        }
+
+        [Fact]
+        public void WordToHtml_PositionalTabBehindTheText_StartsANewLine() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph(new string('W', 60)).AddText("Next");
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Run last = WordPackageFixture.Body(package).Descendants<Run>().Last();
+                last.InsertAt(new PositionalTab {
+                    Alignment = AbsolutePositionTabAlignmentValues.Left,
+                    RelativeTo = AbsolutePositionTabPositioningBaseValues.Margin,
+                    Leader = AbsolutePositionTabLeaderCharValues.None
+                }, last.RunProperties == null ? 0 : 1);
+            });
+
+            IElement box = TabBoxes(document).Single();
+            IElement? line = box.ParentElement;
+
+            Assert.NotNull(line);
+            Assert.Equal("officeimo-tab-line", line!.ClassName);
+            Assert.Contains("display:flex", line.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Same(box, line.FirstElementChild);
+            Assert.Equal("0", box.GetAttribute("data-word-tab-position"));
+            Assert.Equal("Next", line.TextContent);
+            Assert.Equal(new string('W', 60) + "Next", line.ParentElement!.TextContent);
+        }
+
         private static IElement[] TabBoxes(WordDocument document) =>
             new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions())).QuerySelectorAll("span.officeimo-tab-stop").ToArray();
     }

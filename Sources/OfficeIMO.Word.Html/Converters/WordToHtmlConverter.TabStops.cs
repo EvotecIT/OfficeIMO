@@ -32,6 +32,10 @@ namespace OfficeIMO.Word.Html {
             double fontSizePoints = (paragraph.GetRuns().FirstOrDefault() ?? paragraph).EffectiveFormatting.FontSize?.ToPoints() ?? 11D;
 
             var output = new List<INode>();
+            List<INode> paragraphOutput = output;
+            // Lines a positional tab starts, each with the content that follows it.
+            var lineBoxes = new List<(IElement Line, List<INode> Content)>();
+            int nextLineStartTwips = paragraph.IndentationBefore is OfficeLength leftIndent ? checked((int)leftIndent.ToTwips()) : 0;
             List<INode> pending = segments[0];
             int anchor = lineStartTwips;
             for (int index = 1; index < segments.Count; index++) {
@@ -39,8 +43,10 @@ namespace OfficeIMO.Word.Html {
                 // Word goes to the first stop past where the text before the tab ends. Its width is not known
                 // here, so a lower bound picks the stop: content that surely runs past a stop goes to a later one.
                 int contentEnd = anchor + EstimateMinimumWidthTwips(pending, fontSizePoints);
+                bool positional = laidOut && tabs[index - 1].IsW("ptab");
                 WordHtmlTabStop? stop = laidOut ? ResolveTabStop(tabs[index - 1], stops, contentEnd, textWidth) : null;
-                if (stop is not { } target || target.Position <= anchor) {
+                // A positional tab goes to its place even when the line is already there (a box of no width).
+                if (stop is not { } target || (!positional && target.Position <= anchor)) {
                     // The text before a default tab has no known width, so later stops can't be placed either.
                     laidOut = false;
                     output.AddRange(pending);
@@ -54,12 +60,26 @@ namespace OfficeIMO.Word.Html {
                 box.SetAttribute(HtmlWordRoundTripMarkers.TabAlignmentAttribute, target.Alignment);
                 box.SetAttribute(HtmlWordRoundTripMarkers.TabPositionAttribute, target.Position.ToString(CultureInfo.InvariantCulture));
                 if (target.Leader != "none") box.SetAttribute(HtmlWordRoundTripMarkers.TabLeaderAttribute, target.Leader);
+                if (positional && target.Position < contentEnd) {
+                    // A positional tab behind where the line has got to goes to its place on the next line
+                    // (ECMA-376 17.3.3.23). The rest of the paragraph continues in a line box that starts a new line
+                    // at the paragraph's left indent, and the tab box reaches from there to the place.
+                    output.AddRange(pending);
+                    IElement line = htmlDocument.CreateElement("span");
+                    line.SetAttribute("class", HtmlWordRoundTripMarkers.TabLineClass);
+                    line.SetAttribute("style", "display:flex;align-items:baseline");
+                    output.Add(line);
+                    output = new List<INode>();
+                    lineBoxes.Add((line, output));
+                    anchor = nextLineStartTwips;
+                    pending = new List<INode>();
+                }
                 box.SetAttribute("style", "display:inline-flex;align-items:baseline;min-width:" +
-                    FormatTabPoints(target.Position - anchor));
+                    FormatTabPoints(Math.Max(0, target.Position - anchor)));
                 foreach (INode node in pending) box.AppendChild(node);
                 box.AppendChild(CreateTabFiller(htmlDocument, target.Leader));
                 output.Add(box);
-                anchor = target.Position;
+                anchor = Math.Max(anchor, target.Position);
                 pending = new List<INode>();
 
                 switch (target.Alignment) {
@@ -86,9 +106,12 @@ namespace OfficeIMO.Word.Html {
                 }
             }
             output.AddRange(pending);
+            foreach ((IElement line, List<INode> content) in lineBoxes) {
+                foreach (INode node in content) line.AppendChild(node);
+            }
 
             while (element.FirstChild != null) element.RemoveChild(element.FirstChild);
-            foreach (INode node in output) element.AppendChild(node);
+            foreach (INode node in paragraphOutput) element.AppendChild(node);
         }
 
         private static IElement CreateDefaultTab(IDocument htmlDocument, int defaultTab) {

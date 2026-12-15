@@ -12,6 +12,8 @@ namespace OfficeIMO.Word.Html {
         // A Word tab character, and the box that ends at the tab stop it goes to.
         internal const string TabClass = "officeimo-tab";
         internal const string TabStopClass = "officeimo-tab-stop";
+        // The new line a positional tab behind the line's end starts.
+        internal const string TabLineClass = "officeimo-tab-line";
         internal const string TabAlignmentAttribute = "data-word-tab-alignment";
         internal const string TabPositionAttribute = "data-word-tab-position";
         internal const string TabLeaderAttribute = "data-word-tab-leader";
