@@ -159,11 +159,9 @@
         "ExcelCsvExportOptions.CsvSave",
         "ExcelCsvExportOptions.ExcelReader",
         "ExcelCsvExportOptions.HeaderRow",
-        "CsvExcelExportOptions.CsvLoad",
-        "CsvExcelExportOptions.ExcelCreate",
-        "CsvExcelExportOptions.ExcelSave"
+        "CsvExcelExportOptions.CsvLoad"
       ],
-      "replacement": "`ExcelCsvExportOptions` still sets how a worksheet is written as CSV (`ToCsv`, `SaveAsCsv`). `CsvExcelExportOptions` now sets how CSV goes into a workbook, for `ToExcel` and `SaveAsExcel` and for `ImportCsv`: `ExcelCsvImportOptions` is merged into it, and the settings that were nested under its `ImportOptions` sit on `CsvExcelExportOptions` itself. Members are renamed as below.",
+      "replacement": "`ExcelCsvExportOptions` still sets how a worksheet is written as CSV (`ToCsv`, `SaveAsCsv`). `CsvExcelExportOptions` now sets how CSV goes into a workbook, for `ToExcel` and `SaveAsExcel` and for `ImportCsv`: `ExcelCsvImportOptions` is merged into it, and the settings that were nested under its `ImportOptions` sit on `CsvExcelExportOptions` itself. Both derive from `OfficeOutputOptions`, so `LossPolicy`, `FileConflict`, `MaxOutputBytes` and `OnReport` sit on them directly and apply to the file that is written; `CsvSave` keeps only the CSV format. `CsvExcelExportOptions` has no create or save options: `SaveAsExcel` picks the format from the path extension and writes XLSX to a stream. For a template, theme, password or another format, create the workbook, call `ImportCsv` and save it with `ExcelSaveOptions`. Members are renamed as below.",
       "renames": [
         {
           "old": "ExcelCsvImportOptions",
@@ -185,12 +183,13 @@
         },
         {
           "old": "CreateOptions",
-          "new": "ExcelCreate"
+          "new": "ExcelDocument.Create(createOptions)",
+          "note": "Create the workbook, then call ImportCsv on it."
         },
         {
           "old": "SaveOptions",
-          "new": "ExcelSave",
-          "note": "On CsvExcelExportOptions."
+          "new": "ExcelDocument.Save(path, saveOptions)",
+          "note": "On CsvExcelExportOptions: import into a workbook you create and save it yourself, or let SaveAsExcel use the path extension."
         },
         {
           "old": "ReadOptions",

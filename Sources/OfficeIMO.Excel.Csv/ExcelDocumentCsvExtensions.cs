@@ -18,7 +18,7 @@ public static class ExcelDocumentCsvExtensions {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(csv);
         cancellationToken.ThrowIfCancellationRequested();
-        CsvExcelExportOptions resolved = Resolve(options);
+        CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options);
         using DbDataReader reader = csv.CreateDataReader(resolved.CsvLoad, cancellationToken);
         return ExcelSheetCsvExtensions.Import(AddSheet(document, resolved), reader, resolved, cancellationToken);
     }
@@ -36,7 +36,7 @@ public static class ExcelDocumentCsvExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        CsvExcelExportOptions resolved = Resolve(options, path);
+        CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options, path);
         using DbDataReader reader = CsvDocument.OpenReader(path, resolved.CsvLoad, cancellationToken);
         return ExcelSheetCsvExtensions.Import(AddSheet(document, resolved), reader, resolved, cancellationToken);
     }
@@ -50,7 +50,7 @@ public static class ExcelDocumentCsvExtensions {
     public static ExcelCsvReport ImportCsv(this ExcelDocument document, Stream stream, CsvExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-        CsvExcelExportOptions resolved = Resolve(options);
+        CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options);
         using DbDataReader reader = CsvDocument.OpenReader(stream, resolved.CsvLoad, cancellationToken);
         return ExcelSheetCsvExtensions.Import(AddSheet(document, resolved), reader, resolved, cancellationToken);
     }
@@ -68,7 +68,7 @@ public static class ExcelDocumentCsvExtensions {
         Task.Run(() => document.ImportCsv(stream, options, cancellationToken), cancellationToken);
 
     /// <summary>
-    /// Converts CSV into a new workbook owned by the caller. <see cref="CsvExcelExportOptions.OnReport"/> receives an
+    /// Converts CSV into a new workbook owned by the caller. <see cref="OfficeOutputOptions.OnReport"/> receives an
     /// <see cref="ExcelCsvReport"/> with what the workbook doesn't keep.
     /// </summary>
     public static ExcelDocument ToExcel(this CsvDocument csv, CsvExcelExportOptions? options = null,
@@ -80,13 +80,13 @@ public static class ExcelDocumentCsvExtensions {
         });
 
     /// <summary>Converts CSV into a new workbook and reports what the workbook does not keep.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="CsvExcelExportOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report describes loss.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/> and the report describes loss.</exception>
     internal static ExcelDocument ToExcel(this CsvDocument csv, CsvExcelExportOptions? options, out ExcelCsvReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(csv);
         cancellationToken.ThrowIfCancellationRequested();
-        CsvExcelExportOptions resolved = Resolve(options);
-        ExcelDocument document = ExcelDocument.Create(resolved.ExcelCreate);
+        CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options);
+        ExcelDocument document = ExcelDocument.Create();
         try {
             report = document.ImportCsv(csv, resolved, cancellationToken);
             if (resolved.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
@@ -102,67 +102,58 @@ public static class ExcelDocumentCsvExtensions {
         CsvExcelExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeConversionOutput.RunAsync(() => (csv.ToExcel(options, out ExcelCsvReport report, cancellationToken), (OfficeConversionReport)report), cancellationToken);
 
-    /// <summary>Writes CSV as a workbook file, in the format <see cref="CsvExcelExportOptions.ExcelSave"/> selects.</summary>
+    /// <summary>Writes CSV as a workbook file, in the format the path extension names.</summary>
     public static OfficeConversionReport SaveAsExcel(this CsvDocument csv, string path,
         CsvExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         ExcelDocument.RequireDestination(path);
-        using ExcelDocument document = csv.ToExcel(options, out ExcelCsvReport report, cancellationToken);
-        OfficeConversionFailures.Run(report, () => document.SaveAsync(path, options?.ExcelSave, cancellationToken).GetAwaiter().GetResult());
-        return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
+        CsvExcelExportOptions effective = CsvExcelExportOptions.CreateEffective(options);
+        using ExcelDocument document = csv.ToExcel(effective, out ExcelCsvReport imported, cancellationToken);
+        OfficeConversionReport report = imported;
+        byte[] bytes = OfficeConversionOutput.Encode<ExcelSaveOptions>(ref report, effective, save => document.EncodeForPath(path, save));
+        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
     }
 
-    /// <summary>Writes CSV as a workbook to a stream, left open.</summary>
+    /// <summary>Writes CSV as an XLSX workbook to a stream, left open.</summary>
     public static OfficeConversionReport SaveAsExcel(this CsvDocument csv, Stream stream,
         CsvExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        using ExcelDocument document = csv.ToExcel(options, out ExcelCsvReport report, cancellationToken);
-        OfficeConversionFailures.Run(report, () => document.SaveAsync(stream, options?.ExcelSave, cancellationToken).GetAwaiter().GetResult());
-        return report;
+        ArgumentNullException.ThrowIfNull(stream);
+        CsvExcelExportOptions effective = CsvExcelExportOptions.CreateEffective(options);
+        using ExcelDocument document = csv.ToExcel(effective, out ExcelCsvReport imported, cancellationToken);
+        OfficeConversionReport report = imported;
+        byte[] bytes = OfficeConversionOutput.Encode<ExcelSaveOptions>(ref report, effective, save => document.ToBytes(save, cancellationToken));
+        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
     }
 
-    /// <summary>Writes CSV as a workbook file asynchronously.</summary>
+    /// <summary>Writes CSV as a workbook file asynchronously, in the format the path extension names.</summary>
+    /// <remarks>The conversion runs on the thread pool; the file is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this CsvDocument csv, string path,
         CsvExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         ExcelDocument.RequireDestination(path);
-        using ExcelDocument document = csv.ToExcel(options, out ExcelCsvReport report, cancellationToken);
-        await OfficeConversionFailures.RunAsync(report, () => document.SaveAsync(path, options?.ExcelSave, cancellationToken)).ConfigureAwait(false);
-        return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
+        CsvExcelExportOptions effective = CsvExcelExportOptions.CreateEffective(options);
+        var (bytes, report) = await Task.Run(() => {
+            using ExcelDocument document = csv.ToExcel(effective, out ExcelCsvReport imported, cancellationToken);
+            OfficeConversionReport converted = imported;
+            return (OfficeConversionOutput.Encode<ExcelSaveOptions>(ref converted, effective, save => document.EncodeForPath(path, save)), converted);
+        }, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Writes CSV as a workbook to a stream asynchronously.</summary>
+    /// <summary>Writes CSV as an XLSX workbook to a stream asynchronously.</summary>
+    /// <remarks>The conversion runs on the thread pool; the stream is written asynchronously.</remarks>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(this CsvDocument csv, Stream stream,
         CsvExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
-        using ExcelDocument document = csv.ToExcel(options, out ExcelCsvReport report, cancellationToken);
-        await OfficeConversionFailures.RunAsync(report, () => document.SaveAsync(stream, options?.ExcelSave, cancellationToken)).ConfigureAwait(false);
-        return report;
+        ArgumentNullException.ThrowIfNull(stream);
+        CsvExcelExportOptions effective = CsvExcelExportOptions.CreateEffective(options);
+        var (bytes, report) = await Task.Run(() => {
+            using ExcelDocument document = csv.ToExcel(effective, out ExcelCsvReport imported, cancellationToken);
+            OfficeConversionReport converted = imported;
+            return (OfficeConversionOutput.Encode<ExcelSaveOptions>(ref converted, effective, save => document.ToBytes(save, cancellationToken)), converted);
+        }, cancellationToken).ConfigureAwait(false);
+        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     private static ExcelSheet AddSheet(ExcelDocument document, CsvExcelExportOptions options) {
         if (string.IsNullOrWhiteSpace(options.SheetName)) throw new ArgumentException("SheetName cannot be empty.", nameof(options));
         return document.AddSheet(options.SheetName.Trim());
-    }
-
-    // Without caller options a .tsv or .tab file is read as IANA TSV: quotes are data.
-    internal static CsvExcelExportOptions Resolve(CsvExcelExportOptions? options, string path) {
-        if (options is null && CsvProfiles.IsTabSeparatedPath(path)) {
-            CsvLoadOptions tsv = CsvProfiles.CreateLoadOptions(CsvProfile.Tsv);
-            tsv.InferSchema = true;
-            options = new CsvExcelExportOptions { CsvLoad = tsv };
-        }
-
-        return Resolve(options);
-    }
-
-    internal static CsvExcelExportOptions Resolve(CsvExcelExportOptions? options) {
-        CsvExcelExportOptions resolved = options ?? new CsvExcelExportOptions();
-        if (resolved.CsvLoad == null) throw new ArgumentException("CsvLoad cannot be null.", nameof(options));
-        if (resolved.StartRow < 1) throw new ArgumentOutOfRangeException(nameof(options), "StartRow must be at least 1.");
-        if (resolved.StartColumn < 1) throw new ArgumentOutOfRangeException(nameof(options), "StartColumn must be at least 1.");
-        return resolved;
-    }
-
-    internal static ExcelCsvExportOptions Resolve(ExcelCsvExportOptions? options) {
-        ExcelCsvExportOptions resolved = options ?? new ExcelCsvExportOptions();
-        if (resolved.Range != null && string.IsNullOrWhiteSpace(resolved.Range)) throw new ArgumentException("Range cannot be empty.", nameof(options));
-        return resolved;
     }
 }

@@ -110,7 +110,7 @@ public class ExcelCsvExtensionsTests {
         File.WriteAllText(path, "retained");
         try {
             OfficeConversionException conflict = Assert.Throws<OfficeConversionException>(() =>
-                sheet.SaveAsCsv(path, new ExcelCsvExportOptions { CsvSave = new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail } }));
+                sheet.SaveAsCsv(path, new ExcelCsvExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.IsAssignableFrom<IOException>(conflict.InnerException);
             Assert.Contains(conflict.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
             Assert.Equal("retained", File.ReadAllText(path));
@@ -209,19 +209,6 @@ public class ExcelCsvExtensionsTests {
 
         Assert.DoesNotContain(document.Sheets, sheet => sheet.Name == "Rejected");
         Assert.Equal("A1:A1", existing.UsedRange.Address);
-    }
-
-    [Fact]
-    public void SaveAsExcelPassesCancellationIntoWorkbookSerialization() {
-        CsvDocument csv = CsvDocument.Parse("Name\r\nAlpha");
-        using var cancellation = new CancellationTokenSource();
-        using var destination = new CancelOnAsyncWriteStream(cancellation);
-
-        Assert.ThrowsAny<OperationCanceledException>(() => csv.SaveAsExcel(
-            destination,
-            new CsvExcelExportOptions { ExcelSave = new ExcelSaveOptions { FastPackageWriter = false } },
-            cancellationToken: cancellation.Token));
-        Assert.Equal(0, destination.Length);
     }
 
     [Fact]
@@ -445,23 +432,4 @@ public class ExcelCsvExtensionsTests {
     }
 
     private static MemoryStream Utf8Csv(string text) => new(Encoding.UTF8.GetBytes(text));
-
-    private sealed class CancelOnAsyncWriteStream : MemoryStream {
-        // Saves to a stream that can seek finish once they start.
-        public override bool CanSeek => false;
-        private readonly CancellationTokenSource _cancellation;
-
-        internal CancelOnAsyncWriteStream(CancellationTokenSource cancellation) {
-            _cancellation = cancellation;
-        }
-
-        public override Task WriteAsync(
-            byte[] buffer,
-            int offset,
-            int count,
-            CancellationToken cancellationToken) {
-            _cancellation.Cancel();
-            return base.WriteAsync(buffer, offset, count, cancellationToken);
-        }
-    }
 }

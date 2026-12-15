@@ -56,7 +56,7 @@ using var workbook = ExcelDocument.Load("sales.xlsx");
 workbook["Sales"].SaveAsCsv("sales.csv");
 ```
 
-`ToCsv(new ExcelCsvExportOptions { Range = "A1:C20" })` returns a materialized `CsvDocument`. Call its `ToCsv(CsvSaveOptions)` or `ToBytes(CsvSaveOptions)` to serialize it. `ExcelCsvExportOptions` sets how a worksheet is written as CSV. `CsvDocument.ToExcel` returns a detached workbook; `ExcelCreate` and `ExcelSave` on `CsvExcelExportOptions` set how it is created and saved.
+`ToCsv(new ExcelCsvExportOptions { Range = "A1:C20" })` returns a materialized `CsvDocument`. Call its `ToCsv(CsvSaveOptions)` or `ToBytes(CsvSaveOptions)` to serialize it. `ExcelCsvExportOptions` sets how a worksheet is written as CSV. `CsvDocument.ToExcel` returns a detached workbook, and `SaveAsExcel` picks the workbook format from the path extension (XLSX for a stream). For a template, a password or another format, create the workbook, call `ImportCsv` and save it with `ExcelSaveOptions`. `LossPolicy`, `FileConflict` and `MaxOutputBytes` on either options type apply to the file that is written; `CsvSave` sets only the CSV format.
 
 To convert files or streams without opening either document, call `DataConversion.Convert` from OfficeIMO.Data.Conversions with `ExcelDataFormats.Provider` from OfficeIMO.Data.Conversions.Excel in its options; it reads and writes CSV, TSV, XLSX, XLSB and XLS in one call.
 

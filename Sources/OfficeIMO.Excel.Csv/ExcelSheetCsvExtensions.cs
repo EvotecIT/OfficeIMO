@@ -19,7 +19,7 @@ public static class ExcelSheetCsvExtensions {
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentNullException.ThrowIfNull(csv);
         cancellationToken.ThrowIfCancellationRequested();
-        CsvExcelExportOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
+        CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options);
         using DbDataReader reader = csv.CreateDataReader(resolved.CsvLoad, cancellationToken);
         return Import(sheet, reader, resolved, cancellationToken);
     }
@@ -37,7 +37,7 @@ public static class ExcelSheetCsvExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        CsvExcelExportOptions resolved = ExcelDocumentCsvExtensions.Resolve(options, path);
+        CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options, path);
         using DbDataReader reader = CsvDocument.OpenReader(path, resolved.CsvLoad, cancellationToken);
         return Import(sheet, reader, resolved, cancellationToken);
     }
@@ -51,7 +51,7 @@ public static class ExcelSheetCsvExtensions {
     public static ExcelCsvReport ImportCsv(this ExcelSheet sheet, Stream stream, CsvExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
-        CsvExcelExportOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
+        CsvExcelExportOptions resolved = CsvExcelExportOptions.CreateEffective(options);
         using DbDataReader reader = CsvDocument.OpenReader(stream, resolved.CsvLoad, cancellationToken);
         return Import(sheet, reader, resolved, cancellationToken);
     }
@@ -74,11 +74,11 @@ public static class ExcelSheetCsvExtensions {
         OfficeReportDelivery.Run(options?.OnReport, (out OfficeConversionReport report) => sheet.ToCsv(options, out report, cancellationToken));
 
     /// <summary>Reads the worksheet's values into a CSV document and reports what CSV does not keep.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvExportOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     internal static CsvDocument ToCsv(this ExcelSheet sheet, ExcelCsvExportOptions? options, out OfficeConversionReport report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
-        ExcelCsvExportOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
+        ExcelCsvExportOptions resolved = ExcelCsvExportOptions.CreateEffective(options);
         report = ExportReport(sheet, resolved);
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
         var document = CsvDocument.Create();
@@ -105,30 +105,30 @@ public static class ExcelSheetCsvExtensions {
         OfficeConversionOutput.RunAsync(() => (sheet.ToCsv(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
 
     /// <summary>Streams the worksheet's values to a CSV file without building a CSV document.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvExportOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     public static OfficeConversionReport SaveAsCsv(this ExcelSheet sheet, string path, ExcelCsvExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
-        ExcelCsvExportOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
+        ExcelCsvExportOptions resolved = ExcelCsvExportOptions.CreateEffective(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
         OfficeConversionReport written = report;
         OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(path, reader,
-            SaveOptions(resolved.CsvSave ?? CsvProfiles.CreateDefaultSaveOptions(path), resolved.HeaderRow), cancellationToken));
+            resolved.CreateCsvSave(path), cancellationToken));
         return OfficeConversionOutput.WithPath(report.WithAddedDiagnostics(written.Diagnostics), Path.GetFullPath(path));
     }
 
     /// <summary>Streams the worksheet's values as CSV to a stream, left open.</summary>
-    /// <exception cref="OfficeConversionException"><see cref="ExcelCsvExportOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
+    /// <exception cref="OfficeConversionException"><see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>.</exception>
     public static OfficeConversionReport SaveAsCsv(this ExcelSheet sheet, Stream stream, ExcelCsvExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(sheet);
-        ExcelCsvExportOptions resolved = ExcelDocumentCsvExtensions.Resolve(options);
+        ExcelCsvExportOptions resolved = ExcelCsvExportOptions.CreateEffective(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
         OfficeConversionReport written = report;
         OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(stream, reader,
-            SaveOptions(resolved.CsvSave, resolved.HeaderRow), leaveOpen: true, cancellationToken: cancellationToken));
+            resolved.CreateCsvSave(null), leaveOpen: true, cancellationToken: cancellationToken));
         return report.WithAddedDiagnostics(written.Diagnostics);
     }
 
@@ -183,7 +183,7 @@ public static class ExcelSheetCsvExtensions {
     }
 
     private static ExcelWorkbookDataReader OpenSheet(ExcelSheet sheet, ExcelCsvExportOptions options, CancellationToken cancellationToken) {
-        ExcelReaderOptions source = options.ExcelReader ?? new ExcelReaderOptions();
+        ExcelReaderOptions source = options.ExcelReader;
         var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, source.CancellationToken);
         try {
             ExcelReaderOptions effective = source.ForSheet(sheet.Name, options.Range, options.HeaderRow, linked.Token);
@@ -192,11 +192,5 @@ public static class ExcelSheetCsvExtensions {
             linked.Dispose();
             throw;
         }
-    }
-
-    private static CsvSaveOptions SaveOptions(CsvSaveOptions? options, bool headerRow) {
-        CsvSaveOptions resolved = options?.Clone() ?? new CsvSaveOptions();
-        resolved.IncludeHeader = headerRow && resolved.IncludeHeader;
-        return resolved;
     }
 }
