@@ -1753,17 +1753,17 @@ namespace OfficeIMO.Word.Markdown {
                     markdownCells.Add(cellBlock.Markdown);
 
                     if (rowIndex == 0) {
-                        markdownTable.Alignments.Add(GetAlignment(cell));
+                        markdownTable.AlignmentList.Add(GetAlignment(cell));
                     }
                 }
 
                 if (rowIndex == 0) {
                     for (int i = 0; i < markdownCells.Count; i++) {
-                        markdownTable.Headers.Add(markdownCells[i]);
+                        markdownTable.HeaderList.Add(markdownCells[i]);
                     }
                     structuredHeaders.AddRange(structuredCells);
                 } else {
-                    markdownTable.Rows.Add(markdownCells);
+                    markdownTable.RowList.Add(markdownCells);
                     structuredRows.Add(structuredCells);
                 }
             }

@@ -21,7 +21,7 @@ public sealed class Markdown_TypedTables_Tests {
         Assert.Equal(new[] { "Total", "Display Name" }, table.Headers);
         Assert.Equal(new[] { "12.50", "First" }, Assert.Single(table.Rows));
         Assert.Equal(OfficeAlignment.Center, table.Alignments[0]);
-        table.Rows.Add(new[] { "8.00", "Second" });
+        table.RowList.Add(new[] { "8.00", "Second" });
         Assert.Contains("Second", document.ToMarkdown());
     }
 

@@ -16,8 +16,8 @@ public class MarkdownAllSeverityBatch21Tests {
     [InlineData(@"\~")]
     public void RawTableCellsPreserveLiteralBackslashes(string value) {
         TableBlock table = new();
-        table.Headers.Add("Value");
-        table.Rows.Add(new[] { value });
+        table.HeaderList.Add("Value");
+        table.RowList.Add(new[] { value });
 
         using var document = MarkdownDocument.Create();
         document.Add(table);

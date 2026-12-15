@@ -98,12 +98,12 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void MarkdownWriter_Renders_Aligned_Pipe_Table_And_Roundtrips_With_Gfm_Profile() {
             var table = new TableBlock();
-            table.Headers.Add("Name|Title");
-            table.Headers.Add("Path \\ Server");
-            table.Alignments.Add(OfficeAlignment.Left);
-            table.Alignments.Add(OfficeAlignment.Right);
-            table.Rows.Add(new[] { "Cell | one", "C: \\ Share" });
-            table.Rows.Add(new[] { "Only first cell" });
+            table.HeaderList.Add("Name|Title");
+            table.HeaderList.Add("Path \\ Server");
+            table.AlignmentList.Add(OfficeAlignment.Left);
+            table.AlignmentList.Add(OfficeAlignment.Right);
+            table.RowList.Add(new[] { "Cell | one", "C: \\ Share" });
+            table.RowList.Add(new[] { "Only first cell" });
 
             var doc = MarkdownDocument.Create();
             doc.Add(table);

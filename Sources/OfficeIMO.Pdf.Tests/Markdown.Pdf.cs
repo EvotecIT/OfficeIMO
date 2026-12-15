@@ -199,16 +199,16 @@ Console.WriteLine("OfficeIMO");
     [InlineData("1.6933333333333333cm")]
     public void Markdown_SaveAsPdf_UsesTableColumnWidthHints(string width) {
         var defaultTable = new TableBlock();
-        defaultTable.Headers.Add("Code");
-        defaultTable.Headers.Add("Description");
-        defaultTable.Rows.Add(new[] { "A-100", "Consulting" });
+        defaultTable.HeaderList.Add("Code");
+        defaultTable.HeaderList.Add("Description");
+        defaultTable.RowList.Add(new[] { "A-100", "Consulting" });
 
         var narrowFirstColumnTable = new TableBlock();
-        narrowFirstColumnTable.Headers.Add("Code");
-        narrowFirstColumnTable.Headers.Add("Description");
-        narrowFirstColumnTable.Rows.Add(new[] { "A-100", "Consulting" });
-        narrowFirstColumnTable.ColumnWidths.Add(OfficeLength.Parse(width));
-        narrowFirstColumnTable.ColumnWidths.Add(null);
+        narrowFirstColumnTable.HeaderList.Add("Code");
+        narrowFirstColumnTable.HeaderList.Add("Description");
+        narrowFirstColumnTable.RowList.Add(new[] { "A-100", "Consulting" });
+        narrowFirstColumnTable.ColumnWidthList.Add(OfficeLength.Parse(width));
+        narrowFirstColumnTable.ColumnWidthList.Add(null);
 
         var options = new MarkdownPdfExportOptions {
             PdfOptions = new PdfCore.PdfCreateOptions {

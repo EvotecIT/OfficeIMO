@@ -24,7 +24,7 @@ internal static partial class LatexToMarkdownConverter {
         if (!header && source.Rows.Count > 0) {
             int columnCount = Math.Max(1, source.Rows.Max(static row => row.Cells.Count));
             for (int index = 0; index < columnCount; index++) {
-                target.Headers.Add(string.Empty);
+                target.HeaderList.Add(string.Empty);
                 structuredHeaders.Add(new TableCell(new IMarkdownBlock[] { new ParagraphBlock(new InlineSequence()) }));
             }
             diagnostics.Add(new LatexMarkdownConversionDiagnostic(
@@ -45,10 +45,10 @@ internal static partial class LatexToMarkdownConverter {
                 cells.Add(new TableCell(new IMarkdownBlock[] { new ParagraphBlock(inlines) }));
             }
             if (header && rowIndex == 0) {
-                target.Headers.AddRange(values);
+                target.HeaderList.AddRange(values);
                 structuredHeaders.AddRange(cells);
             } else {
-                target.Rows.Add(values);
+                target.RowList.Add(values);
                 structuredRows.Add(cells);
             }
         }
@@ -82,7 +82,7 @@ internal static partial class LatexToMarkdownConverter {
             else if (column == 'r') alignments.Add(OfficeAlignment.Right);
             else { unsupported = true; break; }
         }
-        if (!unsupported) target.Alignments.AddRange(alignments);
+        if (!unsupported) target.AlignmentList.AddRange(alignments);
         if (unsupported || rules) diagnostics.Add(new LatexMarkdownConversionDiagnostic(
             "LATEXMD215", LatexMarkdownConversionOutcome.Simplified, "table-columns",
             unsupported ? "The TeX column specification uses unsupported widths, modifiers, or repetition; target column alignment uses its defaults."

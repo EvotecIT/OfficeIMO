@@ -171,7 +171,7 @@ First paragraph
 
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md, options);
             var table = Assert.IsType<TableBlock>(Assert.Single(doc.Blocks));
-            table.Rows[0] = new[] { "# Edited" };
+            table.RowList[0] = new[] { "# Edited" };
             var html = doc.ToHtml(new MarkdownHtmlExportOptions { ArticleClass = null });
 
             Assert.DoesNotContain("<h1", html, StringComparison.Ordinal);
@@ -601,8 +601,8 @@ plain text
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
             var table = Assert.IsType<TableBlock>(doc.Blocks[0]);
 
-            table.Headers[0] = "**Changed**";
-            table.Rows[0] = new[] { "[fresh](https://example.com)" };
+            table.HeaderList[0] = "**Changed**";
+            table.RowList[0] = new[] { "[fresh](https://example.com)" };
 
             var html = ((IMarkdownBlock)table).RenderHtml();
 
@@ -620,8 +620,8 @@ plain text
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md);
             var table = Assert.IsType<TableBlock>(doc.Blocks[0]);
 
-            table.Headers[0] = "**Changed**";
-            table.Rows[0] = new[] { "[fresh](https://example.com)" };
+            table.HeaderList[0] = "**Changed**";
+            table.RowList[0] = new[] { "[fresh](https://example.com)" };
 
             Assert.Equal("**Changed**", table.HeaderInlines[0].RenderMarkdown());
             Assert.Single(table.RowInlines);

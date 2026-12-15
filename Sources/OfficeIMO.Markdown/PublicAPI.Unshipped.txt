@@ -467,7 +467,6 @@ OfficeIMO.Markdown.MarkdownTocOptions.PlaceAtTop.get -> bool
 OfficeIMO.Markdown.MarkdownTocOptions.PlaceAtTop.set -> void
 OfficeIMO.Markdown.MarkdownVisualTheme.HtmlStyle.get -> OfficeIMO.OfficeHtmlStyle
 OfficeIMO.Markdown.MarkdownVisualThemePreset.HtmlStyle.get -> OfficeIMO.OfficeHtmlStyle
-OfficeIMO.Markdown.TableBlock.Alignments.get -> System.Collections.Generic.IList<OfficeIMO.OfficeAlignment?>!
 OfficeIMO.Markdown.TableCell.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Markdown.TableCell.FillColor.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Markdown.TableCell.FillColor.set -> void
@@ -482,3 +481,16 @@ static OfficeIMO.Markdown.MarkdownVisualThemeFluent.HtmlStyle(this OfficeIMO.Mar
 static OfficeIMO.Markdown.TableCellFluent.Alignment(this OfficeIMO.Markdown.TableCell! tableCell, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Markdown.TableCell!
 static OfficeIMO.Markdown.TableCellFluent.FillColor(this OfficeIMO.Markdown.TableCell! tableCell, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.TableCell!
 static OfficeIMO.Markdown.TableCellFluent.TextColor(this OfficeIMO.Markdown.TableCell! tableCell, OfficeIMO.OfficeColor? value) -> OfficeIMO.Markdown.TableCell!
+*REMOVED*OfficeIMO.Markdown.TableBlock.ColumnWidthWeights.get -> System.Collections.Generic.IList<double>!
+*REMOVED*OfficeIMO.Markdown.TableBlock.ColumnWidths.get -> System.Collections.Generic.IList<OfficeIMO.OfficeLength?>!
+*REMOVED*OfficeIMO.Markdown.TableBlock.Headers.get -> System.Collections.Generic.IList<string!>!
+*REMOVED*OfficeIMO.Markdown.TableBlock.Rows.get -> System.Collections.Generic.IList<System.Collections.Generic.IReadOnlyList<string!>!>!
+OfficeIMO.Markdown.TableBlock.AddColumn(string! header, OfficeIMO.OfficeAlignment? alignment = null, OfficeIMO.OfficeLength? width = null) -> OfficeIMO.Markdown.TableBlock!
+OfficeIMO.Markdown.TableBlock.AddRow(System.Collections.Generic.IEnumerable<string!>! cells) -> OfficeIMO.Markdown.TableBlock!
+OfficeIMO.Markdown.TableBlock.AddRow(params string![]! cells) -> OfficeIMO.Markdown.TableBlock!
+OfficeIMO.Markdown.TableBlock.Alignments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeAlignment?>!
+OfficeIMO.Markdown.TableBlock.ColumnWidthWeights.get -> System.Collections.Generic.IReadOnlyList<double>!
+OfficeIMO.Markdown.TableBlock.ColumnWidths.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeLength?>!
+OfficeIMO.Markdown.TableBlock.Headers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Markdown.TableBlock.RemoveRow(int index) -> void
+OfficeIMO.Markdown.TableBlock.Rows.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<string!>!>!

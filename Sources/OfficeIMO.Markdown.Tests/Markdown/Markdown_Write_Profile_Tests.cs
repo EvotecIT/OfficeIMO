@@ -163,9 +163,9 @@ Lead[^1]
     [Fact]
     public void CommonMark_Write_Profile_Renders_Tables_As_Raw_Html() {
         var table = new TableBlock();
-        table.Headers.Add("Name");
-        table.Headers.Add("Value");
-        table.Rows.Add(new[] { "Area", "Markdown" });
+        table.HeaderList.Add("Name");
+        table.HeaderList.Add("Value");
+        table.RowList.Add(new[] { "Area", "Markdown" });
         var doc = MarkdownDocument.Create();
         doc.Add(table);
 
@@ -412,9 +412,9 @@ HTML text
     [Fact]
     public void GitHubFlavoredMarkdown_Write_Profile_Keeps_Pipe_Tables_And_Portable_Images() {
         var table = new TableBlock();
-        table.Headers.Add("Name");
-        table.Headers.Add("Value");
-        table.Rows.Add(new[] { "Area", "Markdown" });
+        table.HeaderList.Add("Name");
+        table.HeaderList.Add("Value");
+        table.RowList.Add(new[] { "Area", "Markdown" });
         var doc = MarkdownDocument.Create();
         doc.Add(new ImageBlock("https://example.com/logo.png", "Logo", width: OfficeIMO.OfficeLength.Pixels(256), height: OfficeIMO.OfficeLength.Pixels(128)));
         doc.Add(table);

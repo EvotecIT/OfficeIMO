@@ -78,23 +78,23 @@ internal sealed partial class HtmlToMarkdownConverter {
             if (isHeaderRow) {
                 ClampHeaderRowSpans(structuredCells);
                 foreach (var value in renderedCells) {
-                    table.Headers.Add(value);
+                    table.HeaderList.Add(value);
                 }
                 headerCells.AddRange(structuredCells);
                 headerWritten = true;
             } else {
-                table.Rows.Add(renderedCells);
+                table.RowList.Add(renderedCells);
                 rowCells.Add(structuredCells);
             }
         }
 
         if (!headerWritten && table.Rows.Count > 0) {
             var firstRow = table.Rows[0];
-            table.Rows.RemoveAt(0);
+            table.RowList.RemoveAt(0);
             var firstStructuredRow = rowCells[0];
             rowCells.RemoveAt(0);
             foreach (var value in firstRow) {
-                table.Headers.Add(value);
+                table.HeaderList.Add(value);
             }
             ClampHeaderRowSpans(firstStructuredRow);
             headerCells.AddRange(firstStructuredRow);
@@ -287,31 +287,31 @@ internal sealed partial class HtmlToMarkdownConverter {
         }
 
         bool hasFixedWidths = false;
-        table.ColumnWidths.Clear();
+        table.ColumnWidthList.Clear();
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
             double? width = columnIndex < widthPoints.Count ? widthPoints[columnIndex] : null;
-            table.ColumnWidths.Add(width.HasValue ? OfficeLength.Points(width.Value) : null);
+            table.ColumnWidthList.Add(width.HasValue ? OfficeLength.Points(width.Value) : null);
             hasFixedWidths |= width.HasValue;
         }
 
         if (!hasFixedWidths) {
-            table.ColumnWidths.Clear();
+            table.ColumnWidthList.Clear();
         }
 
         bool hasWeights = false;
-        table.ColumnWidthWeights.Clear();
+        table.ColumnWidthWeightList.Clear();
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
             double weight = columnIndex < widthWeights.Count && widthWeights[columnIndex].HasValue
                 ? widthWeights[columnIndex]!.Value
                 : 1D;
-            table.ColumnWidthWeights.Add(weight);
+            table.ColumnWidthWeightList.Add(weight);
             if (Math.Abs(weight - 1D) > 0.001) {
                 hasWeights = true;
             }
         }
 
         if (!hasWeights) {
-            table.ColumnWidthWeights.Clear();
+            table.ColumnWidthWeightList.Clear();
         }
     }
 
@@ -321,9 +321,9 @@ internal sealed partial class HtmlToMarkdownConverter {
             columnCount = Math.Max(columnCount, table.Rows[rowIndex].Count);
         }
 
-        table.Alignments.Clear();
+        table.AlignmentList.Clear();
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
-            table.Alignments.Add(columnIndex < alignments.Count ? alignments[columnIndex] : null);
+            table.AlignmentList.Add(columnIndex < alignments.Count ? alignments[columnIndex] : null);
         }
     }
 

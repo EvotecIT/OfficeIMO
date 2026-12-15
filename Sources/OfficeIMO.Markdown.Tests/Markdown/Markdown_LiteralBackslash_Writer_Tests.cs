@@ -41,9 +41,9 @@ public class Markdown_LiteralBackslash_Writer_Tests {
         const string value = "A | B \\ (owner) <b>text</b> &lt; [link](target) *bold*";
         const string escaped = @"A \| B \\ (owner) \<b\>text\</b\> \&lt; \[link\](target) \*bold\*";
         var table = new TableBlock();
-        table.Headers.AddRange(new[] { "Value", "Other" });
-        table.Rows.Add(new[] { value, "Kept" });
-        table.Rows.Add(new[] { "Short row" });
+        table.HeaderList.AddRange(new[] { "Value", "Other" });
+        table.RowList.Add(new[] { value, "Kept" });
+        table.RowList.Add(new[] { "Short row" });
         var document = MarkdownDocument.Create();
         document.Add(table);
         string markdown = document.ToMarkdown(LiteralOptions());
@@ -63,8 +63,8 @@ public class Markdown_LiteralBackslash_Writer_Tests {
     public void ReferenceLikeLabelsKeepLiteralColonsInParagraphsListsAndTableCells() {
         const string value = "[Policy]: none";
         var table = new TableBlock();
-        table.Headers.Add("Value");
-        table.Rows.Add(new[] { value });
+        table.HeaderList.Add("Value");
+        table.RowList.Add(new[] { value });
         var document = MarkdownDocument.Create();
         document.AddParagraph(value);
         document.AddList(list => list.Item(value));

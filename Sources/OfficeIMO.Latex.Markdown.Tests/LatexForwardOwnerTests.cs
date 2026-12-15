@@ -91,10 +91,8 @@ public sealed class LatexForwardOwnerTests {
     [InlineData(OfficeAlignment.Right, OfficeAlignment.Left, "l")]
     [InlineData(OfficeAlignment.Left, OfficeAlignment.Right, "r")]
     public void SpannedCellsInheritLogicalColumnAlignmentAndRespectCellOverrides(OfficeAlignment? column, OfficeAlignment? cellOverride, string expected) {
-        TableBlock table = Assert.Single(MarkdownDocument.Parse("| H1 | H2 | H3 | H4 |\n| --- | --- | --- | --- |\n| First | Second | Third | Last |\n").Blocks.OfType<TableBlock>());
-        table.Alignments[0] = OfficeAlignment.Left;
-        table.Alignments[1] = OfficeAlignment.Left;
-        table.Alignments[2] = column;
+        string third = column switch { OfficeAlignment.Left => ":---", OfficeAlignment.Right => "---:", OfficeAlignment.Center => ":---:", _ => "---" };
+        TableBlock table = Assert.Single(MarkdownDocument.Parse("| H1 | H2 | H3 | H4 |\n| :--- | :--- | " + third + " | --- |\n| First | Second | Third | Last |\n").Blocks.OfType<TableBlock>());
         TableCell first = table.GetCell(0, 0)!;
         first.ColumnSpan = 2;
         TableCell second = table.GetCell(0, 1)!;

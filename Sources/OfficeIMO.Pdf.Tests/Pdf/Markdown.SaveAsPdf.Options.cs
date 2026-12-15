@@ -236,7 +236,7 @@ public class MarkdownSaveAsPdfOptionsTests {
         var table = new TableBlock();
         var headerCells = new List<TableCell>();
         for (int i = 0; i < 1000; i++) {
-            table.Headers.Add("x");
+            table.HeaderList.Add("x");
             headerCells.Add(new TableCell { ColumnSpan = 512 });
         }
 

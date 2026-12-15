@@ -34,8 +34,8 @@ public class Markdown_Html_Encoding_Tests {
     [Fact]
     public void BuilderTable_CodeSpans_KeepLiteralEntitiesAndHtml() {
         var table = new TableBlock();
-        table.Headers.Add("`" + Code + "`");
-        table.Rows.Add(new[] { "`" + Code + "`" });
+        table.HeaderList.Add("`" + Code + "`");
+        table.RowList.Add(new[] { "`" + Code + "`" });
 
         Assert.Equal(2, Count(((IMarkdownBlock)table).RenderHtml(), "<code>" + EncodedCode + "</code>"));
     }
@@ -51,8 +51,8 @@ public class Markdown_Html_Encoding_Tests {
         Assert.Equal(new MarkdownSourceSpan(3, 4, 3, 19), code.ContentSourceSpan);
 
         var builder = new TableBlock();
-        builder.Headers.Add("Code");
-        builder.Rows.Add(new[] { @"`x > y &amp; \| z`" });
+        builder.HeaderList.Add("Code");
+        builder.RowList.Add(new[] { @"`x > y &amp; \| z`" });
         Assert.Contains(@"<code>x &gt; y &amp;amp; \| z</code>", ((IMarkdownBlock)builder).RenderHtml(), StringComparison.Ordinal);
     }
 
@@ -61,8 +61,8 @@ public class Markdown_Html_Encoding_Tests {
         const string cell = "&amp; &lt; &#62; &amp;amp; [A &amp; B](https://example.com/?a=1&b=2)";
         const string expected = "&amp; &lt; &gt; &amp;amp; <a href=\"https://example.com/?a=1&amp;b=2\">A &amp; B</a>";
         var table = new TableBlock();
-        table.Headers.Add("Header");
-        table.Rows.Add(new[] { cell });
+        table.HeaderList.Add("Header");
+        table.RowList.Add(new[] { cell });
 
         Assert.Contains("<td>" + expected + "</td>", Render("| Header |\n| --- |\n| " + cell + " |"), StringComparison.Ordinal);
         Assert.Contains("<td>" + expected + "</td>", ((IMarkdownBlock)table).RenderHtml(), StringComparison.Ordinal);
@@ -87,8 +87,8 @@ public class Markdown_Html_Encoding_Tests {
     public void Table_BackticksInLinkOrImageMetadata_DoNotEnableRawHtml(string prefix) {
         var cell = prefix + " <script>alert(1)</script> `";
         var builder = new TableBlock();
-        builder.Headers.Add("Header");
-        builder.Rows.Add(new[] { cell });
+        builder.HeaderList.Add("Header");
+        builder.RowList.Add(new[] { cell });
         var outputs = new[] { Render("| Header |\n| --- |\n| " + cell + " |"), ((IMarkdownBlock)builder).RenderHtml() };
 
         foreach (var html in outputs) {
@@ -100,8 +100,8 @@ public class Markdown_Html_Encoding_Tests {
     [Fact]
     public void BuilderTable_HtmlFormatting_StillUsesItsRestrictedTagSet() {
         var table = new TableBlock();
-        table.Headers.Add("Header");
-        table.Rows.Add(new[] { "<span>plain</span> <u>under <script>alert(1)</script></u> <q>quote</q>" });
+        table.HeaderList.Add("Header");
+        table.RowList.Add(new[] { "<span>plain</span> <u>under <script>alert(1)</script></u> <q>quote</q>" });
 
         var html = ((IMarkdownBlock)table).RenderHtml();
         Assert.Contains("&lt;span&gt;plain&lt;/span&gt;", html, StringComparison.Ordinal);
@@ -124,8 +124,8 @@ public class Markdown_Html_Encoding_Tests {
     public void TableCode_RepeatedBreakText_DoesNotCreateCellBlocks(string prefix) {
         var cell = prefix + "`one<br><br>two`";
         var table = new TableBlock();
-        table.Headers.Add("Header");
-        table.Rows.Add(new[] { cell });
+        table.HeaderList.Add("Header");
+        table.RowList.Add(new[] { cell });
         var outputs = new[] { Render("| Header |\n| --- |\n| " + cell + " |"), ((IMarkdownBlock)table).RenderHtml() };
         foreach (var html in outputs) {
             Assert.Contains("<code>one&lt;br&gt;&lt;br&gt;two</code>", html, StringComparison.Ordinal);
@@ -139,8 +139,8 @@ public class Markdown_Html_Encoding_Tests {
         var cell = fence + "text<br>`a<br>b`<br>" + fence;
         var parsed = Assert.IsType<TableBlock>(Assert.Single(MarkdownReader.Parse("| Header |\n| --- |\n| " + cell + " |").Blocks));
         var builder = new TableBlock();
-        builder.Headers.Add("Header");
-        builder.Rows.Add(new[] { cell });
+        builder.HeaderList.Add("Header");
+        builder.RowList.Add(new[] { cell });
 
         foreach (var table in new[] { parsed, builder }) {
             var code = Assert.IsType<CodeBlock>(Assert.Single(table.RowCells[0][0].ChildBlocks));

@@ -6,11 +6,11 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderMarkdown_EscapesSpecialCharacters() {
             var table = new TableBlock();
-            table.Headers.Add("Name|Title");
-            table.Headers.Add("Path \\ Server");
+            table.HeaderList.Add("Name|Title");
+            table.HeaderList.Add("Path \\ Server");
 
-            table.Rows.Add(new[] { "Cell | one", "C: \\ Share" });
-            table.Rows.Add(new[] { "Multi\r\nLine", "Pipe|And\\Back" });
+            table.RowList.Add(new[] { "Cell | one", "C: \\ Share" });
+            table.RowList.Add(new[] { "Multi\r\nLine", "Pipe|And\\Back" });
 
             var markdown = ((IMarkdownBlock)table).RenderMarkdown();
 
@@ -25,11 +25,11 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderHtml_PreservesPipesAndBackslashes() {
             var table = new TableBlock();
-            table.Headers.Add("Name|Title");
-            table.Headers.Add("Path \\ Server");
+            table.HeaderList.Add("Name|Title");
+            table.HeaderList.Add("Path \\ Server");
 
-            table.Rows.Add(new[] { "Cell | one", "C: \\ Share" });
-            table.Rows.Add(new[] { "Multi\r\nLine", "Pipe|And\\Back" });
+            table.RowList.Add(new[] { "Cell | one", "C: \\ Share" });
+            table.RowList.Add(new[] { "Multi\r\nLine", "Pipe|And\\Back" });
 
             var html = ((IMarkdownBlock)table).RenderHtml();
 
@@ -44,9 +44,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderMarkdown_EscapesLiteralBackslashesBeforeMarkdownPunctuation() {
             var table = new TableBlock();
-            table.Headers.Add("Header");
+            table.HeaderList.Add("Header");
 
-            table.Rows.Add(new[] { @"\*\*not bold\*\* and \| literal pipe" });
+            table.RowList.Add(new[] { @"\*\*not bold\*\* and \| literal pipe" });
 
             var markdown = ((IMarkdownBlock)table).RenderMarkdown();
             MarkdownDocument parsed = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
@@ -63,9 +63,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderMarkdown_PreservesLiteralBackslashesBeforeParentheses() {
             var table = new TableBlock();
-            table.Headers.Add("Header");
+            table.HeaderList.Add("Header");
 
-            table.Rows.Add(new[] { @"Test A \(stacked bar\)" });
+            table.RowList.Add(new[] { @"Test A \(stacked bar\)" });
 
             var markdown = ((IMarkdownBlock)table).RenderMarkdown();
             MarkdownDocument parsed = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown);
@@ -82,9 +82,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderMarkdown_PreservesExistingBreakTags() {
             var table = new TableBlock();
-            table.Headers.Add("Header");
+            table.HeaderList.Add("Header");
 
-            table.Rows.Add(new[] { "Line1<br/>Line2" });
+            table.RowList.Add(new[] { "Line1<br/>Line2" });
 
             var markdown = ((IMarkdownBlock)table).RenderMarkdown();
 
@@ -98,9 +98,9 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderHtml_PreservesExistingBreakTags() {
             var table = new TableBlock();
-            table.Headers.Add("Header");
+            table.HeaderList.Add("Header");
 
-            table.Rows.Add(new[] { "Line1<br/>Line2" });
+            table.RowList.Add(new[] { "Line1<br/>Line2" });
 
             var html = ((IMarkdownBlock)table).RenderHtml();
 
@@ -114,10 +114,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderMarkdown_PadsRowsToHeaderCount() {
             var table = new TableBlock();
-            table.Headers.Add("Col1");
-            table.Headers.Add("Col2");
+            table.HeaderList.Add("Col1");
+            table.HeaderList.Add("Col2");
 
-            table.Rows.Add(new[] { "Value" });
+            table.RowList.Add(new[] { "Value" });
 
             var markdown = ((IMarkdownBlock)table).RenderMarkdown();
 
@@ -131,10 +131,10 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderHtml_PadsRowsToHeaderCount() {
             var table = new TableBlock();
-            table.Headers.Add("Col1");
-            table.Headers.Add("Col2");
+            table.HeaderList.Add("Col1");
+            table.HeaderList.Add("Col2");
 
-            table.Rows.Add(new[] { "Value" });
+            table.RowList.Add(new[] { "Value" });
 
             var html = ((IMarkdownBlock)table).RenderHtml();
 
@@ -148,14 +148,14 @@ namespace OfficeIMO.Tests.MarkdownSuite {
         [Fact]
         public void TableBlock_RenderHtml_EmitsColumnWidthHints() {
             var table = new TableBlock();
-            table.Headers.Add("Code");
-            table.Headers.Add("Description");
-            table.ColumnWidths.Add(OfficeLength.Inches(0.75));
-            table.ColumnWidths.Add(null);
-            table.ColumnWidthWeights.Add(1D);
-            table.ColumnWidthWeights.Add(3D);
+            table.HeaderList.Add("Code");
+            table.HeaderList.Add("Description");
+            table.ColumnWidthList.Add(OfficeLength.Inches(0.75));
+            table.ColumnWidthList.Add(null);
+            table.ColumnWidthWeightList.Add(1D);
+            table.ColumnWidthWeightList.Add(3D);
 
-            table.Rows.Add(new[] { "A-100", "Consulting" });
+            table.RowList.Add(new[] { "A-100", "Consulting" });
 
             var html = ((IMarkdownBlock)table).RenderHtml();
 
@@ -165,16 +165,16 @@ namespace OfficeIMO.Tests.MarkdownSuite {
 
             Assert.Equal(expected, html);
 
-            table.ColumnWidthWeights[1] = double.PositiveInfinity;
+            table.ColumnWidthWeightList[1] = double.PositiveInfinity;
             Assert.Equal(expected.Replace("75%", "50%"), ((IMarkdownBlock)table).RenderHtml());
         }
 
         [Fact]
         public void TableBlock_RenderHtml_SanitizesDisallowedTags() {
             var table = new TableBlock();
-            table.Headers.Add("Header");
+            table.HeaderList.Add("Header");
 
-            table.Rows.Add(new[] { "<script>alert(1)</script>" });
+            table.RowList.Add(new[] { "<script>alert(1)</script>" });
 
             var html = ((IMarkdownBlock)table).RenderHtml();
 
@@ -190,7 +190,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var table = new TableBlock();
             var row = new string[TableBlock.MaxEffectiveColumnCount + 1];
             row[TableBlock.MaxEffectiveColumnCount] = "LastPhysicalCell";
-            table.Rows.Add(row);
+            table.RowList.Add(row);
 
             var html = ((IMarkdownBlock)table).RenderHtml();
 
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests.MarkdownSuite {
             var headerCells = new List<TableCell>();
             for (int i = 0; i < 1000; i++) {
                 string text = i == 8 ? "Blocked" : $"Visible{i}";
-                table.Headers.Add(text);
+                table.HeaderList.Add(text);
                 headerCells.Add(CreateHeaderCell(text, columnSpan: 512));
             }
 
