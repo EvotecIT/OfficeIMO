@@ -1676,7 +1676,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_SectionMetadata_ShellHidesPageBordersOnNarrowScreens() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Only section");
-            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeHtmlStyle.Report);
             options.IncludeSectionMetadata = true;
 
             var page = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(doc.ToHtml(options));
