@@ -49,7 +49,7 @@ public sealed class ProviderDirectoryOutputTests {
         Assert.Empty(provider.Recovery.GetRecoveries());
         Assert.Equal(result.OutputBytes, provider.Bytes.Values.Sum(bytes => (long)bytes.Length));
         foreach (var file in result.Files) {
-            Assert.True(OfficeImageReader.TryValidateContent(provider.Bytes[file.Path], file.Path, default, out var info));
+            Assert.True(OfficeImageReader.TryValidateContent(provider.Bytes[file.Path], file.Path, out var info, default));
             Assert.Equal(file.Width, info.Width);
         }
     }
@@ -67,7 +67,7 @@ public sealed class ProviderDirectoryOutputTests {
         var recovery = Assert.Single(result.OutputRecoveries);
         Assert.Single(provider.Recovery.GetRecoveries());
         await provider.Recovery.VerifyAsync(recovery);
-        Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(recovery.FilePath), recovery.Name, default, out _));
+        Assert.True(OfficeImageReader.TryValidateContent(File.ReadAllBytes(recovery.FilePath), recovery.Name, out _, default));
         Assert.Equal(result.Files[0].SizeBytes, result.OutputBytes);
     }
 

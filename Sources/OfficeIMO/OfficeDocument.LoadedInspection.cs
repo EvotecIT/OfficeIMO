@@ -13,16 +13,12 @@ using OfficeIMO.Word;
 namespace OfficeIMO;
 
 public static partial class OfficeDocument {
-    /// <summary>Inspects the current in-memory native model using default inspection options.</summary>
-    public static OfficeDocumentInfo Inspect(object document) => Inspect(document, null, default);
-
-    /// <summary>Inspects the current in-memory native model using the supplied inspection options.</summary>
-    public static OfficeDocumentInfo Inspect(object document, OfficeInspectOptions? options) => Inspect(document, options, default);
-
     /// <summary>Inspects a live native model without opening its associated path, saving it or disposing caller-owned state.</summary>
     /// <remarks>Counts describe the current in-memory model, including unsaved edits. Optional native details are detached snapshots.</remarks>
-    public static OfficeDocumentInfo Inspect(object document, OfficeInspectOptions? options,
-        CancellationToken cancellationToken) {
+#pragma warning disable RS0026 // The path and loaded-document overloads take different required inputs.
+    public static OfficeDocumentInfo Inspect(object document, OfficeInspectOptions? options = null,
+#pragma warning restore RS0026
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         OfficeInspectOptions settings = options ?? new();
         if (settings.Reader == null || settings.Formats == null) throw new ArgumentException("Reader and format settings are required.", nameof(options));

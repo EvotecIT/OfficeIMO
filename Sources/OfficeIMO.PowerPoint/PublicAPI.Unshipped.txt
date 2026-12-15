@@ -845,3 +845,6 @@ OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(System.IO.Stream! projec
 OfficeIMO.PowerPoint.PowerPointDocumentScope.VbaProject(byte[]! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocumentScope!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, System.IO.Stream! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocumentFluent.VbaProject(this OfficeIMO.PowerPoint.PowerPointDocument! powerPointDocument, byte[]! project, long maxBytes = 67108864) -> OfficeIMO.PowerPoint.PowerPointDocument!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.InspectReviewComments() -> OfficeIMO.PowerPoint.PowerPointReviewReport!
+*REMOVED*OfficeIMO.PowerPoint.PowerPointDocument.InspectReviewComments(System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointReviewReport!
+OfficeIMO.PowerPoint.PowerPointDocument.InspectReviewComments(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointReviewReport!

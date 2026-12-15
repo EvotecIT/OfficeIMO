@@ -6,7 +6,7 @@ public sealed partial class OfficeImageMetadata {
     private const uint BitmapProfileEmbedded = 0x4D424544;
 
     private static byte[] CloneWithoutProfiles(byte[] input, OfficeImageFormat format, CancellationToken token, out OfficeImageMetadataProfileKinds present) {
-        if (!OfficeImageReader.TryValidateContent(input, null, token, out OfficeImageInfo info) || info.Format != format) throw new FormatException("The image payload is malformed.");
+        if (!OfficeImageReader.TryValidateContent(input, null, out OfficeImageInfo info, token) || info.Format != format) throw new FormatException("The image payload is malformed.");
         present = OfficeImageMetadataProfileKinds.None;
         return (byte[])input.Clone();
     }

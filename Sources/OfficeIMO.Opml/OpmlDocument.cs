@@ -261,8 +261,10 @@ public sealed partial class OpmlDocument {
         (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps) && address.Host.Length > 0;
 
     /// <summary>Returns OPML text, preserving the exact input while unchanged by default.</summary>
-    public string ToOpml(OpmlSaveOptions? options = null) =>
-        OfficeReportDelivery.Complete(options, "OPML", () => WriteText(OpmlSaveOptions.Snapshot(options)));
+    public string ToOpml(OpmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeReportDelivery.Complete(options, "OPML", () => WriteText(OpmlSaveOptions.Snapshot(options)));
+    }
 
     private string WriteText(OpmlSaveOptions options) {
         if (!HasChanges && options.PreserveUnchangedSource) {

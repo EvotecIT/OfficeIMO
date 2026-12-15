@@ -38,8 +38,8 @@ internal static class MhtmlReaderAdapter {
             Path = logicalSourceName,
             SourceId = HtmlReaderAdapter.BuildSourceId(logicalSourceName)
         };
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes,
-            cancellationToken, out bool ownsParseStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes, out bool ownsParseStream,
+            cancellationToken);
         try {
             HtmlReaderAdapter.UpdateSourceMetadataFromSeekableStream(source, parseStream, effective.ComputeHashes);
             MhtmlDocument archive = MhtmlDocument.Load(parseStream, CreateMhtmlReaderOptions(effective),
@@ -83,8 +83,8 @@ internal static class MhtmlReaderAdapter {
             Path = logicalSourceName,
             SourceId = HtmlReaderAdapter.BuildSourceId(logicalSourceName)
         };
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes,
-            cancellationToken, out bool ownsParseStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, maximumInputBytes, out bool ownsParseStream,
+            cancellationToken);
         try {
             HtmlReaderAdapter.UpdateSourceMetadataFromSeekableStream(source, parseStream, effective.ComputeHashes);
             MhtmlDocument archive = MhtmlDocument.Load(parseStream, CreateMhtmlReaderOptions(effective),

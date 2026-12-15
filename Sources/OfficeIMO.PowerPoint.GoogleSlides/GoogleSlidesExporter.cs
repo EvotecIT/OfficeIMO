@@ -64,9 +64,9 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         "Google Slides API",
                         batch.Plan.Report,
                         GoogleSlidesJsonSerializerContext.Default.GoogleSlidesApiPresentationResponse,
-                        cancellationToken,
                         mutationKind: GoogleWorkspaceMutationKind.Create,
-                        requiredScopes: GoogleWorkspaceScopeCatalog.SlidesAuthoring).ConfigureAwait(false);
+                        requiredScopes: GoogleWorkspaceScopeCatalog.SlidesAuthoring,
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
                     presentationId = created.PresentationId ?? throw new InvalidOperationException("Google Slides create response did not return a presentationId.");
                 }
 
@@ -173,7 +173,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         private static async Task<GoogleSlidesApiPresentationResponse> GetPresentationAsync(GoogleWorkspaceHttpTransport transport, string token, string id, TranslationReport report, CancellationToken cancellationToken) =>
             await transport.SendJsonAsync<GoogleSlidesApiPresentationResponse>(token, HttpMethod.Get, $"https://slides.googleapis.com/v1/presentations/{Uri.EscapeDataString(id)}", null,
                 GoogleWorkspaceRequestSafety.Safe, "Google Slides API", report,
-                GoogleSlidesJsonSerializerContext.Default.GoogleSlidesApiPresentationResponse, cancellationToken).ConfigureAwait(false);
+                GoogleSlidesJsonSerializerContext.Default.GoogleSlidesApiPresentationResponse, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         private static async Task<string?> TryGetPresentationRevisionAsync(
             GoogleWorkspaceHttpTransport transport,
@@ -535,13 +535,13 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                         "Google Slides API",
                         report,
                         GoogleSlidesJsonSerializerContext.Default.GoogleSlidesApiBatchResponse,
-                        cancellationToken,
                         mutationKind: GoogleWorkspaceMutationKind.Update,
                         revisionPrecondition: revisionPrecondition,
                         requiredScopes: GoogleWorkspaceScopeCatalog.SlidesAuthoring,
                         potentialDataLoss: deletesCallerOwnedContent && chunk.Any(request =>
                             request.ContainsKey("deleteObject")
-                            || request.ContainsKey("deleteText"))).ConfigureAwait(false);
+                            || request.ContainsKey("deleteText")),
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
                     revision = response.WriteControl?.RequiredRevisionId ?? revision;
                 } catch (GoogleWorkspaceApiException ex) when (
                     classifyRevisionConflicts

@@ -32,7 +32,7 @@ internal static class AsciiDocReaderAdapter {
 
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderAsciiDocOptions adapter = ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions);
-        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, reader.MaxInputBytes, cancellationToken, out bool ownsStream);
+        Stream parseStream = ReaderInputLimits.EnsureSeekableReadStream(stream, reader.MaxInputBytes, out bool ownsStream, cancellationToken);
         try {
             AsciiDocDocument document = AsciiDocDocument.Load(parseStream, adapter.ParseOptions, cancellationToken);
         var result = document;

@@ -92,7 +92,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                         "Google Sheets API",
                         batch.Report,
                         GoogleSheetsJsonSerializerContext.Default.GoogleSheetsApiSpreadsheetMetadataResponse,
-                        cancellationToken).ConfigureAwait(false);
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
 
                     var existingSheets = existingResponse.Sheets
                         .Where(sheet => sheet.Properties?.SheetId.HasValue == true)
@@ -112,11 +112,11 @@ namespace OfficeIMO.Excel.GoogleSheets {
                         batch.Report,
                         GoogleSheetsJsonSerializerContext.Default.GoogleSheetsApiBatchUpdatePayload,
                         GoogleSheetsJsonSerializerContext.Default.Object,
-                        cancellationToken,
                         mutationKind: GoogleWorkspaceMutationKind.Update,
                         revisionPrecondition: GoogleWorkspaceRevisionPrecondition.Unavailable,
                         requiredScopes: GoogleWorkspaceScopeCatalog.SheetsAuthoring,
-                        potentialDataLoss: true).ConfigureAwait(false);
+                        potentialDataLoss: true,
+                        cancellationToken: cancellationToken).ConfigureAwait(false);
 
                     await SendValuesAsync(
                         transport,
@@ -181,9 +181,9 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     batch.Report,
                     GoogleSheetsJsonSerializerContext.Default.GoogleSheetsApiCreateSpreadsheetPayload,
                     GoogleSheetsJsonSerializerContext.Default.GoogleSheetsApiCreateSpreadsheetResponse,
-                    cancellationToken,
                     mutationKind: GoogleWorkspaceMutationKind.Create,
-                    requiredScopes: GoogleWorkspaceScopeCatalog.SheetsAuthoring).ConfigureAwait(false);
+                    requiredScopes: GoogleWorkspaceScopeCatalog.SheetsAuthoring,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
 
                 await SendValuesAsync(
                     transport,
@@ -387,11 +387,11 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     batch.Report,
                     GoogleSheetsJsonSerializerContext.Default.GoogleSheetsApiBatchUpdateValuesPayload,
                     GoogleSheetsJsonSerializerContext.Default.Object,
-                    cancellationToken,
                     mutationKind: GoogleWorkspaceMutationKind.Update,
                     revisionPrecondition: GoogleWorkspaceRevisionPrecondition.Unavailable,
                     requiredScopes: GoogleWorkspaceScopeCatalog.SheetsAuthoring,
-                    potentialDataLoss: true).ConfigureAwait(false);
+                    potentialDataLoss: true,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
                 completed += payload.Data.Count;
                 execution.Progress?.Report(new GoogleSheetsExportProgress("values", completed, total));
             }
@@ -429,13 +429,13 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     report,
                     GoogleSheetsJsonSerializerContext.Default.GoogleSheetsApiBatchUpdatePayload,
                     GoogleSheetsJsonSerializerContext.Default.Object,
-                    cancellationToken,
                     mutationKind: GoogleWorkspaceMutationKind.Update,
                     revisionPrecondition: GoogleWorkspaceRevisionPrecondition.Unavailable,
                     requiredScopes: GoogleWorkspaceScopeCatalog.SheetsAuthoring,
                     potentialDataLoss: payload.Requests.Any(request =>
                         request.DeleteSheet != null
-                        || request.DeleteDeveloperMetadata != null)).ConfigureAwait(false);
+                        || request.DeleteDeveloperMetadata != null),
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
                 completed += payload.Requests.Count;
                 execution.Progress?.Report(new GoogleSheetsExportProgress("structure", completed, total));
             }

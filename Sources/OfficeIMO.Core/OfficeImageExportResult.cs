@@ -12,7 +12,7 @@ public sealed class OfficeImageExportResult {
     /// Creates an image export result after validating the complete encoded payload, declared format, and dimensions.
     /// </summary>
     /// <remarks>
-    /// Use <see cref="OfficeImageReader.TryValidateContent(byte[], string, out OfficeImageInfo)"/> first when invalid
+    /// Use <see cref="OfficeImageReader.TryValidateContent(byte[], string, out OfficeImageInfo, CancellationToken)"/> first when invalid
     /// output should be handled without an exception.
     /// </remarks>
     /// <exception cref="System.ArgumentException">
@@ -165,21 +165,24 @@ public sealed class OfficeImageExportResult {
     /// <summary>
     /// Saves the encoded image to a file, appending the canonical extension when the path has none.
     /// </summary>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
     public OfficeImageExportResult Save(
+#pragma warning restore RS0026
         string path,
-        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail) {
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
+        CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new System.ArgumentException("Output path cannot be null or whitespace.", nameof(path));
         }
 
-        string resolvedPath = OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, fileConflict);
+        string resolvedPath = OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, fileConflict, cancellationToken);
         return WithSavedPath(resolvedPath);
     }
 
     /// <summary>Writes the encoded image to a caller-owned stream without closing it.</summary>
-    public OfficeImageExportResult Save(Stream stream) => Save(stream, CancellationToken.None);
-
-    internal OfficeImageExportResult Save(Stream stream, CancellationToken cancellationToken) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public OfficeImageExportResult Save(Stream stream, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         OfficeStreamWriter.WriteAllBytes(stream, _bytes, cancellationToken);
         return this;
     }

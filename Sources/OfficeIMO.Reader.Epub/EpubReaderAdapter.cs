@@ -37,7 +37,7 @@ internal static partial class EpubReaderAdapter {
                 logicalSourceName = trimmedSourceName;
             }
         }
-        var parseStream = ReaderInputLimits.EnsureSeekableReadStream(epubStream, options.MaxInputBytes, cancellationToken, out var ownsParseStream);
+        var parseStream = ReaderInputLimits.EnsureSeekableReadStream(epubStream, options.MaxInputBytes, out var ownsParseStream, cancellationToken);
         var source = BuildSourceMetadataFromStream(parseStream, logicalSourceName, options.ComputeHashes);
         EpubDocument document;
         try {

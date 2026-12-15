@@ -17,15 +17,19 @@ public static partial class OfficeVisioVisualConversionExtensions {
     public static OfficeVisioVisualConversionResult ToOfficeVisio(
         this VisualArtifact artifact,
         OfficeVisioVisualOptions? options = null,
-        VisualArtifactRenderOptions? renderOptions = null) {
+        VisualArtifactRenderOptions? renderOptions = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(artifact);
-        return artifact.ToInterchangeEnvelope(renderOptions).ToOfficeVisio(options);
+        cancellationToken.ThrowIfCancellationRequested();
+        return artifact.ToInterchangeEnvelope(renderOptions).ToOfficeVisio(options, cancellationToken);
     }
 
     /// <summary>Projects a validated CFX semantic envelope into a native editable Visio document.</summary>
     public static OfficeVisioVisualConversionResult ToOfficeVisio(
         this VisualArtifactInterchangeEnvelope envelope,
-        OfficeVisioVisualOptions? options = null) {
+        OfficeVisioVisualOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         return CreateDocumentProjection(envelope, options, enforceFidelity: true);
     }
 
@@ -86,9 +90,11 @@ public static partial class OfficeVisioVisualConversionExtensions {
     /// <summary>Parses CFX interchange JSON bytes and projects them into a native editable Visio document.</summary>
     public static OfficeVisioVisualConversionResult ToOfficeVisio(
         this byte[] interchangeJson,
-        OfficeVisioVisualOptions? options = null) {
+        OfficeVisioVisualOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(interchangeJson);
-        return VisualArtifactInterchangeEnvelope.FromUtf8Json(interchangeJson).ToOfficeVisio(options);
+        cancellationToken.ThrowIfCancellationRequested();
+        return VisualArtifactInterchangeEnvelope.FromUtf8Json(interchangeJson).ToOfficeVisio(options, cancellationToken);
     }
 
     private static void BuildGraph(

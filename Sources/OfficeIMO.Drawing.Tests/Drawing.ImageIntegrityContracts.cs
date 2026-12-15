@@ -13,7 +13,7 @@ public partial class DrawingTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() =>
-            OfficeImageReader.TryValidateContent(png, "cancelled.png", cancellation.Token, out _));
+            OfficeImageReader.TryValidateContent(png, "cancelled.png", out _, cancellation.Token));
         Assert.Throws<OperationCanceledException>(() =>
             OfficeRasterImageDecoder.TryDecode(png,
                 new OfficeRasterDecodeOptions { CancellationToken = cancellation.Token }, out _, out _));
@@ -24,7 +24,7 @@ public partial class DrawingTests {
         Assert.Equal(cancellation.Token, decodeCancellation.CancellationToken);
         using var stream = new MemoryStream(png, writable: false);
         Assert.Throws<OperationCanceledException>(() =>
-            OfficeImageReader.TryValidateContent(stream, "cancelled.png", cancellation.Token, out _));
+            OfficeImageReader.TryValidateContent(stream, "cancelled.png", out _, cancellation.Token));
     }
 
     [Fact]

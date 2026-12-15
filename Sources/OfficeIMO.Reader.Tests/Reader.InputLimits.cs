@@ -13,8 +13,8 @@ public sealed class ReaderInputLimitTests {
         Stream prepared = ReaderInputLimits.EnsureSeekableReadStream(
             source,
             maxInputBytes: 64L * 1024 * 1024 + 1,
-            CancellationToken.None,
-            out bool ownsStream);
+            out bool ownsStream,
+            CancellationToken.None);
         string snapshotPath = Assert.IsAssignableFrom<FileStream>(prepared).Name;
         string snapshotDirectory = Path.GetDirectoryName(snapshotPath)!;
         using (prepared) {
@@ -36,8 +36,8 @@ public sealed class ReaderInputLimitTests {
             Stream reused = ReaderInputLimits.EnsureSeekableReadStream(
                 prepared,
                 maxInputBytes: 64L * 1024 * 1024 + 1,
-                CancellationToken.None,
-                out bool ownsReused);
+                out bool ownsReused,
+                CancellationToken.None);
             Assert.Same(prepared, reused);
             Assert.False(ownsReused);
             Assert.Equal(0, reused.Position);
@@ -52,7 +52,7 @@ public sealed class ReaderInputLimitTests {
         using var source = new MemoryStream(payload, writable: false);
         source.Position = 5;
 
-        using (Stream prepared = ReaderInputLimits.EnsureSeekableReadStream(source, maxInputBytes: null, CancellationToken.None, out bool ownsStream)) {
+        using (Stream prepared = ReaderInputLimits.EnsureSeekableReadStream(source, maxInputBytes: null, out bool ownsStream, CancellationToken.None)) {
             Assert.True(ownsStream);
             Assert.True(ReaderInputLimits.IsSnapshotStream(prepared));
             Assert.IsNotAssignableFrom<FileStream>(prepared);
@@ -78,7 +78,7 @@ public sealed class ReaderInputLimitTests {
 
         using Stream publicSnapshot = asynchronous
             ? await ReaderInputLimits.EnsureSeekableReadStreamAsync(source, payload.Length)
-            : ReaderInputLimits.EnsureSeekableReadStream(source, payload.Length, CancellationToken.None, out _);
+            : ReaderInputLimits.EnsureSeekableReadStream(source, payload.Length, out _, CancellationToken.None);
         Assert.False(ReaderInputLimits.TryGetOwnedSnapshotMemory(publicSnapshot, out _));
     }
 

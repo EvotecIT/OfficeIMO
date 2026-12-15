@@ -109,7 +109,7 @@ public static partial class OfficeDocument {
 
     /// <summary>
     /// Reports what would leave with a document file: properties, comments, hidden content, image metadata and provenance. Nothing is changed.
-    /// Only the format's own hidden-data inspection runs; use <see cref="Inspect(string, OfficeInspectOptions?)"/> for content and summaries too.
+    /// Only the format's own hidden-data inspection runs; use <see cref="Inspect(string, OfficeInspectOptions?, CancellationToken)"/> for content and summaries too.
     /// </summary>
     /// <param name="path">A Word, Excel, PowerPoint, Visio, OpenDocument, EPUB, PDF or image file.</param>
     public static OfficeHiddenDataReport InspectHiddenData(string path) {

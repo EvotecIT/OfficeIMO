@@ -45,30 +45,12 @@ public sealed partial class PdfDocumentPages {
         return TryPageExtractionOperation("Extract pages", effectiveOptions => Extract(PdfPageSelection.Parse(pageRanges), effectiveOptions), options);
     }
 
-    /// <summary>
-    /// Creates one PDF per page.
-    /// </summary>
-    public IReadOnlyList<PdfDocument> Split() {
-        return Split(_document.ReadOptions);
-    }
-
     private PdfDocument[] Split(PdfLoadOptions? options, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] input = _document.GetBytesForOperation(cancellationToken);
         var reports = new List<IReadOnlyList<string>>();
         IReadOnlyList<byte[]> outputs = PdfPageExtractor.SplitPages(input, options, _document.GetOpenedReadDocumentFactory(options, cancellationToken), reports, cancellationToken);
         return AdoptSplitOutputs(input, outputs, Enumerable.Repeat(1, outputs.Count).ToArray(), options, reports, cancellationToken);
-    }
-
-    /// <summary>
-    /// Creates PDFs containing consecutive groups of the requested page count.
-    /// </summary>
-    public IReadOnlyList<PdfDocument> Split(int pagesPerDocument) {
-        if (pagesPerDocument <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(pagesPerDocument), pagesPerDocument, "Pages per document must be greater than zero.");
-        }
-
-        return Split(pagesPerDocument, _document.ReadOptions);
     }
 
     private PdfDocument[] Split(int pagesPerDocument, PdfLoadOptions? options, CancellationToken cancellationToken = default) {

@@ -146,7 +146,7 @@ namespace OfficeIMO.Visio {
                 if (VisioForeignImage.TryGetProjection(shape, page, projection.GeometryDensity, options.ImageDiagnostics, options.ImageDiagnosticSource, out OfficeImageProjection imageProjection)) {
                     OfficeRasterImage raster = VisioForeignImage.Decode(shape, options.ImageCodec, options.ImageDiagnostics, options.ImageDiagnosticSource, options.CancellationToken);
                     OfficeSvgImageRenderer.WriteImage(writer, SvgNamespace,
-                        OfficeSvgImageRenderer.CreateDataUri("image/png", OfficePngWriter.Encode(raster, options.CancellationToken)),
+                        OfficeSvgImageRenderer.CreateDataUri("image/png", OfficePngWriter.Encode(raster, cancellationToken: options.CancellationToken)),
                         imageProjection.Translate(0, projection.ContentOffsetY), preserveAspectRatio: "none",
                         writeAdditionalAttributes: imageWriter => imageWriter.WriteAttributeString("data-officeimo-foreign-image", "true"),
                         clipPathId: "visio-foreign-clip-" + (++foreignImageIndex).ToString(CultureInfo.InvariantCulture));

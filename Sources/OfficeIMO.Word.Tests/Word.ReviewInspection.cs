@@ -835,7 +835,7 @@ namespace OfficeIMO.Tests {
                     RevisionType = WordReviewRevisionType.Insertion
                 });
 
-                WordReviewReport report = document.InspectReview(action);
+                WordReviewReport report = document.InspectReview([action]);
 
                 Assert.Equal(2, report.CommentCount);
                 Assert.Equal(1, report.CommentThreadCount);

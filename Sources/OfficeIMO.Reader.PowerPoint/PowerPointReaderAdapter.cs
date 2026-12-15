@@ -36,7 +36,7 @@ internal static class PowerPointReaderAdapter {
         long? inputLimit = OpenXmlReaderAdmission.Load(readerOptions, () =>
             PowerPointDocumentInput.ResolveSeekableInputLimit(shared, loadOptions, cancellationToken, path));
         using Stream snapshot = ReaderInputLimits.EnsureSeekableReadStream(shared,
-            inputLimit, cancellationToken, out _);
+            inputLimit, out _, cancellationToken);
         return ReadDocument(snapshot, path, readerOptions, options, cancellationToken);
     }
 

@@ -66,9 +66,9 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 "Google Drive API",
                 report,
                 GoogleDriveJsonSerializerContext.Default.GoogleDriveFile,
-                cancellationToken,
                 mutationKind: GoogleWorkspaceMutationKind.Create,
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             options.Progress?.Report(new GoogleDriveTransferProgress(content.LongLength, content.LongLength));
             return file;
         }
@@ -96,7 +96,6 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 GoogleWorkspaceRequestSafety.NonIdempotent,
                 "Google Drive API",
                 report,
-                cancellationToken,
                 request => {
                     request.Headers.TryAddWithoutValidation("X-Upload-Content-Type", contentType);
                     request.Headers.TryAddWithoutValidation("X-Upload-Content-Length", content.LongLength.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -104,7 +103,8 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 mutationKind: GoogleWorkspaceMutationKind.Action,
                 revisionPrecondition: GoogleWorkspaceRevisionPrecondition.ResumableSessionState(
                     CreateResumableInitiationState(metadataJson, contentType, content.LongLength)),
-                requiredScopes: Options.WriteScopes).ConfigureAwait(false);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             string sessionUri = GoogleDriveResumableSessionUri.Validate(initiation.GetHeader("Location")
                 ?? throw new InvalidOperationException("Google Drive did not return a resumable upload session URI."));
             GoogleWorkspaceHttpTransport.DeferredMutation create = BeginResumableFileCreate(token, sessionUri);
@@ -192,8 +192,8 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
             string fileId,
             IProgress<GoogleDriveTransferProgress>? progress = null,
             TranslationReport? report = null,
-            CancellationToken cancellationToken = default,
-            long? maxResponseBytes = null) {
+            long? maxResponseBytes = null,
+            CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(fileId);
             report ??= new TranslationReport();
             string token = await AcquireTokenAsync(Options.ReadScopes, report, "Google Drive file download", cancellationToken).ConfigureAwait(false);
@@ -204,8 +204,8 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 GoogleWorkspaceRequestSafety.Safe,
                 "Google Drive API",
                 report,
-                cancellationToken,
-                maxResponseBytes: maxResponseBytes ?? Options.MaxDownloadBytes).ConfigureAwait(false);
+                maxResponseBytes: maxResponseBytes ?? Options.MaxDownloadBytes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             progress?.Report(new GoogleDriveTransferProgress(bytes.LongLength, bytes.LongLength));
             return bytes;
         }
@@ -216,8 +216,8 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
             string mimeType,
             IProgress<GoogleDriveTransferProgress>? progress = null,
             TranslationReport? report = null,
-            CancellationToken cancellationToken = default,
-            long? maxResponseBytes = null) {
+            long? maxResponseBytes = null,
+            CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(fileId);
             ArgumentException.ThrowIfNullOrWhiteSpace(mimeType);
             report ??= new TranslationReport();
@@ -229,8 +229,8 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 GoogleWorkspaceRequestSafety.Safe,
                 "Google Drive API",
                 report,
-                cancellationToken,
-                maxResponseBytes: maxResponseBytes ?? Options.MaxDownloadBytes).ConfigureAwait(false);
+                maxResponseBytes: maxResponseBytes ?? Options.MaxDownloadBytes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             progress?.Report(new GoogleDriveTransferProgress(bytes.LongLength, bytes.LongLength));
             return bytes;
         }
@@ -258,14 +258,14 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
                 GoogleWorkspaceRequestSafety.NonIdempotent,
                 "Google Drive API",
                 report,
-                cancellationToken,
                 additionalSuccessStatusCodes: new[] { (HttpStatusCode)308 },
                 preserveRequestUri: true,
                 diagnosticTarget: ResumableSessionDiagnosticTarget(sessionUri),
                 mutationKind: GoogleWorkspaceMutationKind.Action,
                 revisionPrecondition: GoogleWorkspaceRevisionPrecondition.ResumableSessionState(
                     $"content-range:bytes {start}-{end}/{total}"),
-                requiredScopes: Options.WriteScopes);
+                requiredScopes: Options.WriteScopes,
+                cancellationToken: cancellationToken);
         }
 
         private Task<GoogleWorkspaceHttpResponse> QueryResumableStatusAsync(

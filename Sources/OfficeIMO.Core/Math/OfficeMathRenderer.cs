@@ -21,11 +21,8 @@ public readonly struct OfficeMathLayoutMetrics {
 /// <summary>Renders the shared mathematical expression tree into the shared drawing scene.</summary>
 public static partial class OfficeMathRenderer {
     /// <summary>Measures an expression using deterministic, dependency-free font metrics.</summary>
-    public static OfficeMathLayoutMetrics Measure(OfficeMathExpression expression, OfficeMathRenderOptions? options = null) =>
-        Measure(expression, options, CancellationToken.None);
-
-    /// <summary>Measures an expression with cancellable bounded font-outline work.</summary>
-    public static OfficeMathLayoutMetrics Measure(OfficeMathExpression expression, OfficeMathRenderOptions? options, CancellationToken cancellationToken) {
+    public static OfficeMathLayoutMetrics Measure(OfficeMathExpression expression, OfficeMathRenderOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(expression);
         OfficeMathRenderOptions effective = options?.Clone() ?? new OfficeMathRenderOptions();
         effective.Validate();
@@ -34,11 +31,8 @@ public static partial class OfficeMathRenderer {
     }
 
     /// <summary>Creates a tightly sized drawing containing an expression.</summary>
-    public static OfficeDrawing Render(OfficeMathExpression expression, OfficeMathRenderOptions? options = null) =>
-        Render(expression, options, CancellationToken.None);
-
-    /// <summary>Creates a drawing with cancellable bounded font-outline work.</summary>
-    public static OfficeDrawing Render(OfficeMathExpression expression, OfficeMathRenderOptions? options, CancellationToken cancellationToken) {
+    public static OfficeDrawing Render(OfficeMathExpression expression, OfficeMathRenderOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(expression);
         OfficeMathRenderOptions effective = options?.Clone() ?? new OfficeMathRenderOptions();
         effective.Validate();
@@ -62,13 +56,8 @@ public static partial class OfficeMathRenderer {
         OfficeMathExpression expression,
         double x,
         double y,
-        OfficeMathRenderOptions? options = null) =>
-        AddToDrawing(drawing, expression, x, y, options, CancellationToken.None);
-
-    /// <summary>Adds an expression with cancellable bounded font-outline work.</summary>
-    public static OfficeMathLayoutMetrics AddToDrawing(
-        OfficeDrawing drawing, OfficeMathExpression expression, double x, double y,
-        OfficeMathRenderOptions? options, CancellationToken cancellationToken) {
+        OfficeMathRenderOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(drawing);
         ArgumentNullException.ThrowIfNull(expression);
         OfficeMathRenderOptions effective = options?.Clone() ?? new OfficeMathRenderOptions();

@@ -59,8 +59,9 @@ public static partial class OfficeConverter {
     }
 
     /// <summary>Converts a file and atomically publishes its completed output.</summary>
-    public static OfficeConversionReport Convert(string source, string destination, OfficeConversionOptions? options = null) =>
-        ConvertAsync(source, destination, options).GetAwaiter().GetResult();
+    public static OfficeConversionReport Convert(string source, string destination, OfficeConversionOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        ConvertAsync(source, destination, options, cancellationToken).GetAwaiter().GetResult();
 
     /// <summary>Converts a file, verifies its captured source and atomically publishes completed output.</summary>
     public static Task<OfficeConversionReport> ConvertAsync(string source, string destination,
@@ -137,8 +138,8 @@ public static partial class OfficeConverter {
 
     /// <summary>Converts captured input to a caller-owned stream. Streams remain open; loss rejection precedes destination writes.</summary>
     public static OfficeConversionReport Convert(Stream source, OfficeDocumentFormat sourceFormat, Stream destination,
-        OfficeDocumentFormat target, OfficeConversionOptions? options = null) =>
-        ConvertAsync(source, sourceFormat, destination, target, options).GetAwaiter().GetResult();
+        OfficeDocumentFormat target, OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ConvertAsync(source, sourceFormat, destination, target, options, cancellationToken).GetAwaiter().GetResult();
 
     /// <summary>Converts streams with bounded capture and output. A seekable source is read from its beginning and restored.</summary>
     public static async Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat,
@@ -182,8 +183,9 @@ public static partial class OfficeConverter {
     }
 
     /// <summary>Executes the conversion in private bounded storage and returns its findings without creating the destination.</summary>
-    public static OfficeConversionReport Analyze(string source, string destination, OfficeConversionOptions? options = null) =>
-        AnalyzeAsync(source, destination, options).GetAwaiter().GetResult();
+    public static OfficeConversionReport Analyze(string source, string destination, OfficeConversionOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        AnalyzeAsync(source, destination, options, cancellationToken).GetAwaiter().GetResult();
 
     /// <summary>Assesses the actual decoding and serialization path without publishing an artifact.</summary>
     public static async Task<OfficeConversionReport> AnalyzeAsync(string source, string destination, OfficeConversionOptions? options = null,

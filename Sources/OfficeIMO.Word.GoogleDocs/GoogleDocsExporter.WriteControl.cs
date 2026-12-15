@@ -49,7 +49,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 "Google Docs API",
                 batch.Report,
                 GoogleDocsJsonSerializerContext.Default.GoogleDocsApiDocumentResponse,
-                cancellationToken).ConfigureAwait(false);
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             ProjectSelectedTab(document, batch.TargetTabId);
             return document;
         }
@@ -89,7 +89,6 @@ namespace OfficeIMO.Word.GoogleDocs {
                 batch.Report,
                 GoogleDocsJsonSerializerContext.Default.GoogleDocsApiBatchUpdatePayload,
                 GoogleDocsJsonSerializerContext.Default.GoogleDocsApiBatchUpdateResponse,
-                cancellationToken,
                 mutationKind: GoogleWorkspaceMutationKind.Update,
                 revisionPrecondition: revisionPrecondition,
                 requiredScopes: GoogleWorkspaceScopeCatalog.DocsAuthoring,
@@ -97,7 +96,8 @@ namespace OfficeIMO.Word.GoogleDocs {
                     request.DeleteContentRange != null
                     || request.DeleteHeader != null
                     || request.DeleteFooter != null
-                    || request.DeleteNamedRange != null)).ConfigureAwait(false);
+                    || request.DeleteNamedRange != null),
+                cancellationToken: cancellationToken).ConfigureAwait(false);
             batch.WriteControlState?.Observe(response);
             return response;
         }

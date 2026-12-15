@@ -1466,17 +1466,7 @@ OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.OfficeT
 static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
 OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
-*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName = "") -> OfficeIMO.Excel.ExcelSheet!
-*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
-*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.RemoveWorksheet(string! sheetName) -> void
-*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
-*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
-OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
-OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
-OfficeIMO.Excel.ExcelDocument.AddSheet(string! name = "") -> OfficeIMO.Excel.ExcelSheet!
-OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
-OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.RemoveSheet(string! name) -> void
 *REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.MaximumCellCount.get -> int
 OfficeIMO.Excel.ExcelAccessibilityOptions.MaxCellCount.get -> int
@@ -1630,3 +1620,21 @@ static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxStyles(this OfficeIMO.Excel.Exc
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlDepth(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlElements(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.DefaultFontMaximumDigitWidth(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelSaveOptions!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookInfo!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelWorkbookInfo!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetColumnDefinitions() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetColumnDefinitions(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.MaterializePivotTable(string! pivotTableName, OfficeIMO.Excel.ExcelMutationPlanOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), System.DateTime? referenceDate = null) -> OfficeIMO.Excel.ExcelPivotMaterializationResult!
+OfficeIMO.Excel.ExcelSheet.GetColumnDefinitions(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnInfo!>!
+OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelWorkbookInfo!
+OfficeIMO.Excel.ExcelSheet.MaterializePivotTable(string! pivotTableName, OfficeIMO.Excel.ExcelMutationPlanOptions? options = null, System.DateTime? referenceDate = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelPivotMaterializationResult!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName = "") -> OfficeIMO.Excel.ExcelSheet!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
+*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocument.AddSheet(string! name = "") -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!

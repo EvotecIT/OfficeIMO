@@ -75,14 +75,14 @@ public sealed partial class PrintJob {
     /// <param name="cancellationToken">Cancels rendering.</param>
     public PrintSheetImage RenderSheet(int sheetNumber, double dpi, CancellationToken cancellationToken = default) {
         (OfficeRasterImage raster, IReadOnlyList<string> diagnostics) = RenderRaster(sheetNumber, dpi, MaxPixelsPerImage, cancellationToken);
-        return new PrintSheetImage(sheetNumber, OfficePngWriter.Encode(raster, cancellationToken), raster.Width, raster.Height, diagnostics);
+        return new PrintSheetImage(sheetNumber, OfficePngWriter.Encode(raster, cancellationToken: cancellationToken), raster.Width, raster.Height, diagnostics);
     }
 
     /// <summary>Renders every sheet with the plan's color mode and wraps the images in a PDF, one sheet at a time.</summary>
     internal byte[] RasterizeToPdf(double maximumDpi, CancellationToken cancellationToken) =>
         PdfPrintJobComposer.WrapRasterSheets(Plan.Sheets, sheet => {
             double dpi = PdfPrintRaster.ResolveDpi(maximumDpi, maximumDpi, sheet.PaperSize.Width.ToPoints(), sheet.PaperSize.Height.ToPoints(), MaxPixelsPerImage);
-            return OfficePngWriter.Encode(RenderRaster(sheet.SheetNumber, dpi, MaxPixelsPerImage, cancellationToken).Raster, cancellationToken);
+            return OfficePngWriter.Encode(RenderRaster(sheet.SheetNumber, dpi, MaxPixelsPerImage, cancellationToken).Raster, cancellationToken: cancellationToken);
         }, MaxContentBytes, cancellationToken);
 
     internal (OfficeRasterImage Raster, IReadOnlyList<string> Diagnostics) RenderRaster(int sheetNumber, double dpi, long maximumPixels,

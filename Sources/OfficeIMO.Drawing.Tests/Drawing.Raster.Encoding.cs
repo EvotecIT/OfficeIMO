@@ -443,7 +443,7 @@ public sealed partial class DrawingRasterEncodingTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() =>
-            OfficePngWriter.Encode(image, cancellation.Token));
+            OfficePngWriter.Encode(image, cancellationToken: cancellation.Token));
     }
 
     [Fact]

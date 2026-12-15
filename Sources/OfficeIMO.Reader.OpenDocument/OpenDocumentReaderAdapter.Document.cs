@@ -13,7 +13,7 @@ internal static partial class OpenDocumentReaderAdapter {
 
     internal static OfficeDocumentReadResult ReadDocument(Stream stream, string? name, ReaderOptions options,
         ReaderOpenDocumentOptions formatOptions, CancellationToken token) {
-        Stream input = ReaderInputLimits.EnsureSeekableReadStream(stream, options.MaxInputBytes, token, out bool owns);
+        Stream input = ReaderInputLimits.EnsureSeekableReadStream(stream, options.MaxInputBytes, out bool owns, token);
         try {
             token.ThrowIfCancellationRequested();
             string source = string.IsNullOrWhiteSpace(name) ? "document.odf" : name!;

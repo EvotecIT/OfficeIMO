@@ -44,12 +44,12 @@ public sealed partial class OfficeRasterFrames : IReadOnlyList<OfficeRasterFrame
     /// </remarks>
     /// <param name="transform">Operation returning an image for each source frame.</param>
     /// <param name="outputSize">Result dimensions, evaluated before mapping; omitted for operations that preserve dimensions.</param>
-    /// <param name="cancellationToken">Observes cancellation during planning and between frames. Callbacks can also observe this token.</param>
     /// <param name="additionalRetainedBytes">Nonnegative bytes retained alongside the source and result, such as an auxiliary image used by every callback. Callers account for this storage before mapping begins.</param>
+    /// <param name="cancellationToken">Observes cancellation during planning and between frames. Callbacks can also observe this token.</param>
     /// <returns>A complete new sequence. Failure or cancellation does not publish a partial sequence.</returns>
     public OfficeRasterFrames Transform(Func<OfficeRasterImage, OfficeRasterImage> transform,
         Func<OfficeRasterImage, (int Width, int Height)>? outputSize = null,
-        CancellationToken cancellationToken = default, long additionalRetainedBytes = 0) {
+        long additionalRetainedBytes = 0, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(transform);
         ArgumentOutOfRangeException.ThrowIfNegative(additionalRetainedBytes);
         cancellationToken.ThrowIfCancellationRequested();

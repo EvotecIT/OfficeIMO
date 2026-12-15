@@ -20,7 +20,7 @@ internal static partial class OfficeSvgImageRenderer {
         if (!useDecodedPayload && TryResolveEmbeddableContentType(contentType, bytes, null, out string nativeType)) {
             uri = CreateBoundedDataUri(nativeType, bytes, maximumCharacters, token);
         } else {
-            byte[] png = OfficePngWriter.Encode(raster, token);
+            byte[] png = OfficePngWriter.Encode(raster, cancellationToken: token);
             uri = CreateBoundedDataUri("image/png", png, maximumCharacters, token);
         }
         return true;

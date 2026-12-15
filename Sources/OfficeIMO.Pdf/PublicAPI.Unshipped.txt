@@ -1063,7 +1063,6 @@ OfficeIMO.Pdf.PdfTableStyle.VerticalAlignments.get -> System.Collections.Generic
 *REMOVED*static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage!>! pages, int maximumComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
 OfficeIMO.Pdf.PdfDocumentAttachments.Extract(OfficeIMO.Pdf.PdfAttachmentInfo! attachment, long maxDecodedBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfExtractedAttachment!
 OfficeIMO.Pdf.PdfLoadOptions.Clone(long? maxInputBytes, string? passwordOverride) -> OfficeIMO.Pdf.PdfLoadOptions!
-OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title, long maxOutputBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 static OfficeIMO.Pdf.PdfImageDocumentSource.FromFile(string! path, long maxEncodedImageBytes) -> OfficeIMO.Pdf.PdfImageDocumentSource!
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(OfficeIMO.Pdf.PdfDocumentReadResult! document, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
 static OfficeIMO.Pdf.PdfLogicalTableAnalysis.AnalyzeExtractionScope(System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalPage!>! pages, int maxComparisons) -> OfficeIMO.Pdf.PdfTableExtractionScopeReport!
@@ -1509,3 +1508,11 @@ static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Pdf.
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.Progress(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Drawing.OfficeRasterDecodeOptions? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Action<OfficeIMO.Drawing.OfficeRasterDecodeOptions!>! configure) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Split(int pagesPerDocument) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfDocument!>!
+*REMOVED*OfficeIMO.Pdf.PdfReadPage.ToDrawing() -> OfficeIMO.Drawing.OfficeDrawing!
+*REMOVED*OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title = null) -> string!
+*REMOVED*static OfficeIMO.Pdf.PdfLogicalTableAnalysis.Analyze(OfficeIMO.Pdf.PdfLogicalTable! table) -> OfficeIMO.Pdf.PdfLogicalTableStructure!
+static OfficeIMO.Pdf.PdfLogicalTableAnalysis.Analyze(OfficeIMO.Pdf.PdfLogicalTable! table, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfLogicalTableStructure!
+OfficeIMO.Pdf.PdfVisualComparisonReport.ToHtmlGallery(string? title = null, long maxOutputBytes = 9223372036854775807, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+OfficeIMO.Pdf.PdfReadPage.ToDrawing(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeDrawing!

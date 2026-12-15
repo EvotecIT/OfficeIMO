@@ -202,7 +202,7 @@ internal sealed partial class ReportRtfWriter {
                 new OfficeRasterDecodeOptions { CancellationToken = _token }, out byte[] png, out _)) {
                 return new Picture(RtfImageFormat.Png, png, info.Width, info.Height, Normalized: true);
             }
-            if (info.Format != OfficeImageFormat.Bmp && OfficeImageReader.TryValidateContent(bytes, null, _token, out _)) {
+            if (info.Format != OfficeImageFormat.Bmp && OfficeImageReader.TryValidateContent(bytes, null, out _, _token)) {
                 return new Picture(info.Format == OfficeImageFormat.Png ? RtfImageFormat.Png : RtfImageFormat.Jpeg,
                     bytes, info.Width, info.Height);
             }

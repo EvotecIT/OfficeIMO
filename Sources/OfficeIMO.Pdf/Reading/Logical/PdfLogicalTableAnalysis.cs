@@ -13,13 +13,11 @@ public static class PdfLogicalTableAnalysis {
     /// Establishes structured extraction metadata for a logical PDF table from structural evidence.
     /// </summary>
     /// <param name="table">Logical table to inspect.</param>
+    /// <param name="cancellationToken">Cancels the analysis between rows and cells.</param>
     /// <returns>Column names, body-row boundary, and table-shape flags for structured consumers.</returns>
-    public static PdfLogicalTableStructure Analyze(PdfLogicalTable table) =>
-        Analyze(table, CancellationToken.None);
-
-    private static PdfLogicalTableStructure Analyze(
+    public static PdfLogicalTableStructure Analyze(
         PdfLogicalTable table,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken = default) {
         Guard.NotNull(table, nameof(table));
         cancellationToken.ThrowIfCancellationRequested();
 

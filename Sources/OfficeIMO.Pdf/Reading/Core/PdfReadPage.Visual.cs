@@ -107,7 +107,10 @@ public sealed partial class PdfReadPage {
     /// <summary>
     /// Projects supported page drawing operators, text spans, and image placements into a dependency-free drawing scene.
     /// </summary>
-    public OfficeDrawing ToDrawing() => ToDrawing(CancellationToken.None);
+    /// <param name="cancellationToken">Token used to cancel page projection.</param>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public OfficeDrawing ToDrawing(CancellationToken cancellationToken = default) => ToDrawing(cancellationToken, configureDrawing: null);
+#pragma warning restore RS0026
 
     /// <summary>
     /// Projects supported page content using the supplied fonts and shaping profile before checking glyph visibility.

@@ -40,8 +40,8 @@ internal static partial class XmlReaderAdapter {
         var parseStream = ReaderInputLimits.EnsureSeekableReadStream(
             stream,
             effectiveReaderOptions.MaxInputBytes,
-            cancellationToken,
-            out var ownsParseStream);
+            out var ownsParseStream,
+            cancellationToken);
         UpdateSourceMetadataFromSeekableStream(source, parseStream, effectiveReaderOptions.ComputeHashes);
 
         try {

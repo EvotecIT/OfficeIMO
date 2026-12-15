@@ -5,7 +5,8 @@ namespace OfficeIMO.Markdown;
 
 public partial class MarkdownDocument {
     /// <summary>Converts Markdown to HTML text using the requested fragment or document options.</summary>
-    public string ToHtml(MarkdownHtmlExportOptions? options = null) {
+    public string ToHtml(MarkdownHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options);
         // Diagnostics are collected only when someone receives them or a loss has to fail the conversion.
         return effective.LossPolicy == OfficeLossPolicy.Fail || effective.OnReport != null
@@ -66,20 +67,28 @@ public partial class MarkdownDocument {
 
     /// <summary>Writes HTML to a file, with the stylesheet beside it when <see cref="OfficeHtmlStyleDelivery.ExternalFile"/> asks for one.</summary>
     /// <remarks>Without options the file is a complete HTML document without a presentation stylesheet. Pass options to select a theme, style, or fragment output.</remarks>
-    public OfficeConversionReport SaveAsHtml(string path, MarkdownHtmlExportOptions? options = null) {
+#pragma warning disable RS0026 // The required string or Stream first argument keeps the path and stream overloads unambiguous.
+    public OfficeConversionReport SaveAsHtml(string path, MarkdownHtmlExportOptions? options = null,
+#pragma warning restore RS0026
+        CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        cancellationToken.ThrowIfCancellationRequested();
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions(), path);
         string html = RenderHtml(effective, out OfficeConversionReport report);
-        return OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(html), effective.DocumentOutput, effective, default);
+        return OfficeConversionOutput.SaveHtml(report, path, OfficeConversionOutput.Text(html), effective.DocumentOutput, effective, cancellationToken);
     }
 
     /// <summary>Writes HTML to a caller-owned stream. A stylesheet file requires a path destination.</summary>
     /// <remarks>Without options the stream receives the same complete HTML document as a file save.</remarks>
-    public OfficeConversionReport SaveAsHtml(Stream stream, MarkdownHtmlExportOptions? options = null) {
+#pragma warning disable RS0026 // The required string or Stream first argument keeps the path and stream overloads unambiguous.
+    public OfficeConversionReport SaveAsHtml(Stream stream, MarkdownHtmlExportOptions? options = null,
+#pragma warning restore RS0026
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
+        cancellationToken.ThrowIfCancellationRequested();
         MarkdownHtmlExportOptions effective = MarkdownHtmlExportOptions.CreateEffective(options ?? CreateFileDocumentOptions());
         string html = RenderHtml(effective, out OfficeConversionReport report);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(html), effective);
+        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(html), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes HTML to a file, with the stylesheet beside it when <see cref="OfficeHtmlStyleDelivery.ExternalFile"/> asks for one.</summary>

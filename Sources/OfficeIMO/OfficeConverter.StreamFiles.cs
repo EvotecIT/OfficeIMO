@@ -7,7 +7,8 @@ namespace OfficeIMO;
 public static partial class OfficeConverter {
     /// <summary>Converts a caller-owned stream and atomically publishes a file selected by its physical extension.</summary>
     public static OfficeConversionReport Convert(Stream source, OfficeDocumentFormat sourceFormat, string destination,
-        OfficeConversionOptions? options = null) => ConvertAsync(source, sourceFormat, destination, options).GetAwaiter().GetResult();
+        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ConvertAsync(source, sourceFormat, destination, options, cancellationToken).GetAwaiter().GetResult();
 
     /// <summary>Converts a caller-owned stream with bounded output, loss policy and atomic file publication. The source remains open and its seekable position is restored.</summary>
     public static async Task<OfficeConversionReport> ConvertAsync(Stream source, OfficeDocumentFormat sourceFormat, string destination,
@@ -47,7 +48,8 @@ public static partial class OfficeConverter {
 
     /// <summary>Converts a local file to a caller-owned stream, retaining its source-relative resource policy.</summary>
     public static OfficeConversionReport Convert(string source, Stream destination, OfficeDocumentFormat target,
-        OfficeConversionOptions? options = null) => ConvertAsync(source, destination, target, options).GetAwaiter().GetResult();
+        OfficeConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+        ConvertAsync(source, destination, target, options, cancellationToken).GetAwaiter().GetResult();
 
     /// <summary>Reads a bounded local file into a caller-owned output stream. This does not create a main output file; explicitly configured conversion sidecars retain their normal publication policy.</summary>
     public static async Task<OfficeConversionReport> ConvertAsync(string source, Stream destination, OfficeDocumentFormat target,

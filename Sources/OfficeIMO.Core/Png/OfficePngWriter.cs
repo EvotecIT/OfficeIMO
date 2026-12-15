@@ -32,17 +32,11 @@ public static partial class OfficePngWriter {
     /// <summary>
     /// Encodes an RGBA image as PNG bytes.
     /// </summary>
-    public static byte[] Encode(OfficeRasterImage image, OfficePngCompression compression = OfficePngCompression.Optimal) {
-        ArgumentNullException.ThrowIfNull(image);
-
-        return EncodeRgba(image.Width, image.Height, image.PixelBuffer, compression);
-    }
-
-    /// <summary>Encodes an RGBA image as PNG bytes with cooperative cancellation between scanlines.</summary>
-    public static byte[] Encode(
-        OfficeRasterImage image,
-        System.Threading.CancellationToken cancellationToken,
-        OfficePngCompression compression = OfficePngCompression.Optimal) {
+    /// <remarks>Cancellation is checked between scanlines.</remarks>
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public static byte[] Encode(OfficeRasterImage image, OfficePngCompression compression = OfficePngCompression.Optimal,
+#pragma warning restore RS0026
+        System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(image);
         return EncodeRgbaMaterialized(image.Width, image.Height, image.PixelBuffer,
             compression, null, null, cancellationToken);
@@ -58,12 +52,12 @@ public static partial class OfficePngWriter {
     }
 
     /// <summary>Encodes an RGBA image with explicit compression and physical-resolution metadata.</summary>
-    public static byte[] Encode(OfficeRasterImage image, OfficePngEncodeOptions options) {
+#pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
+    public static byte[] Encode(OfficeRasterImage image, OfficePngEncodeOptions options,
+#pragma warning restore RS0026
+        System.Threading.CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(image);
-        ArgumentNullException.ThrowIfNull(options);
-        ValidateDpi(options.DpiX, nameof(options.DpiX));
-        ValidateDpi(options.DpiY, nameof(options.DpiY));
-        return EncodeRgba(image.Width, image.Height, image.PixelBuffer, options);
+        return EncodeRgba(image.Width, image.Height, image.PixelBuffer, options, cancellationToken);
     }
 
     /// <summary>
@@ -76,7 +70,11 @@ public static partial class OfficePngWriter {
     }
 
     /// <summary>Encodes raw RGBA pixels with explicit compression and physical-resolution metadata.</summary>
-    public static byte[] EncodeRgba(int width, int height, byte[] rgba, OfficePngEncodeOptions options) {
+    public static byte[] EncodeRgba(int width, int height, byte[] rgba, OfficePngEncodeOptions options) =>
+        EncodeRgba(width, height, rgba, options, System.Threading.CancellationToken.None);
+
+    private static byte[] EncodeRgba(int width, int height, byte[] rgba, OfficePngEncodeOptions options,
+        System.Threading.CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(options);
         ValidateDpi(options.DpiX, nameof(options.DpiX));
         ValidateDpi(options.DpiY, nameof(options.DpiY));
@@ -90,7 +88,7 @@ public static partial class OfficePngWriter {
             width, height, rgba, options.Compression,
             options.WritePhysicalResolution ? options.DpiX : (double?)null,
             options.WritePhysicalResolution ? options.DpiY : (double?)null,
-            System.Threading.CancellationToken.None, options.RequireRgbColorSpace, options.RequireGrayColorSpace, options.Effort);
+            cancellationToken, options.RequireRgbColorSpace, options.RequireGrayColorSpace, options.Effort);
     }
 
     /// <summary>

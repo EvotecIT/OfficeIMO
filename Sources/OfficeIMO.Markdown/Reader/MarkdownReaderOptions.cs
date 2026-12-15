@@ -696,7 +696,7 @@ public sealed class MarkdownLoadOptions {
     /// <summary>
     /// When <c>true</c>, syntax-backed parse results retain the raw markdown input beside the normalized source
     /// text used for source spans. This is groundwork for lossless trivia/roundtrip support; semantic
-    /// <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?)"/> output remains normalized markdown generation.
+    /// <see cref="MarkdownDocument.ToMarkdown(MarkdownSaveOptions?, CancellationToken)"/> output remains normalized markdown generation.
     /// </summary>
     public bool PreserveTrivia { get; set; } = false;
 

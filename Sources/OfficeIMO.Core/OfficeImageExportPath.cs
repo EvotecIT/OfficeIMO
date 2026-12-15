@@ -26,9 +26,10 @@ internal static class OfficeImageExportPath {
         string path,
         OfficeImageExportFormat format,
         byte[] bytes,
-        OfficeFileConflictPolicy conflictPolicy) {
+        OfficeFileConflictPolicy conflictPolicy,
+        CancellationToken cancellationToken = default) {
         ValidateConflictPolicy(conflictPolicy);
-        return CommitAllBytes(NormalizeFile(path, format), bytes, conflictPolicy);
+        return CommitAllBytes(NormalizeFile(path, format), bytes, conflictPolicy, cancellationToken);
     }
 
     internal static Task<string> WriteAllBytesAsync(

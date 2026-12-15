@@ -42,7 +42,7 @@ internal sealed partial class ReportDocxWriter {
             if (!OfficeImagePngConverter.TryConvertToPng(bytes, new OfficeRasterDecodeOptions { CancellationToken = _token },
                 out byte[] png, out _)) throw BrokenImage();
             bytes = png;
-        } else if (!OfficeImageReader.TryValidateContent(bytes, null, _token, out _)) {
+        } else if (!OfficeImageReader.TryValidateContent(bytes, null, out _, _token)) {
             throw BrokenImage();
         }
         return new Picture(bytes, info.Format == OfficeImageFormat.Jpeg ? "picture.jpg" : "picture.png", normalize);

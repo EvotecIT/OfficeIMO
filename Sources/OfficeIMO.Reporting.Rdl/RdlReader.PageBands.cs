@@ -63,7 +63,7 @@ internal sealed partial class RdlReader {
         }
         _token.ThrowIfCancellationRequested();
         if (!_aspectRatios.TryGetValue(value.Value, out double aspectRatio)) {
-            if (!OfficeImageReader.TryValidateContent(bytes, null, _token, out var info) || info.Width <= 0 || info.Height <= 0) {
+            if (!OfficeImageReader.TryValidateContent(bytes, null, out var info, _token) || info.Width <= 0 || info.Height <= 0) {
                 throw Error(value, "RDL_IMAGE_DATA", $"The embedded image '{value.Value}' cannot be read.");
             }
             _aspectRatios.Add(value.Value, aspectRatio = (double)info.Width / info.Height);

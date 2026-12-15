@@ -28,7 +28,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             GoogleDriveFile source = await drive.GetFileAsync(id, report: report, cancellationToken: cancellationToken).ConfigureAwait(false);
             EnsurePresentation(source, id);
             EnsureDownloadable(source, id);
-            byte[] bytes = await drive.ExportAsync(id, GoogleDriveMimeTypes.MicrosoftPowerPoint, options.Progress, report, cancellationToken).ConfigureAwait(false);
+            byte[] bytes = await drive.ExportAsync(id, GoogleDriveMimeTypes.MicrosoftPowerPoint, options.Progress, report, cancellationToken: cancellationToken).ConfigureAwait(false);
             var stream = new MemoryStream(bytes, writable: true);
             PowerPointDocument presentation;
             try { presentation = PowerPointDocument.Load(stream, options.LoadOptions); } catch { stream.Dispose(); throw; }
@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             using var transport = new GoogleWorkspaceHttpTransport(session);
             GoogleSlidesApiPresentationResponse response = await transport.SendJsonAsync<GoogleSlidesApiPresentationResponse>(token.AccessToken, HttpMethod.Get,
                 $"https://slides.googleapis.com/v1/presentations/{Uri.EscapeDataString(id)}", null, GoogleWorkspaceRequestSafety.Safe, "Google Slides API", report,
-                GoogleSlidesJsonSerializerContext.Default.GoogleSlidesApiPresentationResponse, cancellationToken).ConfigureAwait(false);
+                GoogleSlidesJsonSerializerContext.Default.GoogleSlidesApiPresentationResponse, cancellationToken: cancellationToken).ConfigureAwait(false);
             PowerPointDocument presentation = await ProjectAsync(response,
                 transport, token.AccessToken, options, report,
                 cancellationToken).ConfigureAwait(false);
@@ -84,10 +84,10 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 GoogleWorkspaceRequestSafety.Safe,
                                 "Google Slides background image",
                                 report,
-                                cancellationToken,
                                 preserveRequestUri: true,
                                 includeAuthorization: false,
-                                maxResponseBytes: options.MaxImageBytes).ConfigureAwait(false);
+                                maxResponseBytes: options.MaxImageBytes,
+                                cancellationToken: cancellationToken).ConfigureAwait(false);
                             using var image = new MemoryStream(bytes, writable: false);
                             slide.BackgroundImage(image, DetectImageType(bytes));
                         } catch (Exception ex) when (!(ex is OperationCanceledException)) {
@@ -157,10 +157,10 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                     GoogleWorkspaceRequestSafety.Safe,
                                     "Google Slides image",
                                     report,
-                                    cancellationToken,
                                     preserveRequestUri: true,
                                     includeAuthorization: false,
-                                    maxResponseBytes: options.MaxImageBytes).ConfigureAwait(false);
+                                    maxResponseBytes: options.MaxImageBytes,
+                                    cancellationToken: cancellationToken).ConfigureAwait(false);
                                 using var image = new MemoryStream(bytes, writable: false);
                                 PowerPointImage picture = slide.AddImage(image, DetectImageType(bytes), OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(Math.Max(1, width)), OfficeIMO.OfficeLength.Points(Math.Max(1, height)));
                                 ApplyTransform(picture, geometry);

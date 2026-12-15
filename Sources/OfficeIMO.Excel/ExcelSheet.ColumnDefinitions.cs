@@ -7,15 +7,9 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets explicit worksheet column definitions such as custom widths and hidden ranges.
         /// </summary>
-        public IReadOnlyList<ExcelColumnInfo> GetColumnDefinitions() =>
-            GetColumnDefinitions(CancellationToken.None);
-
-        /// <summary>
-        /// Gets explicit worksheet column definitions, observing cancellation while deferred data is materialized.
-        /// </summary>
         /// <param name="cancellationToken">Cancels deferred materialization and column inspection.</param>
         /// <exception cref="OperationCanceledException">The operation was canceled.</exception>
-        public IReadOnlyList<ExcelColumnInfo> GetColumnDefinitions(CancellationToken cancellationToken) =>
+        public IReadOnlyList<ExcelColumnInfo> GetColumnDefinitions(CancellationToken cancellationToken = default) =>
             _excelDocument.ExecuteReadAfterMaterializing(() => GetColumnDefinitionsCore(cancellationToken), cancellationToken);
 
         private IReadOnlyList<ExcelColumnInfo> GetColumnDefinitionsCore(CancellationToken cancellationToken) {

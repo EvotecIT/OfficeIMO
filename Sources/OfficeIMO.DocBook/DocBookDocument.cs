@@ -374,8 +374,10 @@ public sealed partial class DocBookDocument {
     }
 
     /// <summary>Returns DocBook XML, preserving the exact unchanged source by default.</summary>
-    public string ToDocBook(DocBookSaveOptions? options = null) =>
-        OfficeReportDelivery.Complete(options, "DocBook", () => WriteText(DocBookSaveOptions.Snapshot(options)));
+    public string ToDocBook(DocBookSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeReportDelivery.Complete(options, "DocBook", () => WriteText(DocBookSaveOptions.Snapshot(options)));
+    }
 
     private string WriteText(DocBookSaveOptions options) {
         if (!HasChanges && options.PreserveUnchangedSource) {

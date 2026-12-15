@@ -36,7 +36,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             GoogleDocsSaveOptions? options = null,
             CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(document);
-            return DefaultExporter.ExportAsync(document, session, options, cancellationToken);
+            return DefaultExporter.ExportAsync(document, session, options, cancellationToken: cancellationToken);
         }
     }
 }

@@ -40,7 +40,7 @@ internal sealed partial class WordPerfectReader {
             });
             if (_budget.RemainingResourceBytes == 0) throw new InvalidDataException("WordPerfect exceeds the configured resource-byte limit.");
             using var encoded = new OfficeBoundedContentStream(_budget.RemainingResourceBytes);
-            OfficePngWriter.EncodeTo(raster, encoded, _budget.Cancellation);
+            OfficePngWriter.EncodeTo(raster, encoded, cancellationToken: _budget.Cancellation);
             byte[] png = encoded.ToArray();
             _budget.Resource(png.Length); _budget.Item();
             Paragraph().Runs.Add(new LegacyWordRun(string.Empty) { Image = new LegacyWordImage {

@@ -3,14 +3,9 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Markdown;
 
 public partial class MarkdownDocument {
-    /// <summary>Renders the document to Markdown text.</summary>
-    public string ToMarkdown() => ToMarkdown(options: null);
-
-    /// <summary>Renders Markdown using optional writer extensions or portability fallbacks.</summary>
-    public string ToMarkdown(MarkdownSaveOptions? options) => ToMarkdown(options, CancellationToken.None);
-
-    /// <summary>Renders Markdown with cooperative cancellation between blocks, inline nodes and writer extensions.</summary>
-    public string ToMarkdown(MarkdownSaveOptions? options, CancellationToken cancellationToken) =>
+    /// <summary>Renders the document to Markdown text, using optional writer extensions or portability fallbacks.</summary>
+    /// <remarks>Cancellation is checked between blocks, inline nodes and writer extensions.</remarks>
+    public string ToMarkdown(MarkdownSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         options?.OnReport == null
             ? WriteMarkdown(options, cancellationToken)
             : OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {

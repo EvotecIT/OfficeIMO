@@ -48,8 +48,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 GoogleDriveMimeTypes.MicrosoftExcel,
                 options.Progress,
                 report,
-                cancellationToken,
-                options.MaxResponseBytes).ConfigureAwait(false);
+                options.MaxResponseBytes,
+                cancellationToken: cancellationToken).ConfigureAwait(false);
 
             var stream = new MemoryStream(xlsx, writable: true);
             ExcelDocument document;
@@ -106,8 +106,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     "Google Sheets API",
                     report,
                     GoogleSheetsJsonSerializerContext.Default.GoogleSheetsNativeSpreadsheet,
-                    cancellationToken,
-                    options.MaxResponseBytes).ConfigureAwait(false);
+                    options.MaxResponseBytes,
+                    cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             ValidateNativeSpreadsheet(spreadsheet, options);
