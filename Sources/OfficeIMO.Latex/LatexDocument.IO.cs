@@ -5,45 +5,51 @@ namespace OfficeIMO.Latex;
 public sealed partial class LatexDocument {
     private static readonly Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
-    /// <summary>Loads a caller-owned stream with byte and character limits and cooperative cancellation.</summary>
-    public static LatexParseResult Load(Stream stream, LatexLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
+    /// <summary>Loads LaTeX from a caller-owned stream with byte and character limits and cooperative cancellation.</summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static LatexDocument Load(Stream stream, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => LoadCore(stream, options, cancellationToken),
+            (document, elapsed) => CreateReadReport(document, "LaTeX", elapsed), static _ => { });
+
+    private static LatexDocument LoadCore(Stream stream, LatexLoadOptions? options, CancellationToken cancellationToken) {
         options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(string.Empty, options);
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes);
         cancellationToken.ThrowIfCancellationRequested();
-        return Parse(Decode(bytes, encoding, options), options, cancellationToken);
+        return LatexParser.Parse(Decode(bytes, options.Encoding, options), options, cancellationToken);
     }
 
     /// <summary>Asynchronously loads a LaTeX file with syntax and recovery diagnostics.</summary>
-    public static async Task<LatexParseResult> LoadAsync(
-        string path,
-        LatexLoadOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
-        LatexParseResult result = await LoadAsync(stream, options, encoding, cancellationToken).ConfigureAwait(false);
-        result.Document.FilePath = Path.GetFullPath(path);
-        return result;
-    }
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<LatexDocument> LoadAsync(string path, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, async () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
+            LatexDocument document = await LoadCoreAsync(stream, options, cancellationToken).ConfigureAwait(false);
+            document.FilePath = Path.GetFullPath(path);
+            return document;
+        }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
 
     /// <summary>Asynchronously loads a LaTeX stream with syntax and recovery diagnostics.</summary>
-    public static async Task<LatexParseResult> LoadAsync(
-        Stream stream,
-        LatexLoadOptions? options = null,
-        Encoding? encoding = null,
-        CancellationToken cancellationToken = default) {
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<LatexDocument> LoadAsync(Stream stream, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.LoadAsync(options?.OnReport, () => LoadCoreAsync(stream, options, cancellationToken),
+            (document, elapsed) => CreateReadReport(document, "LaTeX", elapsed), static _ => { });
+
+    private static async Task<LatexDocument> LoadCoreAsync(Stream stream, LatexLoadOptions? options, CancellationToken cancellationToken) {
         options = (options ?? new LatexLoadOptions()).Clone();
         cancellationToken.ThrowIfCancellationRequested();
         LatexTokenizer.Validate(string.Empty, options);
-        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(
-            stream,
-            cancellationToken,
-            options.MaxInputBytes).ConfigureAwait(false);
+        byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        string source = Decode(bytes, encoding, options);
-        return Parse(source, options, cancellationToken);
+        return LatexParser.Parse(Decode(bytes, options.Encoding, options), options, cancellationToken);
     }
 
     private static string Decode(byte[] bytes, Encoding? requestedEncoding, LatexLoadOptions options) {

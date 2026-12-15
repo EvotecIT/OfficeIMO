@@ -252,12 +252,6 @@ public sealed class PublicApiNamingContracts {
             Assert.NotNull(resultType.GetProperty("HasLoss"));
             Assert.NotNull(resultType.GetMethod("ThrowIfLoss", Type.EmptyTypes));
         });
-
-        Type[] parseResults = {
-            typeof(OfficeIMO.Rtf.RtfReadResult)
-        };
-        Assert.All(parseResults, static resultType =>
-            Assert.True(typeof(IOfficeResult).IsAssignableFrom(resultType), resultType.FullName));
     }
 
     [Fact]

@@ -36,7 +36,7 @@ public sealed class CslCaseContractTests {
         Assert.Equal(expected, Render("a study with results", "title", itemLanguage, styleLanguage, outputLanguage));
 
     private static string Render(string title, string mode, string language = "", string styleLanguage = "en-US", string? outputLanguage = null, CslOutputFormat format = CslOutputFormat.PlainText) {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"language\":" + JsonSerializer.Serialize(language) + ",\"title\":" + JsonSerializer.Serialize(title) + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"language\":" + JsonSerializer.Serialize(language) + ",\"title\":" + JsonSerializer.Serialize(title) + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\" default-locale=\"" + styleLanguage + "\"><citation><layout><text variable=\"title\" text-case=\"" + mode + "\"/></layout></citation></style>");
         var cite = new CslCitation("cite"); cite.Items.Add(new CslCitationItem("one"));
         return new CslProcessor(document, style, new CslRenderOptions { Locale = outputLanguage, OutputFormat = format }).Render(new[] { cite }).Citations.Single().Content;

@@ -30,7 +30,7 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 document.AddParagraph(item).List(kind: RtfListKind.Bullet).Indentation(left: OfficeLength.Points(27), firstLine: OfficeLength.Points(-12));
             Heading("Use a clear final message");
             document.AddParagraph("Your request is with the access team. They will confirm the next step by Thursday at 15:00. Use the original request identifier if you need to follow up.");
-            File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf().Value);
+            File.WriteAllText(Path.Combine(folder, "example.rtf"), document.ToRtf());
 
             void StyleTable(RtfTable styled) {
                 foreach (RtfTableCell cell in styled.Rows.SelectMany(row => row.Cells)) {

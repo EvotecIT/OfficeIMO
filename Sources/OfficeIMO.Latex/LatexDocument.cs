@@ -110,25 +110,46 @@ public sealed partial class LatexDocument {
 
     // Rebind semantics once at the conversion boundary after validated source edits.
     internal LatexDocument GetCurrentView(CancellationToken cancellationToken = default) =>
-        IsModified ? Parse(ToLatex(), _options, cancellationToken).Document : this;
+        IsModified ? LatexParser.Parse(ToLatex(), _options, cancellationToken) : this;
 
-    /// <summary>Parses LaTeX source into the typed document model with syntax and recovery diagnostics, without executing it.</summary>
-    public static LatexParseResult Parse(string source, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        LatexParser.Parse(source, options, cancellationToken);
+    /// <summary>Parses LaTeX source into the typed document model without executing it. Recovery diagnostics are on <see cref="Diagnostics"/>.</summary>
+    /// <param name="source">LaTeX source text.</param>
+    /// <param name="options">Parser settings and limits, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels parsing.</param>
+    public static LatexDocument Parse(string source, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => LatexParser.Parse(source, options, cancellationToken),
+            (document, elapsed) => CreateReadReport(document, "LaTeX", elapsed), static _ => { });
 
-    /// <summary>Loads decoded text with syntax and recovery diagnostics using Unicode BOM detection when no encoding is specified.</summary>
-    public static LatexParseResult Load(string path, LatexLoadOptions? options = null, Encoding? encoding = null, CancellationToken cancellationToken = default) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        LatexParseResult result = Load(stream, options, encoding, cancellationToken);
-        result.Document.FilePath = Path.GetFullPath(path);
-        return result;
-    }
+    /// <summary>Loads a LaTeX file, decoding it with <see cref="LatexLoadOptions.Encoding"/> or Unicode BOM detection with a UTF-8 default.</summary>
+    /// <param name="path">Source path.</param>
+    /// <param name="options">Parser settings, limits and encoding, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static LatexDocument Load(string path, LatexLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            LatexDocument document = LoadCore(stream, options, cancellationToken);
+            document.FilePath = Path.GetFullPath(path);
+            return document;
+        }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
 
-    /// <summary>Writes in preserve mode.</summary>
-    public string ToLatex() => LatexWriter.Write(this, null);
-    /// <summary>Writes using explicit options.</summary>
-    public string ToLatex(LatexSaveOptions? options) {
+    /// <summary>True when the parser reported an error diagnostic and recovered.</summary>
+    public bool HasErrors => _diagnostics.Any(static diagnostic => diagnostic.Severity == LatexDiagnosticSeverity.Error);
+
+    private static OfficeConversionReport CreateReadReport(LatexDocument document, string source, TimeSpan elapsed) =>
+        new OfficeConversionReport(source, "LaTeX", itemsWritten: document.Paragraphs.Count + document.Headings.Count, elapsed: elapsed,
+            diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
+                diagnostic.Severity switch {
+                    LatexDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    LatexDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
+                }, diagnostic.Message, format: "LaTeX")));
+
+    /// <summary>Writes the document as LaTeX text, in preserve mode unless <see cref="LatexSaveOptions.Mode"/> says otherwise.</summary>
+    /// <param name="options">Writer settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write before it starts.</param>
+    public string ToLatex(LatexSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         LatexSaveOptions effective = LatexSaveOptions.Snapshot(options);
         return OfficeReportDelivery.Complete(options, "LaTeX", () => WriteText(effective));
     }
@@ -160,27 +181,4 @@ public sealed partial class LatexDocument {
             foreach (LatexTableCell cell in table.Rows.SelectMany(static row => row.Cells)) yield return cell;
         }
     }
-}
-
-/// <summary>Parse result and diagnostics.</summary>
-public sealed class LatexParseResult : IOfficeResult<LatexDocument> {
-    internal LatexParseResult(LatexDocument document, IReadOnlyList<LatexDiagnostic> diagnostics) {
-        Document = document;
-        Diagnostics = diagnostics;
-    }
-
-    /// <summary>Parsed document.</summary>
-    public LatexDocument Document { get; }
-    /// <inheritdoc />
-    public LatexDocument Value => Document;
-    /// <inheritdoc />
-    public bool Succeeded => true;
-    /// <inheritdoc />
-    public LatexDocument RequireValue() => Document;
-    /// <summary>Diagnostics.</summary>
-    public IReadOnlyList<LatexDiagnostic> Diagnostics { get; }
-    /// <summary>True when complete source coverage is retained.</summary>
-    public bool IsLossless => Document.SyntaxTree.IsLossless;
-    /// <summary>True when an error diagnostic exists.</summary>
-    public bool HasErrors => Diagnostics.Any(static diagnostic => diagnostic.Severity == LatexDiagnosticSeverity.Error);
 }

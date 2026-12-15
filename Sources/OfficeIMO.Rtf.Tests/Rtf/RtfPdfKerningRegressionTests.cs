@@ -45,13 +45,13 @@ public sealed class RtfPdfKerningRegressionTests {
     [Fact]
     public void ParsedKerningStateInheritsIntoGroupsAndExplicitZeroDisablesIt() {
         const string rtf = @"{\rtf1\ansi\fs24\kerning24\pard {TA}\par\kerning0 TA\par}";
-        RtfReadResult parsed = RtfDocument.Parse(rtf);
-        RtfParagraph[] paragraphs = parsed.Document.Paragraphs.ToArray();
+        RtfDocument parsed = RtfDocument.Parse(rtf);
+        RtfParagraph[] paragraphs = parsed.Paragraphs.ToArray();
         Assert.Equal(2, paragraphs.Length);
         Assert.Equal(24, Assert.Single(paragraphs[0].Runs).KerningHalfPoints);
         Assert.Null(Assert.Single(paragraphs[1].Runs).KerningHalfPoints);
 
-        var pairs = ReadPairs(parsed.Document, "parsed-inherit-zero");
+        var pairs = ReadPairs(parsed, "parsed-inherit-zero");
 
         Assert.Equal(2, pairs.Count);
         AssertPair(pairs[0], kerned: true);
@@ -101,7 +101,7 @@ public sealed class RtfPdfKerningRegressionTests {
 
     private static IReadOnlyList<(Letter Left, Letter Right)> ReadPairs(RtfDocument source, string artifactName,
         RtfPdfExportOptions? options = null) {
-        string before = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string before = source.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         RtfPdfExportOptions caller = options ?? PortableOptions(12);
         PdfCore.PdfCreateOptions callerPdfOptions = caller.PdfOptions!;
         Assert.True(callerPdfOptions.TextKerning);
@@ -121,7 +121,7 @@ public sealed class RtfPdfKerningRegressionTests {
                 pairs.Add((letters[index], letters[index + 1]));
             }
         }
-        Assert.Equal(before, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value);
+        Assert.Equal(before, source.ToRtf(new RtfSaveOptions { IncludeGenerator = false }));
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "RunFormattingFlattened" &&
             warning.Details.TryGetValue("Features", out string? features) &&
             features?.Split(',').Contains("character-metrics") == true);

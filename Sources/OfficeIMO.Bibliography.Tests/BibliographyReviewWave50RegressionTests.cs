@@ -37,7 +37,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
-        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Identifiers);
+        BibliographyIdentifier reopened = Assert.Single(BibliographyDocument.Parse(permissive.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Identifiers);
 
         Assert.Contains(permissive.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV210" && diagnostic.Field == "identifiers." + scheme);
         Assert.Contains(strict.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "BIBCONV210" && diagnostic.Field == "identifiers." + scheme);
@@ -53,14 +53,14 @@ public sealed class BibliographyReviewWave50RegressionTests {
         string recordsAttributes = owner == "records" ? " first=\"1\" xmlns:p=\"urn:p\" p:second=\"2\"" : string.Empty;
         string recordAttributes = owner == "record" ? " first=\"1\" xmlns:p=\"urn:p\" p:second=\"2\"" : string.Empty;
         string source = "<xml" + rootAttributes + "><records" + recordsAttributes + "><record" + recordAttributes + "><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         string originalCarrier = owner == "record"
             ? Assert.Single(document.Items[0].NativeFields, native => native.Name == field).Value
             : Assert.Single(document.NativeEntries, native => native.Kind == "attributes" && native.Name == field).Value;
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         string reopenedCarrier = owner == "record"
             ? Assert.Single(reopened.Items[0].NativeFields, native => native.Name == field).Value
             : Assert.Single(reopened.NativeEntries, native => native.Kind == "attributes" && native.Name == field).Value;
@@ -74,7 +74,7 @@ public sealed class BibliographyReviewWave50RegressionTests {
     [InlineData(true)]
     public void Preserve_mode_rejects_unsupported_EndNote_XML_encoding_declarations(bool requireNoLoss) {
         const string source = "<?xml version=\"1.0\" encoding=\"x-custom\"?><xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Preserve, LossPolicy = requireNoLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report }));

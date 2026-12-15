@@ -65,10 +65,10 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
 
     [Fact]
     public void LoadedRtfProjectionPreservesOriginalDiagnosticsAndSourcePayloadAfterSemanticEdits() {
-        RtfReadResult loaded = RtfDocument.Parse(@"{\rtf1 visible{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}}}",
+        RtfDocument loaded = RtfDocument.Parse(@"{\rtf1 visible{\pict\pngblip 414243}{\object\objemb{\*\objdata 444546}}}",
             new RtfLoadOptions { DeferBinaryPayloads = true });
         Assert.NotEmpty(loaded.Diagnostics);
-        loaded.Document.ReplaceText("visible", "edited native text");
+        loaded.ReplaceText("visible", "edited native text");
         OfficeDocumentReadResult projected = loaded.ReadDocument("logical-only.rtf", new ReaderOptions {
             Projection = ReaderProjection.TextAndMetadata, MaxInputBytes = 1, ResourceLimits = new ReaderResourceLimits { MaxAssets = 0 }
         });
@@ -89,7 +89,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
     [InlineData("rtf")]
     public void LoadedProjectionEnforcesOutputScopeAndCancellationThenRestoresOrdinaryProjection(string format) {
         OdtDocument odf = OdtDocument.Create(); odf.AddParagraph("visible text");
-        RtfReadResult rtf = RtfDocument.Parse(@"{\rtf1 visible text}");
+        RtfDocument rtf = RtfDocument.Parse(@"{\rtf1 visible text}");
         OfficeDocumentReadResult Project(ReaderOptions? options = null, CancellationToken token = default) => format == "odf"
             ? odf.ReadDocument("logical.odt", options, cancellationToken: token)
             : rtf.ReadDocument("logical.rtf", options, cancellationToken: token);

@@ -16,6 +16,12 @@ public sealed class BibliographyLoadOptions {
     public int MaxDiagnosticCount { get; set; } = 10_000;
     /// <summary>Maximum nested BibTeX braces or JSON/XML depth. Defaults to 128.</summary>
     public int MaxNestingDepth { get; set; } = 128;
+    /// <summary>Source format. Null detects it from the file extension, then from the content.</summary>
+    public BibliographyFormat? Format { get; set; }
+    /// <summary>Encoding used to decode streams and files. Null detects it from a byte-order mark and the content.</summary>
+    public Encoding? Encoding { get; set; }
+    /// <summary>Receives the read report, with the parser and recovery diagnostics, once for each load or parse.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
 
     internal void Validate() {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
@@ -25,6 +31,8 @@ public sealed class BibliographyLoadOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxValueLength);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxDiagnosticCount);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxNestingDepth);
+        if (Format.HasValue && !Enum.IsDefined(typeof(BibliographyFormat), Format.Value))
+            throw new ArgumentOutOfRangeException(nameof(Format), Format, "Unknown bibliography format.");
     }
 }
 
@@ -80,23 +88,6 @@ public sealed class BibliographySaveOptions : OfficeOutputOptions {
         copy.Validate();
         return copy;
     }
-}
-
-/// <summary>Result of loading bibliography data.</summary>
-public sealed class BibliographyReadResult {
-    internal BibliographyReadResult(BibliographyDocument document, IReadOnlyList<BibliographyDiagnostic> diagnostics) {
-        Document = document;
-        Diagnostics = diagnostics;
-    }
-
-    /// <summary>Parsed document.</summary>
-    public BibliographyDocument Document { get; }
-    /// <summary>Parser and recovery diagnostics.</summary>
-    public IReadOnlyList<BibliographyDiagnostic> Diagnostics { get; }
-    /// <summary>True when an error diagnostic exists.</summary>
-    public bool HasErrors => Diagnostics.Any(static diagnostic => diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
-    /// <summary>True because all untyped fields and unchanged source text remain available.</summary>
-    public bool IsSourcePreserving => true;
 }
 
 /// <summary>Result of writing or converting bibliography data.</summary>

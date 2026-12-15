@@ -16,19 +16,19 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddListOverride(3, 100);
         document.AddParagraph("First").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\listtable", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\listid100", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\listoverridetable{\listoverride\listid100\listoverridecount0\ls3}}", rtf, StringComparison.Ordinal);
-        RtfListDefinition readDefinition = Assert.Single(read.Document.ListDefinitions);
+        RtfListDefinition readDefinition = Assert.Single(read.ListDefinitions);
         Assert.Equal(100, readDefinition.Id);
         Assert.Equal("Decimal", readDefinition.Name);
-        RtfListOverride readOverride = Assert.Single(read.Document.ListOverrides);
+        RtfListOverride readOverride = Assert.Single(read.ListOverrides);
         Assert.Equal(3, readOverride.Id);
         Assert.Equal(100, readOverride.ListId);
-        RtfParagraph paragraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(read.Paragraphs);
         Assert.Equal("First", paragraph.ToPlainText());
         Assert.Equal(3, paragraph.ListId);
         Assert.Equal(100, paragraph.ListDefinitionId);
@@ -42,8 +42,8 @@ public partial class RtfDocumentRichFeatureTests {
         RtfTable nested = outer.Rows[0].Cells[0].AddTable(1, 1);
         nested.Rows[0].Cells[0].AddParagraph("Nested item").List(listId: 7, level: 1, kind: RtfListKind.Bullet);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument roundTrip = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\listtable", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ls7", rtf, StringComparison.Ordinal);
@@ -79,11 +79,11 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddListOverride(3, 100);
         document.AddParagraph("Item").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\levelnfc0\levelnfcn2\leveljc2\leveljcn1\levelfollow1\levelstartat7\levelspace120\levelindent240\levellegal1\levelnorestart1\levelpicture3\levelpicturenosize", rtf, StringComparison.Ordinal);
-        RtfListLevel readLevel = Assert.Single(Assert.Single(read.Document.ListDefinitions).Levels);
+        RtfListLevel readLevel = Assert.Single(Assert.Single(read.ListDefinitions).Levels);
         Assert.Equal(0, readLevel.NumberFormat);
         Assert.Equal(2, readLevel.NumberFormatN);
         Assert.Equal(RtfListLevelAlignment.Right, readLevel.Alignment);
@@ -118,10 +118,10 @@ public partial class RtfDocumentRichFeatureTests {
         secondOverride.OverrideStartAt = false;
         document.AddParagraph("Item").List(listId: 3, level: 0, kind: RtfListKind.Decimal);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
-        RtfListOverride readOverride = Assert.Single(read.Document.ListOverrides);
+        RtfListOverride readOverride = Assert.Single(read.ListOverrides);
         Assert.Equal(9, readOverride.OverrideCount);
         Assert.Collection(readOverride.LevelOverrides.Take(2),
             levelOverride => {

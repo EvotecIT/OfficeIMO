@@ -29,7 +29,7 @@ public sealed class CslAdjacentQuoteContractTests {
     private const string Header = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\">";
 
     private static string Render(string title, CslStyle style, CslOutputFormat format) {
-        BibliographyDocument data = BibliographyDocument.Parse(JsonSerializer.Serialize(new[] { new { id = "one", type = "book", title } }), BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse(JsonSerializer.Serialize(new[] { new { id = "one", type = "book", title } }), new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var cite = new CslCitation("cite");
         cite.Items.Add(new CslCitationItem("one"));
         return new CslProcessor(data, style, new CslRenderOptions { OutputFormat = format }).Render(new[] { cite }).Citations.Single().Content;

@@ -8,9 +8,9 @@ public sealed class BibliographyIoAndSafetyTests {
         byte[] source = preamble.Concat(body).ToArray();
         using var input = new MemoryStream(source);
 
-        BibliographyReadResult read = await BibliographyDocument.LoadAsync(input, BibliographyFormat.BibTex);
+        BibliographyDocument read = await BibliographyDocument.LoadAsync(input, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
         using var output = new MemoryStream();
-        BibliographyConversionReport written = await read.Document.SaveAsync(output);
+        BibliographyConversionReport written = await read.SaveAsync(output);
 
         Assert.False(written.HasLoss);
         Assert.Equal(source, output.ToArray());
@@ -23,10 +23,10 @@ public sealed class BibliographyIoAndSafetyTests {
         var options = new BibliographySaveOptions { Format = BibliographyFormat.EndNoteXml, Mode = BibliographyWriterMode.Canonical, Encoding = new UnicodeEncoding(false, true, true) };
 
         BibliographyWriteResult result = document.Write(options);
-        BibliographyReadResult reopened = BibliographyDocument.Load(new MemoryStream(result.Bytes), BibliographyFormat.EndNoteXml);
+        BibliographyDocument reopened = BibliographyDocument.Load(new MemoryStream(result.Bytes), new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.Contains("encoding=\"utf-16\"", result.Content, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("Unicode Łódź", Assert.Single(reopened.Document.Items).Title);
+        Assert.Equal("Unicode Łódź", Assert.Single(reopened.Items).Title);
     }
 
 
@@ -35,7 +35,7 @@ public sealed class BibliographyIoAndSafetyTests {
     public void EndNote_materialization_observes_cancellation() {
         string source = "<xml><padding>" + new string('x', 16 * 1024 * 1024) + "</padding><records /></xml>";
         var options = new BibliographyLoadOptions { MaxValueLength = 20 * 1024 * 1024 };
-        BibliographyCancellationTest.AssertObserved(token => BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml, options, token));
+        BibliographyCancellationTest.AssertObserved(token => BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml), token));
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class BibliographyIoAndSafetyTests {
 
         Assert.Equal(0, syncStream.Position);
         Assert.Equal(document.ToBytes(options), syncStream.ToArray());
-        Assert.False(BibliographyDocument.Load(syncStream, BibliographyFormat.CslJson).HasErrors);
+        Assert.False(BibliographyDocument.Load(syncStream, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).HasErrors);
 
         using var asyncStream = new MemoryStream();
         asyncStream.Write(new byte[4096], 0, 4096);
@@ -59,7 +59,7 @@ public sealed class BibliographyIoAndSafetyTests {
 
         Assert.Equal(0, asyncStream.Position);
         Assert.Equal(document.ToBytes(options), asyncStream.ToArray());
-        Assert.False(BibliographyDocument.Load(asyncStream, BibliographyFormat.CslJson).HasErrors);
+        Assert.False(BibliographyDocument.Load(asyncStream, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).HasErrors);
     }
 
 
@@ -69,7 +69,7 @@ public sealed class BibliographyIoAndSafetyTests {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("@book{x,title={too long}}"));
         var options = new BibliographyLoadOptions { MaxInputBytes = 8 };
 
-        Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(stream, BibliographyFormat.BibTex, options));
+        Assert.Throws<InvalidDataException>(() => BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex)));
     }
 
     [Theory]
@@ -84,10 +84,10 @@ public sealed class BibliographyIoAndSafetyTests {
 
         if (asynchronous) {
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-                BibliographyDocument.LoadAsync(stream, BibliographyFormat.BibTex, options, cancellationToken: cancellation.Token));
+                BibliographyDocument.LoadAsync(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex), cancellationToken: cancellation.Token));
         } else {
             Assert.ThrowsAny<OperationCanceledException>(() =>
-                BibliographyDocument.Load(stream, BibliographyFormat.BibTex, options, cancellationToken: cancellation.Token));
+                BibliographyDocument.Load(stream, BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex), cancellationToken: cancellation.Token));
         }
 
         Assert.True(stream.CanRead);
@@ -99,9 +99,9 @@ public sealed class BibliographyIoAndSafetyTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-bibliography-" + Guid.NewGuid().ToString("N") + ".data");
         try {
             File.WriteAllText(path, "TY  - BOOK\nID  - detected\nTI  - Detected path\nER  -\n");
-            BibliographyReadResult result = BibliographyDocument.Load(path);
-            Assert.Equal(BibliographyFormat.Ris, result.Document.SourceFormat);
-            Assert.Equal("Detected path", Assert.Single(result.Document.Items).Title);
+            BibliographyDocument result = BibliographyDocument.Load(path);
+            Assert.Equal(BibliographyFormat.Ris, result.SourceFormat);
+            Assert.Equal("Detected path", Assert.Single(result.Items).Title);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -110,17 +110,17 @@ public sealed class BibliographyIoAndSafetyTests {
     [Fact]
     public void Item_limit_returns_diagnostic_and_bounded_partial_model() {
         var options = new BibliographyLoadOptions { MaxItemCount = 1 };
-        BibliographyReadResult result = BibliographyDocument.Parse("@book{a,title={a}}\n@book{b,title={b}}", BibliographyFormat.BibTex, options);
+        BibliographyDocument result = BibliographyDocument.Parse("@book{a,title={a}}\n@book{b,title={b}}", BibliographyTestOptions.WithFormat(options, BibliographyFormat.BibTex));
 
         Assert.True(result.HasErrors);
-        Assert.Single(result.Document.Items);
+        Assert.Single(result.Items);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
     }
 
     [Fact]
     public void Nested_value_limit_returns_diagnostic() {
         var options = new BibliographyLoadOptions { MaxValueCount = 3 };
-        BibliographyReadResult result = BibliographyDocument.Parse("[{\"id\":\"x\",\"author\":[{\"family\":\"Doe\",\"given\":\"Jane\"}]}]", BibliographyFormat.CslJson, options);
+        BibliographyDocument result = BibliographyDocument.Parse("[{\"id\":\"x\",\"author\":[{\"family\":\"Doe\",\"given\":\"Jane\"}]}]", BibliographyTestOptions.WithFormat(options, BibliographyFormat.CslJson));
 
         Assert.True(result.HasErrors);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
@@ -130,10 +130,10 @@ public sealed class BibliographyIoAndSafetyTests {
     public void EndNote_xml_nesting_limit_returns_diagnostic() {
         var options = new BibliographyLoadOptions { MaxNestingDepth = 3 };
 
-        BibliographyReadResult result = BibliographyDocument.Parse("<xml><records><record><titles><title>x</title></titles></record></records></xml>", BibliographyFormat.EndNoteXml, options);
+        BibliographyDocument result = BibliographyDocument.Parse("<xml><records><record><titles><title>x</title></titles></record></records></xml>", BibliographyTestOptions.WithFormat(options, BibliographyFormat.EndNoteXml));
 
         Assert.True(result.HasErrors);
-        Assert.Empty(result.Document.Items);
+        Assert.Empty(result.Items);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
     }
 
@@ -154,10 +154,10 @@ public sealed class BibliographyIoAndSafetyTests {
     public void EndNote_xml_prohibits_dtd_processing() {
         const string xml = "<!DOCTYPE xml [<!ENTITY xxe SYSTEM 'file:///etc/passwd'>]><xml><records><record><rec-number>1</rec-number><titles><title>&xxe;</title></titles></record></records></xml>";
 
-        BibliographyReadResult result = BibliographyDocument.Parse(xml, BibliographyFormat.EndNoteXml);
+        BibliographyDocument result = BibliographyDocument.Parse(xml, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.True(result.HasErrors);
-        Assert.Empty(result.Document.Items);
+        Assert.Empty(result.Items);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "BIBEND002");
     }
 
@@ -168,13 +168,13 @@ public sealed class BibliographyIoAndSafetyTests {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        Assert.Throws<OperationCanceledException>(() => BibliographyDocument.Parse(source, format, cancellationToken: cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = format }, cancellationToken: cancellation.Token));
     }
 
 
     [Fact]
     public void Structurally_incomplete_bib_input_is_an_error() {
-        BibliographyReadResult read = BibliographyDocument.Parse("@book{x,title={unterminated", BibliographyFormat.BibTex);
+        BibliographyDocument read = BibliographyDocument.Parse("@book{x,title={unterminated", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBBIB007" && diagnostic.Severity == BibliographyDiagnosticSeverity.Error);

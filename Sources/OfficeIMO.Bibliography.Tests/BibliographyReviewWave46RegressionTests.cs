@@ -35,11 +35,11 @@ public sealed class BibliographyReviewWave46RegressionTests {
         byte[] bytes = windows1252.GetBytes(source);
         using var stream = new MemoryStream(bytes);
 
-        BibliographyReadResult read = BibliographyDocument.Load(stream, BibliographyFormat.EndNoteXml);
+        BibliographyDocument read = BibliographyDocument.Load(stream, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.False(read.HasErrors);
-        Assert.Equal(title, Assert.Single(read.Document.Items).Title);
-        Assert.Equal(bytes, read.Document.GetOriginalBytes());
+        Assert.Equal(title, Assert.Single(read.Items).Title);
+        Assert.Equal(bytes, read.GetOriginalBytes());
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class BibliographyReviewWave46RegressionTests {
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         Encoding windows1252 = Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
         string source = "<?xml version=\"1.0\"" + new string(' ', 8192) + "encoding=\"windows-1252\"?><xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Café €</title></titles></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         BibliographyWriteResult written = document.Write();
 
@@ -63,10 +63,10 @@ public sealed class BibliographyReviewWave46RegressionTests {
         var encoding = new UnicodeEncoding(bigEndian, false, true);
         using var stream = new MemoryStream(encoding.GetBytes(source));
 
-        BibliographyReadResult read = BibliographyDocument.Load(stream, BibliographyFormat.EndNoteXml);
+        BibliographyDocument read = BibliographyDocument.Load(stream, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.False(read.HasErrors);
-        Assert.Equal("Detected", Assert.Single(read.Document.Items).Title);
+        Assert.Equal("Detected", Assert.Single(read.Items).Title);
     }
 
     [Fact]

@@ -15,23 +15,13 @@ public static partial class WordRtfConverterExtensions {
         return new RtfConversionResult<RtfDocument>(converted, report);
     }
 
-    internal static RtfConversionResult<WordDocument> ConvertToWordWithEvidence(this RtfDocument document) {
+    internal static RtfConversionResult<WordDocument> ConvertToWordWithEvidence(this RtfDocument document, string? sourcePath = null) {
         ArgumentNullException.ThrowIfNull(document);
         var report = new RtfConversionReport();
+        report.AddReadDiagnostics(document.Diagnostics, sourcePath);
         WordDocument converted = ToWordDocumentCore(document, report);
         AddRtfToWordDiagnostics(document, report);
         return new RtfConversionResult<WordDocument>(converted, report);
-    }
-
-    internal static RtfConversionResult<WordDocument> ConvertToWordWithEvidence(
-        this RtfReadResult readResult,
-        string? sourcePath = null) {
-        ArgumentNullException.ThrowIfNull(readResult);
-        RtfConversionResult<WordDocument> converted = readResult.Document.ConvertToWordWithEvidence();
-        var report = new RtfConversionReport();
-        report.AddReadDiagnostics(readResult.Diagnostics, sourcePath);
-        report.Merge(converted.Report);
-        return new RtfConversionResult<WordDocument>(converted.Value, report);
     }
 
     private static void AddRtfToWordDiagnostics(RtfDocument document, RtfConversionReport report) {

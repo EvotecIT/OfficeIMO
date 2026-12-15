@@ -28,7 +28,7 @@ internal static class MarkdownToAsciiDocConverter {
         string source = string.Join(options.LineBreak + options.LineBreak, blocks);
         if (source.Length > 0) source += options.LineBreak;
         cancellationToken.ThrowIfCancellationRequested();
-        AsciiDocDocument parsed = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument parsed = AsciiDocDocument.Parse(source);
         return new MarkdownToAsciiDocResult(source, parsed, diagnostics);
     }
 

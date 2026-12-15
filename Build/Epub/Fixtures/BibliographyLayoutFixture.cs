@@ -15,7 +15,7 @@ internal static class BibliographyLayoutFixture {
         var sources = BibliographyDocument.Parse("""
             [{"id":"one","type":"book","title":"Accessible publishing and reference navigation across narrow and wide reading environments","author":[{"family":"Example","given":"Ada"}],"issued":{"date-parts":[[2026]]}},
              {"id":"two","type":"book","title":"Typography and editorial workflows for long scholarly publications with multiple sources","author":[{"family":"Writer","given":"Alex"}],"issued":{"date-parts":[[2025]]}}]
-            """, BibliographyFormat.CslJson).Document;
+            """, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var style = CslStyle.Parse("<style xmlns='http://purl.org/net/xbiblio/csl' version='1.0' class='in-text'>" +
             "<citation><layout prefix='[' suffix=']'><text variable='citation-number'/></layout></citation>" +
             "<bibliography " + attributes + " line-spacing='2' entry-spacing='1'><layout>" +

@@ -48,7 +48,7 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("Body");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
         Assert.Equal(16838, rtfDocument.PageSetup.PaperWidthTwips);
         Assert.Equal(11906, rtfDocument.PageSetup.PaperHeightTwips);
@@ -112,7 +112,7 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("Body");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
         Assert.True(rtfDocument.Settings.MirrorMargins);
         Assert.Contains(@"\margmirror", rtf, StringComparison.Ordinal);
@@ -131,7 +131,7 @@ public partial class WordRtfConverterTests {
         word.AddParagraph("Body");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
         Assert.Equal(1440, rtfDocument.Settings.DefaultTabWidthTwips);
         Assert.Equal(125, rtfDocument.Settings.ViewScale);

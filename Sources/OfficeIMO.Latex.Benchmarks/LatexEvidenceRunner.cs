@@ -103,10 +103,10 @@ internal static class LatexEvidenceRunner {
         var stopwatch = Stopwatch.StartNew();
         object result;
         if (string.Equals(operation, "ParseWrite", StringComparison.Ordinal)) {
-            result = LatexDocument.Parse(fixture.Source).Document.ToLatex();
+            result = LatexDocument.Parse(fixture.Source).ToLatex();
         } else {
-            LatexParseResult parsed = LatexDocument.Parse(fixture.Source);
-            if (string.Equals(operation, "ParseInspect", StringComparison.Ordinal)) LatexBenchmarkValidation.InspectTokens(parsed.Document);
+            LatexDocument parsed = LatexDocument.Parse(fixture.Source);
+            if (string.Equals(operation, "ParseInspect", StringComparison.Ordinal)) LatexBenchmarkValidation.InspectTokens(parsed);
             result = parsed;
         }
         stopwatch.Stop();
@@ -143,8 +143,8 @@ internal static class LatexEvidenceRunner {
     }
 
     private static void ValidateMeasuredResult(string operation, LatexBenchmarkFixture fixture, object result) {
-        if (result is LatexParseResult parsed) {
-            if (parsed.HasErrors || !parsed.IsLossless || parsed.Document.Headings.Count != fixture.SectionCount) {
+        if (result is LatexDocument parsed) {
+            if (parsed.HasErrors || !parsed.SyntaxTree.IsLossless || parsed.Headings.Count != fixture.SectionCount) {
                 throw new InvalidOperationException(operation + "/" + fixture.Scale + " failed measured parse validation.");
             }
             return;

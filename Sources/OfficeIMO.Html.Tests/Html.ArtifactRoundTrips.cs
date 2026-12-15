@@ -27,15 +27,15 @@ public class HtmlArtifactRoundTrips {
         using WordDocument reopenedWord = WordDocument.Load(new MemoryStream(docx.ToArray()), new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
 
         HtmlToRtfResult rtfResult = source.ConvertToRtfWithEvidence();
-        string rtf = rtfResult.Value.ToRtf().Value;
-        RtfReadResult reopenedRtf = RtfDocument.Parse(rtf);
+        string rtf = rtfResult.Value.ToRtf();
+        RtfDocument reopenedRtf = RtfDocument.Parse(rtf);
 
         string markdown = source.ToMarkdown().ToMarkdown();
         byte[] pdf = source.ToPdf().ToBytes();
         string svg = source.ToSvg();
 
         Assert.NotEmpty(reopenedWord.Find(Marker, new global::OfficeIMO.OfficeTextSearchOptions { MatchCase = true }).Paragraphs);
-        Assert.Contains(Marker, string.Join("\n", reopenedRtf.Document.Paragraphs.Select(paragraph => paragraph.ToPlainText())), StringComparison.Ordinal);
+        Assert.Contains(Marker, string.Join("\n", reopenedRtf.Paragraphs.Select(paragraph => paragraph.ToPlainText())), StringComparison.Ordinal);
         Assert.Contains(Marker, markdown, StringComparison.Ordinal);
         Assert.Contains(Marker, PdfCore.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         // SVG can retain logical text on outlined groups or painted text elements.

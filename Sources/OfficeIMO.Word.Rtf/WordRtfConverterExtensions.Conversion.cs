@@ -79,7 +79,7 @@ public static partial class WordRtfConverterExtensions {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
-        RtfConversionResult<WordDocument> result = document.ConvertToWordWithEvidence();
+        RtfConversionResult<WordDocument> result = document.ConvertToWordWithEvidence(effective.SourcePath);
         WordDocument value = result.Value;
         OfficeConversionReport source = result.Report;
         return OfficeConversionOutput.Complete(value, source, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
@@ -132,74 +132,6 @@ public static partial class WordRtfConverterExtensions {
         RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
         var (bytes, report) = await Task.Run(() => {
             using WordDocument value = document.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode<WordSaveOptions>(ref converted, effective, save => value.ToBytes(save)), converted);
-        }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Converts a parsed RTF read result, including its read diagnostics, to a Word document.</summary>
-    public static WordDocument ToWord(this RtfReadResult readResult, RtfWordExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => readResult.ToWord(options, out report, cancellationToken));
-
-    /// <summary>Converts a parsed RTF read result, including its read diagnostics, to a Word document and returns the completed conversion report.</summary>
-    internal static WordDocument ToWord(this RtfReadResult readResult, RtfWordExportOptions? options, out OfficeConversionReport report,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(readResult);
-        cancellationToken.ThrowIfCancellationRequested();
-        RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
-        RtfConversionResult<WordDocument> result = readResult.ConvertToWordWithEvidence(effective.SourcePath);
-        WordDocument value = result.Value;
-        OfficeConversionReport source = result.Report;
-        return OfficeConversionOutput.Complete(value, source, effective.LossPolicy == OfficeLossPolicy.Fail, out report);
-    }
-
-    /// <summary>Converts a parsed RTF read result, including its read diagnostics, to a Word document, returning the value and report together.</summary>
-    /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static Task<OfficeConversionResult<WordDocument>> ToWordAsync(this RtfReadResult readResult, RtfWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
-        return OfficeConversionOutput.RunAsync(() => (readResult.ToWord(effective, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
-    }
-
-    /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsWord(this RtfReadResult readResult, string path, RtfWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        WordDocument.RequireDestination(path);
-        RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
-        using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => value.EncodeForPath(path, save));
-        return OfficeConversionOutput.Save(report, path, bytes, effective, cancellationToken);
-    }
-
-    /// <summary>Writes the converted output to a caller-owned stream, which stays open and returns the conversion report.</summary>
-    public static OfficeConversionReport SaveAsWord(this RtfReadResult readResult, Stream stream, RtfWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
-        using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport report, cancellationToken);
-        byte[] bytes = OfficeConversionOutput.Encode<WordSaveOptions>(ref report, effective, save => value.ToBytes(save));
-        return OfficeConversionOutput.Save(report, stream, bytes, effective, cancellationToken);
-    }
-
-    /// <summary>Asynchronously writes the converted output to a path and returns the conversion report.</summary>
-    /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsWordAsync(this RtfReadResult readResult, string path, RtfWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        WordDocument.RequireDestination(path);
-        RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
-        var (bytes, report) = await Task.Run(() => {
-            using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
-            return (OfficeConversionOutput.Encode<WordSaveOptions>(ref converted, effective, save => value.EncodeForPath(path, save)), converted);
-        }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, path, bytes, effective, cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Asynchronously writes the converted output to a caller-owned stream and returns the conversion report.</summary>
-    /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsWordAsync(this RtfReadResult readResult, Stream stream, RtfWordExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        RtfWordExportOptions effective = RtfWordExportOptions.CreateEffective(options);
-        var (bytes, report) = await Task.Run(() => {
-            using WordDocument value = readResult.ToWord(effective, out OfficeConversionReport converted, cancellationToken);
             return (OfficeConversionOutput.Encode<WordSaveOptions>(ref converted, effective, save => value.ToBytes(save)), converted);
         }, cancellationToken).ConfigureAwait(false);
         return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);

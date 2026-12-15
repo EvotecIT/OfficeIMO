@@ -145,7 +145,7 @@ public partial class WordRtfConverterTests {
         second.ColumnCount = 1;
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
         Assert.Equal(2, rtfDocument.Sections.Count);
         Assert.Equal(RtfSectionBreakKind.Continuous, rtfDocument.Sections[1].BreakKind);
@@ -233,7 +233,7 @@ public partial class WordRtfConverterTests {
         word.Sections[0].AddParagraph("Single section");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
         RtfSection section = Assert.Single(rtfDocument.Sections);
         Assert.Equal(RtfSectionVerticalAlignment.Bottom, section.VerticalAlignment);

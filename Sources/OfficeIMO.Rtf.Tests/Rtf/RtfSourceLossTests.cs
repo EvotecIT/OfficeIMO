@@ -25,9 +25,9 @@ public sealed class RtfSourceLossTests {
     })).ToArray()).Replace("-", string.Empty);
 
     private static RtfConversionReport EditAndSave(string rtf, string item = Boilerplate) {
-        RtfDocument document = RtfDocument.Parse(rtf.Replace("STORE", Store(item))).Document;
+        RtfDocument document = RtfDocument.Parse(rtf.Replace("STORE", Store(item)));
         document.AddParagraph("Added");
-        return document.ToRtf().Report;
+        return document.ToRtfResult().Report;
     }
 
     [Fact]

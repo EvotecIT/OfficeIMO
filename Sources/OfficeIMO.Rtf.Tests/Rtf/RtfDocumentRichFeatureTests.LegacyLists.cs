@@ -9,10 +9,10 @@ public partial class RtfDocumentRichFeatureTests {
     public void Read_Binds_Word95_Legacy_Numbering_Destination_Losslessly() {
         const string rtf = @"{\rtf1\ansi{\pntext\f0 3.\tab}{\*\pn\pnlvlbody\pndec\pnstart3\pnindent720\pnsp240\pnprev\pnql{\pntxtb (}{\pntxta )}}\pard\li720\fi-360 Legacy\par}";
 
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, read.ToRtfLossless());
-        RtfParagraph paragraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Legacy", paragraph.ToPlainText());
         Assert.Equal(RtfListKind.Decimal, paragraph.ListKind);
         Assert.True(paragraph.LegacyNumbering.Enabled);
@@ -59,11 +59,11 @@ public partial class RtfDocumentRichFeatureTests {
         });
         paragraph.Indentation(left: OfficeLength.Points(36), firstLine: OfficeLength.Points(-18));
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\pn\pnlvlbody\pndec\pnf1\pnfs24\pnb1\pni0\pncaps1\pnscaps0\pnuldb\pnstrike1\pncf2{\pntxtb (}{\pntxta )}\pnnumonce1\pnacross0\pnindent720\pnsp240\pnprev1\pnqc\pnstart3\pnhang1\pnrestart0}", rtf, StringComparison.Ordinal);
-        RtfParagraph roundTrip = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph roundTrip = Assert.Single(read.Paragraphs);
         Assert.True(roundTrip.LegacyNumbering.Enabled);
         Assert.Equal(RtfLegacyNumberingLevelKind.Body, roundTrip.LegacyNumbering.LevelKind);
         Assert.Equal(RtfLegacyNumberingStyle.Decimal, roundTrip.LegacyNumbering.NumberStyle);
@@ -93,10 +93,10 @@ public partial class RtfDocumentRichFeatureTests {
     public void Read_Binds_Word95_Legacy_Numbering_In_Stylesheet_Losslessly() {
         const string rtf = @"{\rtf1\ansi{\stylesheet{\s1{\*\pn\pnlvlbody\pnucrm\pnstart4\pnindent720\pnsp240\pnqr{\pntxtb Chapter }{\pntxta .}}\li720\fi-360 Numbered Heading;}}\pard\s1 Heading\par}";
 
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, read.ToRtfLossless());
-        RtfStyle style = Assert.Single(read.Document.Styles);
+        RtfStyle style = Assert.Single(read.Styles);
         Assert.Equal(1, style.Id);
         Assert.Equal("Numbered Heading", style.Name);
         Assert.Equal(720, style.LeftIndentTwips);
@@ -130,11 +130,11 @@ public partial class RtfDocumentRichFeatureTests {
         });
         document.AddParagraph("Heading").Style(1);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\stylesheet{\s1{\*\pn\pnlvlbody\pnucrm{\pntxtb Chapter}{\pntxta .}\pnindent720\pnsp240\pnqr\pnstart4}\li720\fi-360 Numbered Heading;}}", rtf, StringComparison.Ordinal);
-        RtfStyle roundTrip = Assert.Single(read.Document.Styles);
+        RtfStyle roundTrip = Assert.Single(read.Styles);
         Assert.True(roundTrip.LegacyNumbering.Enabled);
         Assert.Equal(RtfLegacyNumberingLevelKind.Body, roundTrip.LegacyNumbering.LevelKind);
         Assert.Equal(RtfLegacyNumberingStyle.UpperRoman, roundTrip.LegacyNumbering.NumberStyle);
@@ -150,10 +150,10 @@ public partial class RtfDocumentRichFeatureTests {
     public void Read_Binds_Word97_ListText_As_Marker_Not_Body_Text_Losslessly() {
         const string rtf = @"{\rtf1\ansi{\listtext\f0 1.\tab}\pard\ls3\ilvl0 Item\par}";
 
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, read.ToRtfLossless());
-        RtfParagraph paragraph = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(read.Paragraphs);
         Assert.Equal("Item", paragraph.ToPlainText());
         Assert.NotNull(paragraph.ListText);
         Assert.Equal("1.\t", paragraph.ListText!.ToPlainText());
@@ -168,12 +168,12 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.List(listId: 3, level: 0, kind: RtfListKind.Decimal);
         paragraph.ListText(marker => marker.AddText("1.\t").FontId = 0);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\listtext \f0 1.\tab }", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\pard\ls3\ilvl0\ql Item\par", rtf, StringComparison.Ordinal);
-        RtfParagraph roundTrip = Assert.Single(read.Document.Paragraphs);
+        RtfParagraph roundTrip = Assert.Single(read.Paragraphs);
         Assert.Equal("Item", roundTrip.ToPlainText());
         Assert.NotNull(roundTrip.ListText);
         Assert.Equal("1.\t", roundTrip.ListText!.ToPlainText());

@@ -11,11 +11,11 @@ public sealed class BibliographyReviewWave48RegressionTests {
     [InlineData(" ", "  ")]
     public void EndNote_preserves_distinct_blank_year_and_publication_date_components(string year, string publicationDate) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles><dates><year>" + year + "</year><pub-dates><date>" + publicationDate + "</date></pub-dates></dates></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Dates);
 
         Assert.Equal(publicationDate, reopened.Literal);
         Assert.Equal(year, Assert.Single(reopened.NativeFields, field => field.Name == "year").Value);
@@ -26,11 +26,11 @@ public sealed class BibliographyReviewWave48RegressionTests {
     [InlineData(" ")]
     public void EndNote_preserves_blank_year_only_date_carriers(string year) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles><dates><year>" + year + "</year></dates></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].Dates);
 
         Assert.Equal(year, reopened.Literal);
         Assert.Equal(year, Assert.Single(reopened.NativeFields, field => field.Name == "year").Value);
@@ -41,7 +41,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
     [InlineData(" ")]
     public void EndNote_preserves_blank_periodical_title_carriers(string title) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><periodical><full-title>" + title + "</full-title></periodical></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Publisher = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
@@ -57,11 +57,11 @@ public sealed class BibliographyReviewWave48RegressionTests {
     [InlineData(" ")]
     public void EndNote_preserves_blank_redundant_periodical_title_carriers(string title) {
         string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><secondary-title>Journal</secondary-title></titles><periodical><full-title>" + title + "</full-title></periodical></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Publisher = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
         BibliographyNativeField nativePeriodical = Assert.Single(reopened.NativeFields, field => field.Name == "periodical");
         XElement periodical = XElement.Parse(nativePeriodical.RawValue!, LoadOptions.PreserveWhitespace);
 
@@ -77,7 +77,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
         for (int index = 1; index < count; index++) source.Append("PT  - Unknown\n      Type\n");
         source.Append("PMID- 1\n");
 
-        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source.ToString(), BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source.ToString(), new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         Assert.Equal(BibliographyItemType.ArticleJournal, item.Type);
         Assert.Equal("Journal Article", item.NativeType);
@@ -88,7 +88,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
     public void NBIB_continued_type_can_become_the_first_recognized_publication_type() {
         const string source = "PT  - Conference\n      Paper\nPT  - Journal Article\nPMID- 1\n";
 
-        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, BibliographyFormat.Nbib).Document.Items);
+        BibliographyItem item = Assert.Single(BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.Nbib }).Items);
 
         Assert.Equal(BibliographyItemType.PaperConference, item.Type);
         Assert.Equal("Conference Paper", item.NativeType);
@@ -106,7 +106,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
         BibliographyWriteResult permissive = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
-        BibliographyReadResult reopened = BibliographyDocument.Parse(permissive.Content, BibliographyFormat.CslJson);
+        BibliographyDocument reopened = BibliographyDocument.Parse(permissive.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV247" || diagnostic.Code == "BIBCONV126");
         Assert.Contains(permissive.Report.NativeDiagnostics, diagnostic => diagnostic.Code == diagnosticCode && diagnostic.Field!.EndsWith("custom", StringComparison.Ordinal));
@@ -123,7 +123,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
         BibliographyDocument document = CreateCslDocumentWithNative(owner, nested);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyReadResult reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson);
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         Assert.False(reopened.HasErrors);
         Assert.DoesNotContain(written.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV126");
@@ -150,7 +150,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
 
-        Assert.Equal("book", Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items).NativeType);
+        Assert.Equal("book", Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items).NativeType);
     }
 
     private static BibliographyDocument CreateCslDocumentWithNative(string owner, string raw) {

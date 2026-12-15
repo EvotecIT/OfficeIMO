@@ -42,8 +42,8 @@ public static partial class BookManuscriptImporter {
         string? description = null;
         string? subject = null;
         if (extension == ".rtf") {
-            RtfReadResult rtf = await RtfDocument.LoadAsync(input, settings?.RtfLoad, cancellationToken: token).ConfigureAwait(false);
-            using RtfDocument source = rtf.Document;
+            RtfDocument rtf = await RtfDocument.LoadAsync(input, settings?.RtfLoad, cancellationToken: token).ConfigureAwait(false);
+            using RtfDocument source = rtf;
             projected = await rtf.ToWordAsync(settings?.RtfWord, token).ConfigureAwait(false);
         } else {
             OdfLoadOptions load = settings?.OpenDocumentLoad ?? new OdfLoadOptions();

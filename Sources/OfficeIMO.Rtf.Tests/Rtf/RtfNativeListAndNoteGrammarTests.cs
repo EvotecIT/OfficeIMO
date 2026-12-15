@@ -10,7 +10,7 @@ public sealed class RtfNativeListAndNoteGrammarTests {
     [InlineData(true)]
     public void NoteReferenceBookmarksAndEmptyRunsDoNotCauseDuplicateMarkers(bool emptyRun) {
         const string input = @"{\rtf1\ansi Body\chftn{\footnote\pard{\*\bkmkstart noteRef}\chftn{\*\bkmkend noteRef}Note text}\par}";
-        RtfDocument document = RtfDocument.Parse(input).Document;
+        RtfDocument document = RtfDocument.Parse(input);
         if (emptyRun) {
             document = RtfDocument.Create();
             var note = new RtfNote(RtfNoteKind.Footnote);
@@ -23,7 +23,7 @@ public sealed class RtfNativeListAndNoteGrammarTests {
             document.AddParagraph("Body").AddNoteReference(note);
         }
         for (int pass = 0; pass < 3; pass++) {
-            document = RtfDocument.Parse(document.ToRtf().Value).Document;
+            document = RtfDocument.Parse(document.ToRtf());
             RtfParagraph paragraph = Assert.Single(document.Notes[0].Paragraphs);
             Assert.Equal("Note text", paragraph.ToPlainText());
             Assert.Single(paragraph.Inlines.OfType<RtfGeneratedText>());
@@ -44,7 +44,7 @@ public sealed class RtfNativeListAndNoteGrammarTests {
         note.AddParagraph("Full note text");
         document.AddParagraph("Body").AddNoteReference(note);
         for (int pass = 0; pass < 3; pass++) {
-            document = RtfDocument.Parse(document.ToRtf().Value).Document;
+            document = RtfDocument.Parse(document.ToRtf());
             RtfNote reopened = Assert.Single(document.Notes);
             Assert.Equal("Full note text", reopened.ToPlainText());
             RtfGeneratedText marker = Assert.IsType<RtfGeneratedText>(reopened.Paragraphs[0].Inlines[0]);
@@ -60,9 +60,9 @@ public sealed class RtfNativeListAndNoteGrammarTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Body").AddFootnote("1", "Footnote");
         document.AddParagraph("Body").AddEndnote("E", "Endnote");
-        RtfReadResult result = RtfDocument.Parse(document.ToRtf().Value);
+        RtfDocument result = RtfDocument.Parse(document.ToRtf());
         Assert.Equal(2, Assert.Single(result.SyntaxTree.Root.Children.OfType<RtfControlWord>(), item => item.Name == "fet").Parameter);
-        Assert.Equal(new[] { RtfNoteKind.Footnote, RtfNoteKind.Endnote }, result.Document.Notes.Select(note => note.Kind));
+        Assert.Equal(new[] { RtfNoteKind.Footnote, RtfNoteKind.Endnote }, result.Notes.Select(note => note.Kind));
     }
 
     [Theory]
@@ -74,8 +74,8 @@ public sealed class RtfNativeListAndNoteGrammarTests {
         note.AddParagraph(emptyLast ? null : "Second").List();
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Body").AddNoteReference(note);
-        RtfReadResult result = RtfDocument.Parse(document.ToRtf().Value);
-        Assert.Equal(new[] { "First", emptyLast ? "" : "Second" }, result.Document.Notes[0].Paragraphs.Select(paragraph => paragraph.ToPlainText()));
+        RtfDocument result = RtfDocument.Parse(document.ToRtf());
+        Assert.Equal(new[] { "First", emptyLast ? "" : "Second" }, result.Notes[0].Paragraphs.Select(paragraph => paragraph.ToPlainText()));
     }
 
     [Fact]
@@ -83,13 +83,13 @@ public sealed class RtfNativeListAndNoteGrammarTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Bullet").List();
         document.AddParagraph("Anchor").AddFootnote("1", "Note bullet").Note!.Paragraphs[0].List(3);
-        RtfReadResult reopened = RtfDocument.Parse(document.ToRtf().Value);
+        RtfDocument reopened = RtfDocument.Parse(document.ToRtf());
         Assert.DoesNotContain(reopened.SyntaxTree.Root.Children.OfType<RtfControlWord>(), item => item.Name == "pn");
         RtfGroup noteGroup = Assert.Single(reopened.SyntaxTree.Root.Children.OfType<RtfGroup>(), item => item.Destination == "footnote");
         Assert.DoesNotContain(noteGroup.Children.OfType<RtfControlWord>(), item => item.Name == "pn");
-        Assert.Equal(RtfListKind.Bullet, reopened.Document.ResolveListFormatting(reopened.Document.Paragraphs[0])!.Level.Kind);
-        Assert.Equal(RtfListKind.Bullet, reopened.Document.ResolveListFormatting(reopened.Document.Notes[0].Paragraphs[0])!.Level.Kind);
-        Assert.Equal("Anchor1", reopened.Document.Paragraphs[1].ToPlainText());
+        Assert.Equal(RtfListKind.Bullet, reopened.ResolveListFormatting(reopened.Paragraphs[0])!.Level.Kind);
+        Assert.Equal(RtfListKind.Bullet, reopened.ResolveListFormatting(reopened.Notes[0].Paragraphs[0])!.Level.Kind);
+        Assert.Equal("Anchor1", reopened.Paragraphs[1].ToPlainText());
     }
 
     [Theory]
@@ -103,23 +103,23 @@ public sealed class RtfNativeListAndNoteGrammarTests {
         document.AddListDefinition(10).AddLevel(RtfListKind.Bullet).Text = template;
         document.AddListOverride(1, 10);
         document.AddParagraph("Bullet").List();
-        var result = RtfDocument.Parse(document.ToRtf().Value);
+        var result = RtfDocument.Parse(document.ToRtf());
         RtfGroup table = Assert.Single(result.SyntaxTree.Root.Children.OfType<RtfGroup>(), item => item.Destination == "listtable");
         RtfGroup level = Assert.Single(Assert.Single(table.Children.OfType<RtfGroup>()).Children.OfType<RtfGroup>(), item => item.Destination == "listlevel");
         RtfGroup text = Assert.Single(level.Children.OfType<RtfGroup>(), item => item.Destination == "leveltext");
         Assert.Equal(new[] { 8226, 8212, 8206 }, text.Children.OfType<RtfControlWord>().Where(item => item.Name == "u").Select(item => item.Parameter!.Value));
-        Assert.Equal(template, result.Document.ListDefinitions[0].Levels[0].Text);
+        Assert.Equal(template, result.ListDefinitions[0].Levels[0].Text);
     }
 
     [Fact]
     public void StandardEndnoteDestinationRetainsItsKindAndAutomaticReference() {
         const string input = @"{\rtf1\ansi Body\chftn{\footnote\ftnalt\pard Endnote text\par}\par}";
-        RtfReadResult read = RtfDocument.Parse(input);
-        Assert.Equal(RtfNoteKind.Endnote, Assert.Single(read.Document.Notes).Kind);
+        RtfDocument read = RtfDocument.Parse(input);
+        Assert.Equal(RtfNoteKind.Endnote, Assert.Single(read.Notes).Kind);
         Assert.Equal(input, read.ToRtfLossless());
-        string output = read.Document.ToRtf().Value;
+        string output = read.ToRtf();
         Assert.Contains(@"{\footnote\ftnalt", output, StringComparison.Ordinal);
-        RtfDocument reopened = RtfDocument.Parse(output).Document;
+        RtfDocument reopened = RtfDocument.Parse(output);
         Assert.Equal(RtfNoteKind.Endnote, Assert.Single(reopened.Notes).Kind);
         Assert.Same(reopened.Notes[0], Assert.Single(reopened.Paragraphs[0].Inlines.OfType<RtfGeneratedText>()).Note);
         Assert.Equal(new[] { "Endnote text", "" }, reopened.Notes[0].Paragraphs.Select(paragraph => paragraph.ToPlainText()));

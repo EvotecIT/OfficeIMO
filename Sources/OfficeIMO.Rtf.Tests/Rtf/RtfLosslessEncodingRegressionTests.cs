@@ -12,12 +12,12 @@ public class RtfLosslessEncodingRegressionTests {
         string input = @"{\rtf1\ansi\uc" + count + @" {\b Target}\u937" + fallback + @"\par}";
         RtfLosslessEditor editor = RtfDocument.Parse(input).EditLossless();
         editor.ReplaceText("Target", "ż 😀");
-        Assert.Equal("ż 😀Ω", editor.ToReadResult().Document.Paragraphs[0].ToPlainText());
+        Assert.Equal("ż 😀Ω", editor.ToDocument().Paragraphs[0].ToPlainText());
         Assert.Contains(@"\u937" + fallback, editor.ToRtf(), StringComparison.Ordinal);
         editor.AppendParagraph("Zażółć 😀");
-        Assert.Equal("Zażółć 😀", editor.ToReadResult().Document.Paragraphs.Last().ToPlainText());
+        Assert.Equal("Zażółć 😀", editor.ToDocument().Paragraphs.Last().ToPlainText());
         editor.InsertRootParagraph(editor.RootNodeCount, "Śródka");
-        Assert.Equal("Śródka", editor.ToReadResult().Document.Paragraphs.Last().ToPlainText());
+        Assert.Equal("Śródka", editor.ToDocument().Paragraphs.Last().ToPlainText());
     }
 
     [Theory]
@@ -30,7 +30,7 @@ public class RtfLosslessEncodingRegressionTests {
         editor.SetStyleName(5, "Śródka");
         editor.SetDocumentVariable("żName", "Łódź");
         editor.SetRevisionAuthor(0, "Przemysław");
-        RtfDocument document = editor.ToReadResult().Document;
+        RtfDocument document = editor.ToDocument();
         Assert.Equal("Zażółć", document.Properties.Title);
         Assert.Equal("Czcionka ż", document.Fonts.Single(font => font.Id == 3).Name);
         Assert.Equal("Śródka", document.Styles.Single(style => style.Id == 5).Name);

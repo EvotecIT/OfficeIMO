@@ -71,7 +71,6 @@ internal static class ConversionApiCompileContract {
         PowerPointDocument powerPoint,
         PublisherDocument publisher,
         RtfDocument rtf,
-        RtfReadResult rtfRead,
         VisioDocument visio,
         WordDocument word,
         GoogleWorkspaceSession session) {
@@ -115,7 +114,6 @@ internal static class ConversionApiCompileContract {
         _ = OfficeIMO.Html.HtmlRtfConverterExtensions.ToRtf(html);
         _ = OfficeIMO.Html.HtmlRtfConverterExtensions.ToHtml(rtf);
         _ = OfficeIMO.Word.Rtf.WordRtfConverterExtensions.ToRtf(word);
-        _ = OfficeIMO.Word.Rtf.WordRtfConverterExtensions.ToWord(rtfRead);
         _ = OfficeIMO.Excel.Html.ExcelHtmlConverterExtensions.ToHtml(excel);
         _ = OfficeIMO.Excel.Html.HtmlExcelConverterExtensions.ToExcel(html);
         _ = OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionExtensions.ToOpenDocument(excel);

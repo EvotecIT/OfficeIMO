@@ -20,8 +20,8 @@ public partial class RtfDocumentRichFeatureTests {
         item.AddText("Docs at ");
         item.AddText("OfficeIMO").Style(2).Hyperlink(new Uri("https://github.com/EvotecIT/OfficeIMO"));
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
         Assert.Contains(@"{\info{\title RTF Contract}{\author OfficeIMO}}", rtf, StringComparison.Ordinal);
@@ -29,17 +29,17 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Contains(@"{\*\listtable", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\*\listoverridetable", rtf, StringComparison.Ordinal);
         Assert.Contains(@"HYPERLINK ""https://github.com/EvotecIT/OfficeIMO""", rtf, StringComparison.Ordinal);
-        Assert.Equal("RTF Contract", read.Document.Properties.Title);
-        Assert.Equal("OfficeIMO", read.Document.Properties.Author);
-        Assert.Contains(read.Document.Styles, style => style.Id == 1 && style.Name == "Heading 1");
-        Assert.Contains(read.Document.Styles, style => style.Id == 2 && style.Kind == RtfStyleKind.Character && style.Additive);
-        Assert.Equal(RtfTextAlignment.Center, read.Document.Paragraphs[0].Alignment);
-        Assert.Equal(1, read.Document.Paragraphs[0].StyleId);
-        Assert.Single(read.Document.ListDefinitions);
-        Assert.Single(read.Document.ListOverrides);
-        Assert.Equal(read.Document.ListOverrides[0].ListId, read.Document.Paragraphs[1].ListDefinitionId);
-        Assert.Equal(RtfListKind.Bullet, read.Document.Paragraphs[1].ListKind);
-        RtfField hyperlink = Assert.Single(read.Document.Paragraphs[1].Inlines.OfType<RtfField>());
+        Assert.Equal("RTF Contract", read.Properties.Title);
+        Assert.Equal("OfficeIMO", read.Properties.Author);
+        Assert.Contains(read.Styles, style => style.Id == 1 && style.Name == "Heading 1");
+        Assert.Contains(read.Styles, style => style.Id == 2 && style.Kind == RtfStyleKind.Character && style.Additive);
+        Assert.Equal(RtfTextAlignment.Center, read.Paragraphs[0].Alignment);
+        Assert.Equal(1, read.Paragraphs[0].StyleId);
+        Assert.Single(read.ListDefinitions);
+        Assert.Single(read.ListOverrides);
+        Assert.Equal(read.ListOverrides[0].ListId, read.Paragraphs[1].ListDefinitionId);
+        Assert.Equal(RtfListKind.Bullet, read.Paragraphs[1].ListKind);
+        RtfField hyperlink = Assert.Single(read.Paragraphs[1].Inlines.OfType<RtfField>());
         Assert.Equal(new Uri("https://github.com/EvotecIT/OfficeIMO"), hyperlink.Hyperlink);
         Assert.Equal("OfficeIMO", hyperlink.ToPlainText());
     }
@@ -71,13 +71,13 @@ public partial class RtfDocumentRichFeatureTests {
         monospace.CodePage = 1250;
         document.AddParagraph().AddText("Code").FontId = monospaceFontId;
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.StartsWith(@"{\rtf1\ansi\deff1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\fonttbl{\f0\fswiss\fcharset0\fprq2\cpg1252\fbias0{\*\panose 020F0502020204030204}{\*\fname Calibri}{\*\fontemb\fttruetype{\*\fontfile\cpg1252 Calibri.ttf} 010203ff} Calibri{\*\falt Arial};}{\f1\fmodern\fcharset238\fprq1\cpg1250 Consolas;}}", rtf, StringComparison.Ordinal);
-        Assert.Equal(monospaceFontId, read.Document.Settings.DefaultFontId);
-        RtfFont readDefault = read.Document.Fonts.Single(font => font.Id == 0);
+        Assert.Equal(monospaceFontId, read.Settings.DefaultFontId);
+        RtfFont readDefault = read.Fonts.Single(font => font.Id == 0);
         Assert.Equal(RtfFontFamily.Swiss, readDefault.Family);
         Assert.Equal(0, readDefault.Charset);
         Assert.Equal(2, readDefault.Pitch);
@@ -91,12 +91,12 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal("Calibri.ttf", readDefault.Embedding.FileName);
         Assert.Equal(1252, readDefault.Embedding.FileCodePage);
         Assert.Equal(new byte[] { 1, 2, 3, 255 }, readDefault.Embedding.Data);
-        RtfFont readMonospace = read.Document.Fonts.Single(font => font.Id == monospaceFontId);
+        RtfFont readMonospace = read.Fonts.Single(font => font.Id == monospaceFontId);
         Assert.Equal(RtfFontFamily.Modern, readMonospace.Family);
         Assert.Equal(238, readMonospace.Charset);
         Assert.Equal(1, readMonospace.Pitch);
         Assert.Equal(1250, readMonospace.CodePage);
-        Assert.Equal(monospaceFontId, Assert.Single(Assert.Single(read.Document.Paragraphs).Runs).FontId);
+        Assert.Equal(monospaceFontId, Assert.Single(Assert.Single(read.Paragraphs).Runs).FontId);
     }
 
     [Fact]
@@ -109,15 +109,15 @@ public partial class RtfDocumentRichFeatureTests {
         paragraph.StyleId = style.Id;
         paragraph.AddText(" text").FontId = fontId;
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\uc2", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\u380??", rtf, StringComparison.Ordinal);
-        Assert.Contains(read.Document.Fonts, font => font.Id == fontId && font.Name == "Zażółć Font");
-        Assert.Contains(read.Document.Styles, readStyle => readStyle.Id == style.Id && readStyle.Name == "Styl zażółć");
-        Assert.Equal(style.Id, Assert.Single(read.Document.Paragraphs).StyleId);
-        Assert.Contains(Assert.Single(read.Document.Paragraphs).Runs, run => run.FontId == fontId);
+        Assert.Contains(read.Fonts, font => font.Id == fontId && font.Name == "Zażółć Font");
+        Assert.Contains(read.Styles, readStyle => readStyle.Id == style.Id && readStyle.Name == "Styl zażółć");
+        Assert.Equal(style.Id, Assert.Single(read.Paragraphs).StyleId);
+        Assert.Contains(Assert.Single(read.Paragraphs).Runs, run => run.FontId == fontId);
     }
 
     [Fact]
@@ -133,11 +133,11 @@ public partial class RtfDocumentRichFeatureTests {
         hyperlink.Shade = 25;
         document.AddParagraph().AddText("Accent").ForegroundColorIndex = accentIndex;
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\colortbl;\red68\green114\blue196\caccentone\ctint40;\red5\green99\blue193\chyperlink\cshade25;}", rtf, StringComparison.Ordinal);
-        Assert.Collection(read.Document.Colors,
+        Assert.Collection(read.Colors,
             color => {
                 Assert.Equal(RtfThemeColor.AccentOne, color.ThemeColor);
                 Assert.Equal(40, color.Tint);
@@ -148,7 +148,7 @@ public partial class RtfDocumentRichFeatureTests {
                 Assert.Null(color.Tint);
                 Assert.Equal(25, color.Shade);
             });
-        Assert.Equal(accentIndex, Assert.Single(Assert.Single(read.Document.Paragraphs).Runs).ForegroundColorIndex);
+        Assert.Equal(accentIndex, Assert.Single(Assert.Single(read.Paragraphs).Runs).ForegroundColorIndex);
     }
 
     [Fact]
@@ -160,11 +160,11 @@ public partial class RtfDocumentRichFeatureTests {
         network.OperatingSystemNumber = 42;
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf, RtfLoadOptions.CreateCompatibilityProfile());
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf, RtfLoadOptions.CreateCompatibilityProfile());
 
         Assert.Contains(@"{\*\filetbl{\file\fid0\frelative18\fvalidntfs C:\\Private\\Resume\\Edu\\File2.docx}{\file\fid1\fosnum42\fvalidntfs\fnetwork \\\\Server\\Share\\Linked.docx}}", rtf, StringComparison.Ordinal);
-        Assert.Collection(read.Document.FileReferences,
+        Assert.Collection(read.FileReferences,
             file => {
                 Assert.Equal(0, file.Id);
                 Assert.Equal(@"C:\Private\Resume\Edu\File2.docx", file.Path);
@@ -179,7 +179,7 @@ public partial class RtfDocumentRichFeatureTests {
                 Assert.Equal(42, file.OperatingSystemNumber);
                 Assert.Equal(RtfFileSource.Ntfs | RtfFileSource.Network, file.Sources);
             });
-        Assert.Equal("Body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Fact]
@@ -189,11 +189,11 @@ public partial class RtfDocumentRichFeatureTests {
         document.AddXmlNamespace(1, "http://schemas.example.test/word");
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\*\xmlnstbl{\xmlns1 http://schemas.example.test/word;}{\xmlns2 urn:contoso:custom;}}", rtf, StringComparison.Ordinal);
-        Assert.Collection(read.Document.XmlNamespaces,
+        Assert.Collection(read.XmlNamespaces,
             ns => {
                 Assert.Equal(1, ns.Id);
                 Assert.Equal("http://schemas.example.test/word", ns.Uri);
@@ -202,7 +202,7 @@ public partial class RtfDocumentRichFeatureTests {
                 Assert.Equal(2, ns.Id);
                 Assert.Equal("urn:contoso:custom", ns.Uri);
             });
-        Assert.Equal("Body", Assert.Single(read.Document.Paragraphs).ToPlainText());
+        Assert.Equal("Body", Assert.Single(read.Paragraphs).ToPlainText());
     }
 
     [Fact]
@@ -233,11 +233,11 @@ public partial class RtfDocumentRichFeatureTests {
         character.LinkedStyleId = 1;
         document.AddParagraph("Heading").Style(1);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\stylesheet{\s1{\*\keycode\shift\ctrl n}\sbasedon0\snext1\slink2\sautoupd\shidden\slocked\spersonal\scompose\sreply\ssemihidden\sunhideused\sqformat\spriority9\styrsid123 Heading 1;}{\*\cs2\slink1\additive Character Link;}}", rtf, StringComparison.Ordinal);
-        RtfStyle readHeading = read.Document.Styles.Single(style => style.Id == 1 && style.Kind == RtfStyleKind.Paragraph);
+        RtfStyle readHeading = read.Styles.Single(style => style.Id == 1 && style.Kind == RtfStyleKind.Paragraph);
         Assert.NotNull(readHeading.KeyCode);
         Assert.True(readHeading.KeyCode.Shift);
         Assert.True(readHeading.KeyCode.Control);
@@ -258,7 +258,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.True(readHeading.QuickFormat);
         Assert.Equal(9, readHeading.Priority);
         Assert.Equal(123, readHeading.RevisionSaveId);
-        RtfStyle readCharacter = read.Document.Styles.Single(style => style.Id == 2 && style.Kind == RtfStyleKind.Character);
+        RtfStyle readCharacter = read.Styles.Single(style => style.Id == 2 && style.Kind == RtfStyleKind.Character);
         Assert.True(readCharacter.Additive);
         Assert.Equal(1, readCharacter.LinkedStyleId);
     }
@@ -279,11 +279,11 @@ public partial class RtfDocumentRichFeatureTests {
         style.HighlightColorIndex = yellow;
         document.AddParagraph("Styled").Style(style.Id);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\stylesheet{\s7\b\i\uldb\fs31\f1\cf1\highlight2 Accent;}}", rtf, StringComparison.Ordinal);
-        RtfStyle readStyle = Assert.Single(read.Document.Styles);
+        RtfStyle readStyle = Assert.Single(read.Styles);
         Assert.Equal(style.Id, readStyle.Id);
         Assert.Equal("Accent", readStyle.Name);
         Assert.Equal(true, readStyle.Bold);
@@ -293,7 +293,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(fontId, readStyle.FontId);
         Assert.Equal(red, readStyle.ForegroundColorIndex);
         Assert.Equal(yellow, readStyle.HighlightColorIndex);
-        Assert.Equal(style.Id, Assert.Single(read.Document.Paragraphs).StyleId);
+        Assert.Equal(style.Id, Assert.Single(read.Paragraphs).StyleId);
     }
 
     [Fact]
@@ -340,11 +340,11 @@ public partial class RtfDocumentRichFeatureTests {
         style.ParagraphAlignment = RtfTextAlignment.Justify;
         document.AddParagraph("Styled").Style(style.Id);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\stylesheet{\s8\pagebb\keepn\keep\noline\hyphpar\contextualspace0\adjustright\nosnaplinegrid\nowidctlpar\outlinelevel3\ltrpar\absw3600\absh0\phmrg\posnegx-180\pvpara\posy720\abslock\absnoovrlp1\nowrap\dxfrtext120\dfrmtxtx240\dfrmtxty360\overlay\dropcapli2\dropcapt1\tldot\tqr\tx2880\li720\ri360\fi-180\sb120\sa240\sbauto0\saauto1\sl360\slmult1\cbpat1\cfpat2\shading5000\bgdkhoriz\brdrt\brdrs\brdrw12\brdrcf1\brdrl\brdrdb\brdrw8\brdrcf2\brdrb\brdrdot\brdrr\brdrdash\qj Block;}}", rtf, StringComparison.Ordinal);
-        RtfStyle readStyle = Assert.Single(read.Document.Styles);
+        RtfStyle readStyle = Assert.Single(read.Styles);
         Assert.Equal(style.Id, readStyle.Id);
         Assert.Equal("Block", readStyle.Name);
         Assert.Equal(true, readStyle.PageBreakBefore);
@@ -401,7 +401,7 @@ public partial class RtfDocumentRichFeatureTests {
         Assert.Equal(RtfParagraphBorderStyle.Dotted, readStyle.BottomBorder.Style);
         Assert.Equal(RtfParagraphBorderStyle.Dashed, readStyle.RightBorder.Style);
         Assert.Equal(RtfTextAlignment.Justify, readStyle.ParagraphAlignment);
-        Assert.Equal(style.Id, Assert.Single(read.Document.Paragraphs).StyleId);
+        Assert.Equal(style.Id, Assert.Single(read.Paragraphs).StyleId);
     }
 
     [Fact]
@@ -444,11 +444,11 @@ public partial class RtfDocumentRichFeatureTests {
         cell.TopBorder.ColorIndex = blue;
         document.AddParagraph("Body");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult read = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument read = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"{\stylesheet{\*\ts9\tsrowd\trkeep\trkeepfollow\trautofit0\rtlrow\trrh360\trgaph120\trleft720\trftsWidth3\trwWidth5000\trcbpat1\trcfpat2\trpat5\trshdng6250\trbgdkhor\trpaddt120\trpaddft3\trpaddl180\trpaddfl3\trspdt20\trspdft3\tabsnoovrlp\tphpg\tpvpara\tposx1440\tposyb\tdfrmtxtLeft80\trqc\trbrdrt\brdrs\brdrw12\brdrcf1\clftsWidth3\clwWidth2400\clNoWrap\clFitText\clcbpat1\clcfpat2\clshdng3750\clbgdkhor\clvertalc\cltxlrtbv\clbrdrt\brdrdb\brdrw8\brdrcf2\clpadt60\clpadft3\cellx2400 Table Grid;}}", rtf, StringComparison.Ordinal);
-        RtfStyle readStyle = Assert.Single(read.Document.Styles);
+        RtfStyle readStyle = Assert.Single(read.Styles);
         Assert.Equal(style.Id, readStyle.Id);
         Assert.Equal(RtfStyleKind.Table, readStyle.Kind);
         Assert.Equal("Table Grid", readStyle.Name);

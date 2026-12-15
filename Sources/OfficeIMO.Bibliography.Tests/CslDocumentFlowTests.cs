@@ -2,7 +2,7 @@ namespace OfficeIMO.Bibliography.Tests;
 
 public sealed class CslDocumentFlowTests {
     private const string Header = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\">";
-    private static BibliographyDocument Data(string json) => BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+    private static BibliographyDocument Data(string json) => BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
     private static CslCitation Citation(params string[] keys) {
         var cite = new CslCitation("cluster");
         foreach (string key in keys) cite.Items.Add(new CslCitationItem(key));

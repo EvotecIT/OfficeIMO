@@ -31,7 +31,7 @@ public sealed class LatexTechnicalSemanticsTests {
 
     [Fact]
     public void TechnicalDocument_BindsListsFiguresTablesCitationsReferencesAndTheorems() {
-        LatexDocument document = LatexDocument.Parse(TechnicalDocument).Document;
+        LatexDocument document = LatexDocument.Parse(TechnicalDocument);
 
         LatexList list = Assert.Single(document.Lists);
         Assert.Equal(LatexListKind.Unordered, list.Kind);
@@ -67,7 +67,7 @@ public sealed class LatexTechnicalSemanticsTests {
 
     [Fact]
     public void TechnicalSemanticEdits_ReplaceOnlyOwnedSourceSlices() {
-        LatexDocument document = LatexDocument.Parse(TechnicalDocument).Document;
+        LatexDocument document = LatexDocument.Parse(TechnicalDocument);
 
         document.Lists[0].Items[0].Content = "Updated first";
         document.Figures[0].Images[0].Target = "updated.pdf";
@@ -85,7 +85,7 @@ public sealed class LatexTechnicalSemanticsTests {
     [Fact]
     public void SimpleMacroDefinitions_AreClassifiedAndExpandedOnlyWhenExplicitlyEnabled() {
         var options = new LatexLoadOptions { MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions };
-        LatexDocument document = LatexDocument.Parse(TechnicalDocument, options).Document;
+        LatexDocument document = LatexDocument.Parse(TechnicalDocument, options);
 
         LatexMacroDefinition safe = Assert.Single(document.MacroDefinitions, definition => definition.Name == "term");
         LatexMacroDefinition unsafeDefinition = Assert.Single(document.MacroDefinitions, definition => definition.Name == "danger");
@@ -104,7 +104,7 @@ public sealed class LatexTechnicalSemanticsTests {
 
     [Fact]
     public void MacroExpansion_RemainsDisabledUnlessRequested() {
-        LatexDocument document = LatexDocument.Parse(TechnicalDocument).Document;
+        LatexDocument document = LatexDocument.Parse(TechnicalDocument);
 
         Assert.Throws<InvalidOperationException>(() => document.ExpandSimpleMacros("\\term{Value}"));
     }
@@ -114,7 +114,7 @@ public sealed class LatexTechnicalSemanticsTests {
         const string source = "\\newcommand{\\a}{\\b}\\newcommand{\\b}{\\a}";
         LatexDocument document = LatexDocument.Parse(source, new LatexLoadOptions {
             MacroExpansion = LatexMacroExpansion.SafeSimpleDefinitions
-        }).Document;
+        });
 
         LatexMacroExpansionResult result = document.ExpandSimpleMacros("\\a");
 

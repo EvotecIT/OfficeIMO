@@ -159,7 +159,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(7, Assert.Single(roundTrip.Paragraphs).StyleId);
         Assert.Equal(8, Assert.Single(roundTrip.Paragraphs[0].Runs).StyleId);
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         Assert.Contains(@"\s7", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\*\cs8", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\slink8", rtf, StringComparison.Ordinal);
@@ -296,7 +296,7 @@ public class RtfHtmlStylesheetTests {
         Assert.Equal(OfficeLength.Points(0.3), roundTripCell.TopLeftToBottomRightBorder.Width);
         Assert.Equal(red, roundTripCell.TopLeftToBottomRightBorder.ColorIndex);
 
-        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string rtf = roundTrip.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
         Assert.Contains(@"\*\ts9\tsrowd", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trhdr", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\trkeepfollow", rtf, StringComparison.Ordinal);

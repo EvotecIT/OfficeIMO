@@ -33,7 +33,7 @@ public sealed class CslNameCountContractTests {
         string json = "[{\"id\":\"one\",\"type\":\"book\",\"title\":\"One\",\"author\":" + Names(1) + "},{\"id\":\"zero\",\"type\":\"book\",\"title\":\"Zero\",\"author\":" + Names(2) + "}]";
         string style = Header + "<macro name=\"count\"><names variable=\"author\"><name form=\"count\"/><substitute><text variable=\"title\"/></substitute></names></macro><citation><sort><key macro=\"count\" names-min=\"2\" names-use-first=\"0\"/></sort><layout delimiter=\"|\"><text variable=\"title\"/></layout></citation></style>";
         var cluster = new CslCitation("cluster"); cluster.Items.Add(new CslCitationItem("one")); cluster.Items.Add(new CslCitationItem("zero"));
-        Assert.Equal("Zero|One", new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, CslStyle.Parse(style)).Render(new[] { cluster }).Citations.Single().Content);
+        Assert.Equal("Zero|One", new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), CslStyle.Parse(style)).Render(new[] { cluster }).Citations.Single().Content);
     }
 
     [Theory]
@@ -84,7 +84,7 @@ public sealed class CslNameCountContractTests {
         string sort = "<sort><key macro=\"count\" names-min=\"3\" names-use-first=\"3\" sort=\"" + (descending ? "descending" : "ascending") + "\"/><key variable=\"title\"/></sort>";
         string macro = "<macro name=\"count\"><names variable=\"author\"><name form=\"count\" et-al-min=\"3\" et-al-use-first=\"1\"/><substitute><names variable=\"editor\"/></substitute></names></macro>";
         CslStyle style = CslStyle.Parse(Header + macro + "<citation>" + (citationSort ? sort : "") + "<layout delimiter=\"|\"><text variable=\"title\"/></layout></citation><bibliography>" + sort + "<layout><text variable=\"title\"/></layout></bibliography></style>");
-        BibliographyDocument document = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var cluster = new CslCitation("cluster");
         foreach (string key in new[] { "two", "three", "one" }) cluster.Items.Add(new CslCitationItem(key));
         CslRenderResult result = new CslProcessor(document, style).Render(new[] { cluster });
@@ -100,13 +100,13 @@ public sealed class CslNameCountContractTests {
             "{\"id\":\"two\",\"type\":\"book\",\"title\":\"C\",\"author\":" + Names(2) + "}]";
         string style = Header + "<macro name=\"count\"><names variable=\"author\"><name form=\"count\" et-al-min=\"3\" et-al-use-first=\"1\" et-al-use-last=\"true\"/></names></macro><citation><sort><key macro=\"count\" names-min=\"3\" names-use-first=\"1\" names-use-last=\"" + useLast.ToString().ToLowerInvariant() + "\"/><key variable=\"title\" sort=\"descending\"/></sort><layout delimiter=\"|\"><text variable=\"title\"/></layout></citation></style>";
         var cluster = new CslCitation("cluster"); cluster.Items.Add(new CslCitationItem("four")); cluster.Items.Add(new CslCitationItem("two"));
-        Assert.Equal(expected, new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, CslStyle.Parse(style)).Render(new[] { cluster }).Citations.Single().Content);
+        Assert.Equal(expected, new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), CslStyle.Parse(style)).Render(new[] { cluster }).Citations.Single().Content);
     }
 
     private static string Names(int count, string prefix = "Person") => JsonSerializer.Serialize(Enumerable.Range(1, count).Select(index => new { family = prefix + index }));
 
     private static CslRenderResult Render(string fields, string layout, bool html = false, bool repeat = false) {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"" + (fields.Length > 0 ? "," + fields : "") + "}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\"" + (fields.Length > 0 ? "," + fields : "") + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse(Header + "<citation><layout>" + layout + "</layout></citation></style>");
         var first = new CslCitation("first"); first.Items.Add(new CslCitationItem("a"));
         var second = new CslCitation("second"); second.Items.Add(new CslCitationItem("a"));

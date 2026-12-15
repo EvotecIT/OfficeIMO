@@ -2,7 +2,7 @@ namespace OfficeIMO.Bibliography.Tests;
 
 public sealed class CslDisplayProjectionTests {
     private const string Header = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"title\"/></layout></citation>";
-    private static readonly BibliographyDocument Data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\"}]", BibliographyFormat.CslJson).Document;
+    private static readonly BibliographyDocument Data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
     [Theory]
     [InlineData("flush", CslOutputFormat.Html)]
@@ -28,7 +28,7 @@ public sealed class CslDisplayProjectionTests {
 
     [Fact]
     public void LayoutEmphasisAndInputFlipsSurviveProjection() {
-        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"<i>Alpha</i>\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"<i>Alpha</i>\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         const string body = "<layout font-style=\"italic\" suffix=\".\"><text variable=\"citation-number\" prefix=\"[\" suffix=\"]\"/><text variable=\"title\"/></layout>";
         Assert.Equal("<div class=\"csl-entry\"><div class=\"csl-left-margin\"><i>[1]</i></div><div class=\"csl-right-inline\"><i><span style=\"font-style:normal;\">Alpha</span>.</i></div></div>", Render(body, "second-field-align=\"flush\"", data: data).Bibliography.Single().Content);
     }
@@ -82,7 +82,7 @@ public sealed class CslDisplayProjectionTests {
 
     [Fact]
     public void LongestWidthComesFromFinalVisibleColumnsAcrossEntries() {
-        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"ID...\"},{\"id\":\"two\",\"type\":\"book\",\"title\":\"LONG...\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"ID...\"},{\"id\":\"two\",\"type\":\"book\",\"title\":\"LONG...\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         const string body = "<layout prefix=\"(\" strip-periods=\"true\"><text variable=\"title\" display=\"left-margin\"/><text value=\"Ref\" display=\"right-inline\"/></layout>";
         CslRenderResult result = Render(body, data: data);
         Assert.Equal(5, result.BibliographyLayout!.MaxLeftMarginCharacters);
@@ -93,7 +93,7 @@ public sealed class CslDisplayProjectionTests {
 
     [Fact]
     public void IdentifierLinksKeepTheirTargetAndFormattingInsideTheBodyColumn() {
-        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\",\"DOI\":\"10.1234/example\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\",\"DOI\":\"10.1234/example\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         const string body = "<layout suffix=\".\" font-style=\"italic\"><text variable=\"citation-number\"/><group delimiter=\"; \"><text variable=\"title\"/><text variable=\"DOI\"/></group></layout>";
         CslRenderResult result = Render(body, "second-field-align=\"flush\"", data: data);
         Assert.Equal("<div class=\"csl-entry\"><div class=\"csl-left-margin\"><i>1</i></div><div class=\"csl-right-inline\"><i>Alpha; <a href=\"https://doi.org/10.1234/example\">10.1234/example</a>.</i></div></div>", result.Bibliography.Single().Content);

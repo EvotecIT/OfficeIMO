@@ -45,7 +45,7 @@ public sealed class BibliographyReviewWave34RegressionTests {
     public void Bib_diagnostic_locations_recognize_carriage_return_line_endings(string lineEnding) {
         string source = "@book{x}" + lineEnding + "  ignored" + lineEnding + "@book{y}";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibTex);
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
 
         BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, candidate => candidate.Code == "BIBBIB001");
         Assert.Equal(2, diagnostic.Line);

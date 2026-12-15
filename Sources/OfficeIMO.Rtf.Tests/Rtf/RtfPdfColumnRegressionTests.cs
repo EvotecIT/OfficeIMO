@@ -9,7 +9,7 @@ public class RtfPdfColumnRegressionTests {
     [Fact]
     public void ExplicitPageBreakDoesNotBalanceThePrecedingPageAcrossColumns() {
         RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi\paperw12240\paperh15840\margl1440\margr1440
-\sectd\cols2\colsx480\pard Before01\line Before02\line Before03\line Before04\line Before05\line Before06\line Before07\line Before08\page After marker\par}").Document;
+\sectd\cols2\colsx480\pard Before01\line Before02\line Before03\line Before04\line Before05\line Before06\line Before07\line Before08\page After marker\par}");
         using var read = UglyToad.PdfPig.PdfDocument.Open((document.ToPdf(PortableOptions())).ToBytes());
         Assert.Equal(2, read.NumberOfPages);
         var before = read.GetPage(1).GetWords().Where(word => word.Text.StartsWith("Before", StringComparison.Ordinal)).ToArray();

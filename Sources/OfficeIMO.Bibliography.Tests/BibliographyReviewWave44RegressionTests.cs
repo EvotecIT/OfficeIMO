@@ -9,11 +9,11 @@ public sealed class BibliographyReviewWave44RegressionTests {
     public void Accepted_EndNote_record_names_survive_strict_canonical_edits(string recordName, bool withAttributes) {
         string attributes = withAttributes ? " custom=\"value\"" : string.Empty;
         string source = "<xml><records><" + recordName + attributes + "><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></" + recordName + "></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         XElement record = Assert.Single(XDocument.Parse(written.Content).Root!.Element("records")!.Elements());
         Assert.Equal(recordName, record.Name.LocalName);
@@ -29,7 +29,7 @@ public sealed class BibliographyReviewWave44RegressionTests {
         string source = interleavedFields
             ? "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><custom>first</custom><urls><related-urls><url>primary</url><url>extra</url></related-urls></urls><other>last</other></record></records></xml>"
             : "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Original</title></titles><urls><related-urls><url>https://one.example</url><url>https://two.example</url></related-urls></urls></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         BibliographyItem item = Assert.Single(document.Items);
         string[] expectedOrder = interleavedFields
             ? new[] { "custom=first", "url=extra", "other=last" }
@@ -38,7 +38,7 @@ public sealed class BibliographyReviewWave44RegressionTests {
         item.Title = "Edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal(expectedOrder, reopened.NativeFields.Select(field => field.Name + "=" + field.Value));
         Assert.Equal(interleavedFields ? "primary" : "https://one.example", reopened.Url);

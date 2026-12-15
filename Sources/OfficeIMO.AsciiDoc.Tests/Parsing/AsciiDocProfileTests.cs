@@ -9,7 +9,7 @@ public sealed class AsciiDocProfileTests {
 
         AsciiDocDocument document = AsciiDocDocument.Parse(
             source,
-            AsciiDocLoadOptions.CreateProfile(profile)).Document;
+            AsciiDocLoadOptions.CreateProfile(profile));
 
         Assert.Equal(profile, document.Profile);
         Assert.Equal(source, document.ToAsciiDoc());

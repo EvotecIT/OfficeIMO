@@ -5,11 +5,11 @@ public sealed class BibliographyReviewWave39RegressionTests {
     [Fact]
     public void Unknown_EndNote_native_types_survive_strict_same_format_edits() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Custom Type\">13</ref-type><titles><title>Before</title></titles></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Equal(BibliographyItemType.Unknown, reopened.Type);
         Assert.Equal("Custom Type", reopened.NativeType);
@@ -36,7 +36,7 @@ public sealed class BibliographyReviewWave39RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items).Dates);
+        BibliographyDate reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items).Dates);
 
         Assert.Equal(2023, reopened.Year);
         Assert.Equal(2, reopened.Month);
@@ -48,12 +48,12 @@ public sealed class BibliographyReviewWave39RegressionTests {
     [InlineData("[1, 2]")]
     [InlineData("{\"edited\":true}")]
     public void Edited_CSL_aggregate_native_values_preserve_their_formatting(string editedValue) {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"custom\":{\"before\":true}}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"custom\":{\"before\":true}}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         BibliographyNativeField field = Assert.Single(document.Items[0].NativeFields);
         field.Value = editedValue;
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyNativeField reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items).NativeFields);
+        BibliographyNativeField reopened = Assert.Single(Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items).NativeFields);
 
         Assert.Equal(editedValue, reopened.Value);
         Assert.Equal(editedValue, reopened.RawValue);
@@ -63,7 +63,7 @@ public sealed class BibliographyReviewWave39RegressionTests {
     [Fact]
     public void Duplicate_EndNote_root_attribute_carriers_are_diagnosed_before_omission() {
         const string source = "<xml first=\"1\"><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", "<xml second=\"2\" />", "xml"));
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>

@@ -44,7 +44,7 @@ Describe 'Expanded OfficeIMO support' {
         $asciiDocResult.GetType().FullName | Should -Be 'OfficeIMO.OfficeConversionReport'
         $asciiDocResult.HasLoss | Should -BeFalse
         Test-Path -LiteralPath $asciiDocPath | Should -BeTrue
-        (Open-OfficeAsciiDoc -Path $asciiDocPath -AsResult).IsLossless | Should -BeTrue
+        (Open-OfficeAsciiDoc -Path $asciiDocPath).SyntaxTree.IsLossless | Should -BeTrue
         $asciiDocMarkdown = Convert-OfficeDocument -To Markdown -Path $asciiDocPath -FailOnLoss -AsString
         $asciiDocMarkdown | Should -Match 'Portable report'
 
@@ -52,7 +52,7 @@ Describe 'Expanded OfficeIMO support' {
         $latexResult.GetType().FullName | Should -Be 'OfficeIMO.OfficeConversionReport'
         $latexResult.HasLoss | Should -BeFalse
         Test-Path -LiteralPath $latexPath | Should -BeTrue
-        (Open-OfficeLatex -Path $latexPath -AsResult).IsLossless | Should -BeTrue
+        (Open-OfficeLatex -Path $latexPath).SyntaxTree.IsLossless | Should -BeTrue
         $latexMarkdown = Convert-OfficeDocument -To Markdown -Path $latexPath -FailOnLoss -AsString
         $latexMarkdown | Should -Match 'Portable report'
 

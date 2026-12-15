@@ -225,7 +225,7 @@ public sealed class OfficeConversionDestinationFormatTests {
         _ = asynchronous ? await saveAsync() : save();
 
     private static HtmlConversionDocument Html(string body) => HtmlConversionDocument.Parse("<html><body>" + body + "</body></html>");
-    private static RtfDocument Rtf() => RtfDocument.Parse(@"{\rtf1 Text}").Document;
+    private static RtfDocument Rtf() => RtfDocument.Parse(@"{\rtf1 Text}");
     private static OdtDocument Odt() { var document = OdtDocument.Create(); document.AddParagraph("Text"); return document; }
     private static OdsDocument Ods() { var document = OdsDocument.Create(); document.AddSheet("Data"); return document; }
     private static OdpPresentation Odp() { var document = OdpPresentation.Create(); document.AddSlide(); return document; }

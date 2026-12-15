@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests.Rtf;
 public class RtfMarkdownConverterTests {
     [Fact]
     public void AReportKeepsTakingFindingsAfterTheWriterAddedItsOwn() {
-        using RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi caf\u233?}").Document;
+        using RtfDocument document = RtfDocument.Parse(@"{\rtf1\ansi caf\u233?}");
         using var stream = new MemoryStream();
         var report = Assert.IsType<RtfConversionReport>(document.SaveAsMarkdown(stream, new RtfMarkdownExportOptions { Output = { Encoding = System.Text.Encoding.ASCII } }));
         Assert.Contains(report.Diagnostics, finding => finding.Location == "Encoding");
@@ -35,8 +35,6 @@ public class RtfMarkdownConverterTests {
         MarkdownDocument markdown = MarkdownDocument.Create().Paragraph("Markdown to RTF");
         byte[] rtfBytes = markdown.ToRtf().ToBytes();
         Assert.StartsWith("{\\rtf", Encoding.UTF8.GetString(rtfBytes), StringComparison.Ordinal);
-        using MemoryStream rtfStream = markdown.ToRtf().ToStream();
-        Assert.Equal(0, rtfStream.Position);
         using var savedRtf = new MemoryStream();
         await markdown.SaveAsRtfAsync(savedRtf);
         Assert.Equal(rtfBytes, savedRtf.ToArray());
@@ -262,7 +260,7 @@ public class RtfMarkdownConverterTests {
             ```
             """;
 
-        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf().Value).Document;
+        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf());
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         CodeBlock code = Assert.IsType<CodeBlock>(Assert.Single(MarkdownDocument.Parse(roundTripMarkdown).Blocks));
 
@@ -279,7 +277,7 @@ public class RtfMarkdownConverterTests {
             ```
             """;
 
-        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf().Value).Document;
+        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf());
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         CodeBlock code = Assert.IsType<CodeBlock>(Assert.Single(MarkdownDocument.Parse(roundTripMarkdown).Blocks));
 
@@ -378,7 +376,7 @@ public class RtfMarkdownConverterTests {
         string rtf = MarkdownDocument.Parse("""
             1. Parent
                5. Child
-            """).ToRtf().ToRtf().Value;
+            """).ToRtf().ToRtf();
 
         Assert.Contains(@"\listoverridecount0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\listoverridecount9", rtf, StringComparison.Ordinal);
@@ -612,7 +610,7 @@ public class RtfMarkdownConverterTests {
                1. second
             """;
 
-        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf().Value).Document;
+        RtfDocument serialized = RtfDocument.Parse(MarkdownDocument.Parse(markdown).ToRtf().ToRtf());
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
 
         Assert.Contains("5. first", roundTripMarkdown, StringComparison.Ordinal);
@@ -745,7 +743,7 @@ public class RtfMarkdownConverterTests {
             """;
 
         RtfDocument document = MarkdownDocument.Parse(markdown).ToRtf();
-        RtfDocument serialized = RtfDocument.Parse(document.ToRtf().Value).Document;
+        RtfDocument serialized = RtfDocument.Parse(document.ToRtf());
         string roundTripMarkdown = serialized.ToMarkdown().ToMarkdown().Replace("\r\n", "\n");
         MarkdownDocument parsed = MarkdownDocument.Parse(roundTripMarkdown);
         UnorderedListBlock list = Assert.IsType<UnorderedListBlock>(Assert.Single(parsed.Blocks));

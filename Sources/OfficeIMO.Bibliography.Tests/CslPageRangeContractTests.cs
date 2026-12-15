@@ -120,7 +120,7 @@ public sealed class CslPageRangeContractTests {
 
     private static string Render(string page, string? format, string element = "<text variable=\"page\"/>", string locale = "", CslOutputFormat output = CslOutputFormat.PlainText) {
         BibliographyDocument data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"page\":" +
-            JsonSerializer.Serialize(page) + "}]", BibliographyFormat.CslJson).Document;
+            JsonSerializer.Serialize(page) + "}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         CslStyle style = CslStyle.Parse("<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"" +
             (format == null ? string.Empty : " page-range-format=\"" + format + "\"") + ">" + locale +
             "<citation><layout>" + element + "</layout></citation></style>");

@@ -8,8 +8,8 @@ public class RtfAutomaticNoteReferenceTests {
     public void Read_And_Write_Automatic_Footnote_Reference() {
         const string rtf = @"{\rtf1\ansi\pard Body\chftn{\footnote\pard Footnote {\i text}\par} after\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfDocument result = RtfDocument.Parse(rtf);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
 
         Assert.Equal("Body after", paragraph.ToPlainText());
         Assert.Collection(paragraph.Inlines,
@@ -25,9 +25,9 @@ public class RtfAutomaticNoteReferenceTests {
                 Assert.Contains(reference.Note.Paragraphs[0].Runs, run => run.Text == "text" && run.Italic);
             },
             inline => Assert.Equal(" after", Assert.IsType<RtfRun>(inline).Text));
-        Assert.Same(Assert.IsType<RtfGeneratedText>(paragraph.Inlines[1]).Note, Assert.Single(result.Document.Notes));
+        Assert.Same(Assert.IsType<RtfGeneratedText>(paragraph.Inlines[1]).Note, Assert.Single(result.Notes));
 
-        string written = result.Document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
+        string written = result.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
 
         Assert.Contains(@"\chftn {\footnote", written, StringComparison.Ordinal);
         Assert.Contains(@"\i text\i0", written, StringComparison.Ordinal);
@@ -41,8 +41,8 @@ public class RtfAutomaticNoteReferenceTests {
         note.AddParagraph("Endnote body");
         paragraph.AddNoteReference(note);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfDocument roundTrip = RtfDocument.Parse(rtf).Document;
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument roundTrip = RtfDocument.Parse(rtf);
         RtfGeneratedText reference = Assert.IsType<RtfGeneratedText>(Assert.Single(roundTrip.Paragraphs).Inlines[1]);
 
         Assert.Contains(@"\chftn {\footnote\ftnalt", rtf, StringComparison.Ordinal);

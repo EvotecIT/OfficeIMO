@@ -22,8 +22,8 @@ public class RtfLosslessEditorDocumentSettingsTests {
         const string expected = @"{\rtf1\ansi\uc2\deftab1440\deflang1033\adeflang1045\viewkind5\viewzk3\widowctrl0\hyphauto\hyphcaps0\hyphhotz480\margmirror\formprot0\revprot\readprot\revisions0\revprop4\dghspace240\dgvorigin960\dgvshow4\dgsnap0\dgmargin\ltrdoc{\info{\title Keep}}\pard Body \'80\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfReadResult read = editor.ToReadResult();
-        RtfDocumentSettings settings = read.Document.Settings;
+        RtfDocument read = editor.ToDocument();
+        RtfDocumentSettings settings = read.Settings;
         Assert.Equal(2, settings.UnicodeSkipCount);
         Assert.Equal(1440, settings.DefaultTabWidthTwips);
         Assert.Equal(1033, settings.DefaultLanguageId);
@@ -56,7 +56,7 @@ public class RtfLosslessEditorDocumentSettingsTests {
         Assert.False(settings.SnapToDrawingGrid);
         Assert.True(settings.DrawingGridUsesMargins);
         Assert.Equal(RtfTextDirection.LeftToRight, settings.Direction);
-        Assert.Equal("Keep", read.Document.Properties.Title);
+        Assert.Equal("Keep", read.Properties.Title);
         Assert.Contains(@"Body \'80", editor.ToRtf(), StringComparison.Ordinal);
     }
 
@@ -86,7 +86,7 @@ public class RtfLosslessEditorDocumentSettingsTests {
         const string expected = @"{\rtf1\ansi\deftab720\deflang1045\deflangfe1041\adeflang1033\viewkind4\viewscale125\viewzk2\viewbksp1\widowctrl\hyphauto0\hyphcaps\hyphconsec3\hyphhotz360\facingp\margmirror0\formprot\revprot0\annotprot\readprot0\revisions\revprop3\revbar2\dghspace120\dgvspace180\dghorigin720\dgvorigin900\dghshow2\dgvshow3\dgsnap\dgmargin0\rtldoc{\info{\title Keep}}\pard Body\par}";
         Assert.Equal(expected, editor.ToRtf());
 
-        RtfDocumentSettings settings = editor.ToReadResult().Document.Settings;
+        RtfDocumentSettings settings = editor.ToDocument().Settings;
         Assert.Equal(720, settings.DefaultTabWidthTwips);
         Assert.Equal(1045, settings.DefaultLanguageId);
         Assert.True(settings.WidowOrphanControl);

@@ -13,7 +13,7 @@ public sealed class CslShortFieldAliasContractTests {
     [InlineData("container-title", "journalAbbreviation", true)]
     public void InputAliasesSupplyShortTextAndVariableConditionsWithoutRewritingSource(string variable, string alias, bool html) {
         string json = "[{\"id\":\"a\",\"type\":\"book\",\"" + variable + "\":\"Full\",\"" + alias + "\":\"Brief\"}]";
-        BibliographyDocument data = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+        BibliographyDocument data = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string fields = "<group delimiter=\"|\"><text variable=\"" + variable + "-short\"/><text variable=\"" + variable + "\" form=\"short\"/><text variable=\"" + variable + "\"/><choose><if variable=\"" + variable + "-short\"><text value=\"present\"/></if><else><text value=\"missing\"/></else></choose></group>";
         Assert.Equal("Brief|Brief|Full|present", WebUtility.HtmlDecode(Citation(data, fields, html)));
         using JsonDocument saved = JsonDocument.Parse(data.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical }).Content);
@@ -32,7 +32,7 @@ public sealed class CslShortFieldAliasContractTests {
     public void AnExplicitCanonicalFieldTakesPrecedenceIncludingAnEmptyValue(string variable, string alias, string canonical, string expected) {
         string json = "[{\"id\":\"a\",\"type\":\"book\",\"" + alias + "\":\"Alias\",\"" + variable + "\":\"Full\",\"" + variable + "-short\":" + canonical + "}]";
         string fields = "<group delimiter=\"|\"><text variable=\"" + variable + "-short\"/><text variable=\"" + variable + "\" form=\"short\"/><choose><if variable=\"" + variable + "-short\"><text value=\"present\"/></if><else><text value=\"missing\"/></else></choose></group>";
-        Assert.Equal(expected, Citation(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, fields));
+        Assert.Equal(expected, Citation(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), fields));
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public sealed class CslShortFieldAliasContractTests {
         string json = "[{\"id\":\"a\",\"type\":\"book\",\"" + variable + "\":\"Alpha\",\"" + alias + "\":\"Zulu\"}," +
             "{\"id\":\"b\",\"type\":\"book\",\"" + variable + "\":\"Zulu\",\"" + alias + "\":\"Alpha\"}]";
         var style = CslStyle.Parse(Header + "<citation><layout><text variable=\"title\"/></layout></citation><bibliography><sort><key variable=\"" + variable + "-short\"/></sort><layout><text variable=\"" + variable + "\" form=\"short\"/></layout></bibliography></style>");
-        var entries = new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, style).RenderBibliography();
+        var entries = new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), style).RenderBibliography();
         Assert.Equal(new[] { "b", "a" }, entries.Select(entry => entry.Key));
         Assert.Equal(new[] { "Alpha", "Zulu" }, entries.Select(entry => entry.Content));
     }
@@ -54,7 +54,7 @@ public sealed class CslShortFieldAliasContractTests {
         string json = "[{\"id\":\"a\",\"type\":\"book\",\"" + variable + "\":\"Full\",\"" + alias + "\":\"Brief\"}]";
         string shortText = "<text variable=\"" + variable + "\" form=\"short\"/>";
         string fields = "<names variable=\"author\"><substitute>" + shortText + "</substitute></names>" + shortText;
-        Assert.Equal("Brief", Citation(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, fields));
+        Assert.Equal("Brief", Citation(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), fields));
     }
 
     private static string Citation(BibliographyDocument data, string fields, bool html = false) {

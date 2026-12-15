@@ -9,7 +9,7 @@ public sealed class BibliographyReviewRemediationTests {
     public void Parsers_stop_after_the_configured_diagnostic_limit(BibliographyFormat format, string fragment, string separator, int limit) {
         string source = string.Join(separator, Enumerable.Repeat(fragment, 100));
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, format, new BibliographyLoadOptions { MaxDiagnosticCount = limit });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxDiagnosticCount = limit, Format = format });
 
         Assert.True(read.HasErrors);
         Assert.Equal(limit + 1, read.Diagnostics.Count);
@@ -25,7 +25,7 @@ public sealed class BibliographyReviewRemediationTests {
             : "[{\"id\":\"x\",\"type\":\"book\",\"custom\":{\"old\":true}}]";
         string itemField = includeNameAndDateOwners ? "x-item" : "custom";
         string itemValue = includeNameAndDateOwners ? "item-edited" : "flattened";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         BibliographyItem item = document.Items[0];
         item.NativeFields[0].Value = itemValue;
         if (includeNameAndDateOwners) {
@@ -63,7 +63,7 @@ public sealed class BibliographyReviewRemediationTests {
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
-        Assert.False(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).HasErrors);
+        Assert.False(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).HasErrors);
         Assert.DoesNotContain("custom id", written.Content, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(2, strict.Report.Diagnostics.Count(diagnostic => diagnostic.Code == "BIBCONV129"));
     }
@@ -78,7 +78,7 @@ public sealed class BibliographyReviewRemediationTests {
     [InlineData("<xml><extension><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/></extension><records/></xml>", 80, false)]
     [InlineData("<xml xmlns:ext=\"urn:extension\"><records><record><rec-number>1</rec-number><ext:data><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/><x/></ext:data></record></records></xml>", 80, false)]
     public void EndNote_XML_values_observe_the_value_length_limit(string source, int limit, bool requireLengthMessage) {
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml, new BibliographyLoadOptions { MaxValueLength = limit });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = limit, Format = BibliographyFormat.EndNoteXml });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001"
@@ -90,7 +90,7 @@ public sealed class BibliographyReviewRemediationTests {
     public void EndNote_limit_diagnostics_report_character_offsets() {
         const string source = "<xml>\r\n  <records>\r\n    <record>\r\n      <rec-number>1</rec-number>\r\n      <ref-type name=\"Book\">6</ref-type>\r\n      <titles><title>abcdef</title></titles>\r\n    </record>\r\n  </records>\r\n</xml>";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml, new BibliographyLoadOptions { MaxValueLength = 5 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 5, Format = BibliographyFormat.EndNoteXml });
 
         BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, static diagnostic => diagnostic.Code == "BIBLIM001");
         Assert.Equal(source.IndexOf("<title>", StringComparison.Ordinal), diagnostic.Offset);
@@ -100,7 +100,7 @@ public sealed class BibliographyReviewRemediationTests {
     public void Bib_native_entries_observe_the_value_count_limit() {
         const string source = "@comment{a}\n@comment{b}\n@comment{c}";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, new BibliographyLoadOptions { MaxValueCount = 2 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 2, Format = BibliographyFormat.BibLatex });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
@@ -110,7 +110,7 @@ public sealed class BibliographyReviewRemediationTests {
     public void Bib_keyword_items_observe_the_value_count_limit() {
         const string source = "@book{x,keywords={alpha,beta,gamma}}";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.BibLatex, new BibliographyLoadOptions { MaxValueCount = 4 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 4, Format = BibliographyFormat.BibLatex });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
@@ -118,7 +118,7 @@ public sealed class BibliographyReviewRemediationTests {
 
     [Fact]
     public void Strict_canonical_write_rejects_partially_recovered_source() {
-        BibliographyDocument document = BibliographyDocument.Parse("@book{a,title={A}}\n@book", BibliographyFormat.BibLatex).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("@book{a,title={A}}\n@book", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -130,7 +130,7 @@ public sealed class BibliographyReviewRemediationTests {
     [InlineData("malformed\nTY  - BOOK\nID  - x\nER  -\n", BibliographyFormat.Ris)]
     [InlineData("[1,{\"id\":\"x\",\"type\":\"book\"}]", BibliographyFormat.CslJson)]
     public void Strict_canonical_write_rejects_ignored_source_fragments(string source, BibliographyFormat format) {
-        BibliographyDocument document = BibliographyDocument.Parse(source, format).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = format });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
 
@@ -145,7 +145,7 @@ public sealed class BibliographyReviewRemediationTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyContributor contributor = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.BibLatex).Document.Items[0].Contributors);
+        BibliographyContributor contributor = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex }).Items[0].Contributors);
 
         Assert.Contains("{{Research and Development Team}}", written.Content, StringComparison.Ordinal);
         Assert.Equal("Research and Development Team", contributor.Name.Literal);
@@ -153,10 +153,10 @@ public sealed class BibliographyReviewRemediationTests {
 
     [Fact]
     public void Csl_keyword_delimiters_survive_strict_canonical_round_trip() {
-        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"keyword\":\"alpha, beta; gamma\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse("[{\"id\":\"x\",\"type\":\"book\",\"keyword\":\"alpha, beta; gamma\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items);
 
         Assert.Equal("alpha, beta; gamma", Assert.Single(reopened.Keywords));
     }
@@ -165,7 +165,7 @@ public sealed class BibliographyReviewRemediationTests {
     public void Empty_CSL_contributor_objects_count_toward_the_value_limit() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"author\":[{},{},{}]}]";
 
-        BibliographyReadResult read = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, new BibliographyLoadOptions { MaxValueCount = 4 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueCount = 4, Format = BibliographyFormat.CslJson });
 
         Assert.True(read.HasErrors);
         Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBLIM001");
@@ -175,13 +175,13 @@ public sealed class BibliographyReviewRemediationTests {
     [Fact]
     public void Edited_structured_EndNote_field_reports_flattened_child_markup() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><custom><nested>original</nested></custom></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].NativeFields.Single(field => field.Name == "custom").Value = "edited";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
         BibliographyConversionLossException strict = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
-        BibliographyNativeField reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items[0].NativeFields.Single(field => field.Name == "custom");
+        BibliographyNativeField reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items[0].NativeFields.Single(field => field.Name == "custom");
 
         Assert.Equal("edited", reopened.Value);
         Assert.Contains("<custom>edited</custom>", written.Content, StringComparison.Ordinal);
@@ -192,7 +192,7 @@ public sealed class BibliographyReviewRemediationTests {
     [InlineData("TY  - BOOK\r\nTI  - abcde\r\nER  -\r\n", BibliographyFormat.Ris, "TI")]
     [InlineData("PMID- 1\r\nTI  - abcde\r\n", BibliographyFormat.Nbib, "TI")]
     public void Tagged_limit_diagnostics_report_character_offsets(string source, BibliographyFormat format, string failingTag) {
-        BibliographyReadResult read = BibliographyDocument.Parse(source, format, new BibliographyLoadOptions { MaxValueLength = 4 });
+        BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { MaxValueLength = 4, Format = format });
 
         BibliographyDiagnostic diagnostic = Assert.Single(read.Diagnostics, static diagnostic => diagnostic.Code == "BIBLIM001");
         Assert.Equal(source.IndexOf(failingTag, StringComparison.Ordinal), diagnostic.Offset);
@@ -203,12 +203,12 @@ public sealed class BibliographyReviewRemediationTests {
         string nested = new string('[', 1010) + "0" + new string(']', 1010);
         string source = "[{\"id\":\"x\",\"type\":\"book\",\"custom\":" + nested + "}]";
         var readOptions = new BibliographyLoadOptions { MaxNestingDepth = 1024 };
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson, readOptions).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyTestOptions.WithFormat(readOptions, BibliographyFormat.CslJson));
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
             document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
-        BibliographyReadResult reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson);
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         Assert.False(reopened.HasErrors);
         Assert.Contains(exception.Report.Diagnostics, diagnostic => diagnostic.Code == "BIBCONV247" || diagnostic.Code == "BIBCONV126");

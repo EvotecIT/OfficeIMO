@@ -78,7 +78,7 @@ public sealed class CslNameSortTests {
     }
 
     private static CslRenderResult Render(string json, string demote, bool macro, string nameOptions = "") {
-        BibliographyDocument document = BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string key = macro ? "macro=\"authors\"" : "variable=\"author\"";
         CslStyle style = CslStyle.Parse($"""
             <style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" class="in-text" demote-non-dropping-particle="{demote}">

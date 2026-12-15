@@ -6,11 +6,11 @@ public sealed class BibliographyReviewWave30RegressionTests {
     [Fact]
     public void Signed_CSL_years_survive_unrelated_strict_edits() {
         const string source = "[{\"id\":\"x\",\"type\":\"book\",\"title\":\"Before\",\"issued\":{\"date-parts\":[[-44,2,3],[-43,4,5]]}}]";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.CslJson).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.CslJson).Document.Items[0].Dates);
+        BibliographyDate reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }).Items[0].Dates);
 
         Assert.Equal(-44, reopened.Year);
         Assert.Equal(2, reopened.Month);
@@ -66,7 +66,7 @@ public sealed class BibliographyReviewWave30RegressionTests {
         document.Items.Add(item);
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, format).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = format }).Items);
 
         Assert.Equal(new[] { "DOI", "IsBn", "PMID" }, reopened.Identifiers.Select(static identifier => identifier.Scheme));
         Assert.Contains("DOI = {10.1000/example}", written.Content, StringComparison.Ordinal);
@@ -78,11 +78,11 @@ public sealed class BibliographyReviewWave30RegressionTests {
     [InlineData("Library", "Records")]
     public void EndNote_root_and_records_element_names_survive_strict_edits(string rootName, string recordsName) {
         string source = "<" + rootName + "><" + recordsName + "><record><rec-number>1</rec-number><ref-type name=\"Book\">6</ref-type><titles><title>Before</title></titles></record></" + recordsName + "></" + rootName + ">";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument reopened = BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
 
         Assert.Contains("<" + rootName + ">", written.Content, StringComparison.Ordinal);
         Assert.Contains("<" + recordsName + ">", written.Content, StringComparison.Ordinal);
@@ -141,11 +141,11 @@ public sealed class BibliographyReviewWave30RegressionTests {
     [Fact]
     public void Redundant_EndNote_periodical_titles_survive_unrelated_strict_edits() {
         const string source = "<xml><records><record><rec-number>1</rec-number><ref-type name=\"Journal Article\">17</ref-type><titles><title>Before</title><secondary-title>Journal</secondary-title></titles><periodical><full-title>Journal</full-title></periodical></record></records></xml>";
-        BibliographyDocument document = BibliographyDocument.Parse(source, BibliographyFormat.EndNoteXml).Document;
+        BibliographyDocument document = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml });
         document.Items[0].Title = "After";
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
-        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, BibliographyFormat.EndNoteXml).Document.Items);
+        BibliographyItem reopened = Assert.Single(BibliographyDocument.Parse(written.Content, new BibliographyLoadOptions { Format = BibliographyFormat.EndNoteXml }).Items);
 
         Assert.Contains("<secondary-title>Journal</secondary-title>", written.Content, StringComparison.Ordinal);
         Assert.Contains("<periodical>", written.Content, StringComparison.Ordinal);

@@ -3,14 +3,14 @@ namespace OfficeIMO.AsciiDoc.Tests;
 public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public async Task SaveAsync_ReportsCancellationThroughItsTask() {
-        Task save = AsciiDocDocument.Parse("Text\n").Document.SaveAsync(Path.Combine(Path.GetTempPath(), "unused.adoc"), cancellationToken: new CancellationToken(canceled: true));
+        Task save = AsciiDocDocument.Parse("Text\n").SaveAsync(Path.Combine(Path.GetTempPath(), "unused.adoc"), cancellationToken: new CancellationToken(canceled: true));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => save);
         Assert.True(save.IsCanceled);
     }
 
     [Fact]
     public void Save_RefusesTextTheEncodingCannotRepresentUnlessLossIsReported() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("Zażółć\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("Zażółć\n");
         var options = new AsciiDocSaveOptions { Encoding = System.Text.Encoding.ASCII };
 
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
@@ -24,7 +24,7 @@ public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public void EditingHeading_RewritesOnlyThatSourceBlock() {
         const string source = "= Original\r\n:toc: left\n\nParagraph\r\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
         AsciiDocHeading heading = Assert.Single(document.BlocksOfType<AsciiDocHeading>());
 
         heading.Title = "Updated";
@@ -36,7 +36,7 @@ public sealed class AsciiDocPreserveWriterTests {
 
     [Fact]
     public void AssigningExistingValue_DoesNotDirtyDocument() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("= Same\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("= Same\n");
         AsciiDocHeading heading = Assert.Single(document.BlocksOfType<AsciiDocHeading>());
 
         heading.Title = "Same";
@@ -48,7 +48,7 @@ public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public void EditingParagraph_PreservesSurroundingTrivia() {
         const string source = "== Section\r\n\r\nOld text\r\n\r\n// tail\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
         AsciiDocParagraph paragraph = Assert.Single(document.BlocksOfType<AsciiDocParagraph>());
 
         paragraph.Text = "New first line\nNew second line";
@@ -59,7 +59,7 @@ public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public void EditingNestedListItem_PreservesOtherItemSpellingsAndLineEndings() {
         const string source = "- hyphen item\r\n** old nested\n* untouched\r\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
         AsciiDocListBlock list = Assert.Single(document.BlocksOfType<AsciiDocListBlock>());
 
         list.Items[1].Text = "new nested";
@@ -70,7 +70,7 @@ public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public void EditingAttributeAndUnknownMacro_UsesTypedValues() {
         const string source = ":toc: left\r\nwidget::old-target[role=old]\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
         AsciiDocAttributeEntry attribute = Assert.Single(document.BlocksOfType<AsciiDocAttributeEntry>());
         AsciiDocBlockMacro macro = Assert.Single(document.BlocksOfType<AsciiDocBlockMacro>());
 
@@ -84,7 +84,7 @@ public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public void EditingDelimitedContent_RetainsOriginalDelimiterLines() {
         const string source = "----\r\nold\n----\r\n";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
         AsciiDocDelimitedBlock block = Assert.Single(document.BlocksOfType<AsciiDocDelimitedBlock>());
 
         block.Content = "new";
@@ -95,7 +95,7 @@ public sealed class AsciiDocPreserveWriterTests {
     [Fact]
     public void CanonicalMode_NormalizesRecognizedMarkersAndLineEndings() {
         const string source = "= Title\r\n\r\n- item\ncustom::target[]";
-        AsciiDocDocument document = AsciiDocDocument.Parse(source).Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse(source);
 
         string canonical = document.ToAsciiDoc(new AsciiDocSaveOptions {
             Mode = AsciiDocWriterMode.Canonical,
@@ -107,7 +107,7 @@ public sealed class AsciiDocPreserveWriterTests {
 
     [Fact]
     public void SingleLineSemanticProperties_RejectEmbeddedNewlines() {
-        AsciiDocDocument document = AsciiDocDocument.Parse("= Title\nmacro::target[]\n").Document;
+        AsciiDocDocument document = AsciiDocDocument.Parse("= Title\nmacro::target[]\n");
 
         Assert.Throws<ArgumentException>(() => document.BlocksOfType<AsciiDocHeading>().Single().Title = "Bad\nTitle");
         Assert.Throws<ArgumentException>(() => document.BlocksOfType<AsciiDocBlockMacro>().Single().Target = "Bad\rTarget");
@@ -115,7 +115,7 @@ public sealed class AsciiDocPreserveWriterTests {
 
     [Fact]
     public void AttributeName_RejectsSyntaxMarkersAndWhitespace() {
-        AsciiDocAttributeEntry attribute = Assert.Single(AsciiDocDocument.Parse(":toc:\n").Document.BlocksOfType<AsciiDocAttributeEntry>());
+        AsciiDocAttributeEntry attribute = Assert.Single(AsciiDocDocument.Parse(":toc:\n").BlocksOfType<AsciiDocAttributeEntry>());
 
         Assert.Throws<ArgumentException>(() => attribute.Name = "bad name");
         Assert.Throws<ArgumentException>(() => attribute.Name = "bad:name");

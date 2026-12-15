@@ -31,7 +31,7 @@ public sealed class BibliographyResourceBoundRegressionTests {
         const string header = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\"><citation><layout><text variable=\"title\"/></layout></citation>";
         string fields = string.Concat(Enumerable.Repeat("<text variable=\"title\"/>", 200));
         CslStyle style = CslStyle.Parse(header + "<bibliography" + alignment + "><layout>" + fields + "</layout></bibliography></style>");
-        BibliographyDocument source = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\"}]", BibliographyFormat.CslJson).Document;
+        BibliographyDocument source = BibliographyDocument.Parse("[{\"id\":\"one\",\"type\":\"book\",\"title\":\"Alpha\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         var processor = new CslProcessor(source, style, new CslRenderOptions { MaxIntermediateCharacters = 20, MaxRenderingOperations = 100 });
 
         InvalidDataException error = Assert.Throws<InvalidDataException>(() => processor.RenderBibliography());

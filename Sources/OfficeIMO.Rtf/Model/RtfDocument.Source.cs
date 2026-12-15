@@ -3,55 +3,52 @@ using OfficeIMO.Rtf.Syntax;
 
 namespace OfficeIMO.Rtf;
 
-/// <summary>
-/// Result of reading RTF into syntax and semantic models.
-/// </summary>
-public sealed partial class RtfReadResult : IOfficeResult<RtfDocument> {
+/// <content>
+/// Keeps the source a document was read from, so its original syntax and bytes can be written back unchanged.
+/// </content>
+public sealed partial class RtfDocument {
+    private RtfSyntaxTree? _syntaxTree;
+    private IReadOnlyList<RtfDiagnostic> _readDiagnostics = Array.Empty<RtfDiagnostic>();
     private byte[]? _originalBytes;
 
-    internal RtfReadResult(RtfDocument document, RtfSyntaxTree syntaxTree, IReadOnlyList<RtfDiagnostic> diagnostics) {
-        Document = document ?? throw new ArgumentNullException(nameof(document));
-        SyntaxTree = syntaxTree ?? throw new ArgumentNullException(nameof(syntaxTree));
-        Diagnostics = diagnostics ?? Array.Empty<RtfDiagnostic>();
-    }
+    /// <summary>Loss-preserving syntax tree of the source, or null for a document created in memory.</summary>
+    public RtfSyntaxTree? SyntaxTree => _syntaxTree;
 
-    /// <summary>Semantic document model.</summary>
-    public RtfDocument Document { get; }
+    /// <summary>Parser and binder diagnostics from reading the source. Empty for a document created in memory.</summary>
+    public IReadOnlyList<RtfDiagnostic> Diagnostics => _readDiagnostics;
 
-    /// <inheritdoc />
-    public RtfDocument Value => Document;
-
-    /// <inheritdoc />
-    public bool Succeeded => true;
-
-    /// <inheritdoc />
-    public RtfDocument RequireValue() => Document;
-
-    /// <summary>Loss-preserving syntax tree.</summary>
-    public RtfSyntaxTree SyntaxTree { get; }
-
-    /// <summary>Combined parser and binder diagnostics.</summary>
-    public IReadOnlyList<RtfDiagnostic> Diagnostics { get; }
-
-    /// <summary>Gets whether the read API retained the exact original source bytes.</summary>
+    /// <summary>Gets whether the document retained the exact original source bytes.</summary>
     public bool HasOriginalBytes => _originalBytes != null;
 
     /// <summary>Gets whether <see cref="ToBytesLossless"/> can return bytes without character transcoding.</summary>
-    public bool CanWriteLosslessBytes => _originalBytes != null || RtfBytePreservingEncoding.CanEncode(ToRtfLossless());
+    public bool CanWriteLosslessBytes => _originalBytes != null || (_syntaxTree != null && RtfBytePreservingEncoding.CanEncode(ToRtfLossless()));
 
-    /// <summary>
-    /// Serializes the original syntax tree without semantic normalization.
-    /// </summary>
-    public string ToRtfLossless() => SyntaxTree.ToRtf();
+    internal RtfDocument AttachSource(RtfSyntaxTree syntaxTree, IReadOnlyList<RtfDiagnostic> diagnostics) {
+        _syntaxTree = syntaxTree ?? throw new ArgumentNullException(nameof(syntaxTree));
+        _readDiagnostics = diagnostics ?? Array.Empty<RtfDiagnostic>();
+        return this;
+    }
 
-    /// <summary>
-    /// Serializes the original syntax tree to source-preserving bytes without semantic normalization.
-    /// </summary>
+    internal RtfDocument AttachOwnedOriginalBytes(byte[] bytes) {
+        _originalBytes = bytes ?? throw new ArgumentNullException(nameof(bytes));
+        return this;
+    }
+
+    private RtfSyntaxTree RequireSyntaxTree() => _syntaxTree
+        ?? throw new InvalidOperationException("The document was created in memory, so it has no original RTF source. Use Save or ToRtf.");
+
+    /// <summary>Serializes the original syntax tree without semantic normalization.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
+    public string ToRtfLossless() => RequireSyntaxTree().ToRtf();
+
+    /// <summary>Serializes the original syntax tree to source-preserving bytes without semantic normalization.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
     public byte[] ToBytesLossless() => _originalBytes != null
         ? (byte[])_originalBytes.Clone()
         : RtfBytePreservingEncoding.ToBytes(ToRtfLossless());
 
     /// <summary>Attempts to return source-preserving bytes without throwing for character-only input.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
     public bool TryGetLosslessBytes(out byte[] bytes) {
         if (_originalBytes != null) {
             bytes = (byte[])_originalBytes.Clone();
@@ -66,29 +63,35 @@ public sealed partial class RtfReadResult : IOfficeResult<RtfDocument> {
         return true;
     }
 
-    /// <summary>
-    /// Creates an editor for targeted syntax-preserving changes.
-    /// </summary>
-    public RtfLosslessEditor EditLossless() => new RtfLosslessEditor(this);
+    /// <summary>Creates an editor for targeted syntax-preserving changes to the original source.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
+    public RtfLosslessEditor EditLossless() => new RtfLosslessEditor(RequireSyntaxTree());
 
-    /// <summary>
-    /// Saves the original RTF stream to a file without semantic normalization.
-    /// </summary>
+    /// <summary>Saves the original RTF source to a file without semantic normalization.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
     public void SaveLossless(string path) {
         ArgumentNullException.ThrowIfNull(path);
         OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytes(path, ToBytesLossless());
     }
 
-    /// <summary>
-    /// Saves the original RTF stream to a stream without semantic normalization.
-    /// </summary>
+    /// <summary>Saves the original RTF source to a stream without semantic normalization.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
     public void SaveLossless(Stream stream) {
         ArgumentNullException.ThrowIfNull(stream);
         OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAllBytes(stream, ToBytesLossless());
     }
 
-    internal RtfReadResult AttachOwnedOriginalBytes(byte[] bytes) {
-        _originalBytes = bytes ?? throw new ArgumentNullException(nameof(bytes));
-        return this;
+    /// <summary>Asynchronously saves the original RTF source to a file without semantic normalization.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
+    public Task SaveLosslessAsync(string path, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        return OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytesAsync(path, ToBytesLossless(), cancellationToken: cancellationToken);
+    }
+
+    /// <summary>Asynchronously saves the original RTF source to a stream without semantic normalization.</summary>
+    /// <exception cref="InvalidOperationException">The document was not read from RTF.</exception>
+    public Task SaveLosslessAsync(Stream stream, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        return OfficeIMO.Core.Internal.OfficeStreamWriter.WriteAllBytesAsync(stream, ToBytesLossless(), cancellationToken);
     }
 }

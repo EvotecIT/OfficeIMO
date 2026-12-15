@@ -30,6 +30,6 @@ public sealed class CslCompoundInitialContractTests {
         string json = "[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Chen\",\"given\":" + JsonSerializer.Serialize(given) + "}]}]";
         string style = "<style xmlns=\"http://purl.org/net/xbiblio/csl\" version=\"1.0\" class=\"in-text\" initialize-with-hyphen=\"" + hyphen.ToString().ToLowerInvariant() + "\"><citation><layout><names variable=\"author\"><name initialize=\"" + initialize.ToString().ToLowerInvariant() + "\" initialize-with=\"" + suffix + "\"/></names></layout></citation></style>";
         var cluster = new CslCitation("cluster"); cluster.Items.Add(new CslCitationItem("a"));
-        return new CslProcessor(BibliographyDocument.Parse(json, BibliographyFormat.CslJson).Document, CslStyle.Parse(style), new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { cluster }).Citations.Single().Content;
+        return new CslProcessor(BibliographyDocument.Parse(json, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson }), CslStyle.Parse(style), new CslRenderOptions { OutputFormat = html ? CslOutputFormat.Html : CslOutputFormat.PlainText }).Render(new[] { cluster }).Citations.Single().Content;
     }
 }

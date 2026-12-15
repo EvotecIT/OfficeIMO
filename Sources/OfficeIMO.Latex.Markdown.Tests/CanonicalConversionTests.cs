@@ -19,7 +19,7 @@ public sealed class CanonicalConversionTests {
         Assert.True(replaced.HasLoss);
         await Assert.ThrowsAsync<OfficeConversionException>(() => ToLatex(new() { LossPolicy = OfficeLossPolicy.Fail, Output = { Encoding = Encoding.ASCII } }));
 
-        LatexDocument latex = LatexDocument.Parse("\\documentclass{article}\n\\begin{document}\nText\n\\end{document}\n").Document;
+        LatexDocument latex = LatexDocument.Parse("\\documentclass{article}\n\\begin{document}\nText\n\\end{document}\n");
         using var output = new MemoryStream();
         var omit = new LatexMarkdownExportOptions { Output = { FrontMatterRendering = MarkdownFrontMatterRenderingMode.Omit } };
         OfficeConversionReport omitted = asynchronous ? await latex.SaveAsMarkdownAsync(output, omit) : latex.SaveAsMarkdown(output, omit);
@@ -68,7 +68,7 @@ public sealed class CanonicalConversionTests {
                 file.Diagnostics.Select(d => (d.Code, d.LossKind)));
             Assert.Throws<OfficeConversionException>(() => file.ThrowIfLoss());
 
-            LatexDocument reopened = LatexDocument.Parse(File.ReadAllText(path)).Document;
+            LatexDocument reopened = LatexDocument.Parse(File.ReadAllText(path));
             string markdownPath = Path.Combine(directory, "back.md");
             OfficeConversionReport markdown = asynchronous
                 ? await reopened.SaveAsMarkdownAsync(markdownPath)

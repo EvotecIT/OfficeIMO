@@ -28,9 +28,9 @@ public class RtfCharacterFormattingTests {
     public void Read_Binds_Rich_Underline_Styles(string control, RtfUnderlineStyle expectedStyle) {
         string rtf = $@"{{\rtf1\ansi\pard {control} Text\ulnone plain\par}}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Contains(paragraph.Runs, run => run.Text == "Text" && run.UnderlineStyle == expectedStyle);
         RtfRun plain = paragraph.Runs.Single(run => run.Text == "plain");
         Assert.Equal(RtfUnderlineStyle.None, plain.UnderlineStyle);
@@ -59,12 +59,12 @@ public class RtfCharacterFormattingTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph().AddText("Text").Underline(style);
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(expectedControl + " Text", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ulnone", rtf, StringComparison.Ordinal);
-        RtfRun run = Assert.Single(Assert.Single(result.Document.Paragraphs).Runs, item => item.Text == "Text");
+        RtfRun run = Assert.Single(Assert.Single(result.Paragraphs).Runs, item => item.Text == "Text");
         Assert.Equal(style, run.UnderlineStyle);
     }
 
@@ -76,15 +76,15 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText("Styled").Underline(RtfUnderlineStyle.Double).UnderlineColor(red);
         paragraph.AddText(" Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\uldb", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ulc1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ulnone", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ulc0", rtf, StringComparison.Ordinal);
 
-        RtfParagraph readParagraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(result.Paragraphs);
         RtfRun styled = readParagraph.Runs.Single(run => run.Text == "Styled");
         Assert.Equal(RtfUnderlineStyle.Double, styled.UnderlineStyle);
         Assert.Equal(red, styled.UnderlineColorIndex);
@@ -102,8 +102,8 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfRun rtfRun = Assert.Single(Assert.Single(rtfDocument.Paragraphs).Runs, run => run.Text == "Styled");
         Assert.Equal(RtfUnderlineStyle.DoubleWave, rtfRun.UnderlineStyle);
@@ -137,10 +137,10 @@ public class RtfCharacterFormattingTests {
     public void Read_Binds_Character_Shading_And_Border_Without_Leaking() {
         const string rtf = @"{\rtf1\ansi{\colortbl;\red230\green242\blue255;\red68\green114\blue196;}\pard \chcbpat1\chcfpat2\chshdng3750\chbgdkfdiag\chbrdr\brdrdb\brdrw12\brdrcf2 Styled\plain Plain\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         RtfRun styled = paragraph.Runs.Single(run => run.Text == "Styled");
         Assert.Equal(1, styled.CharacterBackgroundColorIndex);
         Assert.Equal(2, styled.CharacterShadingForegroundColorIndex);
@@ -169,8 +169,8 @@ public class RtfCharacterFormattingTests {
             .CharacterBorder(RtfParagraphBorderStyle.Dashed, width: OfficeLength.Points(0.7), colorIndex: foreground);
         paragraph.AddText(" Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\chcbpat1", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\chcfpat2", rtf, StringComparison.Ordinal);
@@ -179,7 +179,7 @@ public class RtfCharacterFormattingTests {
         Assert.Contains(@"\chbrdr\brdrdash\brdrw14\brdrcf2", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\plain  Plain", rtf, StringComparison.Ordinal);
 
-        RtfParagraph readParagraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(result.Paragraphs);
         RtfRun styled = readParagraph.Runs.Single(run => run.Text == "Styled");
         Assert.Equal(fill, styled.CharacterBackgroundColorIndex);
         Assert.Equal(foreground, styled.CharacterShadingForegroundColorIndex);
@@ -201,9 +201,9 @@ public class RtfCharacterFormattingTests {
     public void Read_Binds_Character_Spacing_Scale_Kerning_And_Offset() {
         const string rtf = @"{\rtf1\ansi\pard \expndtw40\charscalex80\kerning24\up6 Raised\expndtw0\charscalex100\kerning0\up0 plain \expnd-4 Condensed\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         RtfRun raised = paragraph.Runs.Single(run => run.Text == "Raised");
         Assert.Equal(40, raised.CharacterSpacingTwips);
         Assert.Equal(80, raised.CharacterScalePercent);
@@ -232,8 +232,8 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText(" Lowered").CharacterOffset(OfficeLength.Points(-2));
         paragraph.AddText(" plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\expndtw40", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\charscalex80", rtf, StringComparison.Ordinal);
@@ -245,7 +245,7 @@ public class RtfCharacterFormattingTests {
         Assert.Contains(@"\kerning0", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\up0", rtf, StringComparison.Ordinal);
 
-        RtfParagraph readParagraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(result.Paragraphs);
         RtfRun raised = readParagraph.Runs.Single(run => run.Text == "Raised");
         Assert.Equal(40, raised.CharacterSpacingTwips);
         Assert.Equal(80, raised.CharacterScalePercent);
@@ -271,8 +271,8 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfRun rtfRun = Assert.Single(Assert.Single(rtfDocument.Paragraphs).Runs, run => run.Text == "Styled");
         Assert.Equal(40, rtfRun.CharacterSpacingTwips);
@@ -325,10 +325,10 @@ public class RtfCharacterFormattingTests {
     public void Read_Binds_Super_And_Sub_Zero_As_Baseline_Reset() {
         const string rtf = @"{\rtf1\ansi\pard \super Raised\super0 Plain \sub Lowered\sub0 Base\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal(RtfVerticalPosition.Superscript, paragraph.Runs.Single(run => run.Text == "Raised").VerticalPosition);
         Assert.Equal(RtfVerticalPosition.Baseline, paragraph.Runs.Single(run => run.Text == "Plain ").VerticalPosition);
         Assert.Equal(RtfVerticalPosition.Subscript, paragraph.Runs.Single(run => run.Text == "Lowered").VerticalPosition);
@@ -344,14 +344,14 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText("English").Language(1033);
         paragraph.AddText(" Polish");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\lang1033 English", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\lang1045  Polish", rtf, StringComparison.Ordinal);
-        Assert.Equal(1045, result.Document.Settings.DefaultLanguageId);
+        Assert.Equal(1045, result.Settings.DefaultLanguageId);
 
-        RtfParagraph readParagraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(result.Paragraphs);
         Assert.Equal(1045, readParagraph.Runs.Single(run => run.Text == "Default ").LanguageId);
         Assert.Equal(1033, readParagraph.Runs.Single(run => run.Text == "English").LanguageId);
         Assert.Equal(1045, readParagraph.Runs.Single(run => run.Text == " Polish").LanguageId);
@@ -361,11 +361,11 @@ public class RtfCharacterFormattingTests {
     public void Read_Binds_Default_And_Run_Language() {
         const string rtf = @"{\rtf1\ansi\deff0\deflang1045\pard Default \lang1033 English\lang1045 Polish\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        Assert.Equal(1045, result.Document.Settings.DefaultLanguageId);
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        Assert.Equal(1045, result.Settings.DefaultLanguageId);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal(1045, paragraph.Runs.Single(run => run.Text == "Default ").LanguageId);
         Assert.Equal(1033, paragraph.Runs.Single(run => run.Text == "English").LanguageId);
         Assert.Equal(1045, paragraph.Runs.Single(run => run.Text == "Polish").LanguageId);
@@ -381,8 +381,8 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText("Default");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         Assert.Equal(1033, rtfDocument.Settings.DefaultLanguageId);
         RtfRun rtfRun = Assert.Single(Assert.Single(rtfDocument.Paragraphs).Runs, run => run.Text == "Polish");
@@ -414,10 +414,10 @@ public class RtfCharacterFormattingTests {
     public void Read_Binds_Run_Direction_Controls_Without_Leaking() {
         const string rtf = @"{\rtf1\ansi\pard \rtlch RTL\ltrch LTR\plain Plain\par}";
 
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Equal(rtf, result.ToRtfLossless());
-        RtfParagraph paragraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph paragraph = Assert.Single(result.Paragraphs);
         Assert.Equal(RtfTextDirection.RightToLeft, paragraph.Runs.Single(run => run.Text == "RTL").Direction);
         Assert.Equal(RtfTextDirection.LeftToRight, paragraph.Runs.Single(run => run.Text == "LTR").Direction);
         Assert.Null(paragraph.Runs.Single(run => run.Text == "Plain").Direction);
@@ -431,14 +431,14 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText("LTR").Direction(RtfTextDirection.LeftToRight);
         paragraph.AddText("Plain");
 
-        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        RtfReadResult result = RtfDocument.Parse(rtf);
+        string rtf = document.ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(@"\rtlch RTL", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\ltrch LTR", rtf, StringComparison.Ordinal);
         Assert.Contains(@"\plain Plain", rtf, StringComparison.Ordinal);
 
-        RtfParagraph readParagraph = Assert.Single(result.Document.Paragraphs);
+        RtfParagraph readParagraph = Assert.Single(result.Paragraphs);
         Assert.Equal(RtfTextDirection.RightToLeft, readParagraph.Runs.Single(run => run.Text == "RTL").Direction);
         Assert.Equal(RtfTextDirection.LeftToRight, readParagraph.Runs.Single(run => run.Text == "LTR").Direction);
         Assert.Null(readParagraph.Runs.Single(run => run.Text == "Plain").Direction);
@@ -454,8 +454,8 @@ public class RtfCharacterFormattingTests {
         paragraph.AddText("Plain");
 
         RtfDocument rtfDocument = word.ToRtf();
-        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
-        using WordDocument roundTrip = RtfDocument.Parse(rtf).Document.ToWord();
+        string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
+        using WordDocument roundTrip = RtfDocument.Parse(rtf).ToWord();
 
         RtfParagraph rtfParagraph = Assert.Single(rtfDocument.Paragraphs);
         Assert.Equal(RtfTextDirection.RightToLeft, rtfParagraph.Runs.Single(run => run.Text == "RTL").Direction);

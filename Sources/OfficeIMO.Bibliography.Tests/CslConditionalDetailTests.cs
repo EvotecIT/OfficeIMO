@@ -5,9 +5,8 @@ public sealed class CslConditionalDetailTests {
     private const string Author = "<names variable=\"author\"><name form=\"short\"/></names>";
     private const string Title = "<choose><if disambiguate=\"true\"><text variable=\"title\"/></if></choose>";
     private const string Edition = "<choose><if disambiguate=\"true\"><text variable=\"edition\" prefix=\"ed. \"/></if></choose>";
-    private static BibliographyDocument Data(string first = "Alpha", string second = "Beta", bool sibling = false) => BibliographyDocument.Parse(
-        "[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"given\":\"John\"}],\"title\":\"" + first + "\",\"edition\":\"1\",\"abstract\":\"Common\"},{\"id\":\"b\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"given\":\"John\"}],\"title\":\"" + second + "\",\"edition\":\"2\",\"abstract\":\"Common\"}" +
-        (sibling ? ",{\"id\":\"c\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"given\":\"John\"}],\"title\":\"Gamma\",\"edition\":\"3\"}" : "") + "]", BibliographyFormat.CslJson).Document;
+    private static BibliographyDocument Data(string first = "Alpha", string second = "Beta", bool sibling = false) => BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"given\":\"John\"}],\"title\":\"" + first + "\",\"edition\":\"1\",\"abstract\":\"Common\"},{\"id\":\"b\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"given\":\"John\"}],\"title\":\"" + second + "\",\"edition\":\"2\",\"abstract\":\"Common\"}" +
+        (sibling ? ",{\"id\":\"c\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\",\"given\":\"John\"}],\"title\":\"Gamma\",\"edition\":\"3\"}" : "") + "]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
     private static CslCitation Cite(string id, int note, params string[] keys) {
         var citation = new CslCitation(id) { NoteIndex = note };
@@ -76,14 +75,14 @@ public sealed class CslConditionalDetailTests {
 
     [Fact]
     public void NewlyExposedCollisionsAlsoReceiveTheDistinguishingBranch() {
-        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Alpha\"},{\"id\":\"b\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Beta\"},{\"id\":\"c\",\"type\":\"book\",\"abstract\":\"Alpha\",\"title\":\"Gamma\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Alpha\"},{\"id\":\"b\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Beta\"},{\"id\":\"c\",\"type\":\"book\",\"abstract\":\"Alpha\",\"title\":\"Gamma\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string choice = "<choose><if disambiguate=\"true\"><text variable=\"title\"/></if><else><text variable=\"abstract\"/></else></choose>";
         Assert.Equal("Alpha; Beta; Gamma", new CslProcessor(data, Style(choice)).Render(new[] { Cite("one", 1, "a", "b", "c") }).Citations.Single().Content);
     }
 
     [Fact]
     public void UnhelpfulNestedTrialsRollBackAllTheirChoices() {
-        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Shared\"},{\"id\":\"b\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Shared\"},{\"id\":\"c\",\"type\":\"book\",\"abstract\":\"Details\",\"title\":\"Unique\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Shared\"},{\"id\":\"b\",\"type\":\"book\",\"abstract\":\"Common\",\"title\":\"Shared\"},{\"id\":\"c\",\"type\":\"book\",\"abstract\":\"Details\",\"title\":\"Unique\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string choice = "<choose><if disambiguate=\"true\"><group delimiter=\" \"><text value=\"Details\"/>" + Title + "</group></if><else><text variable=\"abstract\"/></else></choose>";
         Assert.Equal("Common; Common; Details", new CslProcessor(data, Style(choice)).Render(new[] { Cite("one", 1, "a", "b", "c") }).Citations.Single().Content);
     }
@@ -100,7 +99,7 @@ public sealed class CslConditionalDetailTests {
 
     [Fact]
     public void ExplicitConditionalYearSuffixIsSelectedAfterSuffixAssignment() {
-        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"issued\":{\"date-parts\":[[2020]]}},{\"id\":\"b\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"issued\":{\"date-parts\":[[2020]]}}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"issued\":{\"date-parts\":[[2020]]}},{\"id\":\"b\",\"type\":\"book\",\"author\":[{\"family\":\"Doe\"}],\"issued\":{\"date-parts\":[[2020]]}}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string year = "<group><date variable=\"issued\"><date-part name=\"year\"/></date><choose><if disambiguate=\"true\"><text variable=\"year-suffix\"/></if></choose></group>";
         var processor = new CslProcessor(data, Style(Author + year, options: "disambiguate-add-year-suffix=\"true\""));
         Assert.Equal("Doe, 2020a; Doe, 2020b", processor.Render(new[] { Cite("one", 1, "a", "b") }).Citations.Single().Content);
@@ -112,7 +111,7 @@ public sealed class CslConditionalDetailTests {
     [InlineData("descending", "Doe, 2020c; Doe, 2020d; Doe, 2020a; Doe, 2020b", "Ya,Yb,Xc,Xd")]
     public void ConditionalReplacementReconcilesSuffixesAcrossFormerlySeparateGroups(string direction, string expected, string bibliography) {
         string[] records = Enumerable.Range(0, 4).Select(index => "{\"id\":\"" + (char)('a' + index) + "\",\"type\":\"book\",\"title\":\"" + (index < 2 ? "X" : "Y") + "\",\"author\":[{\"family\":\"Doe\"}],\"issued\":{\"date-parts\":[[2020]]}}").ToArray();
-        var data = BibliographyDocument.Parse("[" + string.Join(",", records) + "]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[" + string.Join(",", records) + "]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string choice = "<choose><if disambiguate=\"true\"><group><date variable=\"issued\"><date-part name=\"year\"/></date><text variable=\"year-suffix\"/></group></if><else><text variable=\"title\"/></else></choose>";
         var style = CslStyle.Parse(Header + "<citation disambiguate-add-year-suffix=\"true\"><layout delimiter=\"; \"><group delimiter=\", \">" + Author + choice + "</group></layout></citation><bibliography><sort><key variable=\"title\" sort=\"" + direction + "\"/></sort><layout><text variable=\"title\"/><text variable=\"year-suffix\"/></layout></bibliography></style>");
         var processor = new CslProcessor(data, style);
@@ -124,7 +123,7 @@ public sealed class CslConditionalDetailTests {
 
     [Fact]
     public void SiblingConditionsCanSupplyDetailThatOnlyTheirCombinationRenders() {
-        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Shared\"},{\"id\":\"b\",\"type\":\"article-journal\",\"title\":\"Shared\"}]", BibliographyFormat.CslJson).Document;
+        var data = BibliographyDocument.Parse("[{\"id\":\"a\",\"type\":\"book\",\"title\":\"Shared\"},{\"id\":\"b\",\"type\":\"article-journal\",\"title\":\"Shared\"}]", new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
         string kind = "<choose><if disambiguate=\"true\"><choose><if type=\"book\"><text value=\"Book\"/></if><else><text value=\"Article\"/></else></choose></if></choose>";
         string redundant = "<choose><if disambiguate=\"true\"><text value=\"Unneeded\"/></if></choose>";
         Assert.Equal("Book, Shared; Article, Shared", new CslProcessor(data, Style(redundant + kind + Title + "<text variable=\"abstract\"/>"))

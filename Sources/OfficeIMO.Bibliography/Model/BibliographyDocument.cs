@@ -58,15 +58,28 @@ public sealed partial class BibliographyDocument {
     internal string? EndNoteRecordsElementName { get; }
     internal bool IsModifiedWithCancellation(CancellationToken cancellationToken) => !string.Equals(_baselineFingerprint, BibliographyFingerprint.Create(this, cancellationToken), StringComparison.Ordinal);
 
-    /// <summary>Parses bibliography text using an explicit format.</summary>
-    public static BibliographyReadResult Parse(string source, BibliographyFormat format, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        BibliographyReader.Parse(source, format, options, null, cancellationToken);
+    /// <summary>Parses bibliography text in <see cref="BibliographyLoadOptions.Format"/>, or the format detected from the content.</summary>
+    /// <param name="source">Bibliography text.</param>
+    /// <param name="options">Format, parser limits and report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels parsing.</param>
+    public static BibliographyDocument Parse(string source, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Load(options?.OnReport, () => {
+            ArgumentNullException.ThrowIfNull(source);
+            BibliographyFormat format = options?.Format ?? BibliographyFormatDetector.Detect(source, options, cancellationToken);
+            return BibliographyReader.Parse(source, format, options, null, cancellationToken);
+        }, (document, elapsed) => CreateReadReport(document, "Bibliography", elapsed), static _ => { });
 
-    /// <summary>Parses bibliography text after bounded content detection.</summary>
-    public static BibliographyReadResult Parse(string source, BibliographyLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
-        return Parse(source, BibliographyFormatDetector.Detect(source, options, cancellationToken), options, cancellationToken);
-    }
+    /// <summary>True when the parser reported an error diagnostic and recovered.</summary>
+    public bool HasErrors => Diagnostics.Any(static diagnostic => diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
+
+    internal static OfficeConversionReport CreateReadReport(BibliographyDocument document, string source, TimeSpan elapsed) =>
+        new OfficeConversionReport(source, document.SourceFormat.ToString(), itemsWritten: document.Items.Count, elapsed: elapsed,
+            diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
+                diagnostic.Severity switch {
+                    BibliographyDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    BibliographyDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
+                }, diagnostic.Message, format: "Bibliography")));
 
     /// <summary>Writes or converts the document.</summary>
     public BibliographyWriteResult Write(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>

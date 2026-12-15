@@ -47,9 +47,9 @@ static async Task<object[]> VerifyRtfAsync(JsonElement manifest, HttpClient clie
             Require(header.Contains(fragment.GetString()!, StringComparison.Ordinal), id + " header evidence changed");
         }
 
-        RtfReadResult read = RtfDocument.Load(bytes, RtfLoadOptions.UntrustedDefaults);
-        string html = read.Document.ToHtml(new RtfHtmlExportOptions());
-        string markdown = read.Document.ToMarkdown().ToMarkdown();
+        RtfDocument read = RtfDocument.Load(bytes, RtfLoadOptions.UntrustedDefaults);
+        string html = read.ToHtml(new RtfHtmlExportOptions());
+        string markdown = read.ToMarkdown().ToMarkdown();
         OfficeConversionReport wordReport = null!;
         using (OfficeIMO.Word.WordDocument word = read.ToWord(new RtfWordExportOptions { SourcePath = sourceUrl, OnReport = r => wordReport = r })) {
             Require(!string.IsNullOrWhiteSpace(html), id + " produced empty safe HTML");
@@ -64,7 +64,7 @@ static async Task<object[]> VerifyRtfAsync(JsonElement manifest, HttpClient clie
                 safeHtmlCharacters = html.Length,
                 markdownCharacters = markdown.Length,
                 wordBridgeDiagnostics = wordReport.Diagnostics.Count,
-                productPaths = new[] { "RtfDocument.Load(untrusted)", "ToHtml(web-safe)", "ToMarkdown", "RtfReadResult.ToWord" }
+                productPaths = new[] { "RtfDocument.Load(untrusted)", "ToHtml(web-safe)", "ToMarkdown", "RtfDocument.ToWord" }
             });
         }
     }
