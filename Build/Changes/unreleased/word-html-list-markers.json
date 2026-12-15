@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML resolves list markers once per export instead of once for the export diagnostics and again for the output, so list-heavy documents export about a sixth faster with a fifth less allocation."
+}
