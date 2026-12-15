@@ -139,6 +139,13 @@ public sealed class IWorkConversionReport : OfficeConversionReport {
     public IReadOnlyList<IWorkFormulaCellStatus> FormulaCells { get; }
     /// <summary>Gets aggregate source expression/cache assessment, including unassessed declared formulas. Unknown headers and inactive table records are excluded.</summary>
     public IWorkFormulaSummary FormulaSummary { get; }
+    /// <summary>Gets the original sheet and table identity and the written name of every generated worksheet. Empty unless a Numbers source was converted to Excel.</summary>
+    public IReadOnlyList<NumbersWorksheetMapping> WorksheetMappings { get; private set; } = Array.Empty<NumbersWorksheetMapping>();
+
+    internal IWorkConversionReport WithWorksheetMappings(IEnumerable<NumbersWorksheetMapping> mappings) {
+        WorksheetMappings = Array.AsReadOnly(mappings.ToArray());
+        return this;
+    }
     /// <summary>Gets whether any typed fidelity diagnostic reports omission, approximation, failure, or unassessed fidelity.</summary>
     public override bool HasLoss => FidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != global::OfficeIMO.OfficeConversionLossKind.None);

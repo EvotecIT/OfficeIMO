@@ -20,7 +20,8 @@ internal sealed class IWork09Workload : MigrationWorkload {
     private const string Tail = " tail";
     private IWorkSourceDocument? _source;
     private IWorkPagesProjection? _projection;
-    private PagesToWordResult? _converted;
+    private WordDocument? _converted;
+    private IWorkConversionReport? _report;
 
     internal IWork09Workload(int units) : base(CreateInput(units), units) { }
 
@@ -30,11 +31,12 @@ internal sealed class IWork09Workload : MigrationWorkload {
         else if (operation == "ConvertSave") {
             _converted = _source.ToWord(new IWorkConversionOptions {
                 Mode = IWorkConversionMode.EditableOnly,
-                KeepPartialEditableContent = true
+                KeepPartialEditableContent = true,
+                OnReport = finished => _report = (IWorkConversionReport)finished
             });
-            _projection = _converted.Projection;
+            _projection = _source.ReadPages();
             using var output = new MemoryStream();
-            _converted.Value.Save(output);
+            _converted.Save(output);
             Output = output.ToArray();
         } else throw new ArgumentOutOfRangeException(nameof(operation));
     }
@@ -76,12 +78,12 @@ internal sealed class IWork09Workload : MigrationWorkload {
             : new[] { "IWORK_LEGACY_XML_SOURCE_READ:None", "IWORK_LEGACY_PAGES_CONTENT_LIMITED:Omission", "IWORK_PARTIAL_EDITABLE_RECONSTRUCTION:Omission" };
         string[] actual = _converted == null
             ? _source.Diagnostics.Concat(_projection.Diagnostics).Select(item => item.Code + ":" + item.LossKind).ToArray()
-            : _converted.Report.Diagnostics.Select(item => item.Code + ":" + item.LossKind).ToArray();
+            : _report!.Diagnostics.Select(item => item.Code + ":" + item.LossKind).ToArray();
         Require(actual.OrderBy(item => item, StringComparer.Ordinal)
             .SequenceEqual(expected.OrderBy(item => item, StringComparer.Ordinal)), "diagnostic contract");
         DiagnosticDigest = string.Join("|", actual.OrderBy(item => item, StringComparer.Ordinal));
         if (_converted != null) {
-            Require(!_converted.IsVisualFallback && _converted.Report.IsPartialEditableReconstruction, "explicit partial editable representation");
+            Require(_report!.ProjectionKind == IWorkProjectionKind.EditableReconstruction && _report.IsPartialEditableReconstruction, "explicit partial editable representation");
             Require(Output is { Length: > 0 }, "saved destination");
             using var bytes = new MemoryStream(Output!, writable: false);
             OfficeConversionReport report = null!;
@@ -96,6 +98,7 @@ internal sealed class IWork09Workload : MigrationWorkload {
     public override void ReleaseResults() {
         _converted?.Dispose();
         _converted = null;
+        _report = null;
         _projection = null;
         _source?.Dispose();
         _source = null;

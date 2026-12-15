@@ -11,15 +11,18 @@ using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("source.numbers");
-using NumbersToExcelResult result = source.ToExcel(
-    new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
+IWorkConversionReport? report = null;
+using ExcelDocument converted = source.ToExcel(new IWorkConversionOptions {
+    Mode = IWorkConversionMode.Auto,
+    OnReport = finished => report = (IWorkConversionReport)finished
+});
 
-Console.WriteLine(result.Report.ProjectionKind);
-Console.WriteLine(result.HasLoss);
-result.Value.Save("converted.xlsx");
+Console.WriteLine(report!.ProjectionKind);
+Console.WriteLine(report.HasLoss);
+converted.Save("converted.xlsx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToExcel(options)` returns the workbook together with the typed Numbers projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsExcel` writes the workbook and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToExcel(options)` returns the workbook and hands its `IWorkConversionReport` (diagnostics, preserved source records and whether the output is editable or a visual fallback) to `OnReport`; `ToExcelAsync` returns both in an `OfficeConversionResult`. Partial reconstructions are returned and reported, and `report.ThrowIfLoss()` or `report.RequireCompleteEditableReconstruction()` rejects them. The typed Numbers projection comes from `source.ReadNumbers()`. `SaveAsExcel` writes the workbook and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
 
 The same options control loss and output. `LossPolicy = OfficeLossPolicy.Fail` rejects a conversion that reports loss, `FileConflict = OfficeFileConflictPolicy.Fail` keeps an existing file, and `MaxOutputBytes` (1 GiB by default) limits the saved file.
 
@@ -31,7 +34,7 @@ Supported formula functions use qualified native identifiers and argument counts
 
 `NOT`, `TRUE`, `EXACT`, `LOWER`, `TRIM` and `UPPER` retain editable expressions with typed Boolean/text caches. Native `NOT` and `UPPER` cases qualify saved/reopened XLSX and recalculation after literal edits; source decoding independently qualifies `EXACT`, `LOWER` and `TRIM`. Synthetic `TRUE()` input demonstrates that conversion preserves a stale Boolean cache until explicit recalculation. ASCII casing and ordinary-space cleanup are covered; locale/Unicode behavior and Apple export equivalence remain unqualified.
 
-Qualified base user-hidden rows and columns remain hidden in XLSX, while their values, formulas and styles remain editable. `result.Projection` retains the table’s `HiddenRows` and `HiddenColumns` as sorted one-based positions. Other hidden/filter/group states require the existing partial policy and retain source diagnostics; see the [visibility contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md).
+Qualified base user-hidden rows and columns remain hidden in XLSX, while their values, formulas and styles remain editable. `source.ReadNumbers()` retains the table’s `HiddenRows` and `HiddenColumns` as sorted one-based positions. Other hidden/filter/group states require the existing partial policy and retain source diagnostics; see the [visibility contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md).
 
 Individual row heights and column widths are carried into XLSX. Heights remain in points; widths use Excel character units. Out-of-range dimensions are rejected before destination creation.
 
@@ -59,7 +62,7 @@ var options = new IWorkConversionOptions {
 };
 ```
 
-This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `KeepPartialEditableContent` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, use the result API with `RequireCompleteVisualCoverage = false` and inspect its coverage and fidelity report. `ToExcel` can return permitted partial or preview output; retain the common report when using that path. `result.RequireCompleteEditableReconstruction()` returns the destination after checking assessed content completeness and disposes rejected output; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
+This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `KeepPartialEditableContent` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, set `RequireCompleteVisualCoverage = false` and inspect the coverage and fidelity report delivered to `OnReport`. `ToExcel` can return permitted partial or preview output, so keep that report when using it. `report.RequireCompleteEditableReconstruction()` checks assessed content completeness; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
 
 Table-region defaults and selected text styles preserve fonts, emphasis, foreground colors and horizontal alignment in XLSX without changing numeric values or formula caches. Unsupported paragraph layout, highlights and transparency produce `IWORK_NUMBERS_TABLE_TEXT_STYLE_PARTIAL`. Applying defaults to empty cells is bounded to 100,000 cells per table and 1,000,000 per conversion; source tables remain sparse.
 
@@ -67,12 +70,15 @@ Complete text-valued formula results retain a uniform font, emphasis, opaque for
 
 Selected and applicable body/header/footer region top/middle/bottom cell alignment becomes XLSX vertical alignment, including unstored empty positions. `IWorkTable.GetPadding` and `GetVerticalAlignment` expose effective layouts without materializing source cells. XLSX has no four-sided cell padding setting. Explicit zero, uniform four-point and Apple’s 2/0/2/2-point insets are reported as `IWORK_NUMBERS_CELL_PADDING_APPROXIMATED` in left/top/right/bottom order. Other insets produce `IWORK_NUMBERS_CELL_PADDING_OMITTED` and require `KeepPartialEditableContent = true`, as do unsupported rich text and table paragraph styles. The Numbers PDF workflow carries effective insets into its worksheet canvas. Otherwise automatic conversion uses an available permitted preview, and `EditableOnly` rejects the omission. Partial output fails `Report.RequireCompleteEditableReconstruction()`.
 
-Set `NormalizeWorksheetNames = true` to use the Excel owner's rules for invalid, long, or colliding worksheet names. The result's `WorksheetMappings` links each destination name to its one-based source sheet/table position and original name. Each source table still receives its own worksheet; table-local formulas retain their references. Renames produce `IWORK_NUMBERS_WORKSHEET_RENAMED`, an approximation diagnostic. Coordinate-backed single-cell, same-target endpoint ranges and finite rectangular cross-table references bind native table identities to the actual destination worksheet names, including forward references and normalized collision suffixes. Mixed absolute and relative endpoints retain their flags. Table-local and cross-table whole-row/column and header-named axis references map to explicit ranges over the current target table body: header columns are excluded from row references, and header/footer rows are excluded from column references. `IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED` reports fixed extents and lost native named labels or automatic table expansion; `ThrowIfLoss()` rejects it. Other named-reference families remain unqualified. Single cells retain mixed flags and do not introduce the fixed-body approximation; endpoint ranges use one qualifier and require the same target identity. Unresolved identities and ambiguous table-body metadata can leave a recovered cache without a translatable formula. The resulting formula omission requires explicit partial acceptance before the adapter can publish that cache as a constant.
+Set `NormalizeWorksheetNames = true` to use the Excel owner's rules for invalid, long, or colliding worksheet names. The report's `WorksheetMappings` links each destination name to its one-based source sheet/table position and original name. Each source table still receives its own worksheet; table-local formulas retain their references. Renames produce `IWORK_NUMBERS_WORKSHEET_RENAMED`, an approximation diagnostic. Coordinate-backed single-cell, same-target endpoint ranges and finite rectangular cross-table references bind native table identities to the actual destination worksheet names, including forward references and normalized collision suffixes. Mixed absolute and relative endpoints retain their flags. Table-local and cross-table whole-row/column and header-named axis references map to explicit ranges over the current target table body: header columns are excluded from row references, and header/footer rows are excluded from column references. `IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED` reports fixed extents and lost native named labels or automatic table expansion; `ThrowIfLoss()` rejects it. Other named-reference families remain unqualified. Single cells retain mixed flags and do not introduce the fixed-body approximation; endpoint ranges use one qualifier and require the same target identity. Unresolved identities and ambiguous table-body metadata can leave a recovered cache without a translatable formula. The resulting formula omission requires explicit partial acceptance before the adapter can publish that cache as a constant.
 
 ```csharp
-using NumbersToExcelResult normalized = source.ToExcel(
-    new IWorkConversionOptions { NormalizeWorksheetNames = true });
-foreach (NumbersWorksheetMapping mapping in normalized.WorksheetMappings) {
+IWorkConversionReport? normalizedReport = null;
+using ExcelDocument normalized = source.ToExcel(new IWorkConversionOptions {
+    NormalizeWorksheetNames = true,
+    OnReport = finished => normalizedReport = (IWorkConversionReport)finished
+});
+foreach (NumbersWorksheetMapping mapping in normalizedReport!.WorksheetMappings) {
     Console.WriteLine($"{mapping.SourceSheetIndex}/{mapping.SourceTableIndex}: {mapping.RequestedName} -> {mapping.DestinationName}");
 }
 ```
@@ -83,7 +89,7 @@ Loading and converting both accept cancellation:
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
     "source.numbers", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers }, cancellation.Token);
-using NumbersToExcelResult cancellable = cancellableSource.ToExcel(options, cancellation.Token);
+using ExcelDocument cancellable = cancellableSource.ToExcel(options, cancellation.Token);
 ```
 
 The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.

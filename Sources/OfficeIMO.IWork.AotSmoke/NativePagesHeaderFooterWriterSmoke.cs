@@ -51,7 +51,7 @@ internal static class NativePagesHeaderFooterWriterSmoke {
             && projection.Sections[0].DefaultPageFooterContents.Single().PlainText == footer
             && projection.PageLayout!.HeaderMargin.ToPoints() == 30 && projection.PageLayout.FooterMargin.ToPoints() == 36,
             "Page text or distances differ.");
-        using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);

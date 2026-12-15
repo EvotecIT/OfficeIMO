@@ -17,13 +17,13 @@ public sealed partial class IWorkBoundaryTests {
         Assert.False(text.IsFormattingComplete);
         package.Position = 0;
         if (kind == IWorkDocumentKind.Pages) {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         } else {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         }
         package.Position = 0;
@@ -88,7 +88,7 @@ public sealed partial class IWorkBoundaryTests {
         using var manifest = JsonDocument.Parse(File.ReadAllText(CorpusFixture("pages-paragraph-layout.json")));
         string path = CorpusFixture(manifest.RootElement.GetProperty("source").GetString()!);
         Assert.Equal(manifest.RootElement.GetProperty("sourceSha256").GetString(), HashFile(path));
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         foreach (var style in manifest.RootElement.GetProperty("styles").EnumerateArray()) {
             ulong identifier = style.GetProperty("recordIdentifier").GetUInt64();
             foreach (var declaration in style.GetProperty("declarations").EnumerateArray()) {

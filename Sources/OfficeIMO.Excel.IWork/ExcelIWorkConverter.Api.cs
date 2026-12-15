@@ -4,25 +4,37 @@ using OfficeIMO.IWork;
 namespace OfficeIMO.Excel.IWork;
 
 public static partial class ExcelIWorkConverter {
-    /// <summary>Converts a Numbers spreadsheet and returns the Excel model together with the typed source projection and loss report.</summary>
-    /// <remarks>The result keeps the opened source package and its typed projection. Partial reconstructions are returned with their report;
-    /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="NumbersToExcelResult.RequireCompleteEditableReconstruction"/> to reject visual fallbacks
-    /// and incomplete reconstruction. A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
-    public static NumbersToExcelResult ToExcel(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    /// <summary>Converts a Numbers spreadsheet to an editable Excel workbook.</summary>
+    /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="IWorkConversionReport"/>. Partial reconstructions are returned and reported;
+    /// set <see cref="OfficeOutputOptions.LossPolicy"/> to <see cref="OfficeLossPolicy.Fail"/> to reject loss, or call <see cref="IWorkConversionReport.RequireCompleteEditableReconstruction"/>
+    /// on the report to reject visual fallbacks and incomplete reconstruction. The typed source projection comes from the source document. Numbers worksheet names and their source sheets are listed in <see cref="IWorkConversionReport.WorksheetMappings"/>.
+    /// A cancellable operation token overrides the token captured at load. With no operation token, the captured token applies.</remarks>
+    public static ExcelDocument ToExcel(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
-        NumbersToExcelResult result = ProjectNumbers(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
-        return effective.ApplyLossPolicy(result, result.Report);
+        return OfficeReportDelivery.Run(effective, (out OfficeConversionReport report) => {
+            NumbersExcelConversion converted = Convert(package, effective, cancellationToken);
+            report = converted.Report;
+            return converted.Value;
+        });
     }
 
-    /// <summary>Converts a Numbers spreadsheet on the thread pool and returns the Excel model together with the typed source projection and loss report.</summary>
+    /// <summary>Converts a Numbers spreadsheet on the thread pool and returns the Excel workbook with its <see cref="IWorkConversionReport"/>.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static Task<NumbersToExcelResult> ToExcelAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
+    public static Task<OfficeConversionResult<ExcelDocument>> ToExcelAsync(this IWorkSourceDocument package, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(package);
         IWorkConversionOptions effective = IWorkConversionOptions.CreateEffective(options);
-        return Task.Run(() => package.ToExcel(effective, cancellationToken), cancellationToken);
+        return Task.Run(() => {
+            NumbersExcelConversion converted = Convert(package, effective, cancellationToken);
+            return new OfficeConversionResult<ExcelDocument>(converted.Value, converted.Report);
+        }, cancellationToken);
+    }
+
+    private static NumbersExcelConversion Convert(IWorkSourceDocument package, IWorkConversionOptions effective, CancellationToken cancellationToken) {
+        NumbersExcelConversion converted = ProjectNumbers(package.WithCancellation(package.GetConversionCancellation(cancellationToken)), effective);
+        return effective.ApplyLossPolicy(converted, converted.Report);
     }
 
     /// <summary>Writes the converted output to a path and returns the conversion report.</summary>
@@ -73,7 +85,7 @@ public static partial class ExcelIWorkConverter {
 
     private static (byte[] Bytes, OfficeConversionReport Report) ConvertForSave(IWorkSourceDocument package, string? path, IWorkConversionOptions effective,
         CancellationToken cancellationToken) {
-        using NumbersToExcelResult result = package.ToExcel(effective, cancellationToken);
+        using NumbersExcelConversion result = Convert(package, effective, cancellationToken);
         OfficeConversionReport report = result.Report;
         return (OfficeConversionOutput.Encode<ExcelSaveOptions>(ref report, effective, save => path == null ? result.Value.ToBytes(save) : result.Value.EncodeForPath(path, save)), report);
     }

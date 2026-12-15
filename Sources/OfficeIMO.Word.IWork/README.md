@@ -11,15 +11,18 @@ using OfficeIMO.IWork;
 using OfficeIMO.Word.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("source.pages");
-using PagesToWordResult result = source.ToWord(
-    new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
+IWorkConversionReport? report = null;
+using WordDocument converted = source.ToWord(new IWorkConversionOptions {
+    Mode = IWorkConversionMode.Auto,
+    OnReport = finished => report = (IWorkConversionReport)finished
+});
 
-Console.WriteLine(result.Report.ProjectionKind);
-Console.WriteLine(result.HasLoss);
-result.Value.Save("converted.docx");
+Console.WriteLine(report!.ProjectionKind);
+Console.WriteLine(report.HasLoss);
+converted.Save("converted.docx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToWord(options)` returns the document together with the typed Pages projection, diagnostics, preserved source records, the common `OfficeConversionReport` and the exact editable-versus-visual-fallback result; partial reconstructions come back with their report, and `ThrowIfLoss()` or `RequireCompleteEditableReconstruction()` rejects them. `SaveAsWord` writes the document and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
+`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToWord(options)` returns the document and hands its `IWorkConversionReport` (diagnostics, preserved source records and whether the output is editable or a visual fallback) to `OnReport`; `ToWordAsync` returns both in an `OfficeConversionResult`. Partial reconstructions are returned and reported, and `report.ThrowIfLoss()` or `report.RequireCompleteEditableReconstruction()` rejects them. The typed Pages projection comes from `source.ReadPages()`. `SaveAsWord` writes the document and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
 
 The same options control loss and output. `LossPolicy = OfficeLossPolicy.Fail` rejects a conversion that reports loss, `FileConflict = OfficeFileConflictPolicy.Fail` keeps an existing file, and `MaxOutputBytes` (1 GiB by default) limits the saved file.
 
@@ -55,7 +58,7 @@ var options = new IWorkConversionOptions {
 };
 ```
 
-This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `KeepPartialEditableContent` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, use the result API with `RequireCompleteVisualCoverage = false` and inspect its coverage and fidelity report. `ToWord` can return permitted partial or preview output; retain the common report when using that path. `result.RequireCompleteEditableReconstruction()` returns the destination after checking assessed content completeness and disposes rejected output; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
+This retains bounded recoverable editable content and reports incomplete details. If editable output cannot be produced, it rejects a first-page or composite preview. `KeepPartialEditableContent` defaults to `false`; `RequireCompleteVisualCoverage` defaults to `true`. To accept an incomplete preview, set `RequireCompleteVisualCoverage = false` and inspect the coverage and fidelity report delivered to `OnReport`. `ToWord` can return permitted partial or preview output, so keep that report when using it. `report.RequireCompleteEditableReconstruction()` checks assessed content completeness; it does not establish identical appearance or field-level fidelity. `Report.ThrowIfLoss()` also rejects unassessed record fidelity. These policies do not bypass source limits or destination safety checks.
 
 Table geometry outside the qualified inline profile requires the partial policy and becomes a flowing editable Word table. `IWORK_PAGES_TABLE_LAYOUT_APPROXIMATED` identifies that approximation. Ordinary page dimensions and margins can be rounded to DOCX units without the partial policy when the rounded layout remains valid. `IWORK_PAGES_DOCX_PRECISION` reports the approximation. Other geometry retains its existing precision rules. Non-left running text fields, inherited section stories, and unsupported text-box frame layout require partial acceptance when their native layout cannot be represented.
 
@@ -71,7 +74,7 @@ Loading and converting both accept cancellation:
 using var cancellation = new CancellationTokenSource();
 IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
     "source.pages", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Pages }, cancellation.Token);
-using PagesToWordResult cancellable = cancellableSource.ToWord(options, cancellation.Token);
+using WordDocument cancellable = cancellableSource.ToWord(options, cancellation.Token);
 ```
 
 The token supplied when opening a package applies to later projections and conversions by default. Pass a cancellable token to an adapter to replace it for that operation, or use `WithCancellation` for a reusable source view. Direct path saves protect packages opened by path or through an identifiable file stream. Give a byte-array or memory-stream source a separate destination.

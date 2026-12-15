@@ -421,29 +421,58 @@
       "old": [
         "WordIWorkConverter.ToWordResult",
         "ExcelIWorkConverter.ToExcelResult",
-        "PowerPointIWorkConverter.ToPowerPointResult"
+        "PowerPointIWorkConverter.ToPowerPointResult",
+        "PagesToWordResult",
+        "NumbersToExcelResult",
+        "KeynoteToPowerPointResult"
       ],
       "new": [
-        "ToWord"
+        "ToWord",
+        "ToExcel",
+        "ToPowerPoint",
+        "IWorkConversionReport.WorksheetMappings"
       ],
-      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult`, with the converted document in `.Value`, the report, the typed projection and the source; dispose the result or its `Value` when you're done. `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` take the same options and return the same result types instead of `OfficeConversionResult<T>`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` too.",
+      "replacement": "`IWorkSourceDocument.ToWord(options)`, `ToExcel(options)` and `ToPowerPoint(options)` take `IWorkConversionOptions` and return the `WordDocument`, `ExcelDocument` or `PowerPointDocument`, like every other conversion. The `IWorkConversionReport` goes to `OnReport` on the options; `ToWordAsync`, `ToExcelAsync` and `ToPowerPointAsync` return `OfficeConversionResult<T>` with the document and the report. `PagesToWordResult`, `NumbersToExcelResult` and `KeynoteToPowerPointResult` are removed: read the typed projection with `source.ReadPages()`, `ReadNumbers()` or `ReadKeynote()`, keep the source you loaded, and call `RequireCompleteEditableReconstruction()` or `ThrowIfLoss()` on the report. `NumbersWorksheetMapping` moves to the `OfficeIMO.IWork` namespace and the worksheet mappings are on `IWorkConversionReport.WorksheetMappings`. `SaveAsWord`, `SaveAsExcel` and `SaveAsPowerPoint` take `IWorkConversionOptions` and return the report.",
       "renames": [
         {
           "old": "ToWordResult(options)",
-          "new": "ToWord(options)"
+          "new": "ToWord(options)",
+          "note": "Returns the `WordDocument`; the report goes to `OnReport`."
         },
         {
           "old": "ToExcelResult(options)",
-          "new": "ToExcel(options)"
+          "new": "ToExcel(options)",
+          "note": "Returns the `ExcelDocument`; the report goes to `OnReport`."
         },
         {
           "old": "ToPowerPointResult(options)",
-          "new": "ToPowerPoint(options)"
+          "new": "ToPowerPoint(options)",
+          "note": "Returns the `PowerPointDocument`; the report goes to `OnReport`."
         },
         {
           "old": "ToWord(new PagesWordExportOptions { ConversionOptions = options }, out OfficeConversionReport report)",
-          "new": "using PagesToWordResult result = source.ToWord(options);",
-          "note": "Read `result.Value` and `result.Report`. Excel and PowerPoint follow the same pattern."
+          "new": "using WordDocument document = source.ToWord(options);",
+          "note": "Set `options.OnReport` to receive the report. Excel and PowerPoint follow the same pattern."
+        },
+        {
+          "old": "result.Projection",
+          "new": "source.ReadPages() / ReadNumbers() / ReadKeynote()"
+        },
+        {
+          "old": "result.Source",
+          "new": "the IWorkSourceDocument you loaded"
+        },
+        {
+          "old": "result.RequireCompleteEditableReconstruction()",
+          "new": "report.RequireCompleteEditableReconstruction()"
+        },
+        {
+          "old": "NumbersToExcelResult.WorksheetMappings",
+          "new": "IWorkConversionReport.WorksheetMappings"
+        },
+        {
+          "old": "OfficeIMO.Excel.IWork.NumbersWorksheetMapping",
+          "new": "OfficeIMO.IWork.NumbersWorksheetMapping"
         },
         {
           "old": "FailOnLoss = true",

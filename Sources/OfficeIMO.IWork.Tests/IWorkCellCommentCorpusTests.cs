@@ -22,7 +22,7 @@ public sealed class IWorkCellCommentCorpusTests {
             Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(applePath))).ToLowerInvariant());
         using var apple = SpreadsheetDocument.Open(applePath, false);
         var workbook = apple.WorkbookPart!;
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
+        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
         Assert.False(result.IsVisualFallback, string.Join("\n", result.Report.Diagnostics.Select(d => d.Code + ": " + d.Message)));
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);

@@ -64,9 +64,9 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
-            using var automatic = source.ToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToWord(options);
+            using var partial = source.ConvertToWord(options);
             Assert.False(partial.IsVisualFallback);
             Assert.True(partial.Report.IsPartialEditableReconstruction);
             partial.Value.Save(saved); saved.Position = 0;
@@ -74,9 +74,9 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal("42", reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
             Assert.Equal(unreadableRange ? 4 : 3, reopened.Tables[0].Rows[3].Cells.Count);
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var automatic = source.ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToExcel(options);
+            using var partial = source.ConvertToExcel(options);
             Assert.False(partial.IsVisualFallback);
             Assert.True(partial.Report.IsPartialEditableReconstruction);
             partial.Value.Save(saved); saved.Position = 0;
@@ -85,9 +85,9 @@ public sealed partial class IWorkBoundaryTests {
             if (unreadableRange) Assert.Empty(reopened.Sheets[0].GetMergedRanges());
             else Assert.Equal("A4:B4", Assert.Single(reopened.Sheets[0].GetMergedRanges()).A1Range);
         } else {
-            using var automatic = source.ToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var automatic = source.ConvertToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(automatic.IsVisualFallback);
-            using var partial = source.ToPowerPoint(options);
+            using var partial = source.ConvertToPowerPoint(options);
             Assert.False(partial.IsVisualFallback);
             Assert.True(partial.Report.IsPartialEditableReconstruction);
             partial.Value.Save(saved); saved.Position = 0;

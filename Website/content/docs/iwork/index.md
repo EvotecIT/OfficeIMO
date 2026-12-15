@@ -41,18 +41,22 @@ The reader accepts ZIP packages, directory bundles, and packages with a nested `
 
 ```csharp
 using OfficeIMO.IWork;
+using OfficeIMO.Excel;
 using OfficeIMO.Excel.IWork;
 
 IWorkSourceDocument source = IWorkSourceDocument.Load("budget.numbers");
-using NumbersToExcelResult result = source.ToExcel(
-    new IWorkConversionOptions { Mode = IWorkConversionMode.Auto });
+IWorkConversionReport? report = null;
+using ExcelDocument workbook = source.ToExcel(new IWorkConversionOptions {
+    Mode = IWorkConversionMode.Auto,
+    OnReport = finished => report = (IWorkConversionReport)finished
+});
 
-Console.WriteLine(result.Report.ProjectionKind);
-Console.WriteLine(result.HasLoss);
-result.Value.Save("budget.xlsx");
+Console.WriteLine(report!.ProjectionKind);
+Console.WriteLine(report.HasLoss);
+workbook.Save("budget.xlsx");
 ```
 
-Load the source with `IWorkSourceDocument.Load`, then use `ToWord`, `ToExcel` or `ToPowerPoint` to get the converted model, or `SaveAsWord`, `SaveAsExcel` or `SaveAsPowerPoint` to write a file. `ToWord`, `ToExcel` and `ToPowerPoint` return the model with its conversion report and also expose the typed projection, diagnostics, preserved source records, producer build history, and the exact editable or visual-fallback result.
+Load the source with `IWorkSourceDocument.Load`, then use `ToWord`, `ToExcel` or `ToPowerPoint` to get the converted model, or `SaveAsWord`, `SaveAsExcel` or `SaveAsPowerPoint` to write a file. `ToWord`, `ToExcel` and `ToPowerPoint` return the model and hand its `IWorkConversionReport` to `OnReport`: diagnostics, preserved source records, producer build history, and whether the output is editable or a visual fallback. The typed projection comes from `ReadPages`, `ReadNumbers` or `ReadKeynote` on the source.
 
 ## Preservation boundary
 

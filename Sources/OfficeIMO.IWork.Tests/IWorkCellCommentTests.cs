@@ -22,7 +22,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(IWorkCellUnsupportedFeatures.None, cell.UnsupportedFeatures);
         package.Position = 0;
         if (kind == IWorkDocumentKind.Numbers) {
-            using var result = IWorkSourceDocument.Load(package).ToExcel();
+            using var result = IWorkSourceDocument.Load(package).ConvertToExcel();
             Assert.False(result.IsVisualFallback, string.Join("\n", result.Report.Diagnostics.Select(d => d.Code + ": " + d.Message)));
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved);
@@ -33,7 +33,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.False(reopened.Sheets[0].TryGetCellValueSnapshot(1, 1, out _));
         } else if (kind == IWorkDocumentKind.Pages) {
             using var source = CommentPackage(kind, empty: true);
-            using var result = IWorkSourceDocument.Load(source, kind).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+            using var result = IWorkSourceDocument.Load(source, kind).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
             Assert.False(result.IsVisualFallback);
             Assert.DoesNotContain(result.Report.Diagnostics, d => d.Code == "IWORK_PAGES_TABLE_COMMENTS_OMITTED");
             using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
@@ -61,7 +61,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal((1, 1), (omission.Row, omission.Column));
             using var strict = CommentPackage(kind);
             IWorkSourceDocument strictSource = IWorkSourceDocument.Load(strict, kind);
-            using var result = strictSource.ToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(result.IsVisualFallback);
+            using var result = strictSource.ConvertToPowerPoint(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false }); Assert.True(result.IsVisualFallback);
             Assert.DoesNotContain(result.Report.CellFidelityIssues, issue => issue.CommentOmitted);
         }
     }
@@ -150,7 +150,7 @@ public sealed partial class IWorkBoundaryTests {
                 ArchiveRecord(13, 6005, Message(VarintField(1, 10), BytesField(3, Message(VarintField(1, 1), ReferenceField(10, 14))))),
                 ArchiveRecord(14, 3056, Message(StringField(1, text), BytesField(2, Message(DoubleField(1, 42d))), ReferenceField(3, 15))),
                 ArchiveRecord(15, 212, StringField(1, author))));
-        using var result = IWorkSourceDocument.Load(package).ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_EXCEL_DESTINATION_UNSUPPORTED");
     }
@@ -168,7 +168,7 @@ public sealed partial class IWorkBoundaryTests {
                 ArchiveRecord(15, 212, StringField(1, "Reviewer")),
                 ArchiveRecord(16, 3056, Message(StringField(1, "Second"), BytesField(2, Message(DoubleField(1, 43d))), ReferenceField(3, 17))),
                 ArchiveRecord(17, 212, StringField(1, "reviewer"))));
-        using var result = IWorkSourceDocument.Load(package).ToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         Assert.Contains(result.Report.Diagnostics, d => d.Message.Contains("differ only by case", StringComparison.Ordinal));
     }
@@ -179,7 +179,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("Text", "line\rbreak")]
     public void Pages_comments_that_cannot_be_preserved_require_destination_fallback_even_under_partial_policy(string text, string author) {
         using var package = CommentPackage(IWorkDocumentKind.Pages, text: text, author: author);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
         IWorkCellComment sourceComment = result.Projection.Tables[0].Cells[0].Comment!;
         Assert.Equal(text, sourceComment.Text);
@@ -192,7 +192,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Pages_comment_roots_on_repeated_table_models_have_distinct_saved_destination_anchors() {
         using var package = CommentPackage(IWorkDocumentKind.Pages, repeatModel: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         Assert.Equal(2, result.Value.Comments.Count);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;

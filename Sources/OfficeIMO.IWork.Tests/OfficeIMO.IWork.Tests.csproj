@@ -44,6 +44,7 @@
   <ItemGroup>
     <Using Include="OfficeIMO.Word" />
     <Compile Include="..\TestSupport\OpenXml\WordSchemaChecks.cs" Link="Shared\WordSchemaChecks.cs" />
+    <Compile Include="..\TestSupport\IWork\IWorkConversionCapture.cs" Link="Shared\IWorkConversionCapture.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- The Open XML SDK authors fixtures and reads or validates saved packages independently of OfficeIMO. Test-only. -->
