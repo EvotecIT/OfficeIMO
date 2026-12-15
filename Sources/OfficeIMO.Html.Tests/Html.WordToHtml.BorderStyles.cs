@@ -99,5 +99,24 @@ namespace OfficeIMO.Tests {
             Assert.All(new[] { cell.Borders.LeftStyle, cell.Borders.RightStyle, cell.Borders.TopStyle, cell.Borders.BottomStyle },
                 _ => Assert.True(_ is null or WordBorderStyle.None or WordBorderStyle.Nil, $"Border style {_} is visible."));
         }
+
+        // Bevel styles have CSS styles of their own, so they are not approximations; a compound
+        // border drawn as CSS double still is.
+        [Theory]
+        [InlineData(WordBorderStyle.Inset, false)]
+        [InlineData(WordBorderStyle.Outset, false)]
+        [InlineData(WordBorderStyle.ThreeDEngrave, false)]
+        [InlineData(WordBorderStyle.ThreeDEmboss, false)]
+        [InlineData(WordBorderStyle.Triple, true)]
+        public void Test_WordToHtml_BorderStyles_OnlyApproximatedTableBordersAreReported(WordBorderStyle style, bool reported) {
+            using var document = WordDocument.Create();
+            var table = document.AddTable(1, 1, WordTableStyle.TableNormal);
+            table.Rows[0].Cells[0].Borders.TopStyle = style;
+            table.Rows[0].Cells[0].Borders.TopSize = OfficeLength.Points(1);
+
+            document.ToHtml(new WordHtmlExportOptions(), out var report);
+
+            Assert.Equal(reported, report.Diagnostics.Any(_ => _.Code == "word-table-border-pattern-approximated"));
+        }
 }
 }

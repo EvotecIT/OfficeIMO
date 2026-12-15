@@ -251,8 +251,9 @@ namespace OfficeIMO.Word.Html {
             bool IsApproximate(WordTableBorderSide side) {
                 OfficeXmlNode border = WordConverterNodes.ResolveTableCellBorderNode(cell, side);
                 string? value = border.WVal();
-                return IsVisible(border) && value != "single" && value != "dashed" &&
-                    value != "dotted" && value != "double";
+                // These styles have a CSS style of their own; the rest take the nearest one.
+                return IsVisible(border) && value is not ("single" or "dashed" or "dotted" or "double" or
+                    "inset" or "outset" or "threeDEngrave" or "threeDEmboss");
             }
             static bool IsVisible(OfficeXmlNode border) => border.WVal() is { } value &&
                 value != "nil" && value != "none";
