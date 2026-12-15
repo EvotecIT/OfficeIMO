@@ -75,7 +75,7 @@ Border dash style.
 Type: OfficeStrokeDashStyle
 Parameter Sets: Border
 Aliases: None
-Possible values: Solid, Dash, Dot, DashDot, DashDotDot
+Possible values: Solid, Dash, Dot, DashDot, DashDotDot, LongDash, LongDashDot, LongDashDotDot, SystemDash, SystemDot, SystemDashDot, SystemDashDotDot
 
 Required: False
 Position: named

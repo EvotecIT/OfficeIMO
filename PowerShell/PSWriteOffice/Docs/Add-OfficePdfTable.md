@@ -67,7 +67,7 @@ Table alignment.
 Type: OfficeAlignment
 Parameter Sets: Context, Document, PipelineDocument
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named
@@ -163,7 +163,7 @@ Caption alignment.
 Type: OfficeAlignment
 Parameter Sets: Context, Document, PipelineDocument
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named
@@ -275,7 +275,7 @@ Per-column horizontal alignment.
 Type: OfficeAlignment[]
 Parameter Sets: Context, Document, PipelineDocument
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

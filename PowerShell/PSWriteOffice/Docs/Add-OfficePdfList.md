@@ -55,7 +55,7 @@ Alignment for this operation.
 Type: OfficeAlignment
 Parameter Sets: Context, Document, Items, DocumentItems
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

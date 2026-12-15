@@ -48,7 +48,7 @@ Horizontal alignment in the content flow; left when omitted.
 Type: OfficeAlignment
 Parameter Sets: Content, Document
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

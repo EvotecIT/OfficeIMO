@@ -11,7 +11,7 @@ Creates RTF-to-HTML options for Convert-OfficeDocument.
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-New-OfficeRtfHtmlOptions [-Style <OfficeVisualThemeKind>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-Title <string>] [-NoMetadata] [-NoEncapsulatedHtml] [-ImageExportMode <OfficeImageExportMode>] [-MaxEmbeddedImageBytes <long>] [<CommonParameters>]
+New-OfficeRtfHtmlOptions [-Style <OfficeHtmlStyle>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-Title <string>] [-NoMetadata] [-NoEncapsulatedHtml] [-ImageExportMode <OfficeImageExportMode>] [-MaxEmbeddedImageBytes <long>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -135,7 +135,7 @@ Accept wildcard characters: False
 Layout style of the built-in stylesheet; WordLike is the default.
 
 ```yaml
-Type: OfficeVisualThemeKind
+Type: OfficeHtmlStyle
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report
