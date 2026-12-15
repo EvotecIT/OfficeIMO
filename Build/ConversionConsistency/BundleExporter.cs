@@ -48,7 +48,7 @@ internal static class BundleExporter {
                     images.Add(new ImageArtifact(page, format.ToString(), relative, ArtifactPaths.Hash(bytes), image.Width, image.Height));
                     diagnostics.AddRange(image.Diagnostics.Select(item => item.Code));
                     foreach (var diagnostic in image.Diagnostics)
-                        diagnosticDetails.Add(diagnostic.Code + ": " + diagnostic.Message + " [" + diagnostic.Source + "]");
+                        diagnosticDetails.Add(diagnostic.Code + ": " + diagnostic.Message + " [" + diagnostic.Location + "]");
                 }
             }
             cases.Add(new CaseBundle(contract, ArtifactPaths.HashFile(source), pdfPath, ArtifactPaths.Hash(exported.Pdf), exported.PdfRoute, images, diagnostics.Distinct().ToList()) {

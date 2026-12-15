@@ -33,7 +33,7 @@ internal static class NativePdfAssets {
             ("Bold", OfficeFontStyle.Bold, "BB5D20F79B82599EC72983597437373A80F2D2085FA91FC144FD74E876A594DB"),
             ("Italic", OfficeFontStyle.Italic, "0B019225E58D702BFEDCBD35C21696769F8EE115CB6343F84C2F240312450D1C"),
             ("BoldItalic", OfficeFontStyle.Bold | OfficeFontStyle.Italic, "B32928186C119599E03CA6A1FFC680FDCB7FAC95772F4B95D989CF6CD3861517")
-        }) fonts.Add("Carlito", Font("Carlito-" + name + ".ttf", hash), style);
+        }) fonts.Add("Carlito", Font("Carlito-" + name + ".ttf", hash), OfficeFontFaceDescriptor.FromStyle(style));
         fonts.Add("Noto Emoji", Font("NotoEmoji-VariableFont_wght.ttf", "DBD8394B0EE513B356B5A101FB0F64628CE9508294523E051A0EFB1679BB34E3"))
             .AddFallbackFamily("Noto Emoji");
         fonts.Add("Noto JP Common", Font("NotoSansJP-OfficeIMO-Common.ttf", "4777E0AC6A42D1BAB96F53BD9F87D5D003BF9852CEA1A8358463696D9ED42337"))
