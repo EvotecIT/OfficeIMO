@@ -184,6 +184,21 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Item9", box.TextContent);
         }
 
+        [Fact]
+        public void WordToHtml_DecimalTab_KeepsTheSeparatorInTheFractionsFormatting() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Total");
+            paragraph.AddTabStop(OfficeLength.Points(144), WordTabAlignment.Decimal);
+            paragraph.AddTab();
+            paragraph.AddText("12.50").Bold = true;
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("12", box.QuerySelector("strong")!.TextContent);
+            var fraction = (IElement)box.NextSibling!;
+            Assert.Equal(("strong", ".50"), (fraction.LocalName, fraction.TextContent));
+        }
+
         private static IElement[] TabBoxes(WordDocument document) =>
             new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions())).QuerySelectorAll("span.officeimo-tab-stop").ToArray();
     }

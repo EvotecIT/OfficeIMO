@@ -194,17 +194,17 @@ namespace OfficeIMO.Word.Html {
             char separator = CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator.FirstOrDefault();
             if (separator == default || text.IndexOf(separator) < 0) separator = text.IndexOf('.') >= 0 ? '.' : ',';
             if (text.IndexOf(separator) < 0) return new List<List<INode>> { nodes };
-            List<List<INode>> parts = SplitAtCharacter(htmlDocument, nodes, separator, 1);
-            // The separator itself stays with the fraction, after the stop.
-            parts[1].Insert(0, htmlDocument.CreateTextNode(separator.ToString()));
+            // The separator itself stays with the fraction, after the stop, inside the formatting it had.
+            List<List<INode>> parts = SplitAtCharacter(htmlDocument, nodes, separator, 1, keepSeparator: true);
             return parts;
         }
 
         /// <summary>
         /// Splits inline content at a character, at most <paramref name="maximumSplits"/> times, dropping the
-        /// character. An element the split crosses continues in the next part as a copy without its id.
+        /// character unless <paramref name="keepSeparator"/> starts the next part with it. An element the split crosses
+        /// continues in the next part as a copy without its id.
         /// </summary>
-        private static List<List<INode>> SplitAtCharacter(IDocument htmlDocument, IReadOnlyList<INode> nodes, char separator, int maximumSplits) {
+        private static List<List<INode>> SplitAtCharacter(IDocument htmlDocument, IReadOnlyList<INode> nodes, char separator, int maximumSplits, bool keepSeparator = false) {
             var parts = new List<List<INode>> { new() };
             var originals = new List<IElement>();
             var copies = new List<IElement>();
@@ -249,6 +249,7 @@ namespace OfficeIMO.Word.Html {
                             }
                             splits++;
                             StartPart();
+                            if (keepSeparator) Add(htmlDocument.CreateTextNode(separator.ToString()));
                         }
                         if (pieces[index].Length > 0) Add(htmlDocument.CreateTextNode(pieces[index]));
                     }
