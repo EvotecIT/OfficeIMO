@@ -213,12 +213,16 @@ namespace OfficeIMO.Word.Html {
 
             AppendHeadMetadata(document, htmlDoc, head, options, cancellationToken);
 
-            if (!string.IsNullOrEmpty(options.FontFamily)) {
+            var bodyStyles = new List<string>();
+            if (!string.IsNullOrEmpty(options.FontFamily)) bodyStyles.Add($"font-family:{options.FontFamily}");
+            // The page colour (w:background) fills the canvas behind the drawn pages, as Word shows it.
+            if (options.IncludeSectionMetadata && document.Settings.BackgroundColor is { } pageColor) bodyStyles.Add("background-color:#" + pageColor.ToRgbHex().ToLowerInvariant());
+            if (bodyStyles.Count > 0) {
                 SetOutputAttribute(
                     htmlDoc,
                     body,
                     "style",
-                    $"font-family:{options.FontFamily}",
+                    string.Join(";", bodyStyles),
                     "DocumentFontStyle");
             }
 
@@ -1948,13 +1952,15 @@ namespace OfficeIMO.Word.Html {
             }
 
             var processedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
+            List<string?> pageNames = options.IncludeSectionMetadata ? GetSectionPageNames(document) : new List<string?>();
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 currentSection = section;
                 IElement sectionParent = body;
                 if (options.IncludeSectionMetadata) {
-                    sectionParent = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0);
+                    string? pageName = sectionIndex < pageNames.Count ? pageNames[sectionIndex] : null;
+                    sectionParent = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0, pageName);
                     body.AppendChild(sectionParent);
                 }
                 AppendHeaderFooterRegions(htmlDoc, sectionParent, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);

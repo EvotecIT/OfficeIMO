@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
-        private IElement CreateSectionElement(IDocument htmlDoc, WordSection section, int index, bool isFirstSection) {
+        private IElement CreateSectionElement(IDocument htmlDoc, WordSection section, int index, bool isFirstSection, string? pageName) {
             var element = CreateOutputElement(htmlDoc, "section");
             SetOutputAttribute(htmlDoc, element, "class", "word-section", "SectionMetadata:class");
             SetOutputAttribute(
@@ -57,7 +57,8 @@ namespace OfficeIMO.Word.Html {
             SetTwipsAttribute(htmlDoc, element, "data-margin-bottom-twips", bottom, "SectionMetadata:margin-bottom");
             SetTwipsAttribute(htmlDoc, element, "data-margin-left-twips", left, "SectionMetadata:margin-left");
 
-            List<string> styles = new();
+            // The page box: its width and height include the margins, which are its padding.
+            List<string> styles = new() { "box-sizing:border-box", "margin:0 auto" };
             if (widthTwips != null) {
                 styles.Add($"width:{FormatTwipsAsPixels(widthTwips.Value)}");
             }
@@ -70,7 +71,17 @@ namespace OfficeIMO.Word.Html {
             if (!isFirstSection) {
                 styles.Add("break-before:page");
             }
+            if (pageName != null) {
+                styles.Add("page:" + pageName);
+            }
+            IElement? pageBorders = CreatePageBorders(htmlDoc, section, top ?? 0, right, bottom ?? 0, left);
+            if (pageBorders != null) {
+                styles.Add("position:relative");
+            }
             SetOutputAttribute(htmlDoc, element, "style", string.Join(";", styles), "SectionMetadata:style");
+            if (pageBorders != null) {
+                element.AppendChild(pageBorders);
+            }
 
             return element;
         }
