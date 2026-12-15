@@ -64,10 +64,10 @@ namespace OfficeIMO.Word.Pdf {
                     AddNativeExportWarning(options, OfficeDiagnosticCodes.ChartApproximation, source, warning!);
             }
 
-            var renderDiagnostics = new List<OfficeImageExportDiagnostic>();
+            var renderDiagnostics = new List<OfficeDiagnostic>();
             OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!, options?.ChartRendering, renderDiagnostics);
             if (options != null) {
-                foreach (OfficeImageExportDiagnostic diagnostic in renderDiagnostics)
+                foreach (OfficeDiagnostic diagnostic in renderDiagnostics)
                     AddNativeExportWarning(options, diagnostic.Code, source, diagnostic.Message);
             }
             OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
