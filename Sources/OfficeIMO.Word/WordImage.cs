@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
         }
 
         private OfficeXmlNode VmlImageData => ImageVmlNode.Child(WordXml.V, "imagedata");
-        private OfficeXmlNode ImageBlipNode => ImagePicture.Child(WordXml.Pic, "blipFill").Child(WordXml.A, "blip");
+        internal OfficeXmlNode ImageBlipNode => ImagePicture.Child(WordXml.Pic, "blipFill").Child(WordXml.A, "blip");
         private OfficeXmlNode ImageTransform => ImageShapeProperties.Child(WordXml.A, "xfrm");
         private OfficeXmlNode ImageShapeProperties => ImagePicture.Child(WordXml.Pic, "spPr");
         private OfficeXmlNode PictureProperties => ImagePicture.Child(WordXml.Pic, "nvPicPr").Child(WordXml.Pic, "cNvPr");

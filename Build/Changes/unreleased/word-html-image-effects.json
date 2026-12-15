@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML draws picture crop, rotation, flips, transparency, grayscale, brightness, contrast, blur, black-and-white and duotone recolor with CSS and SVG filters, instead of showing the unedited picture."
+}
