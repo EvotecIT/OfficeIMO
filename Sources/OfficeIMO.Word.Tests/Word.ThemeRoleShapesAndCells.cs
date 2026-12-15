@@ -107,16 +107,16 @@ public class WordThemeRoleShapesAndCells {
         var shapes = loaded.Shapes.ToArray();
         var first = loaded.Tables[0].Rows[0].Cells[0];
         var second = loaded.Tables[0].Rows[0].Cells[1];
-        first.ShadingFillColor = OfficeColor.Accent1;
+        first.FillColor = OfficeColor.Accent1;
         first.Borders.TopStyle = WordBorderStyle.Single;
         first.Borders.TopColor = OfficeColor.Parse("456789");
         shapes[0].FillColor = OfficeColor.Accent1;
         shapes[0].StrokeColor = OfficeColor.TextMuted;
         shapes[1].FillColor = OfficeColor.Accent1;
-        Assert.Equal(OfficeColor.Parse("123456"), first.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("123456"), first.FillColor);
         Assert.Equal(OfficeColor.Parse("123456"), shapes[0].FillColor);
         Assert.Equal(theme.Palette.TextMuted, shapes[0].StrokeColor);
-        second.ShadingFillColor = OfficeColor.Success;
+        second.FillColor = OfficeColor.Success;
         using (var stream = new MemoryStream(loaded.ToBytes()))
         using (var package = WordprocessingDocument.Open(stream, false)) {
             var body = package.MainDocumentPart!.Document.Body!;
@@ -143,7 +143,7 @@ public class WordThemeRoleShapesAndCells {
         }
         Assert.Equal("123456", detachedShapes[0].FillColor.ToRgbHex());
         Assert.Equal(theme.Palette.TextMuted.ToRgbHex(), detachedShapes[0].StrokeColor.ToRgbHex());
-        Assert.Equal("123456", detachedCell.ShadingFillColor!.Value.ToRgbHex());
+        Assert.Equal("123456", detachedCell.FillColor!.Value.ToRgbHex());
         Assert.Equal("456789", detachedCell.Borders.TopColor!.Value.ToRgbHex());
         var lazyParagraphShapes = detachedParagraphs.Select(p => p.Shape).Where(s => s != null).Cast<WordShape>().ToArray();
         Assert.Equal(2, lazyParagraphShapes.Length);
@@ -154,10 +154,10 @@ public class WordThemeRoleShapesAndCells {
         Assert.Equal(2, lazySectionShapes.Length);
         Assert.Equal("123456", lazySectionShapes[0].FillColor.ToRgbHex());
         Assert.Equal("123456", lazySectionShapes[1].FillColor.ToRgbHex());
-        first.ShadingFillColor = OfficeColor.Red;
+        first.FillColor = OfficeColor.Red;
         shapes[0].FillColor = OfficeColor.Blue;
         shapes[0].StrokeColor = OfficeColor.Warning;
-        second.ShadingFillColor = null;
+        second.FillColor = null;
         using var final = new MemoryStream(loaded.ToBytes());
         using var saved = WordprocessingDocument.Open(final, false);
         var savedBody = saved.MainDocumentPart!.Document.Body!;

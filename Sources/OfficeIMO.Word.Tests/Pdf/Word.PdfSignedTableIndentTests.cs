@@ -41,7 +41,7 @@ public partial class Word {
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3600) * 635)));
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero; cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero; cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             cell.Paragraphs[0].Text = marker;
         }
     }

@@ -47,7 +47,7 @@ public partial class Word {
         text.Bold = false;
         text.Italic = false;
         text.Alignment = OfficeAlignment.Right;
-        cell.ShadingFillColor = OfficeColor.Parse("FF0000");
+        cell.FillColor = OfficeColor.Parse("FF0000");
         Assert.Equal(WordTableStyle.OfficeIMOModern, table.Style);
         document.CleanupDocument();
         using var saved = WordDocument.Load(new MemoryStream(document.ToBytes()));

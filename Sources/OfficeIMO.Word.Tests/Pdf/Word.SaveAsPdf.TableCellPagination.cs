@@ -152,7 +152,7 @@ public partial class Word {
         table.Rows[0].Cells[0].MergeVertically(1);
         foreach (WordTableRow row in table.Rows.Take(2))
             foreach (WordTableCell cell in row.Cells) {
-                cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
                 WordParagraph paragraph = cell.Paragraphs[0];
                 paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20));
@@ -206,7 +206,7 @@ public partial class Word {
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(160));
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             string name = column == 0 ? "A" : "B";
             cell.Paragraphs[0].Text = string.Join("\n", Enumerable.Range(1, column == 0 ? 4 : 6).Select(line => name + line));
             Format(cell.Paragraphs[0], spacingAfter);
@@ -233,7 +233,7 @@ public partial class Word {
         for (int row = 0; row < rowCount; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4000) * 635)));
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero; cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero; cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero; cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero; cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = string.Join("\n", Enumerable.Range(1, 3).Select(line => $"Row{row + 1:D2}Line{line:D3}"));
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);

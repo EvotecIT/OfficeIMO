@@ -61,10 +61,10 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal(inset.GetProperty("top").GetDouble(), padding.TopPoints);
                 Assert.Equal(inset.GetProperty("right").GetDouble(), padding.RightPoints);
                 Assert.Equal(inset.GetProperty("bottom").GetDouble(), padding.BottomPoints);
-                Assert.Equal((short)(padding.LeftPoints * 20), checked((short?)(target.MarginLeft?.ToTwips())));
-                Assert.Equal((short)(padding.TopPoints * 20), checked((short?)(target.MarginTop?.ToTwips())));
-                Assert.Equal((short)(padding.RightPoints * 20), checked((short?)(target.MarginRight?.ToTwips())));
-                Assert.Equal((short)(padding.BottomPoints * 20), checked((short?)(target.MarginBottom?.ToTwips())));
+                Assert.Equal((short)(padding.LeftPoints * 20), checked((short?)(target.PaddingLeft?.ToTwips())));
+                Assert.Equal((short)(padding.TopPoints * 20), checked((short?)(target.PaddingTop?.ToTwips())));
+                Assert.Equal((short)(padding.RightPoints * 20), checked((short?)(target.PaddingRight?.ToTwips())));
+                Assert.Equal((short)(padding.BottomPoints * 20), checked((short?)(target.PaddingBottom?.ToTwips())));
                 Assert.Equal("middle", cell.GetProperty("verticalAlignment").GetString());
                 Assert.Equal(OfficeTextVerticalAlignment.Center, source.VerticalAlignment);
                 Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Center, target.VerticalAlignment);
@@ -75,7 +75,7 @@ public sealed partial class IWorkBoundaryTests {
                 } else {
                     string hex = expected.GetProperty("rgbHex").GetString()!;
                     Assert.Equal(hex, fill.Color!.RgbHex);
-                    Assert.Equal(OfficeIMO.OfficeColor.Parse(hex), target.ShadingFillColor);
+                    Assert.Equal(OfficeIMO.OfficeColor.Parse(hex), target.FillColor);
                 }
             }
         }
@@ -109,7 +109,7 @@ public sealed partial class IWorkBoundaryTests {
         using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
         Assert.All(reopened.Tables[0].Rows[0].Cells, cell => {
             if (expected == null) Assert.Equal(OfficeIMO.Word.WordShadingPattern.Nil, cell.ShadingPattern);
-            else Assert.Equal(OfficeIMO.OfficeColor.Parse(expected!), cell.ShadingFillColor);
+            else Assert.Equal(OfficeIMO.OfficeColor.Parse(expected!), cell.FillColor);
         });
     }
 

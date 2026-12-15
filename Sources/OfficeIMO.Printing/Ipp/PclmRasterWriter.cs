@@ -39,7 +39,7 @@ internal sealed class PclmRasterWriter : RasterDocumentWriter {
         for (int strip = 0; strip < strips; strip++) {
             int rows = Math.Min(_stripHeight, page.Height - strip * _stripHeight);
             var raw = new byte[rows * stride];
-            for (int row = 0; row < rows; row++) page.AddRowFromTemplate(strip * _stripHeight + row, raw, row * stride);
+            for (int row = 0; row < rows; row++) page.CopyRow(strip * _stripHeight + row, raw, row * stride);
             byte[] compressed = OfficeZlibCodec.Compress(raw);
             Write(compressed.Length);
             encoded.Write(compressed, 0, compressed.Length);

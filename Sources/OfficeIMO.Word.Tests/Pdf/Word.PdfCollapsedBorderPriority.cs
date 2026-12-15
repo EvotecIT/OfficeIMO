@@ -56,7 +56,7 @@ public partial class Word {
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Body";
         if (side == "left" || side == "right") {
             var target = table.Rows[1].Cells[side == "right" ? 1 : 0];
-            target.MarginLeft = target.MarginRight = OfficeLength.Zero;
+            target.PaddingLeft = target.PaddingRight = OfficeLength.Zero;
             target.Paragraphs[0].Text = "Edge";
             if (side == "left") target.Paragraphs[0].Alignment = OfficeAlignment.Right;
         }
@@ -112,7 +112,7 @@ public partial class Word {
         var table = document.AddTable(16, 1, WordTableStyle.TableGrid);
         table.ConditionalFormattingFirstRow = false;
         table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, OfficeLength.Points((16U) / 8d), OfficeColor.Gray);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = profile == "header-nil" || profile == "body-cell";
+        table.Rows[0].RepeatHeaderRow = profile == "header-nil" || profile == "body-cell";
         for (int row = 0; row < table.Rows.Count; row++) {
             var cell = table.Rows[row].Cells[0];
             cell.Paragraphs[0].Text = row == 0 ? "Header" : "Body" + row;

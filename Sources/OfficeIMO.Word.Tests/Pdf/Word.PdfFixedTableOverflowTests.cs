@@ -30,14 +30,14 @@ public partial class Word {
         table.Alignment = alignment;
         table.Width = TableWidthFixture(widthCase == 1 ? WordTableWidthKind.Percent :
             widthCase is 2 or 3 ? WordTableWidthKind.Auto : WordTableWidthKind.Length, widthCase == 1 ? 6250 : widthCase is 2 or 3 ? 0 : widthCase == 4 ? 3620 : 4500);
-        table.GridColumnWidth = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.TableIndentation = global::OfficeIMO.OfficeLength.Points(indentPoints);
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = TableWidthFixture(widthCase == 1 ? WordTableWidthKind.Percent :
                 widthCase == 3 ? WordTableWidthKind.Auto : WordTableWidthKind.Length, widthCase == 1 ? 2500 : widthCase == 3 ? 0 : 2250);
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
-            cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
         }
         string originalXml = WordPartXml.Document(document).OuterXml;
@@ -70,7 +70,7 @@ public partial class Word {
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Alignment = alignment;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)((int)(width * 20D)) * 635)));
-        table.GridColumnWidth = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         table.Edit(t => t.TableProperties!.TableBorders = new W.TableBorders(
             new W.TopBorder { Val = W.BorderValues.Single, Size = 8U },
@@ -81,7 +81,7 @@ public partial class Word {
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2250) * 635)));
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
@@ -114,7 +114,7 @@ public partial class Word {
         WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(600) * 635)));
-        table.GridColumnWidth = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         W.BorderValues borderValue = borderSize > 0 ? W.BorderValues.Single : W.BorderValues.Nil;
         uint size = (uint)borderSize;
@@ -128,7 +128,7 @@ public partial class Word {
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2250) * 635)));
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(((short)marginTwips) / 20D);
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(((short)marginTwips) / 20D);
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
@@ -166,7 +166,7 @@ public partial class Word {
         WordTable table = document.AddTable(1, 2, WordTableStyle.TableNormal);
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Percent((percent) / 50d);
-        table.GridColumnWidth = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2250, 2250 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.StyleDetails!.CellSpacing = spacingTwips == 0 ? null : global::OfficeIMO.OfficeLength.Points((spacingTwips) / 20D);
         uint size = (uint)(cellOverride ? 8 : borderSize);
         W.BorderValues value = size == 0 ? W.BorderValues.Nil : W.BorderValues.Single;
@@ -179,7 +179,7 @@ public partial class Word {
         for (int column = 0; column < 2; column++) {
             WordTableCell cell = table.Rows[0].Cells[column];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2250) * 635)));
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             cell.Paragraphs[0].Text = column == 0 ? "L" : "R";
             if (cellOverride) {
                 W.BorderValues overrideValue = borderSize == 0 ? W.BorderValues.Nil : W.BorderValues.Single;

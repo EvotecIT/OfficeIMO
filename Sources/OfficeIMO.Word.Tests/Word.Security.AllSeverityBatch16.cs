@@ -17,8 +17,8 @@ public sealed class WordAllSeverityBatch16SecurityTests {
             new TopMargin { Width = "not-a-number" },
             new BottomMargin { Width = "999999999999" }));
 
-        Assert.Null(checked((short?)(cell.MarginTop?.ToTwips())));
-        Assert.Null(checked((short?)(cell.MarginBottom?.ToTwips())));
+        Assert.Null(checked((short?)(cell.PaddingTop?.ToTwips())));
+        Assert.Null(checked((short?)(cell.PaddingBottom?.ToTwips())));
     }
 
     [Fact]

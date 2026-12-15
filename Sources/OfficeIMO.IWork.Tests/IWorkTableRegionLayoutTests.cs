@@ -32,13 +32,13 @@ public sealed partial class IWorkBoundaryTests {
             WordTable target = Assert.Single(reopened.Tables);
             foreach (var expected in defaults) {
                 var cell = target.Rows[expected.Row - 1].Cells[expected.Column - 1];
-                Assert.Equal((short)(expected.Padding * 20), checked((short?)(cell.MarginBottom?.ToTwips())));
+                Assert.Equal((short)(expected.Padding * 20), checked((short?)(cell.PaddingBottom?.ToTwips())));
                 Assert.Equal(expected.Vertical == OfficeTextVerticalAlignment.Center ? OfficeTextVerticalAlignment.Center : OfficeTextVerticalAlignment.Bottom,
                     cell.VerticalAlignment);
             }
             Assert.Equal(new[] { 800, 680, 680, 640 }, target.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
-            Assert.Equal((short)40, checked((short?)(target.Rows[0].Cells[0].MarginLeft?.ToTwips())));
-            Assert.Equal((short)0, checked((short?)(target.Rows[0].Cells[0].MarginBottom?.ToTwips())));
+            Assert.Equal((short)40, checked((short?)(target.Rows[0].Cells[0].PaddingLeft?.ToTwips())));
+            Assert.Equal((short)0, checked((short?)(target.Rows[0].Cells[0].PaddingBottom?.ToTwips())));
             Assert.Equal(OfficeTextVerticalAlignment.Bottom, target.Rows[0].Cells[0].VerticalAlignment);
             Assert.Equal(OfficeTextVerticalAlignment.Top, target.Rows[0].Cells[1].VerticalAlignment);
             Assert.Empty(reopened.ValidateDocument());

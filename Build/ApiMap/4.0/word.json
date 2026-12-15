@@ -2105,6 +2105,34 @@
           "new": "WordCharacterStyle"
         }
       ]
+    },
+    {
+      "id": "word-note-properties",
+      "title": "Footnote and endnote numbering is set through the settings objects",
+      "action": "remove",
+      "old": [
+        "WordDocument.AddFootnoteProperties(numberingFormat, position, restartNumbering, startNumber)",
+        "WordDocument.AddEndnoteProperties(numberingFormat, position, restartNumbering, startNumber)",
+        "WordSection.AddFootnoteProperties(...)",
+        "WordSection.AddEndnoteProperties(...)"
+      ],
+      "new": [
+        "WordDocument.FootnoteSettings / EndnoteSettings",
+        "WordSection.FootnoteSettings / EndnoteSettings"
+      ],
+      "replacement": "Set `NumberingFormat`, `Position`, `NumberingRestart` and `StartNumber` on `FootnoteSettings` or `EndnoteSettings` of the document or a section."
+    },
+    {
+      "id": "word-legacy-input-limit",
+      "title": "WordLoadOptions.MaxLegacyInputBytes is a long",
+      "action": "change",
+      "old": [
+        "int WordLoadOptions.MaxLegacyInputBytes"
+      ],
+      "new": [
+        "long WordLoadOptions.MaxLegacyInputBytes"
+      ],
+      "replacement": "Assign a `long`; existing `int` values still convert implicitly."
     }
   ]
 }

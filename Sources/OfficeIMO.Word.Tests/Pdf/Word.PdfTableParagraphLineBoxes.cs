@@ -19,11 +19,11 @@ public sealed class WordPdfTableParagraphLineBoxTests {
         table.Edit(t => t.TableProperties!.TableStyle = null);
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2000) * 635)));
-        table.GridColumnWidth = new List<int> { 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         for (int row = 0; row < 2; row++) {
             WordTableCell cell = table.Rows[row].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2000) * 635)));
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = row == 0 ? "A" : "B";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(8);

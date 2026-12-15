@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, row.CellCount);
                 foreach (WordTableCell cell in row.Cells) {
                     Assert.Null(cell.Width);
-                    Assert.Null(cell.ShadingFillColor);
+                    Assert.Null(cell.FillColor);
                     Assert.Null(cell.VerticalMerge);
                     Assert.Null(cell.Borders.LeftStyle);
                 }
@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(before, WordPartXml.Body(document).OuterXml);
 
             // A write still provisions tcPr, for the written cell only.
-            table.Rows[0].Cells[1].ShadingFillColor = OfficeColor.Parse("#FF0000");
+            table.Rows[0].Cells[1].FillColor = OfficeColor.Parse("#FF0000");
             Assert.Equal("FF0000", Assert.Single(WordPartXml.Body(document).Descendants<TableCellProperties>()).Shading!.Fill!.Value);
         }
     }

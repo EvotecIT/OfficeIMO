@@ -44,7 +44,7 @@ public partial class Word {
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
-        table.Rows[1].Cells[0].MarginLeft = global::OfficeIMO.OfficeLength.Zero;
+        table.Rows[1].Cells[0].PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
         double defaultX = Assert.Single(words, word => word.Text == "DefaultInset").Letters[0].StartBaseLine.X;
@@ -59,8 +59,8 @@ public partial class Word {
         table.ConditionalFormattingFirstRow = false;
         foreach (WordTableRow row in table.Rows) {
             WordTableCell cell = row.Cells[0];
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero;
-            cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.FontFamily = "Arial";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -70,8 +70,8 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "TopMarker";
         table.Rows[2].Cells[0].Paragraphs[0].Text = "BottomMarker";
         WordTableCell middle = table.Rows[1].Cells[0];
-        middle.MarginTop = global::OfficeIMO.OfficeLength.Points((top) / 20D);
-        middle.MarginBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
+        middle.PaddingTop = global::OfficeIMO.OfficeLength.Points((top) / 20D);
+        middle.PaddingBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
         for (int index = 0; index < paragraphs; index++) {
             WordParagraph paragraph = index == 0 ? middle.Paragraphs[0] : middle.AddParagraph();
             paragraph.FontFamily = "Arial";

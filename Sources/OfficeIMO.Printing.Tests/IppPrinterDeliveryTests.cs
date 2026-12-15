@@ -329,9 +329,9 @@ public sealed class IppPrinterDeliveryTests {
 
         var page = new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 600);
         var row = new byte[page.Width * 3];
-        page.AddRowFromTemplate(9, row, 0);
+        page.CopyRow(9, row, 0);
         Assert.Equal(Enumerable.Repeat(new byte[] { 0, 0, 255 }, 10).SelectMany(pixel => pixel), row.Take(30));
-        page.AddRowFromTemplate(29, row, 0);
+        page.CopyRow(29, row, 0);
         Assert.Equal(new byte[] { 255, 0, 0 }, row.Take(3));
         Assert.Throws<InvalidOperationException>(() => new RasterPage(width, height, 600, 600, RasterColorSpace.Rgb8, rgb, 10, 599));
 

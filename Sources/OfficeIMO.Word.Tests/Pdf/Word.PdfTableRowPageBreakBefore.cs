@@ -113,7 +113,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("IntroMarker");
         WordTable table = AddRowBreakTable(document, 4);
-        table.RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.RepeatHeaderRow = true;
         table.Rows[2].Cells[0].Paragraphs[0].PageBreakBeforeOverride = true;
 
         using PdfPigDocument pdf = OpenRowBreakPdf(document);

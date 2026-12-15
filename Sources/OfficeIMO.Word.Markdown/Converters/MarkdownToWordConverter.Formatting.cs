@@ -228,8 +228,8 @@ namespace OfficeIMO.Word.Markdown {
                 // Markdown's independent horizontal padding is more specific than the native edge-padding token.
                 if (theme.TableSnapshot.CellPaddingX != OfficeLength.Points(source.TableStyle.CellPadding.ToPoints() * 1.4D)) {
                     foreach (var cell in table.Rows.SelectMany(row => row.Cells)) {
-                        cell.MarginLeft = theme.TableSnapshot.CellPaddingX;
-                        cell.MarginRight = theme.TableSnapshot.CellPaddingX;
+                        cell.PaddingLeft = theme.TableSnapshot.CellPaddingX;
+                        cell.PaddingRight = theme.TableSnapshot.CellPaddingX;
                     }
                 }
                 return;
@@ -248,10 +248,10 @@ namespace OfficeIMO.Word.Markdown {
                 bool header = hasHeaderRow && rowIndex == 0;
                 bool stripe = !header && tableStyle.UseRowStripes && rowIndex % 2 == 0;
                 foreach (var cell in table.Rows[rowIndex].Cells) {
-                    cell.MarginLeft = OfficeLength.Points(horizontalPadding / 20D);
-                    cell.MarginRight = OfficeLength.Points(horizontalPadding / 20D);
-                    cell.MarginTop = OfficeLength.Points(verticalPadding / 20D);
-                    cell.MarginBottom = OfficeLength.Points(verticalPadding / 20D);
+                    cell.PaddingLeft = OfficeLength.Points(horizontalPadding / 20D);
+                    cell.PaddingRight = OfficeLength.Points(horizontalPadding / 20D);
+                    cell.PaddingTop = OfficeLength.Points(verticalPadding / 20D);
+                    cell.PaddingBottom = OfficeLength.Points(verticalPadding / 20D);
                     // Horizontal rules only: vertical grid lines make a document table look like a spreadsheet.
                     cell.Borders.TopStyle = borderStyle;
                     cell.Borders.BottomStyle = borderStyle;

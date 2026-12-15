@@ -63,7 +63,7 @@ namespace OfficeIMO.Word.Html {
                 wordTable = section.AddTable(rows, cols, WordTableStyle.TableNormal);
             }
             // Source HTML supplies table styling and header semantics independently of Word authoring defaults.
-            wordTable.RepeatHeaderRowAtTheTopOfEachPage = false;
+            wordTable.RepeatHeaderRow = false;
             wordTable.ConditionalFormattingFirstRow = tableElem.Head?.Rows.Length > 0 ||
                 (tableElem.Rows.Length > 0 && tableElem.Rows[0].Cells.Any(sourceCell =>
                     sourceCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)));
@@ -182,7 +182,7 @@ namespace OfficeIMO.Word.Html {
                 var headerStartIndex = rIndex;
                 HandleRows(tableElem.Head.Rows);
                 for (int headerIndex = headerStartIndex; headerIndex < rIndex; headerIndex++) {
-                    wordTable.Rows[headerIndex].RepeatHeaderRowAtTheTopOfEachPage = true;
+                    wordTable.Rows[headerIndex].RepeatHeaderRow = true;
                 }
             }
             foreach (var body in tableElem.Bodies) {

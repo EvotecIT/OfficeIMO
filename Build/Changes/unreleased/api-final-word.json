@@ -50,6 +50,8 @@
     "word/word-watermarks",
     "word/word-embedded-objects",
     "word/word-tables",
-    "word/word-style-enums"
+    "word/word-style-enums",
+    "word/word-note-properties",
+    "word/word-legacy-input-limit"
   ]
 }

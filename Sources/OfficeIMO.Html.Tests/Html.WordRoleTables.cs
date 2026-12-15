@@ -52,7 +52,7 @@ public partial class Html {
         HtmlToWordResult result = HtmlConversionDocument.Parse(html).ConvertToWordWithEvidence();
         using WordDocument document = result.RequireValue();
 
-        Assert.Equal(OfficeColor.Parse("00FF00"), Assert.Single(document.Tables).Rows[0].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("00FF00"), Assert.Single(document.Tables).Rows[0].Cells[0].FillColor);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public partial class Html {
 
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
 
-        Assert.Equal(OfficeColor.Parse("00FF00"), Assert.Single(document.Tables).Rows[0].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("00FF00"), Assert.Single(document.Tables).Rows[0].Cells[0].FillColor);
     }
 
     [Fact]

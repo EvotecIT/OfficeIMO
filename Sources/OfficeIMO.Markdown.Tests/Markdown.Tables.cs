@@ -62,15 +62,15 @@ Narrative body text.
             Assert.Contains(body.GetRuns(), run => run.Color == OfficeColor.Parse("102030"));
 
             var table = doc.Tables[0];
-            Assert.Equal(OfficeColor.Parse("FEDCBA"), table.Rows[0].Cells[0].ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("FEDCBA"), table.Rows[0].Cells[0].FillColor);
             Assert.Equal(OfficeColor.Parse("123456"), table.Rows[0].Cells[0].Borders.TopColor);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.25), table.Rows[0].Cells[0].Borders.TopSize);
-            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].MarginLeft?.ToTwips())));
-            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].MarginRight?.ToTwips())));
-            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].MarginTop?.ToTwips())));
-            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].MarginBottom?.ToTwips())));
+            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].PaddingLeft?.ToTwips())));
+            Assert.Equal((short?)180, checked((short?)(table.Rows[0].Cells[0].PaddingRight?.ToTwips())));
+            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].PaddingTop?.ToTwips())));
+            Assert.Equal((short?)80, checked((short?)(table.Rows[0].Cells[0].PaddingBottom?.ToTwips())));
             Assert.Contains(table.Rows[0].Cells[0].Paragraphs.SelectMany(p => p.GetRuns()), run => run.Color == OfficeColor.Parse("010203"));
-            Assert.Equal(OfficeColor.Parse("F0F9FF"), table.Rows[2].Cells[0].ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("F0F9FF"), table.Rows[2].Cells[0].FillColor);
         }
 
         [Fact]
@@ -195,9 +195,9 @@ Console.WriteLine("ready");
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
             var table = doc.Tables[0];
-            Assert.Null(table.Rows[0].Cells[0].ShadingFillColor);
+            Assert.Null(table.Rows[0].Cells[0].FillColor);
             Assert.DoesNotContain(table.Rows[0].Cells[0].Paragraphs.SelectMany(p => p.GetRuns()), run => run.Color == OfficeColor.Parse("000000"));
-            Assert.Null(table.Rows[2].Cells[0].ShadingFillColor);
+            Assert.Null(table.Rows[2].Cells[0].FillColor);
         }
 
         [Fact]

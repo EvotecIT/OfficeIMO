@@ -45,7 +45,7 @@ public partial class Word {
         paragraph.SpacingBefore = OfficeLength.Points(6.03);
         WordTableRow row = document.AddTable(1, 1).Rows[0];
         row.MinimumHeight = OfficeLength.Points(20.03);
-        row.Cells[0].MarginLeft = OfficeLength.Points(3.03);
+        row.Cells[0].PaddingLeft = OfficeLength.Points(3.03);
 
         using var bytes = new MemoryStream(document.ToBytes());
         using (var saved = WordprocessingDocument.Open(bytes, false)) {
@@ -69,7 +69,7 @@ public partial class Word {
         using WordDocument reopened = WordDocument.Load(bytes);
         Assert.Equal(OfficeLength.Points(-18.05), reopened.Paragraphs[0].IndentStart);
         Assert.Equal(OfficeLength.Points(20.05), reopened.Tables[0].Rows[0].MinimumHeight);
-        Assert.Equal(OfficeLength.Points(3.05), reopened.Tables[0].Rows[0].Cells[0].MarginLeft);
+        Assert.Equal(OfficeLength.Points(3.05), reopened.Tables[0].Rows[0].Cells[0].PaddingLeft);
     }
 
     [Fact]

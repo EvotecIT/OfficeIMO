@@ -31,7 +31,7 @@ public partial class HtmlWordGapClosure {
         Assert.Null(trailing.ParagraphProperties?.GetFirstChild<Shading>());
 
         WordTableCell nestedCell = Assert.Single(Assert.Single(cell.DirectNestedTables).Rows).Cells[0];
-        Assert.Equal(OfficeColor.Parse("ABCDEF"), nestedCell.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("ABCDEF"), nestedCell.FillColor);
         Assert.Equal(OfficeColor.Parse("123456"), nestedCell.Borders.LeftColor);
         Assert.Equal(OfficeColor.Parse("123456"), nestedCell.Borders.RightColor);
         Assert.Equal(OfficeColor.Parse("123456"), nestedCell.Borders.TopColor);

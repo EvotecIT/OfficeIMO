@@ -28,7 +28,7 @@ public partial class HtmlWordGapClosure {
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
         WordTableCell cell = Assert.Single(Assert.Single(document.Tables).Rows).Cells[0];
 
-        Assert.Equal(OfficeColor.Parse("800080"), cell.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("800080"), cell.FillColor);
     }
 
     [Fact]

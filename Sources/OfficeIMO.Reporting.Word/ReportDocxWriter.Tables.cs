@@ -153,8 +153,8 @@ internal sealed partial class ReportDocxWriter {
                 // A nested table is followed by the paragraph Word requires before the cell ends.
                 table = _cell.AddTable(1, columns, removePrecedingParagraph: _placeholder);
                 _placeholder = false;
-                _cell.MarginTop ??= OfficeLength.Zero;
-                _cell.MarginBottom ??= OfficeLength.Zero;
+                _cell.PaddingTop ??= OfficeLength.Zero;
+                _cell.PaddingBottom ??= OfficeLength.Zero;
             }
             _endsWithTable = true;
             return table;

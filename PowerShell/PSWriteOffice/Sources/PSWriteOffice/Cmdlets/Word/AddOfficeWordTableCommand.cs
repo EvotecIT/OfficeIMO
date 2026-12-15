@@ -230,7 +230,7 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
 
                 var cells = wordRow.Cells.Where((_, index) => !condition.ColumnIndex.HasValue || index == condition.ColumnIndex.Value);
                 foreach (var cell in cells) {
-                    if (condition.BackgroundColor.HasValue) cell.ShadingFillColor = condition.BackgroundColor.Value;
+                    if (condition.BackgroundColor.HasValue) cell.FillColor = condition.BackgroundColor.Value;
                     foreach (var paragraph in cell.Paragraphs) {
                         if (condition.Color.HasValue) paragraph.Color = condition.Color.Value;
                         if (condition.Bold.HasValue) paragraph.Bold = condition.Bold.Value;
@@ -535,7 +535,7 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
 
         if (!string.IsNullOrWhiteSpace(style.FillColor))
         {
-            cell.ShadingFillColor = OfficeColorTransformationAttribute.Bind(style.FillColor);
+            cell.FillColor = OfficeColorTransformationAttribute.Bind(style.FillColor);
         }
 
         if (!string.IsNullOrWhiteSpace(style.Align) &&

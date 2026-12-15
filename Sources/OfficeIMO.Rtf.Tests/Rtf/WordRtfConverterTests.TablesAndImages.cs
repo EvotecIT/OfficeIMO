@@ -907,7 +907,7 @@ public partial class WordRtfConverterTests {
         table.Rows[0].Cells[0].WrapText = false;
         table.Rows[0].Cells[0].FitText = true;
         table.Rows[1].Cells[2].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
-        table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("E6F2FF");
+        table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("E6F2FF");
         table.Rows[0].Cells[0].ShadingPattern = WordShadingPattern.Percent37;
         table.Rows[0].Cells[0].Edit(cell => cell.TableCellProperties!.Shading!.Color = "00AA55");
         if (themeBacked) {
@@ -924,10 +924,10 @@ public partial class WordRtfConverterTests {
                 shading.ThemeColor = ThemeColorValues.Accent2;
             });
         }
-        table.Rows[0].Cells[0].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
-        table.Rows[0].Cells[0].MarginLeft = global::OfficeIMO.OfficeLength.Points(9D);
-        table.Rows[0].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Points(12D);
-        table.Rows[0].Cells[0].MarginRight = global::OfficeIMO.OfficeLength.Points(15D);
+        table.Rows[0].Cells[0].PaddingTop = global::OfficeIMO.OfficeLength.Points(6D);
+        table.Rows[0].Cells[0].PaddingLeft = global::OfficeIMO.OfficeLength.Points(9D);
+        table.Rows[0].Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Points(12D);
+        table.Rows[0].Cells[0].PaddingRight = global::OfficeIMO.OfficeLength.Points(15D);
         table.Rows[0].Cells[0].Borders.TopStyle = WordBorderStyle.Single;
         table.Rows[0].Cells[0].Borders.TopSize = global::OfficeIMO.OfficeLength.Points(1.5);
         table.Rows[0].Cells[0].Borders.TopColor = OfficeColor.Parse("4472C4");
@@ -1027,13 +1027,13 @@ public partial class WordRtfConverterTests {
         Assert.False(roundTripTable.Rows[0].Cells[0].WrapText);
         Assert.True(roundTripTable.Rows[0].Cells[0].FitText);
         Assert.Equal(OfficeTextVerticalAlignment.Bottom, roundTripTable.Rows[1].Cells[2].VerticalAlignment);
-        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripTable.Rows[0].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripTable.Rows[0].Cells[0].FillColor);
         Assert.Equal("00AA55", roundTripTable.Rows[0].Cells[0].Xml().TableCellProperties?.Shading?.Color?.Value);
         Assert.Equal(WordShadingPattern.Percent37, roundTripTable.Rows[0].Cells[0].ShadingPattern);
-        Assert.Equal((short?)120, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginTop?.ToTwips())));
-        Assert.Equal((short?)180, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginLeft?.ToTwips())));
-        Assert.Equal((short?)240, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginBottom?.ToTwips())));
-        Assert.Equal((short?)300, checked((short?)(roundTripTable.Rows[0].Cells[0].MarginRight?.ToTwips())));
+        Assert.Equal((short?)120, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingTop?.ToTwips())));
+        Assert.Equal((short?)180, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingLeft?.ToTwips())));
+        Assert.Equal((short?)240, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingBottom?.ToTwips())));
+        Assert.Equal((short?)300, checked((short?)(roundTripTable.Rows[0].Cells[0].PaddingRight?.ToTwips())));
         Assert.Equal(WordBorderStyle.Single, roundTripTable.Rows[0].Cells[0].Borders.TopStyle);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.5), roundTripTable.Rows[0].Cells[0].Borders.TopSize);
         Assert.Equal(OfficeColor.Parse("4472C4"), roundTripTable.Rows[0].Cells[0].Borders.TopColor);

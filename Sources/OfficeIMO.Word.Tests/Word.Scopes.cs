@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             }
             table.Rows[0].RepeatHeaderRow = true;
             table.ConditionalFormattingFirstRow = true;
-            table.Rows[1].Cells[2].ShadingFillColor = OfficeColor.Parse("#FEE2E2");
+            table.Rows[1].Cells[2].FillColor = OfficeColor.Parse("#FEE2E2");
             table.Rows[2].Cells[2].AddParagraph("Planned").Italic = true;
             table.Title = "Milestones";
 
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                 .Table(t => t
                     .Style(WordTableStyle.GridTable1Light)
                     .Header("Phase", "Owner", "Status")
-                    .Row(r => r.Cell("Pilot").Cell("Operations").Cell("At risk", c => c.ShadingFillColor(OfficeColor.Parse("#FEE2E2"))))
+                    .Row(r => r.Cell("Pilot").Cell("Operations").Cell("At risk", c => c.FillColor(OfficeColor.Parse("#FEE2E2"))))
                     .Row(r => r.Cell("Rollout").Cell("Field").Cell(c => c.Paragraph("Planned", configure: p => p.Italic())))
                     .Configure(tb => tb.Title("Milestones"))));
 

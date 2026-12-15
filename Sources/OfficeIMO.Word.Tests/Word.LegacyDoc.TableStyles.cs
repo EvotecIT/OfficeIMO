@@ -57,12 +57,12 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("A1", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[1].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[2].Cells[0].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[2].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[0].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[1].FillColor);
+                Assert.Null(reloadedTable.Rows[2].Cells[0].FillColor);
+                Assert.Null(reloadedTable.Rows[2].Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -112,10 +112,10 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[1].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), reloadedTable.Rows[0].Cells[1].FillColor);
+                Assert.Null(reloadedTable.Rows[1].Cells[0].FillColor);
+                Assert.Null(reloadedTable.Rows[1].Cells[1].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -197,12 +197,12 @@ namespace OfficeIMO.Tests {
 
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("Inherited layout", row.Cells[0].Paragraphs[0].Text);
-                Assert.Equal((short)120, checked((short?)(row.Cells[0].MarginTop?.ToTwips())));
-                Assert.Equal((short)360, checked((short?)(row.Cells[0].MarginLeft?.ToTwips())));
-                Assert.Equal((short)160, checked((short?)(row.Cells[0].MarginBottom?.ToTwips())));
-                Assert.Equal((short)300, checked((short?)(row.Cells[0].MarginRight?.ToTwips())));
+                Assert.Equal((short)120, checked((short?)(row.Cells[0].PaddingTop?.ToTwips())));
+                Assert.Equal((short)360, checked((short?)(row.Cells[0].PaddingLeft?.ToTwips())));
+                Assert.Equal((short)160, checked((short?)(row.Cells[0].PaddingBottom?.ToTwips())));
+                Assert.Equal((short)300, checked((short?)(row.Cells[0].PaddingRight?.ToTwips())));
                 Assert.Equal("Merged margins", row.Cells[1].Paragraphs[0].Text);
-                Assert.Equal((short)360, checked((short?)(row.Cells[1].MarginLeft?.ToTwips())));
+                Assert.Equal((short)360, checked((short?)(row.Cells[1].PaddingLeft?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -257,10 +257,10 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[2].Cells[0].ShadingFillColor);
-                Assert.Null(reloadedTable.Rows[3].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[0].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].FillColor);
+                Assert.Null(reloadedTable.Rows[2].Cells[0].FillColor);
+                Assert.Null(reloadedTable.Rows[3].Cells[0].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -383,11 +383,11 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 Assert.Equal("Header", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[0].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("00FF00"), reloadedTable.Rows[0].Cells[0].FillColor);
                 Assert.Equal("Band", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), reloadedTable.Rows[1].Cells[0].FillColor);
                 Assert.Equal("Plain", reloadedTable.Rows[2].Cells[0].Paragraphs[0].Text);
-                Assert.Null(reloadedTable.Rows[2].Cells[0].ShadingFillColor);
+                Assert.Null(reloadedTable.Rows[2].Cells[0].FillColor);
             } finally {
                 DeleteIfExists(docPath);
             }

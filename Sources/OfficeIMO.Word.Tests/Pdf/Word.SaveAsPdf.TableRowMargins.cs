@@ -17,8 +17,8 @@ public partial class Word {
         foreach (WordTableRow row in table.Rows) {
             if (minimum) row.MinimumHeight = global::OfficeIMO.OfficeLength.Points(120D);
             else row.Height = global::OfficeIMO.OfficeLength.Points(120D);
-            row.Cells[0].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
-            row.Cells[1].MarginBottom = global::OfficeIMO.OfficeLength.Points(9D);
+            row.Cells[0].PaddingTop = global::OfficeIMO.OfficeLength.Points(6D);
+            row.Cells[1].PaddingBottom = global::OfficeIMO.OfficeLength.Points(9D);
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var words = pdf.GetPage(1).GetWords().ToArray();
@@ -40,10 +40,10 @@ public partial class Word {
         WordTableRow row = table.Rows[0];
         if (minimum) row.MinimumHeight = global::OfficeIMO.OfficeLength.Points(120D);
         else row.Height = global::OfficeIMO.OfficeLength.Points(120D);
-        row.Cells[0].MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
-        row.Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Zero;
-        row.Cells[1].MarginTop = global::OfficeIMO.OfficeLength.Zero;
-        row.Cells[1].MarginBottom = global::OfficeIMO.OfficeLength.Points(9D);
+        row.Cells[0].PaddingTop = global::OfficeIMO.OfficeLength.Points(6D);
+        row.Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
+        row.Cells[1].PaddingTop = global::OfficeIMO.OfficeLength.Zero;
+        row.Cells[1].PaddingBottom = global::OfficeIMO.OfficeLength.Points(9D);
         foreach (WordTableCell cell in row.Cells) cell.VerticalAlignment = alignment;
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
@@ -70,10 +70,10 @@ public partial class Word {
         foreach (WordTableRow row in table.Rows) {
             if (minimum) row.MinimumHeight = global::OfficeIMO.OfficeLength.Points(120D);
             else row.Height = global::OfficeIMO.OfficeLength.Points(120D);
-            row.Cells[0].MarginTop = global::OfficeIMO.OfficeLength.Points((marginMode == 0 ? (short)0 : (short)120) / 20D);
-            row.Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Points((marginMode == 1 ? (short)180 : (short)0) / 20D);
-            row.Cells[1].MarginTop = global::OfficeIMO.OfficeLength.Zero;
-            row.Cells[1].MarginBottom = global::OfficeIMO.OfficeLength.Points((marginMode == 2 ? (short)180 : (short)0) / 20D);
+            row.Cells[0].PaddingTop = global::OfficeIMO.OfficeLength.Points((marginMode == 0 ? (short)0 : (short)120) / 20D);
+            row.Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Points((marginMode == 1 ? (short)180 : (short)0) / 20D);
+            row.Cells[1].PaddingTop = global::OfficeIMO.OfficeLength.Zero;
+            row.Cells[1].PaddingBottom = global::OfficeIMO.OfficeLength.Points((marginMode == 2 ? (short)180 : (short)0) / 20D);
         }
 
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -105,8 +105,8 @@ public partial class Word {
             if (minimum) row.MinimumHeight = global::OfficeIMO.OfficeLength.Points(120D);
             else row.Height = global::OfficeIMO.OfficeLength.Points(120D);
             foreach (WordTableCell cell in row.Cells) {
-                cell.MarginTop = global::OfficeIMO.OfficeLength.Points(6D);
-                cell.MarginBottom= conditional ? null : global::OfficeIMO.OfficeLength.Points(((short)0) / 20D);
+                cell.PaddingTop = global::OfficeIMO.OfficeLength.Points(6D);
+                cell.PaddingBottom= conditional ? null : global::OfficeIMO.OfficeLength.Points(((short)0) / 20D);
             }
         }
         if (conditional) {
@@ -118,9 +118,9 @@ public partial class Word {
                     }) { Type = W.StyleValues.Table, StyleId = "ContinuationPadding" }));
             table.Edit(t => t.TableProperties!.TableStyle = new W.TableStyle { Val = "ContinuationPadding" });
             table.ConditionalFormattingFirstColumn = true;
-            if (clear) table.Rows[1].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            if (clear) table.Rows[1].Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
         } else {
-            table.Rows[1].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Points(9D);
+            table.Rows[1].Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Points(9D);
         }
         table.MergeCells(0, 0, 2, 1);
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -141,7 +141,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 3, 2, 120);
         foreach (WordTableRow row in table.Rows) row.Height = global::OfficeIMO.OfficeLength.Points(48D);
-        table.Rows[1].Cells[0].MarginBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
+        table.Rows[1].Cells[0].PaddingBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
         table.MergeCells(0, 0, 2, 1);
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

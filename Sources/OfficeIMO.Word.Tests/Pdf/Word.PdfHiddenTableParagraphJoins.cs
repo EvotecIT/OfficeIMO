@@ -49,7 +49,7 @@ public partial class Word {
         using WordDocument source = CreateJoinedParagraphDocument();
         WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(9360) * 635)));
-        table.LayoutMode = WordTableLayoutMode.Fixed; table.GridColumnWidth = new List<int> { 9360 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.LayoutMode = WordTableLayoutMode.Fixed; table.GridColumnWidths = new List<int> { 9360 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0]; cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(9360) * 635)));
         WordParagraph alpha = cell.AddParagraph("ALPHA", removeExistingParagraphs: true);
         alpha.FontSize = global::OfficeIMO.OfficeLength.Points(16); alpha.Alignment = OfficeAlignment.Right;
@@ -180,12 +180,12 @@ public partial class Word {
         table.Edit(t => t.TableProperties!.TableStyle = null);
         table.Rows[0].Cells[0].AddParagraph("DEFAULT", removeExistingParagraphs: true);
         WordTableCell second = table.Rows[0].Cells[1]; second.AddParagraph("ZERO", removeExistingParagraphs: true);
-        second.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
+        second.PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordTableCell first = restored.Tables[0].Rows[0].Cells[0]; second = restored.Tables[0].Rows[0].Cells[1];
-        Assert.Equal((short)60, checked((short?)(first.MarginTop?.ToTwips())));
-        Assert.Equal((short)108, checked((short?)(first.MarginLeft?.ToTwips()))); Assert.Equal((short)108, checked((short?)(first.MarginRight?.ToTwips())));
-        Assert.Equal((short)0, checked((short?)(second.MarginLeft?.ToTwips()))); Assert.Equal((short)108, checked((short?)(second.MarginRight?.ToTwips())));
+        Assert.Equal((short)60, checked((short?)(first.PaddingTop?.ToTwips())));
+        Assert.Equal((short)108, checked((short?)(first.PaddingLeft?.ToTwips()))); Assert.Equal((short)108, checked((short?)(first.PaddingRight?.ToTwips())));
+        Assert.Equal((short)0, checked((short?)(second.PaddingLeft?.ToTwips()))); Assert.Equal((short)108, checked((short?)(second.PaddingRight?.ToTwips())));
     }
 
     [Theory]
@@ -229,13 +229,13 @@ public partial class Word {
         using WordDocument source = CreateJoinedParagraphDocument();
         WordTable table = source.AddTable(1, 2, WordTableStyle.TableGrid);
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(9360) * 635)));
-        table.LayoutMode = WordTableLayoutMode.Fixed; table.GridColumnWidth = new List<int> { 4680, 4680 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.LayoutMode = WordTableLayoutMode.Fixed; table.GridColumnWidths = new List<int> { 4680, 4680 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         foreach (WordTableCell cell in table.Rows[0].Cells) { cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4680) * 635))); }
         table.StyleDetails!.MarginDefaultTop = global::OfficeIMO.OfficeLength.Points(3);
         table.Edit(t => t.TableProperties!.TableStyle = null);
         table.Rows[0].Cells[0].AddParagraph("MARGIN", removeExistingParagraphs: true);
         table.Rows[0].Cells[1].AddParagraph("ZERO", removeExistingParagraphs: true);
-        table.Rows[0].Cells[1].MarginLeft = global::OfficeIMO.OfficeLength.Zero;
+        table.Rows[0].Cells[1].PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (configuredPdf) options.PdfOptions = new PdfCreateOptions { DefaultTableStyle = new PdfTableStyle { CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(20D) } };
@@ -270,8 +270,8 @@ public partial class Word {
         Assert.Equal(before, WordPartXml.Document(source).OuterXml);
         if (nativeDoc) {
             WordTableCell cell = document.Tables[0].Rows[0].Cells[0];
-            Assert.Equal((short)240, checked((short?)(cell.MarginLeft?.ToTwips()))); Assert.Equal((short)180, checked((short?)(cell.MarginRight?.ToTwips())));
-            Assert.Equal((short)60, checked((short?)(cell.MarginTop?.ToTwips())));
+            Assert.Equal((short)240, checked((short?)(cell.PaddingLeft?.ToTwips()))); Assert.Equal((short)180, checked((short?)(cell.PaddingRight?.ToTwips())));
+            Assert.Equal((short)60, checked((short?)(cell.PaddingTop?.ToTwips())));
         }
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (configuredPdf) options.PdfOptions = new PdfCreateOptions { DefaultTableStyle = new PdfTableStyle { CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(20D) } };

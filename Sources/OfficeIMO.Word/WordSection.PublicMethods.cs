@@ -190,7 +190,7 @@ namespace OfficeIMO.Word {
         /// <param name="restartNumbering">Restart numbering option.</param>
         /// <param name="startNumber">Starting number.</param>
         /// <returns>The attached, editable numbering settings.</returns>
-        public WordFootnoteSettings AddFootnoteProperties(WordNumberFormat? numberingFormat = null,
+        internal WordFootnoteSettings AddFootnoteProperties(WordNumberFormat? numberingFormat = null,
             WordFootnotePosition? position = null,
             WordNoteNumberRestart? restartNumbering = null,
             int? startNumber = null) {
@@ -212,7 +212,7 @@ namespace OfficeIMO.Word {
         /// <param name="restartNumbering">Restart numbering option.</param>
         /// <param name="startNumber">Starting number.</param>
         /// <returns>The attached, editable numbering settings.</returns>
-        public WordEndnoteSettings AddEndnoteProperties(WordNumberFormat? numberingFormat = null,
+        internal WordEndnoteSettings AddEndnoteProperties(WordNumberFormat? numberingFormat = null,
             WordEndnotePosition? position = null,
             WordNoteNumberRestart? restartNumbering = null,
             int? startNumber = null) {

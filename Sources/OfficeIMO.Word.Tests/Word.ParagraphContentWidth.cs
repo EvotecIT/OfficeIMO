@@ -69,8 +69,8 @@ public sealed class WordParagraphContentWidthTests {
         WordTable table = document.AddTable(1, 2);
         table.GridColumnWidths = new List<int> { 2400, 4800 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0];
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(10D);
-        cell.MarginRight = global::OfficeIMO.OfficeLength.Points(10D);
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(10D);
+        cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(10D);
         WordParagraph paragraph = cell.AddParagraph("Cell content");
         double initialWidth = paragraph.GetContentWidth().ToPoints();
         Assert.InRange(initialWidth, 90D, 110D);
@@ -101,8 +101,8 @@ public sealed class WordParagraphContentWidthTests {
             WordTable table = document.AddTable(1, 1);
             table.GridColumnWidths = new List<int> { 7200 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             WordTableCell cell = table.Rows[0].Cells[0];
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(10D);
-            cell.MarginRight = global::OfficeIMO.OfficeLength.Points(10D);
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(10D);
+            cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(10D);
             paragraph = cell.AddParagraph("Cell chart");
         } else {
             paragraph = document.AddParagraph("Second section chart");

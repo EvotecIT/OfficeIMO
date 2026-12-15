@@ -733,7 +733,7 @@ namespace OfficeIMO.Word.Pdf {
 
             int repeatedHeaderRowCount = 0;
             foreach (WordTableRow row in table.Rows) {
-                if (!row.RepeatHeaderRowAtTheTopOfEachPage) {
+                if (!row.RepeatHeaderRow) {
                     break;
                 }
 

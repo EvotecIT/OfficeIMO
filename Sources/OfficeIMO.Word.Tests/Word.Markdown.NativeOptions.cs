@@ -102,7 +102,7 @@ public sealed class MarkdownNativeOptionsTests {
         Assert.Equal("004400", editedHeading.StyleRunProperties!.Color!.Val!.Value);
         Assert.Equal("58", editedHeading.StyleRunProperties.FontSize!.Val!.Value);
         Assert.Equal("0000FF", HeaderFill(editedArtifact));
-        Assert.Equal(OfficeLength.Points(13), editedArtifact.Tables.Single().Rows[1].Cells[0].MarginLeft);
+        Assert.Equal(OfficeLength.Points(13), editedArtifact.Tables.Single().Rows[1].Cells[0].PaddingLeft);
         Assert.Equal(OfficeLength.Points(37), editedArtifact.PageSetup.Margins.Left);
         Assert.Equal("136789", editedArtifact.Hyperlinks.Single().Runs.Single().Color?.ToRgbHex());
 

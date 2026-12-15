@@ -470,7 +470,7 @@ public partial class Word {
             WordTable headerTable = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddTable(1, 3, WordTableStyle.TableNormal);
             headerTable.LayoutMode = WordTableLayoutMode.Fixed;
             headerTable.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(7200) * 635)));
-            headerTable.GridColumnWidth = new List<int> { 2400, 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            headerTable.GridColumnWidths = new List<int> { 2400, 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableCell cell in headerTable.Rows[0].Cells) { cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635))); }
             headerTable.Rows[0].Cells[0].Paragraphs[0].Text = "LHdr";
             headerTable.Rows[0].Cells[1].Paragraphs[0].Text = "CHdr";
@@ -479,7 +479,7 @@ public partial class Word {
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 2, WordTableStyle.TableNormal);
             footerTable.LayoutMode = WordTableLayoutMode.Fixed;
             footerTable.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4800) * 635)));
-            footerTable.GridColumnWidth = new List<int> { 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            footerTable.GridColumnWidths = new List<int> { 2400, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableCell cell in footerTable.Rows[0].Cells) { cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635))); }
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "LFtr";
             footerTable.Rows[0].Cells[1].Paragraphs[0].Text = "RFtr";

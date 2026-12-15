@@ -329,14 +329,15 @@ setup.Header.AddParagraph("Quarterly report");
 setup.Footer.AddParagraph("Internal use");
 ```
 
-`AddPageNumbering`, `AddFootnoteProperties` and `AddEndnoteProperties` return
-editable settings for the document's first section. The section methods return
-settings for that section:
+`AddPageNumbering` returns editable settings for the document's first section.
+`FootnoteSettings` and `EndnoteSettings` expose the note numbering of the first
+section on the document, and of each section on `WordSection`:
 
 ```csharp
 var numbering = document.AddPageNumbering(startNumber: 1);
 numbering.NumberingFormat = WordNumberFormat.UpperRoman;
-var notes = document.AddFootnoteProperties(startNumber: 1);
+var notes = document.FootnoteSettings;
+notes.StartNumber = 1;
 notes.NumberingRestart = WordNoteNumberRestart.EachSection;
 ```
 

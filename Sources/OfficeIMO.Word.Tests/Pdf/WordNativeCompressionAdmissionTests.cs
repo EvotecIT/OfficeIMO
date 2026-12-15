@@ -36,8 +36,8 @@ public sealed class WordNativeCompressionAdmissionTests {
             table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Dxa, Width = twips });
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(int.Parse(twips, CultureInfo.InvariantCulture)) * 635)));
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
-            cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             target = cell.Paragraphs[0];
         } else {
             target = document.AddParagraph();

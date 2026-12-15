@@ -22,7 +22,7 @@ public partial class Word {
         WordTable table = CreateBorderFrameControl(document, 1, 1, 0);
         table.LayoutMode = WordTableLayoutMode.AutoFit;
         table.Edit(t => t.TableProperties!.TableWidth = new W.TableWidth { Type = W.TableWidthUnitValues.Auto, Width = "0" });
-        table.GridColumnWidth = new List<int> { 0 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 0 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Width = WordTableWidth.Auto;

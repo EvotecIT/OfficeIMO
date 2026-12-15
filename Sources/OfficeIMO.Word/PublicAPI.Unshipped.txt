@@ -308,6 +308,8 @@
 *REMOVED*OfficeIMO.Word.WordDocument.AddComboChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.AddEmbeddedObject(string! filePath, OfficeIMO.Word.WordEmbeddedObjectOptions! options) -> OfficeIMO.Word.WordEmbeddedObject!
 *REMOVED*OfficeIMO.Word.WordDocument.AddEmbeddedObject(string! filePath, string! imageFilePath, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordEmbeddedObject!
+*REMOVED*OfficeIMO.Word.WordDocument.AddEndnoteProperties(OfficeIMO.Word.WordNumberFormat? numberingFormat = null, OfficeIMO.Word.WordEndnotePosition? position = null, OfficeIMO.Word.WordNoteNumberRestart? restartNumbering = null, int? startNumber = null) -> OfficeIMO.Word.WordEndnoteSettings!
+*REMOVED*OfficeIMO.Word.WordDocument.AddFootnoteProperties(OfficeIMO.Word.WordNumberFormat? numberingFormat = null, OfficeIMO.Word.WordFootnotePosition? position = null, OfficeIMO.Word.WordNoteNumberRestart? restartNumbering = null, int? startNumber = null) -> OfficeIMO.Word.WordFootnoteSettings!
 *REMOVED*OfficeIMO.Word.WordDocument.AddHyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordDocument.AddHyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordDocument.AddImageAsync(System.Uri! uri, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Word.WordImageOptions? options = null, OfficeIMO.Drawing.OfficeRemoteImageLoadOptions? remoteImageOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordImage!>!
@@ -617,6 +619,7 @@
 *REMOVED*OfficeIMO.Word.WordListScope.Underline(OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.get -> bool
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.set -> void
+*REMOVED*OfficeIMO.Word.WordLoadOptions.MaxLegacyInputBytes.get -> int
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.set -> void
 *REMOVED*OfficeIMO.Word.WordMacro
@@ -786,8 +789,10 @@
 *REMOVED*OfficeIMO.Word.WordRunInfo.UnderlineStyle.get -> OfficeIMO.Word.WordUnderlineStyle?
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.set -> void
+*REMOVED*OfficeIMO.Word.WordSection.AddEndnoteProperties(OfficeIMO.Word.WordNumberFormat? numberingFormat = null, OfficeIMO.Word.WordEndnotePosition? position = null, OfficeIMO.Word.WordNoteNumberRestart? restartNumbering = null, int? startNumber = null) -> OfficeIMO.Word.WordEndnoteSettings!
 *REMOVED*OfficeIMO.Word.WordSection.AddFooterParagraph(string! text = "", bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordSection.AddFooterParagraph(string! text, OfficeIMO.Word.WordHeaderFooterType type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordSection.AddFootnoteProperties(OfficeIMO.Word.WordNumberFormat? numberingFormat = null, OfficeIMO.Word.WordFootnotePosition? position = null, OfficeIMO.Word.WordNoteNumberRestart? restartNumbering = null, int? startNumber = null) -> OfficeIMO.Word.WordFootnoteSettings!
 *REMOVED*OfficeIMO.Word.WordSection.AddHeaderParagraph(string! text = "", bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordSection.AddHeaderParagraph(string! text, OfficeIMO.Word.WordHeaderFooterType type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordSection.AddHyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
@@ -1184,6 +1189,7 @@
 *REMOVED*static OfficeIMO.Word.WordListFluent.Underline(this OfficeIMO.Word.WordList! wordList, OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordList!
 *REMOVED*static OfficeIMO.Word.WordListLevelFluent.IndentationHanging(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.FailOnLoss(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, bool value = true) -> OfficeIMO.Word.WordLoadOptions!
+*REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.MaxLegacyInputBytes(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, int value) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> void
@@ -1893,6 +1899,7 @@ OfficeIMO.Word.WordLoadOptions.CaptureSourcePackageSecurity.get -> bool
 OfficeIMO.Word.WordLoadOptions.CaptureSourcePackageSecurity.set -> void
 OfficeIMO.Word.WordLoadOptions.LossPolicy.get -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.Word.WordLoadOptions.LossPolicy.set -> void
+OfficeIMO.Word.WordLoadOptions.MaxLegacyInputBytes.get -> long
 OfficeIMO.Word.WordLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
 OfficeIMO.Word.WordLoadOptions.PackageOptions.set -> void
 OfficeIMO.Word.WordLoadOptions.PackageSecurity.get -> OfficeIMO.OfficePackageSecurityOptions?
@@ -2468,6 +2475,7 @@ static OfficeIMO.Word.WordListLevelFluent.HangingIndent(this OfficeIMO.Word.Word
 static OfficeIMO.Word.WordLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.Word.WordLoadOptionsFluent.Configure(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.Word.WordLoadOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.LossPolicy(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordLoadOptions!
+static OfficeIMO.Word.WordLoadOptionsFluent.MaxLegacyInputBytes(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, long value) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!

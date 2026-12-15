@@ -495,7 +495,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeDefaultTableStyle.docx"));
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
         table.Edit(t => t.TableProperties!.TableStyle?.Remove());
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
 
         var configuredStyle = new PdfCore.PdfTableStyle {
             CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(8D),
@@ -812,8 +812,8 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Maps_Table_Row_Break_Policies() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableRowBreakPolicies.docx"));
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-        table.Rows[0].AllowRowToBreakAcrossPages = false;
-        table.Rows[1].AllowRowToBreakAcrossPages = true;
+        table.Rows[0].AllowRowBreakAcrossPages = false;
+        table.Rows[1].AllowRowBreakAcrossPages = true;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -827,9 +827,9 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Maps_Table_Multiple_Header_Rows() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableMultipleHeaderRows.docx"));
         WordTable table = document.AddTable(4, 1, WordTableStyle.TableGrid);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[3].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
+        table.Rows[1].RepeatHeaderRow = true;
+        table.Rows[3].RepeatHeaderRow = true;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 
@@ -843,7 +843,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableFirstRowStyleNoRepeat.docx"));
         WordTable table = document.AddTable(3, 1, WordTableStyle.GridTable1Light);
         table.ConditionalFormattingFirstRow = true;
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = false;
+        table.Rows[0].RepeatHeaderRow = false;
 
         PdfCore.PdfTableStyle style = CreateNativeTableStyleForTest(table);
 

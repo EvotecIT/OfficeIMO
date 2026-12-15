@@ -230,7 +230,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             List<WordTableWidth?> GetGridColumnWidths(WordTable table) {
-                var gridWidths = table.GridColumnWidth;
+                var gridWidths = table.GridColumnWidths;
                 return gridWidths.Count > 0
                     ? gridWidths.Select(width => (WordTableWidth?)WordTableWidth.Length(width)).ToList()
                     : new List<WordTableWidth?>();

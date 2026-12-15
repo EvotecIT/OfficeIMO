@@ -123,7 +123,7 @@ public partial class Word {
             for (int column = 0; column < 2; column++)
                 table.Rows[row].Cells[column].Paragraphs[0].Text = $"M{row * 2 + column}";
         }
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = repeatHeader;
+        table.Rows[0].RepeatHeaderRow = repeatHeader;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(1, pdf.NumberOfPages);
         var words = pdf.GetPage(1).GetWords().ToArray();
@@ -150,7 +150,7 @@ public partial class Word {
         }
         WordTable table = CreateBorderFrameControl(document, 40, 2, 120);
         if (exact) foreach (WordTableRow row in table.Rows) row.Height = global::OfficeIMO.OfficeLength.Points(24D);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = repeatHeader;
+        table.Rows[0].RepeatHeaderRow = repeatHeader;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         double initial = pdf.GetPage(1).GetWords().Single(word => word.Text == "Frame0" && word.BoundingBox.Left < 306D).Letters[0].StartBaseLine.Y;
         var continuation = columns
@@ -172,8 +172,8 @@ public partial class Word {
         table.StyleDetails!.MarginDefaultBottom = global::OfficeIMO.OfficeLength.Points(4);
         foreach (WordTableRow row in table.Rows) {
             row.Height = global::OfficeIMO.OfficeLength.Points(48D);
-            foreach (WordTableCell cell in row.Cells) cell.MarginBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
-            if (inheritOne) row.Cells[0].MarginBottom= null;
+            foreach (WordTableCell cell in row.Cells) cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
+            if (inheritOne) row.Cells[0].PaddingBottom= null;
         }
         if (merge) for (int row = 0; row < 3; row++) table.MergeCells(row, 0, 1, 2, keepContent: false);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -189,7 +189,7 @@ public partial class Word {
     public void SaveAsPdf_SpacedTableRepeatsHeadersAtTheSamePositionAndKeepsItsPerimeterInsideThePage(bool exact) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 40, 2, 120);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
         if (exact) foreach (WordTableRow row in table.Rows) row.Height = global::OfficeIMO.OfficeLength.Points(24D);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);
@@ -230,7 +230,7 @@ public partial class Word {
         } else table.Edit(tableXml => tableXml.TableProperties!.Append(shade));
         if (clear) table.Edit(tableXml => tableXml.TableProperties!.Append(new W.Shading { Val = W.ShadingPatternValues.Clear, Fill = "auto" }));
         foreach (WordTableRow row in table.Rows)
-            foreach (WordTableCell cell in row.Cells) cell.ShadingFillColor = OfficeColor.Parse("FFFFFF");
+            foreach (WordTableCell cell in row.Cells) cell.FillColor = OfficeColor.Parse("FFFFFF");
         using WordDocument imported = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
         byte[] bytes = imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
@@ -252,15 +252,15 @@ public partial class Word {
             for (int column = 0; column < columns; column++) {
                 WordTableCell cell = table.Rows[row].Cells[column];
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
-                cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
-                cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(5.4D);
+                cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
                 WordParagraph paragraph = cell.Paragraphs[0];
                 paragraph.Text = $"Frame{row * columns + column}";
                 paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
             }
-        table.GridColumnWidth = Enumerable.Repeat(2400, columns).ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = Enumerable.Repeat(2400, columns).ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         return table;
     }
 }

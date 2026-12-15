@@ -530,10 +530,10 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static PdfCore.PdfCellPadding? CreateNativeTableCellPadding(WordTableCell cell) {
-            double? top = cell.MarginTop.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.MarginTop.Value.ToTwips()))) : null;
-            double? bottom = cell.MarginBottom.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.MarginBottom.Value.ToTwips()))) : null;
-            double? left = cell.MarginLeft.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.MarginLeft.Value.ToTwips()))) : null;
-            double? right = cell.MarginRight.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.MarginRight.Value.ToTwips()))) : null;
+            double? top = cell.PaddingTop.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.PaddingTop.Value.ToTwips()))) : null;
+            double? bottom = cell.PaddingBottom.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.PaddingBottom.Value.ToTwips()))) : null;
+            double? left = cell.PaddingLeft.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.PaddingLeft.Value.ToTwips()))) : null;
+            double? right = cell.PaddingRight.HasValue ? ConvertNativeTwipsToPoints(checked((short)(cell.PaddingRight.Value.ToTwips()))) : null;
             if (!top.HasValue && !bottom.HasValue && !left.HasValue && !right.HasValue) {
                 return null;
             }
@@ -563,7 +563,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void ApplyNativeTableRowOptions(WordTable table, PdfCore.PdfTableStyle style) {
-            style.AllowRowBreakAcrossPages = table.AllowRowToBreakAcrossPages;
+            style.AllowRowBreakAcrossPages = table.AllowRowBreakAcrossPages;
             List<bool?>? rowBreakPolicies = GetNativeTableRowBreakPolicies(table);
             if (rowBreakPolicies != null) {
                 style.RowAllowBreakAcrossPages = rowBreakPolicies;
@@ -590,7 +590,7 @@ namespace OfficeIMO.Word.Pdf {
             bool? firstPolicy = null;
             bool hasMixedPolicies = false;
             foreach (WordTableRow row in table.Rows) {
-                bool policy = row.AllowRowToBreakAcrossPages;
+                bool policy = row.AllowRowBreakAcrossPages;
                 policies.Add(policy);
                 if (!firstPolicy.HasValue) {
                     firstPolicy = policy;

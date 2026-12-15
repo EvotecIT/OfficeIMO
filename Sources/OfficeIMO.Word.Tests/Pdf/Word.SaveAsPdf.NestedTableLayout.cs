@@ -288,8 +288,8 @@ public partial class Word {
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(outer, 6000, 6000);
         WordTableCell parent = outer.Rows[0].Cells[0];
-        parent.MarginLeft = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
-        parent.MarginRight = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
+        parent.PaddingLeft = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
+        parent.PaddingRight = global::OfficeIMO.OfficeLength.Points((parentPaddingTwips) / 20D);
         ConfigureNestedLayoutParagraph(parent.Paragraphs[0], "AHEAD");
         WordTable inner = parent.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, 6000, 3000, 3000);
@@ -320,12 +320,12 @@ public partial class Word {
     private static void ConfigureNestedLayoutTable(WordTable table, int widthTwips, params int[] columns) {
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(widthTwips) * 635)));
-        table.GridColumnWidth = columns.ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = columns.ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         foreach (WordTableRow row in table.Rows) {
             for (int index = 0; index < row.Cells.Count; index++) {
                 WordTableCell cell = row.Cells[index];
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(columns[index]) * 635)));
-                cell.MarginTop = cell.MarginBottom = cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingTop = cell.PaddingBottom = cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
             }
         }
     }

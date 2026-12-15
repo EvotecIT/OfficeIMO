@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
             Assert.False(table.Rows[0].Cells[1].Paragraphs[0].GetRuns().Single(run => run.Text == "Label").Bold);
             Assert.Equal(OfficeAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].Alignment);
             Assert.All(table.Rows.Skip(1).SelectMany(row => row.Cells), cell => {
-                Assert.Null(cell.ShadingFillColor);
+                Assert.Null(cell.FillColor);
                 Assert.Null(cell.Paragraphs[0].Alignment);
             });
             using var stream = new System.IO.MemoryStream(document.ToBytes());
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(1.5), size);
             Assert.Equal(OfficeColor.Parse("FF0000"), color);
             var cell = table.Rows[0].Cells[0];
-            Assert.Equal(OfficeColor.Parse("00FF00"), cell.ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("00FF00"), cell.FillColor);
             Assert.Equal(WordBorderStyle.Dashed, cell.Borders.TopStyle);
             Assert.Equal(OfficeColor.Parse("0000FF"), cell.Borders.TopColor);
         }

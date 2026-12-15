@@ -57,9 +57,9 @@ public partial class Word {
         table.StyleDetails!.BordersForAllSides(WordBorderStyle.Nil, OfficeLength.Zero, OfficeColor.Black);
         for (int index = 0; index < rows; index++) {
             WordTableRow row = table.Rows[index];
-            row.RepeatHeaderRowAtTheTopOfEachPage = index == 0;
+            row.RepeatHeaderRow = index == 0;
             WordTableCell cell = row.Cells[0];
-            cell.MarginTop = cell.MarginBottom = cell.MarginLeft = cell.MarginRight = OfficeLength.Zero;
+            cell.PaddingTop = cell.PaddingBottom = cell.PaddingLeft = cell.PaddingRight = OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = index == 0 ? "Header0Marker" : $"Body{index}Marker";
             SetHeaderFlowParagraph(paragraph, 20);

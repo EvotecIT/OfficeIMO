@@ -26,9 +26,9 @@ namespace OfficeIMO.Examples.Word {
                 wordTable.Rows[1].Cells[3].Paragraphs[0].Text = "Test 2";
                 wordTable.Rows[2].Cells[3].Paragraphs[0].Text = "Test 3";
 
-                wordTable.ConditionalFormattingFirstRow = true;
-                wordTable.ConditionalFormattingLastRow = true;
-                wordTable.ConditionalFormattingFirstColumn = false;
+                wordTable.FirstRow = true;
+                wordTable.LastRow = true;
+                wordTable.FirstColumn = false;
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

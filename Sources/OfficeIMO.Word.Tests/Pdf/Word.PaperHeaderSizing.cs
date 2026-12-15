@@ -28,11 +28,11 @@ public sealed class WordPaperHeaderSizingTests {
         serialized.Position = 0;
         using WordDocument reopened = WordDocument.Load(serialized);
         WordTable saved = reopened.Tables[0];
-        Assert.Equal(available, saved.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum());
+        Assert.Equal(available, saved.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());
         Assert.Equal(available, saved.Width?.ToNativeValue());
         Assert.Equal(WordTableWidthKind.Length, saved.Width?.Kind);
-        Assert.Equal(saved.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList(), saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList());
-        Assert.All(saved.Rows, row => Assert.Equal(saved.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList(), row.Cells.Select(cell => cell.Width!.Value.ToNativeValue())));
+        Assert.Equal(saved.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList(), saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList());
+        Assert.All(saved.Rows, row => Assert.Equal(saved.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList(), row.Cells.Select(cell => cell.Width!.Value.ToNativeValue())));
         Assert.True(saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] > available * .05D);
         Assert.True(saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] > saved.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[1]);
         byte[] bytes = reopened.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
@@ -81,7 +81,7 @@ public sealed class WordPaperHeaderSizingTests {
         table.Width = WordTableWidth.Percent((2500) / 50d);
         int available = table.EstimateTableWidthInDxa();
         style.FitTableColumnsToHeaders(table, 1, 2);
-        Assert.Equal(available, table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum());
+        Assert.Equal(available, table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());
         Assert.InRange(Math.Abs(table.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[1] - table.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList()[0] * 2), 0, 2);
     }
 

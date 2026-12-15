@@ -109,7 +109,7 @@ public sealed class WordLogicalTableMutationTests {
     public void RemovingARowKeepsAVerticalMergeAfterAnOmittedLeadingColumn() {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateTable(document, 2, 3);
-        WordTableRow first = table.FirstRow;
+        WordTableRow first = table.Rows[0];
         WordTableRow second = table.Rows[1];
         first.Cells[0].VerticalMerge = WordCellMerge.Restart;
         second.Cells[0].CellNode.Remove();

@@ -30,7 +30,7 @@ public sealed class WordPaperTablesTests {
             new KeyValuePair<string, string>("Scope", "corp.example")
         }, hasHeader: false);
         Assert.Equal(4, table.Rows.Count);
-        Assert.False(table.RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.False(table.RepeatHeaderRow);
         Assert.All(table.Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs),
             paragraph => Assert.Equal(OfficeAlignment.Left, paragraph.Alignment));
     }

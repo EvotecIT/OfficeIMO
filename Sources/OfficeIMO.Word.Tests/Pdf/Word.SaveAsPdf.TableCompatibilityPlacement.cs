@@ -34,12 +34,12 @@ public sealed class PdfTableCompatibilityPlacementTests {
         });
         foreach (WordTableCell cell in table.Rows[0].Cells) {
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3240) * 635)));
-            cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(5.4D);
-            cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
+            cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(5.4D);
+            cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(5.4D);
             cell.Paragraphs[0].FontFamily = "Courier New";
             cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(12);
         }
-        table.Rows[0].Cells[firstCellMargin ? 0 : 1].MarginLeft = global::OfficeIMO.OfficeLength.Points(18D);
+        table.Rows[0].Cells[firstCellMargin ? 0 : 1].PaddingLeft = global::OfficeIMO.OfficeLength.Points(18D);
         table.Rows[0].Cells[0].Paragraphs[0].Text = "FIRST";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "OTHER";
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {

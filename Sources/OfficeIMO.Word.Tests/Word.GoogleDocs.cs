@@ -3992,7 +3992,7 @@ namespace OfficeIMO.Tests {
             firstCellParagraph.Text = "Cell ";
             firstCellParagraph.AddFormattedText("Bold", bold: true);
             firstCellParagraph.AddHyperlink(" Link", new Uri("https://example.com"));
-            table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFCC00");
+            table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("FFCC00");
             table.Rows[0].Cells[0].Borders.LeftStyle = WordBorderStyle.Single;
             table.Rows[0].Cells[0].Borders.LeftColor = OfficeColor.Parse("FF0000");
             table.Rows[0].Cells[0].Borders.LeftSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4087,7 +4087,7 @@ namespace OfficeIMO.Tests {
 
             var headerTable = document.Sections[0].PageSetup.Header.AddTable(2, 2, WordTableStyle.TableGrid);
             headerTable.Rows[0].Cells[0].Paragraphs[0].Text = "H1";
-            headerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            headerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             headerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             headerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             headerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4112,7 +4112,7 @@ namespace OfficeIMO.Tests {
 
             var footerTable = document.Sections[0].PageSetup.Footer.AddTable(2, 2, WordTableStyle.TableGrid);
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
-            footerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            footerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             footerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             footerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             footerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4131,7 +4131,7 @@ namespace OfficeIMO.Tests {
 
             var footerTable = document.Sections[0].PageSetup.FirstPageFooter.AddTable(2, 2, WordTableStyle.TableGrid);
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
-            footerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            footerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             footerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             footerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             footerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4150,7 +4150,7 @@ namespace OfficeIMO.Tests {
 
             var footerTable = document.Sections[0].PageSetup.EvenPageFooter.AddTable(2, 2, WordTableStyle.TableGrid);
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
-            footerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            footerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             footerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             footerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             footerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);
@@ -4176,7 +4176,7 @@ namespace OfficeIMO.Tests {
 
             var headerTable = document.Sections[0].PageSetup.EvenPageHeader.AddTable(2, 2, WordTableStyle.TableGrid);
             headerTable.Rows[0].Cells[0].Paragraphs[0].Text = "H1";
-            headerTable.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            headerTable.Rows[0].Cells[0].FillColor = OfficeColor.Parse("D9EAF7");
             headerTable.Rows[0].Cells[0].Borders.RightStyle = WordBorderStyle.Single;
             headerTable.Rows[0].Cells[0].Borders.RightColor = OfficeColor.Parse("336699");
             headerTable.Rows[0].Cells[0].Borders.RightSize = global::OfficeIMO.OfficeLength.Points(1);

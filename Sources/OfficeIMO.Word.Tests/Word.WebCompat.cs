@@ -131,8 +131,8 @@ namespace OfficeIMO.Tests {
             WordTableCell host = document.AddTable(1, 1).Rows[0].Cells[0];
             WordTable nested = host.AddTable(1, 1);
             nested.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
-            host.MarginTop= top.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)top.Value)) / 20D) : null;
-            host.MarginBottom= bottom.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)bottom.Value)) / 20D) : null;
+            host.PaddingTop= top.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)top.Value)) / 20D) : null;
+            host.PaddingBottom= bottom.HasValue ? global::OfficeIMO.OfficeLength.Points((checked((short)bottom.Value)) / 20D) : null;
 
             document.NormalizeTablesForOnline();
             using var saved = new MemoryStream();

@@ -36,7 +36,7 @@ public partial class Word {
             for (int column = 0; column < 2; column++) {
                 var cell = table.Rows[row].Cells[column];
                 cell.Paragraphs[0].Text = $"gyp{row}{column}";
-                if (row == 1) cell.ShadingFillColor = OfficeColor.Parse("FFE6A0");
+                if (row == 1) cell.FillColor = OfficeColor.Parse("FFE6A0");
             }
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = pdf.GetPage(1);

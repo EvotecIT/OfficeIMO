@@ -58,8 +58,8 @@ public partial class Word {
             WordTable padded = document.AddTable(1, 1);
             ConfigureMarginTable(padded, "WideCellPad");
             padded.StyleDetails!.MarginDefaultLeft = global::OfficeIMO.OfficeLength.Points(0);
-            padded.Rows[0].Cells[0].MarginLeft = global::OfficeIMO.OfficeLength.Points(50D);
-            padded.Rows[0].Cells[0].MarginTop = global::OfficeIMO.OfficeLength.Points(16D);
+            padded.Rows[0].Cells[0].PaddingLeft = global::OfficeIMO.OfficeLength.Points(50D);
+            padded.Rows[0].Cells[0].PaddingTop = global::OfficeIMO.OfficeLength.Points(16D);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

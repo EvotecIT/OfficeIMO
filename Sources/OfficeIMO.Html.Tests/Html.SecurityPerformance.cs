@@ -67,7 +67,7 @@ public partial class Html {
         WordTable table = Assert.Single(document.Tables);
         Assert.Equal(cellCount, table.Rows[0].Cells.Count);
         Assert.All(table.Rows[0].Cells, cell =>
-            Assert.Equal(OfficeColor.Parse("800080"), cell.ShadingFillColor));
+            Assert.Equal(OfficeColor.Parse("800080"), cell.FillColor));
         Assert.Equal(1, converter.TableBackgroundParseCount);
     }
 

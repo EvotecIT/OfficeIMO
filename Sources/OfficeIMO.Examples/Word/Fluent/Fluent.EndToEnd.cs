@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.Word
                     row5.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Role") ?? string.Empty;
                     row5.Cells[2].Paragraphs[0].Text = System.Convert.ToString("Score") ?? string.Empty;
                     row5.RepeatHeaderRow = true;
-                    table4.ConditionalFormattingFirstRow = true;
+                    table4.FirstRow = true;
                     var row6 = table4.AddRow();
                     row6.Cells[0].Paragraphs[0].Text = System.Convert.ToString("Alice") ?? string.Empty;
                     row6.Cells[1].Paragraphs[0].Text = System.Convert.ToString("Dev") ?? string.Empty;

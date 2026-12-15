@@ -43,9 +43,9 @@ public partial class Word {
         table.Rows[0].Edit(row => row.PrependChild(new TablePropertyExceptions(new TableCellMarginDefault(
             new TopMargin { Width = "240", Type = TableWidthUnitValues.Dxa },
             new BottomMargin { Width = "120", Type = TableWidthUnitValues.Dxa }))));
-        if (clearTop) table.Rows[0].Cells[0].MarginTop = OfficeLength.Zero;
+        if (clearTop) table.Rows[0].Cells[0].PaddingTop = OfficeLength.Zero;
         // The second cell's direct zero keeps its top margin out of the row maximum.
-        table.Rows[0].Cells[1].MarginTop = OfficeLength.Zero;
+        table.Rows[0].Cells[1].PaddingTop = OfficeLength.Zero;
         table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         SetVerticalGeometryCellText(table.Rows[0].Cells[0].Paragraphs[0], "Upper");
         SetVerticalGeometryCellText(table.Rows[0].Cells[1].Paragraphs[0], "Lower");

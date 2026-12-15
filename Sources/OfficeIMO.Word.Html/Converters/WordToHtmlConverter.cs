@@ -1795,7 +1795,7 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 int headerRowCount = 0;
-                while (headerRowCount < table.Rows.Count && table.Rows[headerRowCount].RepeatHeaderRowAtTheTopOfEachPage) {
+                while (headerRowCount < table.Rows.Count && table.Rows[headerRowCount].RepeatHeaderRow) {
                     headerRowCount++;
                 }
                 // A table style's first-row formatting makes the first row a header even when it is

@@ -24,8 +24,8 @@ public partial class Word {
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(columns ? 2040 : 4800) * 635)));
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)table.Width!.Value.ToNativeValue() * 635)));
-        cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero; cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero; cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Edit(p => {
             p.RemoveAllChildren<Run>();
@@ -71,7 +71,7 @@ public partial class Word {
             WordTable table = source.AddTable(1, 1, WordTableStyle.TableGrid);
             table.StyleDetails!.BordersForAllSides(WordBorderStyle.Nil, global::OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeColor.Black);
             WordTableCell cell = table.Rows[0].Cells[0];
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             paragraph = cell.Paragraphs[0];
         } else paragraph = source.AddParagraph();
         if (frame == "columns") source.Sections[0].ColumnCount = 2;

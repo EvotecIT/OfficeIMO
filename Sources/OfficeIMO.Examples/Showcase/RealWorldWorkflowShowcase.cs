@@ -112,9 +112,9 @@ internal static class RealWorldWorkflowShowcase {
         strip.WidthPercentage(100);
         for (int i = 0; i < kpis.Length; i++) {
             WordTableCell cell = strip.Rows[0].Cells[i];
-            cell.ShadingFillColor = OfficeColor.Parse("EAF1FB");
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
-            cell.MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
+            cell.FillColor = OfficeColor.Parse("EAF1FB");
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
+            cell.PaddingBottom = global::OfficeIMO.OfficeLength.Centimeters(0.1D);
             cell.Paragraphs[0].Text = kpis[i].Value;
             cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(22);
             cell.Paragraphs[0].Bold = true;
@@ -130,18 +130,18 @@ internal static class RealWorldWorkflowShowcase {
         for (int row = 0; row < rows.Length; row++) {
             for (int column = 0; column < widths.Length; column++) {
                 WordTableCell cell = grid.Rows[row].Cells[column];
-                cell.MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
-                cell.MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
+                cell.PaddingTop = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
+                cell.PaddingBottom = global::OfficeIMO.OfficeLength.Centimeters(0.12D);
                 cell.Paragraphs[0].Text = rows[row][column];
                 if (row == 0) {
-                    cell.ShadingFillColor = OfficeColor.Parse("17365D");
+                    cell.FillColor = OfficeColor.Parse("17365D");
                     cell.Paragraphs[0].Bold = true;
                     cell.Paragraphs[0].Color(OfficeColor.Parse("FFFFFF"));
                 } else if (column == widths.Length - 1) {
-                    cell.ShadingFillColor = OfficeColor.Parse(rows[row][column] is "Accepted" or "Complete" ? "E7F6ED" : "FFF4CC");
+                    cell.FillColor = OfficeColor.Parse(rows[row][column] is "Accepted" or "Complete" ? "E7F6ED" : "FFF4CC");
                     cell.Paragraphs[0].Bold = true;
                 } else if (row % 2 == 0) {
-                    cell.ShadingFillColor = OfficeColor.Parse("F5F8FC");
+                    cell.FillColor = OfficeColor.Parse("F5F8FC");
                 }
             }
         }

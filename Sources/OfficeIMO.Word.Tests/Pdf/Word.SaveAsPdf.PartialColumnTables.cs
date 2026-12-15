@@ -32,7 +32,7 @@ public partial class Word {
             table.StyleDetails!.BordersForAllSides(WordBorderStyle.Nil, global::OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeColor.Black);
             table.LayoutMode=WordTableLayoutMode.Fixed; table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4000) * 635)));
             WordTableCell cell=table.Rows[0].Cells[0]; cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4000) * 635)));
-            cell.MarginTop=global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom=global::OfficeIMO.OfficeLength.Zero; cell.MarginLeft=global::OfficeIMO.OfficeLength.Zero; cell.MarginRight=global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop=global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom=global::OfficeIMO.OfficeLength.Zero; cell.PaddingLeft=global::OfficeIMO.OfficeLength.Zero; cell.PaddingRight=global::OfficeIMO.OfficeLength.Zero;
             WordParagraph paragraph=cell.Paragraphs[0];
             paragraph.Text=string.Join("\n", Enumerable.Range(1, lines).Select(index => $"Cell{index:D3}"));
             ConfigurePartialColumnParagraph(paragraph); paragraph.KeepLinesTogetherOverride=keepTogether;

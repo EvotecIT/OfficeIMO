@@ -21,8 +21,8 @@ namespace OfficeIMO.Examples.Word {
 
                 wordTable.Rows[0].FirstCell.Paragraphs[0].AddComment("Test comment for paragraph within a Table", "Adam Kłys", "AK");
 
-                wordTable.Rows[0].FirstCell.ShadingFillColor = Color.Blue;
-                wordTable.Rows[1].FirstCell.ShadingFillColor = Color.Red;
+                wordTable.Rows[0].FirstCell.FillColor = Color.Blue;
+                wordTable.Rows[1].FirstCell.FillColor = Color.Red;
 
                 wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern = WordShadingPattern.Percent20;
 

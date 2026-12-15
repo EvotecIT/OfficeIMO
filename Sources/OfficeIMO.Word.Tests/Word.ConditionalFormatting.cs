@@ -32,8 +32,8 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = document.Tables[0];
-                Assert.Equal(OfficeColor.Parse("92D050"), table.Rows[1].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FF0000"), table.Rows[2].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("92D050"), table.Rows[1].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), table.Rows[2].Cells[1].FillColor);
                 Assert.True(table.Rows[1].Cells[1].Paragraphs[0].Bold);
                 Assert.Equal(OfficeTextDecorationStyle.Single, table.Rows[2].Cells[1].Paragraphs[0].UnderlineStyle);
             }
@@ -101,15 +101,15 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 WordTable table = document.Tables[0];
-                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[1].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[4].Cells[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[1].FillColor);
+                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[4].Cells[1].FillColor);
 
-                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[0].ShadingFillColor);
-                Assert.Equal(OfficeColor.Parse("87CEFA"), table.Rows[4].Cells[0].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("90EE90"), table.Rows[1].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFFF00"), table.Rows[2].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("FFB6C1"), table.Rows[3].Cells[0].FillColor);
+                Assert.Equal(OfficeColor.Parse("87CEFA"), table.Rows[4].Cells[0].FillColor);
 
                 Assert.True(table.Rows[1].Cells[1].Paragraphs[0].Bold);
                 Assert.True(table.Rows[1].Cells[0].Paragraphs[0].Bold);

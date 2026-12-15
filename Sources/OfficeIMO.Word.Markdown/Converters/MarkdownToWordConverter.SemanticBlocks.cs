@@ -310,7 +310,7 @@ namespace OfficeIMO.Word.Markdown {
                 : (rowCells.Count > 0 ? rowCells[0].Count : 1);
             var rows = rowCells.Count + (headerCells.Count > 0 ? 1 : 0);
             var wordTable = host.CreateTable(rows, cols);
-            wordTable.RepeatHeaderRowAtTheTopOfEachPage = hasHeaderRow;
+            wordTable.RepeatHeaderRow = hasHeaderRow;
             wordTable.ConditionalFormattingFirstRow = hasHeaderRow;
             int rowIndex = 0;
             bool[] numericColumns = ResolveNumericColumns(table, cols);
@@ -486,7 +486,7 @@ namespace OfficeIMO.Word.Markdown {
             // Keep the grid in step with the cell widths: fixed-layout consumers such as LibreOffice read tblGrid.
             double contentTwips = Math.Max(1D, pageContentWidthPixels) * TwipsPerInch / PixelsPerInch;
             int percentTotal = percentages.Sum();
-            table.GridColumnWidth = percentages.Select(value => OfficeLength.Points(Math.Round(contentTwips * value / percentTotal) / 20D)).ToList();
+            table.GridColumnWidths = percentages.Select(value => OfficeLength.Points(Math.Round(contentTwips * value / percentTotal) / 20D)).ToList();
         }
 
         private void RenderSharedCalloutBlockOmd(

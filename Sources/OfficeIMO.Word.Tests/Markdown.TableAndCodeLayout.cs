@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             Assert.True(table.Rows[0].RepeatHeaderRow);
             Assert.False(table.Rows[1].RepeatHeaderRow);
             foreach (var cell in table.Rows.SelectMany(row => row.Cells)) {
-                Assert.Null(cell.ShadingFillColor);
+                Assert.Null(cell.FillColor);
                 Assert.True(cell.Borders.BottomStyle is null or WordBorderStyle.None);
                 Assert.True(cell.Borders.LeftStyle is null or WordBorderStyle.None);
                 Assert.All(cell.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()), run => Assert.False(run.Bold));

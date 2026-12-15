@@ -19,7 +19,7 @@ public partial class Word {
             WordTable table = document.AddTable(1, 1);
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = "Styled";
-            cell.ShadingFillColor = OfficeColor.Parse("FF0000");
+            cell.FillColor = OfficeColor.Parse("FF0000");
             cell.Borders.TopStyle = WordBorderStyle.Single;
             cell.Borders.BottomStyle = WordBorderStyle.Single;
             cell.Borders.LeftStyle = WordBorderStyle.Single;
@@ -51,7 +51,7 @@ public partial class Word {
             WordTable table = document.AddTable(1, 1);
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = "Native styled cell";
-            cell.ShadingFillColor = OfficeColor.Parse("FF0000");
+            cell.FillColor = OfficeColor.Parse("FF0000");
             cell.Borders.TopStyle = WordBorderStyle.Single;
             cell.Borders.BottomStyle = WordBorderStyle.Single;
             cell.Borders.LeftStyle = WordBorderStyle.Single;

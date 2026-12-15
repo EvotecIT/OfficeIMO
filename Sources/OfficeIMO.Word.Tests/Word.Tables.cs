@@ -770,17 +770,17 @@ namespace OfficeIMO.Tests {
 
                 wordTable.Rows[0].FirstCell.Paragraphs[0].AddComment("Test comment for paragraph within a Table", "Adam Kłys", "AK");
 
-                Assert.True(wordTable.Rows[0].FirstCell.ShadingFillColor == null);
+                Assert.True(wordTable.Rows[0].FirstCell.FillColor == null);
 
-                wordTable.Rows[0].FirstCell.ShadingFillColor = Color.Blue;
+                wordTable.Rows[0].FirstCell.FillColor = Color.Blue;
 
                 //Assert.True(wordTable.Rows[0].FirstCell.Paragraphs[0].Comments.Count == 1);
-                Assert.True(wordTable.Rows[0].FirstCell.ShadingFillColor == Color.Blue);
+                Assert.True(wordTable.Rows[0].FirstCell.FillColor == Color.Blue);
 
 
-                wordTable.Rows[1].FirstCell.ShadingFillColor = Color.Red;
+                wordTable.Rows[1].FirstCell.FillColor = Color.Red;
 
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == Color.Red);
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == Color.Red);
 
                 Assert.True(wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern == null);
 
@@ -795,20 +795,20 @@ namespace OfficeIMO.Tests {
 
                 var wordTable = document.Tables[0];
 
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == Color.Red);
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == Color.Red);
                 Assert.True(wordTable.Rows[wordTable.Rows.Count - 1].FirstCell.ShadingPattern == WordShadingPattern.Percent20);
 
-                wordTable.Rows[1].FirstCell.ShadingFillColor = OfficeColor.Parse("#0000FF");
+                wordTable.Rows[1].FirstCell.FillColor = OfficeColor.Parse("#0000FF");
 
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == Color.Blue);
-                Assert.True(wordTable.Rows[1].FirstCell.ShadingFillColor == OfficeColor.Parse("0000FF"));
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == Color.Blue);
+                Assert.True(wordTable.Rows[1].FirstCell.FillColor == OfficeColor.Parse("0000FF"));
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithTablesAndOptions.docx"))) {
 
-                Assert.True(document.Tables[0].Rows[1].FirstCell.ShadingFillColor == Color.Blue);
-                Assert.True(document.Tables[0].Rows[1].FirstCell.ShadingFillColor == OfficeColor.Parse("0000FF"));
+                Assert.True(document.Tables[0].Rows[1].FirstCell.FillColor == Color.Blue);
+                Assert.True(document.Tables[0].Rows[1].FirstCell.FillColor == OfficeColor.Parse("0000FF"));
 
                 document.Save();
             }

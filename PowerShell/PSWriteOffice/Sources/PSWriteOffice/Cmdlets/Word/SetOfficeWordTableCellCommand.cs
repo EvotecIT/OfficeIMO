@@ -95,11 +95,11 @@ public sealed class SetOfficeWordTableCellCommand : OfficeCmdlet {
         ValidateMargin(MarginTop, nameof(MarginTop)); ValidateMargin(MarginBottom, nameof(MarginBottom));
         ValidateMargin(MarginLeft, nameof(MarginLeft)); ValidateMargin(MarginRight, nameof(MarginRight));
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Text))) Cell.AddParagraph(Text ?? string.Empty, removeExistingParagraphs: true);
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginTop))) Cell.MarginTop = MarginTop;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginBottom))) Cell.MarginBottom = MarginBottom;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginLeft))) Cell.MarginLeft = MarginLeft;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginRight))) Cell.MarginRight = MarginRight;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(BackgroundColor))) Cell.ShadingFillColor = BackgroundColor;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginTop))) Cell.PaddingTop = MarginTop;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginBottom))) Cell.PaddingBottom = MarginBottom;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginLeft))) Cell.PaddingLeft = MarginLeft;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MarginRight))) Cell.PaddingRight = MarginRight;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(BackgroundColor))) Cell.FillColor = BackgroundColor;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(ShadingPattern))) Cell.ShadingPattern = ShadingPattern;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Width))) Cell.Width = Width.HasValue ? WordTableWidth.Length(Width.Value) : null;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(WidthPercent))) Cell.Width = WidthPercent.HasValue ? WordTableWidth.Percent(WidthPercent.Value) : null;

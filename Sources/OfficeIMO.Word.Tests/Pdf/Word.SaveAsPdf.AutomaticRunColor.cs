@@ -85,7 +85,7 @@ public partial class Word {
         paragraph.Text = "CellColorMarker";
         paragraph.RunColorValue = textColor;
         // Table-cell paragraphs render without their own fill, so only the cell fill is a backdrop.
-        if (shaded == "cell") cell.ShadingFillColor = OfficeColor.Parse("000080");
+        if (shaded == "cell") cell.FillColor = OfficeColor.Parse("000080");
         else paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
         AssertAutomaticRunColorPdf(source, format, "CellColorMarker", white, shaded == "cell" ? "000080" : null);
     }
@@ -102,7 +102,7 @@ public partial class Word {
         WordParagraph paragraph;
         if (placement == "cell") {
             WordTableCell cell = source.AddTable(1, 1).Rows[0].Cells[0];
-            cell.ShadingFillColor = OfficeColor.Parse("000080");
+            cell.FillColor = OfficeColor.Parse("000080");
             paragraph = cell.Paragraphs[0];
             paragraph.Text = "HeadingColorMarker";
         } else {
@@ -139,7 +139,7 @@ public partial class Word {
         table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = "AutomaticColorTable" });
         table.ConditionalFormattingFirstRow = true;
         WordTableCell cell = table.Rows[0].Cells[0];
-        if (dark) cell.ShadingFillColor = OfficeColor.Parse("000080");
+        if (dark) cell.FillColor = OfficeColor.Parse("000080");
         cell.Paragraphs[0].Text = "ConditionalColorMarker";
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, "ConditionalColorMarker", dark, dark ? "000080" : null);
     }

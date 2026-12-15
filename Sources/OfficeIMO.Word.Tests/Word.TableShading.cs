@@ -12,11 +12,11 @@ public partial class Word {
         WordTableCell cell = source.AddTable(1, 1).Rows[0].Cells[0];
         cell.ShadingFillValue = "auto";
         Assert.Equal("AUTO", cell.ShadingFillValue);
-        Assert.Null(cell.ShadingFillColor);
+        Assert.Null(cell.FillColor);
         cell.ShadingFillValue = cell.ShadingFillValue;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Assert.Equal("AUTO", loaded.Tables[0].Rows[0].Cells[0].ShadingFillValue);
-        Assert.Null(loaded.Tables[0].Rows[0].Cells[0].ShadingFillColor);
+        Assert.Null(loaded.Tables[0].Rows[0].Cells[0].FillColor);
         Assert.Empty(loaded.ValidateDocument());
     }
 
@@ -28,7 +28,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordTable original = source.AddTable(1, 1);
         original.Rows[0].Cells[0].Paragraphs[0].Text = "Imported table";
-        original.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFFF00");
+        original.Rows[0].Cells[0].FillColor = OfficeColor.Parse("FFFF00");
         original.Edit(markup => {
             if (kind == "no-properties") markup.TableProperties!.Remove();
             else {
@@ -53,7 +53,7 @@ public partial class Word {
         W.Table roundtripMarkup = roundtrip.Tables[0].Xml();
         Assert.Null(roundtripMarkup.TableProperties!.TableStyle);
         Assert.IsType<W.TableProperties>(roundtripMarkup.ChildElements[0]);
-        Assert.Equal(OfficeColor.Parse("FFFF00"), roundtrip.Tables[0].Rows[0].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("FFFF00"), roundtrip.Tables[0].Rows[0].Cells[0].FillColor);
         Assert.Equal("Imported table", roundtrip.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
         Assert.Empty(roundtrip.ValidateDocument());
     }
@@ -64,7 +64,7 @@ public partial class Word {
         WordTable table = source.AddTable(2, 2, WordTableStyle.TableGrid);
         table.StyleDetails!.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         table.StyleDetails.MarginDefaultBottom = global::OfficeIMO.OfficeLength.Points(4);
-        table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFFFFF");
+        table.Rows[0].Cells[0].FillColor = OfficeColor.Parse("FFFFFF");
         table.StyleDetails.ShadingFillColor = OfficeColor.Parse("#80c0ff");
         table.StyleDetails.ShadingPattern = WordShadingPattern.Percent20;
         table.StyleDetails.ShadingColor = Color.Blue;
@@ -77,7 +77,7 @@ public partial class Word {
         Assert.Equal(Color.Blue, style.ShadingColor);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(6), style.CellSpacing);
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(4), style.MarginDefaultBottom);
-        Assert.Equal(OfficeColor.Parse("FFFFFF"), loaded.Tables[0].Rows[0].Cells[0].ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("FFFFFF"), loaded.Tables[0].Rows[0].Cells[0].FillColor);
         Assert.Empty(loaded.ValidateDocument());
     }
 

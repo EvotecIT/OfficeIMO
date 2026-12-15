@@ -272,13 +272,13 @@ public partial class Word {
     public void SaveAsPdf_OfficeIMOEngine_Honors_Explicit_False_Table_Row_OnOff_Properties() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "PdfNativeTableRowOnOffFalse.docx"));
         WordTable table = document.AddTable(2, 1, WordTableStyle.TableGrid);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
         table.Rows[0].AddTableRowProperties().WChild("tblHeader").SetAttribute(WordXml.W, "val", "off");
-        table.Rows[1].AllowRowToBreakAcrossPages = false;
+        table.Rows[1].AllowRowBreakAcrossPages = false;
         table.Rows[1].AddTableRowProperties().WChild("cantSplit").SetAttribute(WordXml.W, "val", "off");
 
-        Assert.False(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-        Assert.True(table.Rows[1].AllowRowToBreakAcrossPages);
+        Assert.False(table.Rows[0].RepeatHeaderRow);
+        Assert.True(table.Rows[1].AllowRowBreakAcrossPages);
 
         MethodInfo method = typeof(WordPdfConverterExtensions)
             .GetMethods(BindingFlags.NonPublic | BindingFlags.Static)
@@ -405,7 +405,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 3, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4320) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table.GridColumnWidth = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableRow row in table.Rows) {
                 foreach (WordTableCell cell in row.Cells) {
                     cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
@@ -452,7 +452,7 @@ public partial class Word {
             WordTable table = document.AddTable(1, 3, WordTableStyle.TableGrid);
             table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4320) * 635)));
             table.LayoutMode = WordTableLayoutMode.Fixed;
-            table.GridColumnWidth = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 1440, 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             foreach (WordTableCell cell in table.Rows[0].Cells) {
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
             }
@@ -821,7 +821,7 @@ public partial class Word {
             table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle = new TableStyle { Val = styleId });
             table.Rows[0].Cells[0].Paragraphs[0].Text = "InheritedFill";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "DirectFill";
-            table.Rows[0].Cells[1].ShadingFillColor = OfficeColor.Parse("F4CCCC");
+            table.Rows[0].Cells[1].FillColor = OfficeColor.Parse("F4CCCC");
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

@@ -41,7 +41,7 @@ public partial class Word {
         foreach (var row in table.Rows) {
             var cell = row.Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(4000) * 635)));
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero; cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
         }
     }
 
@@ -69,8 +69,8 @@ public partial class Word {
         table.StyleDetails!.BordersForAllSides(style, global::OfficeIMO.OfficeLength.Points((size) / 8D), OfficeIMO.OfficeColor.Black);
         for (int row = 0; row < 2; row++) {
             var cell = table.Rows[row].Cells[0];
-            cell.MarginTop = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
-            cell.MarginBottom = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
+            cell.PaddingTop = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
+            cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points((marginTwips) / 20D);
             var paragraph = cell.Paragraphs[0];
             paragraph.Text = $"RowMarker{row}";
             paragraph.FontFamily = "Arial";

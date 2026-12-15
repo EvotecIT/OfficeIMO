@@ -22,7 +22,7 @@ public sealed partial class WordLoadOptions {
     /// <summary>Password for an encrypted Office source.</summary>
     public string? Password { get; set; }
     /// <summary>Maximum binary DOC stream size accepted by the native decoder.</summary>
-    public int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
+    public long MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>Maximum aggregate decoded legacy image bytes.</summary>
     public int MaxDecodedImageBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>Maximum legacy text characters decoded from the piece table.</summary>
@@ -35,7 +35,7 @@ public sealed partial class WordLoadOptions {
     public bool ReportUnsupportedContent { get; set; } = true;
 
     internal LegacyDocImportOptions CreateLegacyDocOptions() => new LegacyDocImportOptions {
-        MaxInputBytes = (int)Math.Min(MaxInputBytes, MaxLegacyInputBytes),
+        MaxInputBytes = (int)Math.Min(Math.Min(MaxInputBytes, MaxLegacyInputBytes), int.MaxValue),
         MaxDecodedImageBytes = MaxDecodedImageBytes,
         MaxDecodedCharacters = MaxDecodedCharacters,
         MaxParagraphPropertyWorkBytes = MaxParagraphPropertyWorkBytes,

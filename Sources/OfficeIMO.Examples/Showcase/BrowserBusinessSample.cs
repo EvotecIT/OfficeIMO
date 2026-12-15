@@ -61,10 +61,10 @@ internal static class BrowserBusinessSample {
                     paragraph.Bold = row == 0;
                     paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(3D);
                     paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
-                    table.Rows[row].Cells[column].MarginTop = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
-                    table.Rows[row].Cells[column].MarginBottom = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
+                    table.Rows[row].Cells[column].PaddingTop = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
+                    table.Rows[row].Cells[column].PaddingBottom = global::OfficeIMO.OfficeLength.Centimeters(0.08D);
                     if (row == 0) {
-                        table.Rows[row].Cells[column].ShadingFillColor = OfficeColor.Parse("E8EEF8");
+                        table.Rows[row].Cells[column].FillColor = OfficeColor.Parse("E8EEF8");
                     }
                 }
             }

@@ -6,10 +6,10 @@ namespace OfficeIMO.Word.Html {
             CssStyleMapper.CssProperties parsed = ParseElementBoxStyles(element);
             // A side that matches the margin the cell gets from its table anyway needs no margin of its own,
             // so a Word table exported to HTML and read back does not gain a tcMar in every cell.
-            if (Margin(parsed.PaddingTop, "top") is { } top) cell.MarginTop = top;
-            if (Margin(parsed.PaddingRight, "right") is { } right) cell.MarginRight = right;
-            if (Margin(parsed.PaddingBottom, "bottom") is { } bottom) cell.MarginBottom = bottom;
-            if (Margin(parsed.PaddingLeft, "left") is { } left) cell.MarginLeft = left;
+            if (Margin(parsed.PaddingTop, "top") is { } top) cell.PaddingTop = top;
+            if (Margin(parsed.PaddingRight, "right") is { } right) cell.PaddingRight = right;
+            if (Margin(parsed.PaddingBottom, "bottom") is { } bottom) cell.PaddingBottom = bottom;
+            if (Margin(parsed.PaddingLeft, "left") is { } left) cell.PaddingLeft = left;
 
             global::OfficeIMO.OfficeLength? Margin(int? padding, string side) {
                 if (!padding.HasValue) return null;

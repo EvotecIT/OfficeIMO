@@ -85,6 +85,6 @@ public static partial class WordIWorkConverter {
         }
         target.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus((long)widths.Sum() * 635));
         target.LayoutMode = WordTableLayoutMode.Fixed;
-        target.GridColumnWidth = widths.Select(width => global::OfficeIMO.OfficeLength.Emus((long)width * 635)).ToList();
+        target.GridColumnWidths = widths.Select(width => global::OfficeIMO.OfficeLength.Emus((long)width * 635)).ToList();
     }
 }

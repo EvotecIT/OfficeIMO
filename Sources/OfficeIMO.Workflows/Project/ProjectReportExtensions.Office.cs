@@ -34,9 +34,9 @@ public static partial class ProjectReportExtensions {
                     var cells = tableRows[r].Cells;
                     for (int c = 0; c < cells.Count; c++) {
                         var cell = cells[c];
-                        cell.ShadingFillColor = OfficeIMO.OfficeColor.Parse(r == 0 ? "183047" : r % 2 == 1 ? "F4F7FA" : "FFFFFF");
-                        cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Points(4D);
-                        cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(6D);
+                        cell.FillColor = OfficeIMO.OfficeColor.Parse(r == 0 ? "183047" : r % 2 == 1 ? "F4F7FA" : "FFFFFF");
+                        cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(4D);
+                        cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(6D);
                         var paragraph = cell.Paragraphs[0];
                         paragraph.Text = r == 0 ? part.Headers[c] : part.Rows[r - 1][c]; paragraph.Bold = r == 0;
                         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11); paragraph.FontFamily = "Arial"; paragraph.Color = OfficeIMO.OfficeColor.Parse(r == 0 ? "FFFFFF" : "183047");

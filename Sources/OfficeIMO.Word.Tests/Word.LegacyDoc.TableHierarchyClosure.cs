@@ -105,8 +105,8 @@ public partial class Word {
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Inherited defaults";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordTableCell cell = restored.Tables[0].Rows[0].Cells[0];
-        Assert.Null(cell.ShadingFillColor);
-        Assert.Equal((short)0, checked((short?)(cell.MarginTop?.ToTwips())));
+        Assert.Null(cell.FillColor);
+        Assert.Equal((short)0, checked((short?)(cell.PaddingTop?.ToTwips())));
         Assert.Null(cell.Paragraphs[0].Color);
         Assert.Equal(0, checked((int?)(cell.Paragraphs[0].SpacingBefore?.ToTwips())) ?? 0);
     }

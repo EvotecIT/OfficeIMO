@@ -106,8 +106,8 @@ namespace OfficeIMO.Tests {
             WordTable table = document.AddTable(1, 3);
             table.StyleDetails!.MarginDefaultTop = OfficeLength.Points(2);
             table.StyleDetails.MarginDefaultLeft = OfficeLength.Points(10);
-            table.Rows[0].Cells[2].MarginLeft = OfficeLength.Points(15);
-            table.Rows[0].Cells[2].MarginBottom = OfficeLength.Points(0);
+            table.Rows[0].Cells[2].PaddingLeft = OfficeLength.Points(15);
+            table.Rows[0].Cells[2].PaddingBottom = OfficeLength.Points(0);
             using WordDocument plain = WordDocument.Create();
             plain.AddTable(1, 1);
 
@@ -123,12 +123,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_CellMarginRoundTrips() {
             using WordDocument document = WordDocument.Create();
-            document.AddTable(1, 1).Rows[0].Cells[0].MarginLeft = OfficeLength.Points(15);
+            document.AddTable(1, 1).Rows[0].Cells[0].PaddingLeft = OfficeLength.Points(15);
 
             using WordDocument roundTrip = HtmlConversionDocument.Parse(document.ToHtml()).ToWord(new HtmlWordExportOptions());
 
             WordTableCell cell = Assert.Single(Assert.Single(roundTrip.Tables).Rows[0].Cells);
-            Assert.Equal(OfficeLength.Points(15), cell.MarginLeft);
+            Assert.Equal(OfficeLength.Points(15), cell.PaddingLeft);
         }
 
         // In a right-to-left table the start margin is on the right and the end margin on the left.
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
 
             Assert.All(Assert.Single(roundTrip.Tables).Rows[0].Cells,
                 cell => Assert.Equal(new OfficeLength?[] { null, null, null, null },
-                    new[] { cell.MarginTop, cell.MarginRight, cell.MarginBottom, cell.MarginLeft }));
+                    new[] { cell.PaddingTop, cell.PaddingRight, cell.PaddingBottom, cell.PaddingLeft }));
         }
 
         // A rotated header cell lay flat.
@@ -317,7 +317,7 @@ namespace OfficeIMO.Tests {
             margin.SetAttribute(WordXml.W, "w", "240");
             margin.SetAttribute(WordXml.W, "type", "dxa");
             WordTableCell cell = table.Rows[0].Cells[0];
-            cell.MarginLeft = OfficeLength.Points(0);
+            cell.PaddingLeft = OfficeLength.Points(0);
             cell.Node().WChild("tcPr").WChild("tcMar").WChild("left").SetAttribute(WordXml.W, "type", "nil");
 
             Assert.Equal(new[] { "padding:0 5.4pt 0 12pt" }, CellPaddings(document));

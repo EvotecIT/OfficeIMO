@@ -1347,7 +1347,7 @@ namespace OfficeIMO.Tests {
             var table = doc.AddTable(1, 1);
             var cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Alignment = OfficeAlignment.Right;
-            cell.ShadingFillColor = OfficeColor.Parse("FF0000");
+            cell.FillColor = OfficeColor.Parse("FF0000");
             cell.Borders.LeftStyle = WordBorderStyle.Single;
             cell.Borders.RightStyle = WordBorderStyle.Single;
             cell.Borders.TopStyle = WordBorderStyle.Single;

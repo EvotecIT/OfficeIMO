@@ -76,7 +76,7 @@ public partial class Word {
             storyKind == "footer" ? document.PageSetup.Footer : null;
         WordTable table = story == null ? document.AddTable(1, 2, WordTableStyle.TableGrid) : story.AddTable(1, 2, WordTableStyle.TableGrid);
         ConfigureNativeInputTable(table, 4000);
-        table.GridColumnWidth = new List<int> { 1600, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 1600, 2400 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1600) * 635)));
         table.Rows[0].Cells[1].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2400) * 635)));
         table.Rows[0].Cells[0].Paragraphs[0].Text = "LeftCell";
@@ -116,7 +116,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 2, WordTableStyle.TableGrid);
         ConfigureNativeInputTable(table, 4000);
-        table.GridColumnWidth = new List<int> { 2000, 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2000, 2000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell anchor = table.Rows[0].Cells[0];
         anchor.VerticalMerge = WordCellMerge.Restart;
         anchor.Paragraphs[0].Text = "MergedAnchor";
@@ -149,12 +149,12 @@ public partial class Word {
     private static void ConfigureNativeInputTable(WordTable table, int width) {
         table.LayoutMode = WordTableLayoutMode.Fixed;
         table.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(width) * 635)));
-        table.GridColumnWidth = new List<int> { width }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { width }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         foreach (WordTableRow row in table.Rows) {
             foreach (WordTableCell cell in row.Cells) {
                 cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(width / row.Cells.Count) * 635)));
-                cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
-                cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
+                cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
                 cell.Paragraphs[0].FontFamily = "Arial";
                 cell.Paragraphs[0].FontSize = global::OfficeIMO.OfficeLength.Points(10);
                 cell.Paragraphs[0].SpacingBefore = global::OfficeIMO.OfficeLength.Zero;

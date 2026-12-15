@@ -100,10 +100,10 @@ public sealed partial class IWorkBoundaryTests {
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             Assert.All(reopened.Tables[0].Rows[0].Cells, cell => {
-                Assert.Equal((short)80, checked((short?)(cell.MarginLeft?.ToTwips())));
-                Assert.Equal((short)80, checked((short?)(cell.MarginTop?.ToTwips())));
-                Assert.Equal((short)80, checked((short?)(cell.MarginRight?.ToTwips())));
-                Assert.Equal((short)80, checked((short?)(cell.MarginBottom?.ToTwips())));
+                Assert.Equal((short)80, checked((short?)(cell.PaddingLeft?.ToTwips())));
+                Assert.Equal((short)80, checked((short?)(cell.PaddingTop?.ToTwips())));
+                Assert.Equal((short)80, checked((short?)(cell.PaddingRight?.ToTwips())));
+                Assert.Equal((short)80, checked((short?)(cell.PaddingBottom?.ToTwips())));
                 Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Center, cell.VerticalAlignment);
             });
         } else if (kind == IWorkDocumentKind.Numbers) {
@@ -191,7 +191,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(!partial, result.IsVisualFallback);
             Assert.Equal(native, result.Projection.Tables[0].GetCell(1, 1)!.Padding!.LeftPoints);
             if (partial) {
-                Assert.Equal((short)3, checked((short?)(result.Value.Tables[0].Rows[0].Cells[0].MarginLeft?.ToTwips())));
+                Assert.Equal((short)3, checked((short?)(result.Value.Tables[0].Rows[0].Cells[0].PaddingLeft?.ToTwips())));
                 Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_DOCX_PRECISION");
             }
         } else {

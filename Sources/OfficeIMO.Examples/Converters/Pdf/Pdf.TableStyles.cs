@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
                 WordTableCell cell = table.Rows[0].Cells[0];
                 cell.Paragraphs[0].Text = "Styled";
-                cell.ShadingFillColor = OfficeColor.Parse("FFFF00");
+                cell.FillColor = OfficeColor.Parse("FFFF00");
                 cell.Borders.TopStyle = WordBorderStyle.Single;
                 cell.Borders.BottomStyle = WordBorderStyle.Single;
                 cell.Borders.LeftStyle = WordBorderStyle.Single;

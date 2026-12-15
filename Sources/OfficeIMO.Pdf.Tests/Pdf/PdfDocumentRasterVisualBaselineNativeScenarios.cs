@@ -87,7 +87,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[3].Cells[1].Paragraphs[0].Text = "Improving";
                 table.Rows[3].Cells[2].Paragraphs[0].Text = "cell checkbox";
                 table.Rows[3].Cells[2].Paragraphs[0].AddCheckBox(true, "Native Table Approved", "NativeTableApproved");
-                table.RepeatHeaderRowAtTheTopOfEachPage = true;
+                table.RepeatHeaderRow = true;
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

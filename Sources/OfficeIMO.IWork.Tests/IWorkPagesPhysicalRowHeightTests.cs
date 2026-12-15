@@ -17,7 +17,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(new[] { 560, 540, 560, 560 }, table.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
         for (int row = 0; row < table.Rows.Count; row++) {
             var cells = table.Rows[row].Cells;
-            Assert.All(cells, cell => Assert.Equal((short)80, checked((short?)(cell.MarginBottom?.ToTwips()))));
+            Assert.All(cells, cell => Assert.Equal((short)80, checked((short?)(cell.PaddingBottom?.ToTwips()))));
             Assert.Equal(source.GetRowHeightPoints(row + 1), (checked((int?)(table.Rows[row].Height?.ToTwips()))!.Value + 80) / 20d);
         }
         Assert.Empty(reopened.ValidateDocument());
@@ -39,7 +39,7 @@ public sealed partial class IWorkBoundaryTests {
         var table = Assert.Single(reopened.Tables);
         Assert.Equal(OfficeIMO.OfficeLength.Points(expected / 20D), table.Rows[0].Height);
         if (rowCount == 2) Assert.Equal(OfficeIMO.OfficeLength.Points(20), table.Rows[1].Height);
-        Assert.Equal((short)140, checked((short?)(table.Rows[0].Cells[0].MarginTop?.ToTwips())));
+        Assert.Equal((short)140, checked((short?)(table.Rows[0].Cells[0].PaddingTop?.ToTwips())));
         Assert.Empty(reopened.ValidateDocument());
     }
 
@@ -52,7 +52,7 @@ public sealed partial class IWorkBoundaryTests {
         using var reopened = WordDocument.Load(saved);
         var row = Assert.Single(reopened.Tables).Rows[0];
         Assert.Equal(OfficeIMO.OfficeLength.Points(0.1), row.Height); // Physical 3 twips, less the serialized 1-twip bottom padding.
-        Assert.All(row.Cells, cell => Assert.Equal((short)1, checked((short?)(cell.MarginBottom?.ToTwips()))));
+        Assert.All(row.Cells, cell => Assert.Equal((short)1, checked((short?)(cell.PaddingBottom?.ToTwips()))));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed partial class IWorkBoundaryTests {
         using var reopened = WordDocument.Load(saved);
         Assert.Equal(new[] { 240, 240 }, Assert.Single(reopened.Tables).RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
         Assert.Equal(WordCellMerge.Continue, reopened.Tables[0].Rows[1].Cells[0].VerticalMerge);
-        Assert.Equal((short)160, checked((short?)(reopened.Tables[0].Rows[1].Cells[0].MarginBottom?.ToTwips())));
+        Assert.Equal((short)160, checked((short?)(reopened.Tables[0].Rows[1].Cells[0].PaddingBottom?.ToTwips())));
         Assert.Empty(reopened.ValidateDocument());
     }
 

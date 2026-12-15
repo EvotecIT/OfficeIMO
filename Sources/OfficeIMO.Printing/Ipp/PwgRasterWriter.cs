@@ -120,7 +120,7 @@ internal abstract class RasterDocumentWriter {
             while (repeat < 256 && row + repeat < page.Height && RowsEqual(pixels, page.SourceOffset(row), page.SourceOffset(row + repeat), page.SourceStride)) repeat++;
             line.SetLength(0);
             line.WriteByte((byte)(repeat - 1));
-            page.AddRowFromTemplate(row, expanded, 0);
+            page.CopyRow(row, expanded, 0);
             EncodeRow(line, expanded, 0, page.Width, page.BytesPerPixel);
             output.Write(line.GetBuffer(), 0, (int)line.Length);
             row += repeat;

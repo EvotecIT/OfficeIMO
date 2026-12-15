@@ -124,7 +124,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
         // A narrow authored column makes the cell wrap at the second picture.
-        table.GridColumnWidth = new List<OfficeLength> { OfficeLength.Points(120) };
+        table.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(120) };
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(120));
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Before";

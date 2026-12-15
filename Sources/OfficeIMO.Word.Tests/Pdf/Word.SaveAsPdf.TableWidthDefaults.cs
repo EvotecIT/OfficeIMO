@@ -31,7 +31,7 @@ public partial class Word {
         WordTableLayoutMode? layout, string? widthType, string? widthValue, bool omitWidth, double expectedColumnWidth) {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 2);
-        table.GridColumnWidth = new List<int> { 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 1440, 1440 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         if (layout.HasValue) table.LayoutMode = layout.Value;
         else table.Edit(t => t.TableProperties!.TableLayout?.Remove());
         if (omitWidth) table.Edit(t => t.TableProperties!.TableWidth?.Remove());
@@ -50,8 +50,8 @@ public partial class Word {
         for (int index = 0; index < 2; index++) {
             WordTableCell cell = table.Rows[0].Cells[index];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(1440) * 635)));
-            cell.MarginLeft = cell.MarginRight = global::OfficeIMO.OfficeLength.Points(5.4D);
-            cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
+            cell.PaddingLeft = cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(5.4D);
+            cell.PaddingTop = cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = index == 0 ? "Left" : "Right";
             ConfigurePartialColumnParagraph(paragraph);
