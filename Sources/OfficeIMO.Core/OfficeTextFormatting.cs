@@ -19,7 +19,33 @@ public enum OfficeTextDecorationStyle {
     /// <summary>A wavy decoration line.</summary>
     Wavy,
     /// <summary>One solid line beneath each word, leaving whitespace undecorated.</summary>
-    Words
+    Words,
+    /// <summary>One thick solid line.</summary>
+    Thick,
+    /// <summary>A thick dotted line.</summary>
+    DottedHeavy,
+    /// <summary>A thick dashed line.</summary>
+    DashedHeavy,
+    /// <summary>A line of long dashes.</summary>
+    DashedLong,
+    /// <summary>A thick line of long dashes.</summary>
+    DashedLongHeavy,
+    /// <summary>Alternating dots and dashes.</summary>
+    DotDash,
+    /// <summary>Thick alternating dots and dashes.</summary>
+    DotDashHeavy,
+    /// <summary>A dash after every two dots.</summary>
+    DotDotDash,
+    /// <summary>A thick dash after every two dots.</summary>
+    DotDotDashHeavy,
+    /// <summary>A thick wavy line.</summary>
+    WavyHeavy,
+    /// <summary>Two parallel wavy lines.</summary>
+    WavyDouble,
+    /// <summary>One solid line set lower, below descenders, as accounting formats draw it.</summary>
+    SingleAccounting,
+    /// <summary>Two solid lines set lower, below descenders, as accounting formats draw them.</summary>
+    DoubleAccounting
 }
 
 /// <summary>

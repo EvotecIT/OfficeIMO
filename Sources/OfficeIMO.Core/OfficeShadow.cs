@@ -4,6 +4,10 @@ namespace OfficeIMO.Drawing;
 /// Dependency-free shadow intent for reusable drawing shapes.
 /// Positive Y offsets move the shadow down in the shape's local top-left coordinate space.
 /// </summary>
+/// <remarks>
+/// This is a renderer primitive. Its numbers are unit-free values in the drawing's local path space, which the owning
+/// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
+/// </remarks>
 public sealed class OfficeShadow {
     /// <summary>Shadow color.</summary>
     public OfficeColor Color { get; }

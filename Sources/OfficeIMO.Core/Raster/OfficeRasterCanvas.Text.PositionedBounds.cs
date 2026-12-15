@@ -85,7 +85,9 @@ internal sealed partial class OfficeRasterCanvas {
             if (style == OfficeTextDecorationStyle.None || (inkOnly && (decorationColor ?? foreground).A == 0)) return;
             // Single strokes use the positioned font size. Patterned decorations use
             // the line height, matching DrawTextCore and DrawTransformedTextDecoration.
-            double thickness = Math.Max(1D, (style == OfficeTextDecorationStyle.Single ? size : lineHeight) / 16D);
+            double thickness = Math.Max(1D, (style == OfficeTextDecorationStyle.Single ? size : lineHeight) / 16D)
+                * OfficeTextDecorationStyles.ThicknessScale(style);
+            style = OfficeTextDecorationStyles.Pattern(style);
             double vertical = thickness / 2D;
             if (style == OfficeTextDecorationStyle.Double) vertical += Math.Max(2D, thickness * 1.8D) / 2D;
             if (style == OfficeTextDecorationStyle.Wavy) vertical += Math.Max(1D, thickness);

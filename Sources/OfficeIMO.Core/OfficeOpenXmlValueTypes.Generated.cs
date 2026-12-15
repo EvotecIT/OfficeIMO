@@ -21,6 +21,34 @@ public enum OfficeLineMarkerKind {
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
+public enum OfficeLineMarkerSize {
+    /// <summary>Represents the Open XML value <c>sm</c>.</summary>
+    Small,
+    /// <summary>Represents the Open XML value <c>med</c>.</summary>
+    Medium,
+    /// <summary>Represents the Open XML value <c>lg</c>.</summary>
+    Large,
+}
+
+/// <summary>Defines values used in Open XML drawing markup.</summary>
+public enum OfficeDrawingTextDirection {
+    /// <summary>Represents the Open XML value <c>horz</c>.</summary>
+    Horizontal,
+    /// <summary>Represents the Open XML value <c>vert</c>.</summary>
+    Vertical,
+    /// <summary>Represents the Open XML value <c>vert270</c>.</summary>
+    Vertical270,
+    /// <summary>Represents the Open XML value <c>wordArtVert</c>.</summary>
+    WordArtVertical,
+    /// <summary>Represents the Open XML value <c>eaVert</c>.</summary>
+    EastAsianVertical,
+    /// <summary>Represents the Open XML value <c>mongolianVert</c>.</summary>
+    MongolianVertical,
+    /// <summary>Represents the Open XML value <c>wordArtVertRtl</c>.</summary>
+    WordArtVerticalRightToLeft,
+}
+
+/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficePresetShapeType {
     /// <summary>Represents the Open XML value <c>line</c>.</summary>
     Line,

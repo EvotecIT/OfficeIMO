@@ -27,6 +27,8 @@ $outputs = @(
         FileName = 'OfficeOpenXmlValueTypes.Generated.cs'
         Types = @(
             'OfficeLineMarkerKind'
+            'OfficeLineMarkerSize'
+            'OfficeDrawingTextDirection'
             'OfficePresetShapeType'
             'OfficePresetPatternType'
         )

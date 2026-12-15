@@ -745,7 +745,7 @@ internal static partial class OfficeTextBlockRenderer {
         if (decorationColor.HasValue) {
             builder.AppendPaintAttribute("text-decoration-color", decorationColor.Value);
         }
-        OfficeTextDecorationStyle pattern = underline ? underlineStyle : strikethroughStyle;
+        OfficeTextDecorationStyle pattern = OfficeTextDecorationStyles.Pattern(underline ? underlineStyle : strikethroughStyle);
         if (pattern == OfficeTextDecorationStyle.Single) {
             return;
         }
@@ -778,7 +778,7 @@ internal static partial class OfficeTextBlockRenderer {
         writer.WriteAttributeString("text-decoration", underline && strikethrough
             ? "underline line-through"
             : underline ? "underline" : "line-through");
-        OfficeTextDecorationStyle pattern = underline ? underlineStyle : strikethroughStyle;
+        OfficeTextDecorationStyle pattern = OfficeTextDecorationStyles.Pattern(underline ? underlineStyle : strikethroughStyle);
         if (pattern == OfficeTextDecorationStyle.Single) return;
         writer.WriteAttributeString("text-decoration-style", pattern switch {
             OfficeTextDecorationStyle.Double => "double",

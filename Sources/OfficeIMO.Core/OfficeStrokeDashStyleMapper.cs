@@ -33,12 +33,19 @@ internal static class OfficeStrokeDashStyleMapper {
     public static int ToVisioLinePattern(OfficeStrokeDashStyle dashStyle) {
         switch (dashStyle) {
             case OfficeStrokeDashStyle.Dot:
+            case OfficeStrokeDashStyle.SystemDot:
                 return 3;
             case OfficeStrokeDashStyle.DashDot:
+            case OfficeStrokeDashStyle.LongDashDot:
+            case OfficeStrokeDashStyle.SystemDashDot:
                 return 4;
             case OfficeStrokeDashStyle.DashDotDot:
+            case OfficeStrokeDashStyle.LongDashDotDot:
+            case OfficeStrokeDashStyle.SystemDashDotDot:
                 return 5;
             case OfficeStrokeDashStyle.Dash:
+            case OfficeStrokeDashStyle.LongDash:
+            case OfficeStrokeDashStyle.SystemDash:
                 return 2;
             default:
                 return 1;
@@ -56,29 +63,47 @@ internal static class OfficeStrokeDashStyleMapper {
         string value = NormalizePresetDash(presetDash);
         switch (value) {
             case "dash":
-            case "largedash":
-            case "lgdash":
-            case "systemdash":
-            case "sysdash":
                 dashStyle = OfficeStrokeDashStyle.Dash;
                 return true;
             case "dot":
-            case "systemdot":
-            case "sysdot":
                 dashStyle = OfficeStrokeDashStyle.Dot;
                 return true;
             case "dashdot":
+                dashStyle = OfficeStrokeDashStyle.DashDot;
+                return true;
+            case "dashdotdot":
+                dashStyle = OfficeStrokeDashStyle.DashDotDot;
+                return true;
+            case "largedash":
+            case "lgdash":
+            case "longdash":
+                dashStyle = OfficeStrokeDashStyle.LongDash;
+                return true;
             case "largedashdot":
             case "lgdashdot":
-            case "systemdashdot":
-            case "sysdashdot":
-                dashStyle = OfficeStrokeDashStyle.DashDot;
+            case "longdashdot":
+                dashStyle = OfficeStrokeDashStyle.LongDashDot;
                 return true;
             case "largedashdotdot":
             case "lgdashdotdot":
+            case "longdashdotdot":
+                dashStyle = OfficeStrokeDashStyle.LongDashDotDot;
+                return true;
+            case "systemdash":
+            case "sysdash":
+                dashStyle = OfficeStrokeDashStyle.SystemDash;
+                return true;
+            case "systemdot":
+            case "sysdot":
+                dashStyle = OfficeStrokeDashStyle.SystemDot;
+                return true;
+            case "systemdashdot":
+            case "sysdashdot":
+                dashStyle = OfficeStrokeDashStyle.SystemDashDot;
+                return true;
             case "systemdashdotdot":
             case "sysdashdotdot":
-                dashStyle = OfficeStrokeDashStyle.DashDotDot;
+                dashStyle = OfficeStrokeDashStyle.SystemDashDotDot;
                 return true;
             default:
                 return false;

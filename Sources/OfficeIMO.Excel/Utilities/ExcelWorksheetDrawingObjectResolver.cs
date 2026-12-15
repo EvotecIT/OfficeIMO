@@ -471,6 +471,8 @@ namespace OfficeIMO.Excel.Utilities {
             gradientFill = null;
             unsupportedReason = null;
             switch (fill?.Kind) {
+                case OfficeShapeFillKind.None:
+                    return true;
                 case OfficeShapeFillKind.Solid:
                     fillColorArgb = fill.Color.ToArgbHex();
                     return true;

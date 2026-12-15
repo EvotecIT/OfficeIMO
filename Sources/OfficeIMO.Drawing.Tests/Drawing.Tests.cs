@@ -1796,11 +1796,11 @@ public partial class DrawingTests {
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("Dash", out OfficeStrokeDashStyle dash));
         Assert.Equal(OfficeStrokeDashStyle.Dash, dash);
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("lgDashDot", out OfficeStrokeDashStyle dashDot));
-        Assert.Equal(OfficeStrokeDashStyle.DashDot, dashDot);
+        Assert.Equal(OfficeStrokeDashStyle.LongDashDot, dashDot);
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("SystemDashDotDot", out OfficeStrokeDashStyle dashDotDot));
-        Assert.Equal(OfficeStrokeDashStyle.DashDotDot, dashDotDot);
+        Assert.Equal(OfficeStrokeDashStyle.SystemDashDotDot, dashDotDot);
         Assert.True(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("sysDot", out OfficeStrokeDashStyle dot));
-        Assert.Equal(OfficeStrokeDashStyle.Dot, dot);
+        Assert.Equal(OfficeStrokeDashStyle.SystemDot, dot);
         Assert.False(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("Solid", out OfficeStrokeDashStyle solid));
         Assert.Equal(OfficeStrokeDashStyle.Solid, solid);
         Assert.False(OfficeStrokeDashStyleMapper.TryMapOfficePresetDash("unknown", out OfficeStrokeDashStyle unknown));

@@ -515,6 +515,18 @@ public static partial class HtmlPowerPointConverterExtensions {
             OfficeTextDecorationStyle.Dotted => PptCore.PowerPointUnderlineStyle.Dotted,
             OfficeTextDecorationStyle.Dashed => PptCore.PowerPointUnderlineStyle.Dash,
             OfficeTextDecorationStyle.Wavy => PptCore.PowerPointUnderlineStyle.Wavy,
+            OfficeTextDecorationStyle.Words => PptCore.PowerPointUnderlineStyle.Words,
+            OfficeTextDecorationStyle.Thick => PptCore.PowerPointUnderlineStyle.Heavy,
+            OfficeTextDecorationStyle.DottedHeavy => PptCore.PowerPointUnderlineStyle.HeavyDotted,
+            OfficeTextDecorationStyle.DashedHeavy => PptCore.PowerPointUnderlineStyle.DashHeavy,
+            OfficeTextDecorationStyle.DashedLong => PptCore.PowerPointUnderlineStyle.DashLong,
+            OfficeTextDecorationStyle.DashedLongHeavy => PptCore.PowerPointUnderlineStyle.DashLongHeavy,
+            OfficeTextDecorationStyle.DotDash => PptCore.PowerPointUnderlineStyle.DotDash,
+            OfficeTextDecorationStyle.DotDashHeavy => PptCore.PowerPointUnderlineStyle.DotDashHeavy,
+            OfficeTextDecorationStyle.DotDotDash => PptCore.PowerPointUnderlineStyle.DotDotDash,
+            OfficeTextDecorationStyle.DotDotDashHeavy => PptCore.PowerPointUnderlineStyle.DotDotDashHeavy,
+            OfficeTextDecorationStyle.WavyHeavy => PptCore.PowerPointUnderlineStyle.WavyHeavy,
+            OfficeTextDecorationStyle.WavyDouble => PptCore.PowerPointUnderlineStyle.WavyDouble,
             _ => PptCore.PowerPointUnderlineStyle.Single
         };
     }

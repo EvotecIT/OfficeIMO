@@ -62,6 +62,18 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         OfficeTextDecorationStyle.Dotted => PowerPointUnderlineStyle.Dotted,
         OfficeTextDecorationStyle.Dashed => PowerPointUnderlineStyle.Dash,
         OfficeTextDecorationStyle.Wavy => PowerPointUnderlineStyle.Wavy,
+        OfficeTextDecorationStyle.Words => PowerPointUnderlineStyle.Words,
+        OfficeTextDecorationStyle.Thick => PowerPointUnderlineStyle.Heavy,
+        OfficeTextDecorationStyle.DottedHeavy => PowerPointUnderlineStyle.HeavyDotted,
+        OfficeTextDecorationStyle.DashedHeavy => PowerPointUnderlineStyle.DashHeavy,
+        OfficeTextDecorationStyle.DashedLong => PowerPointUnderlineStyle.DashLong,
+        OfficeTextDecorationStyle.DashedLongHeavy => PowerPointUnderlineStyle.DashLongHeavy,
+        OfficeTextDecorationStyle.DotDash => PowerPointUnderlineStyle.DotDash,
+        OfficeTextDecorationStyle.DotDashHeavy => PowerPointUnderlineStyle.DotDashHeavy,
+        OfficeTextDecorationStyle.DotDotDash => PowerPointUnderlineStyle.DotDotDash,
+        OfficeTextDecorationStyle.DotDotDashHeavy => PowerPointUnderlineStyle.DotDotDashHeavy,
+        OfficeTextDecorationStyle.WavyHeavy => PowerPointUnderlineStyle.WavyHeavy,
+        OfficeTextDecorationStyle.WavyDouble => PowerPointUnderlineStyle.WavyDouble,
         _ => throw new ArgumentOutOfRangeException(nameof(style))
     };
 

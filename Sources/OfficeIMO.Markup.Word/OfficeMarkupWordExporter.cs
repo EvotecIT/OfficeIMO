@@ -144,6 +144,18 @@ internal sealed class OfficeMarkupWordExporter {
         OfficeTextDecorationStyle.Dotted => WordUnderlineStyle.Dotted,
         OfficeTextDecorationStyle.Dashed => WordUnderlineStyle.Dash,
         OfficeTextDecorationStyle.Wavy => WordUnderlineStyle.Wave,
+        OfficeTextDecorationStyle.Words => WordUnderlineStyle.Words,
+        OfficeTextDecorationStyle.Thick => WordUnderlineStyle.Thick,
+        OfficeTextDecorationStyle.DottedHeavy => WordUnderlineStyle.DottedHeavy,
+        OfficeTextDecorationStyle.DashedHeavy => WordUnderlineStyle.DashedHeavy,
+        OfficeTextDecorationStyle.DashedLong => WordUnderlineStyle.DashLong,
+        OfficeTextDecorationStyle.DashedLongHeavy => WordUnderlineStyle.DashLongHeavy,
+        OfficeTextDecorationStyle.DotDash => WordUnderlineStyle.DotDash,
+        OfficeTextDecorationStyle.DotDashHeavy => WordUnderlineStyle.DashDotHeavy,
+        OfficeTextDecorationStyle.DotDotDash => WordUnderlineStyle.DotDotDash,
+        OfficeTextDecorationStyle.DotDotDashHeavy => WordUnderlineStyle.DashDotDotHeavy,
+        OfficeTextDecorationStyle.WavyHeavy => WordUnderlineStyle.WavyHeavy,
+        OfficeTextDecorationStyle.WavyDouble => WordUnderlineStyle.WavyDouble,
         _ => throw new ArgumentOutOfRangeException(nameof(style))
     };
 

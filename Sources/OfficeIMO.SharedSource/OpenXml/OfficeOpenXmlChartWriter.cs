@@ -727,6 +727,13 @@ namespace OfficeIMO.OpenXml.Internal {
                 case OfficeStrokeDashStyle.Dot: return "dot";
                 case OfficeStrokeDashStyle.DashDot: return "dashDot";
                 case OfficeStrokeDashStyle.DashDotDot: return "lgDashDotDot";
+                case OfficeStrokeDashStyle.LongDash: return "lgDash";
+                case OfficeStrokeDashStyle.LongDashDot: return "lgDashDot";
+                case OfficeStrokeDashStyle.LongDashDotDot: return "lgDashDotDot";
+                case OfficeStrokeDashStyle.SystemDash: return "sysDash";
+                case OfficeStrokeDashStyle.SystemDot: return "sysDot";
+                case OfficeStrokeDashStyle.SystemDashDot: return "sysDashDot";
+                case OfficeStrokeDashStyle.SystemDashDotDot: return "sysDashDotDot";
                 default: return "solid";
             }
         }

@@ -324,10 +324,11 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeTextDecorationStyle style,
         bool flipHorizontal,
         bool flipVertical) {
-        double thickness = Math.Max(1D, fontHeight / 16D);
+        double thickness = Math.Max(1D, fontHeight / 16D) * OfficeTextDecorationStyles.ThicknessScale(style);
         double separation = Math.Max(2D, thickness * 1.8D);
         if (InspectTextDecoration(x, width, y, fontHeight, style, rotationRadians, rotationCenterX,
             rotationCenterY, flipHorizontal, flipVertical)) return;
+        style = OfficeTextDecorationStyles.Pattern(style);
 
         if (style == OfficeTextDecorationStyle.Double) {
             DrawTransformedTextDecoration(x, width, y - (separation / 2D), color, fontHeight, rotationRadians, rotationCenterX, rotationCenterY, OfficeTextDecorationStyle.Single, flipHorizontal, flipVertical);
