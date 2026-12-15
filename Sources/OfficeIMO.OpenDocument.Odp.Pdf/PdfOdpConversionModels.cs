@@ -23,9 +23,9 @@ public sealed class PdfOdpConversionReport : OfficeConversionReport {
 }
 
 /// <summary>An ODP presentation with diagnostics from both conversion stages.</summary>
-internal sealed class PdfOdpConversionResult : OfficeConversionResult<OdpPresentation> {
+internal sealed class PdfOdpConversionResult : OfficeConversionResult<OdpDocument> {
     /// <summary>Gets the typed conversion report.</summary>
     public new PdfOdpConversionReport Report => (PdfOdpConversionReport)base.Report;
 
-    internal PdfOdpConversionResult(OdpPresentation value, PdfOdpConversionReport report) : base(value, report) { }
+    internal PdfOdpConversionResult(OdpDocument value, PdfOdpConversionReport report) : base(value, report) { }
 }

@@ -37,13 +37,19 @@ public static partial class OdtImageExportExtensions {
             CreateImageOperation(document, ResolveImageOptions(options), ResolveConversion(options)).Export(cancellationToken));
 
     /// <summary>Renders selected source surfaces asynchronously under one shared operation deadline and budget.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this OdtDocument document,
+    /// <remarks>The result carries the combined findings of every image; <c>OnReport</c> is not called.</remarks>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this OdtDocument document,
         OdtImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "ODT", () => {
-            var resolved = ResolveImageOptions(options);
-            return CreateImageOperation(document, resolved, ResolveConversion(options)).ExportAsync(cancellationToken);
-        });
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        var resolved = ResolveImageOptions(options);
+        IReadOnlyList<OfficeImageExportResult> images = await CreateImageOperation(document, resolved, ResolveConversion(options))
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("ODT", resolved.Format,
+                images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves selected source surfaces through the shared atomic file and fidelity policies.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

@@ -21,7 +21,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.PowerPoint;
 using OfficeIMO.PowerPoint.Pdf;
 
-OdpPresentation deck = OdpPresentation.Load("roadmap.odp");
+OdpDocument deck = OdpDocument.Load("roadmap.odp");
 OfficeConversionReport report = deck.SaveAsPdf("roadmap.pdf", new OdpPdfExportOptions {
     PowerPointPdfOptions = new PowerPointPdfExportOptions { PageLayout = PowerPointPdfPageLayout.NotesPages }
 });
