@@ -24,14 +24,14 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
-                WordFooter.RemoveFooters(document, WordHeaderFooterType.Default);
+                WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
+                WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Default);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.Default));
-                Assert.Null(document.PageSetup.GetFooter(WordHeaderFooterType.Default));
+                Assert.Null(document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+                Assert.Null(document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
                 RequireHeader(document, HeaderFooterValues.First);
                 RequireFooter(document, HeaderFooterValues.First);
                 RequireHeader(document, HeaderFooterValues.Even);
@@ -56,14 +56,14 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordHeader.RemoveHeaders(document, WordHeaderFooterType.Even);
-                WordFooter.RemoveFooters(document, WordHeaderFooterType.Even);
+                WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Even);
+                WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Even);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.Even));
-                Assert.Null(document.PageSetup.GetFooter(WordHeaderFooterType.Even));
+                Assert.Null(document.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
+                Assert.Null(document.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
                 RequireHeader(document, HeaderFooterValues.First);
                 RequireFooter(document, HeaderFooterValues.First);
                 RequireHeader(document, HeaderFooterValues.Default);
@@ -88,14 +88,14 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordHeader.RemoveHeaders(document, WordHeaderFooterType.First);
-                WordFooter.RemoveFooters(document, WordHeaderFooterType.First);
+                WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.First);
+                WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.First);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Null(document.PageSetup.GetHeader(WordHeaderFooterType.First));
-                Assert.Null(document.PageSetup.GetFooter(WordHeaderFooterType.First));
+                Assert.Null(document.PageSetup.GetHeader(OfficeHeaderFooterKind.First));
+                Assert.Null(document.PageSetup.GetFooter(OfficeHeaderFooterKind.First));
                 RequireHeader(document, HeaderFooterValues.Even);
                 RequireFooter(document, HeaderFooterValues.Even);
                 RequireHeader(document, HeaderFooterValues.Default);
@@ -114,11 +114,11 @@ namespace OfficeIMO.Tests {
 
             var headers = document.PageSetup;
             WordHeader? header = type == HeaderFooterValues.Default
-                ? headers.GetHeader(WordHeaderFooterType.Default)
+                ? headers.GetHeader(OfficeHeaderFooterKind.Default)
                 : type == HeaderFooterValues.First
-                    ? headers.GetHeader(WordHeaderFooterType.First)
+                    ? headers.GetHeader(OfficeHeaderFooterKind.First)
                     : type == HeaderFooterValues.Even
-                        ? headers.GetHeader(WordHeaderFooterType.Even)
+                        ? headers.GetHeader(OfficeHeaderFooterKind.Even)
                         : throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported header type.");
 
             Assert.NotNull(header);
@@ -136,11 +136,11 @@ namespace OfficeIMO.Tests {
 
             var footers = document.PageSetup;
             WordFooter? footer = type == HeaderFooterValues.Default
-                ? footers.GetFooter(WordHeaderFooterType.Default)
+                ? footers.GetFooter(OfficeHeaderFooterKind.Default)
                 : type == HeaderFooterValues.First
-                    ? footers.GetFooter(WordHeaderFooterType.First)
+                    ? footers.GetFooter(OfficeHeaderFooterKind.First)
                     : type == HeaderFooterValues.Even
-                        ? footers.GetFooter(WordHeaderFooterType.Even)
+                        ? footers.GetFooter(OfficeHeaderFooterKind.Even)
                         : throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported footer type.");
 
             Assert.NotNull(footer);

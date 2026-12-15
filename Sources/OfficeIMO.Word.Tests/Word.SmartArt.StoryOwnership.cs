@@ -92,8 +92,8 @@ public sealed class WordSmartArtStoryOwnershipTests {
     }
 
     private static WordHeaderFooter GetStory(WordDocument document, bool footer) => footer
-        ? Assert.IsType<WordFooter>(document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.Default))
-        : Assert.IsType<WordHeader>(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default));
+        ? Assert.IsType<WordFooter>(document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Default))
+        : Assert.IsType<WordHeader>(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
 
     private static void AssertStoryParts(WordDocument document, WordSmartArt smartArt, bool footer, WordSmartArtType type) {
         using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);

@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 public sealed class AddOfficeWordHeaderCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>The header type to modify.</summary>
     [Parameter]
-    public WordHeaderFooterType Type { get; set; } = WordHeaderFooterType.Default;
+    public OfficeHeaderFooterKind Type { get; set; } = OfficeHeaderFooterKind.Default;
 
     /// <summary>DSL scriptblock to execute inside the header.</summary>
     [Parameter(Position = 0, ParameterSetName = "Default")]
@@ -29,8 +29,8 @@ public sealed class AddOfficeWordHeaderCommand : PSWriteOffice.Cmdlets.OfficeMut
         var section = context.RequireSection();
         var setup = section.PageSetup;
         var header = Type switch {
-            WordHeaderFooterType.First => setup.FirstPageHeader,
-            WordHeaderFooterType.Even => setup.EvenPageHeader,
+            OfficeHeaderFooterKind.First => setup.FirstPageHeader,
+            OfficeHeaderFooterKind.Even => setup.EvenPageHeader,
             _ => setup.Header
         };
 

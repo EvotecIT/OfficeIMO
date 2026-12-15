@@ -20,8 +20,8 @@ internal static class RichWordPdfCorpusGenerator {
 
         using (WordDocument document = WordDocument.Create(docxPath)) {
             _ = document.PageSetup.Header;
-            WordHeader? header = document.PageSetup.GetHeader(WordHeaderFooterType.Default);
-            WordFooter? footer = document.PageSetup.GetFooter(WordHeaderFooterType.Default);
+            WordHeader? header = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
+            WordFooter? footer = document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default);
             if (header == null || footer == null) {
                 throw new InvalidDataException("Word fixture did not create default header and footer parts.");
             }

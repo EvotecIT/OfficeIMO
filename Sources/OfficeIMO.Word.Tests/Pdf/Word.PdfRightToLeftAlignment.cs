@@ -238,7 +238,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
                 break;
             case "header":
                 document.AddParagraph("BODY"); _ = document.PageSetup.Header;
-                WordHeader header = document.PageSetup.GetHeader(WordHeaderFooterType.Default)!;
+                WordHeader header = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!;
                 header.AddParagraph("HEADER");
                 header.Edit(document, headerXml => InsertAfter(headerXml.Elements<W.Paragraph>().Last(paragraph => paragraph.InnerText == "HEADER"), paragraphs));
                 break;

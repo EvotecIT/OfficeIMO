@@ -60,13 +60,13 @@ namespace OfficeIMO.Tests {
 
                 _ = document.PageSetup.Header;
 
-                var header = document.PageSetup.GetHeader(WordHeaderFooterType.Default);
+                var header = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
                 var tableInHeader = document.AddTable(3, 3);
                 tableInHeader.Rows[0].Cells[0].Paragraphs[0].AddText("Prod Section");
                 tableInHeader.Rows[0].Cells[1].Paragraphs[0].AddText("Prod Section");
                 tableInHeader.Rows[0].Cells[2].Paragraphs[0].AddText("Prod ").AddText("Sect").AddText("ion");
 
-                var footer = document.PageSetup.GetFooter(WordHeaderFooterType.Default);
+                var footer = document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default);
                 var tableInFooter = document.AddTable(3, 3);
                 tableInFooter.Rows[0].Cells[0].Paragraphs[0].AddText("Prod Section");
                 tableInFooter.Rows[0].Cells[1].Paragraphs[0].AddText("Prod Section");

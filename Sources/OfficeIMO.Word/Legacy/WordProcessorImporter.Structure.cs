@@ -123,13 +123,13 @@ public static partial class WordProcessorImporter {
         section.RemoveChildren(W, "footerReference");
         if (oddEven) target.PageSetup.DifferentOddAndEvenPages = true;
         foreach (bool footer in new[] { false, true }) {
-            foreach (WordHeaderFooterType type in oddEven ? new[] { WordHeaderFooterType.Default, WordHeaderFooterType.Even } : new[] { WordHeaderFooterType.Default }) {
+            foreach (OfficeHeaderFooterKind type in oddEven ? new[] { OfficeHeaderFooterKind.Default, OfficeHeaderFooterKind.Even } : new[] { OfficeHeaderFooterKind.Default }) {
                 cancellation.ThrowIfCancellationRequested();
                 WordHeaderFooter part = footer ? target.PageSetup.GetOrCreateFooter(type) : target.PageSetup.GetOrCreateHeader(type);
                 foreach (WordParagraph old in part.Paragraphs.ToList()) old.Remove();
                 foreach (LegacyWordHeaderFooter story in source.HeadersAndFooters.Where(story => story.IsFooter == footer &&
                     (story.Occurrence == WordProcessorHeaderFooterOccurrence.All ||
-                        story.Occurrence == (type == WordHeaderFooterType.Even ? WordProcessorHeaderFooterOccurrence.Even : WordProcessorHeaderFooterOccurrence.Odd)))) {
+                        story.Occurrence == (type == OfficeHeaderFooterKind.Even ? WordProcessorHeaderFooterOccurrence.Even : WordProcessorHeaderFooterOccurrence.Odd)))) {
                     foreach (LegacyWordParagraph paragraph in story.Paragraphs)
                         ProjectParagraph(paragraph, part.AddParagraph(), document, styleIds, usedStyleIds, recoveredStyles, cancellation, model);
                 }

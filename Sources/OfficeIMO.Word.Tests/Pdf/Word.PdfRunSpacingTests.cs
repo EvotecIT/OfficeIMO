@@ -112,7 +112,7 @@ public sealed class WordPdfRunSpacingTests {
         } else if (route is "header" or "footer") {
             document.AddParagraph("BODY");
             _ = document.PageSetup.Header;
-            paragraph = (route == "header" ? (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default) : document.PageSetup.GetFooter(WordHeaderFooterType.Default)).AddParagraph("ABCD");
+            paragraph = (route == "header" ? (WordHeaderFooter)document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) : document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)).AddParagraph("ABCD");
         } else {
             paragraph = document.AddParagraph(route == "link" ? string.Empty : "ABCD");
             if (route == "link") paragraph.AddHyperlink("ABCD", new Uri("https://example.com/"));

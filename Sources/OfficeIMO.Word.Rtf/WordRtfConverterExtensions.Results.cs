@@ -610,8 +610,8 @@ public static partial class WordRtfConverterExtensions {
         var visited = new HashSet<WordHeaderFooter>();
         foreach (WordSection section in document.Sections) {
             WordHeaderFooter?[] stories = {
-                section.PageSetup.GetHeader(WordHeaderFooterType.Default), section.PageSetup.GetHeader(WordHeaderFooterType.First), section.PageSetup.GetHeader(WordHeaderFooterType.Even),
-                section.PageSetup.GetFooter(WordHeaderFooterType.Default), section.PageSetup.GetFooter(WordHeaderFooterType.First), section.PageSetup.GetFooter(WordHeaderFooterType.Even)
+                section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default), section.PageSetup.GetHeader(OfficeHeaderFooterKind.First), section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even),
+                section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default), section.PageSetup.GetFooter(OfficeHeaderFooterKind.First), section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even)
             };
             foreach (WordHeaderFooter? story in stories) {
                 if (story == null || !visited.Add(story)) continue;

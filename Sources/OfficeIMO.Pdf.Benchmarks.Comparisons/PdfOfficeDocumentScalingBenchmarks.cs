@@ -80,8 +80,8 @@ public class PdfOfficeDocumentScalingBenchmarks {
     private static byte[] CreateDocx(int pages, byte[] image) {
         using WordDocument document = WordDocument.Create();
         _ = document.PageSetup.Header;
-        document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("Office scaling benchmark header");
-        document.PageSetup.GetFooter(WordHeaderFooterType.Default)!.AddParagraph("Office scaling benchmark footer");
+        document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark header");
+        document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark footer");
         for (int page = 1; page <= pages; page++) {
             document.AddParagraph(CreateMarker(page) + " section heading").Style(WordParagraphStyles.Heading1);
             WordParagraph body = document.AddParagraph("Body text with ");

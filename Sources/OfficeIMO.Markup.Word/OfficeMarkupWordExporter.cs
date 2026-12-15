@@ -254,13 +254,13 @@ internal sealed class OfficeMarkupWordExporter {
         var type = ParseHeaderFooterType(headerFooter.Attributes);
         WordHeaderFooter target = string.Equals(headerFooter.HeaderFooterKind, "footer", StringComparison.OrdinalIgnoreCase)
             ? type switch {
-                WordHeaderFooterType.First => setup.FirstPageFooter,
-                WordHeaderFooterType.Even => setup.EvenPageFooter,
+                OfficeHeaderFooterKind.First => setup.FirstPageFooter,
+                OfficeHeaderFooterKind.Even => setup.EvenPageFooter,
                 _ => setup.Footer
             }
             : type switch {
-                WordHeaderFooterType.First => setup.FirstPageHeader,
-                WordHeaderFooterType.Even => setup.EvenPageHeader,
+                OfficeHeaderFooterKind.First => setup.FirstPageHeader,
+                OfficeHeaderFooterKind.Even => setup.EvenPageHeader,
                 _ => setup.Header
             };
         target.AddParagraph(headerFooter.Text);
@@ -323,12 +323,12 @@ internal sealed class OfficeMarkupWordExporter {
         };
     }
 
-    private static WordHeaderFooterType ParseHeaderFooterType(IDictionary<string, string> attributes) {
+    private static OfficeHeaderFooterKind ParseHeaderFooterType(IDictionary<string, string> attributes) {
         var value = Normalize(GetAttribute(attributes, "type") ?? GetAttribute(attributes, "kind"));
         return value switch {
-            "first" or "firstpage" => WordHeaderFooterType.First,
-            "even" or "evenpage" => WordHeaderFooterType.Even,
-            _ => WordHeaderFooterType.Default
+            "first" or "firstpage" => OfficeHeaderFooterKind.First,
+            "even" or "evenpage" => OfficeHeaderFooterKind.Even,
+            _ => OfficeHeaderFooterKind.Default
         };
     }
 

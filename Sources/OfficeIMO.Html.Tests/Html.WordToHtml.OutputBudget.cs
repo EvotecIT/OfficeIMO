@@ -580,7 +580,7 @@ namespace OfficeIMO.Tests {
                     Type = HeaderFooterValues.Default,
                     Id = relationshipId
                 }, 0));
-                section.Headers.Default = firstSection.PageSetup.GetHeader(WordHeaderFooterType.Default);
+                section.Headers.Default = firstSection.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
                 section.AddParagraph("Section " + index);
             }
 
@@ -615,7 +615,7 @@ namespace OfficeIMO.Tests {
                     Type = HeaderFooterValues.Default,
                     Id = relationshipId
                 }, 0));
-                section.Headers.Default = firstSection.PageSetup.GetHeader(WordHeaderFooterType.Default);
+                section.Headers.Default = firstSection.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
                 section.AddParagraph("Section " + index);
             }
 

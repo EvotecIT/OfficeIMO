@@ -4,7 +4,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Adds a paragraph to the section header of the requested type.
         /// </summary>
-        public WordParagraph AddHeaderParagraph(string text, WordHeaderFooterType type, bool removeExistingParagraphs = false) {
+        public WordParagraph AddHeaderParagraph(string text, OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) {
             var header = PageSetup.GetHeader(type) ?? throw new InvalidOperationException("Header not available for this section.");
             if (removeExistingParagraphs) {
                 // Clear existing header paragraphs
@@ -18,12 +18,12 @@ namespace OfficeIMO.Word {
         /// <param name="text">Paragraph text.</param>
         /// <param name="removeExistingParagraphs">True to clear existing paragraphs.</param>
         public WordParagraph AddHeaderParagraph(string text = "", bool removeExistingParagraphs = false) =>
-            AddHeaderParagraph(text, WordHeaderFooterType.Default, removeExistingParagraphs);
+            AddHeaderParagraph(text, OfficeHeaderFooterKind.Default, removeExistingParagraphs);
 
         /// <summary>
         /// Adds a paragraph to the section footer of the requested type.
         /// </summary>
-        public WordParagraph AddFooterParagraph(string text, WordHeaderFooterType type, bool removeExistingParagraphs = false) {
+        public WordParagraph AddFooterParagraph(string text, OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) {
             var footer = PageSetup.GetFooter(type) ?? throw new InvalidOperationException("Footer not available for this section.");
             if (removeExistingParagraphs) {
                 foreach (var p in footer.Paragraphs.ToList()) p.Remove();
@@ -36,6 +36,6 @@ namespace OfficeIMO.Word {
         /// <param name="text">Paragraph text.</param>
         /// <param name="removeExistingParagraphs">True to clear existing paragraphs.</param>
         public WordParagraph AddFooterParagraph(string text = "", bool removeExistingParagraphs = false) =>
-            AddFooterParagraph(text, WordHeaderFooterType.Default, removeExistingParagraphs);
+            AddFooterParagraph(text, OfficeHeaderFooterKind.Default, removeExistingParagraphs);
     }
 }

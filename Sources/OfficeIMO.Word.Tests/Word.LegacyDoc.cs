@@ -2516,8 +2516,8 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(result.UnsupportedFeatures, feature => feature.Kind == DocUnsupportedFeatureKind.HeaderFooter);
 
             WordSection section = Assert.Single(result.Document.Sections);
-            Assert.NotNull(section.PageSetup.GetHeader(WordHeaderFooterType.Default));
-            Assert.NotNull(section.PageSetup.GetFooter(WordHeaderFooterType.Default));
+            Assert.NotNull(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+            Assert.NotNull(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
             WordHeader defaultHeader = section.PageSetup.Header;
             WordFooter defaultFooter = section.PageSetup.Footer;
             Assert.Equal("Projected header", Assert.Single(defaultHeader.Paragraphs).Text);
@@ -2847,8 +2847,8 @@ namespace OfficeIMO.Tests {
             Assert.True(document.PageSetup.DifferentOddAndEvenPages);
             WordSection section = Assert.Single(document.Sections);
             Assert.True(section.PageSetup.DifferentOddAndEvenPages);
-            Assert.NotNull(section.PageSetup.GetHeader(WordHeaderFooterType.Even));
-            Assert.NotNull(section.PageSetup.GetFooter(WordHeaderFooterType.Even));
+            Assert.NotNull(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
+            Assert.NotNull(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
             Assert.Equal("Facing pages body", Assert.Single(section.Paragraphs).Text);
         }
 
@@ -3812,8 +3812,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal("Body with header footer", Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
                 WordSection reloadedSection = Assert.Single(reloaded.Sections);
-                Assert.NotNull(reloadedSection.PageSetup.GetHeader(WordHeaderFooterType.Default));
-                Assert.NotNull(reloadedSection.PageSetup.GetFooter(WordHeaderFooterType.Default));
+                Assert.NotNull(reloadedSection.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+                Assert.NotNull(reloadedSection.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
                 Assert.Equal("Saved header", Assert.Single(reloadedSection.PageSetup.Header.Paragraphs).Text);
                 Assert.Equal("Saved footer", Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs).Text);
             } finally {
@@ -5647,8 +5647,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Inherited header", Assert.Single(reloaded.Sections[0].PageSetup.Header.Paragraphs).Text);
                 Assert.Equal("Inherited footer", Assert.Single(reloaded.Sections[0].PageSetup.Footer.Paragraphs).Text);
 
-                IEnumerable<string> secondHeaderText = reloaded.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
-                IEnumerable<string> secondFooterText = reloaded.Sections[1].PageSetup.GetFooter(WordHeaderFooterType.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
+                IEnumerable<string> secondHeaderText = reloaded.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
+                IEnumerable<string> secondFooterText = reloaded.Sections[1].PageSetup.GetFooter(OfficeHeaderFooterKind.Default)?.Paragraphs.Select(paragraph => paragraph.Text) ?? Enumerable.Empty<string>();
                 Assert.DoesNotContain("Inherited header", secondHeaderText);
                 Assert.DoesNotContain("Inherited footer", secondFooterText);
             } finally {

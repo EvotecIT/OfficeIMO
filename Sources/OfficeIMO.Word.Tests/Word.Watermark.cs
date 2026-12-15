@@ -24,15 +24,15 @@ namespace OfficeIMO.Tests {
         private static WordHeader GetHeader(WordDocument document, int sectionIndex, HeaderFooterValues type) {
             var headers = GetHeaders(document, sectionIndex);
             if (type == HeaderFooterValues.Default) {
-                return Assert.IsType<WordHeader>(headers.GetHeader(WordHeaderFooterType.Default));
+                return Assert.IsType<WordHeader>(headers.GetHeader(OfficeHeaderFooterKind.Default));
             }
 
             if (type == HeaderFooterValues.First) {
-                return Assert.IsType<WordHeader>(headers.GetHeader(WordHeaderFooterType.First));
+                return Assert.IsType<WordHeader>(headers.GetHeader(OfficeHeaderFooterKind.First));
             }
 
             if (type == HeaderFooterValues.Even) {
-                return Assert.IsType<WordHeader>(headers.GetHeader(WordHeaderFooterType.Even));
+                return Assert.IsType<WordHeader>(headers.GetHeader(OfficeHeaderFooterKind.Even));
             }
 
             throw new ArgumentOutOfRangeException(nameof(type), type, null);
@@ -41,15 +41,15 @@ namespace OfficeIMO.Tests {
         private static WordHeader GetHeader(WordDocument document, HeaderFooterValues type) {
             var headers = GetDocumentHeaders(document);
             if (type == HeaderFooterValues.Default) {
-                return Assert.IsType<WordHeader>(headers.GetHeader(WordHeaderFooterType.Default));
+                return Assert.IsType<WordHeader>(headers.GetHeader(OfficeHeaderFooterKind.Default));
             }
 
             if (type == HeaderFooterValues.First) {
-                return Assert.IsType<WordHeader>(headers.GetHeader(WordHeaderFooterType.First));
+                return Assert.IsType<WordHeader>(headers.GetHeader(OfficeHeaderFooterKind.First));
             }
 
             if (type == HeaderFooterValues.Even) {
-                return Assert.IsType<WordHeader>(headers.GetHeader(WordHeaderFooterType.Even));
+                return Assert.IsType<WordHeader>(headers.GetHeader(OfficeHeaderFooterKind.Even));
             }
 
             throw new ArgumentOutOfRangeException(nameof(type), type, null);

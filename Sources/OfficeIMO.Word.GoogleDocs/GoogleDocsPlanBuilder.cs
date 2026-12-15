@@ -28,12 +28,12 @@ namespace OfficeIMO.Word.GoogleDocs {
             };
 
             foreach (var section in document.Sections) {
-                if (section.PageSetup.GetHeader(WordHeaderFooterType.Default) != null) plan.HeaderCount++;
-                if (section.PageSetup.GetHeader(WordHeaderFooterType.Even) != null) plan.HeaderCount++;
-                if (section.PageSetup.GetHeader(WordHeaderFooterType.First) != null) plan.HeaderCount++;
-                if (section.PageSetup.GetFooter(WordHeaderFooterType.Default) != null) plan.FooterCount++;
-                if (section.PageSetup.GetFooter(WordHeaderFooterType.Even) != null) plan.FooterCount++;
-                if (section.PageSetup.GetFooter(WordHeaderFooterType.First) != null) plan.FooterCount++;
+                if (section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) != null) plan.HeaderCount++;
+                if (section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even) != null) plan.HeaderCount++;
+                if (section.PageSetup.GetHeader(OfficeHeaderFooterKind.First) != null) plan.HeaderCount++;
+                if (section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) != null) plan.FooterCount++;
+                if (section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even) != null) plan.FooterCount++;
+                if (section.PageSetup.GetFooter(OfficeHeaderFooterKind.First) != null) plan.FooterCount++;
             }
 
             plan.RequiresIndexAwareSections = plan.SectionCount > 1 || plan.HeaderCount > 0 || plan.FooterCount > 0 || plan.FootnoteCount > 0;

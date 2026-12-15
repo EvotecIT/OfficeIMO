@@ -25,8 +25,8 @@ public partial class Word {
         story.AddWatermark(image ? WordWatermarkStyle.Image : WordWatermarkStyle.Text,
             image ? Path.Combine(_directoryWithImages, "Kulek.jpg") : "DEFAULTMARK");
         if (start > 0) WordPartXml.EditSectionProperties(document.Sections[1], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
-        Assert.Null(document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Even));
-        Assert.Null(document.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Even));
+        Assert.Null(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
+        Assert.Null(document.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(start == 5 ? 4 : 3, pdf.NumberOfPages);
         for (int page = 1; page <= pdf.NumberOfPages; page++) {

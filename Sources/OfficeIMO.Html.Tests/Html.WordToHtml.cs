@@ -706,8 +706,8 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(roundTrip.Paragraphs, paragraph => string.Equals(paragraph.Text, "Footer text", StringComparison.Ordinal));
 
             var roundTripSection = roundTrip.Sections[0];
-            Assert.NotNull(roundTripSection.PageSetup.GetHeader(WordHeaderFooterType.Default));
-            Assert.NotNull(roundTripSection.PageSetup.GetFooter(WordHeaderFooterType.Default));
+            Assert.NotNull(roundTripSection.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+            Assert.NotNull(roundTripSection.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
             var header = roundTripSection.PageSetup.Header;
             var footer = roundTripSection.PageSetup.Footer;
             Assert.Contains(header.Paragraphs, paragraph => string.Equals(paragraph.Text, "Header text", StringComparison.Ordinal));
@@ -727,9 +727,9 @@ namespace OfficeIMO.Tests {
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             Assert.True(roundTrip.Sections.Count >= 2);
-            Assert.DoesNotContain(roundTrip.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default)?.Paragraphs ?? new List<WordParagraph>(),
+            Assert.DoesNotContain(roundTrip.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)?.Paragraphs ?? new List<WordParagraph>(),
                 paragraph => string.Equals(paragraph.Text, "Second header", StringComparison.Ordinal));
-            var header = Assert.IsAssignableFrom<WordHeader>(roundTrip.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default));
+            var header = Assert.IsAssignableFrom<WordHeader>(roundTrip.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
             Assert.Contains(header.Paragraphs, paragraph => string.Equals(paragraph.Text, "Second header", StringComparison.Ordinal));
         }
 

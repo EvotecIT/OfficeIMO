@@ -24,7 +24,7 @@ public partial class Word {
         if (story == "body") table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         else {
             _ = document.PageSetup.Header;
-            table = (story == "header" ? (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default) : document.PageSetup.GetFooter(WordHeaderFooterType.Default)).AddTable(1, 1, WordTableStyle.TableGrid);
+            table = (story == "header" ? (WordHeaderFooter)document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) : document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)).AddTable(1, 1, WordTableStyle.TableGrid);
         }
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.Paragraphs[0].Text = "Cell text";
@@ -46,7 +46,7 @@ public partial class Word {
         }
         using WordDocument restored = WordDocument.Load(new MemoryStream(bytes));
         WordTable read = story == "body" ? restored.Tables[0]
-            : (story == "header" ? (WordHeaderFooter)restored.PageSetup.GetHeader(WordHeaderFooterType.Default) : restored.PageSetup.GetFooter(WordHeaderFooterType.Default)).Tables[0];
+            : (story == "header" ? (WordHeaderFooter)restored.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) : restored.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)).Tables[0];
         Assert.Equal(setting == "fit", read.Rows[0].Cells[0].FitText);
         Assert.Equal(setting != "noWrap", read.Rows[0].Cells[0].WrapText);
         Assert.Equal(setting == "hide", read.Rows[0].Cells[0].HideMark);

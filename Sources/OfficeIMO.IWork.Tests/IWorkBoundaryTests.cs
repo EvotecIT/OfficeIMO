@@ -616,7 +616,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(3, result.Value.Sections.Count);
         Assert.Contains(result.Value.Sections[0].PageSetup.Header.Paragraphs,
             paragraph => paragraph.Text == "First header");
-        Assert.Null(result.Value.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default));
+        Assert.Null(result.Value.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
         Assert.Contains(result.Value.Sections[2].PageSetup.Header.Paragraphs,
             paragraph => paragraph.Text == "Second header");
         Assert.Contains(result.Value.Sections[2].PageSetup.Footer.Paragraphs,

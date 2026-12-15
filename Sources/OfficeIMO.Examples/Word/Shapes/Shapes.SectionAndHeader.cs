@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Word {
         private static WordHeader RequireDefaultSectionHeader(WordSection section, string description) {
             ArgumentNullException.ThrowIfNull(section);
 
-            var header = section.PageSetup.GetHeader(WordHeaderFooterType.Default);
+            var header = section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
             if (header == null) {
                 throw new InvalidOperationException($"{description} is not available.");
             }

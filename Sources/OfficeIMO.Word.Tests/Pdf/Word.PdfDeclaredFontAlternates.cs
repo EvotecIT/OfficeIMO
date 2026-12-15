@@ -363,7 +363,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         if (owner is "header" or "footer") {
             document.AddParagraph("Body");
             _ = document.PageSetup.Header;
-            paragraph = (owner == "header" ? (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default) : document.PageSetup.GetFooter(WordHeaderFooterType.Default))
+            paragraph = (owner == "header" ? (WordHeaderFooter)document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) : document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default))
                 .AddParagraph("AAAA");
         } else if (owner == "table") {
             paragraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];

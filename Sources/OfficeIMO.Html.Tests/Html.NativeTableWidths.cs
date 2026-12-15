@@ -108,12 +108,12 @@ public class HtmlNativeTableWidths {
             var reference = WordPartXml.SectionProperties(first).GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.FooterReference>()!;
             WordPartXml.EditSectionProperties(last, xml => xml.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.FooterReference>());
             if (!inherited) WordPartXml.EditSectionProperties(last, xml => xml.PrependChild((DocumentFormat.OpenXml.Wordprocessing.FooterReference)reference.CloneNode(true)));
-            last.Footers.Default = first.PageSetup.GetFooter(WordHeaderFooterType.Default);
+            last.Footers.Default = first.PageSetup.GetFooter(OfficeHeaderFooterKind.Default);
         } else {
             var reference = WordPartXml.SectionProperties(first).GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.HeaderReference>()!;
             WordPartXml.EditSectionProperties(last, xml => xml.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.HeaderReference>());
             if (!inherited) WordPartXml.EditSectionProperties(last, xml => xml.PrependChild((DocumentFormat.OpenXml.Wordprocessing.HeaderReference)reference.CloneNode(true)));
-            last.Headers.Default = first.PageSetup.GetHeader(WordHeaderFooterType.Default);
+            last.Headers.Default = first.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         }
         const string pixel = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP4/w8AAv8B/h10yjMAAAAASUVORK5CYII=";
         HtmlConversionDocument html = HtmlConversionDocument.Parse("<ul><li><table style='width:" + percent + "%'>" + FiveColumns +

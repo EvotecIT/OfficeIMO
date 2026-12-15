@@ -169,30 +169,30 @@ namespace OfficeIMO.Word.Markdown {
             return true;
         }
 
-        private static WordHeaderFooterType ResolveHeaderFooterType(
+        private static OfficeHeaderFooterKind ResolveHeaderFooterType(
             string? slot,
             MarkdownWordExportOptions options,
             Omd.SemanticFencedBlock block) {
             if (string.IsNullOrWhiteSpace(slot)) {
-                return WordHeaderFooterType.Default;
+                return OfficeHeaderFooterKind.Default;
             }
 
             var normalizedSlot = (slot ?? string.Empty).Trim().ToLowerInvariant();
             return normalizedSlot switch {
-                "default" => WordHeaderFooterType.Default,
-                "odd" => WordHeaderFooterType.Default,
-                "first" => WordHeaderFooterType.First,
-                "even" => WordHeaderFooterType.Even,
+                "default" => OfficeHeaderFooterKind.Default,
+                "odd" => OfficeHeaderFooterKind.Default,
+                "first" => OfficeHeaderFooterKind.First,
+                "even" => OfficeHeaderFooterKind.Even,
                 _ => WarnAndReturnDefault(normalizedSlot, options, block)
             };
         }
 
-        private static WordHeaderFooterType WarnAndReturnDefault(
+        private static OfficeHeaderFooterKind WarnAndReturnDefault(
             string slot,
             MarkdownWordExportOptions options,
             Omd.SemanticFencedBlock block) {
             options.Warn($"Semantic {block.SemanticKind} block requested unsupported slot '{slot}'. Falling back to default header or footer.");
-            return WordHeaderFooterType.Default;
+            return OfficeHeaderFooterKind.Default;
         }
 
         private void ProcessTableCellBlocksOmd(

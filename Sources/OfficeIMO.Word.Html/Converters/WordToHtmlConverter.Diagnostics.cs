@@ -214,8 +214,8 @@ namespace OfficeIMO.Word.Html {
                 AddExportDiagnostic(options, "package-signatures-omitted", "OPC package signature metadata is not represented in HTML.", OfficeConversionLossKind.Omission);
             }
             if (!options.IncludeHeadersAndFooters && document.Sections.Any(section =>
-                section.PageSetup.GetHeader(WordHeaderFooterType.Default) != null || section.PageSetup.GetHeader(WordHeaderFooterType.Even) != null || section.PageSetup.GetHeader(WordHeaderFooterType.First) != null ||
-                section.PageSetup.GetFooter(WordHeaderFooterType.Default) != null || section.PageSetup.GetFooter(WordHeaderFooterType.Even) != null || section.PageSetup.GetFooter(WordHeaderFooterType.First) != null)) {
+                section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) != null || section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even) != null || section.PageSetup.GetHeader(OfficeHeaderFooterKind.First) != null ||
+                section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) != null || section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even) != null || section.PageSetup.GetFooter(OfficeHeaderFooterKind.First) != null)) {
                 AddExportDiagnostic(options, "headers-footers-omitted", "Section headers or footers were omitted because IncludeHeadersAndFooters is false.", OfficeConversionLossKind.Omission);
             }
             if (!options.IncludeFootnotes && document.FootNotes.Count > 0) {

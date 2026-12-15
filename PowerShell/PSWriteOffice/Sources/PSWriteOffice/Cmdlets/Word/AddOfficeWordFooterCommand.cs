@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 public sealed class AddOfficeWordFooterCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>The footer kind (Default/First/Even).</summary>
     [Parameter]
-    public WordHeaderFooterType Type { get; set; } = WordHeaderFooterType.Default;
+    public OfficeHeaderFooterKind Type { get; set; } = OfficeHeaderFooterKind.Default;
 
     /// <summary>DSL scriptblock executed within the footer context.</summary>
     [Parameter(Position = 0, ParameterSetName = "Default")]
@@ -29,8 +29,8 @@ public sealed class AddOfficeWordFooterCommand : PSWriteOffice.Cmdlets.OfficeMut
         var section = context.RequireSection();
         var setup = section.PageSetup;
         var footer = Type switch {
-            WordHeaderFooterType.First => setup.FirstPageFooter,
-            WordHeaderFooterType.Even => setup.EvenPageFooter,
+            OfficeHeaderFooterKind.First => setup.FirstPageFooter,
+            OfficeHeaderFooterKind.Even => setup.EvenPageFooter,
             _ => setup.Footer
         };
 
