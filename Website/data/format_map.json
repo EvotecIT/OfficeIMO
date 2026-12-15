@@ -444,7 +444,7 @@
       "package": "OfficeIMO.Adf",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "AdfConverter.ToHtml(AdfDocument.Parse(json), htmlOptions, options)",
+      "api": "AdfDocument.Parse(json).ToHtml(options)",
       "surfaces": [
         "dotnet"
       ]
@@ -456,7 +456,7 @@
       "package": "OfficeIMO.Adf",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "AdfConverter.ToMarkdown(AdfDocument.Parse(json), options)",
+      "api": "AdfDocument.Parse(json).ToMarkdown(options)",
       "surfaces": [
         "dotnet"
       ]
@@ -911,7 +911,7 @@
       "package": "OfficeIMO.Confluence",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ConfluenceContentConverter.ToHtml(page)",
+      "api": "page.ToHtml(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -926,7 +926,7 @@
       "package": "OfficeIMO.Confluence",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ConfluenceContentConverter.ToMarkdown(page)",
+      "api": "page.ToMarkdown(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2168,7 +2168,7 @@
       "package": "OfficeIMO.Adf",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "AdfConverter.FromHtml(html, options)",
+      "api": "HtmlConversionDocument.Parse(html).ToAdf(options)",
       "surfaces": [
         "dotnet"
       ]
@@ -2197,7 +2197,7 @@
       "package": "OfficeIMO.Confluence",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ConfluenceContentConverter.FromHtml(html, format)",
+      "api": "HtmlConversionDocument.Parse(html).ToConfluence(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2614,7 +2614,7 @@
       "package": "OfficeIMO.Adf",
       "support": "Established",
       "fidelity": "Semantic",
-      "api": "AdfConverter.FromMarkdown(markdown)",
+      "api": "MarkdownDocument.Parse(markdown).ToAdf(options)",
       "surfaces": [
         "dotnet"
       ]
@@ -2658,7 +2658,7 @@
       "package": "OfficeIMO.Confluence",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "ConfluenceContentConverter.FromMarkdown(markdown, format)",
+      "api": "MarkdownDocument.Parse(markdown).ToConfluence(options)",
       "surfaces": [
         "dotnet",
         "powershell"
@@ -2797,7 +2797,7 @@
       "package": "OfficeIMO.Mhtml.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "MhtmlDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "MhtmlDocument.Load(stream).ToImages(new MhtmlImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -2821,7 +2821,7 @@
       "package": "OfficeIMO.Mhtml.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "MhtmlDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "MhtmlDocument.Load(stream).ToImages(new MhtmlImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -2833,7 +2833,7 @@
       "package": "OfficeIMO.Mhtml.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "MhtmlDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "MhtmlDocument.Load(stream).ToImages(new MhtmlImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -2845,7 +2845,7 @@
       "package": "OfficeIMO.Mhtml.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "MhtmlDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "MhtmlDocument.Load(stream).ToImages(new MhtmlImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -2857,7 +2857,7 @@
       "package": "OfficeIMO.Mhtml.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "MhtmlDocument.Load(stream).ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "MhtmlDocument.Load(stream).ToImages(new MhtmlImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4477,7 +4477,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4521,7 +4521,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4533,7 +4533,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4545,7 +4545,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4557,7 +4557,7 @@
       "package": "OfficeIMO.Rtf.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "RtfDocument.Load(stream).Document.ToImages(new PdfImageExportOptions { Format = format })",
+      "api": "RtfDocument.Load(stream).Document.ToImages(new RtfImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]

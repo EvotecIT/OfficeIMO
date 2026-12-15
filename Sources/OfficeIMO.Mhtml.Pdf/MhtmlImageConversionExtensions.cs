@@ -12,57 +12,55 @@ namespace OfficeIMO.Mhtml;
 public static class MhtmlImageConversionExtensions {
     /// <summary>Renders selected pages, retaining MHTML conversion and PDF rendering diagnostics.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this MhtmlDocument document,
-        PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
+        MhtmlImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(imageOptions, "MHTML", () =>
-            CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken));
+        OfficeImageReportDelivery.Images(options, "MHTML", () =>
+            CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
     public static void ToImages(this MhtmlDocument document, OfficeImageExportConsumer consumer,
-        PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
+        MhtmlImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(imageOptions, "MHTML", consumer, each =>
-            CreateOperation(document, imageOptions, conversionOptions).ExportEach(each, cancellationToken));
+        OfficeImageReportDelivery.Images(options, "MHTML", consumer, each =>
+            CreateOperation(document, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected pages asynchronously under the shared deadline and cancellation policy.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this MhtmlDocument document,
-        PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
+        MhtmlImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(imageOptions, "MHTML", () =>
-            CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken));
+        OfficeImageReportDelivery.ImagesAsync(options, "MHTML", () =>
+            CreateOperation(document, options).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages using shared atomic image files, limits, and loss rejection.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this MhtmlDocument document, string folderPath,
-        PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
+        MhtmlImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        var saved = CreateOperation(document, options, conversionOptions).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("MHTML", options.Format, saved, timer.Elapsed, folderPath);
+        MhtmlImageExportOptions effective = options?.Clone() ?? new MhtmlImageExportOptions();
+        var saved = CreateOperation(document, effective).SaveFiles(folderPath, cancellationToken);
+        return OfficeImageExportEvidence.CreateReport("MHTML", effective.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Saves selected pages asynchronously while releasing completed image payloads.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this MhtmlDocument document, string folderPath,
-        PdfImageExportOptions? imageOptions = null, HtmlPdfExportOptions? conversionOptions = null,
+        MhtmlImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        var saved = await CreateOperation(document, options, conversionOptions).SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("MHTML", options.Format, saved, timer.Elapsed, folderPath);
+        MhtmlImageExportOptions effective = options?.Clone() ?? new MhtmlImageExportOptions();
+        var saved = await CreateOperation(document, effective).SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
+        return OfficeImageExportEvidence.CreateReport("MHTML", effective.Format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<PdfImageExportOptions> CreateOperation(MhtmlDocument document,
-        PdfImageExportOptions? imageOptions, HtmlPdfExportOptions? conversionOptions) {
+        MhtmlImageExportOptions? options) {
         ArgumentNullException.ThrowIfNull(document);
-        PdfImageExportOptions image = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        HtmlPdfExportOptions conversion = conversionOptions?.Clone() ?? new HtmlPdfExportOptions();
-        // The image options' LossPolicy is the one loss switch for the whole call.
-        if (conversion.LossPolicy == OfficeLossPolicy.Fail) {
-            throw new ArgumentException("Image export reads loss handling from the image options' LossPolicy; leave LossPolicy at Report on the conversion options.",
-                nameof(conversionOptions));
-        }
+        MhtmlImageExportOptions source = options?.Clone() ?? new MhtmlImageExportOptions();
+        // The image options' LossPolicy is the one loss switch for the whole call; validation keeps the layout's at Report.
+        source.Validate();
+        PdfImageExportOptions image = source.ToPdfImageOptions();
+        HtmlPdfExportOptions conversion = source.LayoutOptions.Clone();
         conversion.RenderingProfile(new OfficeRenderingProfile("mhtml-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,

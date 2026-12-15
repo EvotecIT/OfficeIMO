@@ -9,54 +9,55 @@ namespace OfficeIMO.Rtf.Pdf;
 public static class RtfImageConversionExtensions {
     /// <summary>Renders selected pages, retaining RTF conversion and PDF rendering diagnostics.</summary>
     public static IReadOnlyList<OfficeImageExportResult> ToImages(this RtfDocument document,
-        PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
+        RtfImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(imageOptions, "RTF", () =>
-            CreateOperation(document, imageOptions, conversionOptions).Export(cancellationToken));
+        OfficeImageReportDelivery.Images(options, "RTF", () =>
+            CreateOperation(document, options).Export(cancellationToken));
 
     /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
     public static void ToImages(this RtfDocument document, OfficeImageExportConsumer consumer,
-        PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
+        RtfImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(imageOptions, "RTF", consumer, each =>
-            CreateOperation(document, imageOptions, conversionOptions).ExportEach(each, cancellationToken));
+        OfficeImageReportDelivery.Images(options, "RTF", consumer, each =>
+            CreateOperation(document, options).ExportEach(each, cancellationToken));
 
     /// <summary>Renders selected pages asynchronously under the shared deadline and cancellation policy.</summary>
     public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this RtfDocument document,
-        PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
+        RtfImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(imageOptions, "RTF", () =>
-            CreateOperation(document, imageOptions, conversionOptions).ExportAsync(cancellationToken));
+        OfficeImageReportDelivery.ImagesAsync(options, "RTF", () =>
+            CreateOperation(document, options).ExportAsync(cancellationToken));
 
     /// <summary>Saves selected pages using shared atomic image files, limits, and loss rejection.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static OfficeConversionReport SaveAsImages(this RtfDocument document, string folderPath,
-        PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
+        RtfImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        var saved = CreateOperation(document, options, conversionOptions).SaveFiles(folderPath, cancellationToken);
-        return OfficeImageExportEvidence.CreateReport("RTF", options.Format, saved, timer.Elapsed, folderPath);
+        RtfImageExportOptions effective = options?.Clone() ?? new RtfImageExportOptions();
+        var saved = CreateOperation(document, effective).SaveFiles(folderPath, cancellationToken);
+        return OfficeImageExportEvidence.CreateReport("RTF", effective.Format, saved, timer.Elapsed, folderPath);
     }
 
     /// <summary>Saves selected pages asynchronously while releasing completed image payloads.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
     public static async Task<OfficeConversionReport> SaveAsImagesAsync(this RtfDocument document, string folderPath,
-        PdfImageExportOptions? imageOptions = null, RtfPdfExportOptions? conversionOptions = null,
+        RtfImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
-        PdfImageExportOptions options = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        var saved = await CreateOperation(document, options, conversionOptions).SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
-        return OfficeImageExportEvidence.CreateReport("RTF", options.Format, saved, timer.Elapsed, folderPath);
+        RtfImageExportOptions effective = options?.Clone() ?? new RtfImageExportOptions();
+        var saved = await CreateOperation(document, effective).SaveFilesAsync(folderPath, cancellationToken).ConfigureAwait(false);
+        return OfficeImageExportEvidence.CreateReport("RTF", effective.Format, saved, timer.Elapsed, folderPath);
     }
 
     private static OfficeImageExportBatchOperation<PdfImageExportOptions> CreateOperation(RtfDocument document,
-        PdfImageExportOptions? imageOptions, RtfPdfExportOptions? conversionOptions) {
+        RtfImageExportOptions? options) {
         ArgumentNullException.ThrowIfNull(document);
-        PdfImageExportOptions image = imageOptions?.Clone() ?? new PdfImageExportOptions();
-        // The image options' LossPolicy is the one loss switch for the whole call; the conversion options' own is not read.
-        RtfPdfExportOptions requested = conversionOptions?.Clone() ?? new RtfPdfExportOptions();
-        requested.LossPolicy = OfficeLossPolicy.Report;
+        RtfImageExportOptions source = options?.Clone() ?? new RtfImageExportOptions();
+        // The image options' LossPolicy is the one loss switch for the whole call; validation keeps the layout's at Report.
+        source.Validate();
+        PdfImageExportOptions image = source.ToPdfImageOptions();
+        RtfPdfExportOptions requested = source.LayoutOptions.Clone();
         requested.PdfOptions.RenderingProfile(new OfficeRenderingProfile("rtf-image", image.Fonts,
             image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
         RtfPdfExportOptions conversion = RtfPdfExportOptions.CreateEffective(requested);
