@@ -17,7 +17,8 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = PdfTableStyles.Minimal();
         style.AutoFitColumns = false;
-        style.CellPaddingX = OfficeLength.Points(0);
+        style.CellPaddingLeft = OfficeLength.Points(0);
+        style.CellPaddingRight = OfficeLength.Points(0);
         style.ColumnWidthWeights = Enumerable.Repeat(1D, narrowColumns).Concat(new[] { 1000D }).ToList();
         style.ColumnMinWidths = Enumerable.Repeat<OfficeLength?>(OfficeLength.Points(3D), narrowColumns).Concat(new OfficeLength?[] { null }).ToList();
         var row = Enumerable.Repeat(string.Empty, narrowColumns).Concat(new[] { "A" }).ToArray();

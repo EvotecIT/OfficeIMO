@@ -39,16 +39,16 @@ public class PdfAttachmentExtractorTests {
 
         Assert.Equal(2, attachments.Count);
         Assert.Equal(2, documentAttachments.Count);
-        Assert.Equal(invoiceXml.Length, documentAttachmentInfos[0].DeclaredSizeBytes);
+        Assert.Equal(invoiceXml.Length, documentAttachmentInfos[0].DeclaredLength);
         Assert.Equal("FlateDecode", documentAttachmentInfos[0].Filter);
-        Assert.Equal(sourceBytes.Length, documentAttachmentInfos[1].DeclaredSizeBytes);
+        Assert.Equal(sourceBytes.Length, documentAttachmentInfos[1].DeclaredLength);
 
         PdfExtractedAttachment invoice = attachments[0];
         Assert.Equal("invoice.xml", invoice.Name);
         Assert.Equal("invoice.xml", invoice.FileName);
         Assert.Equal("invoice.xml", invoice.UnicodeFileName);
         Assert.Equal("Structured invoice XML", invoice.Description);
-        Assert.Equal("application/xml", invoice.MimeType);
+        Assert.Equal("application/xml", invoice.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, invoice.Relationship);
         Assert.Equal(invoiceXml, invoice.Bytes);
         Assert.True(invoice.FileSpecObjectNumber > 0);
@@ -60,7 +60,7 @@ public class PdfAttachmentExtractorTests {
 
         PdfExtractedAttachment source = attachments[1];
         Assert.Equal("source.txt", source.FileName);
-        Assert.Equal("text/plain", source.MimeType);
+        Assert.Equal("text/plain", source.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Source, source.Relationship);
         Assert.Equal(sourceBytes, source.Bytes);
     }
@@ -89,7 +89,7 @@ public class PdfAttachmentExtractorTests {
         Assert.Equal("note.txt", attachment.FileName);
         Assert.Null(attachment.UnicodeFileName);
         Assert.Null(attachment.Description);
-        Assert.Null(attachment.MimeType);
+        Assert.Null(attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Unspecified, attachment.Relationship);
         Assert.Equal(5, attachment.FileSpecObjectNumber);
         Assert.Equal(6, attachment.EmbeddedFileObjectNumber);
@@ -104,7 +104,7 @@ public class PdfAttachmentExtractorTests {
         PdfExtractedAttachment attachment = Assert.Single(PdfAttachmentExtractor.ExtractAttachments(pdf));
 
         Assert.Equal("data.bin", attachment.FileName);
-        Assert.Equal("application/octet-stream", attachment.MimeType);
+        Assert.Equal("application/octet-stream", attachment.ContentType);
         Assert.Equal("FlateDecode", attachment.Filter);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         Assert.Equal(payload, attachment.Bytes);
@@ -138,9 +138,9 @@ public class PdfAttachmentExtractorTests {
         PdfAttachmentInfo info = Assert.Single(PdfReadDocument.Open(pdf).Attachments);
         PdfExtractedAttachment extracted = Assert.Single(PdfAttachmentExtractor.ExtractAttachments(pdf));
 
-        Assert.Equal(1, info.DeclaredSizeBytes);
-        Assert.True(info.EncodedSizeBytes > 1);
-        Assert.Null(info.DecodedSizeBytes);
+        Assert.Equal(1, info.DeclaredLength);
+        Assert.True(info.Length > 1);
+        Assert.Null(info.DecodedLength);
         Assert.Equal(payload.Length, extracted.Bytes.Length);
     }
 
@@ -151,7 +151,7 @@ public class PdfAttachmentExtractorTests {
         PdfExtractedAttachment attachment = Assert.Single(attachments);
         Assert.Equal("data.xml", attachment.Name);
         Assert.Equal("data.xml", attachment.FileName);
-        Assert.Equal("text/xml", attachment.MimeType);
+        Assert.Equal("text/xml", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         Assert.Equal("AF", attachment.Source);
         Assert.Equal(5, attachment.FileSpecObjectNumber);

@@ -119,7 +119,7 @@ public sealed class PdfImageDocumentTests {
         ]).ToPdf();
 
         PdfPageInfo page = Assert.Single(document.Inspect().Pages);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
         Assert.InRange(page.Width, 71.99D, 72.01D);
         Assert.InRange(page.Height, 35.99D, 36.01D);
         Assert.InRange(placement.Width, 71.99D, 72.01D);
@@ -205,7 +205,7 @@ public sealed class PdfImageDocumentTests {
         Assert.Equal(2, extracted.Width);
         Assert.Equal(1, extracted.Height);
         Assert.Equal(image, extracted.Bytes);
-        PdfImagePlacement placement = Assert.Single(document.Images.Placements());
+        PdfImagePlacement placement = Assert.Single(document.Images.GetPlacements());
         Assert.True(placement.Height > placement.Width);
         Assert.Equal(0D, placement.A, 3);
         Assert.Equal(0D, placement.D, 3);

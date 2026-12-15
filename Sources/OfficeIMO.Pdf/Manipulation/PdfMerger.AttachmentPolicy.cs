@@ -106,7 +106,7 @@ internal static partial class PdfMerger {
                 if (owners[index] == sourceIndex) candidates.Add((index, mergedEntries[index].Attachment));
             }
             foreach (PdfExtractedAttachment attachment in documentAttachments[sourceIndex]) {
-                candidates.Add((null, new PdfEmbeddedFile(attachment.FileName, attachment.Bytes, attachment.MimeType, attachment.Relationship,
+                candidates.Add((null, new PdfEmbeddedFile(attachment.FileName, attachment.Bytes, attachment.ContentType, attachment.Relationship,
                     attachment.Description, attachment.CreationDate, attachment.ModificationDate)));
             }
             foreach ((int? existingIndex, PdfEmbeddedFile attachment) in candidates) {

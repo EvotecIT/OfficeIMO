@@ -93,8 +93,8 @@ public sealed class PdfCanvasImageLifecycleTests {
 
     private static PdfTableStyle CreateTableStyle() => new PdfTableStyle {
         RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80D) },
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(6D),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D)
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6D),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D)
     };
 
     private static int CountOccurrences(string value, string pattern) {

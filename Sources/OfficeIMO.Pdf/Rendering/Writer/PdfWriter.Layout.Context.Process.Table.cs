@@ -447,7 +447,7 @@ internal static partial class PdfWriter {
 
                 if (!ReferenceEquals(tableStructurePage, currentPage)) {
                     tableStructurePage = currentPage;
-                    tableStructureElementIndex = RegisterStructureContainer("Table", alternativeText: style!.AlternativeText);
+                    tableStructureElementIndex = RegisterStructureContainer("Table", alternativeText: style!.AltText);
                 }
 
                 return tableStructureElementIndex;

@@ -21,7 +21,8 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(60) };
 
         byte[] bytes = PdfDocument.Create(options)
@@ -57,7 +58,8 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(40) };
 
         byte[] bytes = PdfDocument.Create(options)
@@ -72,7 +74,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         PdfTableCell.TextCell("Tail")
                                     },
                                     new[] { PdfTableCell.TextCell("A"), PdfTableCell.TextCell("B"), PdfTableCell.TextCell("C") }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string pdf = Encoding.ASCII.GetString(bytes);
@@ -98,8 +100,10 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(28);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(70) };
 
@@ -138,8 +142,10 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(28);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(40) };
 
@@ -157,7 +163,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     },
                                     new[] { PdfTableCell.TextCell("A2"), PdfTableCell.TextCell("B2") },
                                     new[] { PdfTableCell.TextCell("C0"), PdfTableCell.TextCell("C1"), PdfTableCell.TextCell("C2") }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string pdf = Encoding.ASCII.GetString(bytes);
@@ -186,9 +192,11 @@ public partial class PdfDocumentVisualQualityTests {
         style.BorderColor = null;
         style.RowSeparatorColor = null;
         style.HeaderFill = null;
-        style.RowStripeFill = null;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.BandedRowFill = null;
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(24);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(70) };
         style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor> {
@@ -243,9 +251,11 @@ public partial class PdfDocumentVisualQualityTests {
         style.BorderColor = null;
         style.RowSeparatorColor = null;
         style.HeaderFill = null;
-        style.RowStripeFill = null;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.BandedRowFill = null;
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(24);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45) };
         style.CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor> {
@@ -271,7 +281,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     },
                                     new[] { PdfTableCell.TextCell("C2") },
                                     new[] { PdfTableCell.TextCell("A3"), PdfTableCell.TextCell("B3"), PdfTableCell.TextCell("C3") }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string pdf = PdfTestContentText.ReadDecoded(bytes);
@@ -306,9 +316,11 @@ public partial class PdfDocumentVisualQualityTests {
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6);
         style.RowSeparatorColor = null;
         style.HeaderFill = null;
-        style.RowStripeFill = null;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.BandedRowFill = null;
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(24);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(70) };
 
@@ -349,9 +361,11 @@ public partial class PdfDocumentVisualQualityTests {
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.6);
         style.RowSeparatorColor = null;
         style.HeaderFill = null;
-        style.RowStripeFill = null;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.BandedRowFill = null;
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(24);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45) };
 
@@ -368,7 +382,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     },
                                     new[] { PdfTableCell.TextCell("C2") },
                                     new[] { PdfTableCell.TextCell("A3"), PdfTableCell.TextCell("B3"), PdfTableCell.TextCell("C3") }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = string.Join("\n", GetPageContentStreams(bytes, 1));
@@ -393,8 +407,10 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(24);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(70) };
         style.Alignments = new List<OfficeAlignment> { OfficeAlignment.Center, OfficeAlignment.Center, OfficeAlignment.Center };
@@ -435,8 +451,10 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(24);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45) };
         style.Alignments = new List<OfficeAlignment> { OfficeAlignment.Center, OfficeAlignment.Center, OfficeAlignment.Center };
@@ -455,7 +473,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     },
                                     new[] { PdfTableCell.TextCell("C2") },
                                     new[] { PdfTableCell.TextCell("A3"), PdfTableCell.TextCell("B3"), PdfTableCell.TextCell("C3") }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));

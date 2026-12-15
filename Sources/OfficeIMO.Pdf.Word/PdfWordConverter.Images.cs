@@ -112,7 +112,7 @@ namespace OfficeIMO.Pdf.Word {
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {
                             ["ResourceName"] = image.ResourceName,
-                            ["MimeType"] = image.MimeType ?? string.Empty
+                            ["MimeType"] = image.ContentType ?? string.Empty
                         });
                 }
                 AddImagePlaceholder(
@@ -139,7 +139,7 @@ namespace OfficeIMO.Pdf.Word {
                 AddImageSkippedWarning(image, "PDF image stream is not exposed as a complete image file payload.");
                 return false;
             }
-            if (string.Equals(source.MimeType, "image/j2c", StringComparison.OrdinalIgnoreCase) ||
+            if (string.Equals(source.ContentType, "image/j2c", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(source.FileExtension?.TrimStart('.'), "j2c", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(source.FileExtension?.TrimStart('.'), "j2k", StringComparison.OrdinalIgnoreCase)) {
                 AddImageSkippedWarning(image, "Raw JPEG 2000 codestreams are not supported by the Word image-part format.");
@@ -249,7 +249,7 @@ namespace OfficeIMO.Pdf.Word {
                         ["ResourceName"] = image.ResourceName,
                         ["Width"] = image.Width.ToString(CultureInfo.InvariantCulture),
                         ["Height"] = image.Height.ToString(CultureInfo.InvariantCulture),
-                        ["MimeType"] = image.MimeType ?? string.Empty,
+                        ["MimeType"] = image.ContentType ?? string.Empty,
                         ["PlacementWidth"] = placement?.Width.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
                         ["PlacementHeight"] = placement?.Height.ToString(CultureInfo.InvariantCulture) ?? string.Empty
                     });
@@ -270,7 +270,7 @@ namespace OfficeIMO.Pdf.Word {
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["ResourceName"] = skippedImage.ResourceName,
-                        ["MimeType"] = skippedImage.MimeType ?? string.Empty,
+                        ["MimeType"] = skippedImage.ContentType ?? string.Empty,
                         ["IsImageFile"] = skippedImage.SourceImage.IsImageFile ? "true" : "false"
                     });
             }
@@ -473,7 +473,7 @@ namespace OfficeIMO.Pdf.Word {
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
                     ["ResourceName"] = image.ResourceName,
-                    ["MimeType"] = image.MimeType ?? string.Empty,
+                    ["MimeType"] = image.ContentType ?? string.Empty,
                     ["MaskKind"] = image.SourceImage.TransparencyMaskKind ?? string.Empty
                 });
         }
@@ -491,7 +491,7 @@ namespace OfficeIMO.Pdf.Word {
                 + image.Width.ToString(CultureInfo.InvariantCulture)
                 + "x"
                 + image.Height.ToString(CultureInfo.InvariantCulture)
-                + (image.MimeType == null ? string.Empty : ", " + image.MimeType)
+                + (image.ContentType == null ? string.Empty : ", " + image.ContentType)
                 + ", "
                 + reason
                 + "]";
@@ -504,7 +504,7 @@ namespace OfficeIMO.Pdf.Word {
                 return image.FileExtension!.TrimStart('.');
             }
 
-            switch (image.MimeType?.ToLowerInvariant()) {
+            switch (image.ContentType?.ToLowerInvariant()) {
                 case "image/jpeg":
                     return "jpg";
                 case "image/png":

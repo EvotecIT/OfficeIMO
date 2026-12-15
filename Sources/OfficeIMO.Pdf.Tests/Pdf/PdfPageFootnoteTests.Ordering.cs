@@ -25,7 +25,7 @@ public partial class PdfPageFootnoteTests {
                 new PdfTableCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(laterSource), PdfTextRun.Create("\nRightFirstTail") })
             },
             new[] { new PdfTableCell(string.Join("\n", Enumerable.Range(1, 10).Select(index => "RightTail" + index))) }
-        }, style: style);
+        }, new PdfTableOptions { Style = style });
 
         foreach (byte[] bytes in new[] { document.ToBytes(), document.ToBytes() }) {
             using var pdf = PdfPigDocument.Open(bytes);

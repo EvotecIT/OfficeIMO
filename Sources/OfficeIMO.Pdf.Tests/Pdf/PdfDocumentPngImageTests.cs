@@ -390,7 +390,7 @@ public class PdfDocumentPngImageTests {
         Assert.Equal(1, image.Width);
         Assert.Equal(1, image.Height);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         Assert.Equal(6, PdfPngTestImages.ReadPngColorType(image.Bytes));
         Assert.Equal(new byte[] { 0, 18, 128, 255, 64 }, PdfPngTestImages.DecodeStoredPngIdat(image.Bytes));
@@ -411,7 +411,7 @@ public class PdfDocumentPngImageTests {
         Assert.Equal(1, image.Width);
         Assert.Equal(1, image.Height);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         Assert.Equal(4, PdfPngTestImages.ReadPngColorType(image.Bytes));
         Assert.Equal(new byte[] { 0, 128, 64 }, PdfPngTestImages.DecodeStoredPngIdat(image.Bytes));
@@ -430,7 +430,7 @@ public class PdfDocumentPngImageTests {
 
         var image = Assert.Single(images);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         Assert.Equal(6, PdfPngTestImages.ReadPngColorType(image.Bytes));
         Assert.Equal(new byte[] { 0, 18, 128, 255, 0 }, PdfPngTestImages.DecodeStoredPngIdat(image.Bytes));

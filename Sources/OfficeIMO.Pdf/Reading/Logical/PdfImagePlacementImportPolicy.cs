@@ -164,7 +164,7 @@ internal static class PdfImagePlacementImportPolicy {
                 blendMode);
         }
         if (image.SourceImage.HasUnsafePassThroughDecode &&
-            IsPassThroughScanMimeType(image.SourceImage.MimeType)) {
+            IsPassThroughScanMimeType(image.SourceImage.ContentType)) {
             return new PdfImagePlacementImportAssessment(
                 PdfImagePlacementImportDisposition.OmitUnappliedDecode,
                 opacity,
@@ -243,7 +243,7 @@ internal static class PdfImagePlacementImportPolicy {
         PdfExtractedImage source = image.SourceImage;
         PdfImagePlacementCrop? crop = assessment.Crop;
         if (crop == null) {
-            mimeType = source.MimeType ?? string.Empty;
+            mimeType = source.ContentType ?? string.Empty;
             fileExtension = source.FileExtension ?? string.Empty;
             try {
                 bytes = (byte[])source.GetDrawingBytes(CancellationToken.None).Clone();
@@ -291,7 +291,7 @@ internal static class PdfImagePlacementImportPolicy {
             }
         }
         region ??= image.PrimaryRegion;
-        if (!string.IsNullOrWhiteSpace(region?.AlternativeText)) return region!.AlternativeText!.Trim();
+        if (!string.IsNullOrWhiteSpace(region?.AltText)) return region!.AltText!.Trim();
         string? caption = region?.Caption?.Region.Text;
         return string.IsNullOrWhiteSpace(caption) ? string.Empty : caption!.Trim();
     }

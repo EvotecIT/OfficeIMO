@@ -33,8 +33,8 @@ public sealed class ExcelPdfTextFormattingTests {
         Assert.True(run.Bold);
         Assert.True(run.Italic);
         Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
-        Assert.Equal(OfficeTextDecorationStyle.Single, run.StrikeStyle);
-        Assert.Equal(PdfCore.PdfTextBaseline.Superscript, run.Baseline);
+        Assert.Equal(OfficeTextDecorationStyle.Single, run.StrikethroughStyle);
+        Assert.Equal(global::OfficeIMO.OfficeTextBaseline.Superscript, run.Baseline);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(51, 102, 153), run.Color);
         Assert.Equal("Aptos", run.FontFamily);
         Assert.Equal(14D, (run.FontSize?.ToPoints()));

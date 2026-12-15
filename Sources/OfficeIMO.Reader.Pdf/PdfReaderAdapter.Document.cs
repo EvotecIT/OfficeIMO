@@ -341,7 +341,7 @@ internal static partial class PdfReaderAdapter {
                 yield return new OfficeDocumentAsset {
                     Id = assetId,
                     Kind = "image",
-                    MediaType = image.MimeType,
+                    MediaType = image.ContentType,
                     Extension = image.SourceImage.FileExtension,
                     FileName = OfficeDocumentAssetNaming.BuildFileName(assetId, image.SourceImage.FileExtension),
                     Width = image.Width,

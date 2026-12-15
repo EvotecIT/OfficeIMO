@@ -23,7 +23,7 @@ public class MarkdownSaveAsPdfVisualTests {
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
         Assert.Contains("Figure 1. Operational badge", text, StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class MarkdownSaveAsPdfVisualTests {
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("Inline badge caption", text, StringComparison.Ordinal);
         Assert.DoesNotContain("[Image:", text, StringComparison.Ordinal);
     }
@@ -51,7 +51,7 @@ public class MarkdownSaveAsPdfVisualTests {
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("Inline badge caption", text, StringComparison.Ordinal);
         Assert.DoesNotContain("[Image:", text, StringComparison.Ordinal);
         Assert.DoesNotContain("Quote", text, StringComparison.Ordinal);
@@ -72,7 +72,7 @@ public class MarkdownSaveAsPdfVisualTests {
         byte[] bytes = document.ToPdf(CreateVisualOptions()).ToBytes();
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("Inline badge caption", text, StringComparison.Ordinal);
         Assert.DoesNotContain("[Image:", text, StringComparison.Ordinal);
     }
@@ -164,7 +164,7 @@ public class MarkdownSaveAsPdfVisualTests {
 
         MarkdownPdfStyle pdfTheme = MarkdownPdfStyle.FromMarkdownTheme(sharedTheme);
 
-        Assert.Null(pdfTheme.TableStyle!.RowStripeFill);
+        Assert.Null(pdfTheme.TableStyle!.BandedRowFill);
         Assert.Null(pdfTheme.CodeBlockPanelStyle!.Background);
     }
 
@@ -224,7 +224,7 @@ public class MarkdownSaveAsPdfVisualTests {
         string text = PdfCore.PdfReadDocument.Open(bytes).ExtractText();
 
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-image" && warning.Source == imageUrl);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
         Assert.DoesNotContain("[Image unavailable: Remote badge]", text, StringComparison.Ordinal);
     }
 
@@ -235,7 +235,7 @@ public class MarkdownSaveAsPdfVisualTests {
 
         byte[] bytes = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToPdf(CreateVisualOptions()).ToBytes();
 
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(bytes), image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     [Fact]

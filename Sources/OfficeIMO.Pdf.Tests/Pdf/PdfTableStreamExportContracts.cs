@@ -635,8 +635,8 @@ public class PdfTableStreamExportContracts {
                 PdfKeyValueRow.Text("Due", "2026-06-30")
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source, new PdfTextLayoutOptions {

@@ -24,7 +24,7 @@ internal sealed class ContainerBlock : IPdfBlock {
     internal ContainerBlock(TableBlock table) {
         PdfTableStyle source = table.Style!;
         PdfTableBorderFrame frame = source.BorderFrame!;
-        FrameTableIndent = source.LeftIndent.ToPoints();
+        FrameTableIndent = source.IndentStart.ToPoints();
         FrameTableHorizontalOffset = source.HorizontalOffset.ToPoints();
         FrameTableBorder = frame.Border?.Clone();
         FrameTableBorderInset = frame.HorizontalInset;
@@ -59,7 +59,7 @@ internal sealed class ContainerBlock : IPdfBlock {
         }
         PdfTableStyle innerStyle = source.Clone();
         innerStyle.BorderFrame = null;
-        innerStyle.LeftIndent = global::OfficeIMO.OfficeLength.Points(0D);
+        innerStyle.IndentStart = global::OfficeIMO.OfficeLength.Points(0D);
         innerStyle.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(0D);
         innerStyle.SpacingBefore = innerStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         innerStyle.KeepTogether = innerStyle.KeepWithNext = false;

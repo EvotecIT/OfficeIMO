@@ -13,7 +13,7 @@ public sealed class PdfExplicitLineSpacingTests {
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, lineHeight: 3, fontSize: global::OfficeIMO.OfficeLength.Points(8),
             lineSpacing: exact ? PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14)) : PdfLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(20))) });
         var style = new PdfTableStyle { HeaderRowCount = 0, FontSize = global::OfficeIMO.OfficeLength.Points(18), MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(7),
-            ShrinkTextToFit = true, ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(180) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0) };
+            ShrinkTextToFit = true, ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(180) }, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0) };
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(Options()).Table(new[] { new[] { cell } }, style: style).ToBytes());
         var letters = pdf.GetPage(1).Letters;
         var first = Assert.Single(letters, letter => letter.Value == "Q");
@@ -114,7 +114,8 @@ public sealed class PdfExplicitLineSpacingTests {
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs,
             fontSize: style.FontSize, lineSpacing: style.LineSpacing) });
         var tableStyle = PdfTableStyles.Minimal(); tableStyle.HeaderRowCount = 0;
-        tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
+        tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0); tableStyle.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         return PdfDocument.Create(Options()).Table(new[] { new[] { cell } }, style: tableStyle).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
     }
 }

@@ -45,7 +45,7 @@ internal sealed class XpsPdfLogicalStructure {
         long order = _order++;
         return new PdfCanvasStructureStep(role, new PdfCanvasStructureOptions {
             StructureElementKey = "xps-structure-" + order.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            LogicalOrder = order, RowSpan = rowSpan, ColumnSpan = columnSpan, AlternativeText = alternative
+            LogicalOrder = order, RowSpan = rowSpan, ColumnSpan = columnSpan, AltText = alternative
         });
     }
     private void Visit(XpsStructureNode node, List<PdfCanvasStructureStep> path, bool artifact, int pageIndex) {

@@ -207,7 +207,7 @@ namespace OfficeIMO.Tests.Pdf {
                 string.Empty,
                 PdfStandardFont.Helvetica,
                 12D,
-                PdfTextBaseline.Normal,
+                OfficeTextBaseline.Normal,
                 null!,
                 100D);
 

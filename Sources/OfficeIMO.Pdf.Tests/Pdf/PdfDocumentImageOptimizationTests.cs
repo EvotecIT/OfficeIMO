@@ -44,7 +44,7 @@ public class PdfDocumentImageOptimizationTests {
         var options = new PdfCreateOptions { ImageOptimization = new() { Enabled = true, TargetDpi = 72, KeepOriginalWhenNotSmaller = false } };
         var document = PdfDocument.Create(options);
         document.Canvas(canvas => canvas.Image(CreateJpeg(400, 200), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(crop ? 36 : 72),
-            new PdfImageStyle { Fit = OfficeImageFit.Stretch, SourceCrop = crop ? new PdfImageSourceCrop(0.5, 0, 0, 0) : null }));
+            new PdfImageStyle { Fit = OfficeImageFit.Stretch, Crop = crop ? new OfficeImageSourceCrop(0.5, 0, 0, 0) : OfficeImageSourceCrop.None }));
         var image = Assert.Single(PdfImageExtractor.ExtractImages(document.ToBytes()));
         Assert.Equal(width, image.Width);
         Assert.Equal(height, image.Height);

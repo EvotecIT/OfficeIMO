@@ -712,8 +712,8 @@ namespace OfficeIMO.Tests.Pdf {
                     DefaultFont = PdfStandardFont.Helvetica,
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
                 })
-                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), OfficeAlignment.Left).Text("HeaderImageText"))
-                .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(10), OfficeAlignment.Center))
+                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), new PdfImageStyle { Alignment = OfficeAlignment.Left }).Text("HeaderImageText"))
+                .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(10), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Header footer image body"));
 
             byte[] bytes = doc.ToBytes();
@@ -740,7 +740,7 @@ namespace OfficeIMO.Tests.Pdf {
                 })
                 .Header(header => header
                     .Zones(null, "Centered header", null)
-                    .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), OfficeAlignment.Center))
+                    .Image(png, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(12), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Body"));
 
             byte[] bytes = doc.ToBytes();
@@ -780,7 +780,7 @@ namespace OfficeIMO.Tests.Pdf {
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             byte[] bytes = PdfDocument.Create(options)
-                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Center))
+                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Footer(footer => footer.Shape(footerShape, OfficeAlignment.Right))
                 .Paragraph(paragraph => paragraph.AddText("Header footer visual overflow body"))
                 .ToBytes();
@@ -997,7 +997,7 @@ namespace OfficeIMO.Tests.Pdf {
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             byte[] bytes = PdfDocument.Create(options)
-                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Center))
+                .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Physical page clipping diagnostic body"))
                 .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
@@ -1021,7 +1021,7 @@ namespace OfficeIMO.Tests.Pdf {
             }.ReportDiagnosticsTo(report, "OfficeIMO.Tests");
 
             byte[] bytes = PdfDocument.Create(options)
-                .Header(header => header.Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), OfficeAlignment.Center, OfficeImageFit.Contain))
+                .Header(header => header.Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { Alignment = OfficeAlignment.Center, Fit = OfficeImageFit.Contain }))
                 .Paragraph(paragraph => paragraph.AddText("Contained header image body"))
                 .ToBytes();
 
@@ -1045,7 +1045,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header
                     .Zones("H", null, null)
-                    .Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), OfficeAlignment.Left, OfficeImageFit.Contain))
+                    .Image(portraitPng, global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { Alignment = OfficeAlignment.Left, Fit = OfficeImageFit.Contain }))
                 .Paragraph(paragraph => paragraph.AddText("Contained zoned header image body"))
                 .ToBytes();
 
@@ -1067,8 +1067,8 @@ namespace OfficeIMO.Tests.Pdf {
 
             byte[] bytes = PdfDocument.Create(options)
                 .Header(header => header
-                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Left)
-                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), OfficeAlignment.Center))
+                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Left })
+                    .Image(png, global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(14), new PdfImageStyle { Alignment = OfficeAlignment.Center }))
                 .Paragraph(paragraph => paragraph.AddText("Visual-only header overlap body"))
                 .ToBytes();
 

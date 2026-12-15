@@ -11,8 +11,7 @@ internal static partial class PdfWriter {
 
     private static PageImage CreatePageImage(ImageBlock block, PdfImageStyle style, double targetX, double targetBottomY, double targetWidth, double targetHeight) {
         OfficeClipPath? clipPath = style.ClipPath?.Scale(targetWidth / block.Width, targetHeight / block.Height);
-        PdfImageSourceCrop? sourceCrop = style.SourceCrop;
-        OfficeImageSourceCrop crop = sourceCrop?.ToOfficeImageSourceCrop() ?? default;
+        OfficeImageSourceCrop crop = style.Crop;
         OfficeImageRenderPlan renderPlan = OfficeImageRenderPlan.CreateBottomLeft(
             block.Info.Width,
             block.Info.Height,
@@ -39,8 +38,8 @@ internal static partial class PdfWriter {
             ClipX = targetX,
             ClipY = targetBottomY,
             ClipHeight = targetHeight,
-            SourceCrop = sourceCrop?.Clone(),
-            RotationAngle = style.RotationAngle,
+            SourceCrop = crop,
+            RotationAngle = style.Rotation,
             HorizontalFlip = style.HorizontalFlip,
             VerticalFlip = style.VerticalFlip,
             RotationCenterX = targetX + targetWidth / 2D,
@@ -59,11 +58,11 @@ internal static partial class PdfWriter {
             rotationCenterY: pageImage.RotationCenterY,
             flipHorizontal: pageImage.HorizontalFlip,
             flipVertical: pageImage.VerticalFlip).CreateUnitSquareTransform();
-        PdfImageSourceCrop? crop = pageImage.SourceCrop;
+        OfficeImageSourceCrop crop = pageImage.SourceCrop;
         (x1, y1, x2, y2) = transform.TransformRectangleBounds(
-            crop?.Left ?? 0D, crop?.Bottom ?? 0D,
-            1D - (crop?.Left ?? 0D) - (crop?.Right ?? 0D),
-            1D - (crop?.Bottom ?? 0D) - (crop?.Top ?? 0D));
+            crop.Left, crop.Bottom,
+            1D - crop.Left - crop.Right,
+            1D - crop.Bottom - crop.Top);
         if (pageImage.ClipPath != null) {
             x1 = Math.Max(x1, pageImage.ClipX);
             x2 = Math.Min(x2, pageImage.ClipX + pageImage.ClipPath.Width);

@@ -131,8 +131,8 @@ public partial class PdfUnderstandingPipelineTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(90) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -854,7 +854,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-marked-content");
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
         Assert.True(region.IsFigure);
-        Assert.Equal("Revenue chart", region.AlternativeText);
+        Assert.Equal("Revenue chart", region.AltText);
         Assert.Equal(3, Assert.Single(page.Images).PrimaryPlacement?.MarkedContentId);
     }
 
@@ -881,7 +881,7 @@ public partial class PdfUnderstandingPipelineTests {
         PdfUnderstandingImageRegion region = Assert.Single(page.Analysis.ImageRegions);
 
         Assert.True(region.IsFigure);
-        Assert.Equal("Tagged chart", region.AlternativeText);
+        Assert.Equal("Tagged chart", region.AltText);
         Assert.Equal("Tagged caption", Assert.IsType<PdfUnderstandingSemanticElement>(region.Caption).Region.Text);
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-tagged-caption");
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-caption-proximity");
@@ -965,7 +965,7 @@ public partial class PdfUnderstandingPipelineTests {
         PdfUnderstandingImageRegion region = Assert.Single(page.Analysis.ImageRegions);
 
         Assert.False(region.IsFigure);
-        Assert.Null(region.AlternativeText);
+        Assert.Null(region.AltText);
         Assert.Null(region.Caption);
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-tagged-caption");
         Assert.DoesNotContain(page.Analysis.Elements, static element =>
@@ -1017,7 +1017,7 @@ public partial class PdfUnderstandingPipelineTests {
 
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.True(region.IsFigure);
-        Assert.Equal("Scoped page image", region.AlternativeText);
+        Assert.Equal("Scoped page image", region.AltText);
     }
 
     [Fact]
@@ -1039,7 +1039,7 @@ public partial class PdfUnderstandingPipelineTests {
             Assert.Single(PdfDocument.Load(pdf).Read().Pages).Analysis.ImageRegions);
 
         Assert.True(region.IsFigure);
-        Assert.Equal("Owning figure description", region.AlternativeText);
+        Assert.Equal("Owning figure description", region.AltText);
     }
 
     [Fact]
@@ -1066,7 +1066,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(2, region.Placement.MarkedContentId);
         Assert.Equal(5, region.Placement.ContentStreamObjectNumber);
         Assert.True(region.IsFigure);
-        Assert.Equal("Form chart", region.AlternativeText);
+        Assert.Equal("Form chart", region.AltText);
         Assert.Contains(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
     }
 
@@ -1094,7 +1094,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(4, region.Placement.MarkedContentId);
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.True(region.IsFigure);
-        Assert.Equal("Wrapped form chart", region.AlternativeText);
+        Assert.Equal("Wrapped form chart", region.AltText);
     }
 
     [Fact]
@@ -1117,7 +1117,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Null(region.Placement.MarkedContentId);
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.False(region.IsFigure);
-        Assert.Null(region.AlternativeText);
+        Assert.Null(region.AltText);
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
     }
 
@@ -1151,7 +1151,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Null(region.Placement.MarkedContentId);
         Assert.Null(region.Placement.ContentStreamObjectNumber);
         Assert.False(region.IsFigure);
-        Assert.Null(region.AlternativeText);
+        Assert.Null(region.AltText);
         Assert.DoesNotContain(region.Evidence, static evidence => evidence.Code == "image-region-tagged-figure");
     }
 

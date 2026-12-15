@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Pdf {
                     new[] { "Create", "Ready", "Dependency-free writer surface" },
                     new[] { "Inspect", "Ready", "Metadata, pages, links, outlines, blockers" },
                     new[] { "Extract", "Ready", "Page ranges and reordered pages" }
-                }, style: UtilityTableStyle())
+                }, new PdfTableOptions { Style = UtilityTableStyle() })
                 .PageBreak()
                 .H1("Source A \u2013 details", OfficeAlignment.Left)
                 .PanelParagraph(
@@ -47,7 +47,7 @@ namespace OfficeIMO.Examples.Pdf {
                     new[] { "Pages.Extract", Path.GetFileName(extractedPath) },
                     new[] { "Stamp.Text", Path.GetFileName(stampedPath) },
                     new[] { "Read.Text", Path.GetFileName(extractedTextPath) }
-                }, style: UtilityTableStyle())), StandardOptions("OfficeIMO.Pdf manipulation source B"));
+                }, new PdfTableOptions { Style = UtilityTableStyle() })), StandardOptions("OfficeIMO.Pdf manipulation source B"));
             pdfWithInfo3.UpdateProperties(new PdfDocumentProperties { Title = "OfficeIMO.Pdf Manipulation Source B", Author = "OfficeIMO" });
             pdfWithInfo3.Save(sourceBPath);
 
@@ -91,8 +91,10 @@ namespace OfficeIMO.Examples.Pdf {
 
         private static PdfTableStyle UtilityTableStyle() {
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(7);
-            style.CellPaddingY = OfficeLength.Points(5);
+            style.CellPaddingLeft = OfficeLength.Points(7);
+            style.CellPaddingRight = OfficeLength.Points(7);
+            style.CellPaddingTop = OfficeLength.Points(5);
+            style.CellPaddingBottom = OfficeLength.Points(5);
             style.CellPaddingTop = OfficeLength.Points(5);
             style.CellPaddingBottom = OfficeLength.Points(5);
             style.FontSize = OfficeLength.Points(9.5);

@@ -8,34 +8,40 @@ public sealed class PdfDocumentImageEditor {
 
     internal PdfDocumentImageEditor(PdfDocument document) => _document = document;
 
-    /// <summary>Extracts every unique embedded image XObject in page order.</summary>
-    public IReadOnlyList<PdfExtractedImage> Extract(PdfLoadOptions? readOptions = null) =>
-        _document.Reader.Images(readOptions);
+    /// <summary>Extracts unique embedded image XObjects in page order, from every page or from the selected pages in selector order.</summary>
+    /// <param name="pages">Optional document-relative page selector. Null extracts images from every page.</param>
+    /// <param name="options">Optional read options. Null uses the document read options.</param>
+    /// <param name="cancellationToken">Cancels the extraction before it starts.</param>
+    public IReadOnlyList<PdfExtractedImage> Extract(OfficePageSelector? pages = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return pages == null ? _document.Reader.Images(options) : _document.Reader.Images(pages, options);
+    }
 
     /// <summary>Visits each embedded image without retaining all extracted payloads.</summary>
     public void Visit(Action<PdfExtractedImage> visit, CancellationToken cancellationToken = default) =>
         PdfImageExtractor.VisitImages(_document.GetReadDocument(_document.ReadOptions, cancellationToken), visit,
             cancellationToken);
 
-    /// <summary>Extracts embedded images referenced by a document-relative page selector.</summary>
-    public IReadOnlyList<PdfExtractedImage> Extract(OfficePageSelector selector, PdfLoadOptions? readOptions = null) =>
-        _document.Reader.Images(selector, readOptions);
-
     /// <summary>Attempts to extract images, returning preflight diagnostics when blocked or failed.</summary>
     internal PdfOperationResult<IReadOnlyList<PdfExtractedImage>> ExtractResult(PdfLoadOptions? readOptions = null) =>
         _document.Reader.ImagesResult(readOptions);
 
-    /// <summary>Returns every image placement invocation in page paint order.</summary>
-    public IReadOnlyList<PdfImagePlacement> Placements(PdfLoadOptions? readOptions = null) =>
-        PdfImageEditor.Placements(_document.GetBytesForOperation(), readOptions ?? _document.ReadOptions);
-
-    /// <summary>Returns image placements referenced by a document-relative page selector.</summary>
-    public IReadOnlyList<PdfImagePlacement> Placements(OfficePageSelector selector, PdfLoadOptions? readOptions = null) {
-        Guard.NotNull(selector, nameof(selector));
-        PdfLoadOptions effective = readOptions ?? _document.ReadOptions;
-        int pageCount = _document.GetReadDocument(effective).Pages.Count;
+    /// <summary>Returns image placement invocations in page paint order, from every page or from the selected pages in selector order.</summary>
+    /// <param name="pages">Optional document-relative page selector. Null returns placements from every page.</param>
+    /// <param name="options">Optional read options. Null uses the document read options.</param>
+    /// <param name="cancellationToken">Cancels the inspection.</param>
+    public IReadOnlyList<PdfImagePlacement> GetPlacements(OfficePageSelector? pages = null, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        PdfLoadOptions effective = options ?? _document.ReadOptions;
+        if (pages == null) return GetAllPlacements(effective, cancellationToken);
+        int pageCount = _document.GetReadDocument(effective, cancellationToken).Pages.Count;
         if (pageCount == 0) throw new InvalidOperationException("PDF does not contain any readable pages.");
-        return SelectPlacements(selector.ResolveSelection(pageCount), effective);
+        return SelectPlacements(pages.ResolveSelection(pageCount), effective, cancellationToken);
+    }
+
+    private IReadOnlyList<PdfImagePlacement> GetAllPlacements(PdfLoadOptions options, CancellationToken cancellationToken) {
+        byte[] bytes = _document.GetBytesForOperation(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return PdfImageEditor.Placements(bytes, options);
     }
 
     /// <summary>Attempts to inspect image placements, returning preflight diagnostics when blocked or failed.</summary>
@@ -43,12 +49,18 @@ public sealed class PdfDocumentImageEditor {
         _document.TryOperation(
             "Extract image placements",
             PdfPreflightCapability.ExtractImages,
-            () => Placements(readOptions),
+            () => GetPlacements(options: readOptions),
             readOptions ?? _document.ReadOptions);
 
     /// <summary>Returns image placements whose page-space bounds intersect a region.</summary>
-    public IReadOnlyList<PdfImagePlacement> Find(PdfPageRegion region, PdfLoadOptions? readOptions = null) =>
-        PdfImageEditor.Find(_document.GetBytesForOperation(), region, readOptions ?? _document.ReadOptions);
+    /// <param name="region">Page region to intersect.</param>
+    /// <param name="options">Optional read options. Null uses the document read options.</param>
+    /// <param name="cancellationToken">Cancels the search.</param>
+    public IReadOnlyList<PdfImagePlacement> Find(PdfPageRegion region, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        byte[] bytes = _document.GetBytesForOperation(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        return PdfImageEditor.Find(bytes, region, options ?? _document.ReadOptions);
+    }
 
     /// <summary>Adds an image fitted to a page region.</summary>
     public PdfImageEditResult Add(PdfPageRegion target, byte[] imageBytes, PdfImageEditOptions? options = null, PdfLoadOptions? readOptions = null) =>
@@ -91,12 +103,13 @@ public sealed class PdfDocumentImageEditor {
 
     private System.Collections.ObjectModel.ReadOnlyCollection<PdfImagePlacement> SelectPlacements(
         PdfPageSelection selection,
-        PdfLoadOptions? readOptions) {
+        PdfLoadOptions? readOptions,
+        CancellationToken cancellationToken = default) {
         Guard.NotNull(selection, nameof(selection));
         PdfLoadOptions effective = readOptions ?? _document.ReadOptions;
-        int pageCount = _document.GetReadDocument(effective).Pages.Count;
+        int pageCount = _document.GetReadDocument(effective, cancellationToken).Pages.Count;
         int[] selectedPages = selection.ToPageNumbers(pageCount, nameof(selection));
-        IReadOnlyList<PdfImagePlacement> placements = Placements(effective);
+        IReadOnlyList<PdfImagePlacement> placements = GetAllPlacements(effective, cancellationToken);
         var selected = new List<PdfImagePlacement>();
         for (int pageIndex = 0; pageIndex < selectedPages.Length; pageIndex++) {
             int pageNumber = selectedPages[pageIndex];

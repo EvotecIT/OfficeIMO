@@ -169,14 +169,14 @@ namespace OfficeIMO.Word.Pdf {
                 underline: style.Underline,
                 color: style.Color,
                 italic: style.Italic,
-                strike: style.Strike,
+                strikethrough: style.Strike,
                 fontSize: ((double?)(style.FontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: style.Font,
                 baseline: style.Baseline,
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
                 underlineStyle: style.UnderlineStyle,
-                strikeStyle: style.StrikeStyle)
+                strikethroughStyle: style.StrikeStyle)
             .WithHorizontalOffset(horizontalOffset));
 
         private static PdfCore.PdfTextRun CloneNativeHeaderFooterTextRun(PdfCore.PdfTextRun source, string text) =>
@@ -186,14 +186,14 @@ namespace OfficeIMO.Word.Pdf {
                 source.Underline,
                 source.Color,
                 source.Italic,
-                source.Strike,
+                source.Strikethrough,
                 source.FontSize,
                 source.StandardFont,
                 baseline: source.Baseline,
                 backgroundColor: source.BackgroundColor,
                 fontFamily: source.FontFamily,
                 underlineStyle: source.UnderlineStyle,
-                strikeStyle: source.StrikeStyle,
+                strikethroughStyle: source.StrikethroughStyle,
                 decorationColor: source.DecorationColor)
             .WithFeatureSettings(source.FeatureSettings)
             .WithHorizontalOffset(source.HorizontalOffset));

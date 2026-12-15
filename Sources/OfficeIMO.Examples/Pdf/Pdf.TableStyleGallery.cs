@@ -37,7 +37,7 @@ namespace OfficeIMO.Examples.Pdf {
                     OfficeAlignment.Left
                 };
 
-                doc.Compose(pdf => pdf.Content(content => content.Table(rows, OfficeAlignment.Left, style)));
+                doc.Compose(pdf => pdf.Content(content => content.Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = style })));
             }
 
             doc.Save(path);

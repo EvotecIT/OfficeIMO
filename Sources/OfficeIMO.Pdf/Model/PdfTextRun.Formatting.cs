@@ -23,7 +23,7 @@ public sealed partial class PdfTextRun {
 
     /// <summary>Sets the strikethrough pattern of this run. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> removes it.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetStrikethrough(OfficeIMO.OfficeTextDecorationStyle style) { ValidateStrikeStyle(style, nameof(style)); StrikeStyle = style; return this; }
+    internal PdfTextRun SetStrikethrough(OfficeIMO.OfficeTextDecorationStyle style) { ValidateStrikethroughStyle(style, nameof(style)); StrikethroughStyle = style; return this; }
 
     /// <summary>Sets the foreground colour of this run.</summary>
     [PowerForge.Fluent.FluentMutator]
@@ -51,15 +51,15 @@ public sealed partial class PdfTextRun {
 
     /// <summary>Sets the baseline placement of this run.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetBaseline(PdfTextBaseline baseline) { Guard.TextBaseline(baseline, nameof(baseline)); Baseline = baseline; return this; }
+    internal PdfTextRun SetBaseline(OfficeTextBaseline baseline) { Guard.TextBaseline(baseline, nameof(baseline)); Baseline = baseline; return this; }
 
     /// <summary>Raises this run to superscript.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetSuperscript() => SetBaseline(PdfTextBaseline.Superscript);
+    internal PdfTextRun SetSuperscript() => SetBaseline(OfficeTextBaseline.Superscript);
 
     /// <summary>Lowers this run to subscript.</summary>
     [PowerForge.Fluent.FluentMutator]
-    internal PdfTextRun SetSubscript() => SetBaseline(PdfTextBaseline.Subscript);
+    internal PdfTextRun SetSubscript() => SetBaseline(OfficeTextBaseline.Subscript);
 
     /// <summary>Sets the OpenType feature selections of this run.</summary>
     [PowerForge.Fluent.FluentMutator]
@@ -100,7 +100,7 @@ public sealed partial class PdfTextRun {
         }
     }
 
-    internal static void ValidateStrikeStyle(OfficeIMO.OfficeTextDecorationStyle style, string parameterName) {
+    internal static void ValidateStrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle style, string parameterName) {
         if (style < OfficeIMO.OfficeTextDecorationStyle.None || style > OfficeIMO.OfficeTextDecorationStyle.Wavy) {
             throw new System.ArgumentOutOfRangeException(parameterName);
         }

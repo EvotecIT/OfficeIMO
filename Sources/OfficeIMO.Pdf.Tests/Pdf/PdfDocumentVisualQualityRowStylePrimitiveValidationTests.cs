@@ -228,8 +228,8 @@ public partial class PdfDocumentVisualQualityTests {
                     }
                 })
                 .Paragraph(p => p.AddText("Invalid text width"), style: new PdfParagraphStyle {
-                    LeftIndent = global::OfficeIMO.OfficeLength.Points(50),
-                    RightIndent = global::OfficeIMO.OfficeLength.Points(40)
+                    IndentStart = global::OfficeIMO.OfficeLength.Points(50),
+                    IndentEnd = global::OfficeIMO.OfficeLength.Points(40)
                 })
                 .ToBytes());
     }

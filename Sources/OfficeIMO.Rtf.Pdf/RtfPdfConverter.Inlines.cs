@@ -129,12 +129,12 @@ internal static partial class RtfPdfConverter {
                 // label before the body must not become a break's fallback size.
                 runs[index] = new PdfCore.PdfTextRun(control.Text, bold: strut.Bold,
                     underline: control.Underline, color: control.Color, italic: strut.Italic,
-                    strike: control.Strike, fontSize: global::OfficeIMO.OfficeLength.Points(sourceSize), standardFont: strut.StandardFont,
+                    strikethrough: control.Strikethrough, fontSize: global::OfficeIMO.OfficeLength.Points(sourceSize), standardFont: strut.StandardFont,
                     linkUri: control.LinkUri, linkContents: control.LinkContents,
                     baseline: strut.Baseline, linkDestinationName: control.LinkDestinationName,
                     tabLeader: control.TabLeader, tabAlignment: control.TabAlignment,
                     backgroundColor: control.BackgroundColor, fontFamily: strut.FontFamily,
-                    underlineStyle: control.UnderlineStyle, strikeStyle: control.StrikeStyle,
+                    underlineStyle: control.UnderlineStyle, strikethroughStyle: control.StrikethroughStyle,
                     decorationColor: control.DecorationColor).WithSpacingFrom(control);
             }
         }
@@ -258,7 +258,7 @@ internal static partial class RtfPdfConverter {
             underline: run.Underline,
             color: foreground,
             italic: run.Italic,
-            strike: run.Strikethrough || run.DoubleStrikethrough,
+            strikethrough: run.Strikethrough || run.DoubleStrikethrough,
             fontSize: run.FontSize,
             standardFont: font,
             fontFamily: state.ResolveFontFamily(run.FontId),

@@ -119,7 +119,7 @@ public partial class PdfPageFootnoteTests {
         PdfTableCell[][] rows = Enumerable.Range(0, 12).Select(index =>
             new[] { new PdfTableCell("LazyPlain" + index.ToString("00")) }).ToArray();
         if (deferred) document.Content.DeferredTable(() => rows, batchSize: 1, style: LazyFootnoteTableStyle());
-        else document.Content.Table(rows, style: LazyFootnoteTableStyle());
+        else document.Content.Table(rows, new PdfTableOptions { Style = LazyFootnoteTableStyle() });
         document.Content.Paragraph("OrdinaryTableAfter", style: Style());
         return document.ToBytes();
     }

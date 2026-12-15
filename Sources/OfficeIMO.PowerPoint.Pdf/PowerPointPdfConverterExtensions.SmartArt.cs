@@ -37,7 +37,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
             canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
                 style: new PdfCore.PdfDrawingStyle {
-                    AlternativeText = string.IsNullOrWhiteSpace(source.Name)
+                    AltText = string.IsNullOrWhiteSpace(source.Name)
                         ? "PowerPoint SmartArt diagram"
                         : source.Name
                 });

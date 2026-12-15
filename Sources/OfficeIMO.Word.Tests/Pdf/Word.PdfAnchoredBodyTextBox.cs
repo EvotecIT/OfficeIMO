@@ -55,7 +55,7 @@ public partial class Word {
         var page = pdf.GetPage(1);
         double pageHeight = page.Height;
         if (scenario == "pictureBeside") {
-            var placement = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.Placements());
+            var placement = Assert.Single(OfficeIMO.Pdf.PdfDocument.Load(bytes).Images.GetPlacements());
             Assert.Equal(100D, placement.X, 1);
             Assert.Equal(500D, pageHeight - placement.Y - placement.Height, 1);
         }

@@ -33,7 +33,7 @@ public partial class Word {
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
-        var placements = PdfCore.PdfDocument.Load(bytes).Images.Placements();
+        var placements = PdfCore.PdfDocument.Load(bytes).Images.GetPlacements();
         Assert.NotEmpty(placements);
         foreach (var page in pdf.GetPages()) {
             var image = Assert.Single(placements, placement => placement.PageNumber == page.Number);
@@ -75,7 +75,7 @@ public partial class Word {
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(3, pdf.NumberOfPages);
-        var placements = PdfCore.PdfDocument.Load(bytes).Images.Placements();
+        var placements = PdfCore.PdfDocument.Load(bytes).Images.GetPlacements();
         double[] bodyBaselines = new double[3];
         for (int index = 0; index < heights.Length; index++) {
             var image = Assert.Single(placements, placement => placement.PageNumber == index + 1);

@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Pdf {
                     #region Excerpt:executive-pdf-dashboard
                     document.Page(page => {
                         page.Size(OfficePageSizes.A4).Landscape().Margin(global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(38), global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(42));
-                        page.DefaultParagraphStyle(new PdfParagraphStyle { LineHeight = 1.18, SpacingAfter = global::OfficeIMO.OfficeLength.Points(5) });
+                        page.DefaultParagraphStyle(new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Multiple(1.18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(5) });
                         page.Content(content => {
                             content.Item(item => item.H1("Quarterly operations dashboard", OfficeAlignment.Left));
                             content.Item(item => item.Paragraph(p => p.AddText("Service levels, resolved volume and the decisions needed for Q4."), style: new PdfParagraphStyle { SpacingAfter = OfficeLength.Points(10) }));
@@ -41,7 +41,7 @@ namespace OfficeIMO.Examples.Pdf {
                                     .PercentColumn(58, column => {
                                         column.Paragraph(p => p.AddText("Tickets resolved per month").Bold(), style: SectionLabel());
                                         column.Drawing(CreateTrendDrawing(), OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(8));
-                                        column.Table(CreateServiceRows(), style: ServiceTableStyle());
+                                        column.Table(CreateServiceRows(), new PdfTableOptions { Style = ServiceTableStyle() });
                                     })
                                     .PercentColumn(42, column => {
                                         column.Paragraph(p => p.AddText("Summary").Bold(), style: SectionLabel());
@@ -60,7 +60,7 @@ namespace OfficeIMO.Examples.Pdf {
                                             "Integrations answers in 3.1 h against a 2 h goal.",
                                             "No critical blockers are open at quarter end."
                                         }, style: new PdfListStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(4), ItemSpacing = global::OfficeIMO.OfficeLength.Points(2) });
-                                        column.Table(CreateDecisionRows(), style: DecisionTableStyle());
+                                        column.Table(CreateDecisionRows(), new PdfTableOptions { Style = DecisionTableStyle() });
                                     });
                             });
                         });
@@ -86,7 +86,7 @@ namespace OfficeIMO.Examples.Pdf {
         }
 
         private static PdfParagraphStyle SectionLabel() {
-            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(4), LineHeight = 1.1 };
+            return new PdfParagraphStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(4), LineSpacing = PdfLineSpacing.Multiple(1.1) };
         }
 
         // The chart fills the 58 % column so its right edge lines up with the table below:
@@ -162,8 +162,10 @@ namespace OfficeIMO.Examples.Pdf {
 
         private static PdfTableStyle ServiceTableStyle() {
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(7);
-            style.CellPaddingY = OfficeLength.Points(5);
+            style.CellPaddingLeft = OfficeLength.Points(7);
+            style.CellPaddingRight = OfficeLength.Points(7);
+            style.CellPaddingTop = OfficeLength.Points(5);
+            style.CellPaddingBottom = OfficeLength.Points(5);
             style.CellPaddingTop = OfficeLength.Points(5);
             style.CellPaddingBottom = OfficeLength.Points(5);
             style.FontSize = OfficeLength.Points(9);
@@ -181,8 +183,10 @@ namespace OfficeIMO.Examples.Pdf {
 
         private static PdfTableStyle DecisionTableStyle() {
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(7);
-            style.CellPaddingY = OfficeLength.Points(5);
+            style.CellPaddingLeft = OfficeLength.Points(7);
+            style.CellPaddingRight = OfficeLength.Points(7);
+            style.CellPaddingTop = OfficeLength.Points(5);
+            style.CellPaddingBottom = OfficeLength.Points(5);
             style.CellPaddingTop = OfficeLength.Points(5);
             style.CellPaddingBottom = OfficeLength.Points(5);
             style.HeaderRowCount = 1;

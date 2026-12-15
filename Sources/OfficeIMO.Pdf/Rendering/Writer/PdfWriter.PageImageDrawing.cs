@@ -44,7 +44,7 @@ internal static partial class PdfWriter {
 
         content
             .TransformMatrix(imageTransform);
-        if (img.SourceCrop?.HasCrop == true) {
+        if (img.SourceCrop.HasCrop) {
             double clipWidth = 1D - img.SourceCrop.Left - img.SourceCrop.Right;
             double clipHeight = 1D - img.SourceCrop.Top - img.SourceCrop.Bottom;
             content.Rectangle(img.SourceCrop.Left, img.SourceCrop.Bottom, clipWidth, clipHeight)

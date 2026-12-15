@@ -149,7 +149,7 @@ public static partial class MarkdownPdfConverterExtensions {
             drawing = FitSvgFigureToPageHeight(drawing, drawingStyle, pdf.Options);
         }
         drawingStyle.Decorative = string.IsNullOrWhiteSpace(altText);
-        if (!drawingStyle.Decorative) drawingStyle.AlternativeText = altText;
+        if (!drawingStyle.Decorative) drawingStyle.AltText = altText;
         pdf.Drawing(drawing, style: drawingStyle, linkUri: linkUri, linkContents: linkUri == null || string.IsNullOrWhiteSpace(linkContents) ? null : linkContents);
         RenderCaption(pdf, caption, figureStyle);
     }

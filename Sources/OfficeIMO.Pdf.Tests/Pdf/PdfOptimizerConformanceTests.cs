@@ -41,7 +41,7 @@ public sealed class PdfOptimizerConformanceTests {
         Assert.Equal(sourceAttachment.Bytes, attachment.Bytes);
         Assert.Equal(sourceAttachment.FileName, attachment.FileName);
         Assert.Equal(sourceAttachment.UnicodeFileName, attachment.UnicodeFileName);
-        Assert.Equal("text/plain", attachment.MimeType);
+        Assert.Equal("text/plain", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         PdfStream outputEmbedded = Assert.IsType<PdfStream>(after[attachment.EmbeddedFileObjectNumber].Value);
         AssertStreamUnchanged(sourceEmbedded, before, outputEmbedded, after);

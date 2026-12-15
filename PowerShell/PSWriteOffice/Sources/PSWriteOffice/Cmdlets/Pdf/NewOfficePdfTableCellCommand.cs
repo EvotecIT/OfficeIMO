@@ -88,7 +88,7 @@ public sealed class NewOfficePdfTableCellCommand : OfficeCmdlet {
             using (OfficeDocumentContext.Push(content))
             using (OfficeDocumentContext.Push(content.Runs)) Content.InvokeReturnAsIs();
         } else content.Runs.Add(new PdfTextRun(Text ?? string.Empty, bold: Bold, italic: Italic,
-            strike: Strikethrough, color: Color, fontSize: Size, underlineStyle: Underline ?? OfficeTextDecorationStyle.None));
+            strikethrough: Strikethrough, color: Color, fontSize: Size, underlineStyle: Underline ?? OfficeTextDecorationStyle.None));
         foreach (var run in content.Runs) {
             if (run.Color == null && Color.HasValue) run.Color(Color.Value);
             if (run.FontSize == null && Size.HasValue) run.FontSize(Size.Value);

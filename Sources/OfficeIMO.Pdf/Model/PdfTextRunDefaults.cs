@@ -7,11 +7,11 @@ namespace OfficeIMO.Pdf;
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTextRunDefaults {
     private OfficeIMO.OfficeTextDecorationStyle _underlineStyle;
-    private OfficeIMO.OfficeTextDecorationStyle _strikeStyle;
+    private OfficeIMO.OfficeTextDecorationStyle _strikethroughStyle;
     private global::OfficeIMO.OfficeLength? _fontSize;
     private string? _fontFamily;
     private PdfStandardFont? _standardFont;
-    private PdfTextBaseline _baseline;
+    private OfficeTextBaseline _baseline;
     private OfficeIMO.Drawing.OfficeTextFeatureSettings _featureSettings = OfficeIMO.Drawing.OfficeTextFeatureSettings.Default;
     private double _horizontalTextScaling = 100D;
 
@@ -30,9 +30,9 @@ public sealed class PdfTextRunDefaults {
     }
 
     /// <summary>Strikethrough pattern for new runs. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> leaves them without strikethrough.</summary>
-    public OfficeIMO.OfficeTextDecorationStyle StrikeStyle {
-        get => _strikeStyle;
-        set { PdfTextRun.ValidateStrikeStyle(value, nameof(StrikeStyle)); _strikeStyle = value; }
+    public OfficeIMO.OfficeTextDecorationStyle StrikethroughStyle {
+        get => _strikethroughStyle;
+        set { PdfTextRun.ValidateStrikethroughStyle(value, nameof(StrikethroughStyle)); _strikethroughStyle = value; }
     }
 
     /// <summary>Foreground colour for new runs. Starts with the colour passed when the paragraph was added.</summary>
@@ -63,7 +63,7 @@ public sealed class PdfTextRunDefaults {
     }
 
     /// <summary>Baseline placement for new runs.</summary>
-    public PdfTextBaseline Baseline {
+    public OfficeTextBaseline Baseline {
         get => _baseline;
         set { Guard.TextBaseline(value, nameof(Baseline)); _baseline = value; }
     }

@@ -14,7 +14,7 @@ internal static partial class PdfWriter {
     private static void ValidateAssociatedFileMetadata(PdfCreateOptions options, PdfFileVersion version) {
         if (version < PdfFileVersion.Pdf20) return;
         foreach (PdfEmbeddedFile file in options.EmbeddedFilesForInspection) {
-            if (string.IsNullOrWhiteSpace(file.MimeType))
+            if (string.IsNullOrWhiteSpace(file.ContentType))
                 throw new InvalidOperationException("A PDF 2.0 associated catalog file requires a MIME type: " + file.FileName);
         }
     }

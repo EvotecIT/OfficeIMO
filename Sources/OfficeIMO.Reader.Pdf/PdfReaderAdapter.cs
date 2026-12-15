@@ -915,7 +915,7 @@ internal static partial class PdfReaderAdapter {
 
     private static void UpdateSourceMetadataFromPdfDocument(SourceMetadata source, PdfDocument document, bool computeHash) {
         PdfArtifactInfo artifact = document.Pipeline.Output!;
-        source.LengthBytes = artifact.ByteCount;
+        source.LengthBytes = artifact.Length;
         if (computeHash) {
             source.SourceHash ??= artifact.Sha256;
         }

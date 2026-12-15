@@ -23,7 +23,7 @@ public sealed class PdfDrawingSvgImageTests {
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } }).Canvas(canvas =>
                 canvas.Image(bytes, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), new PdfImageStyle { Fit = fit,
-                    SourceCrop = new PdfImageSourceCrop(.25D, 0D, 0D, 0D) },
+                    Crop = new OfficeImageSourceCrop(.25D, 0D, 0D, 0D) },
                     rotation: rotation, horizontalFlip: flip)).ToBytes();
         byte[] pdf = Export(svg);
         Assert.Empty(PdfDocument.Load(pdf).Reader.Images());

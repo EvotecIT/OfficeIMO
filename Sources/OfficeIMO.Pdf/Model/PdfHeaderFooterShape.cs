@@ -9,7 +9,7 @@ public sealed class PdfHeaderFooterShape {
     private readonly ShapeBlock _block;
 
     /// <summary>Creates a header/footer shape.</summary>
-    public PdfHeaderFooterShape(OfficeShape shape, OfficeAlignment alignment = OfficeAlignment.Left) {
+    public PdfHeaderFooterShape(OfficeShape shape, OfficeAlignment alignment = OfficeAlignment.Start) {
         Guard.NotNull(shape, nameof(shape));
         alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "PDF header/footer shape");
 

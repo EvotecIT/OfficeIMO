@@ -180,8 +180,15 @@ namespace OfficeIMO.Word.Pdf {
                 if (_page == null) _column.Canvas(build);
                 else _page.Canvas(build);
             }
-            public void Table(IEnumerable<PdfCore.PdfTableCell[]> rows, global::OfficeIMO.OfficeAlignment align, PdfCore.PdfTableStyle? style) => _column.Table(rows, align, style);
-            public void Image(byte[] bytes, double width, double height, global::OfficeIMO.OfficeAlignment? align = null, PdfCore.PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) => _column.Image(bytes, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), align, style: style ?? CreateNativeImageStyle(), linkUri: linkUri, linkContents: linkContents);
+            public void Table(IEnumerable<PdfCore.PdfTableCell[]> rows, global::OfficeIMO.OfficeAlignment align, PdfCore.PdfTableStyle? style) => _column.Table(rows, new PdfCore.PdfTableOptions { Alignment = align, Style = style });
+            public void Image(byte[] bytes, double width, double height, global::OfficeIMO.OfficeAlignment? align = null, PdfCore.PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null) {
+                PdfCore.PdfImageStyle effective = style ?? CreateNativeImageStyle();
+                if (align.HasValue) {
+                    effective = effective.Clone();
+                    effective.Alignment = align.Value;
+                }
+                _column.Image(bytes, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), effective, linkUri, linkContents);
+            }
         }
 
         /// <summary>Preserves text layout inside decorations while the surrounding panel owns paragraph spacing.</summary>

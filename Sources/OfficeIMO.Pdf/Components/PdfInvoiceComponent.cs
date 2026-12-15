@@ -116,7 +116,7 @@ public sealed class PdfInvoiceComponent : IPdfComponent {
             .Table(new[] {
                 new[] { "Seller", Seller.ToDisplayText(), "Customer", Customer.ToDisplayText() },
                 new[] { "Issued", IssueDate.ToString("d", _culture), "Due", DueDate?.ToString("d", _culture) ?? string.Empty }
-            }, style: new PdfTableStyle { HeaderRowCount = 0, RowStripeFill = null, SpacingAfter = global::OfficeIMO.OfficeLength.Points(12) });
+            }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, BandedRowFill = null, SpacingAfter = global::OfficeIMO.OfficeLength.Points(12) } });
 
         var rows = new List<string[]> {
             InvoiceHeaders
@@ -137,7 +137,7 @@ public sealed class PdfInvoiceComponent : IPdfComponent {
             summary.AddPageFooterRow("Carried forward", string.Empty, string.Empty, string.Empty, total.RunningToken + " " + CurrencyCode);
             summary.AddContinuationHeaderRow("Brought forward", string.Empty, string.Empty, string.Empty, total.BroughtForwardToken + " " + CurrencyCode);
         }
-        content.Table(rows, style: lineStyle);
+        content.Table(rows, new PdfTableOptions { Style = lineStyle });
         content.Paragraph(paragraph => {
             paragraph.AddText("Subtotal: ").SetBold();
             paragraph.AddText(Money(Subtotal));

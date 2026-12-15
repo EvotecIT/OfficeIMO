@@ -30,12 +30,12 @@ public partial class PdfDocumentVisualQualityTests {
                 if (child == "image-row") panel.Row(row => row.PercentColumn(100, Image));
                 else Image(panel);
             } else if (child == "table") {
-                panel.Table(new[] { new[] { "A" }, new[] { "B" } }, style: new PdfTableStyle {
+                panel.Table(new[] { new[] { "A" }, new[] { "B" } }, new PdfTableOptions { Style = new PdfTableStyle {
                     HeaderRowCount = 0, FontSize = Pt(10), LineHeight = 2,
-                    FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { Pt(20), Pt(20) }, CellPaddingX = Pt(0), CellPaddingY = Pt(0),
-                    BorderWidth = Pt(0), BorderColor = null, RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0),
+                    FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { Pt(20), Pt(20) }, CellPaddingLeft = Pt(0), CellPaddingRight = Pt(0), CellPaddingTop = Pt(0), CellPaddingBottom = Pt(0),
+                    BorderWidth = Pt(0), BorderColor = null, BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0),
                     SpacingBefore = Pt(0), SpacingAfter = Pt(0), KeepTogether = true
-                });
+                } });
             } else {
                 panel.Panel(inner => inner.Paragraph(p => p.AddText("A\nB"), style: new PdfParagraphStyle {
                     FontSize = Pt(10), LineSpacing = PdfLineSpacing.Exact(Pt(20)),

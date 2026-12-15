@@ -93,7 +93,7 @@ internal static partial class PdfWriter {
             underline: false,
             color: watermark.Color,
             italic: watermark.Italic,
-            strike: false,
+            strikethrough: false,
             fontSize: watermark.FontSize,
             standardFont: baseFont);
         return NormalizeFallbackRuns(new[] { run }, baseFont, options);

@@ -11,9 +11,9 @@ internal static class PdfEmbeddedFileDictionaryBuilder {
 
         var sb = new StringBuilder();
         sb.Append("<< /Type /EmbeddedFile");
-        if (!string.IsNullOrWhiteSpace(file.MimeType)) {
+        if (!string.IsNullOrWhiteSpace(file.ContentType)) {
             sb.Append(" /Subtype /")
-                .Append(PdfSyntaxEscaper.Name(file.MimeType!));
+                .Append(PdfSyntaxEscaper.Name(file.ContentType!));
         }
 
         sb.Append(" /Length ")

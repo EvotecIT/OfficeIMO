@@ -313,7 +313,7 @@ public sealed partial class OfficeVisualIntegrationTests {
             .ToBytes();
         string content = Encoding.ASCII.GetString(pdf);
 
-        Assert.Null(style.AlternativeText);
+        Assert.Null(style.AltText);
         Assert.Contains(
             "/Figure << /Alt <517561727465726C792073657276696365206865616C7468206163726F73732041504920616E6420776F726B65722074696572732E>",
             content,

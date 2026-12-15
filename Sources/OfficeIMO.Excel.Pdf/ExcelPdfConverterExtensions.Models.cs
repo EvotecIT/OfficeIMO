@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private sealed class WorksheetImageExportData {
-            public WorksheetImageExportData(byte[] bytes, double widthPoints, double heightPoints, string cellReference, int rowIndex, int columnIndex, double offsetXPoints, double offsetYPoints, double rotationDegrees, bool horizontalFlip, bool verticalFlip, string? alternativeText, PdfCore.PdfImageSourceCrop? sourceCrop, string? linkUri) {
+            public WorksheetImageExportData(byte[] bytes, double widthPoints, double heightPoints, string cellReference, int rowIndex, int columnIndex, double offsetXPoints, double offsetYPoints, double rotationDegrees, bool horizontalFlip, bool verticalFlip, string? alternativeText, global::OfficeIMO.OfficeImageSourceCrop? sourceCrop, string? linkUri) {
                 Bytes = bytes;
                 WidthPoints = widthPoints;
                 HeightPoints = heightPoints;
@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel.Pdf {
             public bool HorizontalFlip { get; }
             public bool VerticalFlip { get; }
             public string? AlternativeText { get; }
-            public PdfCore.PdfImageSourceCrop? SourceCrop { get; }
+            public global::OfficeIMO.OfficeImageSourceCrop? SourceCrop { get; }
             public string? LinkUri { get; }
         }
 

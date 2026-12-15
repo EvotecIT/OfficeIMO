@@ -198,7 +198,7 @@ public sealed class PdfShapeGroupTests {
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
         var page = Assert.Single(pdf.Reader.Pages(), item => pdf.Reader.Text(OfficePageSelector.From(item.PageNumber)).Contains("ANCHOR"));
         Assert.True(page.PageNumber > 1);
-        Assert.Equal(page.PageNumber, Assert.Single(pdf.Images.Placements()).PageNumber);
+        Assert.Equal(page.PageNumber, Assert.Single(pdf.Images.GetPlacements()).PageNumber);
         var bitmap = Render(pdf, page.PageNumber);
         // The group starts at the final paragraph top, rather than at the page top.
         AssertPixel(bitmap, 15, 5, 255, 255, 255);
@@ -338,7 +338,7 @@ public sealed class PdfShapeGroupTests {
             Assert.False(paragraph.IsImage);
             var result = word.ConvertToPdfWithEvidence();
             var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-            var image = Assert.Single(pdf.Images.Placements());
+            var image = Assert.Single(pdf.Images.GetPlacements());
             Assert.Equal(72D, image.X, 3);
             Assert.Equal(20D, image.Width, 3);
             Assert.Single(pdf.Reader.Pages());
@@ -375,7 +375,7 @@ public sealed class PdfShapeGroupTests {
             Assert.Throws<InvalidDataException>(() => word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
             var allowed = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 2 });
             var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(allowed.Value.ToBytes()));
-            Assert.Equal(2, pdf.Images.Placements().Count());
+            Assert.Equal(2, pdf.Images.GetPlacements().Count());
         } finally { File.Delete(imagePath); }
     }
 

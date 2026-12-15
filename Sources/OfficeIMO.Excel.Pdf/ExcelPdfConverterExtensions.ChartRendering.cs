@@ -21,8 +21,10 @@ namespace OfficeIMO.Excel.Pdf {
             item.Drawing(drawing, global::OfficeIMO.OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2D), spacingAfter: global::OfficeIMO.OfficeLength.Points(6D));
             // The shared chart legend renders point fill, no-fill, hatch, and outline. A table cell
             // can only reproduce a solid fill, so keep the data table uncolored for styled radial charts.
-            item.Table(CreateChartLegendRows(snapshot), global::OfficeIMO.OfficeAlignment.Left,
-                CreateChartLegendStyle(useStyledRadialLegend ? 0 : GetChartLegendColorCount(snapshot), options.ChartRendering.Style));
+            item.Table(CreateChartLegendRows(snapshot), new PdfCore.PdfTableOptions {
+                Alignment = global::OfficeIMO.OfficeAlignment.Left,
+                Style = CreateChartLegendStyle(useStyledRadialLegend ? 0 : GetChartLegendColorCount(snapshot), options.ChartRendering.Style)
+            });
         }
 
         // Draws a worksheet chart and reports what the renderer approximates and any drawing quality issues.
@@ -272,8 +274,10 @@ namespace OfficeIMO.Excel.Pdf {
                 HeaderRowCount = 1,
                 FontSize = global::OfficeIMO.OfficeLength.Points(8.5D),
                 HeaderFontSize = global::OfficeIMO.OfficeLength.Points(8.5D),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4D),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2D),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4D),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4D),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2D),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2D),
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225),
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255),
                 ColumnWidthWeights = new List<double> { 0.7D, 1.3D },

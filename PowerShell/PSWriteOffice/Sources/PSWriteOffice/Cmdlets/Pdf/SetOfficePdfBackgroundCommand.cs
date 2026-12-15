@@ -34,7 +34,7 @@ public sealed class SetOfficePdfBackgroundCommand : PSCmdlet {
     protected override void ProcessRecord() {
         var context = PdfDslContext.Require(this);
         if (ParameterSetName == "Image") {
-            var bytes = PdfImageDocumentSource.FromFile(PdfCommandUtilities.ResolvePath(this, ImagePath)).GetBytes();
+            var bytes = PdfImageDocumentSource.FromFile(PdfCommandUtilities.ResolvePath(this, ImagePath)).ToBytes();
             context.ConfigurePage(page => page.BackgroundImage(bytes, Fit, Opacity));
         } else if (ParameterSetName == "Clear") {
             context.ConfigurePage(page => {

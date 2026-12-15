@@ -525,7 +525,8 @@ public partial class PdfDocumentVisualQualityTests {
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         };
         var tableStyle = PdfTableStyles.Minimal();
-        tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(22);
+        tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(22);
+        tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(22);
         var theme = new PdfTheme {
             TextStyle = textStyle,
             ParagraphStyle = paragraphStyle,
@@ -552,7 +553,8 @@ public partial class PdfDocumentVisualQualityTests {
         textStyle.FontSize = global::OfficeIMO.OfficeLength.Points(8);
         textStyle.Color = global::OfficeIMO.OfficeColor.Black;
         paragraphStyle.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(0);
-        tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
+        tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
         theme.TextStyle = new PdfTextStyle {
             Font = PdfStandardFont.Helvetica,
             FontSize = global::OfficeIMO.OfficeLength.Points(8),
@@ -606,11 +608,11 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(16, (options.DefaultHeadingStyles.Level2!.FontSize?.ToPoints()));
         Assert.Equal(13.5, (options.DefaultHeadingStyles.Level3!.FontSize?.ToPoints()));
         Assert.True(options.DefaultHeadingStyles.Level1.KeepWithNext);
-        Assert.Equal(18, options.DefaultListStyle!.LeftIndent.ToPoints());
+        Assert.Equal(18, options.DefaultListStyle!.IndentStart.ToPoints());
         Assert.Equal(6, (options.DefaultListStyle.MarkerGap?.ToPoints()));
         Assert.Equal(8, (options.DefaultListStyle.SpacingAfter?.ToPoints()));
-        Assert.Equal(5, options.DefaultTableStyle!.CellPaddingX.ToPoints());
-        Assert.Equal(5, options.DefaultTableStyle.CellPaddingY.ToPoints());
+        Assert.Equal(5, options.DefaultTableStyle!.EffectiveCellPaddingLeft);
+        Assert.Equal(5, options.DefaultTableStyle.EffectiveCellPaddingTop);
         Assert.Equal(8, options.DefaultPanelStyle!.PaddingX.ToPoints());
         Assert.Equal(8, options.DefaultPanelStyle.SpacingAfter.ToPoints());
         Assert.Equal(0.7, options.DefaultHorizontalRuleStyle!.Thickness.ToPoints());
@@ -643,7 +645,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(14, (compact.DefaultRowStyle!.Gap?.ToPoints()));
 
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175), report.DefaultTableStyle!.HeaderFill);
-        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), report.DefaultTableStyle.RowStripeFill);
+        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255), report.DefaultTableStyle.BandedRowFill);
         Assert.Equal(9.25, report.DefaultTableStyle.FontSize?.ToPoints());
         Assert.Equal(21, (report.DefaultHeadingStyles!.Level1!.FontSize?.ToPoints()));
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175), report.DefaultHeadingStyles.Level2!.Color);
@@ -732,7 +734,8 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void PdfDocument_OptionsAppliedThemeRendersReusableDefaults() {
         var tableStyle = PdfTableStyles.Minimal();
-        tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(22);
+        tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(22);
+        tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(22);
         var options = new PdfCreateOptions {
                 PageSetup = {
                     Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(260)),

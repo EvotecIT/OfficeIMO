@@ -89,7 +89,7 @@ public sealed class OfficeConverterEpubTests {
         Assert.True(start.DestinationTop > authored.DestinationTop);
         Assert.True(text.IndexOf("Opening text", StringComparison.Ordinal) < text.IndexOf("Closing text", StringComparison.Ordinal));
         Assert.Equal(22D, Assert.Single(pdf.Read().TextBlocks, block => block.Text == "Opening text").FontSize, precision: 2);
-        Assert.Equal(new[] { 1, 2 }, pdf.Images.Placements().Select(placement => placement.PageNumber));
+        Assert.Equal(new[] { 1, 2 }, pdf.Images.GetPlacements().Select(placement => placement.PageNumber));
         PdfBookmarkItem root = Assert.Single(pdf.Inspect().Bookmarks);
         Assert.Equal("Beginning", root.Title);
         Assert.Equal(2, root.PageNumber);

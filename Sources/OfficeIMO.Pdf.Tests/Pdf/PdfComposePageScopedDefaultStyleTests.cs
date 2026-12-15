@@ -143,14 +143,14 @@ namespace OfficeIMO.Tests.Pdf {
         public void ComposePage_DefaultListStyleAppliesOnlyToThatPageAndSnapshotsInput() {
             var style = new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(13),
-                LeftIndent = global::OfficeIMO.OfficeLength.Points(14),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(14),
                 Color = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30)
             };
             var doc = PdfDocument.Create(new PdfCreateOptions {
                 DefaultFont = PdfStandardFont.Helvetica,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
                 // Keep a distinct document fallback to detect page-style leakage.
-                DefaultListStyle = new PdfListStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), LeftIndent = global::OfficeIMO.OfficeLength.Points(0), MarkerGap = global::OfficeIMO.OfficeLength.Points(2.78) }
+                DefaultListStyle = new PdfListStyle { FontSize = global::OfficeIMO.OfficeLength.Points(10), IndentStart = global::OfficeIMO.OfficeLength.Points(0), MarkerGap = global::OfficeIMO.OfficeLength.Points(2.78) }
             });
 
             doc.Compose(c => {
@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests.Pdf {
                 });
 
                 style.FontSize = global::OfficeIMO.OfficeLength.Points(30);
-                style.LeftIndent = global::OfficeIMO.OfficeLength.Points(0);
+                style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 style.Color = global::OfficeIMO.OfficeColor.Black;
 
                 c.Page(page => {
@@ -400,7 +400,8 @@ namespace OfficeIMO.Tests.Pdf {
                 Color = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30)
             };
             var tableStyle = PdfTableStyles.Minimal();
-            tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(22);
+            tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(22);
+            tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(22);
             var theme = new PdfTheme {
                 TextStyle = textStyle,
                 TableStyle = tableStyle
@@ -425,7 +426,8 @@ namespace OfficeIMO.Tests.Pdf {
                 });
 
                 textStyle.FontSize = global::OfficeIMO.OfficeLength.Points(8);
-                tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
+                tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+                tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
                 theme.TextStyle = new PdfTextStyle {
                     Font = PdfStandardFont.Helvetica,
                     FontSize = global::OfficeIMO.OfficeLength.Points(8)
@@ -462,7 +464,8 @@ namespace OfficeIMO.Tests.Pdf {
         [Fact]
         public void ComposePage_DefaultTableStyleAppliesOnlyToThatPageAndSnapshotsInput() {
             var style = PdfTableStyles.Minimal();
-            style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(22);
+            style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(22);
+            style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(22);
             var doc = PdfDocument.Create(new PdfCreateOptions {
                 DefaultFont = PdfStandardFont.Helvetica,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
@@ -480,7 +483,8 @@ namespace OfficeIMO.Tests.Pdf {
                             })));
                 });
 
-                style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
+                style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+                style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
 
                 c.Page(page => {
                     page.Margin(global::OfficeIMO.OfficeLength.Points(30));

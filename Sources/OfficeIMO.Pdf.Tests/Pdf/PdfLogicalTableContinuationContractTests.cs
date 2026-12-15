@@ -387,8 +387,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
                 HeaderRowCount = 2,
                 RepeatHeaderRowCount = 2,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
     }
@@ -414,8 +414,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
                 HeaderRowCount = 1,
                 HeaderBold = true,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(80) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
             })
             .PageBreak()
             .Table(new[] {
@@ -427,8 +427,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
                 HeaderRowCount = 1,
                 HeaderBold = true,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(80) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
             })
             .ToBytes();
     }
@@ -457,8 +457,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
             }, style: new PdfTableStyle {
                 HeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4D),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2D)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4D),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2D)
             })
             .PageBreak()
             .Paragraph(paragraph => paragraph.AddText("Scanned page placeholder."))
@@ -484,8 +484,8 @@ public sealed class PdfLogicalTableContinuationContractTests {
             }, style: new PdfTableStyle {
                 HeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(firstColumnWidth), global::OfficeIMO.OfficeLength.Points(secondColumnWidth) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
             })
             .ToBytes();
 

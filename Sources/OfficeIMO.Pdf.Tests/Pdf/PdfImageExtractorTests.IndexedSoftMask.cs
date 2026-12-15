@@ -19,7 +19,7 @@ public partial class PdfImageExtractorTests {
         PdfLogicalImage remapped = Assert.Single(read.Pages[2].Images);
         Assert.All(new[] { first, second, remapped }, image => {
             Assert.Equal(9, image.SourceImage.ObjectNumber);
-            Assert.Equal("image/png", image.MimeType);
+            Assert.Equal("image/png", image.ContentType);
             Assert.True(image.SourceImage.TransparencyMaskResolved);
             Assert.Single(image.Placements);
         });

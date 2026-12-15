@@ -119,7 +119,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, new PdfTableOptions { Style = invoiceStyle })))
     .Save("Invoice-lines.pdf");
 #endregion
 #endif

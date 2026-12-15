@@ -21,7 +21,7 @@ public sealed class PdfNativeSaveLossTests {
         using var destination = new MemoryStream(); destination.Write(original, 0, original.Length);
         using PdfDocument document = PdfDocument.Create(builder => builder.Content(content => content.Canvas(canvas =>
             canvas.TextBox("First\nSecond\nThird", global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(18D),
-                new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9D), PaddingX = global::OfficeIMO.OfficeLength.Points(0D), PaddingY = global::OfficeIMO.OfficeLength.Points(0D) }))));
+                new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9D), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), PaddingRight = global::OfficeIMO.OfficeLength.Points(0D), PaddingTop = global::OfficeIMO.OfficeLength.Points(0D), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D) }))));
         var options = new PdfSaveOptions { Encryption = encrypt ? PdfStandardEncryptionOptions.ForPermissions("owner-secret", PdfStandardPermissions.Print) : null };
         try {
             for (int attempt = 0; attempt < 2; attempt++) {

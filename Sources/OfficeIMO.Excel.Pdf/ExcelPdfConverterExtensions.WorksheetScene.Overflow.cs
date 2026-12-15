@@ -296,7 +296,7 @@ namespace OfficeIMO.Excel.Pdf {
                     BorderColor = null,
                     HeaderFill = null,
                     FooterFill = null,
-                    RowStripeFill = null,
+                    BandedRowFill = null,
                     HeaderRowCount = 0,
                     HeaderBold = false,
                     RightAlignNumeric = false,
@@ -305,8 +305,10 @@ namespace OfficeIMO.Excel.Pdf {
                     HeaderFontSize = sceneStyle.FontSize,
                     FooterFontSize = sceneStyle.FontSize,
                     LineHeight = 1D,
-                    CellPaddingX = OfficeLength.Points(WorksheetCellPaddingX * scale),
-                    CellPaddingY = OfficeLength.Points(0D),
+                    CellPaddingLeft = OfficeLength.Points(WorksheetCellPaddingX * scale),
+                    CellPaddingRight = OfficeLength.Points(WorksheetCellPaddingX * scale),
+                    CellPaddingTop = OfficeLength.Points(0D),
+                    CellPaddingBottom = OfficeLength.Points(0D),
                     ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(width) },
                     FixedRowHeights = new List<OfficeLength?> { OfficeLength.Points(height) },
                     Alignments = new List<global::OfficeIMO.OfficeAlignment> { overflow.Alignment },
@@ -315,7 +317,7 @@ namespace OfficeIMO.Excel.Pdf {
                     PreserveWidth = true,
                     SpacingBefore = OfficeLength.Points(0D),
                     SpacingAfter = OfficeLength.Points(0D),
-                    AlternativeText = "Worksheet " + plan.SheetName + " cell text"
+                    AltText = "Worksheet " + plan.SheetName + " cell text"
                 };
                 // The spilled text box is a one-cell table; its findings belong to the source cell.
                 Func<int, int, PdfCore.PdfTableCellDiagnosticAddress?>? sourceCell = CreateWorksheetCellAddress(plan.SheetName, data.CellReferences, data.MergedCells);

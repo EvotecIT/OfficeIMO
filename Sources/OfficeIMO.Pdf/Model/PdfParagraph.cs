@@ -72,7 +72,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddLink(string text, string uri, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.Link(text, uri, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikeStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle));
     }
 
     /// <summary>Appends a hyperlink run that points to a document bookmark.</summary>
@@ -84,7 +84,7 @@ public sealed class PdfParagraph {
     public PdfTextRun AddBookmarkLink(string text, string bookmarkName, global::OfficeIMO.OfficeColor? color = null, bool underline = true, string? contents = null) {
         PdfTextRunDefaults d = RunDefaults;
         return AddRun(PdfTextRun.LinkToBookmark(text, bookmarkName, color ?? d.Color, underline, contents, d.Baseline, d.FontSize, d.BackgroundColor, d.StandardFont, d.FontFamily,
-            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikeStyle));
+            underline ? d.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None, d.StrikethroughStyle));
     }
 
     /// <summary>Appends an inline visual; flexible rules take their typography from <see cref="RunDefaults"/>.</summary>
@@ -130,9 +130,9 @@ public sealed class PdfParagraph {
 
     private PdfTextRun CreateRun(string text, PdfTabLeaderStyle tabLeader = PdfTabLeaderStyle.None, PdfTabAlignment tabAlignment = PdfTabAlignment.Left) {
         PdfTextRunDefaults d = RunDefaults;
-        return new PdfTextRun(text, d.Bold, underline: false, d.Color, d.Italic, strike: false, d.FontSize, d.StandardFont,
+        return new PdfTextRun(text, d.Bold, underline: false, d.Color, d.Italic, strikethrough: false, d.FontSize, d.StandardFont,
             baseline: d.Baseline, tabLeader: tabLeader, tabAlignment: tabAlignment, backgroundColor: d.BackgroundColor, fontFamily: d.FontFamily,
-            underlineStyle: d.UnderlineStyle, strikeStyle: d.StrikeStyle);
+            underlineStyle: d.UnderlineStyle, strikethroughStyle: d.StrikethroughStyle);
     }
 
     private PdfTextRun CreateStyleTemplate() => CreateRun("template").ApplyParagraphDefaults(RunDefaults);

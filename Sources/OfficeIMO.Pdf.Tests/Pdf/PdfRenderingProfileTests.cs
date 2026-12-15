@@ -805,10 +805,10 @@ public sealed class PdfRenderingProfileTests {
             underline: true,
             color: global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30),
             italic: true,
-            strike: true,
+            strikethrough: true,
             fontSize: global::OfficeIMO.OfficeLength.Points(13),
             standardFont: PdfStandardFont.Courier,
-            baseline: PdfTextBaseline.Superscript,
+            baseline: OfficeTextBaseline.Superscript,
             backgroundColor: global::OfficeIMO.OfficeColor.FromRgb(40, 50, 60),
             fontFamily: "Scoped");
         IReadOnlyList<PdfTextRun> runs = plan.ToNamedTextRuns(
@@ -819,10 +819,10 @@ public sealed class PdfRenderingProfileTests {
         Assert.True(runs[0].Underline);
         Assert.Equal(styleTemplate.Color, runs[0].Color);
         Assert.True(runs[0].Italic);
-        Assert.True(runs[0].Strike);
+        Assert.True(runs[0].Strikethrough);
         Assert.Equal(13, (runs[0].FontSize?.ToPoints()));
         Assert.Equal(PdfStandardFont.Courier, runs[0].StandardFont);
-        Assert.Equal(PdfTextBaseline.Superscript, runs[0].Baseline);
+        Assert.Equal(OfficeTextBaseline.Superscript, runs[0].Baseline);
         Assert.Equal(styleTemplate.BackgroundColor, runs[0].BackgroundColor);
         Assert.Null(runs[0].FontFamily);
         Assert.Equal("A", runs[1].Text);

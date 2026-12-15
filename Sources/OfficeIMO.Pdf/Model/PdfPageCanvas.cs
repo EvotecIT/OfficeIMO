@@ -103,17 +103,17 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Groups absolute canvas content as one tagged figure with alternative text.</summary>
-    public PdfPageCanvas Figure(string alternativeText, Action<PdfPageCanvas> build) => Figure(alternativeText, build, logicalOrder: null);
+    public PdfPageCanvas Figure(string altText, Action<PdfPageCanvas> build) => Figure(altText, build, logicalOrder: null);
 
-    internal PdfPageCanvas Figure(string alternativeText, Action<PdfPageCanvas> build, long? logicalOrder) {
-        Guard.NotNullOrWhiteSpace(alternativeText, nameof(alternativeText));
+    internal PdfPageCanvas Figure(string altText, Action<PdfPageCanvas> build, long? logicalOrder) {
+        Guard.NotNullOrWhiteSpace(altText, nameof(altText));
         Guard.NotNull(build, nameof(build));
         var nestedCanvas = new PdfPageCanvas(allowOutOfPageCoordinates: true);
         build(nestedCanvas);
         if (nestedCanvas.Items.Count == 0) {
             throw new ArgumentException("Canvas figures require at least one content item.", nameof(build));
         }
-        _items.Add(new PdfCanvasFigureItem(alternativeText.Trim(), nestedCanvas.Items, logicalOrder));
+        _items.Add(new PdfCanvasFigureItem(altText.Trim(), nestedCanvas.Items, logicalOrder));
         return this;
     }
 
@@ -295,11 +295,11 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds a supported image at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style, string? linkUri, string? linkContents, string? alternativeText, double rotation) =>
-        Image(imageBytes, x, y, width, height, style, linkUri, linkContents, alternativeText, rotation, horizontalFlip: false, verticalFlip: false);
+    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style, string? linkUri, string? linkContents, string? altText, double rotation) =>
+        Image(imageBytes, x, y, width, height, style, linkUri, linkContents, altText, rotation, horizontalFlip: false, verticalFlip: false);
 
     /// <summary>Adds a supported image at fixed top-left page coordinates.</summary>
-    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? alternativeText = null, double rotation = 0D, bool horizontalFlip = false, bool verticalFlip = false) {
+    public PdfPageCanvas Image(byte[] imageBytes, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null, double rotation = 0D, bool horizontalFlip = false, bool verticalFlip = false) {
         Guard.NotNullOrEmpty(imageBytes, nameof(imageBytes));
         return ImageShared(
             PdfCanvasImageResource.Create(imageBytes),
@@ -310,7 +310,7 @@ public sealed partial class PdfPageCanvas {
             style,
             linkUri,
             linkContents,
-            alternativeText,
+            altText,
             rotation,
             horizontalFlip,
             verticalFlip);
@@ -323,7 +323,7 @@ public sealed partial class PdfPageCanvas {
             x, y, width, height, style: style, linkUri: linkUri, linkContents: linkContents, horizontalFlip: horizontalFlip,
             verticalFlip: verticalFlip, foreground: true, foregroundZOrder: zOrder);
 
-    internal PdfPageCanvas ImageShared(PdfCanvasImageResource imageResource, double x, double y, double width, double height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? alternativeText = null, double rotation = 0D, bool horizontalFlip = false, bool verticalFlip = false, bool foreground = false, uint foregroundZOrder = 0, long? logicalOrder = null) {
+    internal PdfPageCanvas ImageShared(PdfCanvasImageResource imageResource, double x, double y, double width, double height, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null, double rotation = 0D, bool horizontalFlip = false, bool verticalFlip = false, bool foreground = false, uint foregroundZOrder = 0, long? logicalOrder = null) {
         Guard.NotNull(imageResource, nameof(imageResource));
         ValidateCanvasCoordinate(x, nameof(x));
         ValidateCanvasCoordinate(y, nameof(y));
@@ -332,7 +332,7 @@ public sealed partial class PdfPageCanvas {
         Guard.OptionalUriAction(linkUri, nameof(linkUri));
         ValidateFiniteRotation(rotation, nameof(rotation), "Canvas image rotation angle must be finite.");
 
-        PdfImageStyle? imageStyle = PdfDocument.CreateImageStyle(OfficeAlignment.Left, style?.ClipPath, style?.Fit, spacingBefore: 0D, spacingAfter: 0D, style, alternativeText);
+        PdfImageStyle? imageStyle = PdfDocument.CreateImageStyle(OfficeAlignment.Left, style?.ClipPath, style?.Fit, spacingBefore: 0D, spacingAfter: 0D, style, altText);
         if (imageStyle != null) {
             PdfDocument.ValidateImageStyleForBox(imageStyle, width, height, nameof(style));
         }
@@ -553,7 +553,7 @@ public sealed partial class PdfPageCanvas {
                 run.Underline,
                 applyTextColor ? style.TextColor : run.Color,
                 run.Italic,
-                run.Strike,
+                run.Strikethrough,
                 (applyFontSize ? style.FontSize!.Value : run.FontSize),
                 applyFont ? style.Font : run.StandardFont,
                 run.LinkUri,
@@ -565,7 +565,7 @@ public sealed partial class PdfPageCanvas {
                 run.BackgroundColor,
                 run.FontFamily,
                 run.UnderlineStyle,
-                run.StrikeStyle,
+                run.StrikethroughStyle,
                 run.DecorationColor)
                 .WithSpacingFrom(run).WithFeatureSettings(run.FeatureSettings)
                 .WithTextDirection(run.TextDirection));
@@ -695,14 +695,14 @@ internal sealed class PdfCanvasArtifactItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasFigureItem : PdfCanvasItem {
-    public PdfCanvasFigureItem(string alternativeText, IReadOnlyList<PdfCanvasItem> items, long? logicalOrder = null)
+    public PdfCanvasFigureItem(string altText, IReadOnlyList<PdfCanvasItem> items, long? logicalOrder = null)
         : base(0D, 0D) {
-        AlternativeText = alternativeText;
+        AltText = altText;
         Items = items;
         LogicalOrder = logicalOrder;
     }
 
-    public string AlternativeText { get; }
+    public string AltText { get; }
     internal long? LogicalOrder { get; }
     public IReadOnlyList<PdfCanvasItem> Items { get; }
 }

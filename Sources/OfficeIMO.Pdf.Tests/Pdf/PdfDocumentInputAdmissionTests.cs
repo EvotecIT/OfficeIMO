@@ -190,7 +190,7 @@ namespace OfficeIMO.Tests.Pdf
             Assert.Equal("1.7", PdfInspector.Probe(bytes).HeaderVersion);
             PdfArtifactInfo artifact = PdfArtifactInfo.Capture(bytes);
             Assert.Null(artifact.PageCount);
-            Assert.Equal(bytes.LongLength, artifact.ByteCount);
+            Assert.Equal(bytes.LongLength, artifact.Length);
             Assert.False(string.IsNullOrEmpty(artifact.Sha256));
         }
 

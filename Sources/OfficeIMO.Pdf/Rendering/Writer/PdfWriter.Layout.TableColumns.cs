@@ -15,11 +15,11 @@ internal static partial class PdfWriter {
     }
 
     private static double ResolveTableFrameWidth(PdfTableStyle style, double containerWidth) {
-        if (double.IsNaN(style.LeftIndent.ToPoints()) || double.IsInfinity(style.LeftIndent.ToPoints())) {
+        if (double.IsNaN(style.IndentStart.ToPoints()) || double.IsInfinity(style.IndentStart.ToPoints())) {
             throw new ArgumentException("Table left indent must be a finite value.");
         }
 
-        double frameWidth = containerWidth - style.LeftIndent.ToPoints();
+        double frameWidth = containerWidth - style.IndentStart.ToPoints();
         if (frameWidth <= 0.001 || double.IsNaN(frameWidth) || double.IsInfinity(frameWidth)) {
             throw new ArgumentException("Table left indent must leave a positive table width.");
         }
@@ -344,7 +344,7 @@ internal static partial class PdfWriter {
     }
 
     private static double ResolveTableX(OfficeAlignment alignment, PdfTableStyle style, double containerLeft, double containerWidth, double tableWidth) {
-        double frameLeft = containerLeft + style.LeftIndent.ToPoints() + style.HorizontalOffset.ToPoints();
+        double frameLeft = containerLeft + style.IndentStart.ToPoints() + style.HorizontalOffset.ToPoints();
         double frameWidth = ResolveTableFrameWidth(style, containerWidth);
         double alignmentSpace = frameWidth - tableWidth;
         if (!style.AllowWidthBeyondFrame) alignmentSpace = Math.Max(0D, alignmentSpace);

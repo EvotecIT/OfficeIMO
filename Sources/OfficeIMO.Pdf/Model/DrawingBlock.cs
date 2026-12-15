@@ -10,7 +10,7 @@ internal sealed class DrawingBlock : IPdfBlock {
     public OfficeAlignment Alignment => (Style ?? new PdfDrawingStyle()).Alignment;
     public double SpacingBefore => (Style ?? new PdfDrawingStyle()).SpacingBefore.ToPoints();
     public double SpacingAfter => (Style ?? new PdfDrawingStyle()).SpacingAfter.ToPoints();
-    public string? AlternativeText => Style?.AlternativeText;
+    public string? AltText => Style?.AltText;
     public bool Decorative => Style?.Decorative == true;
 
     /// <summary>Retains the factory's private validated style. Shared scene snapshots must remain immutable and unavailable to caller edits.</summary>

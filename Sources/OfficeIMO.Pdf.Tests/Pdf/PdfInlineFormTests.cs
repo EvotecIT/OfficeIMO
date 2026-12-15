@@ -100,7 +100,7 @@ public sealed class PdfInlineFormTests {
         } };
         byte[] source = PdfDocument.Create(Options(400, 160)).Table(rows, style: new PdfTableStyle {
             HeaderRowCount = 0, HeaderBold = false, FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 1.2D,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderColor = null,
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), BorderColor = null,
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(110), global::OfficeIMO.OfficeLength.Points(110), global::OfficeIMO.OfficeLength.Points(110) }, MaxWidth = global::OfficeIMO.OfficeLength.Points(330), PreserveWidth = true
         }).ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(source);

@@ -877,7 +877,7 @@ public static partial class PdfPowerPointConverterExtensions {
         string.Concat((value ?? string.Empty).Where(static ch => !char.IsWhiteSpace(ch)));
 
     private static OfficeImageFormat ResolveImageFormat(PdfCore.PdfExtractedImage image) =>
-        image.MimeType?.ToLowerInvariant() switch {
+        image.ContentType?.ToLowerInvariant() switch {
             "image/png" => OfficeImageFormat.Png,
             "image/jpeg" => OfficeImageFormat.Jpeg,
             "image/gif" => OfficeImageFormat.Gif,

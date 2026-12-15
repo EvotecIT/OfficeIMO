@@ -42,7 +42,7 @@ internal static partial class PdfReaderAdapter {
                     + "-image-" + imageIndex.ToString(CultureInfo.InvariantCulture)
             },
             SourceName = image.ResourceName,
-            MimeType = image.MimeType,
+            MimeType = image.ContentType,
             Width = image.Width,
             Height = image.Height,
             X = placement?.X,

@@ -291,14 +291,14 @@ public class PdfDocumentWorkflowTests {
                                 column.Table(new[] {
                                     new[] { "Name", "Value" },
                                     new[] { "Alpha", longValue }
-                                }, style: new PdfTableStyle {
+                                }, new PdfTableOptions { Style = new PdfTableStyle {
                                     FontSize = global::OfficeIMO.OfficeLength.Points(18),
                                     HeaderFontSize = global::OfficeIMO.OfficeLength.Points(18),
                                     MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(7),
                                     ShrinkTextToFit = true,
                                     ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(54), global::OfficeIMO.OfficeLength.Points(108) },
                                     HeaderRowCount = 1
-                                }))))))
+                                } }))))))
             .ToBytes();
 
         PdfDocument document = PdfDocument.Load(new System.IO.MemoryStream(bytes));
@@ -483,7 +483,7 @@ public class PdfDocumentWorkflowTests {
         PdfAttachmentInfo attachment = Assert.Single(attachmentDocument.Reader.AttachmentMetadata());
         Assert.Equal("payload.txt", attachment.Name);
         Assert.Equal("payload.txt", attachment.FileName);
-        Assert.Equal("text/plain", attachment.MimeType);
+        Assert.Equal("text/plain", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         Assert.False(attachment.IsAssociatedFile);
         Assert.Single(attachmentDocument.Reader.AttachmentMetadataByName("payload.txt"));
@@ -1389,7 +1389,7 @@ public class PdfDocumentWorkflowTests {
         PdfBytesResult bytesResult = document.SerializeWithEvidence();
 
         Assert.True(bytesResult.Succeeded);
-        Assert.Equal(invalidPdf.LongLength, bytesResult.ByteCount);
+        Assert.Equal(invalidPdf.LongLength, bytesResult.Length);
         Assert.Equal(invalidPdf, bytesResult.Bytes);
         Assert.Equal(invalidPdf, bytesResult.RequireBytes());
         Assert.Empty(bytesResult.Diagnostics);
@@ -1449,7 +1449,7 @@ public class PdfDocumentWorkflowTests {
 
         PdfBytesResult bytesResult = document.SerializeWithEvidence();
         Assert.False(bytesResult.Succeeded);
-        Assert.Equal(0, bytesResult.ByteCount);
+        Assert.Equal(0, bytesResult.Length);
         Assert.Empty(bytesResult.Bytes);
         Assert.NotEmpty(bytesResult.Diagnostics);
         Assert.Throws<InvalidOperationException>(() => bytesResult.RequireBytes());

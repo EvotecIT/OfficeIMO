@@ -26,7 +26,7 @@ public class PdfNestedTableCellFlowTests {
         var after = Assert.Single(words, word => word.Text == "AfterGrid");
         Assert.True(before.BoundingBox.Bottom > left.BoundingBox.Top);
         Assert.True(left.BoundingBox.Bottom > after.BoundingBox.Top);
-        double expectedInnerWidth = (200D - 2D * outer.CellPaddingX.ToPoints()) * .5D;
+        double expectedInnerWidth = (200D - 2D * outer.EffectiveCellPaddingLeft) * .5D;
         Assert.Equal(expectedInnerWidth / 2D, right.BoundingBox.Left - left.BoundingBox.Left, 3);
         Assert.Contains(page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle()),
             bounds => bounds.HasValue && Math.Abs(bounds.Value.Width - expectedInnerWidth) < .001D && bounds.Value.Height > 0D);
@@ -61,7 +61,7 @@ public class PdfNestedTableCellFlowTests {
         var nested = new TableBlock(new[] { new[] { new PdfTableCell("Left"), new PdfTableCell("Right") } },
             OfficeAlignment.Left, nestedStyle);
         var outer = Style();
-        outer.MaxWidth = global::OfficeIMO.OfficeLength.Points(216D); outer.CellPaddingX = global::OfficeIMO.OfficeLength.Points(9D); outer.PreserveWidth = true;
+        outer.MaxWidth = global::OfficeIMO.OfficeLength.Points(216D); outer.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(9D); outer.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(9D); outer.PreserveWidth = true;
         outer.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(216D) };
         var document = PdfDocument.Create(Options()).Table(new[] { new[] { Cell(nested) } }, style: outer);
 
@@ -97,7 +97,7 @@ public class PdfNestedTableCellFlowTests {
         nested.Style.ResolvedWidthAdjustment = 5D;
         nested.Style.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(30D);
         var outer = Style();
-        outer.MaxWidth = global::OfficeIMO.OfficeLength.Points(216D); outer.CellPaddingX = global::OfficeIMO.OfficeLength.Points(9D); outer.PreserveWidth = true;
+        outer.MaxWidth = global::OfficeIMO.OfficeLength.Points(216D); outer.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(9D); outer.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(9D); outer.PreserveWidth = true;
         outer.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(216D) };
         var document = PdfDocument.Create(Options()).Table(new[] { new[] { captured } }, style: outer);
 
@@ -133,7 +133,7 @@ public class PdfNestedTableCellFlowTests {
         var nested = new TableBlock(new[] { new[] { new PdfTableCell("L"), new PdfTableCell("R") } },
             OfficeAlignment.Left, nestedStyle);
         var outer = Style();
-        outer.MaxWidth = global::OfficeIMO.OfficeLength.Points(216D); outer.CellPaddingX = global::OfficeIMO.OfficeLength.Points(9D); outer.PreserveWidth = true;
+        outer.MaxWidth = global::OfficeIMO.OfficeLength.Points(216D); outer.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(9D); outer.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(9D); outer.PreserveWidth = true;
         outer.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(216D) };
         var document = PdfDocument.Create(Options()).Table(new[] { new[] { Cell(nested) } }, style: outer);
 
@@ -210,7 +210,7 @@ public class PdfNestedTableCellFlowTests {
             .Bookmark("ContainedTableStart")
             .Flow(flow => flow.Table(new[] { new[] {
                 target
-            } }, style: targetStyle), new PdfFlowOptions { KeepTogether = true });
+            } }, new PdfTableOptions { Style = targetStyle }), new PdfFlowOptions { KeepTogether = true });
         document.Content.Paragraph("FollowingBody", style: ParagraphStyle());
 
         byte[] bytes = document.ToBytes();
@@ -275,7 +275,7 @@ public class PdfNestedTableCellFlowTests {
         }), OfficeAlignment.Left, Style());
         var note = document.Content.DefineFootnote(body => body.Table(new[] {
             new[] { Cell(Paragraph("NoteStart"), nested, Paragraph("NoteEnd")) }
-        }, style: Style()));
+        }, new PdfTableOptions { Style = Style() }));
         document.Content.Paragraph(paragraph => paragraph.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: ParagraphStyle());
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -316,9 +316,9 @@ public class PdfNestedTableCellFlowTests {
         var nested = new TableBlock(new[] { new[] { new PdfTableCell("NestedPeer") } }, OfficeAlignment.Left, Style());
         var rows = new[] { new[] { new PdfTableCell(runs, new[] { paragraph }), Cell(nested), new PdfTableCell("ShortPeer") } };
         if (noteTable) {
-            var note = document.Content.DefineFootnote(body => body.Table(rows, style: Style()));
+            var note = document.Content.DefineFootnote(body => body.Table(rows, new PdfTableOptions { Style = Style() }));
             document.Content.Paragraph(body => body.AddRuns(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }), style: ParagraphStyle());
-        } else document.Content.Table(rows, style: Style());
+        } else document.Content.Table(rows, new PdfTableOptions { Style = Style() });
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.True(pdf.NumberOfPages > 1);
@@ -339,7 +339,7 @@ public class PdfNestedTableCellFlowTests {
         var paragraph = new PdfTableCellParagraph(runs, fontSize: global::OfficeIMO.OfficeLength.Points(8D), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10D)),
             widowControl: false, keepTogether: true);
         var nested = new TableBlock(new[] { new[] { new PdfTableCell("FittingPeer") } }, OfficeAlignment.Left, Style());
-        document.Content.Table(new[] { new[] { new PdfTableCell(runs, new[] { paragraph }), Cell(nested) } }, style: Style());
+        document.Content.Table(new[] { new[] { new PdfTableCell(runs, new[] { paragraph }), Cell(nested) } }, new PdfTableOptions { Style = Style() });
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -355,7 +355,7 @@ public class PdfNestedTableCellFlowTests {
         var document = PdfDocument.Create(Options());
         var note = document.Content.DefineFootnote(body => body.Paragraph("RequiredNote"));
         var reference = new RichParagraphBlock(new[] { PdfTextRun.Create("Reference").WithFootnoteReference(note) }, OfficeAlignment.Left, null, ParagraphStyle());
-        document.Content.Table(new[] { new[] { Cell(reference) } }, style: Style());
+        document.Content.Table(new[] { new[] { Cell(reference) } }, new PdfTableOptions { Style = Style() });
 
         Assert.Throws<NotSupportedException>(() => document.ToBytes());
     }
@@ -369,7 +369,7 @@ public class PdfNestedTableCellFlowTests {
     private static PdfParagraphStyle ParagraphStyle() => new() { FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineHeight = 1D, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D) };
 
     private static PdfTableStyle Style() => new() {
-        FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineHeight = 1D, CellPaddingX = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(2D),
+        FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineHeight = 1D, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2D),
         BorderColor = global::OfficeIMO.OfficeColor.Black, BorderWidth = global::OfficeIMO.OfficeLength.Points(.5D), HeaderRowCount = 0,
         AllowRowBreakAcrossPages = true, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
     };

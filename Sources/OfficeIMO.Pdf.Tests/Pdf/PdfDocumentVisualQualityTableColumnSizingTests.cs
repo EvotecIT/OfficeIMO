@@ -64,7 +64,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "ID", "Description", "Score" },
                                     new[] { "A1", "Longer descriptive value", "100" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -170,7 +170,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "ID", "Description", "Score" },
                                     new[] { "A1", "Longer descriptive value", "100" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -265,7 +265,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "ID", "Description", "Score" },
                                     new[] { "A1", "Longer descriptive value", "100" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -337,7 +337,7 @@ public partial class PdfDocumentVisualQualityTests {
                                         "BottomValue",
                                         "This note wraps across several lines so the row becomes tall enough to make vertical alignment visible in the first cell."
                                     }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -437,7 +437,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.Table(new[] {
                                     new[] { "MMMMMMMMMMMMMMMMMMMMMMMM", "State" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -960,7 +960,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "SKU", "Description", "Amount" },
                                     new[] { "A1", "Managed service renewal with monitoring and incident response", "1250" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -1002,7 +1002,7 @@ public partial class PdfDocumentVisualQualityTests {
             return insideRow
                 ? PdfDocument.Create(options)
                     .Compose(document => document.Page(page => page.Content(content => content.Row(row =>
-                        row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                        row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                     .ToBytes()
                 : PdfDocument.Create(options)
                     .Table(rows, style: style)
@@ -1086,7 +1086,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Refund", "(45.20)" },
                                     new[] { "Margin", "99%" },
                                     new[] { "EU", "€1,234.50" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));

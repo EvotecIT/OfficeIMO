@@ -99,7 +99,7 @@ public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
         };
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "Document",
-            content => content.Drawing(drawing, Alignment, style: new PdfDrawingStyle { AlternativeText = AlternativeText }));
+            content => content.Drawing(drawing, Alignment, style: new PdfDrawingStyle { AltText = AlternativeText }));
         if (PassThru && document != null) WriteObject(document);
     }
 }

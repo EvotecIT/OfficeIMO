@@ -42,7 +42,7 @@ internal static partial class PdfWriter {
             double outerWidth = contentWidth + 2D * style.PaddingX.ToPoints();
             ValidatePanelStyle(style, outerWidth);
             PdfTableStyle placement = tableStyle.Clone();
-            placement.LeftIndent = global::OfficeIMO.OfficeLength.Points(container.FrameTableIndent);
+            placement.IndentStart = global::OfficeIMO.OfficeLength.Points(container.FrameTableIndent);
             placement.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(container.FrameTableHorizontalOffset);
             return (ResolveTableX(table.Alignment, placement, parentLeft, parentWidth, outerWidth), outerWidth, contentWidth);
         }

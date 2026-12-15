@@ -35,7 +35,7 @@ public sealed partial class PdfTheme {
                 Level3 = CreateHeadingStyle(theme, 3)
             },
             ListStyle = new PdfListStyle {
-                LeftIndent = theme.Spacing.ListIndent,
+                IndentStart = theme.Spacing.ListIndent,
                 MarkerGap = global::OfficeIMO.OfficeLength.Points(theme.TypeScale.Body.ToPoints() * 0.5D),
                 MarkerColor = accent,
                 ItemSpacing = global::OfficeIMO.OfficeLength.Points(paragraphAfter * ListItemSpacingRatio),
@@ -71,7 +71,7 @@ public sealed partial class PdfTheme {
             HeaderTextColor = Resolve(theme.TableStyle.HeaderText, theme),
             HeaderBold = theme.TableStyle.HeaderBold,
             TextColor = text,
-            RowStripeFill = theme.TableStyle.Banding ? Resolve(theme.TableStyle.BandFill, theme) : null,
+            BandedRowFill = theme.TableStyle.Banding ? Resolve(theme.TableStyle.BandFill, theme) : null,
             BorderColor = theme.TableStyle.BorderMode == OfficeThemeTableBorderMode.Grid ? border : null,
             BorderWidth = theme.TableStyle.BorderMode == OfficeThemeTableBorderMode.Grid ? theme.TableStyle.BorderWidth : global::OfficeIMO.OfficeLength.Zero,
             RowSeparatorColor = theme.TableStyle.BorderMode == OfficeThemeTableBorderMode.None ? null : border,
@@ -82,7 +82,8 @@ public sealed partial class PdfTheme {
             FooterSeparatorWidth = headerRule.IsVisible ? headerRule.Width : theme.TableStyle.BorderWidth,
             CellPaddingTop = theme.TableStyle.CellPadding,
             CellPaddingBottom = theme.TableStyle.CellPadding,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(padding * 1.4D),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(padding * 1.4D),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(padding * 1.4D),
             FontSize = global::OfficeIMO.OfficeLength.Points(System.Math.Max(1D, theme.TypeScale.Body.ToPoints() - 1D)),
             HeaderFontSize = global::OfficeIMO.OfficeLength.Points(System.Math.Max(1D, theme.TypeScale.Body.ToPoints() - 1D)),
             SpacingBefore = theme.Spacing.ParagraphBefore,

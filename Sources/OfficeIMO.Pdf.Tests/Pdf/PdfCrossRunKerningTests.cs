@@ -175,7 +175,7 @@ public sealed class PdfCrossRunKerningTests {
     public void PairPositioningPreservesSeparateLinksAndDecoratedRuns() {
         PdfTextRun Run(string text, string uri, bool underline) => new PdfTextRun(text,
             fontSize: OfficeLength.Points(20D), fontFamily: ManagedTextShapingTestAssets.FamilyName,
-            linkUri: uri, underline: underline, strike: !underline)
+            linkUri: uri, underline: underline, strikethrough: !underline)
             .WithFeatureSettings(OfficeTextFeatureSettings.Default.With("kern", 1));
         var runs = new[] { Run("A", "https://example.test/a", true), Run("V", "https://example.test/v", false), Run("A", "https://example.test/last", true) };
         using var pdf = PdfPigDocument.Open(Create(100D, OfficeAlignment.Left, runs));

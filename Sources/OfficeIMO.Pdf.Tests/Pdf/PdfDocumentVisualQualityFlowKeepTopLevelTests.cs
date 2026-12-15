@@ -245,8 +245,10 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void Paragraph_KeepWithNextUsesConfiguredTableColumnWidthsForFollowingTable() {
         var style = PdfTableStyles.Minimal();
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(44), null };
 
         var options = new PdfCreateOptions {

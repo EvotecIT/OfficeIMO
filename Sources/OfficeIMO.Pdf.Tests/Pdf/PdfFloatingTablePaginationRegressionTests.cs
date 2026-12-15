@@ -233,7 +233,7 @@ public class PdfFloatingTablePaginationRegressionTests {
     [Fact]
     public void WidowTransferredTabsRetainParagraphStopColumn() {
         var style = new PdfParagraphStyle { WidowControl = true };
-        style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(240)));
+        style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(240)));
         using var pdf = Pig.Open(PdfDocument.Create(Options(240)).Table(new[] { new[] { "floating" } }, style: Floating(200, 145))
             .Paragraph(p => p.AddText(string.Join("\n", Enumerable.Range(0, 12).Select(i => "\tword" + i))), style: style).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);

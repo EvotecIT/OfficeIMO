@@ -31,7 +31,7 @@ namespace OfficeIMO.Word.Pdf {
             if (!style.AutoFitUnspecifiedWidthToContent || style.PreferredWidth.HasValue ||
                 style.AutoFitColumnPreferredWidthPoints == null || !contentWidth.HasValue) return;
             var (left, right) = GetNativeTableOuterBorderInsets(layout, style);
-            double width = contentWidth.Value - style.LeftIndent.ToPoints() - left - right -
+            double width = contentWidth.Value - style.IndentStart.ToPoints() - left - right -
                 (style.BorderFrame == null ? 0D : 2D * style.CellSpacing.ToPoints());
             if (!style.AutoFitColumns) {
                 // A fixed automatic frame can overflow its container. Its
@@ -313,7 +313,7 @@ namespace OfficeIMO.Word.Pdf {
                     ? GetNativeTableLeftIndent(properties.WChild("tblInd")) ?? tableStyleDefaults.LeftIndent
                     : null);
             if (leftIndent.HasValue) {
-                style.LeftIndent = global::OfficeIMO.OfficeLength.Points(leftIndent.Value);
+                style.IndentStart = global::OfficeIMO.OfficeLength.Points(leftIndent.Value);
             }
 
         }

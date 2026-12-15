@@ -69,7 +69,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 global::OfficeIMO.OfficeLength.Points(width),
                 global::OfficeIMO.OfficeLength.Points(height),
                 style: new PdfCore.PdfDrawingStyle {
-                    AlternativeText = string.IsNullOrWhiteSpace(snapshot.Title) ? "PowerPoint chart" : snapshot.Title
+                    AltText = string.IsNullOrWhiteSpace(snapshot.Title) ? "PowerPoint chart" : snapshot.Title
                 },
                 rotation: chart.Rotation ?? 0D);
         } catch (Exception ex) {

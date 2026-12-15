@@ -33,8 +33,8 @@ public class PdfRoundedCornerTests {
 
     [Fact]
     public void TableCornerRadius_RoundsOuterBox_ClipsCellBorder_AndKeepsInlineText() {
-        byte[] rounded = PdfDocument.Create(d => d.Content(c => c.Table(Callout(), OfficeAlignment.Left, CalloutStyle(6)))).ToBytes();
-        byte[] square = PdfDocument.Create(d => d.Content(c => c.Table(Callout(), OfficeAlignment.Left, CalloutStyle(0)))).ToBytes();
+        byte[] rounded = PdfDocument.Create(d => d.Content(c => c.Table(Callout(), new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = CalloutStyle(6) }))).ToBytes();
+        byte[] square = PdfDocument.Create(d => d.Content(c => c.Table(Callout(), new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = CalloutStyle(0) }))).ToBytes();
 
         string roundedRaw = PdfTestContentText.ReadDecoded(rounded);
         string squareRaw = PdfTestContentText.ReadDecoded(square);
@@ -148,7 +148,7 @@ public class PdfRoundedCornerTests {
         style.BorderColor = null;
         style.HeaderFill = null;
         style.FooterFill = null;
-        style.RowStripeFill = null;
+        style.BandedRowFill = null;
         style.CornerRadius = global::OfficeIMO.OfficeLength.Points(8);
         style.CellBorders = new Dictionary<(int, int), PdfCellBorder> {
             [(0, 1)] = new PdfCellBorder { Color = global::OfficeIMO.OfficeColor.FromRgb(68, 85, 102), Width = global::OfficeIMO.OfficeLength.Points(1) }
@@ -175,8 +175,10 @@ public class PdfRoundedCornerTests {
         style.HeaderRowCount = 0;
         style.BorderColor = null;
         style.CornerRadius = global::OfficeIMO.OfficeLength.Points(10);
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(60) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30) };
         style.CellFills = new Dictionary<(int, int), global::OfficeIMO.OfficeColor> { [(0, 0)] = global::OfficeIMO.OfficeColor.FromRgb(255, 0, 0) };
@@ -229,8 +231,10 @@ public class PdfRoundedCornerTests {
             style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(68, 85, 102);
             style.BorderWidth = global::OfficeIMO.OfficeLength.Points(1);
             style.CornerRadius = global::OfficeIMO.OfficeLength.Points(radius);
-            style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-            style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+            style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(60) };
             style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(40) };
             style.CellFills = new Dictionary<(int, int), global::OfficeIMO.OfficeColor> { [(0, 0)] = global::OfficeIMO.OfficeColor.FromRgb(220, 235, 250) };

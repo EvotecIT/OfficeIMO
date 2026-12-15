@@ -101,7 +101,7 @@ public partial class PdfDocumentVisualQualityTests {
                 compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                            row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                            row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -244,11 +244,11 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] defaultBytes = PdfDocument.Create(options)
             .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column
-                .Table(rows, style: defaultStyle))))))
+                .Table(rows, new PdfTableOptions { Style = defaultStyle }))))))
             .ToBytes();
         byte[] spacedBytes = PdfDocument.Create(options)
             .Compose(document => document.Page(page => page.Content(content => content.Row(row => row.PercentColumn(100, column => column
-                .Table(rows, style: spacedStyle))))))
+                .Table(rows, new PdfTableOptions { Style = spacedStyle }))))))
             .ToBytes();
 
         using var defaultPdf = PdfPigDocument.Open(new MemoryStream(defaultBytes));
@@ -327,7 +327,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "Alpha", "Ready" },
                                     new[] { "Beta", "Ready" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -396,7 +396,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "Alpha", "Ready" },
                                         new[] { "Beta", "Ready" }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table caption and first row exceed the available page content height.", exception.Message, StringComparison.Ordinal);
@@ -456,7 +456,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "ID", "Description", "Score" },
                                     new[] { "A1", "Longer descriptive value", "100" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -525,7 +525,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.Table(new[] {
                                     new[] { "Alpha", "Beta" }
-                                }, alignment: OfficeAlignment.Center, style: style))))))
+                                }, new PdfTableOptions { Alignment = OfficeAlignment.Center, Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -549,7 +549,7 @@ public partial class PdfDocumentVisualQualityTests {
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
         };
         var style = PdfTableStyles.Minimal();
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(60);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(60);
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(180);
         style.ColumnWidthWeights = new List<double> { 1, 2 };
         style.HeaderRowCount = 0;
@@ -581,7 +581,7 @@ public partial class PdfDocumentVisualQualityTests {
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
         };
         var style = PdfTableStyles.Minimal();
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(40);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(40);
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(120);
         style.ColumnWidthWeights = new List<double> { 1, 2 };
         style.HeaderRowCount = 0;
@@ -594,7 +594,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.Table(new[] {
                                     new[] { "Alpha", "Beta" }
-                                }, alignment: OfficeAlignment.Left, style: style))))))
+                                }, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));

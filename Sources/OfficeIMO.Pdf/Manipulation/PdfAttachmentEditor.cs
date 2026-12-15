@@ -33,7 +33,7 @@ internal static class PdfAttachmentEditor {
             maxDecodedAttachmentBytes ?? long.MaxValue);
         var session = new PdfAttachmentEditSession(existing.Select(static attachment =>
             new PdfAttachmentEditSource(
-                new PdfEmbeddedFile(attachment.FileName, attachment.Bytes, attachment.MimeType,
+                new PdfEmbeddedFile(attachment.FileName, attachment.Bytes, attachment.ContentType,
                     attachment.Relationship, attachment.Description, attachment.CreationDate,
                     attachment.ModificationDate),
                 attachment.FileSpecObjectNumber,
@@ -526,7 +526,7 @@ internal static class PdfAttachmentEditor {
 
     private static PdfDictionary BuildEmbeddedFileDictionary(PdfEmbeddedFile attachment, byte[] data) {
         var dictionary = new PdfDictionary(); dictionary.Items["Type"] = new PdfName("EmbeddedFile"); dictionary.Items["Length"] = new PdfNumber(data.Length);
-        if (!string.IsNullOrWhiteSpace(attachment.MimeType)) dictionary.Items["Subtype"] = new PdfName(attachment.MimeType!);
+        if (!string.IsNullOrWhiteSpace(attachment.ContentType)) dictionary.Items["Subtype"] = new PdfName(attachment.ContentType!);
         var parameters = new PdfDictionary(); parameters.Items["Size"] = new PdfNumber(data.Length); parameters.Items["CheckSum"] = new PdfStringObj(ComputeChecksum(data));
         if (attachment.CreationDate.HasValue) parameters.Items["CreationDate"] = new PdfStringObj(FormatPdfDate(attachment.CreationDate.Value));
         if (attachment.ModificationDate.HasValue) parameters.Items["ModDate"] = new PdfStringObj(FormatPdfDate(attachment.ModificationDate.Value));
@@ -555,7 +555,7 @@ internal static class PdfAttachmentEditor {
             PdfExtractedAttachment? found = foundIndex >= 0 ? unmatched[foundIndex] : null;
             if (foundIndex >= 0) unmatched.RemoveAt(foundIndex);
             bool payload = found != null && found.Bytes.SequenceEqual(data);
-            bool metadata = found != null && string.Equals(found.MimeType, expected.MimeType, StringComparison.Ordinal) && string.Equals(found.Description, expected.Description, StringComparison.Ordinal) && found.Relationship == expected.Relationship && DatesMatch(found.CreationDate, expected.CreationDate) && DatesMatch(found.ModificationDate, expected.ModificationDate);
+            bool metadata = found != null && string.Equals(found.ContentType, expected.ContentType, StringComparison.Ordinal) && string.Equals(found.Description, expected.Description, StringComparison.Ordinal) && found.Relationship == expected.Relationship && DatesMatch(found.CreationDate, expected.CreationDate) && DatesMatch(found.ModificationDate, expected.ModificationDate);
             result.Add(new PdfAttachmentValidation(expected.FileName, ToHex(ComputeChecksum(data)), payload, metadata));
         }
         if (actual.Count != target.Length) throw new InvalidOperationException("PDF attachment post-save validation found an unexpected attachment count.");

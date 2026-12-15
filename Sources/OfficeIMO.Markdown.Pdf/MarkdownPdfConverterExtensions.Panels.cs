@@ -119,7 +119,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
     private static void FitTableColumns(PdfCore.PdfTableStyle style, int columnCount, MarkdownPdfExportOptions options) {
         style.DropPaddingInNarrowColumns = true;
-        double padding = (style.CellPaddingLeft ?? style.CellPaddingX).ToPoints() + (style.CellPaddingRight ?? style.CellPaddingX).ToPoints();
+        double padding = style.EffectiveCellPaddingLeft + style.EffectiveCellPaddingRight;
         if (GetPanelFrameWidth(options) / columnCount <= padding) {
             AddLayoutClampWarning(options, "table-cell-padding-dropped", "Table", "The table has more columns than the page width allows with cell padding, so the padding was removed from its narrow columns.");
         }

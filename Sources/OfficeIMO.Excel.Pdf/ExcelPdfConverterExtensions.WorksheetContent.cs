@@ -138,11 +138,11 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         // DrawingML crop ratios are fractions of the source; outsets or a collapsed rectangle fit the whole image instead.
-        private static PdfCore.PdfImageSourceCrop? ReadWorksheetImageCrop(ExcelImage image, ExcelPdfExportOptions options, string sheetName) {
+        private static global::OfficeIMO.OfficeImageSourceCrop? ReadWorksheetImageCrop(ExcelImage image, ExcelPdfExportOptions options, string sheetName) {
             double left = image.CropLeftRatio, top = image.CropTopRatio, right = image.CropRightRatio, bottom = image.CropBottomRatio;
             if (left == 0D && top == 0D && right == 0D && bottom == 0D) return null;
             if (left >= 0D && top >= 0D && right >= 0D && bottom >= 0D && left + right < 1D && top + bottom < 1D) {
-                return new PdfCore.PdfImageSourceCrop(left, top, right, bottom);
+                return new global::OfficeIMO.OfficeImageSourceCrop(left, top, right, bottom);
             }
 
             AddWarning(

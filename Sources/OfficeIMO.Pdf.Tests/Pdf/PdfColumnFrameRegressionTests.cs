@@ -102,7 +102,7 @@ public sealed class PdfColumnFrameRegressionTests {
             .Columns(content => content.Image(PdfPngTestImages.CreateRgbPng(255, 0, 0), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(120),
                 style: new PdfImageStyle { ScaleDownToFit = scaleDown, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }),
                 new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = false }).ToBytes();
-        var image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        var image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(2, image.PageNumber);
         Assert.InRange(image.Height, 119.9, 120.1);
     }
@@ -124,7 +124,7 @@ public sealed class PdfColumnFrameRegressionTests {
             content.Image(PdfPngTestImages.CreateRgbPng(255, 0, 0), global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(80),
                 style: new PdfImageStyle { ScaleDownToFit = true, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) });
         }, Unequal()).ToBytes();
-        var image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        var image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.InRange(image.Width, 99.9, 100.1);
         Assert.InRange(image.Height, 39.9, 40.1);
@@ -169,9 +169,9 @@ public sealed class PdfColumnFrameRegressionTests {
         string text = string.Join("\n", Enumerable.Range(1, 20).Select(i => $"LongMarker{i:D2}UnwrappedSuffix"));
         var cell = (explicitSize ? new PdfTableCell(new[] { new PdfTextRun(text, fontSize: global::OfficeIMO.OfficeLength.Points(12)) }) : new PdfTableCell(text)).WithNoWrap();
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Table(new[] { new[] { cell } },
-            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+            new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D, ShrinkTextToFit = true, MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(4),
-                BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }), Unequal()).ToBytes();
+                BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) } }), Unequal()).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var continued = pdf.GetPage(1).Letters.Where(letter => letter.StartBaseLine.X >= 339.9).ToArray();
         Assert.NotEmpty(continued);
@@ -193,9 +193,9 @@ public sealed class PdfColumnFrameRegressionTests {
             ? new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs) })
             : new PdfTableCell(runs)).WithNoWrap().WithShrinkTextToFit();
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => content.Table(new[] { new[] { cell } },
-            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+            new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                 FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D, ShrinkTextToFit = false, MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(4),
-                BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }), Unequal()).ToBytes();
+                BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) } }), Unequal()).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var continued = pdf.GetPage(1).Letters.Where(letter => letter.StartBaseLine.X >= 339.9).ToArray();
         Assert.NotEmpty(continued);
@@ -239,7 +239,7 @@ public sealed class PdfColumnFrameRegressionTests {
         Assert.Equal(2, pdf.NumberOfPages);
         Assert.DoesNotContain("Following", pdf.GetPage(1).Text);
         Assert.Contains("Following", pdf.GetPage(2).Text);
-        if (kind == "image") Assert.Equal(2, Assert.Single(PdfDocument.Load(bytes).Images.Placements()).PageNumber);
+        if (kind == "image") Assert.Equal(2, Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements()).PageNumber);
         else {
             Assert.Empty(pdf.GetPage(1).Paths);
             Assert.NotEmpty(pdf.GetPage(2).Paths);
@@ -254,11 +254,11 @@ public sealed class PdfColumnFrameRegressionTests {
         document.Content.Columns(content => {
             content.Paragraph(p => p.AddText("Preceding"), style: Paragraph());
             content.Paragraph(p => p.AddText("KeptLeader"), style: before);
-            content.Table(new[] { new[] { new PdfTableCell("TableLine1\nTableLine2") } }, style: new PdfTableStyle {
-                KeepWithNext = true, HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12),
+            content.Table(new[] { new[] { new PdfTableCell("TableLine1\nTableLine2") } }, new PdfTableOptions { Style = new PdfTableStyle {
+                KeepWithNext = true, HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12),
                 LineHeight = 20D / 12D, SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
                 MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0
-            });
+            } });
             content.Paragraph(p => p.AddText("Following"), style: Paragraph());
             content.Paragraph(p => p.AddText(Lines("Trailing", 5)), style: following);
         }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceLastPage = true, BalanceTableRowLines = true, BalanceParagraphLines = false });

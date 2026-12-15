@@ -431,7 +431,7 @@ public partial class Excel {
         var extractedImage = Assert.Single(extractedImages);
         Assert.Equal(1, extractedImage.PageNumber);
         Assert.Equal("png", extractedImage.FileExtension);
-        Assert.Equal("image/png", extractedImage.MimeType);
+        Assert.Equal("image/png", extractedImage.ContentType);
         Assert.True(extractedImage.IsImageFile);
 
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(disabledBytes));

@@ -11,7 +11,7 @@ internal static partial class PdfWriter {
             double width = run.InlineElement?.Width.ToPoints() ?? MeasureRichText(run.Text, font, named, size, run.Baseline, options,
                 run.FeatureSettings, run.HorizontalTextScaling, (run.CharacterSpacing.ToPoints()), run.TextDirection,
                 preservesPaintedGlyphs: run.PreservesPaintedGlyphs);
-            segments[index] = new RichSeg(run.Text, run.Bold, run.Italic, run.Underline, run.Strike,
+            segments[index] = new RichSeg(run.Text, run.Bold, run.Italic, run.Underline, run.Strikethrough,
                 run.Color, run.BackgroundColor, run.LinkUri, run.LinkDestinationName, run.LinkContents,
                 font, size, run.Baseline, width, leadingSpace: run.HorizontalOffset != 0D,
                 leadingAdvance: run.HorizontalOffset, inlineElement: run.InlineElement, namedFont: named,

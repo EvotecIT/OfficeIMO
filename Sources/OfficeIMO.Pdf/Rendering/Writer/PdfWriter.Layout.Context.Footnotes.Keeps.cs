@@ -5,7 +5,7 @@ internal static partial class PdfWriter {
         private static IEnumerable<RichSeg> FootnoteReferenceSegments(IEnumerable<PdfFootnoteDefinition> definitions) {
             foreach (PdfFootnoteDefinition definition in definitions.Distinct())
                 yield return new RichSeg(string.Empty, false, false, false, false, null, null, null, null, null,
-                    PdfStandardFont.Helvetica, 1D, PdfTextBaseline.Normal, 0D, footnoteReference: definition);
+                    PdfStandardFont.Helvetica, 1D, OfficeTextBaseline.Normal, 0D, footnoteReference: definition);
         }
 
         // A keep chain admits its guaranteed body prefix as one atomic fragment. A terminal
@@ -57,7 +57,7 @@ internal static partial class PdfWriter {
                 PdfHeadingStyle? style = ResolveHeadingStyle(heading, currentOpts);
                 double size = GetHeadingFontSize(heading, style);
                 double before = y < GetCurrentFramePageStartY() - .001D || style?.ApplySpacingBeforeAtTop == true
-                    ? (style?.SpacingBefore.ToPoints()) ?? 0D : 0D;
+                    ? (style?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D : 0D;
                 var savedPictures = pictureAnchors.Working.ToArray();
                 try {
                     var wrap = WrapHeadingForFrame(heading, CreateHeadingTextRuns(heading, style, heading.Color ?? style?.Color),

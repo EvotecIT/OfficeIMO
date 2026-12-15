@@ -80,7 +80,7 @@ public sealed class PdfColumnPartialPageTableTests {
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), MaxGeneratedPages = 3 };
         var document = PdfDocument.Create(options).Container(content => {
             content.Paragraph(p => p.AddText("Prelude"), style: ParagraphStyle());
-            content.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("TooTall") } }, style: style),
+            content.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("TooTall") } }, new PdfTableOptions { Style = style }),
                 new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20) });
         }, new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(20), PaddingX = global::OfficeIMO.OfficeLength.Points(0) });
         ArgumentException error = Assert.Throws<ArgumentException>(() => document.ToBytes());
@@ -111,7 +111,7 @@ public sealed class PdfColumnPartialPageTableTests {
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), MaxGeneratedPages = 3 })
             .Container(outer => outer.Panel(inner => {
                 inner.Paragraph(p => p.AddText("Prelude"), style: ParagraphStyle());
-                inner.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("FittingCell") } }, style: style),
+                inner.Columns(columns => columns.Table(new[] { new[] { new PdfTableCell("FittingCell") } }, new PdfTableOptions { Style = style }),
                     new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20) });
             }, new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(10), PaddingX = global::OfficeIMO.OfficeLength.Points(0) }), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(20), PaddingX = global::OfficeIMO.OfficeLength.Points(0) }).ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -133,7 +133,7 @@ public sealed class PdfColumnPartialPageTableTests {
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40) }
         }, DefaultFontSize=global::OfficeIMO.OfficeLength.Points(12) })
             .Paragraph(p => p.AddText(string.Join("\n", Enumerable.Range(1, 12).Select(index => $"Before{index:D3}"))), style: ParagraphStyle())
-            .Columns(content => content.Table(rows, style: style),
+            .Columns(content => content.Table(rows, new PdfTableOptions { Style = style }),
                 new PdfMultiColumnOptions { Gap=global::OfficeIMO.OfficeLength.Points(20), BalanceTableRowLines=true })
             .Paragraph(p => p.AddText("AfterColumns"), style: ParagraphStyle()).ToBytes();
     private static double X(PdfPigDocument pdf, int page, string marker) =>
@@ -146,7 +146,7 @@ public sealed class PdfColumnPartialPageTableTests {
     }
     private static PdfParagraphStyle ParagraphStyle() => new() { LineSpacing=PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
         SpacingBefore=global::OfficeIMO.OfficeLength.Points(0), SpacingAfter=global::OfficeIMO.OfficeLength.Points(0), WidowControl=false };
-    private static PdfTableStyle TableStyle() => new() { HeaderRowCount=0, CellPaddingX=global::OfficeIMO.OfficeLength.Points(0), CellPaddingY=global::OfficeIMO.OfficeLength.Points(0),
+    private static PdfTableStyle TableStyle() => new() { HeaderRowCount=0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
         FontSize=global::OfficeIMO.OfficeLength.Points(12), LineHeight=20D/12D, BorderWidth=global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth=global::OfficeIMO.OfficeLength.Points(0), SpacingBefore=global::OfficeIMO.OfficeLength.Points(0), SpacingAfter=global::OfficeIMO.OfficeLength.Points(0),
         MinimumBodyRowsOnFirstPage=0, MinimumBodyRowsOnLastPage=0 };
 }

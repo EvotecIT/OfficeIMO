@@ -44,7 +44,7 @@ public sealed class PdfAnchoredImagePaginationTests {
             if (decoration == "panel") anchor.ShadingFillColor = OfficeColor.Parse("E6F2FF");
             if (decoration == "heading") anchor.Style(WordParagraphStyles.Heading1);
             var pdf = PdfCore.PdfDocument.Load(word.ToPdf().ToBytes());
-            var placement = Assert.Single(pdf.Images.Placements());
+            var placement = Assert.Single(pdf.Images.GetPlacements());
             Assert.Equal(10, placement.X, 3);
             var rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, PageSelector = OfficePageSelector.From(placement.PageNumber) });
             Assert.True(OfficePngReader.TryDecode(rendered[0].Bytes, out var bitmap));
@@ -111,7 +111,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)) });
         var pdf = PdfCore.PdfDocument.Load(result.Value.ToBytes());
         var anchorPage = Assert.Single(pdf.Reader.Pages(), page => pdf.Reader.Text(OfficePageSelector.From(page.PageNumber)).Contains("ANCHOR"));
-        var placements = pdf.Images.Placements();
+        var placements = pdf.Images.GetPlacements();
         Assert.Equal(kind == "multiple" ? 2 : 1, placements.Count);
         Assert.All(placements, item => Assert.Equal(anchorPage.PageNumber, item.PageNumber));
         var placement = placements[0];

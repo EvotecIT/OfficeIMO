@@ -129,7 +129,7 @@ internal static partial class PdfWriter {
         spacing?.FontLineBoxMultiplier != null && scriptLineBoxSize > 0D ? scriptLineBoxSize : fontSize;
 
     private static void GetRichRunLineMetrics(PdfStandardFont font, PdfNamedFontFace? namedFont,
-        double fontSize, PdfTextBaseline baseline, PdfCreateOptions? options, PdfLineSpacing? spacing,
+        double fontSize, OfficeTextBaseline baseline, PdfCreateOptions? options, PdfLineSpacing? spacing,
         out double ascent, out double descent) {
         // Word-processor line boxes (font line-box spacing) size superscript and subscript runs at their
         // stated size without the shift: they never make the line taller, and a line set only in raised

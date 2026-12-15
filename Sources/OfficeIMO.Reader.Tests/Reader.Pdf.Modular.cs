@@ -1007,7 +1007,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal("2", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-count").Value);
         Assert.DoesNotContain(result.Metadata, metadata => metadata.Id == "pdf-attachment-associated-count");
         Assert.Equal(
-            attachmentInventory.Sum(attachment => (long)attachment.EncodedSizeBytes).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            attachmentInventory.Sum(attachment => (long)attachment.Length).ToString(System.Globalization.CultureInfo.InvariantCulture),
             Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-total-size-bytes").Value);
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-relationship-data-count").Value);
         Assert.Equal("1", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-attachment-relationship-source-count").Value);
@@ -1026,7 +1026,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal(nameof(PdfAssociatedFileRelationship.Data), invoice.Attributes["relationship"]);
         Assert.Equal("Names/EmbeddedFiles", invoice.Attributes["source"]);
         Assert.Equal("false", invoice.Attributes["isAssociatedFile"]);
-        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "invoice.xml").EncodedSizeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture), invoice.Attributes["sizeBytes"]);
+        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "invoice.xml").Length.ToString(System.Globalization.CultureInfo.InvariantCulture), invoice.Attributes["sizeBytes"]);
         Assert.Equal(invoice.Attributes["sizeBytes"], invoice.Attributes["encodedSizeBytes"]);
         Assert.Equal(invoiceXml.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), invoice.Attributes["declaredSizeBytes"]);
         Assert.DoesNotContain("decodedSizeBytes", invoice.Attributes.Keys);
@@ -1037,7 +1037,7 @@ public sealed class ReaderPdfModularTests {
         Assert.Equal("source.txt", source.Name);
         Assert.Equal("text/plain", source.Attributes["mimeType"]);
         Assert.Equal(nameof(PdfAssociatedFileRelationship.Source), source.Attributes["relationship"]);
-        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "source.txt").EncodedSizeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture), source.Attributes["sizeBytes"]);
+        Assert.Equal(attachmentInventory.Single(attachment => attachment.FileName == "source.txt").Length.ToString(System.Globalization.CultureInfo.InvariantCulture), source.Attributes["sizeBytes"]);
         Assert.Equal(sourceBytes.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), source.Attributes["declaredSizeBytes"]);
 
         using JsonDocument document = JsonDocument.Parse(result.ToJson());
@@ -1214,8 +1214,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1283,8 +1285,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1321,8 +1325,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1950,8 +1956,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -1991,8 +1999,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -2027,8 +2037,10 @@ public sealed class ReaderPdfModularTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);
@@ -2066,8 +2078,10 @@ public sealed class ReaderPdfModularTests {
                 PdfKeyValueRow.Text("Due", "2026-06-30")
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
         using var stream = new MemoryStream(pdf, writable: false);

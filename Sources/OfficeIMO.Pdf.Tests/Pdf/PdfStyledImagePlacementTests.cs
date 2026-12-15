@@ -14,8 +14,8 @@ public sealed class PdfStyledImagePlacementTests {
     public void ImageStyleSnapshotRetainsCropRotationAndMirrorsAcrossPlacementOwners(string path) {
         byte[] source = PdfPngTestImages.CreateRgbPng(4, 2);
         var style = new PdfImageStyle { Fit = OfficeImageFit.Stretch,
-            SourceCrop = new PdfImageSourceCrop(.25D, .125D, .125D, .25D),
-            RotationAngle = -90D, HorizontalFlip = true, AltText = "Mirrored crop" };
+            Crop = new OfficeImageSourceCrop(.25D, .125D, .125D, .25D),
+            Rotation = -90D, HorizontalFlip = true, AltText = "Mirrored crop" };
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
             Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(40), Top = global::OfficeIMO.OfficeLength.Points(90), Bottom = global::OfficeIMO.OfficeLength.Points(90) }
@@ -24,15 +24,15 @@ public sealed class PdfStyledImagePlacementTests {
         else if (path == "flow") document.Image(source, 60, 30, style: style);
         else if (path == "canvas") document.Canvas(canvas => canvas.Image(source, global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), style));
         else {
-            var image = new PdfHeaderFooterImage(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), OfficeAlignment.Left, style);
+            var image = new PdfHeaderFooterImage(source, global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), style);
             document.Compose(compose => compose.Page(page => {
                 if (path == "header") page.Header(header => header.Image(image));
                 else page.Footer(footer => footer.Image(image));
                 page.Content(content => content.Paragraph(paragraph => paragraph.AddText("Body")));
             }));
         }
-        style.SourceCrop = null;
-        style.RotationAngle = 0;
+        style.Crop = OfficeImageSourceCrop.None;
+        style.Rotation = 0;
         style.HorizontalFlip = false;
         PdfImagePlacement placement = Assert.Single(PdfImageExtractor.ExtractImagePlacements(document.ToBytes()));
         Assert.Equal(0, placement.A, 3);

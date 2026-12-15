@@ -128,7 +128,7 @@ internal static partial class PdfComplianceAnalyzer {
             return false;
         }
 
-        if (!IsXmlMimeType(file.MimeType)) {
+        if (!IsXmlMimeType(file.ContentType)) {
             diagnostics.Add("Set factur-x.xml MIME type to application/xml or text/xml.");
             return false;
         }

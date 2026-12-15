@@ -191,13 +191,13 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void RichText_RejectsInvalidBaselineValuesBeforeRendering() {
         var exception = Assert.Throws<ArgumentException>(() =>
-            new PdfTextRun("Invalid baseline", baseline: (PdfTextBaseline)99));
+            new PdfTextRun("Invalid baseline", baseline: (OfficeTextBaseline)99));
 
         Assert.Equal("baseline", exception.ParamName);
         Assert.Contains("PDF text baseline must be Normal, Superscript, or Subscript.", exception.Message, StringComparison.Ordinal);
 
         var builderException = Assert.Throws<ArgumentException>(() =>
-            PdfDocument.Create().Paragraph(p => p.AddText("Invalid baseline").Baseline((PdfTextBaseline)99)));
+            PdfDocument.Create().Paragraph(p => p.AddText("Invalid baseline").Baseline((OfficeTextBaseline)99)));
 
         Assert.Equal("baseline", builderException.ParamName);
         Assert.Contains("PDF text baseline must be Normal, Superscript, or Subscript.", builderException.Message, StringComparison.Ordinal);
@@ -251,8 +251,8 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var paragraphStyle = new PdfParagraphStyle {
             LineHeight = 1.6,
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(4),
-            RightIndent = global::OfficeIMO.OfficeLength.Points(5),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(4),
+            IndentEnd = global::OfficeIMO.OfficeLength.Points(5),
             FirstLineIndent = global::OfficeIMO.OfficeLength.Points(3),
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(6),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(7),
@@ -266,8 +266,8 @@ public partial class PdfDocumentVisualQualityTests {
         runs[0] = PdfTextRun.Create("Mutated alpha");
         runs.Add(PdfTextRun.Create("Late gamma"));
         paragraphStyle.LineHeight = 2.2;
-        paragraphStyle.LeftIndent = global::OfficeIMO.OfficeLength.Points(20);
-        paragraphStyle.RightIndent = global::OfficeIMO.OfficeLength.Points(21);
+        paragraphStyle.IndentStart = global::OfficeIMO.OfficeLength.Points(20);
+        paragraphStyle.IndentEnd = global::OfficeIMO.OfficeLength.Points(21);
         paragraphStyle.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(22);
         paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(22);
         paragraphStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(23);
@@ -278,10 +278,10 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(new[] { "Stable alpha", "Stable beta" }, paragraph.Runs.Select(run => run.Text).ToArray());
         Assert.False(paragraph.Runs is List<PdfTextRun>);
         Assert.Equal(1.6, paragraph.Style!.LineHeight);
-        Assert.Equal(4, paragraph.Style.LeftIndent.ToPoints());
-        Assert.Equal(5, paragraph.Style.RightIndent.ToPoints());
+        Assert.Equal(4, paragraph.Style.IndentStart.ToPoints());
+        Assert.Equal(5, paragraph.Style.IndentEnd.ToPoints());
         Assert.Equal(3, paragraph.Style.FirstLineIndent.ToPoints());
-        Assert.Equal(6, paragraph.Style.SpacingBefore.ToPoints());
+        Assert.Equal(6, paragraph.Style.SpacingBefore.GetValueOrDefault().ToPoints());
         Assert.Equal(7, (paragraph.Style.SpacingAfter?.ToPoints()));
         Assert.True(paragraph.Style.KeepTogether);
         Assert.True(paragraph.Style.KeepWithNext);

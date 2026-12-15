@@ -193,9 +193,9 @@ internal static partial class PdfImageEditor {
         }
         // The extracted payload type identifies pass-through JPEG/JPX even when the source
         // uses a prefix filter chain; Filter is only a lossy display string.
-        bool isJpeg = string.Equals(image.MimeType, "image/jpeg", StringComparison.Ordinal);
-        bool isJpeg2000 = string.Equals(image.MimeType, "image/jp2", StringComparison.Ordinal) ||
-            string.Equals(image.MimeType, "image/j2c", StringComparison.Ordinal);
+        bool isJpeg = string.Equals(image.ContentType, "image/jpeg", StringComparison.Ordinal);
+        bool isJpeg2000 = string.Equals(image.ContentType, "image/jp2", StringComparison.Ordinal) ||
+            string.Equals(image.ContentType, "image/j2c", StringComparison.Ordinal);
         if ((isJpeg || isJpeg2000) && image.HasUnsafePassThroughDecode) {
             throw new NotSupportedException("Moving this encoded image is not supported because its PDF Decode semantics would be lost during restamping.");
         }

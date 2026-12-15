@@ -891,7 +891,7 @@ IReadOnlyList<PdfFormField> formFields = result.FormFields;
 IReadOnlyList<PdfAttachmentInfo> attachmentMetadata = result.Attachments;
 
 IReadOnlyList<PdfExtractedImage> images = pdf.Images.Extract();
-IReadOnlyList<PdfImagePlacement> placements = pdf.Images.Placements(OfficePageSelector.FromRange(1, 2));
+IReadOnlyList<PdfImagePlacement> placements = pdf.Images.GetPlacements(OfficePageSelector.FromRange(1, 2));
 IReadOnlyList<PdfExtractedAttachment> attachments = pdf.Attachments.Extract();
 ```
 
@@ -1021,7 +1021,7 @@ foreach (PdfFontInfo font in fonts.Fonts) {
     }
 }
 
-IReadOnlyList<PdfImagePlacement> placements = pdf.Images.Placements();
+IReadOnlyList<PdfImagePlacement> placements = pdf.Images.GetPlacements();
 foreach (PdfImagePlacement placement in placements) {
     Console.WriteLine(
         $"Page {placement.PageNumber}: {placement.Width} x {placement.Height}, " +

@@ -22,12 +22,12 @@ public sealed partial class PdfDocument {
 
     /// <summary>Appends a heading at an authored level from 1 through 9 and adds it to the outline.</summary>
     /// <remarks>Levels 7 through 9 retain their outline depth and use custom tagged roles mapped to H6.</remarks>
-    public PdfHeading AddHeading(string text, int level = 1, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
+    public PdfHeading AddHeading(string text, int level = 1, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
         AddBlock(new HeadingBlock(level, text, alignment, color, linkUri, style, linkContents, linkDestinationName));
         return new PdfHeading(text, level);
     }
 
-    internal PdfDocument Heading(int level, string text, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
+    internal PdfDocument Heading(int level, string text, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
         AddHeading(text, level, alignment, color, linkUri, style, linkContents, linkDestinationName);
         return this;
     }
@@ -42,7 +42,7 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Adds a document title above the heading hierarchy, sized from the theme title scale.</summary>
-    internal PdfDocument Title(string text, OfficeAlignment alignment = OfficeAlignment.Left, OfficeColor? color = null, PdfHeadingStyle? style = null) {
+    internal PdfDocument Title(string text, OfficeAlignment alignment = OfficeAlignment.Start, OfficeColor? color = null, PdfHeadingStyle? style = null) {
         OfficeTheme theme = _options.EffectiveTheme;
         PdfHeadingStyle resolved = style ?? new PdfHeadingStyle {
             FontSize = theme.TypeScale.Title,
@@ -58,7 +58,7 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Adds a subtitle paragraph in the theme accent colour at the third heading size.</summary>
-    internal PdfDocument Subtitle(string text, OfficeAlignment alignment = OfficeAlignment.Left, OfficeColor? color = null) {
+    internal PdfDocument Subtitle(string text, OfficeAlignment alignment = OfficeAlignment.Start, OfficeColor? color = null) {
         Guard.NotNullOrWhiteSpace(text, nameof(text));
         OfficeTheme theme = _options.EffectiveTheme;
         OfficeColor resolved = color ?? theme.Palette.Accent1;
@@ -70,15 +70,15 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Adds a level-1 heading.</summary>
-    internal PdfDocument H1(string text, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
+    internal PdfDocument H1(string text, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
         return Heading(1, text, alignment, color, linkUri, style, linkContents, linkDestinationName);
     }
     /// <summary>Adds a level-2 heading.</summary>
-    internal PdfDocument H2(string text, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
+    internal PdfDocument H2(string text, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
         return Heading(2, text, alignment, color, linkUri, style, linkContents, linkDestinationName);
     }
     /// <summary>Adds a level-3 heading.</summary>
-    internal PdfDocument H3(string text, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
+    internal PdfDocument H3(string text, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {
         return Heading(3, text, alignment, color, linkUri, style, linkContents, linkDestinationName);
     }
 

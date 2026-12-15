@@ -20,18 +20,18 @@ public partial class PdfDocumentComplianceAssessmentTests {
             CreateMinimalRgbPng(),
             global::OfficeIMO.OfficeLength.Points(24),
             global::OfficeIMO.OfficeLength.Points(12),
-            alternativeText: " "));
+            new PdfImageStyle { AltText = " " }));
     }
 
     [Fact]
     public void DrawingAlternativeTextRejectsWhitespaceAndDecorativeConflict() {
         Assert.Throws<ArgumentException>(() => new PdfDrawingStyle {
-            AlternativeText = " "
+            AltText = " "
         });
 
         Assert.Throws<ArgumentException>(() =>
             PdfDocument.Create().Shape(CreateComplianceShape(), style: new PdfDrawingStyle {
-                AlternativeText = "Meaningful badge",
+                AltText = "Meaningful badge",
                 Decorative = true
             }));
     }

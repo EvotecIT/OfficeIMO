@@ -108,7 +108,7 @@ internal static partial class PdfWriter {
 
             if (!ReferenceEquals(tableStructurePage, currentPage)) {
                 tableStructurePage = currentPage;
-                tableStructureElementIndex = RegisterStructureContainer("Table", alternativeText: tableStyle.AlternativeText);
+                tableStructureElementIndex = RegisterStructureContainer("Table", alternativeText: tableStyle.AltText);
             }
 
             return tableStructureElementIndex;
@@ -223,7 +223,7 @@ internal static partial class PdfWriter {
             if (roundedRow) { BeginRoundedClip(sb, xTable, rowBottom, table.Width, rowHeight, cornerRadius, roundTop, roundTop, roundBottom, roundBottom); }
             if (tableStyle.HeaderFill is not null && renderAsHeader) { pageDirty = true; DrawTableRowFill(sb, tableStyle.HeaderFill.Value, xTable, table.ColumnWidths, columnGap, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); }
             else if (tableStyle.FooterFill is not null && renderAsFooter) { pageDirty = true; DrawTableRowFill(sb, tableStyle.FooterFill.Value, xTable, table.ColumnWidths, columnGap, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); }
-            else if (!renderAsHeader && !renderAsFooter && tableStyle.RowStripeFill is not null && stripeBodyRow) { pageDirty = true; DrawTableRowFill(sb, tableStyle.RowStripeFill.Value, xTable, table.ColumnWidths, columnGap, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); }
+            else if (!renderAsHeader && !renderAsFooter && tableStyle.BandedRowFill is not null && stripeBodyRow) { pageDirty = true; DrawTableRowFill(sb, tableStyle.BandedRowFill.Value, xTable, table.ColumnWidths, columnGap, rowBottom, rowHeight, rowFillSkips, emitGeneratedStructure); }
 
             if (!renderAsHeader && !renderAsFooter && tableStyle.BodyColumnFills != null) {
                 bool[] bodyColumnFillSkips = GetMergedCellContinuationSkipColumns(tbColumn, rowIndex, table.Columns);

@@ -23,9 +23,12 @@ public sealed class PdfImageDocumentSource {
     public string? Name { get; }
 
     /// <summary>Returns a caller-owned copy of the encoded image payload.</summary>
-    public byte[] GetBytes() => (byte[])_bytes.Clone();
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
 
-    internal byte[] GetBytes(CancellationToken cancellationToken) {
+    /// <summary>Opens a read-only stream over the encoded image payload.</summary>
+    public Stream OpenRead() => new MemoryStream(_bytes, writable: false);
+
+    internal byte[] ToBytes(CancellationToken cancellationToken) {
         var copy = new byte[_bytes.Length];
         const int chunkSize = 64 * 1024;
         for (int offset = 0; offset < _bytes.Length; offset += chunkSize) {
@@ -106,7 +109,7 @@ public sealed partial class PdfDocument {
             cancellationToken.ThrowIfCancellationRequested();
             if (source is null) throw new ArgumentException("Image sources cannot contain null entries.", nameof(images));
             PdfImageInput.EnsureWithinLimit(source.EncodedByteLength, effective.MaxEncodedImageBytes);
-            byte[] sourceBytes = source.GetBytes(cancellationToken);
+            byte[] sourceBytes = source.ToBytes(cancellationToken);
             PreparedImage prepared = PrepareImageDocumentSource(sourceBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             OfficePageSize pageSize = ResolveImagePageSize(prepared.Info, effective);
@@ -128,7 +131,7 @@ public sealed partial class PdfDocument {
                     frameWidth,
                     frameHeight,
                     new PdfImageStyle { Fit = placementFit },
-                    alternativeText: alternativeText)));
+                    altText: alternativeText)));
             sourceCount++;
         }
         if (sourceCount == 0) throw new ArgumentException("At least one image is required.", nameof(images));

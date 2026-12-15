@@ -877,8 +877,8 @@ namespace OfficeIMO.Tests {
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
 
-            Assert.Equal(72D, style.LeftIndent.ToPoints());
-            Assert.Equal(36D, style.RightIndent.ToPoints());
+            Assert.Equal(72D, style.IndentStart.ToPoints());
+            Assert.Equal(36D, style.IndentEnd.ToPoints());
             Assert.Equal(-18D, style.FirstLineIndent.ToPoints());
         }
 
@@ -1104,7 +1104,7 @@ namespace OfficeIMO.Tests {
             Assert.True(run.Italic);
             Assert.True(run.Underline);
             Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
-            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikeStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
             Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(192, 0, 0), run.Color);
             Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(255, 255, 0), run.BackgroundColor);
             Assert.Equal(14D, (run.FontSize?.ToPoints()));
@@ -1112,7 +1112,7 @@ namespace OfficeIMO.Tests {
             Assert.False(overrideRun.Italic);
             Assert.False(overrideRun.Underline);
             Assert.Equal(OfficeTextDecorationStyle.None, overrideRun.UnderlineStyle);
-            Assert.Equal(OfficeTextDecorationStyle.None, overrideRun.StrikeStyle);
+            Assert.Equal(OfficeTextDecorationStyle.None, overrideRun.StrikethroughStyle);
             Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), overrideRun.Color);
             Assert.Equal(10D, (overrideRun.FontSize?.ToPoints()));
         }
@@ -2017,7 +2017,7 @@ namespace OfficeIMO.Tests {
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeParagraphStyle", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph) }, modifiers: null)!;
             PdfParagraphStyle style = Assert.IsType<PdfParagraphStyle>(method.Invoke(null, new object[] { paragraph }));
 
-            Assert.Equal(72D, style.LeftIndent.ToPoints());
+            Assert.Equal(72D, style.IndentStart.ToPoints());
             Assert.Equal(-36D, style.FirstLineIndent.ToPoints());
         }
 

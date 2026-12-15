@@ -51,7 +51,7 @@ public class PdfColorEmojiTests {
     public void PngGlyphIsPaintedInTablesAndPageHeaders(string kind, string location) {
         byte[] pdf = Save(kind, (content, page) => {
             if (location == "table") {
-                content.Item(item => item.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(Text, fontFamily: Family) }) } }, OfficeAlignment.Left));
+                content.Item(item => item.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create(Text, fontFamily: Family) }) } }, new PdfTableOptions { Alignment = OfficeAlignment.Left }));
                 return;
             }
             // Courier body text has no red ink, so any red comes from the header or footer.

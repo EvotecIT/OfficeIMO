@@ -82,7 +82,7 @@ public sealed class PdfAutomationCommandTests {
         var reopened = PdfDocument.Load(destination);
         Assert.Equal(1, reopened.Inspect().PageCount);
         Assert.True(string.IsNullOrWhiteSpace(PdfReadDocument.Open(await File.ReadAllBytesAsync(destination)).Pages[0].ExtractText()));
-        Assert.Single(reopened.Images.Placements());
+        Assert.Single(reopened.Images.GetPlacements());
         var limited = await Run(["flatten", source, "--output", scope.File("limited.pdf"), "--max-pixels-per-page", "1", "--acknowledge-raster-output"]);
         Assert.NotEqual(0, limited.Exit); Assert.False(File.Exists(scope.File("limited.pdf")));
     }

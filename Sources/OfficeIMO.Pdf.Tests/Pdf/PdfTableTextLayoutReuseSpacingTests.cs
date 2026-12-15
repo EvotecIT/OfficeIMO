@@ -18,13 +18,13 @@ public sealed class PdfTableTextLayoutReuseSpacingTests {
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content.Table(new[] {
             new[] { PdfTableCell.RichTextCell(new[] { styledFirst ? styled : natural }) },
             new[] { PdfTableCell.RichTextCell(new[] { styledFirst ? natural : styled }) }
-        }, style: new PdfTableStyle {
+        }, new PdfTableOptions { Style = new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12D),
             HeaderRowCount = 0,
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(200D) },
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D)
-        })), new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }).ToBytes();
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D)
+        } })), new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }).ToBytes();
 
         using var document = PdfPigDocument.Open(bytes);
         var rows = document.GetPage(1).Letters
@@ -51,14 +51,14 @@ public sealed class PdfTableTextLayoutReuseSpacingTests {
         raised.BaselineShift = 6D;
         byte[] bytes = PdfDocument.Create(pdf => pdf.Content(content => content.Table(new[] {
             new[] { PdfTableCell.RichTextCell(new[] { raisedFirst ? raised : natural }), PdfTableCell.RichTextCell(new[] { raisedFirst ? natural : raised }) }
-        }, style: new PdfTableStyle {
+        }, new PdfTableOptions { Style = new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(12D),
             HeaderRowCount = 0,
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D) },
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
             // Room above the text, so the raised glyphs stay inside the cell.
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(8D)
-        })), new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(8D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(8D)
+        } })), new PdfCreateOptions { DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D) }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
         // Without a diagnostics report, repeated cell text takes the shared layout path.
         using var document = PdfPigDocument.Open(bytes);

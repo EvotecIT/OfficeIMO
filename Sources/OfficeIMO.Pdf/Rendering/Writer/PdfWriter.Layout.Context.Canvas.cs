@@ -323,7 +323,7 @@ internal static partial class PdfWriter {
             string structureType = role == PdfCanvasStructureRole.TableBody && options.TableRowGroupType != null
                 ? options.TableRowGroupType : MapCanvasStructureType(role);
             string headerScope = MapCanvasTableHeaderScope(options.HeaderScope);
-            string alternativeText = options.AlternativeText ?? string.Empty;
+            string alternativeText = options.AltText ?? string.Empty;
             string? language = options.Language ?? _canvasStructureParentElement?.Language ?? currentOpts.Language;
             PageStructElement? structureElement;
             var structureKey = (options.StructureElementKey ?? string.Empty, structureType, _canvasStructureParentElement, headerScope, options.ColumnSpan, options.RowSpan, alternativeText, language, options.ListNumbering);
@@ -337,7 +337,7 @@ internal static partial class PdfWriter {
                     headerScope,
                     options.ColumnSpan,
                     options.RowSpan,
-                    options.AlternativeText);
+                    options.AltText);
                 if (structureElement != null) {
                     structureElement.Language = language;
                     structureElement.AssociatedFiles = options.AssociatedFileSnapshots;
@@ -388,9 +388,9 @@ internal static partial class PdfWriter {
 
         private void RenderCanvasFigure(PdfCanvasFigureItem item) {
             EnsurePage();
-            int? markedContentId = RegisterFigureStructureElement(item.AlternativeText, _canvasStructureParentElement, item.LogicalOrder);
+            int? markedContentId = RegisterFigureStructureElement(item.AltText, _canvasStructureParentElement, item.LogicalOrder);
             sb.Append("/Figure << /Alt ")
-                .Append(PdfSyntaxEscaper.TextString(item.AlternativeText));
+                .Append(PdfSyntaxEscaper.TextString(item.AltText));
             if (markedContentId.HasValue) {
                 sb.Append(" /MCID ")
                     .Append(markedContentId.Value.ToString(CultureInfo.InvariantCulture));

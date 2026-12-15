@@ -80,7 +80,7 @@ public class PdfImportedMixedPercentageTests {
     private static PdfTableStyle MixedStyle(double minimum) => new() {
         HeaderRowCount = 0, PreferredWidth = global::OfficeIMO.OfficeLength.Points(300D), PreserveWidth = true,
         ColumnMinWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(minimum), global::OfficeIMO.OfficeLength.Points(minimum), global::OfficeIMO.OfficeLength.Points(minimum) },
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), FontSize = global::OfficeIMO.OfficeLength.Points(10D), BorderColor = null
     };
 
     [Fact]

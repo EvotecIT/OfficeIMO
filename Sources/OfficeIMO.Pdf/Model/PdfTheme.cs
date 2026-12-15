@@ -87,8 +87,10 @@ public sealed partial class PdfTheme {
         var tableStyle = PdfTableStyles.ListTable1Light();
         tableStyle.TextColor = bodyText;
         tableStyle.HeaderTextColor = headingText;
-        tableStyle.CellPaddingX = global::OfficeIMO.OfficeLength.Points(5);
-        tableStyle.CellPaddingY = global::OfficeIMO.OfficeLength.Points(5);
+        tableStyle.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5);
+        tableStyle.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5);
+        tableStyle.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5);
+        tableStyle.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5);
         tableStyle.RowSeparatorColor = global::OfficeIMO.OfficeColor.FromRgb(226, 232, 240);
         tableStyle.HeaderSeparatorColor = headingText;
         tableStyle.FooterSeparatorColor = headingText;
@@ -134,7 +136,7 @@ public sealed partial class PdfTheme {
             ListStyle = new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(11),
                 LineHeight = 1.15,
-                LeftIndent = global::OfficeIMO.OfficeLength.Points(18),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(18),
                 MarkerGap = global::OfficeIMO.OfficeLength.Points(6),
                 ItemSpacing = global::OfficeIMO.OfficeLength.Points(2),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8),
@@ -214,7 +216,7 @@ public sealed partial class PdfTheme {
         theme.ListStyle = new PdfListStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(10),
             LineHeight = 1.08,
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(15),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(15),
             MarkerGap = global::OfficeIMO.OfficeLength.Points(5),
             ItemSpacing = global::OfficeIMO.OfficeLength.Points(1),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(4),

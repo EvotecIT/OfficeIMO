@@ -236,8 +236,10 @@ public partial class Word {
                 PdfOptions = new PdfCore.PdfCreateOptions {
                     DefaultTableStyle = new PdfCore.PdfTableStyle {
                         KeepWithNext = true,
-                        CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                        CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4),
+                        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3),
+                        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
                     }, FontFamily = "Helvetica" }
             });
         }

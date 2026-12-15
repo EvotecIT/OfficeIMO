@@ -37,7 +37,7 @@ public sealed class PdfSemanticAuthoringTests {
             .Content(content => content.Semantic(
                 PdfSemanticRole.Figure,
                 figure => figure.Paragraph("Quarterly trend"),
-                alternativeText: "Line chart showing a rising quarterly trend")))
+                altText: "Line chart showing a rising quarterly trend")))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());
@@ -341,7 +341,7 @@ public sealed class PdfSemanticAuthoringTests {
                 for (int index = 0; index < 24; index++) {
                     figure.Paragraph("Figure narrative " + index);
                 }
-            }, alternativeText: "One cross-page figure")))
+            }, altText: "One cross-page figure")))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Reader.TaggedContent());

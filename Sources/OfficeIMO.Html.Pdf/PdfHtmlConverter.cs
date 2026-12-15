@@ -764,9 +764,9 @@ public static partial class PdfHtmlConverterExtensions {
                 builder.Append(image.Width.ToString(CultureInfo.InvariantCulture));
                 builder.Append('x');
                 builder.Append(image.Height.ToString(CultureInfo.InvariantCulture));
-                if (!string.IsNullOrWhiteSpace(image.MimeType)) {
+                if (!string.IsNullOrWhiteSpace(image.ContentType)) {
                     builder.Append(", ");
-                    AppendHtmlText(builder, image.MimeType!);
+                    AppendHtmlText(builder, image.ContentType!);
                 }
 
                 builder.Append(")</figcaption></figure>");

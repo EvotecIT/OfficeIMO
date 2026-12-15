@@ -43,7 +43,7 @@ public class PdfEmojiSequenceTests {
             .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family, ManagedTextShapingTestAssets.CreateEmojiSequenceFont()));
         PdfDocument document = PdfDocument.Create(doc => doc.Page(page => page.Content(content => {
             PdfTextRun run = PdfTextRun.Create(text, fontFamily: Family);
-            if (tableCell) content.Item(item => item.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { run }) } }, OfficeAlignment.Left));
+            if (tableCell) content.Item(item => item.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { run }) } }, new PdfTableOptions { Alignment = OfficeAlignment.Left }));
             else content.Paragraph(paragraph => paragraph.AddRuns(new[] { run }));
         })), options);
 

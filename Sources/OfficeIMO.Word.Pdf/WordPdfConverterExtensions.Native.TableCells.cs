@@ -791,14 +791,14 @@ namespace OfficeIMO.Word.Pdf {
                 underline: previous.Underline,
                 color: previous.Color,
                 italic: previous.Italic,
-                strike: previous.Strike,
+                strikethrough: previous.Strikethrough,
                 fontSize: previous.FontSize,
                 standardFont: previous.StandardFont,
                 baseline: previous.Baseline,
                 backgroundColor: previous.BackgroundColor,
                 fontFamily: previous.FontFamily,
                 underlineStyle: previous.UnderlineStyle,
-                strikeStyle: previous.StrikeStyle));
+                strikethroughStyle: previous.StrikethroughStyle));
         }
 
         private static bool CanMergeNativeCellTextRuns(PdfCore.PdfTextRun left, PdfCore.PdfTextRun right) =>
@@ -821,7 +821,7 @@ namespace OfficeIMO.Word.Pdf {
             left.Bold == right.Bold &&
             left.UnderlineStyle == right.UnderlineStyle &&
             left.Italic == right.Italic &&
-            left.StrikeStyle == right.StrikeStyle &&
+            left.StrikethroughStyle == right.StrikethroughStyle &&
             NullableDoubleEquals((left.FontSize?.ToPoints()), (right.FontSize?.ToPoints())) &&
             left.StandardFont == right.StandardFont &&
             string.Equals(left.FontFamily, right.FontFamily, StringComparison.OrdinalIgnoreCase) &&
@@ -842,7 +842,7 @@ namespace OfficeIMO.Word.Pdf {
                 underline: style.Underline,
                 color: style.Color,
                 italic: style.Italic,
-                strike: style.Strike,
+                strikethrough: style.Strike,
                 fontSize: ((double?)(style.FontSize ?? (tableStyleDefaults.UseConfiguredTypography ? null :
                     nativeFontMap?.DefaultFontSize ?? (nativeDefaults ?? GetNativeDocumentDefaults(paragraph._document)).FontSize)) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: style.Font,
@@ -850,7 +850,7 @@ namespace OfficeIMO.Word.Pdf {
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
                 underlineStyle: style.UnderlineStyle,
-                strikeStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellLinkRun(string text, WordParagraph paragraph, WordHyperlink hyperlink, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
@@ -881,7 +881,7 @@ namespace OfficeIMO.Word.Pdf {
                 underline: style.Underline || linkUri != null || destinationName != null || retainLinkAppearance,
                 color: style.Color,
                 italic: style.Italic,
-                strike: style.Strike,
+                strikethrough: style.Strike,
                 fontSize: ((double?)(style.FontSize ?? (tableStyleDefaults.UseConfiguredTypography ? null :
                     nativeFontMap?.DefaultFontSize ?? (nativeDefaults ?? GetNativeDocumentDefaults(paragraph._document)).FontSize)) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: style.Font,
@@ -896,7 +896,7 @@ namespace OfficeIMO.Word.Pdf {
                         ? OfficeTextDecorationStyle.Single
                         : style.UnderlineStyle
                     : OfficeTextDecorationStyle.None,
-                strikeStyle: style.StrikeStyle)), paragraph);
+                strikethroughStyle: style.StrikeStyle)), paragraph);
         }
 
         private static PdfCore.PdfTextRun CreateNativeCellTabRun(IReadOnlyList<WordTabStop> tabStops, int tabIndex) {

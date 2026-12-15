@@ -58,11 +58,13 @@ public static class PdfTableStyles {
         HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120),
         HeaderTextColor = global::OfficeIMO.OfficeColor.White,
         TextColor = global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55),
-        RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+        BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(210, 218, 226),
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(4),
         SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
     };
@@ -91,7 +93,7 @@ public static class PdfTableStyles {
         PdfTableStyle style = CreateDocumentTable(Light(), 9.75, 9.75, 1.2, 6, 5, 6, 10);
         style.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42);
         style.HeaderTextColor = global::OfficeIMO.OfficeColor.White;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252);
         style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225);
         style.RowSeparatorColor = global::OfficeIMO.OfficeColor.FromRgb(226, 232, 240);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.45);
@@ -115,7 +117,7 @@ public static class PdfTableStyles {
         PdfTableStyle style = CreateDocumentTable(Light(), 9.25, 9.25, 1.18, 5, 4, 6, 10);
         style.HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175);
         style.HeaderTextColor = global::OfficeIMO.OfficeColor.White;
-        style.RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255);
+        style.BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(239, 246, 255);
         style.BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 219, 254);
         style.BorderWidth = global::OfficeIMO.OfficeLength.Points(0.45);
         return style;
@@ -211,11 +213,13 @@ public static class PdfTableStyles {
         HeaderTextColor = global::OfficeIMO.OfficeColor.Black,
         TextColor = global::OfficeIMO.OfficeColor.FromRgb(25, 25, 25),
         FooterFill = null,
-        RowStripeFill = null,
+        BandedRowFill = null,
         BorderColor = global::OfficeIMO.OfficeColor.Black,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4),
         HeaderBold = false,
         HeaderRowCount = 1,
         FooterRowCount = 0
@@ -229,11 +233,13 @@ public static class PdfTableStyles {
         HeaderTextColor = global::OfficeIMO.OfficeColor.Black,
         TextColor = global::OfficeIMO.OfficeColor.FromRgb(25, 25, 25),
         FooterFill = null,
-        RowStripeFill = null,
+        BandedRowFill = null,
         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(191, 191, 191),
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4),
         HeaderRowCount = 1,
         FooterRowCount = 0
     };
@@ -246,11 +252,13 @@ public static class PdfTableStyles {
         HeaderTextColor = global::OfficeIMO.OfficeColor.Black,
         TextColor = global::OfficeIMO.OfficeColor.FromRgb(25, 25, 25),
         FooterFill = null,
-        RowStripeFill = null,
+        BandedRowFill = null,
         BorderColor = null,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4),
         HeaderRowCount = 1,
         FooterRowCount = 0
     };
@@ -263,15 +271,17 @@ public static class PdfTableStyles {
         HeaderTextColor = global::OfficeIMO.OfficeColor.Black,
         TextColor = global::OfficeIMO.OfficeColor.FromRgb(25, 25, 25),
         FooterFill = null,
-        RowStripeFill = null,
+        BandedRowFill = null,
         BorderColor = global::OfficeIMO.OfficeColor.FromRgb(217, 217, 217),
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0.45),
         HeaderSeparatorColor = global::OfficeIMO.OfficeColor.FromRgb(127, 127, 127),
         HeaderSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0.8),
         FooterSeparatorColor = global::OfficeIMO.OfficeColor.FromRgb(127, 127, 127),
         FooterSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0.8),
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5),
+        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
         HeaderRowCount = 1,
         FooterRowCount = 0
     };
@@ -284,7 +294,7 @@ public static class PdfTableStyles {
         HeaderTextColor = global::OfficeIMO.OfficeColor.Black,
         TextColor = global::OfficeIMO.OfficeColor.FromRgb(25, 25, 25),
         FooterFill = null,
-        RowStripeFill = null,
+        BandedRowFill = null,
         BorderColor = null,
         BorderWidth = global::OfficeIMO.OfficeLength.Points(0),
         RowSeparatorColor = global::OfficeIMO.OfficeColor.FromRgb(224, 224, 224),
@@ -293,8 +303,10 @@ public static class PdfTableStyles {
         HeaderSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0.8),
         FooterSeparatorColor = global::OfficeIMO.OfficeColor.Black,
         FooterSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0.8),
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-        CellPaddingY = global::OfficeIMO.OfficeLength.Points(6),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+        CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6),
+        CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6),
         HeaderRowCount = 1,
         FooterRowCount = 0
     };
@@ -311,7 +323,7 @@ public static class PdfTableStyles {
     private static PdfTableStyle ListTable1LightAccent(int accentNumber) {
         PdfTableStyle style = ListTable1Light();
         WordAccentColors colors = GetWordTableAccentColors(accentNumber);
-        style.RowStripeFill = colors.Pale;
+        style.BandedRowFill = colors.Pale;
         style.HeaderSeparatorColor = colors.Strong;
         style.FooterSeparatorColor = colors.Strong;
         return style;
@@ -343,8 +355,10 @@ public static class PdfTableStyles {
         style.FontSize = global::OfficeIMO.OfficeLength.Points(fontSize);
         style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(headerFontSize);
         style.LineHeight = lineHeight;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(paddingX);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(paddingX);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(paddingX);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(paddingY);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(paddingY);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore);
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter);
         style.AutoFitColumns = true;

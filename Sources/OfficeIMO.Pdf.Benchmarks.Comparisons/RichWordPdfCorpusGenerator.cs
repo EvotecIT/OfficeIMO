@@ -148,7 +148,7 @@ internal static class RichWordPdfCorpusGenerator {
 
         using var openedStream = new MemoryStream(bytes, writable: false);
         using OfficeIMO.Pdf.PdfDocument opened = OfficeIMO.Pdf.PdfDocument.Load(openedStream, readOptions);
-        if (opened.Images.Placements().Count == 0) {
+        if (opened.Images.GetPlacements().Count == 0) {
             throw new InvalidDataException("Rich Word PDF did not preserve its embedded image.");
         }
 

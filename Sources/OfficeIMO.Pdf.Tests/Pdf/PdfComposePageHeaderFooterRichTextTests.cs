@@ -127,15 +127,15 @@ namespace OfficeIMO.Tests.Pdf {
         // Imported Word script runs take their size and offset from the font's OS/2 metrics:
         // 0.6 em size, 0.3 em superscript offset and 0.05 em subscript offset at 10 pt.
         [Theory]
-        [InlineData(PdfTextBaseline.Superscript, 3D)]
-        [InlineData(PdfTextBaseline.Subscript, -0.5D)]
-        public void StyledHeaderImportedScriptRunKeepsItsFontOffset(PdfTextBaseline baseline, double offset) {
+        [InlineData(OfficeTextBaseline.Superscript, 3D)]
+        [InlineData(OfficeTextBaseline.Subscript, -0.5D)]
+        public void StyledHeaderImportedScriptRunKeepsItsFontOffset(OfficeTextBaseline baseline, double offset) {
             byte[] font = ManagedTextShapingTestAssets.WithScriptMetrics(
                 ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray()),
                 subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
             var options = new PdfCreateOptions { UseFontUnitTextLayout = true }
                 .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font));
-            PdfTextRun script = baseline == PdfTextBaseline.Superscript
+            PdfTextRun script = baseline == OfficeTextBaseline.Superscript
                 ? PdfTextRun.Superscript("2", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName)
                 : PdfTextRun.Subscript("2", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName);
             byte[] bytes = PdfDocument.Create(options)
@@ -183,15 +183,15 @@ namespace OfficeIMO.Tests.Pdf {
 
         // Positioned text, such as an imported checkbox glyph, measures an imported script run at its offset.
         [Theory]
-        [InlineData(PdfTextBaseline.Superscript, 3D)]
-        [InlineData(PdfTextBaseline.Subscript, -0.5D)]
-        public void PositionedImportedScriptRunMeasuresAtItsFontOffset(PdfTextBaseline baseline, double offset) {
+        [InlineData(OfficeTextBaseline.Superscript, 3D)]
+        [InlineData(OfficeTextBaseline.Subscript, -0.5D)]
+        public void PositionedImportedScriptRunMeasuresAtItsFontOffset(OfficeTextBaseline baseline, double offset) {
             byte[] font = ManagedTextShapingTestAssets.WithScriptMetrics(
                 ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray()),
                 subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
             var options = new PdfCreateOptions { UseFontUnitTextLayout = true }
                 .RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font));
-            PdfTextRun script = baseline == PdfTextBaseline.Superscript
+            PdfTextRun script = baseline == OfficeTextBaseline.Superscript
                 ? PdfTextRun.Superscript("2", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName)
                 : PdfTextRun.Subscript("2", fontSize: global::OfficeIMO.OfficeLength.Points(10), fontFamily: ManagedTextShapingTestAssets.FamilyName);
             PdfTextRun plain = new PdfTextRun("2").FontSize(global::OfficeIMO.OfficeLength.Points(6)).FontFamily(ManagedTextShapingTestAssets.FamilyName);

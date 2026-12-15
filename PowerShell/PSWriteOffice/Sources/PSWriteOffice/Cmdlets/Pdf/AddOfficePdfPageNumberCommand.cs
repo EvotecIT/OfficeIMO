@@ -57,7 +57,7 @@ public sealed class AddOfficePdfPageNumberCommand : OfficeCmdlet {
     public OfficeLength? Size { get; set; }
     /// <summary>Baseline for this operation.</summary>
     [Parameter(ParameterSetName = "Context")]
-    public PdfTextBaseline? Baseline { get; set; }
+    public OfficeTextBaseline? Baseline { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -65,9 +65,9 @@ public sealed class AddOfficePdfPageNumberCommand : OfficeCmdlet {
         PdfStandardFont? standard = null;
         string? family = Font;
         if (Font != null && Enum.TryParse(Font, true, out PdfStandardFont parsed)) { standard = parsed; family = null; }
-        var style = new PdfTextRun(string.Empty, bold: Bold, italic: Italic, strike: Strikethrough,
+        var style = new PdfTextRun(string.Empty, bold: Bold, italic: Italic, strikethrough: Strikethrough,
             color: Color, backgroundColor: BackgroundColor, fontSize: Size, fontFamily: family, standardFont: standard,
-            baseline: Baseline ?? PdfTextBaseline.Normal, underlineStyle: Underline ?? OfficeTextDecorationStyle.None);
+            baseline: Baseline ?? OfficeTextBaseline.Normal, underlineStyle: Underline ?? OfficeTextDecorationStyle.None);
         running.CurrentPage(style);
         if (IncludeTotal) { running.Run(new PdfTextRun(Separator ?? "/")); running.TotalPages(style); }
     }

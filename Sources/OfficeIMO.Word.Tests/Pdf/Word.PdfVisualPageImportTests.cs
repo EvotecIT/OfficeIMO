@@ -114,7 +114,7 @@ public sealed class PdfVisualPageImportTests {
         using OfficeWordDocument reopened = OfficeWordDocument.Load(serialized);
         PdfCore.PdfDocument result = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(reopened.ToPdf().ToBytes()));
         Assert.Equal(2, result.Inspect().PageCount);
-        var placements = result.Images.Placements().OrderBy(image => image.PageNumber).ToArray();
+        var placements = result.Images.GetPlacements().OrderBy(image => image.PageNumber).ToArray();
         Assert.Equal(2, placements.Length);
         for (int index = 0; index < placements.Length; index++) {
             var sourceDrawing = source.Render.Drawing(index + 1);
@@ -147,7 +147,7 @@ public sealed class PdfVisualPageImportTests {
         word.AddParagraph("Flow text stays present");
         var result = word.ConvertToPdfWithEvidence();
         var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-        var placement = Assert.Single(pdf.Images.Placements());
+        var placement = Assert.Single(pdf.Images.GetPlacements());
         Assert.Equal(30, placement.X, 3);
         Assert.Equal(220, placement.Y, 3);
         Assert.Equal(45, placement.Width, 3);
@@ -159,7 +159,7 @@ public sealed class PdfVisualPageImportTests {
         var fallback = word.ConvertToPdfWithEvidence();
         Assert.NotEmpty(fallback.ToBytes());
         Assert.Contains(fallback.Warnings, warning => warning.Code == "native-anchored-image-clipped");
-        var clipped = Assert.Single(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(fallback.ToBytes())).Images.Placements());
+        var clipped = Assert.Single(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(fallback.ToBytes())).Images.GetPlacements());
         Assert.Equal(-20D, clipped.X, 3);
     }
 

@@ -235,9 +235,9 @@ namespace OfficeIMO.Word.Pdf {
                         AddNativeExportWarning(options, "native-endnote-content-approximated", "endnote",
                             "This endnote's content is outside the supported paragraph profile; visible text is retained in section flow.");
                     pdf.Paragraph(builder => {
-                        builder.RunDefaults.Baseline = PdfCore.PdfTextBaseline.Superscript;
+                        builder.RunDefaults.Baseline = global::OfficeIMO.OfficeTextBaseline.Superscript;
                         builder.AddText(footnote.Label);
-                        builder.RunDefaults.Baseline = PdfCore.PdfTextBaseline.Normal;
+                        builder.RunDefaults.Baseline = global::OfficeIMO.OfficeTextBaseline.Normal;
                         if (!string.IsNullOrWhiteSpace(footnote.Text)) {
                             builder.AddText(" ");
                             builder.AddText(NormalizeNativeDirectText(footnote.Text));

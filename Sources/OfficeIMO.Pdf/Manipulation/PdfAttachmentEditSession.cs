@@ -76,7 +76,7 @@ public sealed class PdfAttachmentEditSession {
         if (!string.Equals(fileName, newFileName, StringComparison.Ordinal)) EnsureMissing(newFileName);
         PdfEmbeddedFile current = _attachments[index];
         UpdateRetainedName(current.FileName, newFileName);
-        _attachments[index] = new PdfEmbeddedFile(newFileName, current.DataSnapshot, current.MimeType, current.Relationship, current.Description, current.CreationDate, current.ModificationDate);
+        _attachments[index] = new PdfEmbeddedFile(newFileName, current.DataSnapshot, current.ContentType, current.Relationship, current.Description, current.CreationDate, current.ModificationDate);
         return this;
     }
 

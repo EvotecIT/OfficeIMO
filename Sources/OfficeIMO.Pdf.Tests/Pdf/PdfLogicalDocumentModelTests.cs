@@ -358,8 +358,8 @@ public partial class PdfDocumentReadResultTests {
             }, style: new PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .Image(CreateMinimalRgbPng(), 18, 18)
             .ToBytes();
@@ -476,7 +476,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(1, image.Width);
         Assert.Equal(1, image.Height);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         PdfImagePlacement placement = Assert.Single(image.Placements);
         Assert.True(image.HasPlacements);
         Assert.Equal(1, placement.PageNumber);
@@ -728,9 +728,9 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal("invoice.xml", attachment.Name);
         Assert.Equal("invoice.xml", attachment.FileName);
         Assert.Equal("Invoice XML", attachment.Description);
-        Assert.Equal("application/xml", attachment.MimeType);
+        Assert.Equal("application/xml", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
-        Assert.Equal(payload.Length, attachment.DeclaredSizeBytes);
+        Assert.Equal(payload.Length, attachment.DeclaredLength);
         Assert.Same(attachment, Assert.Single(logical.GetAttachmentsByFileName("invoice.xml")));
         Assert.Same(attachment, Assert.Single(logical.GetAttachmentsBySource("Names/EmbeddedFiles")));
         Assert.Same(attachment, Assert.Single(logical.GetAttachmentsByRelationship(PdfAssociatedFileRelationship.Data)));

@@ -363,7 +363,7 @@ public static partial class PdfLogicalMarkdownExtensions {
 
     private static string FormatImagePlaceholder(PdfLogicalImage image) {
         string description = "[Image: page " + image.PageNumber + ", resource " + EscapeInline(image.ResourceName) + ", " + image.Width + "x" + image.Height;
-        if (!string.IsNullOrEmpty(image.MimeType)) description += ", " + EscapeInline(image.MimeType!);
+        if (!string.IsNullOrEmpty(image.ContentType)) description += ", " + EscapeInline(image.ContentType!);
         return description + "]";
     }
 

@@ -15,7 +15,7 @@ public sealed class ReaderPdfPlainTextTests {
         ReaderProjection projection, bool chunkByPage, int maxChars) {
         using var pdf = PdfDocument.Create(builder => builder.Content(content => content.Table(new[] {
             new[] { "Name", "Tags" }, new[] { "Alpha", "One | Two" }
-        }, style: new PdfTableStyle { HeaderRowCount = 1 })));
+        }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1 } })));
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(pdf.ToBytes(), "literal-table.pdf",
             new ReaderOptions { Projection = projection, MaxChars = maxChars },
             new ReaderPdfOptions { ChunkByPage = chunkByPage });

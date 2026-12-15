@@ -94,7 +94,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), OfficeAlignment.Right, linkUri: "https://evotec.xyz/column-image", linkContents: "Column image"))))))
+                                column.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), new PdfImageStyle { Alignment = OfficeAlignment.Right }, linkUri: "https://evotec.xyz/column-image", linkContents: "Column image"))))))
             .ToBytes();
 
         string pdf = Encoding.ASCII.GetString(bytes);
@@ -463,7 +463,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] {
                                         PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("Column table Courier", standardFont: PdfStandardFont.Courier) })
                                     }
-                                }, style: PdfTableStyles.Light()))))))
+                                }, new PdfTableOptions { Style = PdfTableStyles.Light() }))))))
             .ToBytes();
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);

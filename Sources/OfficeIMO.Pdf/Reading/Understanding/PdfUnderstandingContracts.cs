@@ -311,7 +311,7 @@ public sealed class PdfUnderstandingImageRegion {
         double confidence = 0.5D,
         IEnumerable<PdfInferenceEvidence>? evidence = null,
         bool isFigure = false,
-        string? alternativeText = null) {
+        string? altText = null) {
         Guard.NotNull(placement, nameof(placement));
         if (caption is not null && caption.Kind != PdfUnderstandingSemanticKind.Caption) {
             throw new ArgumentException("An associated image caption must have Caption semantics.", nameof(caption));
@@ -319,7 +319,7 @@ public sealed class PdfUnderstandingImageRegion {
         Placement = placement;
         Caption = caption;
         IsFigure = isFigure || caption is not null;
-        AlternativeText = string.IsNullOrWhiteSpace(alternativeText) ? null : alternativeText;
+        AltText = string.IsNullOrWhiteSpace(altText) ? null : altText;
         Confidence = PdfInference.Clamp(confidence);
         Evidence = PdfInference.Snapshot(evidence);
     }
@@ -334,7 +334,7 @@ public sealed class PdfUnderstandingImageRegion {
     public bool IsFigure { get; }
 
     /// <summary>Tagged-PDF alternate text for the figure, when present.</summary>
-    public string? AlternativeText { get; }
+    public string? AltText { get; }
 
     /// <summary>Normalized image-region and association confidence from 0 to 1.</summary>
     public double Confidence { get; }

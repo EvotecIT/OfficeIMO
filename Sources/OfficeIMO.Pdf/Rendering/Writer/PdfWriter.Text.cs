@@ -61,7 +61,7 @@ internal static partial class PdfWriter {
             styleTemplate.Underline,
             styleTemplate.Color,
             styleTemplate.Italic,
-            styleTemplate.Strike,
+            styleTemplate.Strikethrough,
             styleTemplate.FontSize,
             font,
             keepLink ? styleTemplate.LinkUri : null,
@@ -71,7 +71,7 @@ internal static partial class PdfWriter {
             backgroundColor: styleTemplate.BackgroundColor,
             fontFamily: styleTemplate.FontFamily ?? fallbackFontFamily,
             underlineStyle: styleTemplate.UnderlineStyle,
-            strikeStyle: styleTemplate.StrikeStyle,
+            strikethroughStyle: styleTemplate.StrikethroughStyle,
             decorationColor: styleTemplate.DecorationColor)
             .WithSpacingFrom(styleTemplate).WithFeatureSettings(styleTemplate.FeatureSettings)
             .WithHorizontalOffset(styleTemplate.HorizontalOffset)

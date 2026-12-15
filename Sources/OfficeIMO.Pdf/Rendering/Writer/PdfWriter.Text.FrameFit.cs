@@ -30,7 +30,7 @@ internal static partial class PdfWriter {
             }
         }
         if (!hasDescent)
-            GetRichRunLineMetrics(baseFont, null, fontSize, PdfTextBaseline.Normal, options, spacing, out _, out descent);
+            GetRichRunLineMetrics(baseFont, null, fontSize, OfficeTextBaseline.Normal, options, spacing, out _, out descent);
         return Math.Max(0D, line.BaselineOffset + descent);
     }
 

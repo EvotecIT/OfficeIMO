@@ -105,7 +105,7 @@ public static partial class PdfHtmlConverterExtensions {
         decodedPixels = 0L;
         byte[] imageBytes = image.Bytes;
         if (image.Interpolate && OfficeSvgImageRenderer.TryResolveEmbeddableContentType(
-                image.MimeType, imageBytes, image.FileExtension, out _)) {
+                image.ContentType, imageBytes, image.FileExtension, out _)) {
             return true;
         }
         if (maximumDecodedPixels <= 0L || !OfficeRasterImageDecoder.TryDecode(

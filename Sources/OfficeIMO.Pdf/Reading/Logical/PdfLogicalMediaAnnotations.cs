@@ -79,7 +79,7 @@ public sealed class PdfLogicalImage : IPdfLogicalElement {
     public int Height => SourceImage.Height;
 
     /// <summary>Suggested MIME type when bytes are a complete image file.</summary>
-    public string? MimeType => SourceImage.MimeType;
+    public string? ContentType => SourceImage.ContentType;
 }
 
 /// <summary>

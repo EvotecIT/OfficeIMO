@@ -12,7 +12,7 @@ public partial class Word {
     [Fact]
     public void PdfSemanticImport_KeepsBulletAndNumberedListsSeparateWithTheirNesting() {
         var flat = new PdfCore.PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
-        var nested = new PdfCore.PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
+        var nested = new PdfCore.PdfListStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
         var document = PdfCore.PdfDocument.Create();
         document.AddList(new[] { "Reduce backlog" }, style: flat);
         document.AddList(new[] { "Archive exports", "Notify owners" }, style: nested);
@@ -64,7 +64,7 @@ public partial class Word {
     [Fact]
     public void PdfSemanticImport_ShowsDecimalOutlineNumbersUnderARomanParent() {
         var flat = new PdfCore.PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
-        var nested = new PdfCore.PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
+        var nested = new PdfCore.PdfListStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
         var document = PdfCore.PdfDocument.Create();
         document.AddList(new[] { new PdfCore.PdfListItem("Part one", marker: "(I)") }, style: flat);
         document.AddList(new[] { new PdfCore.PdfListItem("Section", marker: "1.1.") }, style: nested);

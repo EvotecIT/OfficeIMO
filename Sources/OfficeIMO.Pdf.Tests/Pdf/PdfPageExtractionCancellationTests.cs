@@ -222,7 +222,7 @@ public class PdfPageExtractionCancellationTests {
         PdfArtifactInfo expected = PdfArtifactInfo.CaptureKnownPageCount(pdf, 1);
         PdfArtifactInfo actual = PdfArtifactInfo.CaptureKnownPageCount(pdf, 1, cancellation.Token);
         Assert.Equal(expected.Sha256, actual.Sha256);
-        Assert.Equal(expected.ByteCount, actual.ByteCount);
+        Assert.Equal(expected.Length, actual.Length);
 
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() =>

@@ -25,9 +25,9 @@ public sealed partial class PdfTextRun {
     /// </summary>
     internal PdfTextRun WithPaintedGlyphPreservation(bool preservePaintedGlyphs = true) {
         if (InlineElement != null || PreservesPaintedGlyphs == preservePaintedGlyphs) return this;
-        var copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strike,
+        var copy = CopyRunFormattingTo(new PdfTextRun(Text, Bold, Underline, Color, Italic, Strikethrough,
             FontSize, StandardFont, LinkUri, LinkContents, Baseline, LinkDestinationName, TabLeader,
-            TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikeStyle, DecorationColor));
+            TabAlignment, BackgroundColor, FontFamily, UnderlineStyle, StrikethroughStyle, DecorationColor));
         copy.PreservesPaintedGlyphs = preservePaintedGlyphs;
         return copy;
     }

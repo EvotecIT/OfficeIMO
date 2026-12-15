@@ -23,7 +23,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceRGB", image.ColorSpace);
         Assert.Equal("FlateDecode", image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.True(OfficeImageReader.TryIdentify(image.Bytes, null, out var info));
@@ -41,7 +41,7 @@ public partial class PdfImageExtractorTests {
 
         var image = Assert.Single(images);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(6, ReadPngColorType(image.Bytes));
@@ -59,7 +59,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceRGB", image.ColorSpace);
         Assert.Equal("DCTDecode", image.Filter);
         Assert.Equal("jpg", image.FileExtension);
-        Assert.Equal("image/jpeg", image.MimeType);
+        Assert.Equal("image/jpeg", image.ContentType);
         Assert.True(image.IsImageFile);
         Assert.True(image.HasTransparencyMask);
         Assert.True(image.HasUnresolvedTransparencyMask);
@@ -135,7 +135,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceRGB", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(new byte[] { 0, 97, 98, 99 }, DecodeStoredPngIdat(image.Bytes));
@@ -152,7 +152,7 @@ public partial class PdfImageExtractorTests {
         var image = Assert.Single(images);
         Assert.Equal("ASCIIHexDecode,FlateDecode", image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(new byte[] { 0, 97, 98, 99 }, DecodeStoredPngIdat(image.Bytes));
@@ -170,7 +170,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceRGB", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(6, ReadPngColorType(image.Bytes));
@@ -205,7 +205,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceGray", image.ColorSpace);
         Assert.Equal(8, image.BitsPerComponent);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(0, ReadPngColorType(image.Bytes));
@@ -228,7 +228,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceCMYK", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(2, ReadPngColorType(image.Bytes));
@@ -247,7 +247,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("ICCBased", image.ColorSpace);
         Assert.Equal(8, image.BitsPerComponent);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(2, ReadPngColorType(image.Bytes));
@@ -266,7 +266,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("ICCBased", image.ColorSpace);
         Assert.Equal(8, image.BitsPerComponent);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(2, ReadPngColorType(image.Bytes));
@@ -285,7 +285,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceCMYK", image.ColorSpace);
         Assert.Equal("ASCIIHexDecode,FlateDecode", image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(2, ReadPngColorType(image.Bytes));
@@ -304,7 +304,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("DeviceCMYK", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(6, ReadPngColorType(image.Bytes));
@@ -323,7 +323,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("ICCBased", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(6, ReadPngColorType(image.Bytes));
@@ -346,7 +346,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("Indexed", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPalettePngPixels(image.Bytes, OfficeColor.FromRgb(255, 0, 0), OfficeColor.FromRgb(0, 255, 0));
     }
@@ -361,7 +361,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("Indexed", image.ColorSpace);
         Assert.Equal("ASCIIHexDecode,FlateDecode", image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPalettePngPixels(image.Bytes, OfficeColor.FromRgb(255, 0, 0), OfficeColor.FromRgb(0, 255, 0));
     }
@@ -376,7 +376,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("Indexed", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(6, ReadPngColorType(image.Bytes));
@@ -395,7 +395,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("Indexed", image.ColorSpace);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(6, ReadPngColorType(image.Bytes));
@@ -415,7 +415,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal(1, image.BitsPerComponent);
         Assert.Equal(string.Empty, image.Filter);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(4, ReadPngColorType(image.Bytes));
@@ -450,7 +450,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal("Indexed", image.ColorSpace);
         Assert.Equal(1, image.BitsPerComponent);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPalettePngPixels(image.Bytes, OfficeColor.FromRgb(0, 255, 0), OfficeColor.FromRgb(255, 0, 0));
     }
@@ -466,7 +466,7 @@ public partial class PdfImageExtractorTests {
 
         var image = Assert.Single(images);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(6, ReadPngColorType(image.Bytes));
@@ -486,7 +486,7 @@ public partial class PdfImageExtractorTests {
 
         var image = Assert.Single(images);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(4, ReadPngColorType(image.Bytes));
@@ -508,7 +508,7 @@ public partial class PdfImageExtractorTests {
         Assert.Equal(2, image.Width);
         Assert.Equal(1, image.Height);
         Assert.Equal("png", image.FileExtension);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
         Assert.True(image.IsImageFile);
         AssertPngSignature(image.Bytes);
         Assert.Equal(4, ReadPngColorType(image.Bytes));

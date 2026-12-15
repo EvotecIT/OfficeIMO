@@ -152,7 +152,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     if (imageResource == null) continue;
                     PdfCore.PdfImageStyle? imageStyle = image.Projection.HasCrop
                         ? new PdfCore.PdfImageStyle {
-                            SourceCrop = new PdfCore.PdfImageSourceCrop(
+                            Crop = new global::OfficeIMO.OfficeImageSourceCrop(
                                 image.Projection.SourceCrop.Left,
                                 image.Projection.SourceCrop.Top,
                                 image.Projection.SourceCrop.Right,
@@ -166,7 +166,7 @@ internal static partial class HtmlPdfRenderedConverter {
                         image.Projection.Width * scaleX * PointsPerCssPixel,
                         image.Projection.Height * scaleY * PointsPerCssPixel,
                         imageStyle,
-                        alternativeText: string.IsNullOrWhiteSpace(image.AltText) ? null : image.AltText);
+                        altText: string.IsNullOrWhiteSpace(image.AltText) ? null : image.AltText);
                     OfficeTransform imageTransform = image.Projection.CreateFrameTransform().CreateDestinationTransform();
                     if (imageTransform == OfficeTransform.Identity && image.Opacity >= 1D) {
                         addImage(target);

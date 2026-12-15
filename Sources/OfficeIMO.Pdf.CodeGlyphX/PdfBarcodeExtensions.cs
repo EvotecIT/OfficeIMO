@@ -26,7 +26,7 @@ public static class PdfBarcodeExtensions {
         Action<OfficeBarcodeOptions>? configure = null, OfficeAlignment? alignment = null) {
         if (content == null) throw new ArgumentNullException(nameof(content));
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, configure);
-        return content.Drawing(rendering.ToDrawing(), alignment, style: new PdfDrawingStyle { AlternativeText = rendering.AlternativeText });
+        return content.Drawing(rendering.ToDrawing(), alignment, style: new PdfDrawingStyle { AltText = rendering.AlternativeText });
     }
 
     /// <summary>Draws a QR code with its top-left corner at a page position.</summary>
@@ -53,6 +53,6 @@ public static class PdfBarcodeExtensions {
         if (canvas == null) throw new ArgumentNullException(nameof(canvas));
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, configure);
         return canvas.Drawing(rendering.ToDrawing(), x, y, rendering.Width, rendering.Height,
-            new PdfDrawingStyle { AlternativeText = rendering.AlternativeText });
+            new PdfDrawingStyle { AltText = rendering.AlternativeText });
     }
 }

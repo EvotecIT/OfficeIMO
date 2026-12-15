@@ -151,7 +151,7 @@ internal static partial class PdfReaderAdapter {
                 associatedCount++;
             }
 
-            totalSizeBytes += attachment.EncodedSizeBytes;
+            totalSizeBytes += attachment.Length;
 
             string relationshipKey = GetActionTypeKey(attachment.Relationship.ToString());
             relationshipCounts[relationshipKey] = relationshipCounts.TryGetValue(relationshipKey, out int relationshipCount) ? relationshipCount + 1 : 1;
@@ -201,15 +201,15 @@ internal static partial class PdfReaderAdapter {
             ["relationship"] = attachment.Relationship.ToString(),
             ["source"] = attachment.Source,
             ["isAssociatedFile"] = ToMetadataText(attachment.IsAssociatedFile),
-            ["sizeBytes"] = attachment.EncodedSizeBytes.ToString(CultureInfo.InvariantCulture),
-            ["encodedSizeBytes"] = attachment.EncodedSizeBytes.ToString(CultureInfo.InvariantCulture)
+            ["sizeBytes"] = attachment.Length.ToString(CultureInfo.InvariantCulture),
+            ["encodedSizeBytes"] = attachment.Length.ToString(CultureInfo.InvariantCulture)
         };
 
-        AddAttribute(attributes, "declaredSizeBytes", attachment.DeclaredSizeBytes);
-        AddAttribute(attributes, "decodedSizeBytes", attachment.DecodedSizeBytes);
+        AddAttribute(attributes, "declaredSizeBytes", attachment.DeclaredLength);
+        AddAttribute(attributes, "decodedSizeBytes", attachment.DecodedLength);
         AddAttribute(attributes, "unicodeFileName", attachment.UnicodeFileName);
         AddAttribute(attributes, "description", attachment.Description);
-        AddAttribute(attributes, "mimeType", attachment.MimeType);
+        AddAttribute(attributes, "mimeType", attachment.ContentType);
         AddAttribute(attributes, "filter", attachment.Filter);
         AddAttribute(attributes, "fileSpecObjectNumber", attachment.FileSpecObjectNumber == 0 ? null : attachment.FileSpecObjectNumber);
         AddAttribute(attributes, "embeddedFileObjectNumber", attachment.EmbeddedFileObjectNumber == 0 ? null : attachment.EmbeddedFileObjectNumber);

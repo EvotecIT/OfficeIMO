@@ -15,7 +15,7 @@ public sealed class PdfElementBuilder {
     };
     private System.Action<PdfContentBuilder>? _content;
     private PdfSemanticRole? _semanticRole;
-    private string? _alternativeText;
+    private string? _altText;
     private bool _hasLayoutDecoration;
 
     internal PdfElementBuilder(PdfDocument document) {
@@ -104,9 +104,9 @@ public sealed class PdfElementBuilder {
     }
 
     /// <summary>Assigns an explicit tagged-PDF semantic role to the element.</summary>
-    public PdfElementBuilder Semantic(PdfSemanticRole role, string? alternativeText = null) {
+    public PdfElementBuilder Semantic(PdfSemanticRole role, string? altText = null) {
         _semanticRole = role;
-        _alternativeText = alternativeText;
+        _altText = altText;
         return this;
     }
 
@@ -115,6 +115,6 @@ public sealed class PdfElementBuilder {
             throw new System.InvalidOperationException("PDF element content must be configured with Content(...).");
         }
 
-        _document.AddElement(_content, _hasLayoutDecoration ? _style : null, _semanticRole, _alternativeText);
+        _document.AddElement(_content, _hasLayoutDecoration ? _style : null, _semanticRole, _altText);
     }
 }

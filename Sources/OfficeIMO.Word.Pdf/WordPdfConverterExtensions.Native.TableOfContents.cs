@@ -176,7 +176,7 @@ namespace OfficeIMO.Word.Pdf {
                 PdfCore.PdfTableOfContentsEntry current = navigation[index], next = navigation[index + 1];
                 if (current.ParagraphStyle == null || next.ParagraphStyle == null) continue;
                 double declaredAfter = current.ParagraphStyle.SpacingAfter?.ToPoints() ?? 0D;
-                double before = next.ParagraphStyle.SpacingBefore.ToPoints();
+                double before = next.ParagraphStyle.SpacingBefore.GetValueOrDefault().ToPoints();
                 bool contextual = current.Level == next.Level && levelStyles[current.Level].ContextualSpacing;
                 if (contextual) {
                     current.ParagraphStyle = current.ParagraphStyle.Clone();

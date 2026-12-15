@@ -73,15 +73,15 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (paragraph.IndentationBefore.HasValue) {
-                style.LeftIndent = paragraph.IndentationBefore.Value;
+                style.IndentStart = paragraph.IndentationBefore.Value;
             } else if (styleDefaults.LeftIndent.HasValue) {
-                style.LeftIndent = global::OfficeIMO.OfficeLength.Points(styleDefaults.LeftIndent.Value);
+                style.IndentStart = global::OfficeIMO.OfficeLength.Points(styleDefaults.LeftIndent.Value);
             }
 
             if (paragraph.IndentationAfter.HasValue) {
-                style.RightIndent = paragraph.IndentationAfter.Value;
+                style.IndentEnd = paragraph.IndentationAfter.Value;
             } else if (styleDefaults.RightIndent.HasValue) {
-                style.RightIndent = global::OfficeIMO.OfficeLength.Points(styleDefaults.RightIndent.Value);
+                style.IndentEnd = global::OfficeIMO.OfficeLength.Points(styleDefaults.RightIndent.Value);
             }
 
             if (paragraph.IndentationFirstLine.HasValue) {
@@ -107,8 +107,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             foreach (PdfCore.PdfTabStop tabStop in ResolveNativeParagraphTabStops(
-                paragraph, style.LeftIndent.ToPoints(), style.FirstLineIndent.ToPoints())) {
-                style.TabStops.Add(tabStop);
+                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints())) {
+                style.AddTabStop(tabStop);
             }
 
             style.KeepTogether = ReadNativeDirectParagraphOnOff(paragraph, "keepLines") ?? styleDefaults.KeepTogether ?? false;

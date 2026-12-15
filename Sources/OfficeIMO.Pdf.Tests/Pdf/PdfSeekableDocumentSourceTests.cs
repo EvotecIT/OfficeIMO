@@ -30,7 +30,7 @@ public sealed class PdfSeekableDocumentSourceTests {
             Assert.Equal(pdf.Length, input.BytesRead - bytesReadForPage);
             Assert.Equal(prefixLength, input.Position);
             evidence = Assert.IsType<PdfArtifactInfo>(document.Pipeline.Output);
-            Assert.Equal(pdf.Length, evidence.ByteCount);
+            Assert.Equal(pdf.Length, evidence.Length);
             Assert.Equal(pdf.Length, input.BytesRead - bytesReadForPage);
         }
 

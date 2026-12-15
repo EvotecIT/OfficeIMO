@@ -13,7 +13,7 @@ internal static class PdfRichTextRunBuilder
         bool italic,
         bool underline,
         bool strike,
-        PdfTextBaseline baseline,
+        OfficeTextBaseline baseline,
         global::OfficeIMO.OfficeColor? color,
         global::OfficeIMO.OfficeColor? backgroundColor,
         double? fontSize,
@@ -95,7 +95,7 @@ internal static class PdfRichTextRunBuilder
         var color = PdfCommandUtilities.ParseColor(run.Color);
         var backgroundColor = ParseOptionalBackgroundColor(run.BackgroundColor);
         var font = GetNullableEnum<PdfStandardFont>(run.FontName);
-        var baseline = GetEnum(run.Baseline, PdfTextBaseline.Normal);
+        var baseline = GetEnum(run.Baseline, OfficeTextBaseline.Normal);
 
         if (run.LinkUri != null && run.LinkDestinationName != null)
         {
@@ -109,7 +109,7 @@ internal static class PdfRichTextRunBuilder
     private static PdfTextRun ToTextRun(OfficeTextRunSpec run, string linkError)
     {
         var text = run.IsLineBreak ? Environment.NewLine : run.IsTab ? "\t" : run.Text;
-        var baseline = GetEnum(run.Baseline, PdfTextBaseline.Normal);
+        var baseline = GetEnum(run.Baseline, OfficeTextBaseline.Normal);
         if (!string.IsNullOrWhiteSpace(run.LinkUri) || !string.IsNullOrWhiteSpace(run.LinkDestinationName))
         {
             throw new PSArgumentException(linkError);
@@ -121,7 +121,7 @@ internal static class PdfRichTextRunBuilder
             underline: run.Underline,
             color: PdfCommandUtilities.ParseColor(run.Color),
             italic: run.Italic,
-            strike: run.Strike,
+            strikethrough: run.Strike,
             fontSize: ((double?)(run.FontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
             baseline: baseline,
             standardFont: GetNullableEnum<PdfStandardFont>(run.FontName),
@@ -153,7 +153,7 @@ internal static class PdfRichTextRunBuilder
         bool italic,
         bool underline,
         bool strike,
-        PdfTextBaseline baseline,
+        OfficeTextBaseline baseline,
         global::OfficeIMO.OfficeColor? color,
         global::OfficeIMO.OfficeColor? backgroundColor,
         double? fontSize,
@@ -162,7 +162,7 @@ internal static class PdfRichTextRunBuilder
         builder.RunDefaults.Bold = bold;
         builder.RunDefaults.Italic = italic;
         builder.RunDefaults.UnderlineStyle = (underline) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
-        builder.RunDefaults.StrikeStyle = (strike) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
+        builder.RunDefaults.StrikethroughStyle = (strike) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
         builder.RunDefaults.Baseline = baseline;
 
         if (color.HasValue)
@@ -204,7 +204,7 @@ internal static class PdfRichTextRunBuilder
 
     private static void ResetStyle(PdfParagraph builder)
     {
-        ApplyStyle(builder, bold: false, italic: false, underline: false, strike: false, PdfTextBaseline.Normal, null, null, null, null);
+        ApplyStyle(builder, bold: false, italic: false, underline: false, strike: false, OfficeTextBaseline.Normal, null, null, null, null);
     }
 
     private static TEnum GetEnum<TEnum>(string? value, TEnum defaultValue)

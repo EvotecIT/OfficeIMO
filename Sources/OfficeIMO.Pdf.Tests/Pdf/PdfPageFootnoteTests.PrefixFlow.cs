@@ -24,7 +24,7 @@ public partial class PdfPageFootnoteTests {
                 },
                 new[] { new PdfTableCell("RightLast") },
                 new[] { new PdfTableCell(new[] { reference }, columnSpan: 2) }
-            }, style: style);
+            }, new PdfTableOptions { Style = style });
             return document.ToBytes();
         }
 

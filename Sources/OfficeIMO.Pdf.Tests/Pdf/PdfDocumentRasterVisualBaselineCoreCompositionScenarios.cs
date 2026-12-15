@@ -122,7 +122,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                 .PercentColumn(58, column => {
                                     column.Paragraph(p => p.AddText("Delivery trend").Bold(), style: CreateDashboardSectionLabelStyle());
                                     column.Drawing(CreateDashboardTrendDrawing(), OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2), spacingAfter: global::OfficeIMO.OfficeLength.Points(8));
-                                    column.Table(CreateDashboardRiskRows(), style: CreateDashboardRiskTableStyle());
+                                    column.Table(CreateDashboardRiskRows(), new PdfTableOptions { Style = CreateDashboardRiskTableStyle() });
                                 })
                                 .PercentColumn(42, column => {
                                     column.Paragraph(p => p.AddText("Narrative").Bold(), style: CreateDashboardSectionLabelStyle());
@@ -141,7 +141,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                         "Vector drawing comes from OfficeIMO.Drawing descriptors.",
                                         "Visual gates can rasterize the result and catch rhythm regressions."
                                     }, style: new PdfListStyle { SpacingAfter = global::OfficeIMO.OfficeLength.Points(4), ItemSpacing = global::OfficeIMO.OfficeLength.Points(2) });
-                                    column.Table(CreateDashboardDecisionRows(), style: CreateDashboardDecisionTableStyle());
+                                    column.Table(CreateDashboardDecisionRows(), new PdfTableOptions { Style = CreateDashboardDecisionTableStyle() });
                                 });
                         });
                     });
@@ -345,9 +345,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.White,
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225),
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(7),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
                 AutoFitColumns = true,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(4),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
@@ -396,9 +396,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.White,
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225),
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(7),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
                 AutoFitColumns = true,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(4),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
@@ -445,9 +445,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.White,
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225),
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(7),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
                 AutoFitColumns = true,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(4),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
@@ -498,9 +498,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.White,
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225),
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(7),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
                 AutoFitColumns = true,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(4),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
@@ -550,9 +550,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.White,
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(203, 213, 225),
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(7),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
                 AutoFitColumns = true,
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(4),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(8)
@@ -614,21 +614,21 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                                     new[] { "Metric", "Value" },
                                     new[] { "Gutter", "18 pt" },
                                     new[] { "Panels", "Yes" }
-                                }, style: new PdfTableStyle {
+                                }, new PdfTableOptions { Style = new PdfTableStyle {
                                     HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(25, 55, 85),
                                     HeaderTextColor = global::OfficeIMO.OfficeColor.White,
-                                    RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+                                    BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
                                     BorderColor = global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207),
                                     BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                                    CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                                    CellPaddingY = global::OfficeIMO.OfficeLength.Points(3),
+                                    CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                                    CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3),
                                     HeaderRowCount = 1,
                                     RightAlignNumeric = false,
                                     SpacingBefore = global::OfficeIMO.OfficeLength.Points(7),
                                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(7),
                                     Alignments = new System.Collections.Generic.List<OfficeAlignment> { OfficeAlignment.Left, OfficeAlignment.Right },
                                     ColumnWidthWeights = new System.Collections.Generic.List<double> { 1.2, 0.8 }
-                                })
+                                } })
                                 .HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
                                 .Paragraph(p => {
                                     p.AddText("Guarded: ").Bold();
@@ -800,8 +800,10 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(4);
         style.FontSize = global::OfficeIMO.OfficeLength.Points(8.5);
         style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(8.5);
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(5);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(76), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45) };
         style.AutoFitColumns = false;
         style.Alignments = new List<OfficeAlignment> {
@@ -820,7 +822,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             PdfTableStyle list = PdfTableStyles.FromWordTableStyle("ListTable1LightAccent" + accent.ToString(System.Globalization.CultureInfo.InvariantCulture));
             cellFills[(1, accent)] = grid.BorderColor ?? global::OfficeIMO.OfficeColor.White;
             cellFills[(2, accent)] = grid.HeaderSeparatorColor ?? global::OfficeIMO.OfficeColor.White;
-            cellFills[(3, accent)] = list.RowStripeFill ?? global::OfficeIMO.OfficeColor.White;
+            cellFills[(3, accent)] = list.BandedRowFill ?? global::OfficeIMO.OfficeColor.White;
         }
 
         style.CellFills = cellFills;

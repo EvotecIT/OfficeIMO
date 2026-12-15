@@ -343,9 +343,9 @@ public partial class PdfDocumentVisualQualityTests {
                     .Table(new[] {
                         new[] { "Area", "State" },
                         new[] { "Markdown", "Ready" }
-                    }, style: new PdfTableStyle {
+                    }, new PdfTableOptions { Style = new PdfTableStyle {
                         HeaderRowCount = 1
-                    })
+                    } })
                     .HorizontalRule()
                     .PanelParagraph(p => { p.AddText("Nested note").Bold(); p.AddText(": still uses panel text rendering."); }),
                 new PdfPanelStyle {
@@ -387,7 +387,7 @@ public partial class PdfDocumentVisualQualityTests {
             .Panel(panel => panel.Table(new[] {
                 new[] { string.Empty, "Ship polished Markdown checklist visuals" },
                 new[] { string.Empty, "Keep literal task markers out of the PDF text" }
-            }, style: checklistStyle))
+            }, new PdfTableOptions { Style = checklistStyle }))
             .ToBytes();
 
         string text = PdfReadDocument.Open(pdf).ExtractText();

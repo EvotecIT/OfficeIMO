@@ -362,11 +362,11 @@ public class PdfDocumentVisualBaselineTests {
             HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120),
             HeaderTextColor = global::OfficeIMO.OfficeColor.White,
             TextColor = global::OfficeIMO.OfficeColor.FromRgb(31, 41, 55),
-            RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
+            BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252),
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(210, 218, 226),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(5),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(5),
             AutoFitColumns = true
         };
     }

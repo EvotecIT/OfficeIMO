@@ -21,7 +21,7 @@ public partial class PdfDocumentVisualQualityTests {
             content.Table(new[] {
                 new[] { PdfTableCell.Merge("Alpha", rowSpan: 2), PdfTableCell.TextCell("Ready") },
                 new[] { PdfTableCell.TextCell("Done") }
-            }, style: style);
+            }, new PdfTableOptions { Style = style });
         })));
         byte[] bytes = document.ToBytes();
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -153,7 +153,7 @@ public partial class PdfDocumentVisualQualityTests {
                 .Element(element => element.Style(new PdfPanelStyle {
                     PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(20), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
                     RepeatFragmentDecoration = false
-                }).Content(inner => inner.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))))));
+                }).Content(inner => inner.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))));
         } else AddTable(document, rows, style, false);
         using CancellationTokenSource cancellation = new(TimeSpan.FromSeconds(5));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes(cancellationToken: cancellation.Token));
@@ -194,8 +194,8 @@ public partial class PdfDocumentVisualQualityTests {
                     new[] { PdfTableCell.TextCell("Next") },
                     new[] { PdfTableCell.TextCell("Done") }
                 };
-                if (inRow) inner.Row(row => row.PercentColumn(100, column => column.Table(rows, style: Style())));
-                else inner.Table(rows, style: Style());
+                if (inRow) inner.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = Style() })));
+                else inner.Table(rows, new PdfTableOptions { Style = Style() });
             })) )));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
         string[] words = pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).ToArray();
@@ -226,7 +226,7 @@ public partial class PdfDocumentVisualQualityTests {
                 new[] { anchor, PdfTableCell.TextCell(string.Join("\n", neighbors)) },
                 new[] { PdfTableCell.TextCell("Next") },
                 new[] { PdfTableCell.TextCell("Done") }
-            }, style: style);
+            }, new PdfTableOptions { Style = style });
         }, new PdfMultiColumnOptions {
             ColumnDefinitions = new[] {
                 new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(300)), global::OfficeIMO.OfficeLength.Points(20)),

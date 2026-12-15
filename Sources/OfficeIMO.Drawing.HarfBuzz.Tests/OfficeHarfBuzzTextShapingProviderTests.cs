@@ -251,7 +251,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
 
         byte[] pdf = PdfDocument.Create(document => document.Content(content =>
                 content.Drawing(drawing, style: new PdfDrawingStyle {
-                    AlternativeText = "Japanese text figure"
+                    AltText = "Japanese text figure"
                 })), options)
             .ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 

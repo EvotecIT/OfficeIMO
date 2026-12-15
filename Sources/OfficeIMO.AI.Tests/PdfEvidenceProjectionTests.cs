@@ -98,7 +98,7 @@ public sealed class PdfEvidenceProjectionTests {
         byte[] source = PdfDocument.Create(builder => builder.Content(content => {
             content.Paragraph("Inventory introduction.");
             content.Table(new[] { new[] { "Code", "Count" }, new[] { "A-100", "42" }, new[] { "B-200", "7" } },
-                style: new PdfTableStyle { HeaderRowCount = 1 });
+                new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1 } });
             content.Paragraph("Inventory conclusion.");
         })).ToBytes();
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new() { ChunkByPage = perPage }).Build();
@@ -111,5 +111,5 @@ public sealed class PdfEvidenceProjectionTests {
 
     private static byte[] TablePdf() => PdfDocument.Create(builder => builder.Content(content => content.Table(new[] {
         new[] { "Code", "Name", "Qty" }, new[] { "A-100", "Alpha", "2" }, new[] { "B-200", "Beta", "14" }
-    }, style: new PdfTableStyle { HeaderRowCount = 1 }))).ToBytes();
+    }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1 } }))).ToBytes();
 }

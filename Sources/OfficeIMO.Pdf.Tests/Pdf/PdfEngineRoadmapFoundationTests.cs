@@ -298,7 +298,7 @@ public class PdfEngineRoadmapFoundationTests {
         var projectionOptions = new ReaderPdfExportOptions { RasterDecodeOptions = decodeOptions };
 
         PdfDocumentConversionResult limited = source.ToPdfDocumentResult(projectionOptions);
-        Assert.Empty(limited.Value.Images.Placements());
+        Assert.Empty(limited.Value.Images.GetPlacements());
         Assert.Contains(limited.Warnings, warning => warning.Code == "pdf-projection-asset-listed-not-embedded");
         Assert.Equal(1, decodeOptions.MaxEncodedBytes);
         Assert.Equal(1L, decodeOptions.MaxDecodedPixels);
@@ -307,7 +307,7 @@ public class PdfEngineRoadmapFoundationTests {
 
         decodeOptions.MaxEncodedBytes = animatedGif.Length;
         PdfDocumentConversionResult accepted = source.ToPdfDocumentResult(projectionOptions);
-        Assert.Single(accepted.Value.Images.Placements());
+        Assert.Single(accepted.Value.Images.GetPlacements());
         Assert.Equal(animatedGif.Length, decodeOptions.MaxEncodedBytes);
         Assert.Equal(callerCancellation.Token, decodeOptions.CancellationToken);
 

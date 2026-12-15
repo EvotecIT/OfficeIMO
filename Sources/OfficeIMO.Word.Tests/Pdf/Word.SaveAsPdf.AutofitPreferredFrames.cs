@@ -21,7 +21,7 @@ public partial class Word {
             cell.Paragraphs[0].Text = column == 0 ? "A" : "B";
         }
         var configuredStyle = new OfficeIMO.Pdf.PdfTableStyle {
-            MaxWidth = global::OfficeIMO.OfficeLength.Points(100D), HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null
+            MaxWidth = global::OfficeIMO.OfficeLength.Points(100D), HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), BorderColor = null
         };
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,

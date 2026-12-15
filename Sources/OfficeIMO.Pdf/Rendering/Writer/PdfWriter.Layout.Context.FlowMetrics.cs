@@ -349,7 +349,7 @@ internal static partial class PdfWriter {
             double headingSize = GetHeadingFontSize(heading, headingStyle);
             double headingLeading = GetHeadingLeading(headingStyle, headingSize);
             double spacingBefore = y < GetCurrentFramePageStartY() - 0.001D || headingStyle?.ApplySpacingBeforeAtTop == true
-                ? (headingStyle?.SpacingBefore.ToPoints()) ?? 0D
+                ? (headingStyle?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D
                 : 0D;
             double spacingAfter = GetHeadingSpacingAfter(headingStyle, headingLeading);
             global::OfficeIMO.OfficeColor? headingColor = heading.Color ?? headingStyle?.Color;
@@ -540,7 +540,7 @@ internal static partial class PdfWriter {
                 double headingSize = GetHeadingFontSize(heading, headingStyle);
                 double headingLeading = GetHeadingLeading(headingStyle, headingSize);
                 double spacingBefore = y < GetCurrentFramePageStartY() - 0.001D || headingStyle?.ApplySpacingBeforeAtTop == true
-                    ? (headingStyle?.SpacingBefore.ToPoints()) ?? 0D
+                    ? (headingStyle?.SpacingBefore.GetValueOrDefault().ToPoints()) ?? 0D
                     : 0D;
                 if (closingSpace.RequiresFullAdvance || HasAnchoredPictures(headingStyle?.AnchoredCanvas) || HasPictureExclusions ||
                     headingStyle?.LineSpacing?.FontLineBoxMultiplier != null && headingStyle.LineSpacing.Rule == PdfLineSpacingRule.Multiple) {

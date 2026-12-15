@@ -71,7 +71,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         byte[] bytes = PdfDocument.Create(CreateOptions(report)).Canvas(canvas => canvas.TextBox(
             overflows ? "First\nSecond\nThird" : "First", global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18),
             new PdfCanvasTextBoxStyle {
-                FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0), Background = null, BorderColor = null
+                FontSize = global::OfficeIMO.OfficeLength.Points(9), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0), Background = null, BorderColor = null
             })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Contains("First", pdf.GetPage(1).Text);
@@ -111,7 +111,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             document.Canvas(canvas => canvas.Table(new[] { new[] { "Fits" } }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18), style));
         } else {
             document.Canvas(canvas => canvas.TextBox("Fits", global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18),
-                new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), LineHeight = global::OfficeIMO.OfficeLength.Points(108), PaddingX = global::OfficeIMO.OfficeLength.Points(0), PaddingY = global::OfficeIMO.OfficeLength.Points(0) }));
+                new PdfCanvasTextBoxStyle { FontSize = global::OfficeIMO.OfficeLength.Points(9), LineHeight = global::OfficeIMO.OfficeLength.Points(108), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0), PaddingRight = global::OfficeIMO.OfficeLength.Points(0), PaddingTop = global::OfficeIMO.OfficeLength.Points(0), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0) }));
         }
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Contains("Fits", pdf.GetPage(1).Text);
@@ -222,7 +222,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         return frame switch {
             "flow" => document.Table(rows, style: style).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             "column" => document.Compose(compose => compose.Page(page => page.Content(content =>
-                content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style)))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
+                content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style })))))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             "canvas" => document.Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(fixedHeight!.Value), style)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
             _ => throw new ArgumentOutOfRangeException(nameof(frame))
         };
@@ -242,8 +242,10 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         style.RepeatHeaderRowCount = 0;
         style.FontSize = global::OfficeIMO.OfficeLength.Points(9);
         style.LineHeight = 4D / 3D; // Table line height is a multiplier: 9-point text advances 12 points.
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);

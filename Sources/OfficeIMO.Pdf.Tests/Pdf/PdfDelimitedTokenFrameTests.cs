@@ -51,7 +51,7 @@ public class PdfDelimitedTokenFrameTests {
         else {
             var style = new PdfTableStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineHeight = 1D, HeaderRowCount = 0,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(2D),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2D),
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(frameWidth) },
                 MaxWidth = global::OfficeIMO.OfficeLength.Points(frameWidth), PreferredWidth = global::OfficeIMO.OfficeLength.Points(frameWidth), PreserveWidth = true
             };
@@ -59,9 +59,9 @@ public class PdfDelimitedTokenFrameTests {
             if (route == 2) {
                 var inner = new TableBlock(new[] { new[] { cell } }, OfficeAlignment.Left, style);
                 cell = new PdfTableCell(Array.Empty<PdfTextRun>(), null, blocks: new IPdfBlock[] { inner });
-                style = style.Clone(); style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D);
+                style = style.Clone(); style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D); style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
             }
-            document.Content.Table(new[] { new[] { cell } }, style: style);
+            document.Content.Table(new[] { new[] { cell } }, new PdfTableOptions { Style = style });
         }
         return document.ToBytes();
     }

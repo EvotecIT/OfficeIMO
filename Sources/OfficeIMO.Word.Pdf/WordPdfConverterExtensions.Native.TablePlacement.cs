@@ -64,8 +64,8 @@ public static partial class WordPdfConverterExtensions {
     private static double GetNativeTableCellHorizontalMargin(PdfCore.PdfTableStyle style, int row, int column, bool right) {
         PdfCore.PdfCellPadding? padding = null;
         style.CellPaddings?.TryGetValue((row, column), out padding);
-        return right ? padding?.Right?.ToPoints() ?? style.CellPaddingRight?.ToPoints() ?? style.CellPaddingX.ToPoints()
-            : padding?.Left?.ToPoints() ?? style.CellPaddingLeft?.ToPoints() ?? style.CellPaddingX.ToPoints();
+        return right ? padding?.Right?.ToPoints() ?? style.EffectiveCellPaddingRight
+            : padding?.Left?.ToPoints() ?? style.EffectiveCellPaddingLeft;
     }
 
     private static double GetNativeTableCellBorderInset(PdfCore.PdfTableStyle style, int row, int column, bool right) {

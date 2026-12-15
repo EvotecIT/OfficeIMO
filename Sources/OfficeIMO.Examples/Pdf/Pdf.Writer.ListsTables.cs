@@ -13,8 +13,10 @@ namespace OfficeIMO.Examples.Pdf {
             };
 
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(6);
-            style.CellPaddingY = OfficeLength.Points(5);
+            style.CellPaddingLeft = OfficeLength.Points(6);
+            style.CellPaddingRight = OfficeLength.Points(6);
+            style.CellPaddingTop = OfficeLength.Points(5);
+            style.CellPaddingBottom = OfficeLength.Points(5);
             style.CellPaddingTop = OfficeLength.Points(5);
             style.CellPaddingBottom = OfficeLength.Points(5);
             style.HeaderRowCount = 1;
@@ -48,7 +50,7 @@ namespace OfficeIMO.Examples.Pdf {
                     "Render the table with stable column widths.",
                     "Review the saved PDF before sharing it."
                 }, OfficeAlignment.Left, OfficeColor.FromRgb(55, 65, 81))
-                .Table(rows, OfficeAlignment.Left, style)
+                .Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = style })
                 .Paragraph(p => p.AddText("End of lists and tables sample."), OfficeAlignment.Right, OfficeColor.FromRgb(80, 80, 80))), new PdfCreateOptions {
                     PageSetup = {
                         Header = { Format = "OfficeIMO.Pdf lists and tables", Alignment = OfficeAlignment.Left, Show = true },

@@ -137,7 +137,7 @@ public class PdfTableRowPageBreakTests {
         breaks[breakRow] = true;
         style.RowPageBreakBefore = breaks;
         var document = PdfDocument.Create(Options());
-        document.Header(_ => _.Content(content => content.Table(Rows(2), style: style), global::OfficeIMO.OfficeLength.Points(40)));
+        document.Header(_ => _.Content(content => content.Table(Rows(2), new PdfTableOptions { Style = style }), global::OfficeIMO.OfficeLength.Points(40)));
         document.Paragraph(_ => _.AddText("BodyMarker"));
 
         using PdfPigDocument pdf = Open(document);
@@ -175,7 +175,7 @@ public class PdfTableRowPageBreakTests {
         style.RowPageBreakBefore = new[] { false, true };
 
         using PdfPigDocument pdf = Open(PdfDocument.Create(ShortPage(400D))
-            .Columns(_ => _.Table(Rows(2), style: style),
+            .Columns(_ => _.Table(Rows(2), new PdfTableOptions { Style = style }),
                 new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(12D), BalanceLastPage = false }));
 
         Assert.Equal(2, pdf.NumberOfPages);
@@ -368,7 +368,7 @@ public class PdfTableRowPageBreakTests {
 
     private static PdfTableStyle Style() => new() {
         FontSize = global::OfficeIMO.OfficeLength.Points(8D), LineHeight = 1D,
-        CellPaddingX = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(2D),
+        CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2D),
         BorderColor = global::OfficeIMO.OfficeColor.Black, BorderWidth = global::OfficeIMO.OfficeLength.Points(.5D), HeaderRowCount = 0,
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
     };

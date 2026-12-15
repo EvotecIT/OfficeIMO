@@ -46,10 +46,10 @@ internal static partial class PdfWriter {
             run.Text, font, namedFont, effectiveFontSize, run.Baseline, options,
             run.FeatureSettings, run.TextDirection, run.HorizontalTextScaling, (run.CharacterSpacing.ToPoints()), fontMetricScale,
             run.PreservesPaintedGlyphs);
-        return new RichSeg(run.Text, run.Bold, run.Italic, run.Underline, run.Strike,
+        return new RichSeg(run.Text, run.Bold, run.Italic, run.Underline, run.Strikethrough,
             run.Color, run.BackgroundColor, run.LinkUri, run.LinkDestinationName, run.LinkContents,
             font, effectiveFontSize, run.Baseline, measuredWidth, namedFont: namedFont,
-            underlineStyle: run.UnderlineStyle, strikeStyle: run.StrikeStyle,
+            underlineStyle: run.UnderlineStyle, strikethroughStyle: run.StrikethroughStyle,
             decorationColor: run.DecorationColor, featureSettings: run.FeatureSettings,
             textDirection: run.TextDirection, horizontalTextScaling: run.HorizontalTextScaling, characterSpacing: (run.CharacterSpacing.ToPoints()), fontMetricScale: fontMetricScale,
             preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize);
@@ -60,7 +60,7 @@ internal static partial class PdfWriter {
         PdfStandardFont font,
         PdfNamedFontFace? namedFont,
         double fontSize,
-        PdfTextBaseline baseline,
+        OfficeTextBaseline baseline,
         PdfCreateOptions options,
         OfficeIMO.Drawing.OfficeTextFeatureSettings featureSettings,
         OfficeIMO.Drawing.OfficeTextDirection direction, double horizontalTextScaling = 100D,

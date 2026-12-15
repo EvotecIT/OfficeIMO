@@ -27,7 +27,8 @@ public sealed class PdfColumnRowBalancingTests {
     [InlineData(43)]
     public void Columns_RowBalancingReservesPaddingInEachFragment(int lines) {
         var style = TableStyle();
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         using var pdf = PdfPigDocument.Open(Render(new[] { new[] { Cell("Padded", lines) } }, style));
         int pages = lines == 21 ? 1 : 2;
         int leftLast = lines == 21 ? 11 : 37; // Full-height columns hold fifteen padded lines each.
@@ -124,7 +125,7 @@ public sealed class PdfColumnRowBalancingTests {
         var tableStyle = TableStyle(); tableStyle.KeepWithNext = true;
         var paragraphStyle = ParagraphStyle(); paragraphStyle.KeepTogether = true;
         byte[] bytes = PdfDocument.Create(Options()).Columns(content => {
-            content.Table(new[] { new[] { Cell("KeptTable", 3) } }, style: tableStyle);
+            content.Table(new[] { new[] { Cell("KeptTable", 3) } }, new PdfTableOptions { Style = tableStyle });
             content.Paragraph(p => p.AddText(string.Join("\n", Enumerable.Range(1, 5).Select(index => $"KeptAfter{index:D3}"))), style: paragraphStyle);
         }, new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceTableRowLines = true }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
@@ -161,7 +162,7 @@ public sealed class PdfColumnRowBalancingTests {
     }
 
     private static byte[] Render(PdfTableCell[][] rows, PdfTableStyle style, bool balance = true) =>
-        PdfDocument.Create(Options()).Columns(content => content.Table(rows, style: style),
+        PdfDocument.Create(Options()).Columns(content => content.Table(rows, new PdfTableOptions { Style = style }),
             new PdfMultiColumnOptions { Gap = global::OfficeIMO.OfficeLength.Points(20), BalanceTableRowLines = balance })
             .Paragraph(p => p.AddText("AfterColumns"), style: ParagraphStyle()).ToBytes();
     private static double X(PdfPigDocument pdf, int page, string marker) =>
@@ -178,7 +179,7 @@ public sealed class PdfColumnRowBalancingTests {
     }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) };
     private static PdfParagraphStyle ParagraphStyle() => new() { LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(20)),
         SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), WidowControl = false };
-    private static PdfTableStyle TableStyle() => new() { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+    private static PdfTableStyle TableStyle() => new() { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
         FontSize = global::OfficeIMO.OfficeLength.Points(12), LineHeight = 20D / 12D, BorderWidth = global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
         MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0 };
 }

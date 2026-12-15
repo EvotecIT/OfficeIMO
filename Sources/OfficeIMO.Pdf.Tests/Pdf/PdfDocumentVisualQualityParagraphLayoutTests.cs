@@ -239,8 +239,8 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] defaultBytes = CreateParagraphIndentProbe(options, null);
         byte[] indentedBytes = CreateParagraphIndentProbe(options, new PdfParagraphStyle {
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(24),
-            RightIndent = global::OfficeIMO.OfficeLength.Points(90),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(24),
+            IndentEnd = global::OfficeIMO.OfficeLength.Points(90),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         });
 
@@ -271,8 +271,8 @@ public partial class PdfDocumentVisualQualityTests {
 
         byte[] defaultBytes = CreateParagraphIndentProbe(options, null);
         byte[] extendedBytes = CreateParagraphIndentProbe(options, new PdfParagraphStyle {
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(-18),
-            RightIndent = global::OfficeIMO.OfficeLength.Points(-30),
+            IndentStart = global::OfficeIMO.OfficeLength.Points(-18),
+            IndentEnd = global::OfficeIMO.OfficeLength.Points(-30),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
         });
 
@@ -403,7 +403,7 @@ public partial class PdfDocumentVisualQualityTests {
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10),
             DefaultParagraphStyle = new PdfParagraphStyle {
-                LeftIndent = global::OfficeIMO.OfficeLength.Points(40),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(40),
                 SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
             }
         };
@@ -439,7 +439,7 @@ public partial class PdfDocumentVisualQualityTests {
                 p.AddLineBreak();
                 p.AddText("HangingSecond");
             }, style: new PdfParagraphStyle {
-                    LeftIndent = global::OfficeIMO.OfficeLength.Points(24),
+                    IndentStart = global::OfficeIMO.OfficeLength.Points(24),
                     FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-24),
                     SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
                 })

@@ -203,7 +203,7 @@ public static partial class PowerPointPdfConverterExtensions {
             try {
                 var imageStyle = new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch };
                 if (background.HasImageCrop) {
-                    imageStyle.SourceCrop = new PdfCore.PdfImageSourceCrop(background.ImageCropLeft, background.ImageCropTop, background.ImageCropRight, background.ImageCropBottom);
+                    imageStyle.Crop = new global::OfficeIMO.OfficeImageSourceCrop(background.ImageCropLeft, background.ImageCropTop, background.ImageCropRight, background.ImageCropBottom);
                 }
 
                 canvas.Image(
@@ -213,7 +213,7 @@ public static partial class PowerPointPdfConverterExtensions {
                     global::OfficeIMO.OfficeLength.Points(pageWidth),
                     global::OfficeIMO.OfficeLength.Points(pageHeight),
                     style: imageStyle,
-                    alternativeText: "PowerPoint slide background");
+                    altText: "PowerPoint slide background");
                 return;
             } catch (Exception ex) {
                 AddWarning(options, slideNumber, "unsupported-slide-background-image", "Used a white fallback because the PowerPoint slide background image could not be embedded as a PDF image: " + ex.Message, lossKind: OfficeConversionLossKind.Omission);
@@ -285,7 +285,7 @@ public static partial class PowerPointPdfConverterExtensions {
         _ => OfficeTextDecorationStyle.Single
     };
 
-    private static PdfCore.PdfTextBaseline MapPowerPointBaseline(
+    private static global::OfficeIMO.OfficeTextBaseline MapPowerPointBaseline(
         double? baselinePercent,
         PowerPointPdfExportOptions options,
         int slideNumber) {
@@ -298,9 +298,9 @@ public static partial class PowerPointPdfConverterExtensions {
         }
 
         return baselinePercent switch {
-            > 0D => PdfCore.PdfTextBaseline.Superscript,
-            < 0D => PdfCore.PdfTextBaseline.Subscript,
-            _ => PdfCore.PdfTextBaseline.Normal
+            > 0D => global::OfficeIMO.OfficeTextBaseline.Superscript,
+            < 0D => global::OfficeIMO.OfficeTextBaseline.Subscript,
+            _ => global::OfficeIMO.OfficeTextBaseline.Normal
         };
     }
 
@@ -309,7 +309,7 @@ public static partial class PowerPointPdfConverterExtensions {
             PdfCore.PdfImageStyle style = new();
             PptCore.PowerPointImageCrop crop = picture.GetCrop();
             if (crop.HasCrop) {
-                style.SourceCrop = new PdfCore.PdfImageSourceCrop(crop.Left, crop.Top, crop.Right, crop.Bottom);
+                style.Crop = new global::OfficeIMO.OfficeImageSourceCrop(crop.Left, crop.Top, crop.Right, crop.Bottom);
             } else {
                 style.Fit = options.PictureFit;
             }
@@ -348,7 +348,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 style: style,
                 linkUri: linkUri,
                 linkContents: linkUri != null ? picture.AltText : null,
-                alternativeText: picture.AltText,
+                altText: picture.AltText,
                 rotation: -(picture.Rotation ?? 0D),
                 horizontalFlip: picture.HorizontalFlip == true,
                 verticalFlip: picture.VerticalFlip == true);
@@ -377,7 +377,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 && drawing != null) {
                 canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
                     style: new PdfCore.PdfDrawingStyle {
-                        AlternativeText = string.IsNullOrWhiteSpace(autoShape.Name)
+                        AltText = string.IsNullOrWhiteSpace(autoShape.Name)
                             ? "PowerPoint custom geometry"
                             : autoShape.Name
                     });

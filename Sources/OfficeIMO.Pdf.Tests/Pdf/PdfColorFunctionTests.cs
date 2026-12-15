@@ -817,7 +817,7 @@ public sealed partial class PdfColorFunctionTests {
         for (int index = read.Count - 1; index >= 0; index--) {
             PdfExtractedImage deferred = read[index].SourceImage;
             Assert.Equal(eager[index].IsImageFile, deferred.IsImageFile);
-            Assert.Equal(eager[index].MimeType, deferred.MimeType);
+            Assert.Equal(eager[index].ContentType, deferred.ContentType);
             Assert.Equal(eager[index].Bytes, deferred.Bytes);
         }
     }
@@ -840,7 +840,7 @@ public sealed partial class PdfColorFunctionTests {
         IReadOnlyList<PdfLogicalImage> read = PdfDocument.Load(new MemoryStream(pdf), options).Read().Images;
 
         Assert.Equal(2, read.Count);
-        Assert.Equal("image/png", read[1].SourceImage.MimeType);
+        Assert.Equal("image/png", read[1].SourceImage.ContentType);
         Assert.NotEmpty(read[1].SourceImage.Bytes);
         Assert.Throws<OfficeLimitExceededException>(() => read[0].SourceImage.Bytes);
         Assert.Throws<OfficeLimitExceededException>(() => read[0].SourceImage.IsImageFile);

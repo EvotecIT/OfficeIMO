@@ -486,7 +486,7 @@ namespace OfficeIMO.Tests.Pdf {
             var doc = PdfDocument.Create();
             var style = new PdfListStyle {
                 FontSize = global::OfficeIMO.OfficeLength.Points(12),
-                LeftIndent = global::OfficeIMO.OfficeLength.Points(10),
+                IndentStart = global::OfficeIMO.OfficeLength.Points(10),
                 Color = global::OfficeIMO.OfficeColor.FromRgb(55, 65, 81)
             };
 
@@ -499,7 +499,7 @@ namespace OfficeIMO.Tests.Pdf {
                         }))));
 
             style.FontSize = global::OfficeIMO.OfficeLength.Points(20);
-            style.LeftIndent = global::OfficeIMO.OfficeLength.Points(0);
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
 
             var page = Assert.IsType<PageBlock>(Assert.Single(doc.Blocks));
             var row = Assert.IsType<RowBlock>(Assert.Single(page.Blocks));
@@ -510,7 +510,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal(new[] { "First step", "Second step" }, numbered.Items);
             Assert.Equal(3, numbered.StartNumber);
             Assert.Equal(12, bullets.Style!.FontSize?.ToPoints());
-            Assert.Equal(10, numbered.Style!.LeftIndent.ToPoints());
+            Assert.Equal(10, numbered.Style!.IndentStart.ToPoints());
         }
 
         [Fact]
@@ -575,7 +575,7 @@ namespace OfficeIMO.Tests.Pdf {
                             row.PercentColumn(100, column => column.Table(new[] {
                                 new[] { "Metric", "Value" },
                                 new[] { "Score", "98" }
-                            }, style: style))))));
+                            }, new PdfTableOptions { Style = style }))))));
 
             var page = Assert.IsType<PageBlock>(Assert.Single(doc.Blocks));
             var row = Assert.IsType<RowBlock>(Assert.Single(page.Blocks));
@@ -583,7 +583,7 @@ namespace OfficeIMO.Tests.Pdf {
 
             Assert.NotNull(table.Style);
             Assert.Equal(style.BorderColor, table.Style!.BorderColor);
-            Assert.Equal(style.CellPaddingX.ToPoints(), table.Style.CellPaddingX.ToPoints());
+            Assert.Equal(style.EffectiveCellPaddingLeft, table.Style.EffectiveCellPaddingLeft);
             Assert.Equal(2, table.Rows.Count);
             Assert.Equal(new[] { "Metric", "Value" }, table.Rows[0]);
             Assert.Equal(new[] { "Score", "98" }, table.Rows[1]);

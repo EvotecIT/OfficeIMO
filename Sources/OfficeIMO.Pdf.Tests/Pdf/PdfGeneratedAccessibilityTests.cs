@@ -181,13 +181,13 @@ public sealed class PdfGeneratedAccessibilityTests {
         var fieldStyle = new PdfFormFieldStyle { AlternateName = "Contact control" };
         PdfDocument document = PdfDocument.Create(StrictOptions()).WithInfo(title: "Non-text destination");
         if (surface == "canvas-image") {
-            document.Bookmark("target").Canvas(canvas => canvas.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), alternativeText: "Status badge"));
+            document.Bookmark("target").Canvas(canvas => canvas.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { AltText = "Status badge" }));
             document.Paragraph(p => { p.AddText("Later text "); p.AddBookmarkLink("Return to target", "target"); });
         } else document.Compose(compose => compose.Page(page => page.Content(content => {
             content.Bookmark("target");
-            if (surface == "column-image") content.Row(row => row.PercentColumn(100, column => column.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Status badge")));
+            if (surface == "column-image") content.Row(row => row.PercentColumn(100, column => column.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { AltText = "Status badge" })));
             else if (surface == "column-field") content.Row(row => row.PercentColumn(100, column => column.TextField("contact", style: fieldStyle)));
-            else if (surface == "flow-image") content.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Status badge");
+            else if (surface == "flow-image") content.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), new PdfImageStyle { AltText = "Status badge" });
             else if (surface == "text-field") content.TextField("contact", style: fieldStyle);
             else if (surface == "checkbox") content.CheckBox("contact", style: fieldStyle);
             else if (surface == "choice") content.ChoiceField("contact", new[] { "Email", "Phone" }, style: fieldStyle);

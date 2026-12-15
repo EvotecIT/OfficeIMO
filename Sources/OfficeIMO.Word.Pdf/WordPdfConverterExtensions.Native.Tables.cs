@@ -153,7 +153,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void ApplyNativeTableAccessibilityText(WordTable table, PdfCore.PdfTableStyle style) {
             string? alternativeText = FirstNonWhiteSpace(table.Description, table.Title);
             if (!string.IsNullOrWhiteSpace(alternativeText)) {
-                style.AlternativeText = alternativeText;
+                style.AltText = alternativeText;
             }
         }
 
@@ -189,7 +189,7 @@ namespace OfficeIMO.Word.Pdf {
                 FooterFill = null,
                 HeaderBold = false,
                 FooterBold = false,
-                RowStripeFill = null,
+                BandedRowFill = null,
                 DropPaddingInNarrowColumns = true
             };
         }
@@ -201,7 +201,7 @@ namespace OfficeIMO.Word.Pdf {
                 bool header = rowIndex < style.HeaderRowCount;
                 bool footer = !header && style.FooterRowCount > 0 && rowIndex >= layout.Rows.Count - style.FooterRowCount;
                 global::OfficeIMO.OfficeColor? rowFill = header ? style.HeaderFill : footer ? style.FooterFill
-                    : (rowIndex - style.HeaderRowCount) % 2 == 1 ? style.RowStripeFill : null;
+                    : (rowIndex - style.HeaderRowCount) % 2 == 1 ? style.BandedRowFill : null;
                 int column = GetNativeTableRowStartColumn(layout, rowIndex);
                 foreach (WordTableCell cell in layout.Rows[rowIndex]) {
                     if (IsNativeHorizontalMergeContinuation(cell)) continue;
@@ -225,7 +225,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             style.CellFills = fills.Count == 0 ? null : fills;
             // Generic row and column paint would remain visible beneath a source nil/clear cell.
-            style.HeaderFill = style.FooterFill = style.RowStripeFill = null;
+            style.HeaderFill = style.FooterFill = style.BandedRowFill = null;
             style.BodyColumnFills = null;
         }
 

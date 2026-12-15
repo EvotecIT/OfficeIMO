@@ -24,7 +24,7 @@ public partial class PdfDocumentVisualQualityTests {
                 HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(32, 76, 120),
                 HeaderTextColor = global::OfficeIMO.OfficeColor.White,
                 TextColor = null,
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252)
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252)
             })
             .ToBytes();
 

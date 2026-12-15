@@ -21,7 +21,7 @@ public sealed class PdfRunSpacingFontTrackingTests {
             new[] { PdfTableCell.RichTextCell(new[] { Run(explicitSize ? 30D : null) }) }
         }, style: new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(30D), MinimumShrinkFontSize = global::OfficeIMO.OfficeLength.Points(1D), ShrinkTextToFit = true,
-            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D) }, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
+            ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100D) }, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), HeaderRowCount = 0
         }).ToBytes());
         var letters = table.GetPage(1).Letters;
         Assert.Equal("AABBAABBAABBAABB", string.Concat(letters.Select(letter => letter.Value)));

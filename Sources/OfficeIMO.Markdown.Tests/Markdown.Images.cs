@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
                     using var pdf = sized.ToPdf();
                     using var pdfBytes = new MemoryStream(pdf.ToBytes());
                     using var reopenedPdf = OfficeIMO.Pdf.PdfDocument.Load(pdfBytes);
-                    var placement = Assert.Single(reopenedPdf.Images.Placements());
+                    var placement = Assert.Single(reopenedPdf.Images.GetPlacements());
                     Assert.Equal(72d, placement.Width, 4);
                     Assert.Equal(36d, placement.Height, 4);
                 }

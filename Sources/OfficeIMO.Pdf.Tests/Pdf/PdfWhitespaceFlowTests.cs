@@ -43,7 +43,7 @@ public sealed class PdfWhitespaceFlowTests {
             : new[] { PdfTextRun.Create("ALPHA BETA") };
         var document = PdfDocument.Create(options);
         if (table) document.Table(new[] { new[] { PdfTableCell.RichTextCell(runs) } },
-            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
+            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
         else document.Paragraph(paragraph => paragraph.AddRuns(runs));
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToArray();
@@ -61,7 +61,7 @@ public sealed class PdfWhitespaceFlowTests {
         PdfDocument document = PdfDocument.Create(options);
         var runs = new[] { PdfTextRun.Create("  ALPHA "), PdfTextRun.Create("  BETA") };
         if (table) document.Table(new[] { new[] { PdfTableCell.RichTextCell(runs) } },
-            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0) });
+            style: new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0) });
         else document.Paragraph(p => p.AddRuns(runs));
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         var letters = pdf.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();
@@ -367,10 +367,10 @@ public sealed class PdfWhitespaceFlowTests {
     private static byte[] RenderCell(PdfCreateOptions options, PdfTextRun[] runs, bool columns, double secondColumnWidth = 128D) {
         var cells = new[] { new[] { new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs,
             fontSize: global::OfficeIMO.OfficeLength.Points(12D), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14.4D)), widowControl: false) }) } };
-        var style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+        var style = new PdfTableStyle { HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0), RowSeparatorWidth = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12D), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) };
         PdfDocument document = PdfDocument.Create(options);
-        if (columns) document.Columns(content => content.Table(cells, style: style), new PdfMultiColumnOptions {
+        if (columns) document.Columns(content => content.Table(cells, new PdfTableOptions { Style = style }), new PdfMultiColumnOptions {
             BalanceLastPage = false, ColumnDefinitions = new[] {
                 new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(96D)), global::OfficeIMO.OfficeLength.Points(20D)), new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(secondColumnWidth)), global::OfficeIMO.OfficeLength.Points(0D))
             } });

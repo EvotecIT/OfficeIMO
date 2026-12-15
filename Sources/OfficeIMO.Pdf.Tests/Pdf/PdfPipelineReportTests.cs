@@ -22,7 +22,7 @@ public sealed class PdfPipelineReportTests {
                 Assert.True(step.Succeeded);
                 Assert.NotNull(step.Duration);
             });
-        Assert.Equal(result.ByteCount, result.Pipeline.Output?.ByteCount);
+        Assert.Equal(result.Length, result.Pipeline.Output?.Length);
         Assert.Equal(1, result.Pipeline.Output?.PageCount);
         Assert.Equal(Sha256(result.Bytes), result.Pipeline.Output?.Sha256);
         Assert.Null(result.Pipeline.Input);
@@ -41,7 +41,7 @@ public sealed class PdfPipelineReportTests {
 
         Assert.True(result.Succeeded);
         Assert.Equal(2, result.Pipeline.Output?.PageCount);
-        Assert.Equal(stream.Length, result.Pipeline.Output?.ByteCount);
+        Assert.Equal(stream.Length, result.Pipeline.Output?.Length);
         Assert.Equal(Sha256(stream.ToArray()), result.Pipeline.Output?.Sha256);
         Assert.Null(result.Pipeline.Input);
     }
@@ -72,7 +72,7 @@ public sealed class PdfPipelineReportTests {
 
         Assert.Equal(1, readable.PageCount);
         Assert.Null(unreadable.PageCount);
-        Assert.Equal(encrypted.LongLength, unreadable.ByteCount);
+        Assert.Equal(encrypted.LongLength, unreadable.Length);
         Assert.Equal(Sha256(encrypted), unreadable.Sha256);
     }
 
@@ -119,8 +119,8 @@ public sealed class PdfPipelineReportTests {
             step => step.Kind == PdfPipelineStepKind.Mutation);
         Assert.Equal(PdfMutationOperation.UpdateMetadata, mutation.MutationOperation);
         Assert.Equal(PdfMutationExecutionMode.AppendOnly, mutation.ExecutionMode);
-        Assert.Equal(source.LongLength, mutation.Input?.ByteCount);
-        Assert.True(mutation.Output?.ByteCount > source.LongLength);
+        Assert.Equal(source.LongLength, mutation.Input?.Length);
+        Assert.True(mutation.Output?.Length > source.LongLength);
     }
 
     [Fact]
@@ -166,10 +166,10 @@ public sealed class PdfPipelineReportTests {
         byte[] output = updated.ToBytes();
         Assert.NotNull(mutation.Input);
         Assert.Equal(PdfMutationExecutionMode.AppendOnly, mutation.ExecutionMode);
-        Assert.True(output.LongLength > mutation.Input!.ByteCount);
+        Assert.True(output.LongLength > mutation.Input!.Length);
 
         byte[] consumedInput = output
-            .Take(checked((int)mutation.Input.ByteCount))
+            .Take(checked((int)mutation.Input.Length))
             .ToArray();
         Assert.Equal(Sha256(consumedInput), mutation.Input.Sha256);
     }

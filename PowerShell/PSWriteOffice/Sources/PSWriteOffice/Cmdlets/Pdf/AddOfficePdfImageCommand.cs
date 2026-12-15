@@ -115,12 +115,12 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
             var target = ParameterSetName == "DocumentInputObject" ? "DocumentInputObject" : "DocumentPath";
             var result = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, target,
                 content => content.AddVisualArtifact(visual, Alignment, SpacingBefore?.ToPoints(), SpacingAfter?.ToPoints(),
-                    AlternativeText == null ? null : new PdfDrawingStyle { AlternativeText = AlternativeText }, Link, LinkContents));
+                    AlternativeText == null ? null : new PdfDrawingStyle { AltText = AlternativeText }, Link, LinkContents));
             if (PassThru && result != null) WriteObject(result);
             return;
         }
         string path = OfficePath.ResolveInput(SessionState, Path!, literal: true)[0];
-        var bytes = PdfImageDocumentSource.FromFile(path).GetBytes();
+        var bytes = PdfImageDocumentSource.FromFile(path).ToBytes();
         var info = OfficeImageReader.Identify(bytes, path);
         if (info.Width <= 0 || info.Height <= 0) throw new PSArgumentException("The image has no usable intrinsic dimensions.");
         var widthLength = Width ?? (Height.HasValue ? OfficeLength.Points(Height.Value.ToPoints() * info.Width / info.Height) : OfficeLength.Inches(info.Width / info.DpiX));
@@ -130,7 +130,7 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
             return;
         }
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "DocumentPath",
-            content => content.Image(bytes, widthLength, heightLength, Alignment, linkUri: Link, linkContents: LinkContents, altText: AlternativeText));
+            content => content.Image(bytes, widthLength, heightLength, new PdfImageStyle { Alignment = Alignment ?? OfficeAlignment.Left, AltText = AlternativeText }, Link, LinkContents));
         if (PassThru && document != null) WriteObject(document);
     }
 }

@@ -107,7 +107,7 @@ public static partial class WordPdfConverterExtensions {
         if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextParagraph)) style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         if (ShouldSuppressNativeContextualSpacingBefore(paragraph)) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         // The document's first paragraph keeps its space before, as on the ordinary route.
-        if (defaults.RunningContentContext == null && RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.ToPoints()))
+        if (defaults.RunningContentContext == null && RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints()))
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         WordParagraph[] selected = own.ToArray();
@@ -130,8 +130,8 @@ public static partial class WordPdfConverterExtensions {
         // The anchor paragraph keeps its own shading, borders and bottom rule, as on the ordinary route.
         if (CreateNativeParagraphPanelStyle(paragraph, style) is { } panelStyle) {
             style = JoinNativeAdjacentParagraphShading(nextParagraph, style, panelStyle, defaults).Clone();
-            style.LeftIndent -= panelStyle.LeftInset;
-            style.RightIndent -= panelStyle.RightInset;
+            style.IndentStart -= panelStyle.LeftInset;
+            style.IndentEnd -= panelStyle.RightInset;
             pdf.PanelParagraph(builder => {
                 using NativePaintedPanelScope paintedPanel = EnterNativePaintedPanel(paragraph, panelStyle.Background);
                 build(builder);
@@ -376,7 +376,7 @@ public static partial class WordPdfConverterExtensions {
             if (HasNativePageBreakBefore(inner)) return false;
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(inner);
             if (WordDocumentTraversal.GetListInfo(inner).HasValue) ApplyNativeInlineListIndent(inner, style);
-            double textWidth = contentWidth - style.LeftIndent.ToPoints() - style.RightIndent.ToPoints();
+            double textWidth = contentWidth - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
             double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
             if (!(textWidth > 0D) || !(firstLineWidth > 0D)) return false;
         }

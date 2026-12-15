@@ -18,7 +18,7 @@ public class PdfCanvasStampTests {
                     new[] { PdfTableCell.TextCell("Name"), PdfTableCell.TextCell("Value") },
                     new[] { PdfTableCell.TextCell("Mode"), PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("General visual canvas").Bold() }) }
                 }, global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(90D), global::OfficeIMO.OfficeLength.Points(Math.Min(420D, context.Width.ToPoints() - 72D)), global::OfficeIMO.OfficeLength.Points(100D))
-                .Image(PdfPngTestImages.CreateRgbPng(20, 80, 180), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(210D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(24D), alternativeText: "Blue marker");
+                .Image(PdfPngTestImages.CreateRgbPng(20, 80, 180), global::OfficeIMO.OfficeLength.Points(36D), global::OfficeIMO.OfficeLength.Points(210D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(24D), altText: "Blue marker");
         }));
 
         string text = stamped.Reader.Text();

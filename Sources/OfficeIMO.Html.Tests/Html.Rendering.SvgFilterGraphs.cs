@@ -44,7 +44,7 @@ public sealed partial class HtmlRenderingTests {
         AssertSvgFilterPurple(png!.GetPixel(40, 10));
         byte[] pdf = document.ConvertToPdfWithEvidence(new HtmlPdfExportOptions(options)).ToBytes();
         IReadOnlyList<PdfCore.PdfExtractedImage> images = PdfCore.PdfImageExtractor.ExtractImages(pdf);
-        Assert.Contains(images, image => image.IsImageFile && image.MimeType == "image/png" &&
+        Assert.Contains(images, image => image.IsImageFile && image.ContentType == "image/png" &&
             OfficeRasterImageDecoder.TryDecode(image.Bytes, out OfficeRasterImage? decoded) && HasSvgFilterPurple(decoded!));
         OfficeRasterImage exportedSvg = RasterizeHtmlImageSvg(document.ToSvg(options));
         Assert.Equal(OfficeColor.FromRgb(0, 0, 0), exportedSvg.GetPixel(21, 10));

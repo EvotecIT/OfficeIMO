@@ -20,7 +20,8 @@ public sealed class PdfTableCellOrientationTests {
         style.HeaderRowCount = 0;
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         var paragraphs = new[] { "ABCD", "EFGH", "IJKL", "MNOP", "QRST" }
             .Select(text => new PdfTableCellParagraph(new[] { PdfTextRun.Create(text) },
                 fontSize: global::OfficeIMO.OfficeLength.Points(12), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(6)))).ToArray();
@@ -28,7 +29,7 @@ public sealed class PdfTableCellOrientationTests {
             textRotation: rotation, linkUri: "https://example.com/turned-clip");
         var cells = new[] { new[] { cell } };
         var document = PdfDocument.Create(options);
-        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)));
+        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style })));
         else document.Table(cells, style: style);
         byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -57,7 +58,8 @@ public sealed class PdfTableCellOrientationTests {
         style.HeaderRowCount = 0; style.AutoFitColumns = true;
         style.AutoFitWidthUsesContentMinimum = true; style.AutoFitUnspecifiedWidthToContent = true;
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         var first = new[] { new PdfTextRun("ABCD", fontSize: global::OfficeIMO.OfficeLength.Points(12)) };
         var second = new[] { new PdfTextRun("EFGH", fontSize: global::OfficeIMO.OfficeLength.Points(36)) };
         var paragraphs = new[] { new PdfTableCellParagraph(first, fontSize: global::OfficeIMO.OfficeLength.Points(12)),
@@ -66,7 +68,7 @@ public sealed class PdfTableCellOrientationTests {
             textRotation: rotation, linkUri: "https://example.com/turned-paragraphs");
         var cells = new[] { new[] { cell } };
         var document = PdfDocument.Create(options);
-        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)));
+        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style })));
         else document.Table(cells, style: style);
         byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -91,13 +93,14 @@ public sealed class PdfTableCellOrientationTests {
         style.HeaderRowCount = 0; style.AutoFitColumns = true;
         style.AutoFitWidthUsesContentMinimum = true;
         style.AutoFitUnspecifiedWidthToContent = true;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
         var cell = new PdfTableCell(new[] { PdfTextRun.Create("ABCDEFGHIJKLMNOPQRSTUVWXYZ") },
             paragraphs: null, textRotation: rotation, linkUri: "https://example.com/turned-width");
         var cells = new[] { new[] { cell } };
         var document = PdfDocument.Create(options);
-        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)));
+        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style })));
         else document.Table(cells, style: style);
         byte[] bytes = document.ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var link = Assert.Single(PdfInspector.Inspect(bytes).GetAnnotationsBySubtype("Link"));
@@ -122,7 +125,8 @@ public sealed class PdfTableCellOrientationTests {
             DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9) };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), null };
         var turned = new PdfTableCell(new[] { PdfTextRun.Create("TURNED") }, paragraphs: null,
             linkUri: "https://example.com/turned", textRotation: rotation,
@@ -130,7 +134,7 @@ public sealed class PdfTableCellOrientationTests {
         var cells = new[] { new[] { turned, new PdfTableCell(string.Join("\n",
             Enumerable.Range(1, 45).Select(line => "Line" + line.ToString("D2")))) } };
         var document = PdfDocument.Create(options);
-        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style)));
+        if (inColumn) document.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style })));
         else document.Table(cells, style: style);
         byte[] bytes = document.ToBytes();
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -163,14 +167,15 @@ public sealed class PdfTableCellOrientationTests {
         style.ShrinkTextToFit = true;
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80) };
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
         var cells = new[] { new[] { new PdfTableCell(new[] { new PdfTextRun("ABCD", fontSize: global::OfficeIMO.OfficeLength.Points(48)) },
             paragraphs: null, textRotation: -90) } };
         PdfDocument document = PdfDocument.Create(options);
         byte[] bytes = surface switch {
             "flow" => document.Table(cells, style: style).ToBytes(),
-            "column" => document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style))).ToBytes(),
+            "column" => document.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style }))).ToBytes(),
             "canvas" => document.Canvas(canvas => canvas.Table(cells, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80), style)).ToBytes(),
             _ => throw new ArgumentOutOfRangeException(nameof(surface))
         };
@@ -195,7 +200,8 @@ public sealed class PdfTableCellOrientationTests {
         style.HeaderRowCount = 0;
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80) };
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4);
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0);
         var cell = new PdfTableCell(new[] { PdfTextRun.Create("ABCD") }, paragraphs: null, textRotation: rotation)
             .WithNoWrap().WithNamedDestination("turned-cell")
@@ -204,7 +210,7 @@ public sealed class PdfTableCellOrientationTests {
         PdfDocument document = PdfDocument.Create(options);
         byte[] bytes = surface switch {
             "flow" => document.Table(cells, style: style).ToBytes(),
-            "column" => document.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style))).ToBytes(),
+            "column" => document.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style }))).ToBytes(),
             "canvas" => document.Canvas(canvas => canvas.Table(cells, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80), style)).ToBytes(),
             _ => throw new ArgumentOutOfRangeException(nameof(surface))
         };

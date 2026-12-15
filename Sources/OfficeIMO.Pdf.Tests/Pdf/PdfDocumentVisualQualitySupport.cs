@@ -12,8 +12,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTableCellSpacingProbe(PdfCreateOptions options, double cellSpacing, bool useRowColumnFlow) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(1);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(1);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(1);
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(cellSpacing);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(90) };
 
@@ -28,7 +30,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -40,8 +42,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTablePaddingProbe(PdfCreateOptions options, bool useRowColumnFlow, bool useSidePadding) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(90) };
         if (useSidePadding) {
             style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(18);
@@ -60,7 +64,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -72,8 +76,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTablePerCellPaddingProbe(PdfCreateOptions options, bool useRowColumnFlow, bool useCellPadding) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(110) };
         if (useCellPadding) {
             style.CellPaddings = new Dictionary<(int Row, int Column), PdfCellPadding> {
@@ -96,7 +102,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -108,8 +114,10 @@ public partial class PdfDocumentVisualQualityTests {
     private static byte[] CreateTablePerCellAlignmentProbe(PdfCreateOptions options, bool useRowColumnFlow, bool useCellAlignment) {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(72);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(130) };
         if (useCellAlignment) {
@@ -131,7 +139,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 
@@ -157,7 +165,7 @@ public partial class PdfDocumentVisualQualityTests {
                     compose.Page(page =>
                         page.Content(content =>
                             content.Row(row =>
-                                row.PercentColumn(100, column => column.Table(rows, style: style))))))
+                                row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))))
                 .ToBytes();
         }
 

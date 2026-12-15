@@ -9,7 +9,7 @@ public sealed class PdfSignedParagraphTabTests {
     [InlineData(0D)]
     public void SignedTabStopsApplyAheadOfAHangingFirstLineAndAreSkippedOnLaterLines(double position) {
         var style = new PdfParagraphStyle {
-            LeftIndent = global::OfficeIMO.OfficeLength.Points(36D), FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-36D), DefaultTabStopWidth = global::OfficeIMO.OfficeLength.Points(36D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
+            IndentStart = global::OfficeIMO.OfficeLength.Points(36D), FirstLineIndent = global::OfficeIMO.OfficeLength.Points(-36D), DefaultTabStopWidth = global::OfficeIMO.OfficeLength.Points(36D), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D)
         };
         style.AddTabStop(global::OfficeIMO.OfficeLength.Points(position));
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
@@ -22,7 +22,7 @@ public sealed class PdfSignedParagraphTabTests {
         var page = Assert.Single(pdf.GetPages());
         var first = TabMarkerStart(page, "FIELD");
         var later = TabMarkerStart(page, "LATER");
-        double anchor = 30D + style.LeftIndent.ToPoints() + position;
+        double anchor = 30D + style.IndentStart.ToPoints() + position;
         Assert.InRange(first.StartBaseLine.X, anchor - .01D, anchor + .01D);
         Assert.InRange(later.StartBaseLine.X, 101.99D, 102.01D);
         Assert.True(later.StartBaseLine.Y < first.StartBaseLine.Y);

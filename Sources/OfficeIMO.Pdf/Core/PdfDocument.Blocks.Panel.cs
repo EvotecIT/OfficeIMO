@@ -2,7 +2,7 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocument {
     /// <summary>Adds one paragraph inside a decorated panel.</summary>
-    internal PdfDocument PanelParagraph(System.Action<PdfParagraph> compose, PdfPanelStyle? style = null, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeColor? color = null) {
+    internal PdfDocument PanelParagraph(System.Action<PdfParagraph> compose, PdfPanelStyle? style = null, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null) {
         Guard.NotNull(compose, nameof(compose));
         return Panel(content => content.Paragraph(compose, alignment, color), style);
     }

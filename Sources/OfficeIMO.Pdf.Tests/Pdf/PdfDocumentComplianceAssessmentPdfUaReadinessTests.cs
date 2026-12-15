@@ -203,8 +203,8 @@ public partial class PdfDocumentComplianceAssessmentTests {
         PdfDocument satisfiedDocument = PdfDocument.Create(CreatePdfUaGroundworkOptions())
             .TaggedPdfCatalogMarkers()
             .WithInfo(title: "Accessible title")
-            .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), alternativeText: "Company logo"))
-            .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), alternativeText: "Security footer mark"))
+            .Header(header => header.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), new PdfImageStyle { AltText = "Company logo" }))
+            .Footer(footer => footer.Image(png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), new PdfImageStyle { AltText = "Security footer mark" }))
             .Paragraph(paragraph => paragraph.AddText("Header and footer image alt text."));
 
         PdfComplianceReadinessReport decorativeReport = decorativeDocument.AssessCompliance(PdfComplianceProfile.PdfUa1);
@@ -283,7 +283,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             .TaggedPdfCatalogMarkers()
             .WithInfo(title: "Accessible title")
             .Shape(shape, style: new PdfDrawingStyle {
-                AlternativeText = "Risk status badge"
+                AltText = "Risk status badge"
             });
 
         PdfComplianceReadinessReport missingReport = missingDocument.AssessCompliance(PdfComplianceProfile.PdfUa1);

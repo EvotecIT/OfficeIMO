@@ -64,7 +64,7 @@ namespace OfficeIMO.Excel.Pdf {
                     global::OfficeIMO.OfficeLength.Points(sceneX + drawingX * scale - scene.OffsetX),
                     global::OfficeIMO.OfficeLength.Points(sceneY + (y + PixelsToPoints(drawing.OffsetYPixels)) * scale - scene.OffsetY),
                     global::OfficeIMO.OfficeLength.Points(scene.Drawing.Width), global::OfficeIMO.OfficeLength.Points(scene.Drawing.Height),
-                    new PdfCore.PdfDrawingStyle { AlternativeText = string.IsNullOrWhiteSpace(drawing.Text) ? drawing.Name : drawing.Text });
+                    new PdfCore.PdfDrawingStyle { AltText = string.IsNullOrWhiteSpace(drawing.Text) ? drawing.Name : drawing.Text });
             }
         }
     }

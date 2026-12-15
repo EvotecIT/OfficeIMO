@@ -18,14 +18,14 @@ internal static class RtfPdfMapping {
         }
     }
 
-    internal static PdfCore.PdfTextBaseline ToPdfBaseline(RtfVerticalPosition position) {
+    internal static global::OfficeIMO.OfficeTextBaseline ToPdfBaseline(RtfVerticalPosition position) {
         switch (position) {
             case RtfVerticalPosition.Superscript:
-                return PdfCore.PdfTextBaseline.Superscript;
+                return global::OfficeIMO.OfficeTextBaseline.Superscript;
             case RtfVerticalPosition.Subscript:
-                return PdfCore.PdfTextBaseline.Subscript;
+                return global::OfficeIMO.OfficeTextBaseline.Subscript;
             default:
-                return PdfCore.PdfTextBaseline.Normal;
+                return global::OfficeIMO.OfficeTextBaseline.Normal;
         }
     }
 
@@ -70,8 +70,8 @@ internal static class RtfPdfMapping {
         IReadOnlyList<RtfTabStop> tabStops = paragraph.TabStops;
         PdfCore.PdfParagraphStyle pdfStyle = new PdfCore.PdfParagraphStyle();
         double leftIndentPoints = ToNonNegativePoints(leftIndent);
-        pdfStyle.LeftIndent = global::OfficeIMO.OfficeLength.Points(leftIndentPoints);
-        pdfStyle.RightIndent = global::OfficeIMO.OfficeLength.Points(ToNonNegativePoints(rightIndent));
+        pdfStyle.IndentStart = global::OfficeIMO.OfficeLength.Points(leftIndentPoints);
+        pdfStyle.IndentEnd = global::OfficeIMO.OfficeLength.Points(ToNonNegativePoints(rightIndent));
         double firstLinePoints = ToSafeFirstLineIndent(firstLineIndent, leftIndentPoints);
         double? markerTabWidth = null;
         if (markerAfterTab) {
@@ -169,14 +169,16 @@ internal static class RtfPdfMapping {
         PdfCore.PdfTableStyle style = callerStyle?.Clone() ?? new PdfCore.PdfTableStyle {
             BorderColor = null,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0D),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D),
             // RTF states its own fills and emphasis, so the PDF table defaults add none.
             HeaderFill = null,
             FooterFill = null,
             HeaderBold = false,
             FooterBold = false,
-            RowStripeFill = null
+            BandedRowFill = null
         };
         style.DropPaddingInNarrowColumns = true;
         int headerRowCount = GetRenderableHeaderRowCount(table);

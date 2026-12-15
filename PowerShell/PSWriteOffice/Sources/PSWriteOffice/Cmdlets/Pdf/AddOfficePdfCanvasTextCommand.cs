@@ -77,7 +77,7 @@ public sealed class AddOfficePdfCanvasTextCommand : OfficeCmdlet {
     public OfficeLength? Size { get; set; }
     /// <summary>Baseline for this content.</summary>
     [Parameter(ParameterSetName = "Text")]
-    public PdfTextBaseline? Baseline { get; set; }
+    public OfficeTextBaseline? Baseline { get; set; }
     /// <summary>Content for this content.</summary>
     [Parameter(ParameterSetName = "Content", Mandatory = true, Position = 0)]
     public ScriptBlock? Content { get; set; }
@@ -93,9 +93,9 @@ public sealed class AddOfficePdfCanvasTextCommand : OfficeCmdlet {
         else {
             PdfStandardFont? standard = null; string? family = Font;
             if (Font != null && Enum.TryParse(Font, true, out PdfStandardFont parsed)) { standard = parsed; family = null; }
-            runs.Add(new PdfTextRun(Text ?? string.Empty, bold: Bold, italic: Italic, strike: Strikethrough,
+            runs.Add(new PdfTextRun(Text ?? string.Empty, bold: Bold, italic: Italic, strikethrough: Strikethrough,
                 underlineStyle: Underline ?? OfficeTextDecorationStyle.None, backgroundColor: BackgroundColor,
-                standardFont: standard, fontFamily: family, baseline: Baseline ?? PdfTextBaseline.Normal));
+                standardFont: standard, fontFamily: family, baseline: Baseline ?? OfficeTextBaseline.Normal));
         }
         foreach (var run in runs) if (run.LinkUri != null || run.LinkDestinationName != null)
             throw new PSArgumentException("Canvas text does not support links; use flowing PdfText.");

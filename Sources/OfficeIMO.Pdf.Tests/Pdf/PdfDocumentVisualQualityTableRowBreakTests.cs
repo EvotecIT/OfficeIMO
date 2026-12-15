@@ -114,7 +114,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { PdfTableCell.TextCell("Type"), PdfTableCell.TextCell("Description") },
                                     new[] { PdfTableCell.TextCell("Finding"), PdfTableCell.RichTextCell(richRuns) }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -156,7 +156,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "Type", "Description" },
                                     new[] { "Finding", longValue }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -298,7 +298,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Row02", "Beta" },
                                     new[] { "Row03", "Gamma" },
                                     new[] { "Row04", "Delta" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -323,7 +323,7 @@ public partial class PdfDocumentVisualQualityTests {
                     page.Content(content =>
                         content.Row(row =>
                             row.PercentColumn(100, column =>
-                                column.Table(rows, style: style))))))
+                                column.Table(rows, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         AssertRowSplitUsesPageRemainder(bytes);
@@ -438,7 +438,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Table(new[] {
                                     new[] { "Type", "Description" },
                                     new[] { "Finding", longValue }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -472,7 +472,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "Type", "Description" },
                                         new[] { "Finding", longValue }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table row height exceeds the available page content height and row splitting is disabled.", exception.Message, StringComparison.Ordinal);
@@ -504,7 +504,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "Type", "Description" },
                                         new[] { "Finding", longValue }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table row height exceeds the available page content height and row splitting is disabled.", exception.Message, StringComparison.Ordinal);

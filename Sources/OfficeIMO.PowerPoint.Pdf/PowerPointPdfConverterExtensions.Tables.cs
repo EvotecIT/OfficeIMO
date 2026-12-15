@@ -162,7 +162,7 @@ public static partial class PowerPointPdfConverterExtensions {
         style.HeaderRowCount = table.FirstRow ? 1 : 0;
         style.RepeatHeaderRowCount = style.HeaderRowCount == 0 ? 0 : style.HeaderRowCount;
         style.FooterRowCount = table.LastRow ? 1 : 0;
-        style.RowStripeFill = table.BandedRows ? style.RowStripeFill : null;
+        style.BandedRowFill = table.BandedRows ? style.BandedRowFill : null;
         style.ColumnWidths = (CreateColumnWidths(table, table.Width.ToPoints())) is { } lengths8013 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths8013, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         style.RowMinHeights = (CreateRowHeights(table, table.Height.ToPoints())) is { } lengths8094 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths8094, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>? cellFills = CreateTableCellFills(table, includePresentationTableStyle);
@@ -204,7 +204,7 @@ public static partial class PowerPointPdfConverterExtensions {
         var style = new PdfCore.PdfTableStyle {
             HeaderFill = null,
             FooterFill = null,
-            RowStripeFill = null,
+            BandedRowFill = null,
             TextColor = global::OfficeIMO.OfficeColor.Black,
             HeaderBold = false,
             FooterBold = false,
@@ -216,8 +216,10 @@ public static partial class PowerPointPdfConverterExtensions {
         style.FontSize = global::OfficeIMO.OfficeLength.Points(PptCore.PowerPointTextDefaults.DefaultFontSizePoints);
         style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(PptCore.PowerPointTextDefaults.DefaultFontSizePoints);
         // DrawingML tcPr defaults: 0.1in on each side and 0.05in above/below.
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(7.2D);
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(3.6D);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7.2D);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7.2D);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3.6D);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3.6D);
         return style;
     }
 

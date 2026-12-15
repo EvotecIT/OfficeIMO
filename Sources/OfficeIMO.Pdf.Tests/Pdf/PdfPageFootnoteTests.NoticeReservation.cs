@@ -135,7 +135,7 @@ public partial class PdfPageFootnoteTests {
                 new PdfTableCell(new[] { PdfTextRun.Create("RRef").WithFootnoteReference(firstAdmitted), PdfTextRun.Create("\nRightFirstTail") })
             },
             new[] { new PdfTableCell(string.Join("\n", Enumerable.Range(1, 10).Select(index => "RightTail" + index))) }
-        }, style: style);
+        }, new PdfTableOptions { Style = style });
 
         var baselineDocument = PdfDocument.Create(options);
         var baselineNote = baselineDocument.Content.DefineFootnote(body => body.Paragraph("BaselineNote", style: Style()));

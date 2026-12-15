@@ -91,7 +91,7 @@ public partial class PdfExternalEngineProofTests {
                 else formula.Effect(OfficeTransform.Translate(20D, 10D), .5D,
                     effect => effect.ActualText("logical", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(50D), global::OfficeIMO.OfficeLength.Points(12D), Paint));
             },
-                new PdfCanvasStructureOptions { AlternativeText = "A logical expression" }))),
+                new PdfCanvasStructureOptions { AltText = "A logical expression" }))),
             new PdfCreateOptions { CompressContentStreams = false }.EnableTaggedPdfCatalogMarkers()).ToBytes();
         var read = PdfReadDocument.Open(pdf);
         Assert.Equal("logical", read.ExtractText().Trim());

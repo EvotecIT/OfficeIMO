@@ -22,8 +22,8 @@ public static partial class WordPdfConverterExtensions {
         var emittedNoteKeys = new HashSet<NativeNoteKey>();
         var pending = new List<WordParagraph>();
         var paragraphStyle = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
-        if (paragraphStyle.SpacingBefore.ToPoints() is > 0D)
-            pdf.ParagraphSpacingBefore(paragraphStyle.SpacingBefore.ToPoints());
+        if (paragraphStyle.SpacingBefore.GetValueOrDefault().ToPoints() is > 0D)
+            pdf.ParagraphSpacingBefore(paragraphStyle.SpacingBefore.GetValueOrDefault().ToPoints());
         bool first = true;
         bool emittedOwnParagraph = false;
         foreach (WordParagraph run in GetNativeMixedTextBoxContentRuns(paragraph, runs, cancellationToken)) {

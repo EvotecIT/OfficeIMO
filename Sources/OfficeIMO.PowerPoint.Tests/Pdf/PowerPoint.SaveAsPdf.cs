@@ -1427,12 +1427,14 @@ public partial class PowerPointSaveAsPdfTests {
         table.GetCell(1, 1).Text = "99";
 
         var configuredStyle = new PdfCore.PdfTableStyle {
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(8D),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(8D),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(8D),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D),
             BorderColor = null,
             HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30),
             HeaderTextColor = global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250),
-            RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(220, 235, 250),
+            BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(220, 235, 250),
             CellFills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor> {
                 [(1, 1)] = global::OfficeIMO.OfficeColor.FromRgb(200, 210, 220)
             },
@@ -1452,12 +1454,12 @@ public partial class PowerPointSaveAsPdfTests {
         PdfCore.PdfTableStyle style = tableItem.Block.Style!;
 
         Assert.Equal(1, style.HeaderRowCount);
-        Assert.Equal(8D, style.CellPaddingX.ToPoints());
-        Assert.Equal(6D, style.CellPaddingY.ToPoints());
+        Assert.Equal(8D, style.EffectiveCellPaddingLeft);
+        Assert.Equal(6D, style.EffectiveCellPaddingTop);
         Assert.Null(style.BorderColor);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30), style.HeaderFill);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250), style.HeaderTextColor);
-        Assert.Null(style.RowStripeFill);
+        Assert.Null(style.BandedRowFill);
         Assert.Equal(12.5D, style.FontSize?.ToPoints());
         Assert.Equal(11D, style.SpacingAfter.ToPoints());
         Assert.Equal(new double?[] { 90D, 60D }, style.ColumnWidths?.Select(static length => length?.ToPoints()).ToList());
@@ -1468,7 +1470,7 @@ public partial class PowerPointSaveAsPdfTests {
         Assert.Equal(42D, style.RowMinHeights[1]?.ToPoints());
         Assert.Equal(70D, tableItem.Height);
 
-        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(220, 235, 250), configuredStyle.RowStripeFill);
+        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(220, 235, 250), configuredStyle.BandedRowFill);
         Assert.Null(configuredStyle.ColumnWidths);
         Assert.Null(configuredStyle.RowMinHeights);
         Assert.NotNull(style.CellFills);

@@ -41,7 +41,7 @@ public sealed class PdfStructureAssociatedFileTests {
         Assert.Equal(FirstMath, Encoding.UTF8.GetString(files.Single(file => file.FileName == "x.xml").Bytes));
         Assert.Equal(SecondMath, Encoding.UTF8.GetString(files.Single(file => file.FileName == "y.xml").Bytes));
         Assert.All(files, file => {
-            Assert.Equal("application/mathml+xml", file.MimeType);
+            Assert.Equal("application/mathml+xml", file.ContentType);
             Assert.Equal(PdfAssociatedFileRelationship.Supplement, file.Relationship);
         });
         Assert.Throws<OfficeLimitExceededException>(() => reopened.Attachments.Extract(reopened.Inspect().Attachments[0], 1));
@@ -70,13 +70,13 @@ public sealed class PdfStructureAssociatedFileTests {
         var structure = new PdfCanvasStructureOptions().AddAssociatedFile(file);
         data[0] = 0;
         file.FileName = "changed.xml";
-        structure.AssociatedFiles[0].MimeType = "text/plain";
+        structure.AssociatedFiles[0].ContentType = "text/plain";
         var document = PdfDocument.Create(new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers })
             .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Formula, nested => nested.Text("x", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20)), structure));
         structure.AddAssociatedFile(new PdfEmbeddedFile("later.xml", Encoding.UTF8.GetBytes(SecondMath), "application/mathml+xml"));
         PdfExtractedAttachment recovered = Assert.Single(PdfAttachmentExtractor.ExtractAttachments(document.ToBytes()));
         Assert.Equal("source.xml", recovered.FileName);
-        Assert.Equal("application/mathml+xml", recovered.MimeType);
+        Assert.Equal("application/mathml+xml", recovered.ContentType);
         Assert.Equal(FirstMath, Encoding.UTF8.GetString(recovered.Bytes));
     }
 
@@ -120,7 +120,7 @@ public sealed class PdfStructureAssociatedFileTests {
             var options = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers };
             var document = PdfDocument.Create(options).Canvas(canvas => canvas.Structure(
                 PdfCanvasStructureRole.Formula, nested => nested.Text("x", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20)),
-                new PdfCanvasStructureOptions { AlternativeText = description }));
+                new PdfCanvasStructureOptions { AltText = description }));
             var requirement = Assert.Single(document.AssessCompliance(profile).Requirements,
                 item => item.Id == "generated-formula-alternative-text");
             Assert.Equal(string.IsNullOrWhiteSpace(description) ? PdfComplianceRequirementStatus.Missing
@@ -276,7 +276,7 @@ public sealed class PdfStructureAssociatedFileTests {
     }
 
     private static PdfCanvasStructureOptions Supplement(string fileName, string source, string alternativeText) =>
-        new PdfCanvasStructureOptions { AlternativeText = alternativeText }.AddAssociatedFile(
+        new PdfCanvasStructureOptions { AltText = alternativeText }.AddAssociatedFile(
             new PdfEmbeddedFile(fileName, Encoding.UTF8.GetBytes(source), "application/mathml+xml", PdfAssociatedFileRelationship.Supplement));
 
     private static bool IsFormula(PdfRawObjectView item) => item.Value.Entries.TryGetValue("S", out var role) && role.Text == "Formula";

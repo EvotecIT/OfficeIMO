@@ -31,12 +31,12 @@ internal static partial class PdfWriter {
     private static double MeasureRichText(string text, PdfStandardFont font, PdfNamedFontFace? namedFont, double fontSize, PdfCreateOptions? options = null) =>
         EstimateSimpleTextWidthForOptions(text, font, namedFont, fontSize, options);
 
-    private static double EffectiveRichFontSize(double fontSize, PdfTextBaseline baseline) {
-        if (baseline == PdfTextBaseline.Normal) {
+    private static double EffectiveRichFontSize(double fontSize, OfficeTextBaseline baseline) {
+        if (baseline == OfficeTextBaseline.Normal) {
             return fontSize;
         }
 
-        if (baseline == PdfTextBaseline.Superscript) {
+        if (baseline == OfficeTextBaseline.Superscript) {
             double twoThirds = fontSize * 2D / 3D;
             double rounded = WholeHalfPoints(twoThirds);
             // Below Word's 1pt minimum the half-point step would leave no size at all.
@@ -50,9 +50,9 @@ internal static partial class PdfWriter {
         return fontSize * 0.65;
     }
 
-    private static double TextRiseForBaseline(double fontSize, PdfTextBaseline baseline) => baseline switch {
-        PdfTextBaseline.Superscript => WholeHalfPoints(fontSize / 3D),
-        PdfTextBaseline.Subscript => -fontSize * 0.18,
+    private static double TextRiseForBaseline(double fontSize, OfficeTextBaseline baseline) => baseline switch {
+        OfficeTextBaseline.Superscript => WholeHalfPoints(fontSize / 3D),
+        OfficeTextBaseline.Subscript => -fontSize * 0.18,
         _ => 0
     };
 
@@ -60,10 +60,10 @@ internal static partial class PdfWriter {
     // third of it, each rounded down (a 10pt run is set at 6.5pt and raised 3pt).
     private static double WholeHalfPoints(double points) => Math.Floor(points * 2D + 1e-9) / 2D;
 
-    private static double MeasureRichText(string text, PdfStandardFont font, double fontSize, PdfTextBaseline baseline, PdfCreateOptions? options = null) =>
+    private static double MeasureRichText(string text, PdfStandardFont font, double fontSize, OfficeTextBaseline baseline, PdfCreateOptions? options = null) =>
         EstimateSimpleTextWidthForOptions(text, font, EffectiveRichFontSize(fontSize, baseline), options);
 
-    private static double MeasureRichText(string text, PdfStandardFont font, PdfNamedFontFace? namedFont, double fontSize, PdfTextBaseline baseline, PdfCreateOptions? options = null, OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, OfficeTextDirection textDirection = OfficeTextDirection.Auto, double fontMetricScale = 1D, bool preservesPaintedGlyphs = false) {
+    private static double MeasureRichText(string text, PdfStandardFont font, PdfNamedFontFace? namedFont, double fontSize, OfficeTextBaseline baseline, PdfCreateOptions? options = null, OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, OfficeTextDirection textDirection = OfficeTextDirection.Auto, double fontMetricScale = 1D, bool preservesPaintedGlyphs = false) {
         text = WithoutOptionalBreaks(text);
         double effectiveFontSize = EffectiveRichFontSize(fontSize, baseline);
         if (!preservesPaintedGlyphs && horizontalTextScaling == 100D && characterSpacing == 0D && fontMetricScale == 1D) {
@@ -128,7 +128,7 @@ internal static partial class PdfWriter {
         return Math.Max(spaceWidth, nextStop - lineWidth);
     }
 
-    private static double CalculateTabAdvance(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, PdfTextBaseline baseline = PdfTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null, PdfTabStop? explicitTabStop = null, double lineOriginOffset = 0D, PdfNamedFontFace? followingNamedFont = null, OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, double? decimalAnchorWidthOverride = null) {
+    private static double CalculateTabAdvance(double lineWidth, double followingTextWidth, double spaceWidth, PdfTabAlignment alignment, double tabStopWidth = DefaultParagraphTabStopWidth, string followingText = "", PdfStandardFont followingFont = PdfStandardFont.Helvetica, double fontSize = 12D, OfficeTextBaseline baseline = OfficeTextBaseline.Normal, PdfCreateOptions? options = null, double? maxWidth = null, PdfTabStop? explicitTabStop = null, double lineOriginOffset = 0D, PdfNamedFontFace? followingNamedFont = null, OfficeTextFeatureSettings? featureSettings = null, double horizontalTextScaling = 100D, double characterSpacing = 0D, double? decimalAnchorWidthOverride = null) {
         if (explicitTabStop == null && alignment == PdfTabAlignment.Left) {
             return CalculateDefaultTabAdvance(lineWidth, spaceWidth, tabStopWidth);
         }

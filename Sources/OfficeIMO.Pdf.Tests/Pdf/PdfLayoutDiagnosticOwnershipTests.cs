@@ -50,7 +50,7 @@ public sealed class PdfLayoutDiagnosticOwnershipTests {
         PdfDocument.Create(Options().ReportDiagnosticsTo(report, "Inner"))
             .Canvas(canvas => canvas.TextBox("First\nSecond\nThird", global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(18D),
                 new PdfCanvasTextBoxStyle {
-                    FontSize = global::OfficeIMO.OfficeLength.Points(9D), PaddingX = global::OfficeIMO.OfficeLength.Points(0D), PaddingY = global::OfficeIMO.OfficeLength.Points(0D), Background = null, BorderColor = null
+                    FontSize = global::OfficeIMO.OfficeLength.Points(9D), PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), PaddingRight = global::OfficeIMO.OfficeLength.Points(0D), PaddingTop = global::OfficeIMO.OfficeLength.Points(0D), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D), Background = null, BorderColor = null
                 })).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
     private static void AssertClippingWarning(IReadOnlyList<PdfConversionWarning> warnings) {

@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Pdf {
             PdfDocument pdfWithInfo = PdfDocument.Create(pdf => pdf.Content(content => content
                 .Row(row => row.Gap(OfficeLength.Points(12))
                     .PercentColumn(72, column => column.Title("Executive security summary"))
-                    .PercentColumn(28, column => column.Image(logoBytes, OfficeLength.Points(120), OfficeLength.Points(48), OfficeAlignment.Right, fit: OfficeImageFit.Contain)))
+                    .PercentColumn(28, column => column.Image(logoBytes, OfficeLength.Points(120), OfficeLength.Points(48), new PdfImageStyle { Alignment = OfficeAlignment.Right, Fit = OfficeImageFit.Contain })))
                 .Paragraph(p => {
                     p.AddText("A first-party PDF report built with ");
                     p.AddText("OfficeIMO.Pdf").Bold();

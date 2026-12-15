@@ -36,7 +36,7 @@ public class PdfTableAutoFitRunFontTests {
             PdfDocument.Create(options).Table(rows, style: new PdfTableStyle { HeaderRowCount = 0 }),
             PdfDocument.Create(options).Table(rows, style: new PdfTableStyle { HeaderRowCount = 1 }),
             PdfDocument.Create(document => document.Page(page => page.Content(content =>
-                content.Item(item => item.Table(rows, global::OfficeIMO.OfficeAlignment.Left)))), options)
+                content.Item(item => item.Table(rows, new PdfTableOptions { Alignment = global::OfficeIMO.OfficeAlignment.Left })))), options)
         };
         foreach (PdfDocument document in documents) {
             byte[] pdf = document.ToBytes();
@@ -61,7 +61,7 @@ public class PdfTableAutoFitRunFontTests {
 
         byte[] pdf = PdfDocument.Create(document => document.Page(page => page.Content(content =>
             content.Item(item => item.Table(new[] { new[] { PdfTableCell.RichTextCell(new[] { PdfTextRun.Create("AZ") }) } },
-                global::OfficeIMO.OfficeAlignment.Left)))), options).ToBytes();
+                new PdfTableOptions { Alignment = global::OfficeIMO.OfficeAlignment.Left })))), options).ToBytes();
 
         using var independent = UglyToad.PdfPig.PdfDocument.Open(pdf);
         var zed = Assert.Single(independent.GetPage(1).Letters, letter => letter.Value == "Z");

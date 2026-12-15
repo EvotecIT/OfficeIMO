@@ -223,7 +223,7 @@ public class PdfAIdentificationMetadataTests {
 
         Assert.True(options.IncludeXmpMetadata);
         Assert.Equal("factur-x.xml", optionAttachment.FileName);
-        Assert.Equal("application/xml", optionAttachment.MimeType);
+        Assert.Equal("application/xml", optionAttachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Alternative, optionAttachment.Relationship);
         Assert.Equal("EN 16931", cloneMetadata.ConformanceLevel);
         Assert.Equal("factur-x.xml", cloneMetadata.DocumentFileName);
@@ -235,7 +235,7 @@ public class PdfAIdentificationMetadataTests {
         Assert.Equal("factur-x.xml", attachment.FileName);
         Assert.Equal("factur-x.xml", attachment.UnicodeFileName);
         Assert.Equal("Factur-X/ZUGFeRD invoice XML", attachment.Description);
-        Assert.Equal("application/xml", attachment.MimeType);
+        Assert.Equal("application/xml", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         Assert.Equal(invoiceXml, attachment.Bytes);
     }
@@ -260,7 +260,7 @@ public class PdfAIdentificationMetadataTests {
             Assert.Equal("EN 16931", options.ElectronicInvoiceMetadata!.ConformanceLevel);
             Assert.Equal("factur-x.xml", Assert.Single(options.EmbeddedFiles).FileName);
             Assert.Equal("factur-x.xml", attachment.FileName);
-            Assert.Equal("application/xml", attachment.MimeType);
+            Assert.Equal("application/xml", attachment.ContentType);
             Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
             Assert.Equal(invoiceXml, attachment.Bytes);
         } finally {
@@ -336,7 +336,7 @@ public class PdfAIdentificationMetadataTests {
         Assert.Contains("/OutputIntents", raw, StringComparison.Ordinal);
         Assert.Contains("/ToUnicode", raw, StringComparison.Ordinal);
         Assert.Equal("factur-x.xml", attachment.FileName);
-        Assert.Equal("application/xml", attachment.MimeType);
+        Assert.Equal("application/xml", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         Assert.Equal(invoiceXml, attachment.Bytes);
     }

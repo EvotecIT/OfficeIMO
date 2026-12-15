@@ -34,8 +34,8 @@ public sealed class PowerPointPdfTableFidelityTests {
         var conversion = reopened.ConvertToPdfWithEvidence();
         var item = TableItem(conversion.Value);
         var style = item.Block.Style!;
-        Assert.Equal(7.2D, style.CellPaddingX.ToPoints());
-        Assert.Equal(3.6D, style.CellPaddingY.ToPoints());
+        Assert.Equal(7.2D, style.EffectiveCellPaddingLeft);
+        Assert.Equal(3.6D, style.EffectiveCellPaddingTop);
         Assert.True(item.Height > 40D);
         Assert.Equal(item.Height, style.RowMinHeights!.Sum(value => value!.Value.ToPoints()), 5);
         Assert.True(item.Block.Cells[0][1].ShrinkTextToFit);
@@ -123,7 +123,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         var item = TableItem(conversion.Value);
         var style = item.Block.Style!;
         Assert.Null(style.HeaderFill);
-        Assert.Null(style.RowStripeFill);
+        Assert.Null(style.BandedRowFill);
         Assert.False(style.HeaderBold);
         Assert.True(item.Block.Cells[0][0].Runs[0].Bold);
         Assert.False(item.Block.Cells[0][0].Runs[1].Bold);

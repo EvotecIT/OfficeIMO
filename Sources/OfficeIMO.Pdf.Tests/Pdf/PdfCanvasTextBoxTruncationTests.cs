@@ -74,8 +74,8 @@ public sealed class PdfCanvasTextBoxTruncationTests {
             new PdfCanvasTextBoxStyle {
                 Background = null,
                 BorderColor = null,
-                PaddingX = OfficeLength.Points(0),
-                PaddingY = OfficeLength.Points(0),
+                PaddingLeft = OfficeLength.Points(0), PaddingRight = OfficeLength.Points(0),
+                PaddingTop = OfficeLength.Points(0), PaddingBottom = OfficeLength.Points(0),
                 FontSize = fontSize is double size ? OfficeLength.Points(size) : null,
                 LineHeight = lineHeight is double leading ? OfficeLength.Points(leading) : null,
                 TruncateWrappedLines = true

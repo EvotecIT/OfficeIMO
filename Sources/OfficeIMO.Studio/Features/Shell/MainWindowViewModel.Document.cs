@@ -108,7 +108,7 @@ public sealed partial class MainWindowViewModel {
         DocumentAttachments.Clear();
         foreach (PdfAttachmentInfo attachment in _workspace?.Attachments ?? [])
             DocumentAttachments.Add(new PdfAttachmentItemViewModel(attachment,
-                FormatByteSize(attachment.DecodedSizeBytes ?? attachment.EncodedSizeBytes)));
+                FormatByteSize(attachment.DecodedLength ?? attachment.Length)));
         SelectedAttachment = DocumentAttachments.FirstOrDefault(item => selectedAttachment is not null &&
             item.Attachment.FileSpecObjectNumber == selectedAttachment.FileSpecObjectNumber &&
             item.Attachment.EmbeddedFileObjectNumber == selectedAttachment.EmbeddedFileObjectNumber &&

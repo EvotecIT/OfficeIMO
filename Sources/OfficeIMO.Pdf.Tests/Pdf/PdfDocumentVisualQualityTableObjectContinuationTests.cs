@@ -31,13 +31,14 @@ public partial class PdfDocumentVisualQualityTests {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0; style.RepeatHeaderRowCount = 0;
         style.MinimumBodyRowsOnFirstPage = 0; style.MinimumBodyRowsOnLastPage = 0;
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2); style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0); style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0); style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2); style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0); style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0); style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);
         if (fixedHeight) style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { null, global::OfficeIMO.OfficeLength.Points(100) };
         else style.RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { null, global::OfficeIMO.OfficeLength.Points(100) };
         var rows = new[] { new[] { "Filler" }, new[] { string.Join("\n", Enumerable.Range(1, lineCount).Select(line => "Unique" + line.ToString("D2"))) } };
         var document = PdfDocument.Create(options);
         if (inColumn) document.Compose(compose => compose.Page(page => page.Content(content =>
-            content.Row(row => row.PercentColumn(100, column => column.Paragraph(p => p.AddText("BeforeTable")).Spacer(global::OfficeIMO.OfficeLength.Points(55)).Table(rows, style: style))))));
+            content.Row(row => row.PercentColumn(100, column => column.Paragraph(p => p.AddText("BeforeTable")).Spacer(global::OfficeIMO.OfficeLength.Points(55)).Table(rows, new PdfTableOptions { Style = style }))))));
         else document.Paragraph(p => p.AddText("BeforeTable")).Spacer(55).Table(rows, style: style);
         return document.ToBytes();
     }
@@ -55,7 +56,7 @@ public partial class PdfDocumentVisualQualityTests {
         var document = PdfDocument.Create(options);
         var rows = new[] { new[] { "Required row height" } };
         if (inColumn) document.Compose(compose => compose.Page(page => page.Content(content =>
-            content.Row(row => row.PercentColumn(100, column => column.Table(rows, style: style))))));
+            content.Row(row => row.PercentColumn(100, column => column.Table(rows, new PdfTableOptions { Style = style }))))));
         else document.Table(rows, style: style);
         ArgumentException error = Assert.Throws<ArgumentException>(() => document.ToBytes());
         Assert.Contains("row height requirement", error.Message);
@@ -71,11 +72,12 @@ public partial class PdfDocumentVisualQualityTests {
         }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9) };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 1; style.RepeatHeaderRowCount = 1;
-        style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         var rows = new[] { new[] { "Heading" }, new[] { string.Join("\n", Enumerable.Range(1, 11).Select(line => "Unique" + line.ToString("D2"))) } };
         var document = PdfDocument.Create(options);
         if (inColumn) document.Compose(compose => compose.Page(page => page.Content(content =>
-            content.Row(row => row.PercentColumn(100, column => column.Spacer(global::OfficeIMO.OfficeLength.Points(50)).Table(rows, style: style))))));
+            content.Row(row => row.PercentColumn(100, column => column.Spacer(global::OfficeIMO.OfficeLength.Points(50)).Table(rows, new PdfTableOptions { Style = style }))))));
         else document.Spacer(50).Table(rows, style: style);
         using var pdf = PdfPigDocument.Open(document.ToBytes());
         Assert.Equal(2, pdf.NumberOfPages);
@@ -114,7 +116,8 @@ public partial class PdfDocumentVisualQualityTests {
         }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9) };
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 1; style.RepeatHeaderRowCount = 1;
-        style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
+        style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), null };
         var cells = new[] {
             new[] { new PdfTableCell("Heading"), new PdfTableCell("Description") },
@@ -123,7 +126,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
         var document = PdfDocument.Create(options);
         if (inColumn) document.Compose(compose => compose.Page(page => page.Content(content =>
-            content.Row(row => row.PercentColumn(100, column => column.Table(cells, style: style))))));
+            content.Row(row => row.PercentColumn(100, column => column.Table(cells, new PdfTableOptions { Style = style }))))));
         else document.Table(cells, style: style);
         return document.ToBytes();
     }

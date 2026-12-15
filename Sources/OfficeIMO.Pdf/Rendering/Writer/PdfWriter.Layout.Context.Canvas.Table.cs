@@ -70,7 +70,7 @@ internal static partial class PdfWriter {
             PageStructElement? tableStructure = RegisterStructureContainer(
                 "Table",
                 previousStructureParent,
-                alternativeText: style.AlternativeText);
+                alternativeText: style.AltText);
             _canvasStructureParentElement = tableStructure ?? previousStructureParent;
             try {
                 for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
@@ -314,7 +314,7 @@ internal static partial class PdfWriter {
                 ? style.HeaderFill
                 : rowIsFooter
                     ? style.FooterFill
-                    : ((rowIndex - style.HeaderRowCount) % 2 == 1 ? style.RowStripeFill : null);
+                    : ((rowIndex - style.HeaderRowCount) % 2 == 1 ? style.BandedRowFill : null);
             if (fill.HasValue) {
                 DrawTableRowFill(sb, fill.Value, x, columnWidths, columnGap, y, height, skipColumns, true);
             }

@@ -138,7 +138,7 @@ public static partial class MarkdownPdfConverterExtensions {
         PdfCore.PdfDrawingStyle drawingStyle = figureStyle.DrawingStyleSnapshot;
         drawingStyle.Decorative = false;
         drawingStyle.ConstrainToContentWidth = true;
-        drawingStyle.AlternativeText = tex;
+        drawingStyle.AltText = tex;
         pdf.Drawing(drawing, OfficeAlignment.Center, spacingBefore: layout.FontSize * 0.5D, spacingAfter: layout.FontSize * 0.5D, style: drawingStyle);
         RenderCaption(pdf, caption, figureStyle);
         return true;

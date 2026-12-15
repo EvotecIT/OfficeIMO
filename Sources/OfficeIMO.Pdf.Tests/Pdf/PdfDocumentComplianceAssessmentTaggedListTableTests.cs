@@ -219,7 +219,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                             row.PercentColumn(100, column =>
                                 column.Table(new[] {
                                     new[] { PdfTableCell.TextCell("Resource", linkUri: "https://officeimo.net/row-table", linkContents: "Linked row table resource") }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(pdf);
@@ -309,7 +309,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                                 column.Table(new[] {
                                     new[] { "Name", "Status" },
                                     new[] { "Alpha", "Ready" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(pdf);
@@ -382,7 +382,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void TaggedTableAlternativeTextEmitsTableStructureAltText() {
         PdfTableStyle style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 1;
-        style.AlternativeText = "Quarterly status summary";
+        style.AltText = "Quarterly status summary";
 
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
@@ -419,7 +419,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
                                 column.Table(new[] {
                                     new[] { "Name", "Status" },
                                     new[] { "Alpha", "Ready" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(pdf);

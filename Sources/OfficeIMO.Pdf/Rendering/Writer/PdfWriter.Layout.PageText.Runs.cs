@@ -12,7 +12,7 @@ internal static partial class PdfWriter {
             underline: false,
             color: color,
             italic: italic,
-            strike: false,
+            strikethrough: false,
             fontSize: global::OfficeIMO.OfficeLength.Points(fontSize),
             standardFont: ChooseNormal(font),
             fontFamily: fontFamily);
@@ -49,7 +49,7 @@ internal static partial class PdfWriter {
                     underline: false,
                     color: color,
                     italic: italic,
-                    strike: false,
+                    strikethrough: false,
                     fontSize: global::OfficeIMO.OfficeLength.Points(fontSize),
                     standardFont: ChooseNormal(font),
                     fontFamily: fontFamily));

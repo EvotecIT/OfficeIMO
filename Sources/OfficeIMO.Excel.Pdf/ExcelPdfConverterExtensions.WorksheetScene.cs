@@ -234,17 +234,15 @@ namespace OfficeIMO.Excel.Pdf {
             style.HeaderBold = false;
             style.HeaderTextColor = null;
             style.FooterFill = null;
-            style.RowStripeFill = null;
+            style.BandedRowFill = null;
             style.BorderColor = null;
             style.ColumnWidths = (columnWidths.Select(width => (double?)width).ToList()) is { } lengths10127 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths10127, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
             style.FixedRowHeights = (rowHeights.Select(height => (double?)height).ToList()) is { } lengths10218 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths10218, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
             style.RowMinHeights = null;
-            style.CellPaddingX = OfficeLength.Points(WorksheetCellPaddingX * scale);
-            style.CellPaddingY = OfficeLength.Zero;
-            style.CellPaddingLeft = null;
-            style.CellPaddingRight = null;
-            style.CellPaddingTop = null;
-            style.CellPaddingBottom = null;
+            style.CellPaddingLeft = OfficeLength.Points(WorksheetCellPaddingX * scale);
+            style.CellPaddingRight = OfficeLength.Points(WorksheetCellPaddingX * scale);
+            style.CellPaddingTop = OfficeLength.Zero;
+            style.CellPaddingBottom = OfficeLength.Zero;
             ApplyWorksheetCellInsets(style, plan.SheetName, data, options, scale);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(GetDefaultTableFontSize(options) * scale);
             style.HeaderFontSize = style.FontSize;
@@ -260,7 +258,7 @@ namespace OfficeIMO.Excel.Pdf {
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
             style.CellIcons = null;
             ApplyWorksheetConditionalIconStyle(style, data, columnWidths, rowHeights, scale);
-            style.AlternativeText = "Worksheet " + plan.SheetName;
+            style.AltText = "Worksheet " + plan.SheetName;
             return style;
         }
 
@@ -516,7 +514,7 @@ namespace OfficeIMO.Excel.Pdf {
 
                 // Rotation and flips go to the canvas placement; the style carries only the source crop.
                 PdfCore.PdfImageStyle style = CreateConverterImageStyle();
-                style.SourceCrop = image.SourceCrop;
+                style.Crop = image.SourceCrop ?? global::OfficeIMO.OfficeImageSourceCrop.None;
                 canvas.Image(
                     image.Bytes,
                     global::OfficeIMO.OfficeLength.Points(sceneX + imageX * scale),
@@ -526,7 +524,7 @@ namespace OfficeIMO.Excel.Pdf {
                     style,
                     linkUri: image.LinkUri,
                     linkContents: image.LinkUri != null ? image.AlternativeText : null,
-                    alternativeText: image.AlternativeText,
+                    altText: image.AlternativeText,
                     rotation: -image.RotationDegrees,
                     horizontalFlip: image.HorizontalFlip,
                     verticalFlip: image.VerticalFlip);
@@ -573,7 +571,7 @@ namespace OfficeIMO.Excel.Pdf {
                     global::OfficeIMO.OfficeLength.Points(snapshot.Width.ToPoints() * scale),
                     global::OfficeIMO.OfficeLength.Points(snapshot.Height.ToPoints() * scale),
                     new PdfCore.PdfDrawingStyle {
-                        AlternativeText = string.IsNullOrWhiteSpace(chartName) ? "Worksheet chart" : chartName
+                        AltText = string.IsNullOrWhiteSpace(chartName) ? "Worksheet chart" : chartName
                     });
             }
         }

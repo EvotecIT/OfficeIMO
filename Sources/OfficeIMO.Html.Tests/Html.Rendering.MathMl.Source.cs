@@ -24,7 +24,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = document.ToPdf().ToBytes();
         PdfCore.PdfExtractedAttachment attachment = Assert.Single(PdfCore.PdfAttachmentExtractor.ExtractAttachments(pdf));
         Assert.Equal(Encoding.UTF8.GetBytes(SourceMath), attachment.Bytes);
-        Assert.Equal("application/mathml+xml", attachment.MimeType);
+        Assert.Equal("application/mathml+xml", attachment.ContentType);
         Assert.Equal(PdfCore.PdfAssociatedFileRelationship.Supplement, attachment.Relationship);
         Assert.StartsWith("%PDF-2.0", Encoding.ASCII.GetString(pdf, 0, 8));
         Assert.Contains("BEFORE", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText());

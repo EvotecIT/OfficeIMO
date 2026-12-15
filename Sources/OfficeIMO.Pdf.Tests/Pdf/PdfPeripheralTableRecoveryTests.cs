@@ -96,7 +96,7 @@ public class PdfPeripheralTableRecoveryTests {
             new[] { "PDF", "OfficeIMO.Html.Pdf", "Stable" } };
         var style = new PdfTableStyle {
             ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(70), OfficeLength.Points(170), OfficeLength.Points(60) },
-            HeaderRowCount = 1, CellPaddingX = OfficeLength.Points(6), CellPaddingY = OfficeLength.Points(4)
+            HeaderRowCount = 1, CellPaddingLeft = OfficeLength.Points(6), CellPaddingRight = OfficeLength.Points(6), CellPaddingTop = OfficeLength.Points(4), CellPaddingBottom = OfficeLength.Points(4)
         };
         using var baseline = PdfDocument.Load(new MemoryStream(Render()));
         PdfLogicalTable originalTable = Assert.Single(baseline.Read().Pages[0].Tables);
@@ -123,7 +123,7 @@ public class PdfPeripheralTableRecoveryTests {
         byte[] Render(double? annotationX = null, double annotationTop = 0D) {
             using var pdf = PdfDocument.Create(options);
             pdf.Compose(compose => compose.Content(content => {
-                content.H1("Positioned geometry").Table(rows, style: style);
+                content.H1("Positioned geometry").Table(rows, new PdfTableOptions { Style = style });
                 if (annotationX.HasValue) content.Canvas(canvas => canvas.Text("Ready", OfficeLength.Points(annotationX.Value),
                     OfficeLength.Points(annotationTop), OfficeLength.Points(50), OfficeLength.Points(18), fontSize: OfficeLength.Points(10)));
             }));

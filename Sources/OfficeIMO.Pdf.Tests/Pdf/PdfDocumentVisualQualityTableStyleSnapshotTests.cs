@@ -212,7 +212,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.KeepWithNext = true;
         style.AllowRowBreakAcrossPages = false;
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(180);
-        style.LeftIndent = global::OfficeIMO.OfficeLength.Points(24);
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(24);
         style.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(-12);
         style.CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7);
         style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(8);
@@ -260,7 +260,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.False(clone.AllowRowBreakAcrossPages);
         Assert.Equal(160, clone.PreferredWidth?.ToPoints());
         Assert.Equal(180, clone.MaxWidth?.ToPoints());
-        Assert.Equal(24, clone.LeftIndent.ToPoints());
+        Assert.Equal(24, clone.IndentStart.ToPoints());
         Assert.Equal(-12, clone.HorizontalOffset.ToPoints());
         Assert.Equal(7, clone.CellPaddingLeft?.ToPoints());
         Assert.Equal(8, clone.CellPaddingRight?.ToPoints());

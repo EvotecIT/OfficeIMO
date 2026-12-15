@@ -158,8 +158,8 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         var runs = GetTopLevelPdfTextRuns(pdf);
 
         Assert.Contains(runs, run => run.Text == "new" && run.Underline);
-        Assert.Contains(runs, run => run.Text == "up" && run.Baseline == OfficeIMO.Pdf.PdfTextBaseline.Superscript);
-        Assert.Contains(runs, run => run.Text == "down" && run.Baseline == OfficeIMO.Pdf.PdfTextBaseline.Subscript);
+        Assert.Contains(runs, run => run.Text == "up" && run.Baseline == OfficeIMO.OfficeTextBaseline.Superscript);
+        Assert.Contains(runs, run => run.Text == "down" && run.Baseline == OfficeIMO.OfficeTextBaseline.Subscript);
     }
 
     [Fact]

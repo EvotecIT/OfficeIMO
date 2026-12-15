@@ -77,7 +77,7 @@ public sealed class PdfInlineScriptExtractionTests {
     }
 
     private static void AddMassScript(PdfPageCanvas canvas) => canvas.Text(new[] {
-        new PdfTextRun("-2", fontSize: global::OfficeIMO.OfficeLength.Points(18D), standardFont: PdfStandardFont.Courier, baseline: PdfTextBaseline.Superscript)
+        new PdfTextRun("-2", fontSize: global::OfficeIMO.OfficeLength.Points(18D), standardFont: PdfStandardFont.Courier, baseline: OfficeTextBaseline.Superscript)
     }, global::OfficeIMO.OfficeLength.Points(143.2D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(40D), fontSize: global::OfficeIMO.OfficeLength.Points(18D));
 
     [Fact]
@@ -238,9 +238,9 @@ public sealed class PdfInlineScriptExtractionTests {
         PdfReadPage page = CreateTransformedCanvas(scaleX, scaleY, angle, canvas => canvas
             .Text("m", global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(40D), fontSize: global::OfficeIMO.OfficeLength.Points(18D), font: PdfStandardFont.Courier)
             .Text(new[] { new PdfTextRun("-", fontSize: global::OfficeIMO.OfficeLength.Points(18D), standardFont: PdfStandardFont.Courier,
-                baseline: PdfTextBaseline.Superscript) }, global::OfficeIMO.OfficeLength.Points(110.8D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(40D), fontSize: global::OfficeIMO.OfficeLength.Points(18D))
+                baseline: OfficeTextBaseline.Superscript) }, global::OfficeIMO.OfficeLength.Points(110.8D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(40D), fontSize: global::OfficeIMO.OfficeLength.Points(18D))
             .Text(new[] { new PdfTextRun("1", fontSize: global::OfficeIMO.OfficeLength.Points(18D), standardFont: PdfStandardFont.Courier,
-                baseline: PdfTextBaseline.Superscript) }, global::OfficeIMO.OfficeLength.Points(119.82D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(40D), fontSize: global::OfficeIMO.OfficeLength.Points(18D)));
+                baseline: OfficeTextBaseline.Superscript) }, global::OfficeIMO.OfficeLength.Points(119.82D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(40D), fontSize: global::OfficeIMO.OfficeLength.Points(18D)));
         IReadOnlyList<PdfTextSpan> spans = page.GetTextSpans();
         var geometry = spans.Select(span =>
             (span.X, span.Y, span.Advance, span.FontSize, span.RotationDegrees, span.TextToPageTransform)).ToArray();

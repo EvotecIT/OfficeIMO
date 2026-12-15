@@ -17,7 +17,7 @@ internal static partial class PdfReaderAdapter {
         for (int index = 0; index < attachments.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfAttachmentInfo attachment = attachments[index];
-            string sourceName = ReaderMediaTypes.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.MimeType);
+            string sourceName = ReaderMediaTypes.ResolveSourceName(GetAttachmentFileName(attachment, index), attachment.ContentType);
             // Without a handler the attachment stays a metadata record, as it is for direct adapter calls.
             if (!ReaderNestedContent.CanRead(sourceName)) continue;
             string containerPath = source.Path + "!/attachments/" + index.ToString("D4", CultureInfo.InvariantCulture) + "/" + sourceName;

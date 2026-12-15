@@ -10,8 +10,10 @@ public static partial class PowerPointPdfConverterExtensions {
             Background = null,
             BorderColor = null,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
-            PaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-            PaddingY = global::OfficeIMO.OfficeLength.Points(0D),
+            PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D),
+            PaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
+            PaddingTop = global::OfficeIMO.OfficeLength.Points(0D),
+            PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D),
             FontSize = global::OfficeIMO.OfficeLength.Points(fontSize),
             TextColor = color
         };

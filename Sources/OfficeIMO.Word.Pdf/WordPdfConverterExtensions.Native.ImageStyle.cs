@@ -16,13 +16,13 @@ public static partial class WordPdfConverterExtensions {
         double bottom = ((image.CropBottomRatio is double cropRatio8 ? (int?)System.Math.Round(cropRatio8 * 100000D, System.MidpointRounding.AwayFromZero) : null) ?? 0) / 100000D;
         if (left >= 0D && top >= 0D && right >= 0D && bottom >= 0D && left + right < 1D && top + bottom < 1D) {
             if (left != 0D || top != 0D || right != 0D || bottom != 0D)
-                style.SourceCrop = new PdfCore.PdfImageSourceCrop(left, top, right, bottom);
+                style.Crop = new global::OfficeIMO.OfficeImageSourceCrop(left, top, right, bottom);
         } else if (options != null) {
             AddNativeExportWarning(options, "native-image-crop-approximated", source,
                 "Image crop outsets or a collapsed source rectangle are outside the supported crop profile; the source image is fitted to its authored frame.");
         }
         // Word uses a top-left coordinate system; PDF image paint uses bottom-left axes.
-        style.RotationAngle = -(image.Rotation ?? 0);
+        style.Rotation = -(image.Rotation ?? 0);
         style.HorizontalFlip = image.HorizontalFlip ?? false;
         style.VerticalFlip = image.VerticalFlip ?? false;
         style.AltText = string.IsNullOrWhiteSpace(image.AltText) ? null : image.AltText;

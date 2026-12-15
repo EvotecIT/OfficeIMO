@@ -22,7 +22,7 @@ public sealed class PdfAnchoredCanvasFlowTests {
             new PdfMultiColumnOptions { ColumnCount = 2, Gap = global::OfficeIMO.OfficeLength.Points(12), BalanceLastPage = true, BalanceParagraphLines = balanceLines });
         for (int serialization = 0; serialization < 2; serialization++) {
             var reopened = PdfDocument.Load(document.ToBytes());
-            var placement = Assert.Single(reopened.Images.Placements());
+            var placement = Assert.Single(reopened.Images.GetPlacements());
             int anchorPage = Assert.Single(reopened.Reader.Pages(), page =>
                 reopened.Reader.Text(OfficePageSelector.From(page.PageNumber)).Contains("ANCHOR")).PageNumber;
             Assert.Equal(anchorPage, placement.PageNumber);

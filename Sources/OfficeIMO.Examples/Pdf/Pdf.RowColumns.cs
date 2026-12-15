@@ -57,7 +57,7 @@ namespace OfficeIMO.Examples.Pdf {
                                         new[] { "Metric", "Value" },
                                         new[] { "Sizing", "Relative" },
                                         new[] { "Panels", "Yes" }
-                                    }, style: CreateTableStyle())
+                                    }, new PdfTableOptions { Style = CreateTableStyle() })
                                     .HorizontalRule(OfficeLength.Points(0.8), OfficeColor.FromRgb(183, 194, 207), OfficeLength.Points(8), OfficeLength.Points(8))
                                     .Paragraph(p => {
                                         p.AddText("Review: ").Bold();
@@ -78,8 +78,10 @@ namespace OfficeIMO.Examples.Pdf {
 
         private static PdfTableStyle CreateTableStyle() {
             var style = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            style.CellPaddingX = OfficeLength.Points(4);
-            style.CellPaddingY = OfficeLength.Points(3);
+            style.CellPaddingLeft = OfficeLength.Points(4);
+            style.CellPaddingRight = OfficeLength.Points(4);
+            style.CellPaddingTop = OfficeLength.Points(3);
+            style.CellPaddingBottom = OfficeLength.Points(3);
             style.CellPaddingTop = OfficeLength.Points(3);
             style.CellPaddingBottom = OfficeLength.Points(3);
             style.HeaderRowCount = 1;

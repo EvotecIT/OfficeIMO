@@ -30,7 +30,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         // A picture without wrapping moves no text, so it floats from the paragraph top instead of entering the flow.
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-anchored-image-line-approximated");
-        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.Placements());
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.GetPlacements());
         Assert.Equal(30D, placement.X, 3);
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(conversion.ToBytes());
         var page = pdf.GetPage(1);
@@ -58,7 +58,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         paragraph.AddText(" Text after the anchor.");
         var conversion = word.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
-        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.Placements());
+        var placement = Assert.Single(PdfCore.PdfDocument.Load(conversion.ToBytes()).Images.GetPlacements());
         Assert.Equal(30D, placement.X, 3);
     }
 
@@ -114,7 +114,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         });
         var pdf = PdfCore.PdfDocument.Load(conversion.ToBytes());
         Assert.Equal(1, pdf.Inspect().PageCount);
-        var placement = Assert.Single(pdf.Images.Placements());
+        var placement = Assert.Single(pdf.Images.GetPlacements());
         Assert.Equal(240D, placement.X, 3);
         Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-anchored-image-flowed");
         // Image top follows the actual paragraph, rather than entering document flow or using page Y=0.

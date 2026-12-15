@@ -278,7 +278,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Metric", "Status" },
                                     new[] { "Queue", "Healthy" },
                                     new[] { "Latency", "Warning" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -414,7 +414,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Metric", "Status" },
                                     new[] { "Queue", "Healthy" },
                                     new[] { "Latency", "Warning" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -488,7 +488,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     new[] { "Queue", "Healthy" },
                                     new[] { "Latency", "Warning" },
                                     new[] { "Total", "Ready" }
-                                }, style: style))))))
+                                }, new PdfTableOptions { Style = style }))))))
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);

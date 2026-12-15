@@ -371,7 +371,7 @@ public partial class Excel {
         Assert.NotNull(style.RowMinHeights);
         Assert.Equal(10, style.RowMinHeights!.Count);
         Assert.InRange(style.RowMinHeights!.Sum(height => height?.ToPoints() ?? 0D), 107D, 108.1D);
-        Assert.True(style.CellPaddingY.ToPoints() < 3D, "Fit-to-height scaling should shrink default vertical padding along with row heights.");
+        Assert.True(style.EffectiveCellPaddingTop < 3D, "Fit-to-height scaling should shrink default vertical padding along with row heights.");
         Assert.NotNull(style.FontSize?.ToPoints());
         Assert.NotNull(style.HeaderFontSize?.ToPoints());
         Assert.NotNull(style.FooterFontSize?.ToPoints());

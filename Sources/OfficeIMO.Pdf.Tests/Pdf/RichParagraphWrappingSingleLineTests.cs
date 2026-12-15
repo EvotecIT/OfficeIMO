@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests.Pdf {
             yield return new object[] { new PdfTextRun("ACC-001-01"), true };
             yield return new object[] { new PdfTextRun("Owner 02 review", bold: true), true };
             yield return new object[] { new PdfTextRun("Open item", underline: true, fontSize: global::OfficeIMO.OfficeLength.Points(14D)), false };
-            yield return new object[] { new PdfTextRun("Raised note", baseline: PdfTextBaseline.Superscript), true };
+            yield return new object[] { new PdfTextRun("Raised note", baseline: OfficeTextBaseline.Superscript), true };
             // Wraps, so the plain-run path declines and the general wrapper lays it out.
             yield return new object[] { new PdfTextRun("This sentence is far too long to fit on one narrow line of text"), true };
         }

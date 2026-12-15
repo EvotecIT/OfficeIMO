@@ -65,7 +65,7 @@ namespace OfficeIMO.Word.Pdf {
                 underline: HasNativeVmlUnderline(properties.WChild("u")),
                 color: ParseNativeColor(properties.WChild("color").WVal()),
                 italic: HasNativeOnOff(properties.WChild("i")),
-                strike: HasNativeOnOff(properties.WChild("strike")),
+                strikethrough: HasNativeOnOff(properties.WChild("strike")),
                 fontSize: ((double?)(style.FontSize ?? (style.SmallCaps && !style.AllCaps
                     ? style.EffectiveFontSize : GetNativeVmlRunFontSize(properties))) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: GetNativeVmlRunFont(properties)));
@@ -92,7 +92,7 @@ namespace OfficeIMO.Word.Pdf {
                     underline: false,
                     color: null,
                     italic: false,
-                    strike: false,
+                    strikethrough: false,
                     fontSize: ((double?)(GetNativeVmlTextPathFontSize(textPath)) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                     standardFont: GetNativeVmlTextPathFont(textPath)));
             }
@@ -279,8 +279,10 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode textBox = element.DescendantElements().FirstOrDefault(child => child.NamespaceUri == "urn:schemas-microsoft-com:vml" && child.LocalName == "textbox");
             string? inset = textBox.IsNone ? null : GetNativeOpenXmlAttribute(textBox, "inset");
             if (string.IsNullOrWhiteSpace(inset)) {
-                style.PaddingX = global::OfficeIMO.OfficeLength.Points(0D);
-                style.PaddingY = global::OfficeIMO.OfficeLength.Points(0D);
+                style.PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D);
+                style.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
+                style.PaddingTop = global::OfficeIMO.OfficeLength.Points(0D);
+                style.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
                 return;
             }
 

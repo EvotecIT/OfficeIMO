@@ -44,7 +44,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 p.AddText("rich text").Bold();
                 p.AddText(", colors, list flow, a panel, a horizontal rule, and a wrapped table.");
             },
-                style: new PdfParagraphStyle { LineHeight = 1.5, LeftIndent = global::OfficeIMO.OfficeLength.Points(6), RightIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(7) })
+                style: new PdfParagraphStyle { LineHeight = 1.5, IndentStart = global::OfficeIMO.OfficeLength.Points(6), IndentEnd = global::OfficeIMO.OfficeLength.Points(18), SpacingAfter = global::OfficeIMO.OfficeLength.Points(7) })
             .Bullets(new[] {
                 "Natural proportional text spacing",
                 "Stable vertical rhythm",

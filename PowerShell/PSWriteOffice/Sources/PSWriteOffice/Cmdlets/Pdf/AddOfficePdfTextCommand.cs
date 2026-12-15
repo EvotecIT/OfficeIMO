@@ -36,7 +36,7 @@ public sealed class AddOfficePdfTextCommand : OfficeCmdlet {
     /// <summary>Font size; bare numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation] public OfficeLength? Size { get; set; }
     /// <summary>Run baseline.</summary>
-    [Parameter] public PdfTextBaseline Baseline { get; set; }
+    [Parameter] public OfficeTextBaseline Baseline { get; set; }
     /// <summary>Leader pattern for an explicit tab text (a single tab character).</summary>
     [Parameter] public PdfTabLeaderStyle TabLeader { get; set; }
     /// <summary>Alignment for an explicit tab text.</summary>

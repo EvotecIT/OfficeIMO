@@ -2292,7 +2292,7 @@ public class PdfIccColorRenderingTests {
             diagnostic => diagnostic.Code == PdfRenderCapabilities.ColorSpaceId);
         PdfExtractedImage image = Assert.Single(PdfImageExtractor.ExtractImages(pdf));
         Assert.True(image.IsImageFile);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
     }
 
     [Fact]

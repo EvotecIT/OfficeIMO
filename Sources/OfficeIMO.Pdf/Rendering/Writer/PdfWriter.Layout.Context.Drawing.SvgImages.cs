@@ -24,7 +24,7 @@ internal static partial class PdfWriter {
             SvgFormXObject? form = _drawingIsOpacityData ? null : GetOrCreateSvgForm(vector);
             OfficeImageProjection projection = image.Projection;
             bool markedContent;
-            AppendDrawingMarkedContentBegin(new PdfDrawingStyle { AlternativeText = image.AltText, Decorative = image.Decorative }, out markedContent, logicalOrder: logicalOrder);
+            AppendDrawingMarkedContentBegin(new PdfDrawingStyle { AltText = image.AltText, Decorative = image.Decorative }, out markedContent, logicalOrder: logicalOrder);
             bool previousWrappers = _suppressCanvasAccessibilityWrappers;
             bool previousLinks = _suppressDrawingLinks;
             _suppressCanvasAccessibilityWrappers = true;

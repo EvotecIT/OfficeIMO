@@ -105,7 +105,7 @@ public static partial class WordPdfConverterExtensions {
                 // Keep the established bounded simple-story export for indents
                 // that cannot leave both paragraph-flow text frames positive.
                 // Admission switches every paragraph in every active variant.
-                double textWidth = width - style.LeftIndent.ToPoints() - style.RightIndent.ToPoints();
+                double textWidth = width - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
                 double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
                 if (textWidth <= 0D || firstLineWidth <= 0D ||
                     double.IsNaN(textWidth) || double.IsInfinity(textWidth) ||

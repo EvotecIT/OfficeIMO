@@ -301,7 +301,7 @@ public class RtfPdfImportTests {
         document.AddList(new[] { new PdfCore.PdfListItem("Open", marker: "1."), new PdfCore.PdfListItem("Read", marker: "2."), new PdfCore.PdfListItem("Close", marker: "(3)") });
         document.AddParagraph("Outline.");
         var flat = new PdfCore.PdfListStyle { SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
-        var nested = new PdfCore.PdfListStyle { LeftIndent = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
+        var nested = new PdfCore.PdfListStyle { IndentStart = global::OfficeIMO.OfficeLength.Points(18), SpacingBefore = global::OfficeIMO.OfficeLength.Zero };
         document.AddList(new[] { new PdfCore.PdfListItem("Plan", marker: "1.") }, style: flat);
         document.AddList(new[] { new PdfCore.PdfListItem("Draft", marker: "1.1.") }, style: nested);
         document.AddList(new[] { new PdfCore.PdfListItem("Build", marker: "2.") }, style: flat);

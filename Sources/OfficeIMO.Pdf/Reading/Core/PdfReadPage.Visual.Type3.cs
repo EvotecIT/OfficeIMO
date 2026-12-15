@@ -375,7 +375,7 @@ public sealed partial class PdfReadPage {
             (!imageDictionary.Items.TryGetValue("ColorSpace", out PdfObject? maskColorSpaceObject) ||
              ResolveEffectObject(maskColorSpaceObject) is PdfNull) &&
             HasValidType3ImageMaskDecode(imageDictionary);
-        if (imageDictionary == null) return !string.Equals(image.MimeType, "image/jpeg", StringComparison.Ordinal);
+        if (imageDictionary == null) return !string.Equals(image.ContentType, "image/jpeg", StringComparison.Ordinal);
         return !HasType3IccBasedColorSpace(imageDictionary, resources) &&
             HasValidType3IndexedColorSpaceDeclaration(imageDictionary, resources, placement.InlineImageStream != null) &&
             ResourceResolver.CanProjectImageColorSpace(
@@ -392,7 +392,7 @@ public sealed partial class PdfReadPage {
                 _objects,
                 pageContentBudget == null ? null : pageContentBudget.TryConsumeColorFunctionEvaluations,
                 pageContentBudget?.ColorFunctionResolutionContext) &&
-            (!string.Equals(image.MimeType, "image/jpeg", StringComparison.Ordinal) ||
+            (!string.Equals(image.ContentType, "image/jpeg", StringComparison.Ordinal) ||
              ResourceResolver.CanPassThroughDctDecode(
                  imageDictionary,
                  resources,
@@ -401,7 +401,7 @@ public sealed partial class PdfReadPage {
     }
 
     private bool HasMatchingType3DctDimensions(PdfExtractedImage image, PdfDictionary imageDictionary, PdfDictionary? resources) {
-        if (!string.Equals(image.MimeType, "image/jpeg", StringComparison.Ordinal)) return true;
+        if (!string.Equals(image.ContentType, "image/jpeg", StringComparison.Ordinal)) return true;
         return OfficeImageReader.TryValidateContent(image.Bytes, ".jpg", out OfficeImageInfo validated) &&
             (!OfficeImageOrientationNormalizer.TryRead(image.Bytes, out OfficeImageOrientation orientation) ||
              orientation == OfficeImageOrientation.Normal) &&
@@ -826,14 +826,14 @@ public sealed partial class PdfReadPage {
             if (fitted.IsRectangle && projectionFitsDrawing) {
                 maskDrawing.AddImage(
                     image.Bytes,
-                    image.MimeType,
+                    image.ContentType,
                     localProjection, new OfficeDrawingImageOptions { Interpolate = image.Interpolate, Opacity = placement.AuthoredOpacity ?? 1D });
             } else {
                 OfficeClipPath? localClip = fitted.ToOfficeClipPath(fitted.X, fitted.Y);
                 if (localClip == null) return Type3PatternImageMaskDrawingResult.Unsupported;
                 maskDrawing.AddImage(
                     image.Bytes,
-                    image.MimeType,
+                    image.ContentType,
                     localProjection, new OfficeDrawingImageOptions { Interpolate = image.Interpolate, ClipX = 0D, ClipY = 0D, ClipPath = localClip, Opacity = placement.AuthoredOpacity ?? 1D });
             }
         }

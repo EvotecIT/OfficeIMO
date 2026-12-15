@@ -88,7 +88,7 @@ public static partial class WordPdfConverterExtensions {
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
             if (!TryRenderNativeBarEmptyParagraph(flow, paragraph, style, defaults, fontMap))
-                flow.Spacer(style.SpacingBefore.ToPoints() + MeasureNativeEmptyParagraphLineHeight(paragraph, defaults, fontMap));
+                flow.Spacer(style.SpacingBefore.GetValueOrDefault().ToPoints() + MeasureNativeEmptyParagraphLineHeight(paragraph, defaults, fontMap));
         }
     }
 

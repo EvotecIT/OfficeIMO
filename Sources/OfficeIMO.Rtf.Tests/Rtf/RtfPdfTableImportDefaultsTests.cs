@@ -23,8 +23,8 @@ public class RtfPdfTableImportDefaultsTests {
         Assert.InRange(marker.StartBaseLine.X, 71.99D, 72.01D);
         Assert.Null(table.Style!.BorderColor);
         Assert.Equal(0D, table.Style.BorderWidth.ToPoints());
-        Assert.Equal(0D, table.Style.CellPaddingX.ToPoints());
-        Assert.Equal(0D, table.Style.CellPaddingY.ToPoints());
+        Assert.Equal(0D, table.Style.EffectiveCellPaddingLeft);
+        Assert.Equal(0D, table.Style.EffectiveCellPaddingTop);
     }
 
     [Fact]
@@ -52,8 +52,10 @@ public class RtfPdfTableImportDefaultsTests {
             DefaultTableStyle = new PdfCore.PdfTableStyle {
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(1D),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(7D),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3D)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(7D),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(7D),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3D),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3D)
             }
         };
         RtfPdfExportOptions options = Options();
@@ -63,10 +65,10 @@ public class RtfPdfTableImportDefaultsTests {
         PdfCore.TableBlock table = Assert.Single(mapped.Blocks.OfType<PdfCore.TableBlock>());
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(0, 0, 255), table.Style!.BorderColor);
         Assert.Equal(1D, table.Style.BorderWidth.ToPoints());
-        Assert.Equal(7D, table.Style.CellPaddingX.ToPoints());
-        Assert.Equal(3D, table.Style.CellPaddingY.ToPoints());
-        Assert.Equal(7D, caller.DefaultTableStyle!.CellPaddingX.ToPoints());
-        Assert.Equal(3D, caller.DefaultTableStyle.CellPaddingY.ToPoints());
+        Assert.Equal(7D, table.Style.EffectiveCellPaddingLeft);
+        Assert.Equal(3D, table.Style.EffectiveCellPaddingTop);
+        Assert.Equal(7D, caller.DefaultTableStyle!.EffectiveCellPaddingLeft);
+        Assert.Equal(3D, caller.DefaultTableStyle.EffectiveCellPaddingTop);
         Assert.Null(caller.DefaultTableStyle.CellPaddings);
         Assert.Null(caller.DefaultTableStyle.CellBorders);
 

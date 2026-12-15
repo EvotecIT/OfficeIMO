@@ -107,12 +107,12 @@ internal static partial class PdfWriter {
             drawings.AddRange(page.Drawings);
 
             foreach (PdfHeaderFooterImage image in pageOptions.GetHeaderImagesForPage(variantPageNumber)) {
-                bool hasAlternativeText = !string.IsNullOrWhiteSpace(image.AlternativeText);
+                bool hasAlternativeText = !string.IsNullOrWhiteSpace(image.AltText);
                 images.Add(new PdfGeneratedImageAccessibilityEvidence(hasAlternativeText, isDecorativeArtifact: !hasAlternativeText));
             }
 
             foreach (PdfHeaderFooterImage image in pageOptions.GetFooterImagesForPage(variantPageNumber)) {
-                bool hasAlternativeText = !string.IsNullOrWhiteSpace(image.AlternativeText);
+                bool hasAlternativeText = !string.IsNullOrWhiteSpace(image.AltText);
                 images.Add(new PdfGeneratedImageAccessibilityEvidence(hasAlternativeText, isDecorativeArtifact: !hasAlternativeText));
             }
 

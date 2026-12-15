@@ -631,8 +631,8 @@ _Figure 1. Embedded from a relative Markdown path._
         Assert.Equal(0, pdfTheme.LinkColor!.Value.ToNormalizedRgb().G, 3);
         Assert.Equal(0, pdfTheme.LinkColor!.Value.ToNormalizedRgb().B, 3);
         Assert.Equal(1.25, pdfTheme.TableStyle!.BorderWidth.ToPoints());
-        Assert.Equal(11, pdfTheme.TableStyle.CellPaddingX.ToPoints());
-        Assert.Equal(7, pdfTheme.TableStyle.CellPaddingY.ToPoints());
+        Assert.Equal(11, pdfTheme.TableStyle.EffectiveCellPaddingLeft);
+        Assert.Equal(7, pdfTheme.TableStyle.EffectiveCellPaddingTop);
         Assert.Equal(1, pdfTheme.TableStyle.HeaderFill!.Value.ToNormalizedRgb().R, 3);
         Assert.Equal(1, pdfTheme.TableStyle.HeaderFill!.Value.ToNormalizedRgb().G, 3);
         Assert.Equal(0, pdfTheme.TableStyle.HeaderFill!.Value.ToNormalizedRgb().B, 3);

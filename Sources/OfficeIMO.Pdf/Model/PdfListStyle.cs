@@ -8,15 +8,15 @@ public sealed class PdfListStyle {
     private global::OfficeIMO.OfficeLength? _fontSize;
     private double? _lineHeight;
 
-    /// <summary>Explicit line spacing. When set, this overrides <see cref="LineHeight"/>.</summary>
+    /// <summary>Line spacing. When null the writer uses the built-in list line height.</summary>
     public PdfLineSpacing? LineSpacing { get; set; }
-    private global::OfficeIMO.OfficeLength _leftIndent;
+    private global::OfficeIMO.OfficeLength _indentStart;
     private global::OfficeIMO.OfficeLength? _markerGap;
     private global::OfficeIMO.OfficeLength? _markerWidth;
     private global::OfficeIMO.OfficeLength? _markerFontSize;
     private string? _markerFontFamily;
     private OfficeAlignment? _markerAlign;
-    private global::OfficeIMO.OfficeLength _spacingBefore;
+    private global::OfficeIMO.OfficeLength? _spacingBefore;
     private global::OfficeIMO.OfficeLength? _spacingAfter;
     private global::OfficeIMO.OfficeLength? _itemSpacing;
 
@@ -36,8 +36,8 @@ public sealed class PdfListStyle {
         }
     }
 
-    /// <summary>Line advance multiplier relative to the list font size. When null the writer uses the built-in list line height.</summary>
-    public double? LineHeight {
+    /// <summary>Imported line advance multiplier relative to the list font size, used when <see cref="LineSpacing"/> is null.</summary>
+    internal double? LineHeight {
         get => _lineHeight;
         set {
             ValidateOptionalPositiveFiniteValue(value, nameof(LineHeight), "List line height must be a positive finite value.");
@@ -45,12 +45,12 @@ public sealed class PdfListStyle {
         }
     }
 
-    /// <summary>Horizontal inset from the list frame to the marker, in points.</summary>
-    public global::OfficeIMO.OfficeLength LeftIndent {
-        get => _leftIndent;
+    /// <summary>Horizontal inset from the start (left) edge of the list frame to the marker.</summary>
+    public global::OfficeIMO.OfficeLength IndentStart {
+        get => _indentStart;
         set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(LeftIndent), "List left indent must be a non-negative finite value.");
-            _leftIndent = value;
+            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(IndentStart), "List start indent must be a non-negative finite value.");
+            _indentStart = value;
         }
     }
 
@@ -72,11 +72,11 @@ public sealed class PdfListStyle {
         }
     }
 
-    /// <summary>Vertical space before the list, in points.</summary>
-    public global::OfficeIMO.OfficeLength SpacingBefore {
+    /// <summary>Vertical space before the list. When null the writer adds no space before.</summary>
+    public global::OfficeIMO.OfficeLength? SpacingBefore {
         get => _spacingBefore;
         set {
-            ValidateNonNegativeFiniteValue(value.ToPoints(), nameof(SpacingBefore), "List spacing before must be a non-negative finite value.");
+            ValidateOptionalNonNegativeFiniteValue(value?.ToPoints(), nameof(SpacingBefore), "List spacing before must be a non-negative finite value.");
             _spacingBefore = value;
         }
     }
@@ -180,7 +180,7 @@ public sealed class PdfListStyle {
             FontSize = FontSize,
             LineSpacing = LineSpacing,
             LineHeight = LineHeight,
-            LeftIndent = LeftIndent,
+            IndentStart = IndentStart,
             MarkerGap = MarkerGap,
             MarkerWidth = MarkerWidth,
             MarkerAlignsAtIndent = MarkerAlignsAtIndent,

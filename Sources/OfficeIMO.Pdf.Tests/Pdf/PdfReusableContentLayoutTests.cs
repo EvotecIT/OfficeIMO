@@ -143,7 +143,7 @@ public sealed class PdfReusableContentLayoutTests {
         for (int index = 0; index < 30; index++) rows.Add(new[] { "Entry" + index, "42" });
         var document = PdfDocument.Create(Options());
         document.Content.Row(row => row.RelativeColumn(column => column.Panel(panel =>
-            panel.Table(rows, style: new PdfTableStyle { HeaderRowCount = 1, RepeatHeaderRowCount = 1 }),
+            panel.Table(rows, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 1, RepeatHeaderRowCount = 1 } }),
             new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(10) })));
         using var parsed = PdfPigDocument.Open(document.ToBytes());
         Assert.True(parsed.NumberOfPages > 1);

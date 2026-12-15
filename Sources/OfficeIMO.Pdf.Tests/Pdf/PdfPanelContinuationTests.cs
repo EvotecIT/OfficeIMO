@@ -148,11 +148,11 @@ public class PdfPanelContinuationTests {
                 if (child == "layer") content.Layer("Content", Wrapped);
                 else content.Section("Content", Wrapped, new PdfSectionOptions { IncludeHeading = false, StartOnNewPage = false });
             }
-            else if (child == "table") content.Table(markers.Select(marker => new[] { marker }), style: new PdfTableStyle {
+            else if (child == "table") content.Table(markers.Select(marker => new[] { marker }), new PdfTableOptions { Style = new PdfTableStyle {
                 HeaderRowCount = 0, FixedRowHeights = (Enumerable.Repeat<double?>(26, 6).ToList()) is { } lengths12378 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths12378, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0), BorderWidth = global::OfficeIMO.OfficeLength.Points(0), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(6),
                 MinimumBodyRowsOnFirstPage = 0, MinimumBodyRowsOnLastPage = 0
-            });
+            } });
             else if (child == "list") content.List(markers, style: new PdfListStyle {
                 LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(26)), SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0)
             });

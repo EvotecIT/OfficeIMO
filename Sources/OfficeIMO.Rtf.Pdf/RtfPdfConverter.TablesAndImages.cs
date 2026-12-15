@@ -153,9 +153,9 @@ internal static partial class RtfPdfConverter {
             runs,
             spacingAfter: global::OfficeIMO.OfficeLength.Points(style?.SpacingAfter?.ToPoints() ?? 0D),
             alignment: RtfPdfMapping.ToPdfAlign(formatting.Alignment),
-            spacingBefore: global::OfficeIMO.OfficeLength.Points(style?.SpacingBefore.ToPoints() ?? 0D),
-            leftIndent: global::OfficeIMO.OfficeLength.Points(style?.LeftIndent.ToPoints() ?? 0D),
-            rightIndent: global::OfficeIMO.OfficeLength.Points(style?.RightIndent.ToPoints() ?? 0D),
+            spacingBefore: global::OfficeIMO.OfficeLength.Points(style?.SpacingBefore.GetValueOrDefault().ToPoints() ?? 0D),
+            leftIndent: global::OfficeIMO.OfficeLength.Points(style?.IndentStart.ToPoints() ?? 0D),
+            rightIndent: global::OfficeIMO.OfficeLength.Points(style?.IndentEnd.ToPoints() ?? 0D),
             firstLineIndent: global::OfficeIMO.OfficeLength.Points(style?.FirstLineIndent.ToPoints() ?? 0D),
             lineHeight: style?.LineHeight,
             defaultTabStopWidth: style?.DefaultTabStopWidth,
@@ -322,7 +322,7 @@ internal static partial class RtfPdfConverter {
         double right = (image.CropRightTwips ?? 0) / layout.WidthTwips!.Value;
         double bottom = (image.CropBottomTwips ?? 0) / layout.HeightTwips!.Value;
         if (HasNegativeImageCrop(image)) return style;
-        if (left != 0 || top != 0 || right != 0 || bottom != 0) style.SourceCrop = new PdfCore.PdfImageSourceCrop(left, top, right, bottom);
+        if (left != 0 || top != 0 || right != 0 || bottom != 0) style.Crop = new global::OfficeIMO.OfficeImageSourceCrop(left, top, right, bottom);
         return style;
     }
 }

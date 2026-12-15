@@ -10,7 +10,7 @@ internal static partial class HtmlPdfRenderedConverter {
         if (imageResource == null) return false;
         PdfCore.PdfImageStyle? style = visual.SourceCrop.HasCrop
             ? new PdfCore.PdfImageStyle {
-                SourceCrop = new PdfCore.PdfImageSourceCrop(
+                Crop = new global::OfficeIMO.OfficeImageSourceCrop(
                     visual.SourceCrop.Left,
                     visual.SourceCrop.Top,
                     visual.SourceCrop.Right,
@@ -27,7 +27,7 @@ internal static partial class HtmlPdfRenderedConverter {
             style,
             linkUri: suppressLink || fragmentLink ? null : visual.LinkUri,
             linkContents: suppressLink || visual.LinkUri == null || fragmentLink ? null : visual.Source,
-            alternativeText: string.IsNullOrWhiteSpace(visual.AlternativeText) ? null : visual.AlternativeText,
+            altText: string.IsNullOrWhiteSpace(visual.AlternativeText) ? null : visual.AlternativeText,
             logicalOrder: visual.SemanticSourceOrder);
         if (fragmentLink) {
             canvas.LinkToNamedDestination(

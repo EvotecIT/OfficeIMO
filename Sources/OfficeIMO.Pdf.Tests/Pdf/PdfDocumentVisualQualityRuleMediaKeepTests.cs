@@ -494,7 +494,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 .Table(new[] {
                                     new[] { "ColumnTableKeepHeader", "Ready" },
                                     new[] { "ColumnTableKeepValue", "Ready" }
-                                }, style: style)
+                                }, new PdfTableOptions { Style = style })
                                 .Paragraph(p => p.AddText("ColumnFollowingTableBody")))))))
             .ToBytes();
 

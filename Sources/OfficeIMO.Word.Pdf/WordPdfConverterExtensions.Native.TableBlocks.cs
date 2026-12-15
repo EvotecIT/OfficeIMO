@@ -152,7 +152,7 @@ namespace OfficeIMO.Word.Pdf {
                     style.Position = CreateNativeTablePosition(tablePosition,
                         table.PropertiesNode().ChildVal("tblOverlap") != "never");
                     // tblpX is a placement coordinate, not a width reservation.
-                    style.LeftIndent = global::OfficeIMO.OfficeLength.Points(0);
+                    style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 }
             }
             ApplyNativeDirectCellBorders(style, layout, directCellBorders);

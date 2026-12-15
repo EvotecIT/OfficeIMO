@@ -26,40 +26,40 @@ namespace OfficeIMO.Examples.Pdf {
                 HeaderFill = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.9D, 0.9D, 0.9D),
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(210,210,210),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0.5),
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(13.5)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(13.5), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(13.5)
             };
 
             PdfDocument.Create(pdf => pdf.Content(content => content
                 .H1("Table Debug — Offset -1.0", OfficeAlignment.Left)
-                .Table(rows, OfficeAlignment.Left, new PdfTableStyle {
+                .Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = new PdfTableStyle {
                     HeaderFill = styleBase.HeaderFill,
                     BorderColor = styleBase.BorderColor,
                     BorderWidth = styleBase.BorderWidth,
-                    CellPaddingX = styleBase.CellPaddingX,
-                    CellPaddingY = styleBase.CellPaddingY,
+                    CellPaddingLeft = styleBase.CellPaddingLeft, CellPaddingRight = styleBase.CellPaddingRight,
+                    CellPaddingTop = styleBase.CellPaddingTop, CellPaddingBottom = styleBase.CellPaddingBottom,
                     RowBaselineOffset = global::OfficeIMO.OfficeLength.Points(-1.0)
-                })
+                } })
                 .Spacer(global::OfficeIMO.OfficeLength.Points(14))
                 .H1("Table Debug — Offset 0.0", OfficeAlignment.Left)
-                .Table(rows, OfficeAlignment.Left, new PdfTableStyle {
+                .Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = new PdfTableStyle {
                     HeaderFill = styleBase.HeaderFill,
                     BorderColor = styleBase.BorderColor,
                     BorderWidth = styleBase.BorderWidth,
-                    CellPaddingX = styleBase.CellPaddingX,
-                    CellPaddingY = styleBase.CellPaddingY,
+                    CellPaddingLeft = styleBase.CellPaddingLeft, CellPaddingRight = styleBase.CellPaddingRight,
+                    CellPaddingTop = styleBase.CellPaddingTop, CellPaddingBottom = styleBase.CellPaddingBottom,
                     RowBaselineOffset = global::OfficeIMO.OfficeLength.Points(0.0)
-                })
+                } })
                 .Spacer(global::OfficeIMO.OfficeLength.Points(14))
                 .H1("Table Debug — Offset +1.0", OfficeAlignment.Left)
-                .Table(rows, OfficeAlignment.Left, new PdfTableStyle {
+                .Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = new PdfTableStyle {
                     HeaderFill = styleBase.HeaderFill,
                     BorderColor = styleBase.BorderColor,
                     BorderWidth = styleBase.BorderWidth,
-                    CellPaddingX = styleBase.CellPaddingX,
-                    CellPaddingY = styleBase.CellPaddingY,
+                    CellPaddingLeft = styleBase.CellPaddingLeft, CellPaddingRight = styleBase.CellPaddingRight,
+                    CellPaddingTop = styleBase.CellPaddingTop, CellPaddingBottom = styleBase.CellPaddingBottom,
                     RowBaselineOffset = global::OfficeIMO.OfficeLength.Points(1.0)
-                })), opts)
+                } })), opts)
                 .Save(path);
 
             if (open) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = path, UseShellExecute = true });

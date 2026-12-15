@@ -30,10 +30,10 @@ public static partial class PowerPointPdfConverterExtensions {
             for (int index = column; index < columnEnd; index++) cellWidth += widths[index];
             PdfCore.PdfCellPadding? padding = null;
             style.CellPaddings?.TryGetValue((row, column), out padding);
-            double left = padding?.Left?.ToPoints() ?? style.CellPaddingLeft?.ToPoints() ?? style.CellPaddingX.ToPoints();
-            double right = padding?.Right?.ToPoints() ?? style.CellPaddingRight?.ToPoints() ?? style.CellPaddingX.ToPoints();
-            double top = padding?.Top?.ToPoints() ?? style.CellPaddingTop?.ToPoints() ?? style.CellPaddingY.ToPoints();
-            double bottom = padding?.Bottom?.ToPoints() ?? style.CellPaddingBottom?.ToPoints() ?? style.CellPaddingY.ToPoints();
+            double left = padding?.Left?.ToPoints() ?? style.EffectiveCellPaddingLeft;
+            double right = padding?.Right?.ToPoints() ?? style.EffectiveCellPaddingRight;
+            double top = padding?.Top?.ToPoints() ?? style.EffectiveCellPaddingTop;
+            double bottom = padding?.Bottom?.ToPoints() ?? style.EffectiveCellPaddingBottom;
             // Leave the original diagnostic path active for impossible margins.
             double innerWidth = Math.Max(1D, cellWidth - left - right);
             double fontSize = row < style.HeaderRowCount ? style.HeaderFontSize?.ToPoints() ?? style.FontSize?.ToPoints() ?? 18D
@@ -75,8 +75,8 @@ public static partial class PowerPointPdfConverterExtensions {
             OfficeLength.Points((run.FontSize?.ToPoints()) ?? fontSize), OfficeColor.Black, run.Bold || rowBold, run.Italic,
             fontFamily: run.FontFamily ?? options.NativeTextDefaultFontFamily
                 ?? PdfCore.PdfFontNames.ToBaseFontName(run.StandardFont ?? options.PdfOptions?.DefaultFont ?? PdfCore.PdfStandardFont.Helvetica),
-            baseline: run.Baseline == PdfCore.PdfTextBaseline.Superscript ? OfficeTextBaseline.Superscript
-                : run.Baseline == PdfCore.PdfTextBaseline.Subscript ? OfficeTextBaseline.Subscript : OfficeTextBaseline.Normal)).ToArray();
+            baseline: run.Baseline == global::OfficeIMO.OfficeTextBaseline.Superscript ? OfficeTextBaseline.Superscript
+                : run.Baseline == global::OfficeIMO.OfficeTextBaseline.Subscript ? OfficeTextBaseline.Subscript : OfficeTextBaseline.Normal)).ToArray();
 
     private static double MeasureTableParagraphs(PdfCore.PdfTableCell cell, double fontSize, double defaultFactor,
         bool rowBold, double width, bool fittedLabel, Func<string?, double, string?, OfficeFontStyle, double> measure,

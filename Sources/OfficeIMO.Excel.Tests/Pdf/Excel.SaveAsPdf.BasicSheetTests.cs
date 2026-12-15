@@ -172,12 +172,12 @@ public partial class Excel {
         var configuredStyle = new PdfCore.PdfTableStyle {
             HeaderRowCount = 0,
             RepeatHeaderRowCount = 0,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(9),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(7),
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(9), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(9),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(7), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(7),
             BorderColor = null,
             HeaderFill = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30),
             HeaderTextColor = global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250),
-            RowStripeFill = null,
+            BandedRowFill = null,
             FontSize = global::OfficeIMO.OfficeLength.Points(10.5D),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D)
         };
@@ -208,12 +208,12 @@ public partial class Excel {
 
         Assert.Equal(1, style.HeaderRowCount);
         Assert.Equal(1, style.RepeatHeaderRowCount);
-        Assert.Equal(9, style.CellPaddingX.ToPoints());
-        Assert.Equal(7, style.CellPaddingY.ToPoints());
+        Assert.Equal(9, style.EffectiveCellPaddingLeft);
+        Assert.Equal(7, style.EffectiveCellPaddingTop);
         Assert.Null(style.BorderColor);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30), style.HeaderFill);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(240, 245, 250), style.HeaderTextColor);
-        Assert.Null(style.RowStripeFill);
+        Assert.Null(style.BandedRowFill);
         Assert.Equal(10.5D, style.FontSize?.ToPoints());
         Assert.Equal(12D, style.SpacingAfter.ToPoints());
 
@@ -248,11 +248,11 @@ public partial class Excel {
         PdfCore.TableBlock table = Assert.Single(page.Blocks.OfType<PdfCore.TableBlock>());
         PdfCore.PdfTableStyle style = table.Style!;
 
-        Assert.Equal(4D, style.CellPaddingX.ToPoints());
-        Assert.Equal(3D, style.CellPaddingY.ToPoints());
+        Assert.Equal(4D, style.EffectiveCellPaddingLeft);
+        Assert.Equal(3D, style.EffectiveCellPaddingTop);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(230, 238, 247), style.HeaderFill);
         Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121), style.HeaderTextColor);
-        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252), style.RowStripeFill);
+        Assert.Equal(global::OfficeIMO.OfficeColor.FromRgb(248, 250, 252), style.BandedRowFill);
     }
 
     [Theory]

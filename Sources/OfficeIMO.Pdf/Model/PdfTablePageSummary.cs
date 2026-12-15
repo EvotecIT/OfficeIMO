@@ -103,20 +103,23 @@ public sealed class PdfTableAggregate {
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTablePageSummary {
     /// <summary>Aggregates available to summary row tokens.</summary>
-    public System.Collections.Generic.IList<PdfTableAggregate> Aggregates { get; } = new System.Collections.Generic.List<PdfTableAggregate>();
+    public System.Collections.Generic.IReadOnlyList<PdfTableAggregate> Aggregates => _aggregates;
+    private readonly System.Collections.Generic.List<PdfTableAggregate> _aggregates = new();
 
     /// <summary>
     /// Rows drawn at the bottom of every page fragment that continues on a later page. They are not drawn on the
     /// table's final fragment, where the table's own footer rows close the table.
     /// </summary>
-    public System.Collections.Generic.IList<PdfTableCell[]> PageFooterRows { get; } = new System.Collections.Generic.List<PdfTableCell[]>();
+    public System.Collections.Generic.IReadOnlyList<PdfTableCell[]> PageFooterRows => _pageFooterRows;
+    private readonly System.Collections.Generic.List<PdfTableCell[]> _pageFooterRows = new();
 
     /// <summary>
     /// Rows drawn at the top of every continuation fragment, after the repeated header rows. They are drawn only
     /// when at least one body row appeared on an earlier page. They are laid out before the page's rows are known,
     /// so their cells can use <see cref="PdfTableAggregate.BroughtForwardToken"/> but not page or running tokens.
     /// </summary>
-    public System.Collections.Generic.IList<PdfTableCell[]> ContinuationHeaderRows { get; } = new System.Collections.Generic.List<PdfTableCell[]>();
+    public System.Collections.Generic.IReadOnlyList<PdfTableCell[]> ContinuationHeaderRows => _continuationHeaderRows;
+    private readonly System.Collections.Generic.List<PdfTableCell[]> _continuationHeaderRows = new();
 
     /// <summary>Declares a sum aggregate and returns it so its tokens can be used in rows.</summary>
     public PdfTableAggregate Sum(string name, int column, string? format = null, IFormatProvider? formatProvider = null) =>
@@ -127,16 +130,26 @@ public sealed class PdfTablePageSummary {
         Guard.NotNull(aggregate, nameof(aggregate));
         if (Aggregates.Any(existing => string.Equals(existing.Name, aggregate.Name, StringComparison.Ordinal)))
             throw new ArgumentException("A table aggregate with the same name is already declared.", nameof(aggregate));
-        Aggregates.Add(aggregate);
+        _aggregates.Add(aggregate);
         return aggregate;
     }
+
+    /// <summary>Removes an aggregate.</summary>
+    /// <returns>True when the aggregate was removed.</returns>
+    public bool Remove(PdfTableAggregate aggregate) => _aggregates.Remove(aggregate);
 
     /// <summary>Adds a row drawn at the bottom of every page fragment that continues on a later page.</summary>
     public PdfTablePageSummary AddPageFooterRow(params string[] cells) => AddPageFooterRow(ToCells(cells));
 
     /// <summary>Adds a row drawn at the bottom of every page fragment that continues on a later page.</summary>
     public PdfTablePageSummary AddPageFooterRow(params PdfTableCell[] cells) {
-        PageFooterRows.Add(SnapshotRow(cells));
+        _pageFooterRows.Add(SnapshotRow(cells));
+        return this;
+    }
+
+    /// <summary>Removes the page footer row at the specified zero-based index.</summary>
+    public PdfTablePageSummary RemovePageFooterRow(int index) {
+        _pageFooterRows.RemoveAt(index);
         return this;
     }
 
@@ -145,15 +158,21 @@ public sealed class PdfTablePageSummary {
 
     /// <summary>Adds a row drawn at the top of every continuation fragment.</summary>
     public PdfTablePageSummary AddContinuationHeaderRow(params PdfTableCell[] cells) {
-        ContinuationHeaderRows.Add(SnapshotRow(cells));
+        _continuationHeaderRows.Add(SnapshotRow(cells));
+        return this;
+    }
+
+    /// <summary>Removes the continuation header row at the specified zero-based index.</summary>
+    public PdfTablePageSummary RemoveContinuationHeaderRow(int index) {
+        _continuationHeaderRows.RemoveAt(index);
         return this;
     }
 
     internal PdfTablePageSummary Clone() {
         var clone = new PdfTablePageSummary();
-        foreach (PdfTableAggregate aggregate in Aggregates) clone.Aggregates.Add(aggregate.Clone());
-        foreach (PdfTableCell[] row in PageFooterRows) clone.PageFooterRows.Add(SnapshotRow(row));
-        foreach (PdfTableCell[] row in ContinuationHeaderRows) clone.ContinuationHeaderRows.Add(SnapshotRow(row));
+        foreach (PdfTableAggregate aggregate in _aggregates) clone._aggregates.Add(aggregate.Clone());
+        foreach (PdfTableCell[] row in _pageFooterRows) clone._pageFooterRows.Add(SnapshotRow(row));
+        foreach (PdfTableCell[] row in _continuationHeaderRows) clone._continuationHeaderRows.Add(SnapshotRow(row));
         return clone;
     }
 

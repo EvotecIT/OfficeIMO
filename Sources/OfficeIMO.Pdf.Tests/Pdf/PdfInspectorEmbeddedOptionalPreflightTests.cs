@@ -129,9 +129,9 @@ public partial class PdfInspectorTests {
         Assert.Equal("note.txt", attachment.FileName);
         Assert.Null(attachment.UnicodeFileName);
         Assert.Null(attachment.Description);
-        Assert.Null(attachment.MimeType);
+        Assert.Null(attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Unspecified, attachment.Relationship);
-        Assert.Equal(4, attachment.EncodedSizeBytes);
+        Assert.Equal(4, attachment.Length);
         Assert.Equal(5, attachment.FileSpecObjectNumber);
         Assert.Equal(6, attachment.EmbeddedFileObjectNumber);
         Assert.False(attachment.IsAssociatedFile);
@@ -159,9 +159,9 @@ public partial class PdfInspectorTests {
         PdfAttachmentInfo attachment = Assert.Single(report.DocumentInfo.Attachments);
         Assert.Equal("data.xml", attachment.Name);
         Assert.Equal("data.xml", attachment.FileName);
-        Assert.Equal("text/xml", attachment.MimeType);
+        Assert.Equal("text/xml", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
-        Assert.Equal(4, attachment.EncodedSizeBytes);
+        Assert.Equal(4, attachment.Length);
         Assert.True(attachment.IsAssociatedFile);
         Assert.Same(attachment, Assert.Single(report.DocumentInfo.GetAttachmentsBySource("AF")));
         Assert.Same(attachment, Assert.Single(report.DocumentInfo.GetAttachmentsByRelationship(PdfAssociatedFileRelationship.Data)));

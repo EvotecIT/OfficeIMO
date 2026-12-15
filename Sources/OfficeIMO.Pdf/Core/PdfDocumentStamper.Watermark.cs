@@ -33,7 +33,7 @@ public sealed partial class PdfDocumentStamper {
                     new PdfCanvasTextBoxStyle {
                         Font = snapshot.Font, FontSize = snapshot.FontSize * Math.Min(fitX, fitY), TextColor = snapshot.Color,
                         Alignment = OfficeAlignment.Center, VerticalAlignment = OfficeTextVerticalAlignment.Center,
-                        PaddingX = global::OfficeIMO.OfficeLength.Points(0D), PaddingY = global::OfficeIMO.OfficeLength.Points(0D), Background = null, BorderColor = null, BorderWidth = global::OfficeIMO.OfficeLength.Points(0D)
+                        PaddingLeft = global::OfficeIMO.OfficeLength.Zero, PaddingRight = global::OfficeIMO.OfficeLength.Zero, PaddingTop = global::OfficeIMO.OfficeLength.Zero, PaddingBottom = global::OfficeIMO.OfficeLength.Zero, Background = null, BorderColor = null, BorderWidth = global::OfficeIMO.OfficeLength.Points(0D)
                     }, -snapshot.RotationDegrees);
             }
         }, new PdfCanvasStampOptions {

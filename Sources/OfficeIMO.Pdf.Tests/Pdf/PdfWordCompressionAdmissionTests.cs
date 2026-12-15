@@ -120,8 +120,8 @@ public sealed class PdfWordCompressionAdmissionTests {
         string text = separator == "tab" ? "Alpha\tbeta\tgamma" : "Alpha\u00a0beta\u00a0gamma";
         var style = new PdfParagraphStyle { UseWordJustificationSpacing = true, TextWhitespaceMode = PdfTextWhitespaceMode.Preserve };
         if (separator == "tab") {
-            style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(40D)));
-            style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(80D)));
+            style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(40D)));
+            style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(80D)));
         }
         byte[] wide = PdfDocument.Create(Options(300D)).Paragraph(p => p.AddText(text), OfficeAlignment.Justify, style: style).ToBytes();
         double natural = Span(Assert.Single(Lines(wide, "separator-wide-" + separator)));

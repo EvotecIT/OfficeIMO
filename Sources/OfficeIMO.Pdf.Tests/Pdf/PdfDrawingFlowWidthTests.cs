@@ -19,7 +19,7 @@ public sealed class PdfDrawingFlowWidthTests {
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), KeepTogether = true });
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(30, image.X, 2);
         Assert.Equal(160, image.Width, 2);
@@ -46,7 +46,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(340, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -69,7 +69,7 @@ public sealed class PdfDrawingFlowWidthTests {
             content.Paragraph(p => p.AddText("Caption"), style: Paragraph());
         }, UnequalColumns());
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(340, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -90,7 +90,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, PlainPanel(60)), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(80, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -122,7 +122,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, panelStyle), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(1, image.PageNumber);
         Assert.Equal(350, image.X, 2);
         Assert.Equal(80, image.Width, 2);
@@ -194,7 +194,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, panelStyle), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement[] images = PdfDocument.Load(bytes).Images.Placements().ToArray();
+        PdfImagePlacement[] images = PdfDocument.Load(bytes).Images.GetPlacements().ToArray();
         Assert.Equal(drawingCount, images.Length);
         Assert.All(images, image => {
             Assert.Equal(partialFirstPage ? 2 : 1, image.PageNumber);
@@ -237,7 +237,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, new PdfFlowOptions { KeepTogether = true }), UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(partialFirstPage ? 2 : 1, image.PageNumber);
         Assert.Equal(340, image.X, 2);
         Assert.Equal(100, image.Width, 2);
@@ -271,7 +271,7 @@ public sealed class PdfDrawingFlowWidthTests {
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(1, pdf.NumberOfPages);
         Assert.Contains("Caption", pdf.GetPage(1).Text);
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(100, image.Width, 2);
         Assert.Equal(80, image.Height, 2);
         PdfLinkAnnotation link = Assert.Single(PdfInspector.Inspect(bytes).GetLinkAnnotationsByUri(ObjectLink));
@@ -291,7 +291,7 @@ public sealed class PdfDrawingFlowWidthTests {
         }, UnequalColumns());
 
         byte[] bytes = document.ToBytes();
-        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.Placements());
+        PdfImagePlacement image = Assert.Single(PdfDocument.Load(bytes).Images.GetPlacements());
         Assert.Equal(2, image.PageNumber);
         Assert.Equal(20, image.X, 2);
         Assert.Equal(200, image.Width, 2);
@@ -312,12 +312,12 @@ public sealed class PdfDrawingFlowWidthTests {
         narrow.Content.Drawing(drawing, style: style);
         style.ConstrainToContentWidth = false;
 
-        PdfImagePlacement fitted = Assert.Single(PdfDocument.Load(narrow.ToBytes()).Images.Placements());
+        PdfImagePlacement fitted = Assert.Single(PdfDocument.Load(narrow.ToBytes()).Images.GetPlacements());
         Assert.Equal(200, fitted.Width, 2);
         Assert.Equal(80, fitted.Height, 2);
         var wide = PdfDocument.Create(Options(600, 300));
         wide.Content.Drawing(drawing, style: Constrained());
-        PdfImagePlacement original = Assert.Single(PdfDocument.Load(wide.ToBytes()).Images.Placements());
+        PdfImagePlacement original = Assert.Single(PdfDocument.Load(wide.ToBytes()).Images.GetPlacements());
         Assert.Equal(400, original.Width, 2);
         Assert.Equal(160, original.Height, 2);
         Assert.Equal(400, drawing.Width);

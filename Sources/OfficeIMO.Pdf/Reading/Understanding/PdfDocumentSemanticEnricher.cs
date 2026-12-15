@@ -169,7 +169,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                 confidence,
                 evidence,
                 imageRegion.IsFigure && (!captionRejected || taggedFigure),
-                imageRegion.AlternativeText);
+                imageRegion.AltText);
         }
         return Array.AsReadOnly(result);
     }
@@ -575,7 +575,7 @@ internal static partial class PdfDocumentSemanticEnricher {
                             0.98D)
                     }),
                     isFigure: true,
-                    alternativeText: alternativeText ?? region.AlternativeText);
+                    altText: alternativeText ?? region.AltText);
             }
             imageRegions[pageIndex] = Array.AsReadOnly(current);
         }

@@ -114,7 +114,7 @@ public class PdfInvoiceProfileConsistencyTests {
         }
         var auxiliary = PdfAttachmentExtractor.ExtractAttachments(pdf).Single(file => file.FileName == "support.txt");
         if (emptyPayload) Assert.Empty(auxiliary.Bytes);
-        else Assert.Equal("text plain", auxiliary.MimeType);
+        else Assert.Equal("text plain", auxiliary.ContentType);
         var report = PdfComplianceAnalyzer.AssessReadback(PdfComplianceProfile.FacturX, pdf);
         Assert.Equal(PdfComplianceRequirementStatus.Satisfied,
             report.Requirements.Single(r => r.Id == "readback-einvoice-profile-consistency").Status);

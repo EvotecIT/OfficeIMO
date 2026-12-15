@@ -1484,8 +1484,10 @@ public sealed class HtmlPdfTests {
         var tableStyle = new PdfCore.PdfTableStyle {
             ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
             HeaderRowCount = 1,
-            CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-            CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+            CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+            CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+            CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+            CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
         };
         byte[] baselinePdf = PdfCore.PdfDocument.Create(pdfOptions)
             .H1("Positioned geometry")
@@ -2803,8 +2805,10 @@ public sealed class HtmlPdfTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
     }
@@ -2845,8 +2849,10 @@ public sealed class HtmlPdfTests {
                 new[] { "A-100", "Alpha", "2" }
             }, style: new PdfCore.PdfTableStyle {
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .Image(PdfPngTestImages.CreateRgbPng(1, 1), 24, 24, global::OfficeIMO.OfficeAlignment.Left, null, null, 6, 0, null, linkUri, "Summary link")
             .ToBytes();

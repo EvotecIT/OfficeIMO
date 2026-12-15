@@ -430,8 +430,10 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle {
                 HeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(80) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -626,8 +628,10 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
         var options = PdfPowerPointExportOptions.CreateHybrid();
@@ -724,8 +728,10 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle {
                 HeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(60) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
         PdfCore.PdfDocument resized = PdfCore.PdfDocument.Load(source).Edited(copy => copy.Pages.SetMediaBox(0, 0, 240, 420, OfficePageSelector.From(2)));
@@ -1013,8 +1019,10 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -1115,8 +1123,10 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(80) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -1197,8 +1207,10 @@ public class PowerPointPdfTableImportTests {
                 PdfCore.PdfKeyValueRow.Text("Due", "2026-06-30")
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(170) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .PageBreak()
             .Paragraph(p => p.AddText("No table on this page."))
@@ -1260,8 +1272,10 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(90), global::OfficeIMO.OfficeLength.Points(150) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .ToBytes();
 
@@ -1299,8 +1313,10 @@ public class PowerPointPdfTableImportTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(80) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(4),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(4),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
 
@@ -1365,8 +1381,10 @@ public class PowerPointPdfTableImportTests {
                 HeaderRowCount = 2,
                 RepeatHeaderRowCount = 2,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(120) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(5),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(3)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(5),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(5),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3)
             })
             .ToBytes();
 

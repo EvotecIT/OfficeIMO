@@ -34,9 +34,9 @@ namespace OfficeIMO.Word.Pdf {
             double markerWidth = nativeFontMap.MeasureText(markerRun)
                 ?? EstimateNativeListMarkerWidth(marker, (markerRun.FontSize?.ToPoints()) ?? nativeDefaults.FontSize,
                     ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing));
-            double markerStart = paragraphStyle.LeftIndent.ToPoints() + paragraphStyle.FirstLineIndent.ToPoints();
+            double markerStart = paragraphStyle.IndentStart.ToPoints() + paragraphStyle.FirstLineIndent.ToPoints();
             double bodyPosition = ResolveNativeListTabBodyPosition(paragraph, markerStart + markerWidth,
-                paragraphStyle.LeftIndent.ToPoints(), nativeDefaults);
+                paragraphStyle.IndentStart.ToPoints(), nativeDefaults);
             return Math.Max(0D, bodyPosition - markerStart);
         }
 

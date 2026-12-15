@@ -1206,7 +1206,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         Assert.True(image.SourceImage.IsImageFile);
         Assert.True(image.SourceImage.HasExplicitDecode);
         Assert.True(image.SourceImage.HasUnsafePassThroughDecode);
-        Assert.Equal("image/jp2", image.SourceImage.MimeType);
+        Assert.Equal("image/jp2", image.SourceImage.ContentType);
 
         AssertRawImageOmittedAcrossEditableAdapters(
             logical,
@@ -1320,7 +1320,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfLogicalImage image = Assert.Single(Assert.Single(logical.Pages).Images);
         Assert.True(image.SourceImage.IsImageFile);
         Assert.Equal("j2c", image.SourceImage.FileExtension);
-        Assert.Equal("image/j2c", image.SourceImage.MimeType);
+        Assert.Equal("image/j2c", image.SourceImage.ContentType);
         Assert.Equal(rawCodestream, image.SourceImage.Bytes);
 
         AssertJpeg2000PayloadNotEmbeddedAcrossEditableAdapters(logical);

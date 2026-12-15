@@ -13,7 +13,8 @@ public sealed partial class MarkdownPdfStyle {
         if (theme.EffectiveSourceTheme is { } source) {
             ApplyOfficeTheme(pdfTheme, source);
             PdfCore.PdfTableStyle table = pdfTheme.TableStyleSnapshot;
-            table.CellPaddingX = theme.TableSnapshot.CellPaddingX;
+            table.CellPaddingLeft = theme.TableSnapshot.CellPaddingX;
+            table.CellPaddingRight = theme.TableSnapshot.CellPaddingX;
             pdfTheme.TableStyle = table;
         }
         return pdfTheme;
@@ -94,10 +95,12 @@ public sealed partial class MarkdownPdfStyle {
         tableStyle.HeaderFill = table.EmphasizeHeader ? ToPdfColorOrNull(palette.TableHeaderBackground) : null;
         tableStyle.HeaderTextColor = table.EmphasizeHeader ? ToPdfColorOrNull(palette.TableHeaderText) : null;
         tableStyle.TextColor = text;
-        tableStyle.RowStripeFill = table.UseRowStripes ? ToPdfColorOrNull(palette.TableStripeBackground) : null;
+        tableStyle.BandedRowFill = table.UseRowStripes ? ToPdfColorOrNull(palette.TableStripeBackground) : null;
         tableStyle.BorderWidth = table.BorderWidth;
-        tableStyle.CellPaddingX = table.CellPaddingX;
-        tableStyle.CellPaddingY = table.CellPaddingY;
+        tableStyle.CellPaddingLeft = table.CellPaddingX;
+        tableStyle.CellPaddingRight = table.CellPaddingX;
+        tableStyle.CellPaddingTop = table.CellPaddingY;
+        tableStyle.CellPaddingBottom = table.CellPaddingY;
         pdfTheme.TableStyle = tableStyle;
 
         PdfCore.PdfTableStyle frontMatterStyle = pdfTheme.FrontMatterTableStyleSnapshot;

@@ -29,7 +29,7 @@ public sealed class PdfHeadingTableAdmissionTests {
         };
         var style = new PdfTableStyle {
             FontSize = global::OfficeIMO.OfficeLength.Points(10), HeaderFontSize = global::OfficeIMO.OfficeLength.Points(10),
-            LineHeight = 1, CellPaddingX = global::OfficeIMO.OfficeLength.Points(2), CellPaddingY = global::OfficeIMO.OfficeLength.Points(2),
+            LineHeight = 1, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(2), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2),
             HeaderRowCount = headerRows, FooterRowCount = oversizedGroup ? 0 : 1, MinimumBodyRowsOnFirstPage = 2,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0),
             KeepTogether = keepTogether

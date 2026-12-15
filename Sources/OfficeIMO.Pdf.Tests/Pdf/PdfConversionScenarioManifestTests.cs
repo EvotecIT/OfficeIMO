@@ -156,7 +156,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.Contains(logical.TextBlocks, block => block.Text.IndexOf("Practical HTML", StringComparison.Ordinal) >= 0);
         Assert.Contains(logical.TextBlocks, block => block.Text.IndexOf("Second page marker", StringComparison.Ordinal) >= 0);
         Assert.Contains(logical.GetLinksByUri(linkUri), link => link.Contents == "Report link");
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
 
         WriteReviewArtifact("practical-html.pdf", pdf);
     }
@@ -273,8 +273,8 @@ public sealed class PdfConversionScenarioManifestTests {
                     new[] { "Україна", "Київ", "Watch" }
                 }, style: new PdfCore.PdfTableStyle {
                     HeaderRowCount = 1,
-                    CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                    CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                    CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                    CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
                 })
                 .Footer(footer => footer.Text("Generated proof {page}/{pages}"))
                 .ToBytes();
@@ -1692,7 +1692,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.Contains("HTML CSS Resource Policy Gate", text, StringComparison.Ordinal);
         Assert.Contains("Local stylesheet marker", text, StringComparison.Ordinal);
         Assert.Contains("Blocked remote stylesheet marker", text, StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(pdf), image => image.IsImageFile && image.ContentType == "image/png");
 
         var summary = new {
             scenario = "html-css-resource-policy",
@@ -1723,7 +1723,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.Equal("Processed HTML PDF", processed.Value.Inspect().Metadata.Title);
         Assert.Contains(result.Warnings, warning => warning.Code == HtmlRenderDiagnosticCodes.ExternalStylesheetPending);
         Assert.Contains("HTML CSS Resource Policy Gate", result.Value.Reader.Text(), StringComparison.Ordinal);
-        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()), image => image.IsImageFile && image.MimeType == "image/png");
+        Assert.Contains(PdfCore.PdfImageExtractor.ExtractImages(result.ToBytes()), image => image.IsImageFile && image.ContentType == "image/png");
     }
 
     [Fact]
@@ -2285,8 +2285,8 @@ public sealed class PdfConversionScenarioManifestTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(60) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .Image(PdfPngTestImages.CreateRgbPng(1, 1), 24, 24, altText: "Logical proof pixel")
             .ToBytes();
@@ -2544,8 +2544,8 @@ public sealed class PdfConversionScenarioManifestTests {
             }, style: new PdfCore.PdfTableStyle {
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(110) },
                 HeaderRowCount = 1,
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(4)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(4), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(4)
             })
             .Image(PdfPngTestImages.CreateRgbPng(3, 2), 48, 32, altText: "Wide diagnostics badge")
             .Image(PdfPngTestImages.CreateRgbPng(2, 3), 32, 48, altText: "Tall diagnostics badge")

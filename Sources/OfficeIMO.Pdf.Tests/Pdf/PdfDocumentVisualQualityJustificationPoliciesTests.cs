@@ -131,7 +131,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void CharacterJustificationKeepsAnExplicitTabAnchorAndExpandsOnlyItsTrailingWordSeparators() {
         var style = CharacterJustificationPolicy();
-        style.TabStops.Add(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(120)));
+        style.AddTabStop(new PdfTabStop(global::OfficeIMO.OfficeLength.Points(120)));
         byte[] bytes = PdfDocument.Create(JustificationPolicyOptions()).Paragraph(paragraph => paragraph.AddText("Alpha one\tBeta last words"),
             OfficeAlignment.Justify, style: style).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);

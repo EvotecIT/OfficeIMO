@@ -108,7 +108,7 @@ public sealed class PdfImageOcrTests {
         }
         PdfSearchableOcrResult searchable = review.ApplyAll();
         Assert.Equal(Normalize(review.Ocr.Text), Normalize(PdfDocument.Load(new System.IO.MemoryStream(searchable.Document.ToBytes())).Read().Text));
-        Assert.Equal(png, image.GetBytes());
+        Assert.Equal(png, image.ToBytes());
 
         byte[] ReadVerified(string suffix) {
             byte[] bytes = File.ReadAllBytes(Path.Combine(root, id + "-" + suffix));

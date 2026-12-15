@@ -73,10 +73,10 @@ public static class PdfVisualPlacementExtensions {
         PdfDrawingStyle effective = style?.Clone() ?? new PdfDrawingStyle { Decorative = isDecorative, ConstrainToContentWidth = true };
         if (isDecorative) {
             effective.Decorative = true;
-            effective.AlternativeText = null;
+            effective.AltText = null;
         }
-        if (!effective.Decorative && string.IsNullOrWhiteSpace(effective.AlternativeText)) {
-            effective.AlternativeText = alternativeText;
+        if (!effective.Decorative && string.IsNullOrWhiteSpace(effective.AltText)) {
+            effective.AltText = alternativeText;
         }
 
         return effective;

@@ -39,7 +39,7 @@ public class PdfThemeCompositionDefaultsTests {
     [Fact]
     public void Heading_KeepsThemeSpaceBeforeAfterAnExplicitlyStyledTable() {
         byte[] bytes = PdfDocument.Create(SmallPage())
-            .Table(new[] { new[] { "Head" }, new[] { "Lastrow" } }, style: new PdfTableStyle { CellPaddingY = OfficeLength.Points(2) })
+            .Table(new[] { new[] { "Head" }, new[] { "Lastrow" } }, style: new PdfTableStyle { CellPaddingTop = OfficeLength.Points(2), CellPaddingBottom = OfficeLength.Points(2) })
             .H2("Following")
             .ToBytes();
 
@@ -118,7 +118,7 @@ public class PdfThemeCompositionDefaultsTests {
         PdfDocument document = PdfDocument.Create(options);
         document.Content
             .Spacer(OfficeLength.Points(150))
-            .Table(rows, style: new PdfTableStyle { KeepWithNext = true, CellPaddingY = OfficeLength.Points(2) })
+            .Table(rows, new PdfTableOptions { Style = new PdfTableStyle { KeepWithNext = true, CellPaddingTop = OfficeLength.Points(2), CellPaddingBottom = OfficeLength.Points(2) } })
             .PanelParagraph(p => p.AddText("Summary line one\nSummary line two\nSummary line three\nSummary line four\nSummary line five\nSummary line six\nSummary line seven"));
         byte[] bytes = document.ToBytes();
 

@@ -72,6 +72,6 @@ internal static partial class PdfWriter {
         if (segment.Underline)
             IncludeDecorationVerticalBounds(segment.UnderlineStyle, paintedBaseline - size * .15D, .5D, ref bottom, ref top);
         if (segment.Strike)
-            IncludeDecorationVerticalBounds(segment.StrikeStyle, paintedBaseline + size * .32D, .5D, ref bottom, ref top);
+            IncludeDecorationVerticalBounds(segment.StrikethroughStyle, paintedBaseline + size * .32D, .5D, ref bottom, ref top);
     }
 }

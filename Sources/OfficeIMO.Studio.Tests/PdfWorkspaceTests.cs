@@ -193,17 +193,17 @@ public sealed partial class PdfWorkspaceTests {
             PdfEditorSelection selection = CreateImageSelection(workspace.CopyBytes());
 
             await workspace.MoveSelectedImageAsync(selection, 15D, 5D, CancellationToken.None);
-            PdfImagePlacement moved = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Images.Placements());
+            PdfImagePlacement moved = Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Images.GetPlacements());
             Assert.Equal(65D, moved.X, 3);
             Assert.Equal(65D, moved.Y, 3);
 
             PdfEditorSelection replacementSelection = CreateImageSelection(workspace.CopyBytes());
             await workspace.ReplaceSelectedImageAsync(replacementSelection, TinyPng, CancellationToken.None);
-            Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Images.Placements());
+            Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Images.GetPlacements());
 
             PdfEditorSelection removalSelection = CreateImageSelection(workspace.CopyBytes());
             await workspace.RemoveSelectedImageAsync(removalSelection, CancellationToken.None);
-            Assert.Empty(PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Images.Placements());
+            Assert.Empty(PdfDocument.Load(new System.IO.MemoryStream(workspace.CopyBytes())).Images.GetPlacements());
             Assert.Equal(PdfWorkspaceOperationKind.ImageEdit, workspace.Journal[^1].Kind);
         } finally {
             Directory.Delete(root, recursive: true);

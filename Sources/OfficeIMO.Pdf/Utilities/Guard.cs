@@ -347,10 +347,10 @@ internal static class Guard {
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void TextBaseline(PdfTextBaseline value, string paramName) {
-        if (value != PdfTextBaseline.Normal &&
-            value != PdfTextBaseline.Superscript &&
-            value != PdfTextBaseline.Subscript) {
+    public static void TextBaseline(OfficeTextBaseline value, string paramName) {
+        if (value != OfficeTextBaseline.Normal &&
+            value != OfficeTextBaseline.Superscript &&
+            value != OfficeTextBaseline.Subscript) {
             throw new System.ArgumentException("PDF text baseline must be Normal, Superscript, or Subscript.", paramName);
         }
     }

@@ -97,7 +97,7 @@ public partial class Excel {
         var extractedImage = Assert.Single(extractedImages);
         Assert.Equal(1, extractedImage.PageNumber);
         Assert.Equal("png", extractedImage.FileExtension);
-        Assert.Equal("image/png", extractedImage.MimeType);
+        Assert.Equal("image/png", extractedImage.ContentType);
         Assert.True(extractedImage.IsImageFile);
         Assert.Equal(1, extractedImage.Width);
         Assert.Equal(1, extractedImage.Height);
@@ -287,7 +287,7 @@ public partial class Excel {
 
         var extractedImage = Assert.Single(PdfCore.PdfImageExtractor.ExtractImages(bytes));
         Assert.Equal(1, extractedImage.PageNumber);
-        Assert.Equal("image/png", extractedImage.MimeType);
+        Assert.Equal("image/png", extractedImage.ContentType);
         PdfCore.PdfImagePlacement placement = Assert.Single(PdfCore.PdfImageExtractor.ExtractImagePlacements(bytes));
         Assert.InRange(placement.X, 70D, 74D);
         Assert.InRange(placement.Y, 250D, 254D);

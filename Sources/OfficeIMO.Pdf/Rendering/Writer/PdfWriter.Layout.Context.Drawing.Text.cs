@@ -107,7 +107,7 @@ internal static partial class PdfWriter {
                     var run = new PdfTextRun(value, text.Font.IsBold, text.Font.IsUnderline,
                         ToPdfColor(text.Color ?? OfficeColor.Black), text.Font.IsItalic, text.Font.IsStrikethrough,
                         global::OfficeIMO.OfficeLength.Points(size), ResolveDrawingTextFont(text.Font.FamilyName), fontFamily: text.Font.FamilyName,
-                        underlineStyle: text.UnderlineStyle, strikeStyle: text.StrikethroughStyle,
+                        underlineStyle: text.UnderlineStyle, strikethroughStyle: text.StrikethroughStyle,
                         decorationColor: ToPdfColor(text.DecorationColor))
                         .WithFeatureSettings(text.FeatureSettings)
                         .WithTextDirection(positionedDirection)
@@ -211,7 +211,7 @@ internal static partial class PdfWriter {
                     linkUri: segment.LinkUri, linkDestinationName: segment.LinkDestinationName,
                     backgroundColor: ToPdfColor(segment.BackgroundColor),
                     fontFamily: segment.FontFamily, underlineStyle: segment.UnderlineStyle,
-                    strikeStyle: segment.StrikethroughStyle, decorationColor: ToPdfColor(decorationColor))
+                    strikethroughStyle: segment.StrikethroughStyle, decorationColor: ToPdfColor(decorationColor))
                     .WithFeatureSettings(segment.KerningFeatures ?? OfficeTextFeatureSettings.Default);
                 WriteDrawingPositionedRun(run, x, contentTopY - renderedBaseline, advance,
                     clipX, clipY, clipWidth, clipHeight, segment.Color, decorationColor,
@@ -241,7 +241,7 @@ internal static partial class PdfWriter {
             bool syntheticBold = line.Lines[0].Any(segment => currentOpts.NeedsSyntheticBold(segment.Font, segment.NamedFont));
             bool groupWeight = syntheticBold && foregroundColor.A < 255;
             string? foregroundState = groupWeight ? null : EnsureGraphicsState(foregroundColor.A / 255D, 1D);
-            string? decorationState = run.Underline || run.Strike
+            string? decorationState = run.Underline || run.Strikethrough
                 ? EnsureGraphicsState(1D, (decorationColor ?? foregroundColor).A / 255D)
                 : null;
             void Paint() {
@@ -270,12 +270,6 @@ internal static partial class PdfWriter {
 
             return string.IsNullOrWhiteSpace(familyName) ? ChooseNormal(currentOpts.DefaultFont) : PdfStandardFont.Helvetica;
         }
-
-        private static PdfTextBaseline MapDrawingTextBaseline(OfficeTextBaseline baseline) => baseline switch {
-            OfficeTextBaseline.Superscript => PdfTextBaseline.Superscript,
-            OfficeTextBaseline.Subscript => PdfTextBaseline.Subscript,
-            _ => PdfTextBaseline.Normal
-        };
 
         private static string StackTextElements(string value) {
             var builder = new StringBuilder(value.Length * 2);

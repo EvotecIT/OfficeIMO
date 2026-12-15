@@ -15,7 +15,7 @@ internal sealed class SemanticBlock : IPdfBlock {
 
         Role = role;
         Blocks = Array.AsReadOnly(blocks.ToArray());
-        AlternativeText = alternativeText?.Trim();
+        AltText = alternativeText?.Trim();
     }
 
     /// <summary>Generated structure without a public authoring role, such as the TOC and TOCI of generated contents.</summary>
@@ -28,6 +28,6 @@ internal sealed class SemanticBlock : IPdfBlock {
 
     public PdfSemanticRole Role { get; }
     public IReadOnlyList<IPdfBlock> Blocks { get; }
-    public string? AlternativeText { get; }
+    public string? AltText { get; }
     internal string? StructureType { get; }
 }

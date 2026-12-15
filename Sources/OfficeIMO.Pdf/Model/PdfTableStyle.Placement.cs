@@ -1,18 +1,18 @@
 namespace OfficeIMO.Pdf;
 
 public partial class PdfTableStyle {
-    private global::OfficeIMO.OfficeLength _leftIndent;
+    private global::OfficeIMO.OfficeLength _indentStart;
     private global::OfficeIMO.OfficeLength _horizontalOffset;
 
     /// <summary>Document adapters can preserve an authored fixed grid beyond its containing text frame.</summary>
     internal bool AllowWidthBeyondFrame { get; set; }
 
-    /// <summary>Left indentation before table placement, as a physical length. Negative values extend the table into the leading margin.</summary>
-    public global::OfficeIMO.OfficeLength LeftIndent {
-        get => _leftIndent;
+    /// <summary>Start (left) indentation before table placement, as a physical length. Negative values extend the table into the leading margin.</summary>
+    public global::OfficeIMO.OfficeLength IndentStart {
+        get => _indentStart;
         set {
-            ValidateFiniteValue(value.ToPoints(), nameof(LeftIndent), "Table left indent must be a finite value.");
-            _leftIndent = value;
+            ValidateFiniteValue(value.ToPoints(), nameof(IndentStart), "Table start indent must be a finite value.");
+            _indentStart = value;
         }
     }
 

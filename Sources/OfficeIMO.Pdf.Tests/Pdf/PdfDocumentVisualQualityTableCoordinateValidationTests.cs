@@ -44,7 +44,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table cell border coordinates must fit inside the table grid.", exception.Message, StringComparison.Ordinal);
@@ -202,7 +202,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table column alignments must fit inside the table grid.", exception.Message, StringComparison.Ordinal);
@@ -270,7 +270,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table vertical alignments must fit inside the table grid.", exception.Message, StringComparison.Ordinal);
@@ -318,7 +318,7 @@ public partial class PdfDocumentVisualQualityTests {
                                     column.Table(new[] {
                                         new[] { "A", "B" },
                                         new[] { "1", "2" }
-                                    }, style: style))))))
+                                    }, new PdfTableOptions { Style = style }))))))
                 .ToBytes());
 
         Assert.Contains("Table column width weights must fit inside the table grid.", exception.Message, StringComparison.Ordinal);

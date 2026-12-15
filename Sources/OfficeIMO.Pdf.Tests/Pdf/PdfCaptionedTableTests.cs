@@ -76,8 +76,8 @@ public sealed class PdfCaptionedTableTests {
             HeaderRowCount = 1,
             RepeatHeaderRowCount = 1,
             AllowRowBreakAcrossPages = false,
-            CellPaddingX = OfficeLength.Points(5),
-            CellPaddingY = OfficeLength.Points(3),
+            CellPaddingLeft = OfficeLength.Points(5), CellPaddingRight = OfficeLength.Points(5),
+            CellPaddingTop = OfficeLength.Points(3), CellPaddingBottom = OfficeLength.Points(3),
             ColumnWidths = new List<OfficeLength?> { OfficeLength.Points(70), OfficeLength.Points(90), OfficeLength.Points(120) }
         };
         using var generated = PdfDocument.Create(options).Table(rows, style: style);

@@ -36,7 +36,7 @@ public class PdfHeadingHierarchyTests {
             builder.AddText("ItalicMarker ");
             builder.RunDefaults.Italic = false;
             builder.AddLink("LinkedMarker", uri);
-            builder.RunDefaults.Baseline = PdfTextBaseline.Superscript;
+            builder.RunDefaults.Baseline = OfficeTextBaseline.Superscript;
             builder.AddText("2");
         }, OfficeAlignment.Left, null, new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(12) });
         if (columns) document.Content.Columns(AddHeading);

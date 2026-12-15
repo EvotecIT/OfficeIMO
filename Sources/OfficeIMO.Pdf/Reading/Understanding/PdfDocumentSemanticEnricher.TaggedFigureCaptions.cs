@@ -414,7 +414,7 @@ internal static partial class PdfDocumentSemanticEnricher {
             Math.Max(region.Confidence, 0.99D),
             evidence,
             isFigure: true,
-            region.AlternativeText);
+            region.AltText);
     }
 
     internal sealed class TaggedStructureGraph {

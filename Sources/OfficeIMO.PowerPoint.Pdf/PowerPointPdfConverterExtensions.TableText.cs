@@ -93,7 +93,7 @@ public static partial class PowerPointPdfConverterExtensions {
             underline: underline is not null and not "none",
             color: ReadRunColor(cell, sources),
             italic: resolvedItalic ?? false,
-            strike: strike is "sngStrike" or "dblStrike",
+            strikethrough: strike is "sngStrike" or "dblStrike",
             fontSize: ((double?)(ReadRunFontSize(sources) ?? fallbackFontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
             standardFont: MapFont(fontFamily),
             linkUri: hyperlink is { IsAbsoluteUri: true } ? hyperlink.AbsoluteUri : null,
@@ -101,7 +101,7 @@ public static partial class PowerPointPdfConverterExtensions {
             baseline: MapPowerPointBaseline(baseline.HasValue ? baseline.Value / 1000D : (double?)null, options, slideNumber),
             fontFamily: fontFamily,
             underlineStyle: MapPowerPointUnderline(underline),
-            strikeStyle: strike == "dblStrike"
+            strikethroughStyle: strike == "dblStrike"
                 ? OfficeIMO.OfficeTextDecorationStyle.Double
                 : strike == "sngStrike"
                     ? OfficeIMO.OfficeTextDecorationStyle.Single

@@ -918,12 +918,6 @@ internal static partial class HtmlPdfRenderedConverter {
         return semanticRole == "span" ? PdfCore.PdfCanvasTextStructureRole.Span : PdfCore.PdfCanvasTextStructureRole.Paragraph;
     }
 
-    private static PdfCore.PdfTextBaseline MapTextBaseline(OfficeTextBaseline baseline) => baseline switch {
-        OfficeTextBaseline.Superscript => PdfCore.PdfTextBaseline.Superscript,
-        OfficeTextBaseline.Subscript => PdfCore.PdfTextBaseline.Subscript,
-        _ => PdfCore.PdfTextBaseline.Normal
-    };
-
     private static void ReportImagePayloadOmitted(PdfCore.PdfConversionReport report, HtmlRenderImage image, string reason) {
         report.Add(new PdfCore.PdfConversionWarning(
             "OfficeIMO.Html.Pdf",

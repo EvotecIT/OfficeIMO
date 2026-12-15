@@ -334,8 +334,8 @@ public sealed class PowerPointPdfTextFormattingTests {
             Assert.True(run.Bold);
             Assert.True(run.Italic);
             Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
-            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikeStyle);
-            Assert.Equal(PdfCore.PdfTextBaseline.Superscript, run.Baseline);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
+            Assert.Equal(global::OfficeIMO.OfficeTextBaseline.Superscript, run.Baseline);
             Assert.Equal(18D, (run.FontSize?.ToPoints()));
             Assert.Equal("Theme Minor", run.FontFamily);
             // Local text formatting overrides table regions; the master is a

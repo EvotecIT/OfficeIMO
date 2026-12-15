@@ -62,8 +62,10 @@ public static partial class ReportPdfExtensions {
         var options = new PdfCreateOptions { EmbedDefaultFonts = false };
         var style = new PdfCanvasTextBoxStyle {
             Font = PdfStandardFont.Helvetica,
-            PaddingX = OfficeLength.Points(0),
-            PaddingY = OfficeLength.Points(0)
+            PaddingLeft = OfficeLength.Points(0),
+            PaddingRight = OfficeLength.Points(0),
+            PaddingTop = OfficeLength.Points(0),
+            PaddingBottom = OfficeLength.Points(0)
         };
         foreach (var page in report.Pages) {
             token.ThrowIfCancellationRequested();
@@ -115,7 +117,7 @@ public static partial class ReportPdfExtensions {
                                 var rectangle = image.Rectangle;
                                 canvas.Image(image.Bytes, OfficeLength.Points(rectangle.Left), OfficeLength.Points(rectangle.Top),
                                     OfficeLength.Points(rectangle.Width), OfficeLength.Points(rectangle.Height),
-                                    linkUri: image.Hyperlink, linkContents: image.ToolTip, alternativeText: image.ToolTip);
+                                    linkUri: image.Hyperlink, linkContents: image.ToolTip, altText: image.ToolTip);
                                 continue;
                             }
                             if (placed is not PlacedReportText item) {
@@ -149,8 +151,10 @@ public static partial class ReportPdfExtensions {
                                 Background = null,
                                 BorderColor = null,
                                 TextColor = Color(item.Appearance.TextRgb ?? (page.UseStandardFontMetrics || page.UseRdlTextMetrics ? 0 : null)),
-                                PaddingX = OfficeLength.Points(0),
-                                PaddingY = OfficeLength.Points(0),
+                                PaddingLeft = OfficeLength.Points(0),
+                                PaddingRight = OfficeLength.Points(0),
+                                PaddingTop = OfficeLength.Points(0),
+                                PaddingBottom = OfficeLength.Points(0),
                                 Alignment = item.Alignment switch {
                                     ReportTextAlignment.Center => OfficeAlignment.Center,
                                     ReportTextAlignment.Right => OfficeAlignment.Right,

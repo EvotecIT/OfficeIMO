@@ -16,7 +16,7 @@ public sealed class PdfTableCellFitTextTests {
         }
 
         var table = new PdfTableStyle {
-            HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+            HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12)
         };
         // A right-aligned reference in the same column marks the inner right edge.
@@ -47,7 +47,7 @@ public sealed class PdfTableCellFitTextTests {
         var runs = new[] { PdfTextRun.Create("\u0633\u0644\u0627\u0645"), PdfTextRun.Create(" 12") };
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs, fitText: true) });
         var table = new PdfTableStyle {
-            HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+            HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12)
         };
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "NotoSansArabic-Regular.ttf"));
@@ -95,11 +95,11 @@ public sealed class PdfTableCellFitTextTests {
             }
         };
         byte[] bytes = PdfDocument.Create(options).Columns(content => content.Table(new[] { new[] { cell } },
-            style: new PdfTableStyle {
-                HeaderRowCount = 0, CellPaddingX = global::OfficeIMO.OfficeLength.Points(0), CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
+            new PdfTableOptions { Style = new PdfTableStyle {
+                HeaderRowCount = 0, CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(0), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(0), CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0), FontSize = global::OfficeIMO.OfficeLength.Points(12),
                 SpacingBefore = global::OfficeIMO.OfficeLength.Points(0), SpacingAfter = global::OfficeIMO.OfficeLength.Points(0)
-            }), columns).ToBytes();
+            } }), columns).ToBytes();
 
         using var pdf = PdfPigDocument.Open(bytes);
         var lineEnds = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))

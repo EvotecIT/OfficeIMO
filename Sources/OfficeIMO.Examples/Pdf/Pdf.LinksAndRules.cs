@@ -12,8 +12,10 @@ namespace OfficeIMO.Examples.Pdf {
             };
 
             var tableStyle = PdfTheme.FromOfficeTheme(OfficeTheme.Default).TableStyle!;
-            tableStyle.CellPaddingX = OfficeLength.Points(6);
-            tableStyle.CellPaddingY = OfficeLength.Points(5);
+            tableStyle.CellPaddingLeft = OfficeLength.Points(6);
+            tableStyle.CellPaddingRight = OfficeLength.Points(6);
+            tableStyle.CellPaddingTop = OfficeLength.Points(5);
+            tableStyle.CellPaddingBottom = OfficeLength.Points(5);
             tableStyle.CellPaddingTop = OfficeLength.Points(5);
             tableStyle.CellPaddingBottom = OfficeLength.Points(5);
             tableStyle.Caption = "Table 1. Linked resources";
@@ -32,7 +34,7 @@ namespace OfficeIMO.Examples.Pdf {
                     p.AddText(" for more details.");
                 })
                 .HorizontalRule(global::OfficeIMO.OfficeLength.Points(0.8), global::OfficeIMO.OfficeColor.FromRgb(183, 194, 207), global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(8))
-                .Table(rows, OfficeAlignment.Left, tableStyle)
+                .Table(rows, new PdfTableOptions { Alignment = OfficeAlignment.Left, Style = tableStyle })
                 .PanelParagraph(
                     p => {
                         p.AddText("You can also place links ");

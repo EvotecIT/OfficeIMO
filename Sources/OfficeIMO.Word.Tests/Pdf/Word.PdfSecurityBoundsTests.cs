@@ -71,6 +71,6 @@ public partial class Word {
         var result = word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 });
         Assert.True(result.Succeeded);
         var pdf = PdfCore.PdfDocument.Load(result.Value.ToBytes());
-        Assert.Single(pdf.Images.Placements());
+        Assert.Single(pdf.Images.GetPlacements());
     }
 }

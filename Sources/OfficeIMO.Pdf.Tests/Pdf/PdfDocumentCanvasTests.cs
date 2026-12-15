@@ -467,12 +467,12 @@ public class PdfDocumentCanvasTests {
 
     [Fact]
     public void CanvasStructure_FormulaRetainsDescriptionAndContentUnderItsDeclaredParent() {
-        var options = new PdfCanvasStructureOptions { AlternativeText = "x squared" };
+        var options = new PdfCanvasStructureOptions { AltText = "x squared" };
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null }).TaggedPdfCatalogMarkers().Canvas(canvas => canvas
             .Structure(PdfCanvasStructureRole.Paragraph, paragraph => paragraph
                 .Structure(PdfCanvasStructureRole.Formula, formula => formula
                     .ActualText("x^(2)", paint => paint.Text("x2", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(20D))), options)));
-        options.AlternativeText = "Changed after snapshot";
+        options.AltText = "Changed after snapshot";
         byte[] bytes = document.ToBytes();
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent);
         PdfStructureElementInfo formula = Assert.Single(tagged.StructureElements, item => item.StructureType == "Formula");
@@ -584,7 +584,7 @@ public class PdfDocumentCanvasTests {
             .Canvas(canvas => canvas.Figure("Composite diagram", figure => figure
                 .Shape(OfficeShape.Rectangle(20D, 10D), global::OfficeIMO.OfficeLength.Points(12D), global::OfficeIMO.OfficeLength.Points(12D))
                 .Text("Diagram label", global::OfficeIMO.OfficeLength.Points(12D), global::OfficeIMO.OfficeLength.Points(28D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(20D))
-                .Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(12D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), alternativeText: "Nested image alt")))
+                .Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(12D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), altText: "Nested image alt")))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent);
@@ -621,7 +621,7 @@ public class PdfDocumentCanvasTests {
                     global::OfficeIMO.OfficeLength.Points(10D),
                     global::OfficeIMO.OfficeLength.Points(size),
                     global::OfficeIMO.OfficeLength.Points(size),
-                    new PdfDrawingStyle { AlternativeText = "Outer drawing alternative text" }))
+                    new PdfDrawingStyle { AltText = "Outer drawing alternative text" }))
                 .ToBytes();
 
             PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent);
@@ -647,7 +647,7 @@ public class PdfDocumentCanvasTests {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null, CompressContentStreams = false })
             .TaggedPdfCatalogMarkers()
             .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Section, section => section
-                .Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), alternativeText: "Nested image alternative text")))
+                .Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), altText: "Nested image alternative text")))
             .ToBytes();
 
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfInspector.Inspect(bytes).TaggedContent);
@@ -675,7 +675,7 @@ public class PdfDocumentCanvasTests {
             })
             .TaggedPdfCatalogMarkers()
             .Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), clipped => clipped
-                .Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), alternativeText: "Direct clipped image alternative text")
+                .Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), altText: "Direct clipped image alternative text")
                 .Drawing(drawing, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D))))
             .ToBytes();
 
@@ -995,7 +995,7 @@ public class PdfDocumentCanvasTests {
                 PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(160)) },
                 CompressContentStreams = false
             })
-            .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), alternativeText: "Canvas logo"))
+            .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), altText: "Canvas logo"))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(bytes);
@@ -1012,7 +1012,7 @@ public class PdfDocumentCanvasTests {
                 CompressContentStreams = false
             })
             .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), new PdfImageStyle {
-                SourceCrop = new PdfImageSourceCrop(left: 0.5D, top: 0D, right: 0D, bottom: 0D)
+                Crop = new OfficeImageSourceCrop(left: 0.5D, top: 0D, right: 0D, bottom: 0D)
             }, linkUri: "https://evotec.xyz/cropped"))
             .ToBytes();
 
@@ -1078,8 +1078,8 @@ public class PdfDocumentCanvasTests {
                 Background = global::OfficeIMO.OfficeColor.FromRgb(245, 250, 255),
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(24, 96, 160),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(1.5D),
-                PaddingX = global::OfficeIMO.OfficeLength.Points(8D),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(6D),
+                PaddingLeft = global::OfficeIMO.OfficeLength.Points(8D), PaddingRight = global::OfficeIMO.OfficeLength.Points(8D),
+                PaddingTop = global::OfficeIMO.OfficeLength.Points(6D), PaddingBottom = global::OfficeIMO.OfficeLength.Points(6D),
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D),
                 TextColor = global::OfficeIMO.OfficeColor.FromRgb(20, 40, 70),
                 Alignment = OfficeAlignment.Center
@@ -1118,8 +1118,8 @@ public class PdfDocumentCanvasTests {
                     Background = null,
                     BorderColor = null,
                     FontSize = global::OfficeIMO.OfficeLength.Points(12D),
-                    PaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(0D)
+                    PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), PaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
+                    PaddingTop = global::OfficeIMO.OfficeLength.Points(0D), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D)
                 },
                 rotation: 0D,
                 diagnosticHandler: item => diagnostic = item));
@@ -1166,8 +1166,8 @@ public class PdfDocumentCanvasTests {
             new PdfCanvasTextBoxStyle {
                 Background = null,
                 BorderColor = null,
-                PaddingX = global::OfficeIMO.OfficeLength.Points(0D),
-                PaddingY = global::OfficeIMO.OfficeLength.Points(0D),
+                PaddingLeft = global::OfficeIMO.OfficeLength.Points(0D), PaddingRight = global::OfficeIMO.OfficeLength.Points(0D),
+                PaddingTop = global::OfficeIMO.OfficeLength.Points(0D), PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D),
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D),
                 LineHeight = global::OfficeIMO.OfficeLength.Points(12D),
                 VerticalAlignment = verticalAlign
@@ -1239,7 +1239,7 @@ public class PdfDocumentCanvasTests {
     public void CanvasTable_RendersFixedFrameStyledCellsAndText() {
         var style = new PdfTableStyle {
             HeaderRowCount = 1,
-            RowStripeFill = null,
+            BandedRowFill = null,
             ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(70D), global::OfficeIMO.OfficeLength.Points(50D) },
             RowMinHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(36D) },
             CellFills = new System.Collections.Generic.Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor> {
@@ -1293,7 +1293,7 @@ public class PdfDocumentCanvasTests {
                     new[] { PdfTableCell.TextCell("Released") }
                 }, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(90), new PdfTableStyle {
                     HeaderRowCount = 1,
-                    AlternativeText = "Release summary"
+                    AltText = "Release summary"
                 })
                 .Text("After table", global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(130), global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(20))))
             .ToBytes();
@@ -1406,8 +1406,8 @@ public class PdfDocumentCanvasTests {
             })
             .Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(86), new PdfTableStyle {
                 RowMinHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(86D) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6D),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6D),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D)
             }))
             .ToBytes();
 
@@ -1437,8 +1437,8 @@ public class PdfDocumentCanvasTests {
             })
             .Canvas(canvas => canvas.Table(rows, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(86), new PdfTableStyle {
                 RowMinHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(86D) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6D),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6D),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D)
             }, rotation: 90D))
             .ToBytes();
 
@@ -1471,8 +1471,8 @@ public class PdfDocumentCanvasTests {
             })
             .Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(34), global::OfficeIMO.OfficeLength.Points(86), clipped => clipped.Table(rows, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(86), new PdfTableStyle {
                 RowMinHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(86D) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(6D),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D)
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingRight = global::OfficeIMO.OfficeLength.Points(6D),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(6D), CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(6D)
             })))
             .ToBytes();
 
@@ -1697,7 +1697,7 @@ public class PdfDocumentCanvasTests {
                 new[] { PdfTableCell.TextCell("Bottom") }
             }, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(60), new PdfTableStyle {
                 HeaderRowCount = 0,
-                RowStripeFill = global::OfficeIMO.OfficeColor.FromRgb(220, 235, 250),
+                BandedRowFill = global::OfficeIMO.OfficeColor.FromRgb(220, 235, 250),
                 ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60D), global::OfficeIMO.OfficeLength.Points(60D) },
                 RowMinHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(30D) }
             }))
@@ -1741,7 +1741,7 @@ public class PdfDocumentCanvasTests {
                     PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)) }
                 })
                 .Canvas(canvas => canvas.TextBox("Bad", global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(10), new PdfCanvasTextBoxStyle {
-                    PaddingY = global::OfficeIMO.OfficeLength.Points(5D)
+                    PaddingTop = global::OfficeIMO.OfficeLength.Points(5D), PaddingBottom = global::OfficeIMO.OfficeLength.Points(5D)
                 })));
 
         Assert.Contains("Canvas text box padding must leave a positive text area.", ex.Message, StringComparison.Ordinal);
@@ -1837,7 +1837,7 @@ public class PdfDocumentCanvasTests {
                 global::OfficeIMO.OfficeLength.Points(100),
                 new PdfImageStyle {
                     Fit = OfficeImageFit.Contain,
-                    SourceCrop = new PdfImageSourceCrop(0.5D, 0D, 0D, 0D)
+                    Crop = new OfficeImageSourceCrop(0.5D, 0D, 0D, 0D)
                 }))
             .ToBytes();
 

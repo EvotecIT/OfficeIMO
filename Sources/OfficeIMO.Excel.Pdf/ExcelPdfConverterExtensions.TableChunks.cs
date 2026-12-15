@@ -355,13 +355,13 @@ namespace OfficeIMO.Excel.Pdf {
                     underline: style?.Underline == true,
                     color: textColor,
                     italic: style?.Italic == true,
-                    strike: style?.Strikethrough == true,
+                    strikethrough: style?.Strikethrough == true,
                     fontSize: ((double?)(fontSize) is double physicalLength1 ? global::OfficeIMO.OfficeLength.Points(physicalLength1) : (global::OfficeIMO.OfficeLength?)null),
                     standardFont: font,
                     baseline: MapExcelPdfBaseline(style?.VerticalTextAlignment),
                     fontFamily: fontFamily,
                     underlineStyle: MapExcelPdfUnderline(style?.UnderlineStyle),
-                    strikeStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
+                    strikethroughStyle: style?.Strikethrough == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None) }
                 : new[] { PdfCore.PdfTextRun.Create(text) };
 
             PdfCore.PdfTableCell cell = new PdfCore.PdfTableCell(
@@ -384,10 +384,10 @@ namespace OfficeIMO.Excel.Pdf {
             _ => OfficeTextDecorationStyle.None
         };
 
-        private static PdfCore.PdfTextBaseline MapExcelPdfBaseline(ExcelVerticalTextAlignment? alignment) => alignment switch {
-            ExcelVerticalTextAlignment.Superscript => PdfCore.PdfTextBaseline.Superscript,
-            ExcelVerticalTextAlignment.Subscript => PdfCore.PdfTextBaseline.Subscript,
-            _ => PdfCore.PdfTextBaseline.Normal
+        private static global::OfficeIMO.OfficeTextBaseline MapExcelPdfBaseline(ExcelVerticalTextAlignment? alignment) => alignment switch {
+            ExcelVerticalTextAlignment.Superscript => global::OfficeIMO.OfficeTextBaseline.Superscript,
+            ExcelVerticalTextAlignment.Subscript => global::OfficeIMO.OfficeTextBaseline.Subscript,
+            _ => global::OfficeIMO.OfficeTextBaseline.Normal
         };
 
         private static PdfCore.PdfStandardFont? MapFont(string? fontName, PdfCore.PdfStandardFont defaultFontFamily) {

@@ -96,13 +96,14 @@ public sealed class PdfRunningFrameAdmissionTests {
     public void StrictKeptTableReachesTheLargerRunningFrame() {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D);
+        style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
+        style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
         style.SpacingBefore = style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(RequiredParagraphHeight) };
         style.KeepTogether = true;
         style.AllowRowBreakAcrossPages = false;
         PdfDocument document = CreateContentDocument(content =>
-            content.Table(new[] { new[] { "TABLE" } }, style: style));
+            content.Table(new[] { new[] { "TABLE" } }, new PdfTableOptions { Style = style }));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
 
@@ -248,7 +249,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         PdfTableStyle style = ReviewTableStyle(profile);
         PdfDocument document = CreateContentDocument(content => {
             if (occupiedFirstFrame) content.Spacer(global::OfficeIMO.OfficeLength.Points(150D));
-            content.Table(new[] { new[] { "ROW" } }, style: style);
+            content.Table(new[] { new[] { "ROW" } }, new PdfTableOptions { Style = style });
         }, header => ConfigureStaticHeader(header,
             occupiedFirstFrame ? LargeBodyHeight : SmallBodyHeight, LargeBodyHeight, SmallBodyHeight));
 
@@ -259,7 +260,7 @@ public sealed class PdfRunningFrameAdmissionTests {
     public void FixedRowRejectsARepeatedShortRunningFrameAfterAnOrdinaryMove() {
         PdfDocument document = CreateContentDocument(content => {
             content.Spacer(global::OfficeIMO.OfficeLength.Points(150D));
-            content.Table(new[] { new[] { "ROW" } }, style: ReviewTableStyle("fixed"));
+            content.Table(new[] { new[] { "ROW" } }, new PdfTableOptions { Style = ReviewTableStyle("fixed") });
         }, header => ConfigureStaticHeader(header, LargeBodyHeight, SmallBodyHeight, SmallBodyHeight));
 
         Assert.Throws<ArgumentException>(() => document.ToBytes());
@@ -275,7 +276,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         if (!fixedHeight) style.RowMinHeights = (heights) is { } lengths11872 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths11872, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         style.MinimumBodyRowsOnFirstPage = style.MinimumBodyRowsOnLastPage = 1;
         PdfDocument document = CreateContentDocument(content =>
-            content.Table(new[] { new[] { "PREFIX" }, new[] { "ROW" } }, style: style),
+            content.Table(new[] { new[] { "PREFIX" }, new[] { "ROW" } }, new PdfTableOptions { Style = style }),
             header => ConfigureStaticHeader(header, LargeBodyHeight, LargeBodyHeight, SmallBodyHeight));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -293,7 +294,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(30D), global::OfficeIMO.OfficeLength.Points(150D), global::OfficeIMO.OfficeLength.Points(40D) };
         style.MinimumBodyRowsOnFirstPage = style.MinimumBodyRowsOnLastPage = 1;
         PdfDocument document = CreateContentDocument(content =>
-            content.Table(new[] { new[] { "HEAD" }, new[] { "PREFIX" }, new[] { "ROW" } }, style: style),
+            content.Table(new[] { new[] { "HEAD" }, new[] { "PREFIX" }, new[] { "ROW" } }, new PdfTableOptions { Style = style }),
             header => ConfigureStaticHeader(header, LargeBodyHeight, SmallBodyHeight, SmallBodyHeight));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -314,7 +315,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         var cell = new PdfTableCell(runs, new[] { new PdfTableCellParagraph(runs,
             fontSize: global::OfficeIMO.OfficeLength.Points(20D), lineSpacing: PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(25D)), widowControl: true) });
         PdfDocument document = CreateContentDocument(content =>
-            content.Table(new[] { new[] { new PdfTableCell("PREFIX") }, new[] { cell } }, style: style),
+            content.Table(new[] { new[] { new PdfTableCell("PREFIX") }, new[] { cell } }, new PdfTableOptions { Style = style }),
             header => ConfigureStaticHeader(header, LargeBodyHeight, LargeBodyHeight, SmallBodyHeight));
 
         using var pdf = PdfPigDocument.Open(document.ToBytes());
@@ -359,7 +360,7 @@ public sealed class PdfRunningFrameAdmissionTests {
                 style.KeepWithNext = true;
                 style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(40D), global::OfficeIMO.OfficeLength.Points(40D) };
                 style.MinimumBodyRowsOnFirstPage = style.MinimumBodyRowsOnLastPage = 1;
-                content.Table(new[] { new[] { "FIRST" }, new[] { "SECOND" } }, style: style);
+                content.Table(new[] { new[] { "FIRST" }, new[] { "SECOND" } }, new PdfTableOptions { Style = style });
             } else {
                 content.List(new[] { "FIRST", "SECOND" }, style: new PdfListStyle {
                     FontSize = global::OfficeIMO.OfficeLength.Points(10D), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40D)), ItemSpacing = global::OfficeIMO.OfficeLength.Points(0D),
@@ -446,7 +447,8 @@ public sealed class PdfRunningFrameAdmissionTests {
     private static PdfTableStyle ReviewTableStyle(string profile) {
         PdfTableStyle style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
-        style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0D);
+        style.CellPaddingLeft = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
+        style.CellPaddingRight = style.CellPaddingTop = global::OfficeIMO.OfficeLength.Points(0D); style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
         style.SpacingBefore = style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         style.KeepTogether = profile == "kept";
         style.AllowRowBreakAcrossPages = profile == "split";

@@ -201,7 +201,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         new(name, bytes, "application/octet-stream", PdfAssociatedFileRelationship.Supplement);
 
     private static PdfCanvasStructureOptions Association(string name, byte[] bytes) =>
-        new PdfCanvasStructureOptions { AlternativeText = name }.AddAssociatedFile(File(name, bytes));
+        new PdfCanvasStructureOptions { AltText = name }.AddAssociatedFile(File(name, bytes));
 
     private static byte[] InvoiceXml() => Encoding.UTF8.GetBytes(
         "<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100\" " +

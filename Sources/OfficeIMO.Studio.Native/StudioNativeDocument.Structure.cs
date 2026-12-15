@@ -22,8 +22,8 @@ internal sealed partial class StudioNativeDocument {
             int nextId = 0;
             IReadOnlyList<StudioNativeOutlineItem> outline = Outline(_workspace.DocumentInfo?.Bookmarks ?? [], editable: true, ref nextId);
             StudioNativeAttachment[] attachments = _workspace.Attachments
-                .Select(static attachment => new StudioNativeAttachment(attachment.UnicodeFileName ?? attachment.FileName, attachment.EncodedSizeBytes,
-                    attachment.Description, attachment.MimeType, AttachmentId(attachment))).ToArray();
+                .Select(static attachment => new StudioNativeAttachment(attachment.UnicodeFileName ?? attachment.FileName, attachment.Length,
+                    attachment.Description, attachment.ContentType, AttachmentId(attachment))).ToArray();
             bool hasForms = _workspace.HasForms;
             return new StudioNativeStructure(StudioNativeAbi.Version, _workspace.Revision, properties, _workspace.CanEditMetadata, outline,
                 _workspace.CanEditBookmarks, attachments, _workspace.CanEditAttachments, _workspace.CanCropPages, _workspace.CanResizePages,
