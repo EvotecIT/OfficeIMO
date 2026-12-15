@@ -140,6 +140,23 @@ namespace OfficeIMO.Excel.OpenXml {
             });
         }
 
+        internal static void SetTextDirection(OfficeXmlNode shape, OfficeDrawingTextDirection? direction) {
+            OfficeXmlNode body = GetOrAddTextBody(shape);
+            OfficeXmlNode properties = body.Child(A, "bodyPr");
+            if (properties.IsNone) properties = body.InsertBefore(body.New(A, "bodyPr"), body.FirstChild);
+            properties.SetAttribute("vert", direction.HasValue ? ToTextDirectionToken(direction.Value) : null);
+        }
+
+        internal static string ToTextDirectionToken(OfficeDrawingTextDirection direction) => direction switch {
+            OfficeDrawingTextDirection.Vertical => "vert",
+            OfficeDrawingTextDirection.Vertical270 => "vert270",
+            OfficeDrawingTextDirection.WordArtVertical => "wordArtVert",
+            OfficeDrawingTextDirection.EastAsianVertical => "eaVert",
+            OfficeDrawingTextDirection.MongolianVertical => "mongolianVert",
+            OfficeDrawingTextDirection.WordArtVerticalRightToLeft => "wordArtVertRtl",
+            _ => "horz"
+        };
+
         private static OfficeXmlNode AddParagraph(OfficeXmlNode body, OfficeXmlNode templateProperties, OfficeAlignment? alignment) {
             OfficeXmlNode paragraph = body.New(A, "p");
             OfficeXmlNode properties = templateProperties.Exists ? templateProperties.Clone() : paragraph.New(A, "pPr");

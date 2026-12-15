@@ -200,6 +200,17 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         /// <summary>The body's vertical anchor, or null when it is not authored (DrawingML then anchors at the top).</summary>
+        internal static OfficeDrawingTextDirection? ReadTextDirection(OfficeXmlNode bodyProperties) => bodyProperties.Attribute("vert") switch {
+            "horz" => OfficeDrawingTextDirection.Horizontal,
+            "vert" => OfficeDrawingTextDirection.Vertical,
+            "vert270" => OfficeDrawingTextDirection.Vertical270,
+            "wordArtVert" => OfficeDrawingTextDirection.WordArtVertical,
+            "eaVert" => OfficeDrawingTextDirection.EastAsianVertical,
+            "mongolianVert" => OfficeDrawingTextDirection.MongolianVertical,
+            "wordArtVertRtl" => OfficeDrawingTextDirection.WordArtVerticalRightToLeft,
+            _ => null
+        };
+
         internal static OfficeTextVerticalAlignment? ReadVerticalAlignment(OfficeXmlNode bodyProperties) => bodyProperties.Attribute("anchor") switch {
             "t" => OfficeTextVerticalAlignment.Top,
             "ctr" => OfficeTextVerticalAlignment.Center,

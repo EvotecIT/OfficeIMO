@@ -27,7 +27,7 @@ public sealed partial class ExcelLoadOptions {
     /// <summary>Stages an Open XML workbook in a bounded temporary file instead of memory.</summary>
     public bool FileBacked { get; set; }
     /// <summary>Maximum binary XLS and XML Spreadsheet 2003 input bytes admitted by their decoders. Default: 64 MiB.</summary>
-    internal int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
+    public int MaxLegacyInputBytes { get; set; } = 64 * 1024 * 1024;
     /// <summary>For XML Spreadsheet 2003 sources, the maximum style definitions. Default: 4096.</summary>
     public int MaxStyles { get; set; } = 4096;
     /// <summary>For XML Spreadsheet 2003 sources, the maximum defined names across all scopes. Default: 10,000.</summary>

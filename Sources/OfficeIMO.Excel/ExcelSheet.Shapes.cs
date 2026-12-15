@@ -127,6 +127,8 @@ namespace OfficeIMO.Excel {
                 if (Math.Abs(options.Rotation) > double.Epsilon) {
                     transform.SetInt32Attribute("rot", (int)Math.Round(options.Rotation * 60000.0));
                 }
+                if (options.HorizontalFlip) transform.SetAttribute("flipH", "1");
+                if (options.VerticalFlip) transform.SetAttribute("flipV", "1");
                 OfficeXmlNode geometry = properties.New(A, "prstGeom").Attr("prst", preset);
                 shape.With(
                     nonVisual.With(drawingProperties, shapeDrawingProperties),
@@ -145,6 +147,7 @@ namespace OfficeIMO.Excel {
                 if (runs.Count > 0 || options.TextBox) {
                     ExcelDrawingShapeWriter.SetText(shape, runs, options.TextAlignment);
                     ExcelDrawingShapeWriter.SetVerticalAlignment(shape, options.TextVerticalAlignment);
+                    if (options.TextDirection.HasValue) ExcelDrawingShapeWriter.SetTextDirection(shape, options.TextDirection);
                 }
 
                 shape = AppendAnchoredDrawing(drawingPart, spec, shape);

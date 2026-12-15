@@ -49,6 +49,12 @@ namespace OfficeIMO.Excel {
         public OfficeTextVerticalAlignment TextVerticalAlignment { get; set; } = OfficeTextVerticalAlignment.Top;
         /// <summary>Gets or sets the clockwise rotation in degrees.</summary>
         public double Rotation { get; set; }
+        /// <summary>Mirrors the shape left to right.</summary>
+        public bool HorizontalFlip { get; set; }
+        /// <summary>Mirrors the shape top to bottom.</summary>
+        public bool VerticalFlip { get; set; }
+        /// <summary>Direction of the shape's text; null leaves it horizontal.</summary>
+        public OfficeDrawingTextDirection? TextDirection { get; set; }
 
         internal ExcelShapeOptions Snapshot() {
             var copy = (ExcelShapeOptions)MemberwiseClone();

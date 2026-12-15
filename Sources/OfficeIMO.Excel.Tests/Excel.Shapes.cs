@@ -16,14 +16,14 @@ public sealed class ExcelShapeTests {
         using (var document = ExcelDocument.Create()) {
             ExcelSheet sheet = document.AddSheet("Shapes");
             sheet.AddShape("B2", new ExcelShapeOptions {
-                Preset = OfficePresetShapeType.RoundRectangle, Name = "Status", Description = "Status badge",
+                ShapeType = OfficePresetShapeType.RoundRectangle, Name = "Status", AltText = "Status badge",
                 Width = OfficeLength.Points(120), Height = OfficeLength.Points(40), OffsetX = OfficeLength.Points(3),
-                Fill = Gold, OutlineColor = Navy, OutlineWidth = OfficeLength.Points(2), OutlineDashStyle = OfficeStrokeDashStyle.Dash,
+                Fill = Gold, StrokeColor = Navy, StrokeWidth = OfficeLength.Points(2), StrokeDashStyle = OfficeStrokeDashStyle.Dash,
                 Text = "On track", TextAlignment = OfficeAlignment.Center, TextVerticalAlignment = OfficeTextVerticalAlignment.Center,
-                RotationDegrees = 15
+                Rotation = 15, HorizontalFlip = true, TextDirection = OfficeDrawingTextDirection.Vertical270
             });
             sheet.AddShape("D6:H12", new ExcelShapeOptions {
-                TextBox = true, Name = "Notes", Placement = ExcelDrawingPlacement.MoveOnly, Fill = OfficeColor.White, OutlineColor = Navy,
+                TextBox = true, Name = "Notes", Placement = ExcelDrawingPlacement.MoveOnly, Fill = OfficeColor.White, StrokeColor = Navy,
                 TextRuns = new List<ExcelRichTextRun> {
                     new("Summary\n") { Bold = true, FontSize = OfficeLength.Points(14), Color = Navy, FontFamily = "Arial" },
                     new("Revenue grew ") { Italic = true },
@@ -31,10 +31,10 @@ public sealed class ExcelShapeTests {
                 }
             });
             sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(300), new ExcelShapeOptions {
-                Preset = OfficePresetShapeType.Ellipse, Name = "Marker", Width = OfficeLength.Points(30), Height = OfficeLength.Points(30)
+                ShapeType = OfficePresetShapeType.Ellipse, Name = "Marker", Width = OfficeLength.Points(30), Height = OfficeLength.Points(30)
             });
             sheet.AddShape(OfficeLength.Points(10), OfficeLength.Points(360), new ExcelShapeOptions {
-                Preset = OfficePresetShapeType.Line, Name = "Rule", Width = OfficeLength.Points(100), Height = OfficeLength.Zero
+                ShapeType = OfficePresetShapeType.Line, Name = "Rule", Width = OfficeLength.Points(100), Height = OfficeLength.Zero
             });
             document.Save(output);
         }
@@ -50,16 +50,18 @@ public sealed class ExcelShapeTests {
         Assert.Equal(new[] { "Status", "Notes", "Marker", "Rule" }, saved.Shapes.Select(shape => shape.Name));
 
         ExcelShape status = saved.GetShape("Status")!;
-        Assert.Equal(OfficePresetShapeType.RoundRectangle, status.Preset);
+        Assert.Equal(OfficePresetShapeType.RoundRectangle, status.ShapeType);
         Assert.False(status.IsTextBox);
-        Assert.Equal("Status badge", status.Description);
+        Assert.Equal("Status badge", status.AltText);
         Assert.Equal((2, 2, OfficeLength.Points(3)), (status.RowIndex, status.ColumnIndex, status.OffsetX));
         Assert.Equal((OfficeLength.Points(120), OfficeLength.Points(40)), (status.Width, status.Height));
         Assert.Equal(Gold, status.Fill?.Color);
-        Assert.Equal((Navy, OfficeLength.Points(2), OfficeStrokeDashStyle.Dash), (status.OutlineColor, status.OutlineWidth, status.OutlineDashStyle));
+        Assert.Equal((Navy, OfficeLength.Points(2), OfficeStrokeDashStyle.Dash), (status.StrokeColor, status.StrokeWidth, status.StrokeDashStyle));
         Assert.Equal("On track", status.Text);
         Assert.Equal((OfficeAlignment.Center, OfficeTextVerticalAlignment.Center), (status.TextAlignment, status.TextVerticalAlignment));
-        Assert.Equal(15, status.RotationDegrees);
+        Assert.Equal(15, status.Rotation);
+        Assert.Equal((true, false), (status.HorizontalFlip, status.VerticalFlip));
+        Assert.Equal(OfficeDrawingTextDirection.Vertical270, status.TextDirection);
 
         ExcelShape notes = saved.GetShape("Notes")!;
         Assert.True(notes.IsTextBox);
@@ -74,10 +76,13 @@ public sealed class ExcelShapeTests {
         ExcelShape marker = saved.GetShape("Marker")!;
         Assert.True(marker.TryGetAbsoluteAnchorBounds(out OfficeLength x, out OfficeLength y, out _, out _));
         Assert.Equal((OfficeLength.Points(10), OfficeLength.Points(300)), (x, y));
-        Assert.Equal(OfficePresetShapeType.Ellipse, marker.Preset);
+        Assert.Equal(OfficePresetShapeType.Ellipse, marker.ShapeType);
         Assert.Null(marker.Fill);
-        Assert.False(marker.HasOutline);
+        Assert.False(marker.HasStroke);
         Assert.Equal(string.Empty, marker.Text);
+        Assert.Null(marker.TextDirection);
+        marker.VerticalFlip = true;
+        Assert.True(marker.VerticalFlip);
 
         // A horizontal line has no height; its absolute bounds are still readable.
         Assert.True(saved.GetShape("Rule")!.TryGetAbsoluteAnchorBounds(out _, out OfficeLength ruleY, out OfficeLength ruleWidth, out OfficeLength ruleHeight));
@@ -93,18 +98,18 @@ public sealed class ExcelShapeTests {
         Assert.Equal(new[] { "Status", "Marker", "Notes", "Caption" }, sheet.Shapes.Select(shape => shape.Name));
 
         ExcelShape status = sheet.GetShape("Status")!;
-        Assert.Equal(OfficePresetShapeType.RoundRectangle, status.Preset);
+        Assert.Equal(OfficePresetShapeType.RoundRectangle, status.ShapeType);
         Assert.Equal((2, 1, 5, 3), (status.RowIndex, status.ColumnIndex, status.ToRowIndex, status.ToColumnIndex));
         Assert.Equal(Gold, status.Fill?.Color);
-        Assert.Equal((Navy, OfficeLength.Points(2), OfficeStrokeDashStyle.Dash), (status.OutlineColor, status.OutlineWidth, status.OutlineDashStyle));
+        Assert.Equal((Navy, OfficeLength.Points(2), OfficeStrokeDashStyle.Dash), (status.StrokeColor, status.StrokeWidth, status.StrokeDashStyle));
         Assert.Equal("On track", status.Text);
         Assert.Equal(OfficeLength.Points(11), status.TextRuns.Single().FontSize);
 
         // The ellipse takes its paint from the shape style, resolved against the workbook theme.
         ExcelShape marker = sheet.GetShape("Marker")!;
-        Assert.Equal(OfficePresetShapeType.Ellipse, marker.Preset);
+        Assert.Equal(OfficePresetShapeType.Ellipse, marker.ShapeType);
         Assert.Equal(OfficeColor.FromRgb(0x15, 0x60, 0x82), marker.Fill?.Color);
-        Assert.True(marker.HasOutline);
+        Assert.True(marker.HasStroke);
         Assert.Equal(string.Empty, marker.Text);
 
         Assert.Equal("Summary\nRevenue grew 12%", sheet.GetShape("Notes")!.Text);
@@ -137,10 +142,10 @@ public sealed class ExcelShapeTests {
 
         // The handle stays attached across a save.
         box.Text = "Final\nApproved";
-        box.Preset = OfficePresetShapeType.Hexagon;
+        box.ShapeType = OfficePresetShapeType.Hexagon;
         box.Fill = Gold;
-        box.OutlineColor = Navy;
-        box.OutlineWidth = OfficeLength.Points(1.5);
+        box.StrokeColor = Navy;
+        box.StrokeWidth = OfficeLength.Points(1.5);
         box.TextAlignment = OfficeAlignment.Right;
         box.MoveTo(5, 3, OfficeLength.Points(2));
         box.Size(OfficeLength.Points(150), OfficeLength.Points(60));
@@ -149,19 +154,19 @@ public sealed class ExcelShapeTests {
 
         using var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         ExcelShape saved = Assert.Single(reopened.Sheets[0].Shapes);
-        Assert.Equal(OfficePresetShapeType.Hexagon, saved.Preset);
+        Assert.Equal(OfficePresetShapeType.Hexagon, saved.ShapeType);
         Assert.Equal("Final\nApproved", saved.Text);
         Assert.All(saved.TextRuns, run => Assert.True(run.Bold));
         Assert.Equal(Navy, saved.TextRuns[0].Color);
         Assert.Equal(OfficeAlignment.Right, saved.TextAlignment);
-        Assert.Equal((Gold, Navy, OfficeLength.Points(1.5)), (saved.Fill?.Color, saved.OutlineColor, saved.OutlineWidth));
+        Assert.Equal((Gold, Navy, OfficeLength.Points(1.5)), (saved.Fill?.Color, saved.StrokeColor, saved.StrokeWidth));
         Assert.Equal((5, 3, OfficeLength.Points(2)), (saved.RowIndex, saved.ColumnIndex, saved.OffsetX));
         Assert.Equal((OfficeLength.Points(150), OfficeLength.Points(60)), (saved.Width, saved.Height));
 
         saved.Fill = null;
-        saved.OutlineColor = null;
+        saved.StrokeColor = null;
         Assert.Null(saved.Fill);
-        Assert.False(saved.HasOutline);
+        Assert.False(saved.HasStroke);
         saved.Remove();
         using var package = SpreadsheetDocument.Open(new MemoryStream(reopened.ToBytes()), false);
         Assert.Null(package.WorkbookPart!.WorksheetParts.Single().DrawingsPart);

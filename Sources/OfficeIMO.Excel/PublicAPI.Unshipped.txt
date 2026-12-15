@@ -62,29 +62,59 @@
 *REMOVED*OfficeIMO.Excel.ExcelCellStyleInfo.UnderlineStyle.get -> OfficeIMO.Excel.ExcelUnderlineStyle?
 *REMOVED*OfficeIMO.Excel.ExcelCellStyleInfo.VerticalAlignment.get -> string?
 *REMOVED*OfficeIMO.Excel.ExcelCellStyleInfo.VerticalTextAlignment.get -> OfficeIMO.Excel.ExcelVerticalTextAlignment?
+*REMOVED*OfficeIMO.Excel.ExcelChart.ApplyStylePreset(OfficeIMO.Excel.ExcelChartStylePreset! preset) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.ApplyStylePreset(int styleId = 251, int colorStyleId = 10) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.ClearSeriesTrendline(int seriesIndex) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.ClearSeriesTrendline(string! seriesName, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.ClearValueAxisDisplayUnits(OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.Decorative() -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.IsDecorative.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelChart.RadialLayout.get -> OfficeIMO.Drawing.OfficeChartRadialLayout!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SaveAsImage(string! path, OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetCategoryAxisTickLabelPosition(OfficeIMO.Drawing.OfficeChartAxisTickLabelPosition position, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointColor(int seriesIndex, uint pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointColor(string! seriesName, uint pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointExplosion(int seriesIndex, uint pointIndex, int? percent) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointFillColor(int seriesIndex, uint pointIndex, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointFillColor(string! seriesName, uint pointIndex, OfficeIMO.OfficeColor color, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointLineColor(int seriesIndex, uint pointIndex, OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointLineColor(string! seriesName, uint pointIndex, OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointStyle(int seriesIndex, uint pointIndex, OfficeIMO.Drawing.OfficeChartPointStyle? style) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetPivotSource(string! pivotTableName, uint formatId = 0) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelCallouts(int seriesIndex, bool enabled = true, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelCallouts(string! seriesName, bool enabled = true, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelForPoint(int seriesIndex, int pointIndex, bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, bool? showBubbleSize = null, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelForPoint(string! seriesName, int pointIndex, bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, bool? showBubbleSize = null, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelLeaderLines(int seriesIndex, bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelLeaderLines(string! seriesName, bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparator(int seriesIndex, string? separator) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparator(string! seriesName, string? separator, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparatorForPoint(int seriesIndex, int pointIndex, string? separator) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparatorForPoint(string! seriesName, int pointIndex, string? separator, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyle(int seriesIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyle(string! seriesName, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyleForPoint(int seriesIndex, int pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyleForPoint(string! seriesName, int pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTemplate(int seriesIndex, OfficeIMO.Excel.ExcelChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTemplate(string! seriesName, OfficeIMO.Excel.ExcelChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyle(int seriesIndex, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyleByName(string! seriesName, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyleForPoint(int seriesIndex, int pointIndex, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyleForPointByName(string! seriesName, int pointIndex, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, bool showValue = true, bool showCategoryName = false, bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, bool showValue = true, bool showCategoryName = false, bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesMarker(int seriesIndex, OfficeIMO.Drawing.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesMarkerByName(string! seriesName, OfficeIMO.Drawing.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesPointFillColor(int seriesIndex, int pointIndex, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesPointFillColor(string! seriesName, int pointIndex, OfficeIMO.OfficeColor color, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesTrendline(int seriesIndex, OfficeIMO.Drawing.OfficeChartTrendlineType type, int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null, bool displayEquation = false, bool displayRSquared = false, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesTrendline(string! seriesName, OfficeIMO.Drawing.OfficeChartTrendlineType type, int? order = null, int? period = null, double? forward = null, double? backward = null, double? intercept = null, bool displayEquation = false, bool displayRSquared = false, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetValueAxisTickLabelPosition(OfficeIMO.Drawing.OfficeChartAxisTickLabelPosition position, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.ToImage(OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 *REMOVED*OfficeIMO.Excel.ExcelChart.TryGetData(out OfficeIMO.Excel.ExcelChartData! data) -> bool
 *REMOVED*OfficeIMO.Excel.ExcelChart.TryGetOfficeSnapshot(out OfficeIMO.Drawing.OfficeChartSnapshot! snapshot) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelChart.TryGetSnapshot(out OfficeIMO.Excel.ExcelChartInfo! snapshot) -> bool
 *REMOVED*OfficeIMO.Excel.ExcelChart.UpdateData(OfficeIMO.Excel.ExcelChartData! data, OfficeIMO.Excel.ExcelChartDataRange? dataRange = null, bool writeToSheet = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.UpdateData<T>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, string!>! categorySelector, params OfficeIMO.Excel.ExcelChartSeriesDefinition<T>![]! seriesDefinitions) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChartData
@@ -140,13 +170,26 @@
 *REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.TextColor.get -> OfficeIMO.OfficeColor?
 *REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.TextColor.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.BubbleScalePercent.get -> double
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.BubbleSizeMode.get -> OfficeIMO.Drawing.OfficeChartBubbleSizeMode
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.ChartType.get -> OfficeIMO.OfficeChartType
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.ColumnIndex.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.Data.get -> OfficeIMO.Excel.ExcelChartData!
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportDiagnostic!>!
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Height.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.Layout.get -> OfficeIMO.Drawing.OfficeChartLayout?
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Name.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.OffsetX.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.OffsetY.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.RadialLayout.get -> OfficeIMO.Drawing.OfficeChartRadialLayout!
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.RowIndex.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.ShowNegativeBubbles.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.Style.get -> OfficeIMO.Drawing.OfficeChartStyle?
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Title.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Width.get -> OfficeIMO.OfficeLength
 *REMOVED*OfficeIMO.Excel.ExcelChartOptions.CachedData.get -> OfficeIMO.Excel.ExcelChartData?
+*REMOVED*OfficeIMO.Excel.ExcelChartScope.AltText(string! description, string? title = null) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.CategoryAxisCrossing(OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.CategoryAxisGridlines(bool? showMajor = null, bool? showMinor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.CategoryAxisLabelRotation(double rotationDegrees, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
@@ -158,6 +201,10 @@
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.CategoryAxisTitle(string! title, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.CategoryAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelCallouts(bool enabled = true, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChartScope!
+*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelLeaderLines(bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChartScope!
+*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelSeparator(string? separator) -> OfficeIMO.Excel.ExcelChartScope!
+*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelShapeStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChartScope!
+*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabels(bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool? sourceLinked = null) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.Legend(OfficeIMO.Drawing.OfficeChartLegendPosition? position = null, bool? overlay = null) -> OfficeIMO.Excel.ExcelChartScope!
 *REMOVED*OfficeIMO.Excel.ExcelChartScope.RadialLayout(OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.Excel.ExcelChartScope!
@@ -460,8 +507,6 @@
 *REMOVED*OfficeIMO.Excel.ExcelLoadOptions.MaxBytes.get -> long
 *REMOVED*OfficeIMO.Excel.ExcelLoadOptions.MaxBytes.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelLoadOptions.MaxInputBytes.get -> long?
-*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.MaxLegacyInputBytes.get -> int
-*REMOVED*OfficeIMO.Excel.ExcelLoadOptions.MaxLegacyInputBytes.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelLoadOptions.MaxPackageBytes.get -> long
 *REMOVED*OfficeIMO.Excel.ExcelLoadOptions.MaxPackageBytes.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
@@ -474,8 +519,28 @@
 *REMOVED*OfficeIMO.Excel.ExcelLoadOptions.ValidateContentTypeWhenPresent.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelMacroProject.Save(string! path, long maximumBytes = 67108864) -> void
 *REMOVED*OfficeIMO.Excel.ExcelMacroProject.ToBytes(long maximumBytes = 67108864) -> byte[]!
+*REMOVED*OfficeIMO.Excel.ExcelModernChart
+*REMOVED*OfficeIMO.Excel.ExcelModernChart.ChartType.get -> OfficeIMO.Excel.ExcelModernChartType
+*REMOVED*OfficeIMO.Excel.ExcelModernChart.DataRange.get -> OfficeIMO.Excel.ExcelChartDataRange?
+*REMOVED*OfficeIMO.Excel.ExcelModernChart.Name.get -> string!
+*REMOVED*OfficeIMO.Excel.ExcelModernChart.Name.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelModernChart.Remove() -> void
 *REMOVED*OfficeIMO.Excel.ExcelModernChart.SetPlacement(int row, int column, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelModernChart!
+*REMOVED*OfficeIMO.Excel.ExcelModernChart.Title.get -> string?
 *REMOVED*OfficeIMO.Excel.ExcelModernChart.UpdateData(OfficeIMO.Excel.ExcelChartData! data) -> OfficeIMO.Excel.ExcelModernChart!
+*REMOVED*OfficeIMO.Excel.ExcelModernChartFluent
+*REMOVED*OfficeIMO.Excel.ExcelModernChartScope
+*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.ChartType(OfficeIMO.Excel.ExcelModernChartType chartType) -> OfficeIMO.Excel.ExcelModernChartScope!
+*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.Model.get -> OfficeIMO.Excel.ExcelModernChart!
+*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.Name(string! value) -> OfficeIMO.Excel.ExcelModernChartScope!
+*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.Title(string? title) -> OfficeIMO.Excel.ExcelModernChartScope!
+*REMOVED*OfficeIMO.Excel.ExcelModernChartType
+*REMOVED*OfficeIMO.Excel.ExcelModernChartType.BoxWhisker = 3 -> OfficeIMO.Excel.ExcelModernChartType
+*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Funnel = 1 -> OfficeIMO.Excel.ExcelModernChartType
+*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Sunburst = 5 -> OfficeIMO.Excel.ExcelModernChartType
+*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Treemap = 4 -> OfficeIMO.Excel.ExcelModernChartType
+*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Unsupported = 0 -> OfficeIMO.Excel.ExcelModernChartType
+*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Waterfall = 2 -> OfficeIMO.Excel.ExcelModernChartType
 *REMOVED*OfficeIMO.Excel.ExcelMutationDiagnostic.Severity.get -> OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
 *REMOVED*OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
 *REMOVED*OfficeIMO.Excel.ExcelMutationDiagnosticSeverity.Error = 2 -> OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
@@ -588,11 +653,13 @@
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetColumnDefinitions(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelColumnInfo!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetInCellImages(long maximumTotalImageBytes = 64000000) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelInCellImage!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetMergedRanges(int maximumRanges) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelMergedRangeInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetModernChart(string! name) -> OfficeIMO.Excel.ExcelModernChart?
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetRangeBounds(string! a1) -> (int r1, int c1, int r2, int c2)
 *REMOVED*OfficeIMO.Excel.ExcelSheet.GetTableRange(string! tableName) -> string?
 *REMOVED*OfficeIMO.Excel.ExcelSheet.Images.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelImage!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.LinkCellsToInternalSheets(string! a1, System.Func<string!, string!>! destinationSheetForCellText, string! targetA1 = "A1", System.Func<string!, string!>? display = null, bool styled = true) -> void
 *REMOVED*OfficeIMO.Excel.ExcelSheet.MaterializePivotTable(string! pivotTableName, OfficeIMO.Excel.ExcelMutationPlanOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), System.DateTime? referenceDate = null) -> OfficeIMO.Excel.ExcelPivotMaterializationResult!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.ModernCharts.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelModernChart!>!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ProtectTableEditing(string? password = null) -> void
 *REMOVED*OfficeIMO.Excel.ExcelSheet.RenameTable(string! tableOrRange, string! newName, OfficeIMO.Excel.ExcelTableNameValidationMode validationMode = OfficeIMO.Excel.ExcelTableNameValidationMode.Strict) -> string!
 *REMOVED*OfficeIMO.Excel.ExcelSheet.ReplaceAll(string! oldText, string! newText) -> int
@@ -698,6 +765,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelVerticalTextAlignment.Baseline = 0 -> OfficeIMO.Excel.ExcelVerticalTextAlignment
 *REMOVED*OfficeIMO.Excel.ExcelVerticalTextAlignment.Subscript = 2 -> OfficeIMO.Excel.ExcelVerticalTextAlignment
 *REMOVED*OfficeIMO.Excel.ExcelVerticalTextAlignment.Superscript = 1 -> OfficeIMO.Excel.ExcelVerticalTextAlignment
+*REMOVED*OfficeIMO.Excel.ExcelVisualChart.Snapshot.get -> OfficeIMO.Excel.ExcelChartInfo!
 *REMOVED*OfficeIMO.Excel.ExcelVisualDrawingObject.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
 *REMOVED*OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 *REMOVED*OfficeIMO.Excel.ExcelVisualImage.DetectedFormat.get -> OfficeIMO.Drawing.OfficeImageFormat
@@ -1079,6 +1147,22 @@
 *REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.WindowProtection = 22 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
 *REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Workspace = 24 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
 *REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.WriteAccess = 25 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Column.get -> int
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Column.set -> void
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.HasHeaders.get -> bool
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.HasHeaders.set -> void
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Height.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Height.set -> void
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.IncludeCachedData.get -> bool
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.IncludeCachedData.set -> void
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Row.get -> int
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Row.set -> void
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Title.get -> string?
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Title.set -> void
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Width.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Width.set -> void
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardOptions.AddChart.get -> bool
+*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardOptions.AddChart.set -> void
 *REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnostic.Severity.get -> OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
 *REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
 *REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity.Error = 2 -> OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
@@ -1140,6 +1224,7 @@
 *REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowValue(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
 *REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.SourceLinked(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
 *REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.TextColor(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.AltText(this OfficeIMO.Excel.ExcelChart! excelChart, string! description, string? title = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisCrossing(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisGridlines(this OfficeIMO.Excel.ExcelChart! excelChart, bool? showMajor = null, bool? showMinor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisLabelRotation(this OfficeIMO.Excel.ExcelChart! excelChart, double rotationDegrees, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
@@ -1151,6 +1236,10 @@
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisTitle(this OfficeIMO.Excel.ExcelChart! excelChart, string! title, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisTitleTextStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelCallouts(this OfficeIMO.Excel.ExcelChart! excelChart, bool enabled = true, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelLeaderLines(this OfficeIMO.Excel.ExcelChart! excelChart, bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelSeparator(this OfficeIMO.Excel.ExcelChart! excelChart, string? separator) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelShapeStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelTextStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabels(this OfficeIMO.Excel.ExcelChart! excelChart, bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool? sourceLinked = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.Legend(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.Drawing.OfficeChartLegendPosition? position = null, bool? overlay = null) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.RadialLayout(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.Excel.ExcelChart!
@@ -1172,6 +1261,13 @@
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTitle(this OfficeIMO.Excel.ExcelChart! excelChart, string! title, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTitleTextStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.CachedData(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.Excel.ExcelChartData? value) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Column(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, int value) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.HasHeaders(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Height(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeCachedData(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Row(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, int value) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Title(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Width(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.Underline(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.Excel.ExcelUnderlineStyle underlineStyle) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 *REMOVED*static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.VerticalTextAlignment(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.Excel.ExcelVerticalTextAlignment alignment) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 *REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Excel.ExcelCreateOptions!
@@ -1258,13 +1354,15 @@
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.AllowedHosts(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxBytes(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, long value) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, long? value) -> OfficeIMO.Excel.ExcelLoadOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxLegacyInputBytes(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxPackageBytes(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, long value) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.Timeout(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.TimeSpan value) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.UserAgent(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, string? value) -> OfficeIMO.Excel.ExcelLoadOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelLoadOptionsFluent.ValidateContentTypeWhenPresent(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, bool value = true) -> OfficeIMO.Excel.ExcelLoadOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelModernChartFluent.ChartType(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, OfficeIMO.Excel.ExcelModernChartType chartType) -> OfficeIMO.Excel.ExcelModernChart!
+*REMOVED*static OfficeIMO.Excel.ExcelModernChartFluent.Name(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, string! value) -> OfficeIMO.Excel.ExcelModernChart!
+*REMOVED*static OfficeIMO.Excel.ExcelModernChartFluent.Title(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, string? title) -> OfficeIMO.Excel.ExcelModernChart!
 *REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumAffectedCells(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumDiagnostics(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumScannedCharacters(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, long value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
@@ -1351,6 +1449,18 @@
 *REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult!
 *REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(byte[]! data, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult!
 *REMOVED*static OfficeIMO.Excel.Legacy.LegacySpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.LegacySpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.LegacySpreadsheetImportResult!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.Column(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, int value) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.HasHeaders(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.IncludeCachedData(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.Row(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, int value) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardOptionsFluent.AddChart(this OfficeIMO.Excel.Reports.ExcelDashboardOptions! excelDashboardOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardOptions!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddContributionChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Contribution", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddKpiScorecardChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "KPI Scorecard", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddRevenueTrendChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Revenue Trend", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddStatusBreakdownChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Status Breakdown", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddTopNBarChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Top Items", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddVarianceColumnChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Variance", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddVarianceWaterfallChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Variance Bridge", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelAccessibilityOptions.MaxCellCount.get -> int
 OfficeIMO.Excel.ExcelAccessibilityOptions.MaxCellCount.set -> void
 OfficeIMO.Excel.ExcelAutoFilterInfo.EndColumn.get -> int
@@ -1428,21 +1538,38 @@ OfficeIMO.Excel.ExcelCellStyleInfo.Indent.get -> uint?
 OfficeIMO.Excel.ExcelCellStyleInfo.Locked.get -> bool
 OfficeIMO.Excel.ExcelCellStyleInfo.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Excel.ExcelCellStyleInfo.VerticalAlignment.get -> OfficeIMO.Excel.ExcelVerticalAlignment?
+OfficeIMO.Excel.ExcelChart.AltText.set -> void
+OfficeIMO.Excel.ExcelChart.AltTextTitle.set -> void
+OfficeIMO.Excel.ExcelChart.ApplyStylePreset(OfficeIMO.Excel.ExcelChartStylePreset? preset = null) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.ChartSheet.get -> OfficeIMO.Excel.ExcelChartSheet?
 OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(int seriesIndex, OfficeIMO.OfficeChartErrorBarDirection? direction = null) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(string! seriesName, OfficeIMO.OfficeChartErrorBarDirection? direction = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.ClearValueAxisDisplayUnits(OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.Decorative.get -> bool
+OfficeIMO.Excel.ExcelChart.Decorative.set -> void
 OfficeIMO.Excel.ExcelChart.GetSeriesErrorBars(int seriesIndex) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeChartErrorBars!>!
 OfficeIMO.Excel.ExcelChart.GetSeriesErrorBars(string! seriesName, bool ignoreCase = true) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeChartErrorBars!>!
+OfficeIMO.Excel.ExcelChart.IsExcel2016Chart.get -> bool
 OfficeIMO.Excel.ExcelChart.RadialLayout.get -> OfficeIMO.OfficeChartRadialLayout!
+OfficeIMO.Excel.ExcelChart.Remove() -> void
 OfficeIMO.Excel.ExcelChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Excel.ExcelChart.SaveAsImage(string! path, OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Excel.ExcelChart.SaveAsImageAsync(System.IO.Stream! stream, OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Excel.ExcelChart.SaveAsImageAsync(string! path, OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+OfficeIMO.Excel.ExcelChart.SetDataPointExplosion(int seriesIndex, int pointIndex, int? percent) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetDataPointStyle(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartPointStyle? style) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(int seriesIndex, OfficeIMO.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.OfficeChartErrorBarType type = OfficeIMO.OfficeChartErrorBarType.Both, OfficeIMO.OfficeChartErrorBarDirection direction = OfficeIMO.OfficeChartErrorBarDirection.Y, string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(string! seriesName, OfficeIMO.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.OfficeChartErrorBarType type = OfficeIMO.OfficeChartErrorBarType.Both, OfficeIMO.OfficeChartErrorBarDirection direction = OfficeIMO.OfficeChartErrorBarDirection.Y, string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesMarker(int seriesIndex, OfficeIMO.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesMarker(string! seriesName, OfficeIMO.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesTrendline(int seriesIndex, OfficeIMO.OfficeChartTrendline? trendline) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesTrendline(string! seriesName, OfficeIMO.OfficeChartTrendline? trendline, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.ToImage(OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
+OfficeIMO.Excel.ExcelChart.ToImageAsync(OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OfficeImageExportResult!>!>!
 OfficeIMO.Excel.ExcelChart.TryGetOfficeSnapshot(out OfficeIMO.OfficeChartSnapshot! snapshot) -> bool
 OfficeIMO.Excel.ExcelChart.UpdateData(OfficeIMO.OfficeChartData! data, OfficeIMO.Excel.ExcelChartDataRange? dataRange = null, bool writeToSheet = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChartDataRange.RangeOrTable.get -> string?
@@ -1456,7 +1583,11 @@ OfficeIMO.Excel.ExcelChartOptions.PivotFormatId.get -> uint
 OfficeIMO.Excel.ExcelChartOptions.PivotFormatId.set -> void
 OfficeIMO.Excel.ExcelChartOptions.PivotTableName.get -> string?
 OfficeIMO.Excel.ExcelChartOptions.PivotTableName.set -> void
+OfficeIMO.Excel.ExcelChartOptions.UseClassicChart.get -> bool
+OfficeIMO.Excel.ExcelChartOptions.UseClassicChart.set -> void
 OfficeIMO.Excel.ExcelChartOptions.Waterfall.get -> OfficeIMO.Excel.ExcelWaterfallChartOptions!
+OfficeIMO.Excel.ExcelChartScope.AltText(string! value) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.AltTextTitle(string! value) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.At(string! cell, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.CategoryAxisCrossing(OfficeIMO.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.CategoryAxisGridlines(bool? showMajor = null, bool? showMinor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
@@ -1469,6 +1600,8 @@ OfficeIMO.Excel.ExcelChartScope.CategoryAxisScale(double? minimum = null, double
 OfficeIMO.Excel.ExcelChartScope.CategoryAxisTickLabelPosition(OfficeIMO.OfficeChartAxisTickLabelPosition position, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.CategoryAxisTitle(string! title, OfficeIMO.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.CategoryAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.DataLabels(OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChartScope!
+OfficeIMO.Excel.ExcelChartScope.Decorative(bool value = true) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.Legend(OfficeIMO.OfficeChartLegendPosition? position = null, bool? overlay = null) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.PivotSource(string! pivotTableName, uint formatId = 0) -> OfficeIMO.Excel.ExcelChartScope!
 OfficeIMO.Excel.ExcelChartScope.RadialLayout(OfficeIMO.OfficeChartRadialLayout! layout) -> OfficeIMO.Excel.ExcelChartScope!
@@ -1919,6 +2052,8 @@ OfficeIMO.Excel.ExcelShape.HasAbsoluteAnchor.get -> bool
 OfficeIMO.Excel.ExcelShape.HasStroke.get -> bool
 OfficeIMO.Excel.ExcelShape.HasTwoCellAnchor.get -> bool
 OfficeIMO.Excel.ExcelShape.Height.get -> OfficeIMO.OfficeLength
+OfficeIMO.Excel.ExcelShape.HorizontalFlip.get -> bool
+OfficeIMO.Excel.ExcelShape.HorizontalFlip.set -> void
 OfficeIMO.Excel.ExcelShape.IsTextBox.get -> bool
 OfficeIMO.Excel.ExcelShape.MoveTo(int row, int column, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelShape!
 OfficeIMO.Excel.ExcelShape.OffsetX.get -> OfficeIMO.OfficeLength
@@ -1941,6 +2076,8 @@ OfficeIMO.Excel.ExcelShape.Text.get -> string!
 OfficeIMO.Excel.ExcelShape.Text.set -> void
 OfficeIMO.Excel.ExcelShape.TextAlignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Excel.ExcelShape.TextAlignment.set -> void
+OfficeIMO.Excel.ExcelShape.TextDirection.get -> OfficeIMO.Drawing.OfficeDrawingTextDirection?
+OfficeIMO.Excel.ExcelShape.TextDirection.set -> void
 OfficeIMO.Excel.ExcelShape.TextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>!
 OfficeIMO.Excel.ExcelShape.TextRuns.set -> void
 OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
@@ -1948,6 +2085,8 @@ OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.set -> void
 OfficeIMO.Excel.ExcelShape.ToColumnIndex.get -> int?
 OfficeIMO.Excel.ExcelShape.ToRowIndex.get -> int?
 OfficeIMO.Excel.ExcelShape.TryGetAbsoluteAnchorBounds(out OfficeIMO.OfficeLength x, out OfficeIMO.OfficeLength y, out OfficeIMO.OfficeLength width, out OfficeIMO.OfficeLength height) -> bool
+OfficeIMO.Excel.ExcelShape.VerticalFlip.get -> bool
+OfficeIMO.Excel.ExcelShape.VerticalFlip.set -> void
 OfficeIMO.Excel.ExcelShape.Width.get -> OfficeIMO.OfficeLength
 OfficeIMO.Excel.ExcelShapeFluent
 OfficeIMO.Excel.ExcelShapeOptions
@@ -1964,6 +2103,8 @@ OfficeIMO.Excel.ExcelShapeOptions.Fill.get -> OfficeIMO.Drawing.OfficeShapeFill?
 OfficeIMO.Excel.ExcelShapeOptions.Fill.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.Height.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Excel.ExcelShapeOptions.Height.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.HorizontalFlip.get -> bool
+OfficeIMO.Excel.ExcelShapeOptions.HorizontalFlip.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.Name.get -> string?
 OfficeIMO.Excel.ExcelShapeOptions.Name.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.OffsetX.get -> OfficeIMO.OfficeLength
@@ -1988,10 +2129,14 @@ OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.TextBox.get -> bool
 OfficeIMO.Excel.ExcelShapeOptions.TextBox.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.TextDirection.get -> OfficeIMO.Drawing.OfficeDrawingTextDirection?
+OfficeIMO.Excel.ExcelShapeOptions.TextDirection.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.TextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>?
 OfficeIMO.Excel.ExcelShapeOptions.TextRuns.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
 OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.set -> void
+OfficeIMO.Excel.ExcelShapeOptions.VerticalFlip.get -> bool
+OfficeIMO.Excel.ExcelShapeOptions.VerticalFlip.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.Width.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Excel.ExcelShapeOptions.Width.set -> void
 OfficeIMO.Excel.ExcelShapeOptionsFluent
@@ -2089,7 +2234,6 @@ OfficeIMO.Excel.ExcelSheetPageMargins.FooterDistance.get -> OfficeIMO.OfficeLeng
 OfficeIMO.Excel.ExcelSheetPageMargins.HeaderDistance.get -> OfficeIMO.OfficeLength
 OfficeIMO.Excel.ExcelSheetPageSetup.DifferentOddAndEvenPages.get -> bool
 OfficeIMO.Excel.ExcelSheetPageSetup.DifferentOddAndEvenPages.set -> void
-OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.Excel.ExcelModernChartType type, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelModernChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Excel.ExcelChartScope!>? configure = null) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.DefaultRowHeight(OfficeIMO.OfficeLength height, bool hidden = false, bool save = true) -> OfficeIMO.Excel.ExcelSheetScope!
 OfficeIMO.Excel.ExcelSheetScope.FreezeRows(int rows, int columns = 0) -> OfficeIMO.Excel.ExcelSheetScope!
@@ -2491,6 +2635,12 @@ OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Window = 23 -> OfficeIMO.Excel.Le
 OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.WindowProtection = 22 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
 OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Workspace = 24 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
 OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.WriteAccess = 25 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.KpiScorecard = 6 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
+OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.StatusBreakdown = 4 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
+OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.TopItems = 5 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
+OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.VarianceBridge = 7 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
+OfficeIMO.Excel.Reports.ExcelDashboardOptions.IncludeChart.get -> bool
+OfficeIMO.Excel.Reports.ExcelDashboardOptions.IncludeChart.set -> void
 OfficeIMO.Excel.Xlsb.XlsbImportDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.get -> string!
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.set -> void
@@ -2527,6 +2677,8 @@ static OfficeIMO.Excel.ExcelCellFluent.UnderlineStyle(this OfficeIMO.Excel.Excel
 static OfficeIMO.Excel.ExcelChartDataRange.From(System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelChartSeriesRange!>! series) -> OfficeIMO.Excel.ExcelChartDataRange!
 static OfficeIMO.Excel.ExcelChartDataRange.From(string! rangeOrTable) -> OfficeIMO.Excel.ExcelChartDataRange!
 static OfficeIMO.Excel.ExcelChartDataRange.implicit operator OfficeIMO.Excel.ExcelChartDataRange!(string! rangeOrTable) -> OfficeIMO.Excel.ExcelChartDataRange!
+static OfficeIMO.Excel.ExcelChartFluent.AltText(this OfficeIMO.Excel.ExcelChart! excelChart, string! value) -> OfficeIMO.Excel.ExcelChart!
+static OfficeIMO.Excel.ExcelChartFluent.AltTextTitle(this OfficeIMO.Excel.ExcelChart! excelChart, string! value) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.At(this OfficeIMO.Excel.ExcelChart! excelChart, string! cell, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisCrossing(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisGridlines(this OfficeIMO.Excel.ExcelChart! excelChart, bool? showMajor = null, bool? showMinor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
@@ -2539,6 +2691,8 @@ static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisScale(this OfficeIMO.Excel.E
 static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisTickLabelPosition(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartAxisTickLabelPosition position, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisTitle(this OfficeIMO.Excel.ExcelChart! excelChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisTitleTextStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
+static OfficeIMO.Excel.ExcelChartFluent.DataLabels(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
+static OfficeIMO.Excel.ExcelChartFluent.Decorative(this OfficeIMO.Excel.ExcelChart! excelChart, bool value = true) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.Legend(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartLegendPosition? position = null, bool? overlay = null) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.PivotSource(this OfficeIMO.Excel.ExcelChart! excelChart, string! pivotTableName, uint formatId = 0) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.RadialLayout(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartRadialLayout! layout) -> OfficeIMO.Excel.ExcelChart!
@@ -2573,6 +2727,25 @@ static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeDataSummary(this OfficeIMO
 static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotFormatId(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, uint value) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotTableName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.Waterfall(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelWaterfallChartOptions!>! configure) -> OfficeIMO.Excel.ExcelChartOptions!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.AltText<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.AltTextTitle<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.CachedData<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeChartData? value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Column<TSelf>(this TSelf! excelChartOptions, int value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Decorative<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Funnel<TSelf>(this TSelf! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelFunnelChartOptions!>! configure) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.HasHeaders<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Height<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeLength? value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Histogram<TSelf>(this TSelf! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelHistogramChartOptions!>! configure) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeCachedData<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeDataSummary<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotFormatId<TSelf>(this TSelf! excelChartOptions, uint value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotTableName<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Row<TSelf>(this TSelf! excelChartOptions, int value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Title<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.UseClassicChart<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Waterfall<TSelf>(this TSelf! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelWaterfallChartOptions!>! configure) -> TSelf!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Width<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeLength? value) -> TSelf!
 static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.Underline(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.OfficeTextDecorationStyle underlineStyle) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 static OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilderFluent.VerticalTextAlignment(this OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder! excelColumnStyleByHeaderBuilder, OfficeIMO.OfficeTextBaseline alignment) -> OfficeIMO.Excel.ExcelColumnStyleByHeaderBuilder!
 static OfficeIMO.Excel.ExcelConnectorOptionsFluent.AltText(this OfficeIMO.Excel.ExcelConnectorOptions! excelConnectorOptions, string? value) -> OfficeIMO.Excel.ExcelConnectorOptions!
@@ -2670,8 +2843,6 @@ static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Exce
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.Remote(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeRemoteLoadOptions! value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.Remote(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.OfficeRemoteLoadOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
-static OfficeIMO.Excel.ExcelModernChartFluent.At(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, string! cell, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelModernChart!
-static OfficeIMO.Excel.ExcelModernChartFluent.Placement(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, int row, int column, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelModernChart!
 static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxAffectedCells(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
 static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxDiagnostics(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
 static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxScannedCharacters(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, long value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
@@ -2719,6 +2890,7 @@ static OfficeIMO.Excel.ExcelSaveOptionsFluent.ValidatePackage(this OfficeIMO.Exc
 static OfficeIMO.Excel.ExcelShapeFluent.AltText(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.AltTextTitle(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Fill(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeShapeFill? value) -> OfficeIMO.Excel.ExcelShape!
+static OfficeIMO.Excel.ExcelShapeFluent.HorizontalFlip(this OfficeIMO.Excel.ExcelShape! excelShape, bool value = true) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Name(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.ParentGroup(this OfficeIMO.Excel.ExcelShape! excelShape, System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Rotation(this OfficeIMO.Excel.ExcelShape! excelShape, double value) -> OfficeIMO.Excel.ExcelShape!
@@ -2728,14 +2900,17 @@ static OfficeIMO.Excel.ExcelShapeFluent.StrokeDashStyle(this OfficeIMO.Excel.Exc
 static OfficeIMO.Excel.ExcelShapeFluent.StrokeWidth(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Text(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Excel.ExcelShape!
+static OfficeIMO.Excel.ExcelShapeFluent.TextDirection(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeDrawingTextDirection? value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextRuns(this OfficeIMO.Excel.ExcelShape! excelShape, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
+static OfficeIMO.Excel.ExcelShapeFluent.VerticalFlip(this OfficeIMO.Excel.ExcelShape! excelShape, bool value = true) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.AltText(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.AltTextTitle(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetY(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Fill(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeShapeFill? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Height(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.HorizontalFlip(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Name(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.OffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.OffsetY(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
@@ -2748,8 +2923,10 @@ static OfficeIMO.Excel.ExcelShapeOptionsFluent.StrokeWidth(this OfficeIMO.Excel.
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Text(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextBox(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextDirection(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeDrawingTextDirection? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRuns(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.VerticalFlip(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Width(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelSheetFluent.DefaultRowHeight(this OfficeIMO.Excel.ExcelSheet! excelSheet, OfficeIMO.OfficeLength height, bool hidden = false, bool save = true) -> OfficeIMO.Excel.ExcelSheet!
 static OfficeIMO.Excel.ExcelSheetFluent.RowHeight(this OfficeIMO.Excel.ExcelSheet! excelSheet, int rowIndex, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelSheet!
@@ -2815,171 +2992,6 @@ static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(string! path, OfficeIMO
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(byte[]! data, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
-*REMOVED*OfficeIMO.Excel.ExcelChart.ApplyStylePreset(OfficeIMO.Excel.ExcelChartStylePreset! preset) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.ApplyStylePreset(int styleId = 251, int colorStyleId = 10) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.ClearSeriesTrendline(int seriesIndex) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.ClearSeriesTrendline(string! seriesName, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.Decorative() -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.IsDecorative.get -> bool
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointColor(int seriesIndex, uint pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointColor(string! seriesName, uint pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointExplosion(int seriesIndex, uint pointIndex, int? percent) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointFillColor(int seriesIndex, uint pointIndex, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointFillColor(string! seriesName, uint pointIndex, OfficeIMO.OfficeColor color, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointLineColor(int seriesIndex, uint pointIndex, OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetDataPointLineColor(string! seriesName, uint pointIndex, OfficeIMO.OfficeColor color, OfficeIMO.OfficeLength? width = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelLeaderLines(int seriesIndex, bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelLeaderLines(string! seriesName, bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparator(int seriesIndex, string? separator) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparator(string! seriesName, string? separator, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparatorForPoint(int seriesIndex, int pointIndex, string? separator) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelSeparatorForPoint(string! seriesName, int pointIndex, string? separator, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyle(int seriesIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyle(string! seriesName, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyleForPoint(int seriesIndex, int pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelShapeStyleForPoint(string! seriesName, int pointIndex, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyle(int seriesIndex, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyleByName(string! seriesName, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyleForPoint(int seriesIndex, int pointIndex, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTextStyleForPointByName(string! seriesName, int pointIndex, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesPointFillColor(int seriesIndex, int pointIndex, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesPointFillColor(string! seriesName, int pointIndex, OfficeIMO.OfficeColor color, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*OfficeIMO.Excel.ExcelChart.TryGetSnapshot(out OfficeIMO.Excel.ExcelChartInfo! snapshot) -> bool
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.BubbleScalePercent.get -> double
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.ChartType.get -> OfficeIMO.OfficeChartType
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.ColumnIndex.get -> int
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Height.get -> OfficeIMO.OfficeLength
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Name.get -> string!
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.OffsetX.get -> OfficeIMO.OfficeLength
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.OffsetY.get -> OfficeIMO.OfficeLength
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.RowIndex.get -> int
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.ShowNegativeBubbles.get -> bool
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Title.get -> string?
-*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Width.get -> OfficeIMO.OfficeLength
-*REMOVED*OfficeIMO.Excel.ExcelChartScope.AltText(string! description, string? title = null) -> OfficeIMO.Excel.ExcelChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelLeaderLines(bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelSeparator(string? separator) -> OfficeIMO.Excel.ExcelChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelShapeStyle(OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelChartScope.DataLabelTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelModernChart
-*REMOVED*OfficeIMO.Excel.ExcelModernChart.ChartType.get -> OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelModernChart.DataRange.get -> OfficeIMO.Excel.ExcelChartDataRange?
-*REMOVED*OfficeIMO.Excel.ExcelModernChart.Name.get -> string!
-*REMOVED*OfficeIMO.Excel.ExcelModernChart.Name.set -> void
-*REMOVED*OfficeIMO.Excel.ExcelModernChart.Remove() -> void
-*REMOVED*OfficeIMO.Excel.ExcelModernChart.Title.get -> string?
-*REMOVED*OfficeIMO.Excel.ExcelModernChartFluent
-*REMOVED*OfficeIMO.Excel.ExcelModernChartScope
-*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.ChartType(OfficeIMO.Excel.ExcelModernChartType chartType) -> OfficeIMO.Excel.ExcelModernChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.Model.get -> OfficeIMO.Excel.ExcelModernChart!
-*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.Name(string! value) -> OfficeIMO.Excel.ExcelModernChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelModernChartScope.Title(string? title) -> OfficeIMO.Excel.ExcelModernChartScope!
-*REMOVED*OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelModernChartType.BoxWhisker = 3 -> OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Funnel = 1 -> OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Sunburst = 5 -> OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Treemap = 4 -> OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Unsupported = 0 -> OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelModernChartType.Waterfall = 2 -> OfficeIMO.Excel.ExcelModernChartType
-*REMOVED*OfficeIMO.Excel.ExcelSheet.GetModernChart(string! name) -> OfficeIMO.Excel.ExcelModernChart?
-*REMOVED*OfficeIMO.Excel.ExcelSheet.ModernCharts.get -> System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelModernChart!>!
-*REMOVED*OfficeIMO.Excel.ExcelVisualChart.Snapshot.get -> OfficeIMO.Excel.ExcelChartInfo!
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Column.get -> int
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Column.set -> void
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.HasHeaders.get -> bool
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.HasHeaders.set -> void
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Height.get -> OfficeIMO.OfficeLength?
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Height.set -> void
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.IncludeCachedData.get -> bool
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.IncludeCachedData.set -> void
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Row.get -> int
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Row.set -> void
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Title.get -> string?
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Title.set -> void
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Width.get -> OfficeIMO.OfficeLength?
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardChartOptions.Width.set -> void
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardOptions.AddChart.get -> bool
-*REMOVED*OfficeIMO.Excel.Reports.ExcelDashboardOptions.AddChart.set -> void
-*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.AltText(this OfficeIMO.Excel.ExcelChart! excelChart, string! description, string? title = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelLeaderLines(this OfficeIMO.Excel.ExcelChart! excelChart, bool showLeaderLines = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelSeparator(this OfficeIMO.Excel.ExcelChart! excelChart, string? separator) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelShapeStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.ExcelChartFluent.DataLabelTextStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Column(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, int value) -> OfficeIMO.Excel.ExcelChartOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.HasHeaders(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Height(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeCachedData(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Row(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, int value) -> OfficeIMO.Excel.ExcelChartOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Title(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelChartOptionsFluent.Width(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartOptions!
-*REMOVED*static OfficeIMO.Excel.ExcelModernChartFluent.ChartType(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, OfficeIMO.Excel.ExcelModernChartType chartType) -> OfficeIMO.Excel.ExcelModernChart!
-*REMOVED*static OfficeIMO.Excel.ExcelModernChartFluent.Name(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, string! value) -> OfficeIMO.Excel.ExcelModernChart!
-*REMOVED*static OfficeIMO.Excel.ExcelModernChartFluent.Title(this OfficeIMO.Excel.ExcelModernChart! excelModernChart, string? title) -> OfficeIMO.Excel.ExcelModernChart!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.Column(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, int value) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.HasHeaders(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.IncludeCachedData(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.Row(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, int value) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelDashboardOptionsFluent.AddChart(this OfficeIMO.Excel.Reports.ExcelDashboardOptions! excelDashboardOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardOptions!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddContributionChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Contribution", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddKpiScorecardChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "KPI Scorecard", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddRevenueTrendChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Revenue Trend", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddStatusBreakdownChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Status Breakdown", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddTopNBarChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Top Items", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddVarianceColumnChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Variance", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
-*REMOVED*static OfficeIMO.Excel.Reports.ExcelReportExtensions.AddVarianceWaterfallChart(this OfficeIMO.Excel.ExcelSheet! sheet, string! dataRangeA1, int row, int column, string! title = "Variance Bridge", OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, bool hasHeaders = true, bool includeCachedData = true) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.AltText.set -> void
-OfficeIMO.Excel.ExcelChart.AltTextTitle.set -> void
-OfficeIMO.Excel.ExcelChart.ApplyStylePreset(OfficeIMO.Excel.ExcelChartStylePreset? preset = null) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.Decorative.get -> bool
-OfficeIMO.Excel.ExcelChart.Decorative.set -> void
-OfficeIMO.Excel.ExcelChart.IsExcel2016Chart.get -> bool
-OfficeIMO.Excel.ExcelChart.Remove() -> void
-OfficeIMO.Excel.ExcelChart.SetDataPointExplosion(int seriesIndex, int pointIndex, int? percent) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetDataPointStyle(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartPointStyle? style) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesMarker(string! seriesName, OfficeIMO.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesTrendline(int seriesIndex, OfficeIMO.OfficeChartTrendline? trendline) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesTrendline(string! seriesName, OfficeIMO.OfficeChartTrendline? trendline, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.ToImageAsync(OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.OfficeImageExportResult!>!>!
-OfficeIMO.Excel.ExcelChartOptions.UseClassicChart.get -> bool
-OfficeIMO.Excel.ExcelChartOptions.UseClassicChart.set -> void
-OfficeIMO.Excel.ExcelChartScope.AltText(string! value) -> OfficeIMO.Excel.ExcelChartScope!
-OfficeIMO.Excel.ExcelChartScope.AltTextTitle(string! value) -> OfficeIMO.Excel.ExcelChartScope!
-OfficeIMO.Excel.ExcelChartScope.DataLabels(OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChartScope!
-OfficeIMO.Excel.ExcelChartScope.Decorative(bool value = true) -> OfficeIMO.Excel.ExcelChartScope!
-OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.KpiScorecard = 6 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
-OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.StatusBreakdown = 4 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
-OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.TopItems = 5 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
-OfficeIMO.Excel.Reports.ExcelDashboardChartPreset.VarianceBridge = 7 -> OfficeIMO.Excel.Reports.ExcelDashboardChartPreset
-OfficeIMO.Excel.Reports.ExcelDashboardOptions.IncludeChart.get -> bool
-OfficeIMO.Excel.Reports.ExcelDashboardOptions.IncludeChart.set -> void
-static OfficeIMO.Excel.ExcelChartFluent.AltText(this OfficeIMO.Excel.ExcelChart! excelChart, string! value) -> OfficeIMO.Excel.ExcelChart!
-static OfficeIMO.Excel.ExcelChartFluent.AltTextTitle(this OfficeIMO.Excel.ExcelChart! excelChart, string! value) -> OfficeIMO.Excel.ExcelChart!
-static OfficeIMO.Excel.ExcelChartFluent.DataLabels(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
-static OfficeIMO.Excel.ExcelChartFluent.Decorative(this OfficeIMO.Excel.ExcelChart! excelChart, bool value = true) -> OfficeIMO.Excel.ExcelChart!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.AltText<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.AltTextTitle<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.CachedData<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeChartData? value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Column<TSelf>(this TSelf! excelChartOptions, int value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Decorative<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Funnel<TSelf>(this TSelf! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelFunnelChartOptions!>! configure) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.HasHeaders<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Height<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeLength? value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Histogram<TSelf>(this TSelf! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelHistogramChartOptions!>! configure) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeCachedData<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeDataSummary<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotFormatId<TSelf>(this TSelf! excelChartOptions, uint value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotTableName<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Row<TSelf>(this TSelf! excelChartOptions, int value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Title<TSelf>(this TSelf! excelChartOptions, string? value) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.UseClassicChart<TSelf>(this TSelf! excelChartOptions, bool value = true) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Waterfall<TSelf>(this TSelf! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelWaterfallChartOptions!>! configure) -> TSelf!
-static OfficeIMO.Excel.ExcelChartOptionsFluent.Width<TSelf>(this TSelf! excelChartOptions, OfficeIMO.OfficeLength? value) -> TSelf!
 static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.AltText(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, string? value) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
 static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.AltTextTitle(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, string? value) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
 static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.Decorative(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
