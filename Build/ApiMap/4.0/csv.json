@@ -13,21 +13,21 @@
       "title": "CSV reader options",
       "action": "change",
       "old": [
-        "CsvLoadOptions.CsvLoadOptions",
-        "CsvProfiles.CreateLoadOptions"
+        "CsvReaderOptions.CsvReaderOptions",
+        "CsvProfiles.CreateReaderOptions"
       ],
-      "replacement": "`CsvLoadOptions` is merged into `CsvReaderOptions`, which `Load`, `Parse`, `LoadAsync`, `OpenReader` and `OpenReaderAsync` all take; rename the type. `CsvProfiles.CreateLoadOptions(profile)` is `CsvProfiles.CreateReaderOptions(profile)`. `Load` and `Parse` now apply `Schema` and `InferSchema` to the loaded document, as the readers already did.",
+      "replacement": "`CsvReaderOptions` is merged into `CsvLoadOptions`, which `Load`, `Parse`, `LoadAsync`, `OpenReader`, `OpenReaderAsync` and `CreateDataReader` all take; rename the type. `CsvProfiles.CreateReaderOptions(profile)` is `CsvProfiles.CreateLoadOptions(profile)`. `Load` and `Parse` now apply `Schema` and `InferSchema` to the loaded document, as the readers already did.",
       "example": {
         "language": "csharp",
-        "before": "CsvDocument document = CsvDocument.Load(\"orders.csv\", new CsvLoadOptions { Delimiter = ';', CancellationToken = token });",
-        "after": "CsvDocument document = CsvDocument.Load(\"orders.csv\", new CsvReaderOptions { Delimiter = ';' }, cancellationToken: token);"
+        "before": "using var reader = CsvDocument.OpenReader(\"orders.csv\", new CsvReaderOptions { Delimiter = ';', CancellationToken = token });",
+        "after": "using var reader = CsvDocument.OpenReader(\"orders.csv\", new CsvLoadOptions { Delimiter = ';' }, token);"
       }
     },
     {
       "id": "csv-cancellation-progress-and-parse-errors",
       "title": "CSV cancellation, progress and parse errors",
       "action": "change",
-      "replacement": "Cancellation, progress and parse-error collection moved from the options to the call and its result. Stream-mode documents (`Mode = CsvLoadMode.Stream`) parse the source again on every pass: each `CreateDataReader` call reports its skipped records in that reader's `ParseErrors` and has its own `MaxParseErrors` budget, so they no longer accumulate in `document.ParseErrors`, which lists the records skipped while loading, replaced by those of the latest pass over `AsEnumerable()`.",
+      "replacement": "Cancellation and parse-error collection moved from the options to the call and its result, and progress goes to an `IProgress<CsvProgress>` on the options. Stream-mode documents (`Mode = CsvLoadMode.Stream`) parse the source again on every pass: each `CreateDataReader` call reports its skipped records in that reader's `ParseErrors` and has its own `MaxParseErrors` budget, so they no longer accumulate in `document.ParseErrors`, which lists the records skipped while loading, replaced by those of the latest pass over `AsEnumerable()`.",
       "renames": [
         {
           "old": "options.CancellationToken = token",
@@ -36,7 +36,7 @@
         },
         {
           "old": "options.ProgressCallback = callback",
-          "new": "progress: new Progress<CsvProgress>(callback)",
+          "new": "options.Progress = new Progress<CsvProgress>(callback)",
           "note": "Or any `IProgress<CsvProgress>`. `ProgressReportInterval` now defaults to 10,000 records; set it to 0 to turn progress off."
         },
         {
@@ -48,6 +48,24 @@
           "old": "options.ParseErrors",
           "new": "document.ParseErrors",
           "note": "Read it after `Load`, or read `reader.ParseErrors` on a reader from `OpenReader` after reading."
+        }
+      ]
+    },
+    {
+      "id": "csv-text-with-to-csv",
+      "title": "CSV text",
+      "action": "rename",
+      "old": [
+        "CsvDocument.ToString(CsvSaveOptions)"
+      ],
+      "new": [
+        "CsvDocument.ToCsv"
+      ],
+      "replacement": "`ToString(options)` is `ToCsv(options, cancellationToken)`, which returns the CSV text like `ToBytes` returns its bytes. `ToString()` without arguments still returns the text in the document's own dialect.",
+      "renames": [
+        {
+          "old": "document.ToString(options)",
+          "new": "document.ToCsv(options)"
         }
       ]
     },
@@ -130,58 +148,58 @@
       "action": "change",
       "old": [
         "ExcelCsvImportOptions.ExcelCsvImportOptions",
-        "ExcelCsvExportOptions.ExcelCsvExportOptions",
-        "CsvExcelExportOptions.CsvExcelExportOptions",
+        "ExcelCsvExportOptions.ReadOptions",
+        "ExcelCsvExportOptions.SaveOptions",
+        "ExcelCsvExportOptions.HeadersInFirstRow",
         "CsvExcelExportOptions.CreateOptions",
-        "CsvExcelExportOptions.ImportOptions"
+        "CsvExcelExportOptions.ImportOptions",
+        "CsvExcelExportOptions.SaveOptions"
       ],
       "new": [
-        "ExcelCsvOptions.ExcelCsvOptions",
-        "CsvReader",
-        "CsvSave",
-        "ExcelCsvOptions.ExcelReader",
-        "ExcelCsvOptions.ExcelCreate",
-        "ExcelSave"
+        "ExcelCsvExportOptions.CsvSave",
+        "ExcelCsvExportOptions.ExcelReader",
+        "ExcelCsvExportOptions.HeaderRow",
+        "CsvExcelExportOptions.CsvLoad"
       ],
-      "replacement": "`ExcelCsvImportOptions`, `ExcelCsvExportOptions` and `CsvExcelExportOptions` are one type, `ExcelCsvOptions`, with the member names below. Settings that were nested under `CsvExcelExportOptions.ImportOptions` sit on `ExcelCsvOptions` itself.",
+      "replacement": "`ExcelCsvExportOptions` still sets how a worksheet is written as CSV (`ToCsv`, `SaveAsCsv`). `CsvExcelExportOptions` now sets how CSV goes into a workbook, for `ToExcel` and `SaveAsExcel` and for `ImportCsv`: `ExcelCsvImportOptions` is merged into it, and the settings that were nested under its `ImportOptions` sit on `CsvExcelExportOptions` itself. Both derive from `OfficeOutputOptions`, so `LossPolicy`, `FileConflict`, `MaxOutputBytes` and `OnReport` sit on them directly and apply to the file that is written; `CsvSave` keeps only the CSV format. `CsvExcelExportOptions` has no create or save options: `SaveAsExcel` picks the format from the path extension and writes XLSX to a stream. For a template, theme, password or another format, create the workbook, call `ImportCsv` and save it with `ExcelSaveOptions`. Members are renamed as below.",
       "renames": [
         {
           "old": "ExcelCsvImportOptions",
-          "new": "ExcelCsvOptions"
+          "new": "CsvExcelExportOptions"
         },
         {
-          "old": "ExcelCsvExportOptions",
-          "new": "ExcelCsvOptions"
+          "old": "ImportOptions.ReaderOptions",
+          "new": "CsvLoad",
+          "note": "On CsvExcelExportOptions; ReaderOptions on ExcelCsvImportOptions is also CsvLoad."
         },
         {
-          "old": "CsvExcelExportOptions",
-          "new": "ExcelCsvOptions"
-        },
-        {
-          "old": "ReaderOptions",
-          "new": "CsvReader"
-        },
-        {
-          "old": "SaveOptions",
-          "new": "CsvSave",
-          "note": "On worksheet exports."
-        },
-        {
-          "old": "ReadOptions",
-          "new": "ExcelReader"
-        },
-        {
-          "old": "CreateOptions",
-          "new": "ExcelCreate"
-        },
-        {
-          "old": "SaveOptions",
-          "new": "ExcelSave",
-          "note": "On CSV-to-workbook exports."
+          "old": "ImportOptions.SheetName",
+          "new": "SheetName",
+          "note": "Every other ImportOptions setting moves up the same way."
         },
         {
           "old": "IncludeHeaders",
           "new": "HeaderRow"
+        },
+        {
+          "old": "CreateOptions",
+          "new": "ExcelDocument.Create(createOptions)",
+          "note": "Create the workbook, then call ImportCsv on it."
+        },
+        {
+          "old": "SaveOptions",
+          "new": "ExcelDocument.Save(path, saveOptions)",
+          "note": "On CsvExcelExportOptions: import into a workbook you create and save it yourself, or let SaveAsExcel use the path extension."
+        },
+        {
+          "old": "ReadOptions",
+          "new": "ExcelReader",
+          "note": "On ExcelCsvExportOptions."
+        },
+        {
+          "old": "SaveOptions",
+          "new": "CsvSave",
+          "note": "On ExcelCsvExportOptions."
         },
         {
           "old": "HeadersInFirstRow",
@@ -198,14 +216,31 @@
       "title": "Excel CSV imports",
       "action": "change",
       "old": [
-        "ExcelCsvImportResult"
+        "ExcelCsvImportResult",
+        "ImportCsvFile",
+        "ImportCsvText"
       ],
       "new": [
         "ExcelCsvReport",
-        "ImportCsvAsync",
-        "ImportCsvFileAsync"
+        "ImportCsv",
+        "ImportCsvAsync"
       ],
-      "replacement": "`ImportCsv`, `ImportCsvFile` and `ImportCsvText` return `ExcelCsvReport`, an `OfficeConversionReport` with the `SheetName`, `TableName`, `Range` and `DelimiterText` of `ExcelCsvImportResult`, plus the imported row count and loss diagnostics. Read `DelimiterText` instead of `Delimiter`. `ImportCsvAsync` and `ImportCsvFileAsync` are new."
+      "replacement": "`ImportCsv` on a workbook or worksheet takes a `CsvDocument`, a `Stream` or a file path, with `CsvExcelExportOptions` and a cancellation token, and returns `ExcelCsvReport`: an `OfficeConversionReport` with the `SheetName`, `TableName`, `Range` and `DelimiterText` of `ExcelCsvImportResult`, plus the imported row count and loss diagnostics. Read `DelimiterText` instead of `Delimiter`. `ImportCsvFile(path)` is `ImportCsv(path)`; for CSV text, pass `CsvDocument.Parse(text)`. `ImportCsvAsync` takes a path or a stream.",
+      "renames": [
+        {
+          "old": "ImportCsvFile(path, options)",
+          "new": "ImportCsv(path, options)"
+        },
+        {
+          "old": "ImportCsvText(text, options)",
+          "new": "ImportCsv(CsvDocument.Parse(text), options)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "ExcelCsvImportResult result = workbook.ImportCsvFile(\"sales.csv\", new ExcelCsvImportOptions { SheetName = \"Sales\" });",
+        "after": "ExcelCsvReport report = workbook.ImportCsv(\"sales.csv\", new CsvExcelExportOptions { SheetName = \"Sales\" });"
+      }
     },
     {
       "id": "data-conversion-entry-point",

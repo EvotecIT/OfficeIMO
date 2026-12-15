@@ -61,7 +61,7 @@ public class CsvTrimUnescapeBenchmarks {
     [BenchmarkCategory("library:OfficeIMO", "case:Strings")]
     public CsvReadObservation OfficeIMODataReaderStrings() {
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader(_csvText),
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 DetectDelimiter = false,
                 Delimiter = ',',
                 HasHeaderRow = false,
@@ -183,7 +183,7 @@ public class CsvTrimUnescapeSpanBenchmarks {
         CsvDocument.ReadFieldSpansFromText(
             _csvText,
             ref visitor,
-            new CsvReaderOptions {
+            new CsvLoadOptions {
                 DetectDelimiter = false,
                 Delimiter = ',',
                 HasHeaderRow = false,

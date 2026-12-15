@@ -58,8 +58,8 @@ internal static class DataConversionEngine {
     /// </summary>
     private static OfficeConversionReport CopyTable(Stream input, bool tsvSource, Stream output, bool tsvTarget, DataConversionContext context) {
         string source = tsvSource ? "TSV" : "CSV", target = tsvTarget ? "TSV" : "CSV";
-        OfficeIMO.Csv.CsvReaderOptions read = context.Options.CsvReader?.Clone()
-            ?? OfficeIMO.Csv.CsvProfiles.CreateReaderOptions(tsvSource ? OfficeIMO.Csv.CsvProfile.Tsv : OfficeIMO.Csv.CsvProfile.Strict);
+        OfficeIMO.Csv.CsvLoadOptions read = context.Options.CsvReader?.Clone()
+            ?? OfficeIMO.Csv.CsvProfiles.CreateLoadOptions(tsvSource ? OfficeIMO.Csv.CsvProfile.Tsv : OfficeIMO.Csv.CsvProfile.Strict);
         OfficeIMO.Csv.CsvSaveOptions save = context.Options.CreateCsvSave(tsvTarget);
         read.Schema = null;
         read.InferSchema = false;

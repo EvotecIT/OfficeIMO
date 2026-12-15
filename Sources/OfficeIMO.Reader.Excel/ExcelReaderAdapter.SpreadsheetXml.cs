@@ -28,13 +28,14 @@ internal static partial class ExcelReaderAdapter {
 
     private static ExcelDocument ImportSpreadsheetXml(Stream input, ReaderOptions options, CancellationToken token,
         out IReadOnlyList<string>? warnings) {
-        var settings = new ExcelSpreadsheetXmlOptions { CancellationToken = token };
-        if (options.MaxInputBytes is long limit)
-            settings.MaxInputBytes = (int)Math.Min(settings.MaxInputBytes, limit);
-        var result = NativeReaderAdmission.Load(() => ExcelDocument.ImportSpreadsheetXml(input, settings));
-        warnings = result.Report.Diagnostics.Count == 0
-            ? null : result.Report.Diagnostics.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}").ToArray();
-        return result.Value;
+        var settings = new ExcelLoadOptions();
+        if (options.MaxInputBytes is long limit) settings.MaxInputBytes = limit;
+        OfficeConversionReport? report = null;
+        settings.OnReport = loaded => report = loaded;
+        ExcelDocument document = NativeReaderAdmission.Load(() => ExcelDocument.Load(input, settings, token));
+        warnings = report is not { Diagnostics.Count: > 0 }
+            ? null : report.Diagnostics.Select(diagnostic => $"{diagnostic.Code}: {diagnostic.Message}").ToArray();
+        return document;
     }
 
     private static bool HasSpreadsheetXmlRoot(Stream input, ReaderOptions options, CancellationToken token) =>

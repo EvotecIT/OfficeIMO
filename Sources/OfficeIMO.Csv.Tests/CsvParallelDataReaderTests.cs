@@ -26,7 +26,7 @@ public sealed class CsvParallelDataReaderTests
 
         CsvSchema schema = CreateTypedSchema();
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader(csv.ToString()),
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
             {
                 Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
@@ -74,7 +74,7 @@ public sealed class CsvParallelDataReaderTests
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(
             "Id,Value\n1,one\n2,\"line one\nline two\"\n3,three\n"));
         using DbDataReader reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
             {
                 Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
@@ -109,7 +109,7 @@ public sealed class CsvParallelDataReaderTests
             .Done()
             .Build();
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Id\n1\n2\nnot-an-integer\n4\n"),
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
             {
                 Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
@@ -136,7 +136,7 @@ public sealed class CsvParallelDataReaderTests
             .Done()
             .Build();
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Id\n1\n2\n"),
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
             {
                 Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
@@ -161,7 +161,7 @@ public sealed class CsvParallelDataReaderTests
             .Build();
         using var cancellation = new CancellationTokenSource();
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Id\n1\n2\n3\n"),
-            options: new CsvReaderOptions { Schema = schema,
+            options: new CsvLoadOptions { Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
                 {
                     MaxDegreeOfParallelism = 2,
@@ -184,7 +184,7 @@ public sealed class CsvParallelDataReaderTests
         {
             WriteGZipCsv(path, "Id\n1\n2\n3\n4\n5\n6\n");
             using DbDataReader reader = CsvDocument.OpenReader(path,
-            options: new CsvReaderOptions { CompressionType = CsvCompressionType.GZip,
+            options: new CsvLoadOptions { CompressionType = CsvCompressionType.GZip,
                     InferSchema = true,
                     SchemaSampleRows = 1,
                     ParallelProcessing = new CsvDataReaderParallelOptions
@@ -216,13 +216,13 @@ public sealed class CsvParallelDataReaderTests
             .Done()
             .Build();
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader(csv.ToString()),
-            options: new CsvReaderOptions { ProgressReportInterval = 1, Schema = schema,
+            options: new CsvLoadOptions { ProgressReportInterval = 1, Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
                 {
                     MaxDegreeOfParallelism = 2,
                     BatchSize = 8
-                } },
-            progress: new SyncProgress<CsvProgress>(progress => recordsReported = checked((int)progress.RecordsRead)));
+                },
+                Progress = new SyncProgress<CsvProgress>(progress => recordsReported = checked((int)progress.RecordsRead)) });
 
         Assert.True(reader.Read());
         Assert.InRange(recordsReported, 1, 16);
@@ -238,7 +238,7 @@ public sealed class CsvParallelDataReaderTests
             "1,1.25,false,2026-08-02,Row 1\n" +
             "2,2.50,true,2026-08-03,Row 2\n";
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader(csv),
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
             {
                 Schema = schema,
                 ParallelProcessing = new CsvDataReaderParallelOptions
@@ -271,7 +271,7 @@ public sealed class CsvParallelDataReaderTests
         try
         {
             using (DbDataReader reader = CsvDocument.OpenReader(path,
-            options: new CsvReaderOptions { CompressionType = CsvCompressionType.GZip, Schema = schema,
+            options: new CsvLoadOptions { CompressionType = CsvCompressionType.GZip, Schema = schema,
                            ParallelProcessing = new CsvDataReaderParallelOptions
                            {
                                MaxDegreeOfParallelism = 2,
@@ -302,7 +302,7 @@ public sealed class CsvParallelDataReaderTests
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             CsvDocument.OpenReader(new System.IO.StringReader("Id\n1\n"),
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
                 {
                     Schema = schema,
                     ParallelProcessing = new CsvDataReaderParallelOptions

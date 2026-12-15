@@ -63,7 +63,7 @@ foreach (var emp in highEarners)
     Console.WriteLine($"{emp.Name} — {emp.Department} — {emp.Salary:C}");
 }
 
-using var reader = CsvDocument.OpenReader("large-dataset.csv", new CsvReaderOptions
+using var reader = CsvDocument.OpenReader("large-dataset.csv", new CsvLoadOptions
 {
     HasHeaderRow = true,
     Culture = CultureInfo.InvariantCulture

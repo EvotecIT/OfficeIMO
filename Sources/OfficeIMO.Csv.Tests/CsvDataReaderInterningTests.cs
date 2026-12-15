@@ -11,7 +11,7 @@ public sealed class CsvDataReaderInterningTests
     public void ReaderSharesNormalizedFieldsAcrossQuotedFallbackWithinOneRead(bool trim)
     {
         const string csv = "Name,Other\nshared-value,Name\n\"shared-value\",\"Łódź\"\nshared-value,Łódź\n";
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             DetectDelimiter = false, InternStrings = true, TrimWhitespace = trim
         };
         string retained;
@@ -50,7 +50,7 @@ public sealed class CsvDataReaderInterningTests
     {
         const string csv = "Value,Other\nshared-value-123,shared-value-123\n\"shared-value-123\",tail\nshared-value-123,tail\n";
         byte[] bytes = Encoding.UTF8.GetBytes(csv);
-        var options = new CsvReaderOptions { DetectDelimiter = false, InternStrings = true };
+        var options = new CsvLoadOptions { DetectDelimiter = false, InternStrings = true };
 
         using (var warmup = CsvDocument.OpenReader(new MemoryStream(bytes), options))
             while (warmup.Read()) _ = warmup.GetString(0);
@@ -86,12 +86,12 @@ public sealed class CsvDataReaderInterningTests
         using var cancellation = new System.Threading.CancellationTokenSource();
         var failure = new InvalidOperationException("progress failed");
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("V\none\ntwo\n"));
-        using var reader = CsvDocument.OpenReader(input, new CsvReaderOptions {
+        using var reader = CsvDocument.OpenReader(input, new CsvLoadOptions {
             DetectDelimiter = false,
             InternStrings = true,
-            ProgressReportInterval = cancel ? 2 : 1
-        }, new SyncProgress<CsvProgress>(_ => { if (cancel) cancellation.Cancel(); else throw failure; }),
-            cancellation.Token);
+            ProgressReportInterval = cancel ? 2 : 1,
+            Progress = new SyncProgress<CsvProgress>(_ => { if (cancel) cancellation.Cancel(); else throw failure; })
+        }, cancellation.Token);
         if (cancel)
         {
             Assert.True(reader.Read());
@@ -113,7 +113,7 @@ public sealed class CsvDataReaderInterningTests
         encoding.DecoderFallback = new DecoderReplacementFallback("");
         byte[] csv = { (byte)'V', 10, 0xFF, 10, (byte)'k', (byte)'e', (byte)'p', (byte)'t', 10 };
         using var input = new MemoryStream(csv);
-        using var reader = CsvDocument.OpenReader(input, new CsvReaderOptions {
+        using var reader = CsvDocument.OpenReader(input, new CsvLoadOptions {
             Encoding = encoding, DetectDelimiter = false, InternStrings = intern
         });
         Assert.True(reader.Read());
@@ -127,7 +127,7 @@ public sealed class CsvDataReaderInterningTests
         var csv = new StringBuilder("Id,Status,Notes\n");
         for (int row = 0; row < 5000; row++) csv.Append(row).Append(',').Append(row % 3 == 0 ? "open" : "closed").Append(",note ").Append(row).Append('\n');
         using var reader = CsvDocument.OpenReader(new MemoryStream(Encoding.UTF8.GetBytes(csv.ToString())),
-            new CsvReaderOptions { DetectDelimiter = false, InternStrings = true });
+            new CsvLoadOptions { DetectDelimiter = false, InternStrings = true });
         string? open = null, closed = null;
         int rows = 0;
         while (reader.Read())

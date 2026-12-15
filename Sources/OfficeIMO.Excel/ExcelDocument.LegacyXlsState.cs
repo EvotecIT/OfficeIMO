@@ -35,6 +35,7 @@ namespace OfficeIMO.Excel {
         public OfficeFormatDescriptor SourceFormatDescriptor => SourceFormat switch {
             ExcelFileFormat.Xls => ExcelFormatCatalog.GetDescriptor(SourceFormat, _legacyXlsSourcePath),
             ExcelFileFormat.Xlsb => ExcelFormatCatalog.GetDescriptor(SourceFormat, _xlsbSourcePath),
+            ExcelFileFormat.SpreadsheetMl2003 => ExcelFormatCatalog.SpreadsheetMl2003,
             _ => ExcelFormatCatalog.GetDescriptor(TryReadDeferredDocumentType(out ExcelDocumentType type, out _) ? type : ReadOpenDocumentType())
         };
 

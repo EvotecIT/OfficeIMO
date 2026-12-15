@@ -77,7 +77,7 @@ public class CsvGeneratedModernReadBenchmarks
     {
         using var input = new MemoryStream(_utf8, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
         if (_validate) ValidateHeaders(reader.Headers.ToArray());
         int checksum = 0, rows = 0;
         while (reader.Read())
@@ -140,7 +140,7 @@ public class CsvGeneratedModernReadBenchmarks
     public int OfficeIMO_InternStrings()
     {
         using var input = new MemoryStream(_utf8, writable: false);
-        using var reader = CsvDocument.OpenReader(input, options: new CsvReaderOptions { InternStrings = true });
+        using var reader = CsvDocument.OpenReader(input, options: new CsvLoadOptions { InternStrings = true });
         if (_validate) ValidateHeaders(Enumerable.Range(0, reader.FieldCount).Select(reader.GetName));
         int checksum = 0, rows = 0;
         while (reader.Read())
@@ -162,7 +162,7 @@ public class CsvGeneratedModernReadBenchmarks
     {
         using var input = new MemoryStream(_utf8, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture, PoolStrings = true });
+            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture, PoolStrings = true });
         if (_validate) ValidateHeaders(reader.Headers.ToArray());
         int checksum = 0, rows = 0;
         while (reader.Read())

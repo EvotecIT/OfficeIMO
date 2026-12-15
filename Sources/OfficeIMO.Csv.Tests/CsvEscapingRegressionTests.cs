@@ -38,7 +38,7 @@ public class CsvEscapingRegressionTests {
             }
         }
         string expected = string.Concat(values.Select(value => Quote(value, delimiter, mode, escapeFormulas) + "\n"));
-        Assert.Equal(expected, document.ToString(options));
+        Assert.Equal(expected, document.ToCsv(options));
         Assert.Equal(expected, textOutput.ToString());
         Assert.Equal(expected, objectOutput.ToString());
     }

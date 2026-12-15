@@ -31,7 +31,7 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
             int count = random.Next(1, 60);
             for (int piece = 0; piece < count; piece++) text.Append(pieces[random.Next(pieces.Length)]);
             string input = text.ToString();
-            CsvReaderOptions options = CreateOptions(delimiter, quoting, errors, random);
+            CsvLoadOptions options = CreateOptions(delimiter, quoting, errors, random);
             string expected = ObserveCanonical(input, options);
             // Only a one-character delimiter on .NET 8 and later has a decoded text reader to compare.
 #if NETCOREAPP
@@ -44,7 +44,7 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
             // its own line where the canonical parser first joins the next line; those inputs are not
             // about field limits, so only inputs both routes read alike without limits are compared.
             if (delimiter.Length == 1 && quoting == CsvQuoteParsingMode.Strict) {
-                CsvReaderOptions unlimited = options.Clone();
+                CsvLoadOptions unlimited = options.Clone();
                 unlimited.MaxFieldLength = null;
                 unlimited.MaxQuotedFieldLength = null;
                 if (ObserveCanonical(input, unlimited) != ObserveStream(input, unlimited, chunk, decoded)) continue;
@@ -70,7 +70,7 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
                 .Append(delimiter).Append(new string('x', row % 70)).Append('\n');
         }
         string input = text.ToString();
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             HasHeaderRow = false, DetectDelimiter = false, DelimiterText = delimiter, MaxFieldLength = 60, MaxQuotedFieldLength = 25,
             ParseErrorAction = CsvParseErrorAction.SkipRow
         };
@@ -80,7 +80,7 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
 #endif
     }
 
-    private static CsvReaderOptions CreateOptions(string delimiter, CsvQuoteParsingMode quoting, CsvParseErrorAction errors, Random random) =>
+    private static CsvLoadOptions CreateOptions(string delimiter, CsvQuoteParsingMode quoting, CsvParseErrorAction errors, Random random) =>
         new() {
             HasHeaderRow = false,
             DetectDelimiter = false,
@@ -96,8 +96,8 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
 
     // The canonical parser keeps every field of every record; a headerless data reader exposes the
     // first record's width and reads a missing field as empty text.
-    private static string ObserveCanonical(string input, CsvReaderOptions options) {
-        options = CsvReaderOptions.ForRead(options, progress: null, CancellationToken.None);
+    private static string ObserveCanonical(string input, CsvLoadOptions options) {
+        options = CsvLoadOptions.ForRead(options, CancellationToken.None);
         IReadOnlyList<CsvParseError> errors = (IReadOnlyList<CsvParseError>?)options.ParseErrors ?? Array.Empty<CsvParseError>();
         var result = new StringBuilder();
         int width = -1;
@@ -116,7 +116,7 @@ public sealed class CsvFieldLimitAndTextDelimiterParityTests {
     }
 
     // A UTF-8 decoder that replaces malformed input with "?" selects the decoded text reader.
-    private static string ObserveStream(string input, CsvReaderOptions options, int chunk, bool decoded) {
+    private static string ObserveStream(string input, CsvLoadOptions options, int chunk, bool decoded) {
         options = options.Clone();
         if (decoded) options.Encoding = Encoding.GetEncoding("utf-8", EncoderFallback.ReplacementFallback, new DecoderReplacementFallback("?"));
         IReadOnlyList<CsvParseError> errors = Array.Empty<CsvParseError>();

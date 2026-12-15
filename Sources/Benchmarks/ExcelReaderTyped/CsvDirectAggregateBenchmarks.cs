@@ -4,7 +4,7 @@ using ExcelReader.Core.Parser;
 using ExcelReader.Core.Reader;
 using ExcelReader.Core.Reader.Csv;
 using OfficeIMO.Csv;
-using CsvReaderOptions = OfficeIMO.Csv.CsvReaderOptions;
+using CsvLoadOptions = OfficeIMO.Csv.CsvLoadOptions;
 using OfficeIMO.Data;
 using System.Text;
 using System.Globalization;
@@ -150,8 +150,8 @@ namespace OfficeIMO.Excel.ReaderComparison.Benchmarks {
             return _fixture.Check(proved.Sum, proved.Count);
         }
 
-        private CsvReaderOptions LoadOptions() => new() {
-            MaxInputBytes = Math.Max(CsvReaderOptions.DefaultMaxInputBytes, _fixture.Bytes),
+        private CsvLoadOptions LoadOptions() => new() {
+            MaxInputBytes = Math.Max(CsvLoadOptions.DefaultMaxInputBytes, _fixture.Bytes),
         };
         private ParallelRowMappingOptions ParallelOptions() => new() { MaxDegreeOfParallelism = Dop == 0 ? null : Dop };
         private static AggregateState NewState() => default;

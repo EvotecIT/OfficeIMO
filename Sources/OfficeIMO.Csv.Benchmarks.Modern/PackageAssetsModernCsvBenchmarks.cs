@@ -39,7 +39,7 @@ public class PackageAssetsModernCsvBenchmarks {
     [Benchmark(Baseline = true)]
     public CsvReadObservation OfficeIMO() {
         using DbDataReader reader = CsvDocument.OpenReader(new MemoryStream(_input, writable: false),
-            new CsvReaderOptions { DetectDelimiter = false, HasHeaderRow = false, TrimWhitespace = Trim });
+            new CsvLoadOptions { DetectDelimiter = false, HasHeaderRow = false, TrimWhitespace = Trim });
         var values = new CsvObservationAccumulator();
         int rows = 0;
         while (reader.Read()) {
@@ -70,7 +70,7 @@ public class PackageAssetsModernCsvBenchmarks {
     [Benchmark]
     public CsvReadObservation CsvHelper() {
         using var input = new MemoryStream(_input, writable: false);
-        using var reader = global::CsvHelper.CsvReader.Create(input, new global::CsvHelper.CsvReaderOptions {
+        using var reader = global::CsvHelper.CsvReader.Create(input, new global::CsvHelper.CsvLoadOptions {
             FormatProvider = CultureInfo.InvariantCulture,
             HasHeader = false,
             TrimWhitespace = Trim

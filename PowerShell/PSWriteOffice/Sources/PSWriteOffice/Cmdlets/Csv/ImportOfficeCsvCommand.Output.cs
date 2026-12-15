@@ -16,9 +16,9 @@ public sealed partial class ImportOfficeCsvCommand {
             SchemaSampleRows = SchemaSampleRows
         };
 
-    private CsvReaderOptions CreateDataReaderOptions() => ConfigureReaderOptions(new CsvReaderOptions());
+    private CsvLoadOptions CreateDataReaderOptions() => ConfigureReaderOptions(new CsvLoadOptions());
 
-    private CsvReaderOptions ConfigureReaderOptions(CsvReaderOptions options)
+    private CsvLoadOptions ConfigureReaderOptions(CsvLoadOptions options)
     {
         options.Schema = CreateExplicitSchema();
         options.InferSchema = InferSchema.IsPresent;

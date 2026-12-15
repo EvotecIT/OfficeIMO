@@ -6,12 +6,12 @@ using System.Text;
 namespace OfficeIMO.Csv;
 
 /// <summary>
-/// Options for reading CSV: the dialect, header handling, limits and error policy used by
-/// <see cref="CsvDocument.Load(string, CsvReaderOptions?, IProgress{CsvProgress}?, CancellationToken)"/>,
-/// <see cref="CsvDocument.Parse(string, CsvReaderOptions?, IProgress{CsvProgress}?, CancellationToken)"/> and the
+/// Options for loading and reading CSV: the dialect, header handling, limits, progress and error policy used by
+/// <see cref="CsvDocument.Load(string, CsvLoadOptions?, CancellationToken)"/>,
+/// <see cref="CsvDocument.Parse(string, CsvLoadOptions?, CancellationToken)"/> and the
 /// forward-only <see cref="CsvDataReader"/>. <see cref="ParallelProcessing"/> applies to data readers only.
 /// </summary>
-public sealed class CsvReaderOptions
+public sealed class CsvLoadOptions
 {
     /// <summary>
     /// Gets or sets an explicit schema: typed columns for a data reader, and the validation schema of a loaded document.
@@ -236,16 +236,22 @@ public sealed class CsvReaderOptions
     internal List<CsvParseError>? ParseErrors { get => Parsing.ParseErrors; set => Parsing.ParseErrors = value; }
 
     /// <summary>A copy of <paramref name="options"/> (or the defaults) bound to one read.</summary>
-    internal static CsvReaderOptions ForRead(CsvReaderOptions? options, IProgress<CsvProgress>? progress, CancellationToken cancellationToken)
+    internal static CsvLoadOptions ForRead(CsvLoadOptions? options, CancellationToken cancellationToken)
     {
-        CsvReaderOptions resolved = options?.Clone() ?? new CsvReaderOptions();
-        resolved.Parsing.BeginRead(progress, cancellationToken);
+        CsvLoadOptions resolved = options?.Clone() ?? new CsvLoadOptions();
+        resolved.Parsing.BeginRead(cancellationToken);
         return resolved;
     }
 
     /// <summary>
-    /// Gets or sets how often progress is reported, in emitted records, when a read is given an
-    /// <see cref="IProgress{T}"/>. Default is 10,000; <c>0</c> disables reports.
+    /// Gets or sets the receiver of read progress, reported every <see cref="ProgressReportInterval"/> records by
+    /// loads and readers. Default is <see langword="null"/>: no progress is reported.
+    /// </summary>
+    public IProgress<CsvProgress>? Progress { get => Parsing.Progress; set => Parsing.Progress = value; }
+
+    /// <summary>
+    /// Gets or sets how often progress is reported to <see cref="Progress"/>, in emitted records. Default is 10,000;
+    /// <c>0</c> disables reports.
     /// </summary>
     public int ProgressReportInterval { get => Parsing.ProgressReportInterval; set => Parsing.ProgressReportInterval = value; }
 
@@ -286,9 +292,9 @@ public sealed class CsvReaderOptions
     /// <summary>
     /// Creates an options copy with mutable collections snapshotted for deferred reads.
     /// </summary>
-    public CsvReaderOptions Clone()
+    public CsvLoadOptions Clone()
     {
-        var clone = (CsvReaderOptions)MemberwiseClone();
+        var clone = (CsvLoadOptions)MemberwiseClone();
         clone.ParallelProcessing = ParallelProcessing is null ? null : new CsvDataReaderParallelOptions {
             MaxDegreeOfParallelism = ParallelProcessing.MaxDegreeOfParallelism,
             BatchSize = ParallelProcessing.BatchSize

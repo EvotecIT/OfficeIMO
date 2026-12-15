@@ -19,25 +19,26 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
 
 using var workbook = ExcelDocument.Create();
-ExcelCsvReport imported = workbook.ImportCsvFile("sales.csv");
+ExcelCsvReport imported = workbook.ImportCsv("sales.csv");
 workbook.Save("sales.xlsx");
 ```
 
-Use `ImportCsvText`, `ImportCsv(Stream)`, or `ImportCsv(CsvDocument)` for other
-source shapes, and `ImportCsvFileAsync` or `ImportCsvAsync` to run on a worker
-thread. One `ExcelCsvOptions` type covers both directions; its `CsvReader` takes the
-`CsvReaderOptions` for parsing and typed projection. Its defaults enable delimiter detection and
-schema inference (`DetectDelimiter = true`, `InferSchema = true`).
+`ImportCsv` takes a path, a `Stream` or a loaded `CsvDocument`; for CSV text, pass
+`CsvDocument.Parse(text)`. `ImportCsvAsync` runs a path or stream import on a worker
+thread. `CsvExcelExportOptions` sets how CSV goes into a workbook, for imports and for
+`ToExcel` and `SaveAsExcel`; its `CsvLoad` takes the `CsvLoadOptions` for parsing and
+typed projection. Its defaults enable delimiter detection and schema inference
+(`DetectDelimiter = true`, `InferSchema = true`).
 
 ```csharp
-var options = new ExcelCsvOptions {
-    CsvReader = new CsvReaderOptions {
+var options = new CsvExcelExportOptions {
+    CsvLoad = new CsvLoadOptions {
         Delimiter = ';',
         InferSchema = true,
         SchemaSampleRows = 1000
     }
 };
-workbook.ImportCsvFile("sales.csv", options);
+workbook.ImportCsv("sales.csv", options);
 ```
 
 The import returns `ExcelCsvReport`, an `OfficeConversionReport` with the imported
@@ -55,7 +56,7 @@ using var workbook = ExcelDocument.Load("sales.xlsx");
 workbook["Sales"].SaveAsCsv("sales.csv");
 ```
 
-`ToCsv(new ExcelCsvOptions { Range = "A1:C20" })` returns a materialized `CsvDocument`. Call its `ToString(CsvSaveOptions)` or `ToBytes(CsvSaveOptions)` to serialize it. `CsvDocument.ToExcel` returns a detached workbook; `ExcelCreate` and `ExcelSave` on the same options set how it is created and saved.
+`ToCsv(new ExcelCsvExportOptions { Range = "A1:C20" })` returns a materialized `CsvDocument`. Call its `ToCsv(CsvSaveOptions)` or `ToBytes(CsvSaveOptions)` to serialize it. `ExcelCsvExportOptions` sets how a worksheet is written as CSV. `CsvDocument.ToExcel` returns a detached workbook, and `SaveAsExcel` picks the workbook format from the path extension (XLSX for a stream). For a template, a password or another format, create the workbook, call `ImportCsv` and save it with `ExcelSaveOptions`. `LossPolicy`, `FileConflict` and `MaxOutputBytes` on either options type apply to the file that is written; `CsvSave` sets only the CSV format.
 
 To convert files or streams without opening either document, call `DataConversion.Convert` from OfficeIMO.Data.Conversions with `ExcelDataFormats.Provider` from OfficeIMO.Data.Conversions.Excel in its options; it reads and writes CSV, TSV, XLSX, XLSB and XLS in one call.
 

@@ -17,7 +17,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
             .Concat(Encoding.UTF8.GetBytes("Zażółć 😀,1\nnext,2\n")).ToArray();
         using var stream = new MemoryStream(prefix.Concat(payload).ToArray());
         stream.Position = prefix.Length;
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             Header = new[] { "Name", "Number" }, HasHeaderRow = hasHeaderRow,
             MaxInputBytes = payload.Length,
         };
@@ -52,7 +52,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
         string[] header = Enumerable.Range(1, headerWidth).Select(index => "Field" + index).ToArray();
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("first,second\nnext,\nlast\n"));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions { Header = header, HasHeaderRow = false });
+            options: new CsvLoadOptions { Header = header, HasHeaderRow = false });
         Assert.Equal(headerWidth, reader.FieldCount);
         string[][] rows = { new[] { "first", "second" }, new[] { "next", "" }, new[] { "last" } };
         foreach (string[] row in rows) {
@@ -74,7 +74,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     public void EmptyInputKeepsExplicitColumnMetadata() {
         using var stream = new MemoryStream();
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions { Header = new[] { "Name", "Amount" }, HasHeaderRow = false });
+            options: new CsvLoadOptions { Header = new[] { "Name", "Amount" }, HasHeaderRow = false });
         Assert.Equal(2, reader.FieldCount);
         Assert.Equal("Name", reader.GetName(0));
         Assert.Equal("Amount", reader.GetName(1));
@@ -89,7 +89,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
         try {
             File.WriteAllText(path, "first,1\nnext,2\n", new UTF8Encoding(false));
             using (var reader = CsvDocument.OpenReader(path,
-            options: new CsvReaderOptions { Header = new[] { "Name", "Number" }, HasHeaderRow = false })) {
+            options: new CsvLoadOptions { Header = new[] { "Name", "Number" }, HasHeaderRow = false })) {
                 Assert.Equal("Name", reader.GetName(0));
                 Assert.True(reader.Read());
                 Assert.True(reader.TryGetUtf8Text(0, out var first));
@@ -112,7 +112,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     public void ExplicitNamesUseExistingMissingAndDuplicateHeaderPolicy(bool preserve) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("1,2,3,4,5,6\n"));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
             Header = new[] { null!, "", "Value", "value", "Value_2", "H1" },
             GenerateMissingHeaderNames = !preserve,
             DuplicateHeaderBehavior = preserve ? CsvDuplicateHeaderBehavior.Preserve : CsvDuplicateHeaderBehavior.Rename,
@@ -135,7 +135,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     [InlineData(true)]
     public void InvalidExplicitHeadersStillRejectAndLeaveCallerStreamOpen(bool empty) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("first,second\n"));
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             Header = empty ? Array.Empty<string>() : new[] { "Value", "value" },
             DuplicateHeaderBehavior = CsvDuplicateHeaderBehavior.Throw,
         };
@@ -150,7 +150,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     public void ExplicitHeadersKeepCommentAndW3CRecordsUnderTheCommentPolicy(bool skipComments) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("#comment,first\n#Fields: raw,second\nlast,third\n"));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
             Header = new[] { "Name", "Value" }, HasHeaderRow = true,
             SkipCommentRowsBeforeHeader = true, SkipCommentRows = skipComments,
             RecognizeW3CFieldsHeader = true,
@@ -172,7 +172,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     public void QuotedFirstRecordUsesCanonicalNormalizationWithoutLosingTheRecord() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("\"a\"\"b\nend\",1\nlast,2\n"));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions { Header = new[] { "Name", "Number" }, HasHeaderRow = true });
+            options: new CsvLoadOptions { Header = new[] { "Name", "Number" }, HasHeaderRow = true });
         Assert.True(reader.HasRows);
         Assert.True(reader.Read());
         Assert.False(reader.TryGetUtf8Text(0, out _));
@@ -192,7 +192,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     public void StrictWidthChecksFirstAndSubsequentDataRecords(string text, bool validFirst) {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(text));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
             Header = new[] { "Name", "Number" }, ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict,
         });
         if (validFirst) {
@@ -207,7 +207,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     public void ExplicitHeadersKeepNullMarkersOutOfBorrowedBytesAndBorrowTrimmedText() {
         using var nullStream = new MemoryStream(Encoding.UTF8.GetBytes("NULL,,text\nnext\n"));
         using var nullReader = CsvDocument.OpenReader(nullStream,
-            options: new CsvReaderOptions { Header = new[] { "A", "B", "C" }, NullValue = "NULL" });
+            options: new CsvLoadOptions { Header = new[] { "A", "B", "C" }, NullValue = "NULL" });
         Assert.True(nullReader.Read());
         Assert.True(nullReader.IsDBNull(0));
         Assert.False(nullReader.IsDBNull(1));
@@ -219,7 +219,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
         Assert.False(nullReader.IsDBNull(1));
         using var trimmedStream = new MemoryStream(Encoding.UTF8.GetBytes("  Ada  \n"));
         using var trimmed = CsvDocument.OpenReader(trimmedStream,
-            options: new CsvReaderOptions { Header = new[] { "Name" }, TrimWhitespace = true });
+            options: new CsvLoadOptions { Header = new[] { "Name" }, TrimWhitespace = true });
         Assert.True(trimmed.Read());
         Assert.Equal("Ada", trimmed.GetString(0));
         Assert.True(trimmed.TryGetUtf8Text(0, out var trimmedText));
@@ -233,7 +233,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
             .ConvertUsing(value => { calls++; return "mapped:" + value; }).Done().Build();
         using var schemaStream = new MemoryStream(Encoding.UTF8.GetBytes("Ada\n"));
         using var converted = CsvDocument.OpenReader(schemaStream,
-            options: new CsvReaderOptions { Header = new[] { "Name" }, Schema = schema });
+            options: new CsvLoadOptions { Header = new[] { "Name" }, Schema = schema });
         Assert.True(converted.Read());
         int before = calls;
         Assert.False(converted.TryGetUtf8Text(0, out _));
@@ -241,7 +241,7 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
         Assert.Equal("mapped:Ada", converted.GetString(0));
         using var skippedStream = new MemoryStream(Encoding.UTF8.GetBytes("ignored\nkept\n"));
         using var skipped = CsvDocument.OpenReader(skippedStream,
-            options: new CsvReaderOptions { Header = new[] { "Name" }, SkipInitialRecords = 1 });
+            options: new CsvLoadOptions { Header = new[] { "Name" }, SkipInitialRecords = 1 });
         Assert.True(skipped.Read());
         Assert.Equal("kept", skipped.GetString(0));
         Assert.False(skipped.TryGetUtf8Text(0, out _));
@@ -252,16 +252,16 @@ public sealed class CsvDataReaderExplicitHeaderUtf8Tests {
     public void ExplicitHeaderStreamingRetainsInputBoundsFieldLimitsAndCancellation() {
         using var boundedStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\n"));
         Assert.Throws<InvalidDataException>(() => CsvDocument.OpenReader(boundedStream,
-            options: new CsvReaderOptions { Header = new[] { "Name", "Number" }, MaxInputBytes = 2 }));
+            options: new CsvLoadOptions { Header = new[] { "Name", "Number" }, MaxInputBytes = 2 }));
         Assert.True(boundedStream.CanRead);
         using var fieldStream = new MemoryStream(Encoding.UTF8.GetBytes("longvalue\n"));
         using var fieldReader = CsvDocument.OpenReader(fieldStream,
-            options: new CsvReaderOptions { Header = new[] { "Name" }, MaxFieldLength = 4 });
+            options: new CsvLoadOptions { Header = new[] { "Name" }, MaxFieldLength = 4 });
         Assert.Throws<CsvParseException>(() => fieldReader.Read());
         using var cancellation = new CancellationTokenSource();
         using var canceledStream = new MemoryStream(Encoding.UTF8.GetBytes("first,1\nnext,2\n"));
         using var canceled = CsvDocument.OpenReader(canceledStream,
-            options: new CsvReaderOptions { Header = new[] { "Name", "Number" } }, cancellationToken: cancellation.Token);
+            options: new CsvLoadOptions { Header = new[] { "Name", "Number" } }, cancellationToken: cancellation.Token);
         cancellation.Cancel();
         Assert.ThrowsAny<OperationCanceledException>(() => canceled.Read());
         Assert.True(canceledStream.CanRead);

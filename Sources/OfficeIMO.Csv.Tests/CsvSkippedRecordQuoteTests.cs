@@ -17,7 +17,7 @@ public sealed class CsvSkippedRecordQuoteTests {
         string[] fields = { new string('a', 40), "b", "c", "d", "e", "f" };
         fields[quotedColumn] = "\"skip, | \"\"quoted\"\"\"";
         string retainedRecord = "1" + separator + "2" + separator + "3" + separator + "4" + separator + "5" + separator + "6\n";
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             Delimiter = delimiter,
             HasHeaderRow = false,
             SkipInitialRecords = 1,

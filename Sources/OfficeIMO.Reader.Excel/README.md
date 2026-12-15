@@ -18,7 +18,7 @@ applications that only need generic Excel document extraction.
 To read Excel 2003 XML SpreadsheetML, register `AddExcelHandler()` and set
 `ReaderOptions.DetectionMode` to `ReaderDetectionMode.PreferContent`. The Reader
 recognizes the SpreadsheetML `Workbook` namespace and uses the existing
-spreadsheet importer. For editable migration, use `ExcelDocument.ImportSpreadsheetXml`.
+spreadsheet importer. For editable migration, load the file with `ExcelDocument.Load` and save it as `.xlsx`.
 
 ## Install
 

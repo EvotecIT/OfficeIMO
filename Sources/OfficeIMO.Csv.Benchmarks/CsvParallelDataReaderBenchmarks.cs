@@ -4,7 +4,7 @@ using BenchmarkDotNet.Attributes;
 using Dataplat.Dbatools.Csv.Reader;
 using OfficeIMO.Csv;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
-using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvReaderOptions;
+using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvLoadOptions;
 
 namespace OfficeIMO.Csv.Benchmarks;
 
@@ -115,7 +115,7 @@ public class CsvParallelDataReaderBenchmarks
     public CsvReaderChecksum OfficeIMOSequential()
     {
         using var reader = CsvDocument.OpenReader(_path,
-            options: new CsvReaderOptions { Schema = _officeSchema });
+            options: new CsvLoadOptions { Schema = _officeSchema });
         return Consume(reader);
     }
 
@@ -124,7 +124,7 @@ public class CsvParallelDataReaderBenchmarks
     public CsvReaderChecksum OfficeIMOParallel()
     {
         using var reader = CsvDocument.OpenReader(_path,
-            options: new CsvReaderOptions
+            options: new CsvLoadOptions
             {
                 Schema = _officeSchema,
                 ParallelProcessing = new CsvDataReaderParallelOptions

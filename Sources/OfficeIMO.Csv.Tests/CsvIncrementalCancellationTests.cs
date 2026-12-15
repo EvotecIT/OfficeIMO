@@ -21,18 +21,18 @@ public sealed class CsvIncrementalCancellationTests {
         using var operation = new CancellationTokenSource();
         var callbackCancellation = new OperationCanceledException("The progress callback canceled the read.");
         using DbDataReader reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 Schema = CreateSchema(),
                 ProgressReportInterval = 1,
                 ParallelProcessing = parallel ? new CsvDataReaderParallelOptions {
                     BatchSize = 1, MaxDegreeOfParallelism = 2
-                } : null
+                } : null,
+                Progress = new SyncProgress<CsvProgress>(progress => {
+                    if (progress.RecordsRead != 3 || cancellationStage == 0) return;
+                    if (cancellationStage == 2) throw callbackCancellation;
+                    if (lifetimeCancellation) lifetime.Cancel(); else operation.Cancel();
+                })
             },
-            progress: new SyncProgress<CsvProgress>(progress => {
-                if (progress.RecordsRead != 3 || cancellationStage == 0) return;
-                if (cancellationStage == 2) throw callbackCancellation;
-                if (lifetimeCancellation) lifetime.Cancel(); else operation.Cancel();
-            }),
             cancellationToken: lifetime.Token);
         Assert.True(await reader.ReadAsync());
         Assert.Equal(1, reader.GetInt32(0));
@@ -56,7 +56,7 @@ public sealed class CsvIncrementalCancellationTests {
         using var input = new MemoryStream(Encoding.UTF8.GetBytes("Id,Name\n1,Alpha\n2,Beta\n"));
         using var lifetime = new CancellationTokenSource();
         using DbDataReader reader = await CsvDocument.OpenReaderAsync(input,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 Schema = CreateSchema(),
                 ParallelProcessing = parallel ? new CsvDataReaderParallelOptions {
                     BatchSize = 1, MaxDegreeOfParallelism = 2

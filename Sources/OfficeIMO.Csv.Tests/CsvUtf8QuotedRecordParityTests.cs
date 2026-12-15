@@ -140,19 +140,19 @@ public sealed class CsvUtf8QuotedRecordParityTests {
         var result = new StringBuilder();
         IReadOnlyList<CsvParseError> parseErrors = Array.Empty<CsvParseError>();
         int progressLine = 0;
-        var options = new CsvReaderOptions {
+        var options = new CsvLoadOptions {
             HasHeaderRow = false,
             DetectDelimiter = false,
             QuoteParsingMode = quoting,
             ParseErrorAction = errors,
             AllowEmptyLines = allowEmpty,
             TrimWhitespace = trim,
-            ProgressReportInterval = 1
+            ProgressReportInterval = 1,
+            Progress = new SyncProgress<CsvProgress>(progress => progressLine = progress.LineNumber)
         };
         try {
             using var stream = new ChunkedStream(Encoding.UTF8.GetBytes(input), chunk);
-            using CsvDataReader reader = CsvDocument.OpenReader(stream, options,
-                new SyncProgress<CsvProgress>(progress => progressLine = progress.LineNumber));
+            using CsvDataReader reader = CsvDocument.OpenReader(stream, options);
             parseErrors = reader.ParseErrors;
             while (reader.Read()) {
                 result.Append("row ").Append(reader.RecordNumber).Append(' ')

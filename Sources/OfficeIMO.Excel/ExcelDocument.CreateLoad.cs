@@ -140,6 +140,8 @@ namespace OfficeIMO.Excel {
                 throw new OfficeLimitExceededException(OfficeLimitOwners.Excel, "MaxInputBytes", inputLimit.Value, bytes.LongLength,
                     message: $"Workbook input contains {bytes.LongLength} bytes, exceeding MaxInputBytes ({inputLimit.Value}).");
             }
+            // XML Spreadsheet 2003 is one XML file, not a package: its reader admits no external or embedded content.
+            if (IsSpreadsheetXml(bytes)) return LoadSpreadsheetXml(bytes, options, filePath);
             if (options.PackageSecurity != null) {
                 OfficePackageSecurityInspector.Validate(bytes, options.PackageSecurity);
             }

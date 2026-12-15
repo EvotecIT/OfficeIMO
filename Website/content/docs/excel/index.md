@@ -144,7 +144,7 @@ using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
 
 using var workbook = ExcelDocument.Create();
-ExcelCsvReport imported = workbook.ImportCsvFile("sales.csv");
+ExcelCsvReport imported = workbook.ImportCsv("sales.csv");
 workbook[imported.SheetName].SaveAsCsv("sales-roundtrip.csv");
 workbook.Save("sales.xlsx");
 ```

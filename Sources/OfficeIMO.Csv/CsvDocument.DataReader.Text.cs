@@ -8,17 +8,16 @@ public sealed partial class CsvDocument
     /// <param name="reader">Text source, left open after opening and disposal.</param>
     /// <param name="options">Parsing and projection settings. Text is charged as UTF-8 against MaxInputBytes.</param>
     /// <returns>A CSV reader positioned before its first row.</returns>
-    /// <param name="progress">Receives progress every <see cref="CsvReaderOptions.ProgressReportInterval"/> records.</param>
     /// <param name="cancellationToken">Cancels opening and every later read.</param>
     /// <remarks>The text is buffered during opening; use the Stream overload for byte-based input.</remarks>
-    public static CsvDataReader OpenReader(TextReader reader, CsvReaderOptions? options = null, IProgress<CsvProgress>? progress = null, CancellationToken cancellationToken = default)
+    public static CsvDataReader OpenReader(TextReader reader, CsvLoadOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        options = CsvReaderOptions.ForRead(options, progress, cancellationToken);
+        options = CsvLoadOptions.ForRead(options, cancellationToken);
         return OpenTextReaderCore(reader, options).WithParseErrors(options.ParseErrors);
     }
 
-    private static CsvDataReader OpenTextReaderCore(TextReader reader, CsvReaderOptions options)
+    private static CsvDataReader OpenTextReaderCore(TextReader reader, CsvLoadOptions options)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxInputBytes, nameof(options));
         options.CancellationToken.ThrowIfCancellationRequested();
@@ -48,11 +47,11 @@ public sealed partial class CsvDocument
     /// <returns>A data reader suitable for DataTable loading and provider bulk-copy APIs.</returns>
     internal static CsvDataReader CreateTextReader(
         string text,
-        CsvReaderOptions? options = null)
+        CsvLoadOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        options = options?.Clone() ?? new CsvReaderOptions();
+        options = options?.Clone() ?? new CsvLoadOptions();
         // Entry points that did not bind a read still count skipped records, so MaxParseErrors applies.
         if (options.ParseErrors is null && options.ParseErrorAction == CsvParseErrorAction.SkipRow)
         {

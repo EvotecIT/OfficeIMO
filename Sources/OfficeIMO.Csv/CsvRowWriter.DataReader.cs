@@ -9,16 +9,6 @@ public sealed partial class CsvRowWriter
     internal long ReaderRows { get; private set; }
 
     /// <summary>
-    /// Writes all rows from an <see cref="IDataReader"/> using the reader field names as CSV columns.
-    /// </summary>
-    /// <param name="reader">Source data reader positioned before the first row.</param>
-    /// <remarks>
-    /// The method streams rows without materializing a document and reuses one row buffer for the whole reader.
-    /// </remarks>
-    public void WriteDataReader(IDataReader reader) =>
-        WriteDataReader(reader, CancellationToken.None);
-
-    /// <summary>
     /// Writes the rows of a <see cref="DataTable"/> using its column names as CSV columns: the rows in order without
     /// the deleted ones, each value from the row's current version, as writing the table's data reader does.
     /// </summary>
@@ -38,7 +28,7 @@ public sealed partial class CsvRowWriter
     /// <remarks>
     /// The method streams rows without materializing a document and reuses one row buffer for the whole reader.
     /// </remarks>
-    public void WriteDataReader(IDataReader reader, CancellationToken cancellationToken)
+    public void WriteDataReader(IDataReader reader, CancellationToken cancellationToken = default)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(reader);

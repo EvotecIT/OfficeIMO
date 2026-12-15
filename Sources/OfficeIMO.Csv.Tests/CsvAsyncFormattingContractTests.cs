@@ -61,7 +61,7 @@ public class CsvAsyncFormattingContractTests
         using var asynchronous = new MemoryStream();
         await document.SaveAsync(asynchronous, options);
 
-        Assert.Equal(Encoding.UTF8.GetBytes(document.ToString(options)), synchronous.ToArray());
+        Assert.Equal(Encoding.UTF8.GetBytes(document.ToCsv(options)), synchronous.ToArray());
         Assert.Equal(synchronous.ToArray(), asynchronous.ToArray());
     }
 

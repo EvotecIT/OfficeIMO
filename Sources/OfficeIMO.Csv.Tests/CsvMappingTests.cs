@@ -19,7 +19,7 @@ public class CsvMappingTests
         using var rows = CsvDocument.ReadTextRowsAsParallel<int>(
             "Id,Value\n1,ok\n2,\"unfinished\n",
             _ => row => { calls++; return row.GetInt32(0); },
-            options: new CsvReaderOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict, TrimWhitespace = trim },
+            options: new CsvLoadOptions { QuoteParsingMode = CsvQuoteParsingMode.Strict, TrimWhitespace = trim },
             parallelOptions: new ParallelRowMappingOptions { MaxDegreeOfParallelism = 1, BatchSize = 2 })
             .GetEnumerator();
 
@@ -63,7 +63,7 @@ public class CsvMappingTests
                     }
                 };
             },
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 // Progress reporting intentionally selects the scalar batch producer.
                 ProgressCallback = _ => { }
             },
@@ -186,7 +186,7 @@ public class CsvMappingTests
     {
         var source = new CsvParser.CsvTextDataReaderRowSource(
             "Id\n1\n2\n",
-            new CsvReaderOptions(),
+            new CsvLoadOptions(),
             recordsToSkip: 1,
             sourceColumnCount: 1);
         using (source)
@@ -237,7 +237,7 @@ public class CsvMappingTests
 
         string[] rows = CsvDocument.ReadTextRowsAsParallel<string>("Id\n 42 \n",
             _ => record => record.GetString(0),
-            options: new CsvReaderOptions { TrimWhitespace = true, Schema = schema },
+            options: new CsvLoadOptions { TrimWhitespace = true, Schema = schema },
             parallelOptions: new ParallelRowMappingOptions {
                 MaxDegreeOfParallelism = degreeOfParallelism,
                 BatchSize = 1
@@ -259,7 +259,7 @@ public class CsvMappingTests
 
         string[] rows = CsvDocument.ReadTextRowsAsParallel<string>("# generated export\nId\n001\n",
             _ => record => $"{record.GetString(0)}:{record.GetSpan(0).ToString()}",
-            options: new CsvReaderOptions { Schema = schema },
+            options: new CsvLoadOptions { Schema = schema },
             parallelOptions: new ParallelRowMappingOptions
             {
                 MaxDegreeOfParallelism = degreeOfParallelism,
@@ -279,7 +279,7 @@ public class CsvMappingTests
         Assert.Throws<CsvException>(() =>
             CsvDocument.ReadTextRowsAsParallel<string>(text,
             _ => row => row.GetString(0),
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                     ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict
                 },
             parallelOptions: new ParallelRowMappingOptions {
@@ -296,7 +296,7 @@ public class CsvMappingTests
         Assert.Throws<CsvException>(() =>
             CsvDocument.ReadTextRowsAsParallel<string>(text,
             _ => row => row.GetString(0),
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                     ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict
                 },
             parallelOptions: new ParallelRowMappingOptions {
@@ -309,7 +309,7 @@ public class CsvMappingTests
     public void Strict_Text_DataReader_Yields_Valid_Prefix_Before_Mismatched_Row()
     {
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("A,B\n1,2\n3\n"),
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 ColumnCountMismatchPolicy = CsvColumnCountMismatchPolicy.Strict
             });
 
@@ -324,7 +324,7 @@ public class CsvMappingTests
     {
         using var source = new CsvParser.CsvTextDataReaderRowSource(
             "1\n2\n",
-            new CsvReaderOptions(),
+            new CsvLoadOptions(),
             recordsToSkip: 0,
             sourceColumnCount: 1);
 
@@ -366,7 +366,7 @@ public class CsvMappingTests
         using var cancellation = new CancellationTokenSource();
         using IEnumerator<int> rows = CsvDocument.ReadTextRowsAsParallel<int>("Id\n1\n2\n3\n",
             _ => row => row.GetInt32(0),
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 ProgressReportInterval = 1,
                 ProgressCallback = progress => reports.Add(progress.RecordsRead)
             },
@@ -404,7 +404,7 @@ public class CsvMappingTests
                     record.IsNull(extra),
                     record.IsMissing(extra) || record.IsNull(extra) ? null : record.GetString(extra));
             },
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
                 NullValue = "NULL",
                 TrimWhitespace = true
             },
@@ -433,8 +433,7 @@ public class CsvMappingTests
         }
 
         using (DbDataReader progress = CsvDocument.OpenReader(new System.IO.StringReader(text),
-            options: new CsvReaderOptions { ProgressReportInterval = 1 },
-            progress: new SyncProgress<CsvProgress>(_ => { }))) {
+            options: new CsvLoadOptions { ProgressReportInterval = 1, Progress = new SyncProgress<CsvProgress>(_ => { }) })) {
             AssertMapsConcurrently(progress);
         }
 
@@ -565,10 +564,12 @@ public class CsvMappingTests
     {
         var sourceFailure = new InvalidOperationException("source failed");
         using DbDataReader reader = CsvDocument.OpenReader(new System.IO.StringReader("Id\n1\n2\n3\n4\n5\n"),
-            options: new CsvReaderOptions { ProgressReportInterval = 2 },
-            progress: new SyncProgress<CsvProgress>(progress => {
-                if (progress.RecordsRead >= 4) throw sourceFailure;
-            }));
+            options: new CsvLoadOptions {
+                ProgressReportInterval = 2,
+                Progress = new SyncProgress<CsvProgress>(progress => {
+                    if (progress.RecordsRead >= 4) throw sourceFailure;
+                })
+            });
         using IEnumerator<ProbeRow> rows = reader.RowsAsParallel<ProbeRow>(
             new ParallelRowMappingOptions {
                 MaxDegreeOfParallelism = 2,
@@ -670,7 +671,7 @@ public class CsvMappingTests
     {
         var doc = CsvDocument.Parse(
             "Created\n07-Jul-2026\n",
-            new CsvReaderOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
+            new CsvLoadOptions { DateTimeFormats = new[] { "dd-MMM-yyyy" } });
 
         var row = Assert.Single(doc.RowsAs<EventRow>(map => map
             .FromColumn<DateTime>("Created", (item, value) => item with { Created = value })));

@@ -45,7 +45,17 @@ namespace OfficeIMO.Excel {
             if (MaxTemporaryPackageBytes.HasValue && MaxTemporaryPackageBytes.Value <= 0) throw new ArgumentOutOfRangeException(nameof(MaxTemporaryPackageBytes));
             if (!Enum.IsDefined(typeof(OfficeSignatureMutationPolicy), SignatureMutationPolicy)) throw new ArgumentOutOfRangeException(nameof(SignatureMutationPolicy));
         }
-        /// <summary>Native physical format for streams and byte output. File paths select their format by extension.</summary>
+        /// <summary>
+        /// For XML Spreadsheet 2003 output, the measured maximum digit width of the workbook's default font at 96 DPI, which
+        /// turns column widths from character units into points. When null (the default), installed font metrics are used,
+        /// with a reported seven-pixel approximation when they are unavailable.
+        /// </summary>
+        public OfficeLength? DefaultFontMaximumDigitWidth { get; set; }
+
+        /// <summary>
+        /// Physical format for streams and byte output. File paths select their format by extension, and a <c>.xml</c> path
+        /// writes <see cref="ExcelFileFormat.SpreadsheetMl2003"/>.
+        /// </summary>
         public ExcelFileFormat Format { get; set; } = ExcelFileFormat.Xlsx;
         private string? _password;
         private bool _passwordSpecified;

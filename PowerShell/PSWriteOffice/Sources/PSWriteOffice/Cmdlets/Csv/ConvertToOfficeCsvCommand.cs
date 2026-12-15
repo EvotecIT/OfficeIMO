@@ -184,7 +184,7 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
     {
         var options = CreateSaveOptions();
         using var writer = new CsvPowerShellLineWriter(this, GetDelimiterText(options), options.QuoteMode, CreateRecordQuoting(options));
-        writer.Write(document.ToString(options));
+        writer.Write(document.ToCsv(options));
     }
 
     private void EmitDataTable(DataTable table)

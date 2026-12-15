@@ -9,13 +9,13 @@ public static class CsvMappingExtensions {
     /// <summary>Projects rows through the shared data-reader mapping contract.</summary>
     public static IEnumerable<T> RowsAs<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
         this CsvDocument document,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken, options?.CancellationToken ?? default);
         linked.Token.ThrowIfCancellationRequested();
-        var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
+        var effectiveOptions = options?.Clone() ?? new CsvLoadOptions();
         effectiveOptions.CancellationToken = linked.Token;
         using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAs<T>()) {
@@ -28,14 +28,14 @@ public static class CsvMappingExtensions {
     public static IEnumerable<T> RowsAs<T>(
         this CsvDocument document,
         Action<RowMapper<T>> configure,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default) where T : new() {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(configure);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken, options?.CancellationToken ?? default);
         linked.Token.ThrowIfCancellationRequested();
-        var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
+        var effectiveOptions = options?.Clone() ?? new CsvLoadOptions();
         effectiveOptions.CancellationToken = linked.Token;
         using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAs(configure)) {
@@ -48,14 +48,14 @@ public static class CsvMappingExtensions {
     public static IEnumerable<T> RowsAs<T>(
         this CsvDocument document,
         Func<IDataRecord, T> factory,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(factory);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken, options?.CancellationToken ?? default);
         linked.Token.ThrowIfCancellationRequested();
-        var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
+        var effectiveOptions = options?.Clone() ?? new CsvLoadOptions();
         effectiveOptions.CancellationToken = linked.Token;
         using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAs(factory)) {
@@ -68,13 +68,13 @@ public static class CsvMappingExtensions {
     public static IEnumerable<T> RowsAsParallel<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors)] T>(
         this CsvDocument document,
         ParallelRowMappingOptions? parallelOptions = null,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken, options?.CancellationToken ?? default);
         linked.Token.ThrowIfCancellationRequested();
-        var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
+        var effectiveOptions = options?.Clone() ?? new CsvLoadOptions();
         effectiveOptions.CancellationToken = linked.Token;
         using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAsParallel<T>(parallelOptions, linked.Token)) {
@@ -88,14 +88,14 @@ public static class CsvMappingExtensions {
         this CsvDocument document,
         Action<RowMapper<T>> configure,
         ParallelRowMappingOptions? parallelOptions = null,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default) where T : new() {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(configure);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken, options?.CancellationToken ?? default);
         linked.Token.ThrowIfCancellationRequested();
-        var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
+        var effectiveOptions = options?.Clone() ?? new CsvLoadOptions();
         effectiveOptions.CancellationToken = linked.Token;
         using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAsParallel(configure, parallelOptions, linked.Token)) {
@@ -109,14 +109,14 @@ public static class CsvMappingExtensions {
         this CsvDocument document,
         Func<IDataRecord, T> factory,
         ParallelRowMappingOptions? parallelOptions = null,
-        CsvReaderOptions? options = null,
+        CsvLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(factory);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(
             cancellationToken, options?.CancellationToken ?? default);
         linked.Token.ThrowIfCancellationRequested();
-        var effectiveOptions = options?.Clone() ?? new CsvReaderOptions();
+        var effectiveOptions = options?.Clone() ?? new CsvLoadOptions();
         effectiveOptions.CancellationToken = linked.Token;
         using var reader = document.CreateDataReaderCore(effectiveOptions, effectiveOptions.CancellationToken);
         foreach (T row in reader.RowsAsParallel(factory, parallelOptions, linked.Token)) {

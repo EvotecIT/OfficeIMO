@@ -14,7 +14,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
     public void NarrowIntegerGettersMatchTextParsingAndPreserveWidth(
         string cultureName, string byteText, string int16Text, string int32Text,
         int expectedByte, int expectedInt16, int expectedInt32) {
-        var options = new CsvReaderOptions { Delimiter = ';', Culture = CultureInfo.GetCultureInfo(cultureName) };
+        var options = new CsvLoadOptions { Delimiter = ';', Culture = CultureInfo.GetCultureInfo(cultureName) };
         string csv = "Byte;Int16;Int32\n" + byteText + ";" + int16Text + ";" + int32Text + "\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var reader = CsvDocument.OpenReader(stream, options: options);
@@ -95,7 +95,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
         culture.NumberFormat.NaNSymbol = "NA";
         culture.NumberFormat.PositiveInfinitySymbol = "\u221e";
         culture.NumberFormat.NegativeInfinitySymbol = "-\u221e";
-        var options = new CsvReaderOptions { Culture = culture };
+        var options = new CsvLoadOptions { Culture = culture };
         const string csv = "Value\nNA\n\u221e\n-\u221e\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var reader = CsvDocument.OpenReader(stream, options: options);
@@ -124,7 +124,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
     [InlineData("de-DE", "9.007.199.254.740.993", 9007199254740993L)]
     [InlineData("fr-FR", "9\u202f007\u202f199\u202f254\u202f740\u202f993", 9007199254740993L)]
     public void Int64KeepsExactWidthAndCulture(string cultureName, string text, long expected) {
-        var options = new CsvReaderOptions { Delimiter = ';', Culture = CultureInfo.GetCultureInfo(cultureName) };
+        var options = new CsvLoadOptions { Delimiter = ';', Culture = CultureInfo.GetCultureInfo(cultureName) };
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Value\n" + text + "\n"));
         using var reader = CsvDocument.OpenReader(stream, options: options);
 
@@ -152,7 +152,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
     [InlineData("de-DE", "1.234,5000")]
     [InlineData("fr-FR", "1\u202f234,5000")]
     public void FloatingAndDecimalGettersRetainCultureAndDecimalScale(string cultureName, string text) {
-        var options = new CsvReaderOptions { Delimiter = ';', Culture = CultureInfo.GetCultureInfo(cultureName) };
+        var options = new CsvLoadOptions { Delimiter = ';', Culture = CultureInfo.GetCultureInfo(cultureName) };
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Value\n" + text + "\n"));
         using var reader = CsvDocument.OpenReader(stream, options: options);
         Assert.True(reader.Read());
@@ -189,7 +189,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
             "\n" + longPrefix + "2026-10-09T08:09:10.1234567Z;" + longPrefix + "false;" + longPrefix + identifier + "\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(csv));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions {
+            options: new CsvLoadOptions {
             Delimiter = ';', Culture = CultureInfo.GetCultureInfo("fr-FR"), DateTimeFormats = new[] { format },
         });
 
@@ -214,7 +214,7 @@ public sealed class CsvDataReaderUtf8ScalarTests {
             .Done().Build();
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("Id,Amount,Optional\n2,1.5,NULL\n"));
         using var reader = CsvDocument.OpenReader(stream,
-            options: new CsvReaderOptions { NullValue = "NULL", Schema = schema });
+            options: new CsvLoadOptions { NullValue = "NULL", Schema = schema });
 
         Assert.True(reader.Read());
         Assert.False(reader.TryGetUtf8Text(0, out _));
