@@ -21,7 +21,7 @@ internal static class ReaderOpmlOptionsCloner {
         OpmlValidationOptions validation = source.ValidationOptions ?? new OpmlValidationOptions();
         OpmlConversionOptions conversion = source.ConversionOptions ?? new OpmlConversionOptions();
         return new ReaderOpmlOptions { IncludeDiagnostics = source.IncludeDiagnostics, ReadOptions = new OpmlLoadOptions {
-            MaxInputBytes = read.MaxInputBytes, MaxCharacters = read.MaxCharacters, MaxDepth = read.MaxDepth,
+            MaxInputBytes = read.MaxInputBytes, MaxXmlCharacters = read.MaxXmlCharacters, MaxDepth = read.MaxDepth,
             MaxElements = read.MaxElements, MaxOutlines = read.MaxOutlines, MaxAttributes = read.MaxAttributes
         }, ValidationOptions = new OpmlValidationOptions {
             MaxDetailedDiagnosticsPerCode = validation.MaxDetailedDiagnosticsPerCode,

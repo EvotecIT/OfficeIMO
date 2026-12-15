@@ -63,7 +63,7 @@ public sealed class EpubScopedEditContracts {
 
     private static XElement Element(EpubPublication book, string resource, string id) => book.GetContentXml(resource).Descendants().Single(e => (string?)e.Attribute("id") == id);
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Scoped editing", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Scoped editing", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<section id='section'><p id='target'>Original</p><p id='keep'>Keep</p></section>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<p><a id='link' href='one.xhtml#target'>Read</a></p>");
         return book;

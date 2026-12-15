@@ -9,7 +9,7 @@ namespace OfficeIMO.Workflows;
 internal static partial class PdfEpubConversion {
     private static EpubPublication BuildFixedLayout(PdfDocument document, PdfEpubOptions options,
         int[] selected, long maxOutputBytes, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
-        EpubPublication book = EpubPublication.Create(options.Title!, options.Language!);
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = options.Title!, Language = options.Language! });
         if (options.Author != null) book.AddDublinCoreMetadata("creator", options.Author);
         PdfDocumentProperties metadata = document.Properties;
         if (!string.IsNullOrWhiteSpace(metadata.Subject)) book.AddDublinCoreMetadata("description", metadata.Subject!);

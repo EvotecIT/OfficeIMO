@@ -63,7 +63,7 @@ public sealed class EpubMediaOverlayStructureContracts {
 
     [Fact]
     public void DepthAndTotalNodeBoundsRejectReachableLargeTrees() {
-        var book = EpubPublication.Create("Nested", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Nested", Language = "en" });
         string body = "<p id='leaf'>Text</p>";
         EpubMediaOverlayNode node = Cue("leaf");
         for (int i = 0; i < 33; i++) {
@@ -83,7 +83,7 @@ public sealed class EpubMediaOverlayStructureContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Nested", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Nested", Language = "en" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<aside id='box'><ul id='items'><li id='first'>First</li><li id='second'>Second</li></ul><p id='note'>Note</p></aside>");
         book.AddResource("audio", "EPUB/audio.mp3", "audio/mpeg", new byte[] { 1, 2, 3 });
         return book;

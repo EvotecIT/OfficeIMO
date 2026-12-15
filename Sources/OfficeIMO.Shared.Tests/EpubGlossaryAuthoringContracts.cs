@@ -113,7 +113,7 @@ public sealed class EpubGlossaryAuthoringContracts {
 
     private static XElement ById(XDocument document, string id) => document.Descendants().Single(e => (string?)e.Attribute("id") == id);
     private static EpubPublication Book(bool sameDocument) {
-        var book = EpubPublication.Create("Glossary", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Glossary", Language = "en" });
         string glossary = "<section id='section' aria-labelledby='glossary-heading'><h2 id='glossary-heading'>Retained heading</h2><dl id='terms'/></section>";
         book.AddChapter("source", "EPUB/text/source.xhtml", "Chapter", "<h1>Chapter</h1><p><a id='ref-one' class='retained'>Term</a> and <a id='ref-two'>the same term</a>.</p>" + (sameDocument ? glossary : ""));
         if (!sameDocument) book.AddChapter("glossary", "EPUB/back/glossary.xhtml", "Glossary", "<h1>Glossary</h1>" + glossary);

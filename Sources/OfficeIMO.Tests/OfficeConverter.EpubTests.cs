@@ -13,7 +13,7 @@ public sealed class OfficeConverterEpubTests {
     public async Task EpubPdfCompressionUsesTheSelectedRoutePassword(OfficeConversionProfile profile) {
         const string htmlPassword = "styled-epub-password";
         const string readerPassword = "reader-epub-password";
-        var book = EpubPublication.Create("Protected publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-compression-security" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Protected publication", Language = "en", Identifier = "urn:officeimo:epub-compression-security" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<p>Protected EPUB content</p>");
 
         using var input = new MemoryStream(book.ToBytes());
@@ -44,7 +44,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubConversionUsesSpineOrderLinkedStylesImagesAndNavigation() {
-        var book = EpubPublication.Create("A publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:styled-epub-pdf-test" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A publication", Language = "en", Identifier = "urn:officeimo:styled-epub-pdf-test" });
         book.AddResource("figure", "EPUB/art/dot.png", "image/png",
             OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.FromRgb(38, 95, 112)), OfficeImageExportFormat.Png));
         book.AddStylesheet("print", "EPUB/styles/book.css", "h1 { font-size: 22pt } img { width: 24px; height: 24px } "
@@ -116,7 +116,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubKeepsAuthoredFragmentsAndGeneratedFootnoteLinksDistinct() {
-        var book = EpubPublication.Create("Notes", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdf-footnote-destinations" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Notes", Language = "en", Identifier = "urn:officeimo:epub-pdf-footnote-destinations" });
         book.AddChapter("notes", "EPUB/text/notes.xhtml", "Notes",
             "<h1 id='officeimo-footnote-call-1'>Notes</h1>"
             + "<p>Body <span style='float:footnote'>Footnote text.</span> after the call.</p>"
@@ -140,7 +140,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubConversionKeepsMixedFixedAndReflowableSpinePageSizes() {
-        var book = EpubPublication.Create("Mixed layout", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdf-fixed-layout" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Mixed layout", Language = "en", Identifier = "urn:officeimo:epub-pdf-fixed-layout" });
         book.AddChapter("reflow", "EPUB/text/reflow.xhtml", "Reflow", "<h1>Reflowable chapter</h1>");
         book.AddChapter("fixed", "EPUB/text/fixed.xhtml", "Fixed", "<h1>Fixed-layout chapter</h1>");
         book.SetFixedLayoutPage("fixed", new EpubFixedLayoutPage(400, 240));
@@ -159,7 +159,7 @@ public sealed class OfficeConverterEpubTests {
 
     [Fact]
     public void StyledEpubOutlineTargetsTaggedContentForPdfUa2() {
-        var book = EpubPublication.Create("Tagged publication", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdfua-outline" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Tagged publication", Language = "en", Identifier = "urn:officeimo:epub-pdfua-outline" });
         book.AddChapter("one", "EPUB/text/one.xhtml", "Opening", "<h1>First heading</h1><p>First chapter.</p>");
         book.AddChapter("two", "EPUB/text/two.xhtml", "Closing", "<h1 id='closing'>Second heading</h1><p>Second chapter.</p>");
         book.Navigation([new EpubNavigationEntry("Opening", "EPUB/text/one.xhtml"),

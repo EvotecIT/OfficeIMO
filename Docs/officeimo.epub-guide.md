@@ -228,7 +228,7 @@ foreach (string warning in book.Warnings) {
 ```csharp
 using OfficeIMO.Epub;
 
-EpubPublication publication = EpubPublication.Create("A publishing example", "en");
+EpubPublication publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "A publishing example", Language = "en" });
 publication.Creator = "Author";
 publication.AddStylesheet("style", "EPUB/style.css",
     "body { font-family: sans-serif; } p { line-height: 1.4; }");
@@ -276,7 +276,7 @@ declarations from the caller and independent validation.
 ## Import an HTML manuscript
 
 
-`EpubManuscript` converts inert HTML into a reflowable EPUB 3 publication. It splits
+`ToEpub` converts inert HTML into a reflowable EPUB 3 publication. It splits
 chapters at heading level 1 by default, retains nested heading navigation, and rewrites
 internal links across chapter files. Lists, tables, code, notes, image alternatives,
 SVG namespaces and source styles remain semantic content rather than page snapshots.
@@ -298,10 +298,11 @@ using OfficeIMO.Html;
 var source = HtmlConversionDocument.Parse(
     "<title>A short book</title><h1 id='opening'>Opening</h1><p>First chapter.</p>" +
     "<h1 id='closing'>Closing</h1><p><a href='#opening'>Return</a></p>");
-EpubManuscriptResult imported = EpubManuscript.ImportHtml(source,
-    new EpubManuscriptOptions { Language = "en", Creator = "A writer" });
-imported.ThrowIfLoss();
-imported.Publication.Save("book.epub");
+EpubPublication book = source.ToEpub(new EpubManuscriptOptions {
+    Language = "en", Creator = "A writer",
+    OnReport = report => report.ThrowIfLoss()
+});
+book.Save("book.epub");
 ```
 
 Set `ChapterHeadingLevel` to 0 for one chapter, or 1–6 for the proposed split threshold.
@@ -311,7 +312,7 @@ remain available in navigation. Each suppressed boundary reports
 `EPUB_IMPORT_CHAPTER_BOUNDARY_PRESERVED` without fidelity loss. Missing targets remain
 failures that require source repair.
 Title, language and creator overrides take precedence over supported source metadata.
-Embedded data resources work without a resolver. `ImportHtmlAsync` accepts an explicit
+Embedded data resources work without a resolver. `ToEpubAsync` accepts an explicit
 `ResourceResolver` for authorized external assets; the importer does not fetch the
 network or open files implicitly. Resource collection includes inactive CSS imports,
 fonts, responsive image candidates, and nested SVG dependencies. References are

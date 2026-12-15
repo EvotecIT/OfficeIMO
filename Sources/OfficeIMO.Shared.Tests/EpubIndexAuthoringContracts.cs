@@ -97,7 +97,7 @@ public sealed class EpubIndexAuthoringContracts {
 
     private static XElement ById(XDocument document, string id) => document.Descendants().Single(e => (string?)e.Attribute("id") == id);
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Index", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Index", Language = "en" });
         book.AddChapter("source", "EPUB/text/source.xhtml", "Chapter", "<h1 id='topic'>Reading order</h1><p>Text.</p>");
         book.AddChapter("index", "EPUB/back/index.xhtml", "Index", "<section><h1>Index</h1><ul id='entries'/></section>");
         var source = book.GetContentXml("source");

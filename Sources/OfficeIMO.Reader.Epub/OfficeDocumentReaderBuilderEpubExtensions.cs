@@ -60,7 +60,7 @@ public static class OfficeDocumentReaderBuilderEpubExtensions {
     internal static EpubLoadOptions? Clone(EpubLoadOptions? options) {
         if (options == null) return null;
         return new EpubLoadOptions {
-            MaxPackageBytes = options.MaxPackageBytes,
+            MaxInputBytes = options.MaxInputBytes,
             MaxArchiveEntries = options.MaxArchiveEntries,
             MaxTotalUncompressedBytes = options.MaxTotalUncompressedBytes,
             MaxPackageMetadataBytes = options.MaxPackageMetadataBytes,

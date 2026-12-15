@@ -36,7 +36,7 @@ public sealed partial class BookWorkbenchViewModel {
                 policy.AllowedUrlSchemes.Clear(); policy.AllowedUrlSchemes.Add("file"); policy.AllowedUrlSchemes.Add("data");
                 htmlOptions = new HtmlLoadOptions { BaseUri = new Uri(Path.GetFullPath(local)), ResourceUrlPolicy = policy };
             }
-            EpubManuscriptResult imported = await Task.Run(() => BookManuscriptImporter.ImportBytesAsync(input.Bytes, extension, options, htmlOptions, token), token);
+            var imported = await Task.Run(() => BookManuscriptImporter.ImportBytesAsync(input.Bytes, extension, options, htmlOptions, token), token);
             project = BookProject.FromImport(imported);
         }
         token.ThrowIfCancellationRequested();

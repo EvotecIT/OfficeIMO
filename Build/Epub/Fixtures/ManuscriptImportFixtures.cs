@@ -65,9 +65,9 @@ internal static class ManuscriptImportFixtures {
         async Task AddAsync(string format, string extension, OfficeDocumentFormat sourceFormat, byte[] bytes, string? title = null, int expectedChapters = 2,
             string? expectedLoss = null) {
             var options = new EpubManuscriptOptions { Title = title, Identifier = "urn:officeimo:fixture:manuscript:" + format };
-            EpubManuscriptResult result = await BookManuscriptImporter.ImportBytesAsync(bytes, extension, options);
+            var result = await BookManuscriptImporter.ImportBytesAsync(bytes, extension, options);
             VerifyReport(result.Report, expectedLoss);
-            EpubPublication publication = result.Publication;
+            EpubPublication publication = result.Value;
             if (publication.Spine.Count != expectedChapters) throw new InvalidDataException("Unexpected chapter count in the " + format + " manuscript.");
             publication.AccessibilityMetadata(new EpubAccessibilityMetadata {
                 AccessModes = ["textual"],

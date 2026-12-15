@@ -36,9 +36,9 @@ public sealed class EpubManuscriptBoundaryContracts {
 
     [Fact]
     public void BodyRelationshipsKeepAllContentInOneDocument() {
-        var result = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse(
+        var result = HtmlConversionDocument.Parse(
             "<html lang='en'><head><title>Book</title></head><body aria-describedby='description'>" +
-            "<h1>One</h1><p id='description'>Description</p><h1>Two</h1><p>Second</p></body></html>"));
+            "<h1>One</h1><p id='description'>Description</p><h1>Two</h1><p>Second</p></body></html>").ToEpubAsync().GetAwaiter().GetResult();
         var book = Reopen(result);
         Assert.Single(book.Spine);
         Assert.Equal("description", (string?)book.GetContentXml("chapter-1").Descendants(Html + "body").Single().Attribute("aria-describedby"));
@@ -69,16 +69,16 @@ public sealed class EpubManuscriptBoundaryContracts {
     [Fact]
     public void MissingTargetsStillFailAndLocalReferencesDoNotCollapseOtherChapters() {
         var missing = Import("<h1>One</h1><p aria-describedby='missing'>First</p><h1>Two</h1><p>Second</p>");
-        Assert.False(missing.Succeeded);
+        Assert.False(missing.Report.Succeeded);
         Assert.Contains(missing.Report.Diagnostics, d => d.Code == "EPUB_IMPORT_ID_REFERENCE_INVALID");
-        Assert.Throws<InvalidDataException>(() => missing.Publication.Write());
+        Assert.Throws<InvalidDataException>(() => missing.Value.Write());
         var local = Import("<h1 id='one'>One</h1><p aria-labelledby='one'>First</p><h1>Two</h1><p>Second</p>");
         Assert.Equal(2, Reopen(local).Spine.Count);
         Assert.DoesNotContain(local.Report.Diagnostics, d => d.Code == "EPUB_IMPORT_CHAPTER_BOUNDARY_PRESERVED");
     }
 
-    private static EpubManuscriptResult Import(string body) => EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Book</title>" + body));
-    private static EpubPublication Reopen(EpubManuscriptResult result) {
+    private static OfficeConversionResult<EpubPublication, EpubManuscriptReport> Import(string body) => HtmlConversionDocument.Parse("<title>Book</title>" + body).ToEpubAsync().GetAwaiter().GetResult();
+    private static EpubPublication Reopen(OfficeConversionResult<EpubPublication, EpubManuscriptReport> result) {
         result.ThrowIfLoss();
         return EpubPublication.Load(new MemoryStream(result.Value.Write().Bytes));
     }

@@ -59,7 +59,7 @@ public sealed class ImportedMobiWorkflowTests {
         string output = Path.Combine(directory.Path, "book.azw3");
         const string text = "The canal is open.";
         if (extension == ".epub") {
-            var book = OfficeIMO.Epub.EpubPublication.Create("Canal");
+            var book = OfficeIMO.Epub.EpubPublication.Create(new OfficeIMO.Epub.EpubPublicationCreateOptions { Title = "Canal" });
             book.AddChapter("one", "EPUB/one.xhtml", "Read first", "<p>" + text + "</p>");
             book.Save(source);
         } else if (extension == ".docx") {

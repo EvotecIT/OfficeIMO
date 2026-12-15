@@ -72,7 +72,7 @@ public sealed class EpubAccessibilityMetadataContracts {
         book.AccessibilityMetadata(Claims());
         Assert.Equal(EpubPreflightStatus.Passed, Discovery(book).Status);
         Assert.Equal(2, Discovery(book).Diagnostics.Count);
-        var legacy = EpubPublication.Create("Legacy", "en", new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
+        var legacy = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Legacy", Language = "en", Version = EpubVersion.Epub2 });
         Assert.Equal(EpubPreflightStatus.NotChecked, Discovery(legacy).Status);
         Assert.Throws<NotSupportedException>(() => legacy.AccessibilityMetadata(Claims()));
     }
@@ -84,7 +84,7 @@ public sealed class EpubAccessibilityMetadataContracts {
         AccessModes = new[] { "textual" }, Features = new[] { "structuralNavigation" }, Hazards = new[] { "unknown" }
     };
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Metadata", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Metadata", Language = "en" });
         book.AddChapter("c", "EPUB/c.xhtml", "Chapter", "<h1>Chapter</h1><p>Text.</p>");
         return book;
     }

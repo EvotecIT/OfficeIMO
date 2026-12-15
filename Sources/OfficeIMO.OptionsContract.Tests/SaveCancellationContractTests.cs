@@ -39,12 +39,12 @@ public sealed class SaveCancellationContractTests {
         ["AsciiDoc"] = () => AsciiDocDocument.Parse("= Title\n\nReopened"),
         ["Bibliography"] = () => BibliographyDocument.Parse("@book{one, title = {Reopened}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex }),
         ["Csv"] = () => CsvDocument.Parse("Name,Value\nReopened,1\n"),
-        ["DocBook"] = () => With(DocBookDocument.CreateArticle(), article => article.AddParagraph("Reopened")),
+        ["DocBook"] = () => With(DocBookDocument.Create(), article => article.AddParagraph("Reopened")),
         ["Email"] = () => new EmailDocument { Subject = "Reopened" },
         ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument { Subject = "Reopened" }))),
-        ["Ics"] = () => With(new IcsDocument(), calendar => calendar.AddCalendar().SetProperty("X-WR-CALNAME", "Reopened")),
-        ["VCard"] = () => With(new VCardDocument(), cards => cards.AddCard().SetProperty("FN", "Reopened")),
-        ["Epub"] = () => With(EpubPublication.Create("Title"), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Reopened</p>")),
+        ["Ics"] = () => With(IcsDocument.Create(), calendar => calendar.AddCalendar().SetProperty("X-WR-CALNAME", "Reopened")),
+        ["VCard"] = () => With(VCardDocument.Create(), cards => cards.AddCard().SetProperty("FN", "Reopened")),
+        ["Epub"] = () => With(EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Title" }), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Reopened</p>")),
         // Data conversions read row 1 as the header, so the text is in a data row too.
         ["Excel"] = () => With(ExcelDocument.Create(), workbook => {
             ExcelSheet sheet = workbook.AddSheet("Data");
@@ -61,7 +61,7 @@ public sealed class SaveCancellationContractTests {
         ["Jupyter"] = () => JupyterDocument.Load(System.Text.Encoding.UTF8.GetBytes("""{"cells":[{"cell_type":"markdown","metadata":{},"source":"Reopened"}],"metadata":{},"nbformat":4,"nbformat_minor":4}""")),
         ["Latex"] = () => LatexDocument.Parse("\\documentclass{article}\\begin{document}Reopened\\end{document}"),
         ["Markdown"] = () => MarkdownDocument.Parse("# Reopened"),
-        ["Mhtml"] = () => new MhtmlDocument("<p>Reopened</p>"),
+        ["Mhtml"] = () => MhtmlDocument.Create("<p>Reopened</p>"),
         ["OneNote"] = () => With(OneNoteSection.Create(), section => section.Pages.Add(new OneNotePage { Title = "Reopened" })),
         ["Odg"] = () => With(OdgDocument.Create(), drawing => drawing.AddPage("Reopened")),
         ["Odp"] = () => With(OdpDocument.Create(), deck => deck.AddSlide().AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(8), OfficeLength.Centimeters(2)), "Reopened")),

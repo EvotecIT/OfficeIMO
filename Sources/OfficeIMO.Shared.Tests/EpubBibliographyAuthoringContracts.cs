@@ -69,7 +69,7 @@ public sealed class EpubBibliographyAuthoringContracts {
 
     private static XElement ById(XDocument document, string id) => document.Descendants().Single(e => (string?)e.Attribute("id") == id);
     private static EpubPublication Book(bool sameDocument) {
-        var book = EpubPublication.Create("References", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "References", Language = "en" });
         string references = "<section><h2>References</h2><ol id='entries'/></section>";
         book.AddChapter("source", "EPUB/text/source.xhtml", "Chapter", "<h1>Chapter</h1><p>First <a id='cite-one'>[1]</a>, second <a id='cite-two'>[1]</a>.</p>" + (sameDocument ? references : ""));
         if (!sameDocument) book.AddChapter("references", "EPUB/back/references.xhtml", "References", "<h1>Sources</h1>" + references);

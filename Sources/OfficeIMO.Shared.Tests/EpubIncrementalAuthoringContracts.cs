@@ -101,7 +101,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void BatchCanReplaceAChapterWhoseRetainedBytesDoNotParse() {
-        var book = EpubPublication.Create("Repair", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:repair" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Repair", Language = "en", Identifier = "urn:example:repair" });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One.</p>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two.</p>");
         // XHTML 1.1 chapters in the wild use DTD entities such as &nbsp; that a DTD-less parse rejects.
@@ -118,7 +118,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void AppendedNavigationMatchesWhenTwoPrefixesBindXhtml() {
-        var book = EpubPublication.Create("Prefixes", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:prefixes" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Prefixes", Language = "en", Identifier = "urn:example:prefixes" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         var navigation = book.GetContentXml("navigation");
         navigation.Descendants(Html + "nav").Single().Add(new XAttribute(XNamespace.Xmlns + "h", Html.NamespaceName));
@@ -134,7 +134,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void ContentPropertiesWriteWillAddCountTowardTheCallBudget() {
-        var book = EpubPublication.Create("Math", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:math" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Math", Language = "en", Identifier = "urn:example:math" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         byte[] input = book.Write(Stamp).Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
@@ -148,7 +148,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void PropertiesFromEarlierEditsStayReservedForLaterOnes() {
-        var book = EpubPublication.Create("Math", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:math" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Math", Language = "en", Identifier = "urn:example:math" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         book.AddChapter("c1", "EPUB/c1.xhtml", "One", "<p>One.</p>");
         byte[] input = book.Write(Stamp).Bytes;
@@ -163,7 +163,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void MovingPropertiesBetweenDocumentsInOneBatchNeedsNoExtraRoom() {
-        var book = EpubPublication.Create("Math", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:math" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Math", Language = "en", Identifier = "urn:example:math" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         book.AddChapter("c1", "EPUB/c1.xhtml", "One", "<p>One.</p>");
         book.SetContentXml(new Dictionary<string, XDocument> { ["c0"] = MathChapter("Zero") });
@@ -178,7 +178,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void RestoringAnImportedDocumentReleasesItsReservation() {
-        var book = EpubPublication.Create("Math", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:math" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Math", Language = "en", Identifier = "urn:example:math" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         book.AddChapter("c1", "EPUB/c1.xhtml", "One", "<p>One.</p>");
         byte[] input = book.Write(Stamp).Bytes;
@@ -194,7 +194,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void ReplacingAPayloadOutsideABatchReleasesItsReservation() {
-        var book = EpubPublication.Create("Math", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:math" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Math", Language = "en", Identifier = "urn:example:math" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         book.AddChapter("c1", "EPUB/c1.xhtml", "One", "<p>One.</p>");
         byte[] input = book.Write(Stamp).Bytes;
@@ -209,7 +209,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void PropertiesWriteWillRemoveDoNotMakeRoomForOtherEdits() {
-        var book = EpubPublication.Create("Math", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:math" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Math", Language = "en", Identifier = "urn:example:math" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         book.SetContentXml(new Dictionary<string, XDocument> { ["c0"] = MathChapter("Zero") });
         byte[] input = book.Write(Stamp).Bytes;
@@ -224,7 +224,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void LineBreaksTheWriterEscapesCountTowardThePackageBudget() {
-        var book = EpubPublication.Create("Breaks", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:breaks" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Breaks", Language = "en", Identifier = "urn:example:breaks" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         byte[] input = book.Write(Stamp).Bytes;
         using var zip = new ZipArchive(new MemoryStream(input), ZipArchiveMode.Read);
@@ -238,7 +238,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     [Fact]
     public void RejectedEditKeepsAnExplicitlyEmptyElement() {
-        var book = EpubPublication.Create("Empty", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:empty" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Empty", Language = "en", Identifier = "urn:example:empty" });
         book.AddChapter("c0", "EPUB/c0.xhtml", "Zero", "<p>Zero.</p>");
         byte[] written = book.Write(Stamp).Bytes;
         string package;
@@ -278,7 +278,7 @@ public sealed class EpubIncrementalAuthoringContracts {
 
     // Builds a fixed-layout book one page at a time: chapter, image, then page canvas.
     internal static EpubPublication PageBook(int pages) {
-        var book = EpubPublication.Create("Pages", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:pages" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Pages", Language = "en", Identifier = "urn:example:pages" });
         book.AddStylesheet("style", "EPUB/style.css", "body { margin: 0; }");
         for (int index = 1; index <= pages; index++) AddPage(book, index);
         return book;

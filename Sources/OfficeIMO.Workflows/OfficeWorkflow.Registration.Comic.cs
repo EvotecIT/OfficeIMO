@@ -18,10 +18,8 @@ public static partial class OfficeWorkflow {
                 ? ComicWriter.WriteComicToStage(source, options.SourceName!, destination, options.MaxInputBytes,
                     options.MaxOutputBytes, options.LossPolicy, cancellationToken, sourceIsPrivateSnapshot: true,
                     sourcePassword: options.SourcePassword)
-                : ComicWriter.ExportCbz(source, destination, new ComicCbzExportOptions {
-                    SourceName = options.SourceName!, MaxInputBytes = options.MaxInputBytes, MaxOutputBytes = options.MaxOutputBytes,
-                    LossPolicy = options.LossPolicy, Password = options.SourcePassword
-                }, cancellationToken);
+                : ComicWriter.ExportCbz(source, destination, options.SourceName!, options.MaxInputBytes, options.SourcePassword,
+                    new ComicCbzExportOptions { MaxOutputBytes = options.MaxOutputBytes, LossPolicy = options.LossPolicy }, cancellationToken);
             return Task.FromResult(new OfficeConversionReport(options.SourceName!, options.TargetName!,
                 itemsWritten: written.ItemsWritten, diagnostics: written.Diagnostics));
         }

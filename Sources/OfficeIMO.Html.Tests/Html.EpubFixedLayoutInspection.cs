@@ -150,7 +150,7 @@ public sealed class EpubFixedLayoutInspectionTests {
         var book = Book(20);
         var textOnly = EpubDocument.Load(new MemoryStream(book.ToBytes()));
         Assert.Throws<NotSupportedException>(() => textOnly.InspectFixedLayoutPage(0));
-        var reflow = EpubPublication.Create("Reflow", "en"); reflow.AddChapter("page", "EPUB/page.xhtml", "Page", "<p>Text</p>");
+        var reflow = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Reflow", Language = "en" }); reflow.AddChapter("page", "EPUB/page.xhtml", "Page", "<p>Text</p>");
         Assert.Throws<NotSupportedException>(() => Read(reflow).InspectFixedLayoutPage(0));
     }
 
@@ -202,7 +202,7 @@ public sealed class EpubFixedLayoutInspectionTests {
     }
 
     private static EpubPublication Book(int top) {
-        var book = EpubPublication.Create("Fixed geometry", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Fixed geometry", Language = "en" });
         book.AddChapter("page", "EPUB/page.xhtml", "Page", "<div id='frame'><div style='width:80px;height:80px;background:#124e80'></div></div>");
         book.SetFixedLayoutPage("page", new EpubFixedLayoutPage(200, 200) { Regions = new[] { new EpubFixedLayoutRegion("frame", 20, top, 100, 20) } });
         return book;

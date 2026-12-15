@@ -99,7 +99,7 @@ public sealed class EpubMergeBodyScopeContracts {
     }
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Body scopes", "en", new EpubPublicationCreateOptions { Version = version });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Body scopes", Language = "en", Version = version });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1>First</h1><p>Introduction.</p><a href='two.xhtml#second-body'>Second</a>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1>Second</h1><p aria-describedby='second-body'>Main text.</p>");
         foreach (var item in new[] { ("one", "first-body", "first", "color:navy"), ("two", "second-body", "second", "color:maroon") }) {

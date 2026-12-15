@@ -75,7 +75,7 @@ public sealed class EpubStructureAuthoringContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Print pages", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Print pages", Language = "en" });
         book.AddChapter("chapter", "EPUB/text/chapter.xhtml", "Chapter", "<h1>Chapter</h1><p><span id='p-one'/>First page.</p><p><span id='p-two'/>Second page.</p>");
         return book;
     }

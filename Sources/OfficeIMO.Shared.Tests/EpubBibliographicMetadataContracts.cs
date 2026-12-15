@@ -122,7 +122,7 @@ public sealed class EpubBibliographicMetadataContracts {
 
     private static EpubDocument Reopen(EpubPublication book) => EpubDocument.Load(new MemoryStream(book.Write().Bytes));
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Bibliographic metadata", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bibliographic metadata", Language = "en" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<h1>Chapter</h1><p>Text.</p>");
         return book;
     }

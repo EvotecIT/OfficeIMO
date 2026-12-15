@@ -25,6 +25,8 @@ public sealed class EpubManuscriptOptions {
     public EpubTypographyProfile TypographyProfile { get; set; } = EpubTypographyProfile.Basic;
     /// <summary>Optional application resolver. Import never opens files or contacts the network implicitly.</summary>
     public HtmlRenderResourceResolver? ResourceResolver { get; set; }
+    /// <summary>Receives the import report from <see cref="HtmlEpubConverterExtensions.ToEpub"/>, also when nothing was lost.</summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
     /// <summary>Maximum encoded bytes accepted for one manuscript resource.</summary>
     public long MaxResourceBytes { get; set; } = 10L * 1024 * 1024;
     /// <summary>Maximum encoded resource bytes accepted for one manuscript.</summary>
@@ -34,7 +36,7 @@ public sealed class EpubManuscriptOptions {
     /// <summary>Copies these settings without checking them. The import checks them when it starts.</summary>
     public EpubManuscriptOptions Clone() => new EpubManuscriptOptions {
         Title = Title, Language = Language, Identifier = Identifier, Creator = Creator, ChapterHeadingLevel = ChapterHeadingLevel, ChapterStarts = ChapterStarts,
-        IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, MaxResourceBytes = MaxResourceBytes,
+        IncludeDefaultStyles = IncludeDefaultStyles, TypographyProfile = TypographyProfile, ResourceResolver = ResourceResolver, OnReport = OnReport, MaxResourceBytes = MaxResourceBytes,
         MaxTotalResourceBytes = MaxTotalResourceBytes, MaxResourceCount = MaxResourceCount,
         RetentionLimits = RetentionLimits == null ? null! : new EpubPublicationLoadOptions {
             MaxInputBytes = RetentionLimits.MaxInputBytes, MaxExpandedBytes = RetentionLimits.MaxExpandedBytes,

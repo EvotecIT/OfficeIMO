@@ -10,9 +10,9 @@ internal static class ManuscriptRelationshipsFixture {
             "<p><a href='#independent'>Continue to the independent chapter</a></p></section>" +
             "<h1 id='independent'>Independent chapter</h1><p><a href='#detail'>Return to the detail heading</a></p>" +
             "</body></html>");
-        var result = EpubManuscript.ImportHtml(source, new EpubManuscriptOptions {
+        var result = source.ToEpubAsync(new EpubManuscriptOptions {
             Identifier = "urn:officeimo:fixture:manuscript-relationships", TypographyProfile = EpubTypographyProfile.Prose
-        });
+        }).GetAwaiter().GetResult();
         result.ThrowIfLoss();
         var book = result.Value;
         if (book.Spine.Count != 2) throw new InvalidDataException("Related sections must share a chapter while the independent heading starts another.");

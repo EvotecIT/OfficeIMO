@@ -62,7 +62,7 @@ public sealed class EpubMergeBothSelectorContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Both chapter selectors", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Both chapter selectors", Language = "en" });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<h1 id='heading'>First</h1><a href='two.xhtml#heading'>Continue</a>");
         book.AddChapter("two", "EPUB/two.xhtml", "Second", "<h1 id='heading'>Second</h1><a href='#heading'>Local</a>");
         book.AddChapter("three", "EPUB/three.xhtml", "Third", "<h1>Third</h1>");

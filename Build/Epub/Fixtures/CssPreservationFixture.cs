@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 internal static class CssPreservationFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("CSS preservation qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:css-preservation" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "CSS preservation qualification", Language = "en", Identifier = "urn:officeimo:fixture:css-preservation" });
         book.AddResource("texture", "EPUB/texture.svg", "image/svg+xml", Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' xml:lang='en' width='2' height='2'><rect width='2' height='2' fill='#f4f8fc'/></svg>"));
         book.AddStylesheet("style", "EPUB/style.css", """

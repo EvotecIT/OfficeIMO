@@ -88,7 +88,7 @@ public sealed class EpubEditionComparisonContracts {
 
     [Fact]
     public void UnnamedSiblingParagraphsKeepTheirDistinctStructuralLocators() {
-        var before = EpubPublication.Create("Many paragraphs", "en");
+        var before = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Many paragraphs", Language = "en" });
         before.AddChapter("one", "EPUB/one.xhtml", "One",
             string.Concat(Enumerable.Range(0, 2000).Select(i => "<p>Paragraph " + i + "</p>")));
         var after = EpubPublication.Load(new MemoryStream(before.Write().Bytes));
@@ -105,7 +105,7 @@ public sealed class EpubEditionComparisonContracts {
 
     [Fact]
     public void ChangedTextBlockLimitRejectsInsteadOfReturningAPartialReport() {
-        var before = EpubPublication.Create("Many paragraphs", "en");
+        var before = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Many paragraphs", Language = "en" });
         before.AddChapter("one", "EPUB/one.xhtml", "One", string.Concat(Enumerable.Range(0, 10_000).Select(i => "<p id='p" + i + "'>Before</p>")));
         var after = EpubPublication.Load(new MemoryStream(before.Write().Bytes));
         var xml = after.GetContentXml("one");
@@ -117,7 +117,7 @@ public sealed class EpubEditionComparisonContracts {
     }
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Book", "en", new EpubPublicationCreateOptions { Version = version });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en", Version = version });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p id='paragraph'>Original</p>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Second</p>");
         return book;

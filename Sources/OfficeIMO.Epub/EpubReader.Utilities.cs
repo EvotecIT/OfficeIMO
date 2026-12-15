@@ -166,7 +166,7 @@ internal static partial class EpubReader {
     private static EpubLoadOptions Normalize(EpubLoadOptions? options) {
         var source = options ?? new EpubLoadOptions();
         var normalized = new EpubLoadOptions {
-            MaxPackageBytes = source.MaxPackageBytes,
+            MaxInputBytes = source.MaxInputBytes,
             MaxArchiveEntries = source.MaxArchiveEntries,
             MaxTotalUncompressedBytes = source.MaxTotalUncompressedBytes,
             MaxPackageMetadataBytes = source.MaxPackageMetadataBytes,
@@ -189,7 +189,7 @@ internal static partial class EpubReader {
             FallbackToHtmlScan = source.FallbackToHtmlScan
         };
 
-        if (normalized.MaxPackageBytes < 1) normalized.MaxPackageBytes = 1;
+        if (normalized.MaxInputBytes < 1) normalized.MaxInputBytes = 1;
         if (normalized.MaxArchiveEntries < 1) normalized.MaxArchiveEntries = 1;
         if (normalized.MaxTotalUncompressedBytes < 1) normalized.MaxTotalUncompressedBytes = 1;
         if (normalized.MaxPackageMetadataBytes < 1) normalized.MaxPackageMetadataBytes = 1;

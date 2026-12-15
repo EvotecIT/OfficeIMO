@@ -46,7 +46,7 @@ public sealed class EpubContentBatchContracts {
 
     [Fact]
     public void AggregateRetentionIsEnforcedWhileBatchPayloadsAreStaged() {
-        var book = EpubPublication.Create("Bounded", "en", new EpubPublicationCreateOptions { Limits = new EpubPublicationLoadOptions {
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded", Language = "en", Limits = new EpubPublicationLoadOptions {
             MaxExpandedBytes = 12_000,
             MaxEntryBytes = 8_000
         } });
@@ -65,7 +65,7 @@ public sealed class EpubContentBatchContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Editorial", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Editorial", Language = "en" });
         book.AddChapter("target", "EPUB/target.xhtml", "Target", "<p id='old'>Original</p>");
         book.AddChapter("source", "EPUB/source.xhtml", "Source", "<p><a href='target.xhtml#old'>Target</a></p>");
         return book;

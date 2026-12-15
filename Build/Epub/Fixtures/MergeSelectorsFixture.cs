@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 internal static class MergeSelectorsFixture {
     internal static EpubPublication Create(bool nested = false) {
-        var book = EpubPublication.Create(nested ? "Nested merge selector qualification" : "Merge selector qualification", "en", new EpubPublicationCreateOptions { Identifier = nested ? "urn:officeimo:fixture:merge-nested-selectors" : "urn:officeimo:fixture:merge-selectors" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = nested ? "Nested merge selector qualification" : "Merge selector qualification", Language = "en", Identifier = nested ? "urn:officeimo:fixture:merge-nested-selectors" : "urn:officeimo:fixture:merge-selectors" });
         book.AddStylesheet("shared", "EPUB/shared.css", """
             @import "styles/headings.css";
             html { font:18px/1.5 sans-serif; color:#202020; background:white }

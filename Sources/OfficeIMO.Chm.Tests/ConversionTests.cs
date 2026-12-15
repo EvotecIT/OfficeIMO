@@ -49,7 +49,7 @@ public sealed class ConversionTests {
     [Fact]
     public async Task EpubReopensWithHierarchyAndEmbeddedResources() {
         ChmDocument book = ChmDocument.Load(ChmFixture.Book());
-        EpubManuscriptResult imported = await book.ConvertToEpubWithEvidenceAsync();
+        var imported = await book.ConvertToEpubWithEvidenceAsync();
         Assert.True(imported.Succeeded, string.Join("\n", imported.Report.Diagnostics.Select(item => item.Code + ": " + item.Message)));
         var result = book.ConvertToEpubBytesWithEvidence(writeOptions: new EpubSaveOptions { ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
         using var stream = new MemoryStream(result.Value); EpubDocument reopened = EpubDocument.Load(stream);

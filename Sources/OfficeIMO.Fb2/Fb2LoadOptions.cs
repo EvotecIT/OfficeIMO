@@ -6,6 +6,6 @@ public sealed class Fb2LoadOptions {
     /// uses the file name when this is null; loading from a stream uses <c>book.fb2</c>.</summary>
     public string? SourceName { get; set; }
 
-    /// <summary>Maximum input bytes, capped by <see cref="Fb2Document.MaxInputBytes"/>.</summary>
+    /// <summary>Maximum input bytes, at most 32 MiB, which is also the XML payload ceiling.</summary>
     public long MaxInputBytes { get; set; } = Fb2Document.MaxInputBytes;
 }

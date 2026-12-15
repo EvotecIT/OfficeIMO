@@ -95,14 +95,14 @@ public sealed class EpubFixedLayoutContracts {
         var book = Book(); var before = book.Write().Bytes;
         Assert.Throws<InvalidDataException>(() => book.SetFixedLayoutPage("navigation", new EpubFixedLayoutPage(800, 600)));
         Assert.Equal(before, book.Write().Bytes);
-        var epub2 = EpubPublication.Create("Legacy", options: new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
+        var epub2 = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Legacy", Version = EpubVersion.Epub2 });
         epub2.AddChapter("page", "EPUB/page.xhtml", "Page", "<p>Text</p>"); before = epub2.Write().Bytes;
         Assert.Throws<NotSupportedException>(() => epub2.SetFixedLayoutPage("page", new EpubFixedLayoutPage(800, 600)));
         Assert.Equal(before, epub2.Write().Bytes);
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Page canvas", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:fixed-layout" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Page canvas", Language = "en", Identifier = "urn:example:fixed-layout" });
         book.AddChapter("page", "EPUB/page.xhtml", "A page", "<h1 id='title'>A page</h1><section aria-labelledby='title'><p id='first'>First in reading order.</p><p id='second'>Second, with a <a href='#first'>backlink</a>.</p></section>");
         return book;
     }

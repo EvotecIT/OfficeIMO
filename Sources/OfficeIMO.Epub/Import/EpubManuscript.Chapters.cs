@@ -2,7 +2,7 @@ using OfficeIMO.Html;
 
 namespace OfficeIMO.Epub;
 
-public static partial class EpubManuscript {
+internal static partial class EpubManuscript {
     private sealed class Chapter {
         internal string Title = string.Empty;
         internal string Path = string.Empty;

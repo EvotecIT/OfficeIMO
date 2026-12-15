@@ -4,8 +4,7 @@ namespace OfficeIMO.Mobi;
 
 /// <summary>An unencrypted PalmDOC, Mobipocket or Kindle Format 8 ebook, read and ready to convert to EPUB.</summary>
 public sealed class MobiDocument {
-    /// <summary>Maximum Palm database input size.</summary>
-    public const long MaxInputBytes = 64L * 1024 * 1024;
+    internal const long MaxInputBytes = 64L * 1024 * 1024;
 
     private readonly MobiReader.Book _book;
 

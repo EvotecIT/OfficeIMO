@@ -11,7 +11,7 @@ public sealed class EpubChapterMergeMetadataContracts {
 
     [Fact]
     public void ManyRefinementsToLongRetainedPositionStopAtMetadataBudget() {
-        var authored = EpubPublication.Create("Bounded refinements", "en");
+        var authored = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bounded refinements", Language = "en" });
         authored.AddChapter("one", "EPUB/one.xhtml", "First", "<p>First</p>");
         authored.AddChapter("two", "EPUB/two.xhtml", "Second", "<p>Second</p>");
         XDocument package = authored.GetPackageXml();
@@ -83,7 +83,7 @@ public sealed class EpubChapterMergeMetadataContracts {
 
     [Fact]
     public void RefinementRetargetingRequiresEpub3() {
-        var book = EpubPublication.Create("Merge metadata", "en", new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Merge metadata", Language = "en", Version = EpubVersion.Epub2 });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>First</p>");
         book.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Second</p>");
         byte[] before = book.Write().Bytes;
@@ -92,7 +92,7 @@ public sealed class EpubChapterMergeMetadataContracts {
     }
 
     private static EpubPublication Prepared(bool firstHasId, string resourceTarget, string positionTarget, bool extension = false) {
-        var authored = EpubPublication.Create("Merge metadata", "en");
+        var authored = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Merge metadata", Language = "en" });
         authored.AddChapter("one", "EPUB/one.xhtml", "One", "<p>First</p>");
         authored.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Second</p>");
         var package = authored.GetPackageXml();

@@ -31,9 +31,9 @@ internal static partial class EpubReader {
 
         EpubLoadOptions effective = Normalize(options);
         try {
-            return ReadBytes(OfficeStreamReader.ReadAllBytes(epubStream, cancellationToken, effective.MaxPackageBytes), effective, cancellationToken);
+            return ReadBytes(OfficeStreamReader.ReadAllBytes(epubStream, cancellationToken, effective.MaxInputBytes), effective, cancellationToken);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, null,
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), effective.MaxInputBytes, null,
                 exception.Message, exception);
         }
     }
@@ -50,11 +50,11 @@ internal static partial class EpubReader {
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(
                 epubStream,
                 cancellationToken,
-                effective.MaxPackageBytes).ConfigureAwait(false);
+                effective.MaxInputBytes).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             return ReadBytes(bytes, effective, cancellationToken);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, null,
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), effective.MaxInputBytes, null,
                 exception.Message, exception);
         }
     }
@@ -73,13 +73,13 @@ internal static partial class EpubReader {
     private static EpubDocument ReadArchiveBounded(Stream stream, EpubLoadOptions effective,
         CancellationToken cancellationToken) {
         long length = stream.Length;
-        if (length > effective.MaxPackageBytes) {
-            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, length,
-                $"EPUB package size {length} exceeds MaxPackageBytes ({effective.MaxPackageBytes}).");
+        if (length > effective.MaxInputBytes) {
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), effective.MaxInputBytes, length,
+                $"EPUB package size {length} exceeds MaxInputBytes ({effective.MaxInputBytes}).");
         }
 
         if (length > int.MaxValue) {
-            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxPackageBytes), int.MaxValue, length,
+            throw PackageLimit("epub.package.size-limit", nameof(EpubLoadOptions.MaxInputBytes), int.MaxValue, length,
                 $"EPUB package size {length} exceeds the supported package size.");
         }
 

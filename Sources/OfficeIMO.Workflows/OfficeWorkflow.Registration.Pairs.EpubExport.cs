@@ -19,7 +19,7 @@ public static partial class OfficeWorkflow {
                 return await ExportPublicationAsync(publication, output, options, token, imported.Report).ConfigureAwait(false);
             }
             var reading = new EpubLoadOptions {
-                MaxPackageBytes = options.MaxInputBytes,
+                MaxInputBytes = options.MaxInputBytes,
                 MaxPackageMetadataBytes = Math.Min(4L * 1024 * 1024, options.MaxXmlCharactersInPart),
                 IncludeRawHtml = true,
                 IncludeResourceData = true,

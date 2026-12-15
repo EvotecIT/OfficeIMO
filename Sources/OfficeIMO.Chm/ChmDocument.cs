@@ -60,12 +60,11 @@ public sealed partial class ChmDocument {
         return ChmArchiveReader.Read(bytes, configured, cancellationToken);
     });
     /// <summary>Loads an independent snapshot of the supplied archive bytes.</summary>
-    public static ChmDocument Load(byte[] bytes, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Chm, () => {
-        ArgumentNullException.ThrowIfNull(bytes);
+    public static ChmDocument Load(ReadOnlyMemory<byte> bytes, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Chm, () => {
         ChmLoadOptions configured = Configure(options);
         cancellationToken.ThrowIfCancellationRequested();
-        if (bytes.LongLength > configured.MaxInputBytes) throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.");
-        return ChmArchiveReader.Read((byte[])bytes.Clone(), configured, cancellationToken);
+        if (bytes.Length > configured.MaxInputBytes) throw ChmBinary.Limit("INPUT_LIMIT", nameof(ChmLoadOptions.MaxInputBytes), configured.MaxInputBytes, "The CHM archive exceeds MaxInputBytes.");
+        return ChmArchiveReader.Read(bytes.ToArray(), configured, cancellationToken);
     });
     /// <summary>Asynchronously snapshots a file and parses it with cooperative cancellation.</summary>
     public static async Task<ChmDocument> LoadAsync(string path, ChmLoadOptions? options = null, CancellationToken cancellationToken = default) {

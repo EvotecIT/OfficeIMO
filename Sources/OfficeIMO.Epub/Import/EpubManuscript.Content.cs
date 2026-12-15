@@ -3,7 +3,7 @@ using OfficeIMO.Html;
 
 namespace OfficeIMO.Epub;
 
-public static partial class EpubManuscript {
+internal static partial class EpubManuscript {
     private static readonly HashSet<string> OmittedElements = new HashSet<string>(new[] {
         "script", "iframe", "object", "embed", "form", "input", "button", "select", "textarea", "base", "link", "meta", "style"
     }, StringComparer.OrdinalIgnoreCase);

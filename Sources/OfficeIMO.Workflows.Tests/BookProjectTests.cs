@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed class BookProjectTests {
     [Fact]
     public void ChapterMergeIsUndoableAndRetainsChapterNavigationAfterProjectReopen() {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>First</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Second</p>");
         var project = BookProject.FromEpub(publication.Write().Bytes);
@@ -24,7 +24,7 @@ public sealed class BookProjectTests {
 
     [Fact]
     public void ChapterSplitParticipatesInUndoRedoAndProjectPersistence() {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<h1>First</h1><p id='cut'>Second</p>");
         var project = BookProject.FromEpub(publication.Write().Bytes);
         project.SplitChapter("one", "cut", "two", "EPUB/parts/two.xhtml", "Two");
@@ -63,7 +63,7 @@ public sealed class BookProjectTests {
     [InlineData("remove", EpubVersion.Epub2)]
     [InlineData("batch", EpubVersion.Epub2)]
     public void TruncatedNavigationCannotBeUsedToRewriteThePublication(string operation, EpubVersion version) {
-        var publication = EpubPublication.Create("Book", "en", new EpubPublicationCreateOptions { Version = version });
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en", Version = version });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
         publication.Navigation(new[] { new EpubNavigationEntry("One", "EPUB/one.xhtml"), new EpubNavigationEntry("Two", "EPUB/two.xhtml") }
@@ -82,7 +82,7 @@ public sealed class BookProjectTests {
     [InlineData(EpubVersion.Epub3)]
     [InlineData(EpubVersion.Epub2)]
     public void OversizedNavigationIsRetainedWhenItsProjectionCannotBeEdited(EpubVersion version) {
-        var publication = EpubPublication.Create("Book", "en", new EpubPublicationCreateOptions { Version = version });
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en", Version = version });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         XDocument navigation = publication.GetContentXml("navigation");
         navigation.Root!.Add(new XComment(new string('x', 5 * 1024 * 1024)));
@@ -94,7 +94,7 @@ public sealed class BookProjectTests {
     }
     [Fact]
     public void NavigationBeyondTheReaderDepthIsPreservedWhenRenameIsRejected() {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         var nested = new EpubNavigationEntry("Leaf", "EPUB/one.xhtml");
         for (int depth = 0; depth < 64; depth++) nested = new EpubNavigationEntry("Level " + depth, "EPUB/one.xhtml", [nested]);
@@ -106,7 +106,7 @@ public sealed class BookProjectTests {
     }
     [Fact]
     public void RemovingAChapterCannotDiscardTruncatedPageListOrLandmarks() {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
         publication.Navigation([new("One", "EPUB/one.xhtml"), new("Two", "EPUB/two.xhtml")],
@@ -119,7 +119,7 @@ public sealed class BookProjectTests {
     }
     [Fact]
     public void ChapterRenameUpdatesOnlyItsPrimaryNavigationLabelIncludingNestedEntries() {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<h1 id='one'>One</h1><h2 id='details'>Details</h2>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
         publication.Navigation(new[] {
@@ -136,7 +136,7 @@ public sealed class BookProjectTests {
     [InlineData(true)]
     [InlineData(false)]
     public void PreviewUsesSpineIdentityWhenAnEarlierChapterExceedsTheReadBudget(bool selectLargeChapter) {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("large", "EPUB/large.xhtml", "Large", "<p>Large</p><!--" + new string('x', 5 * 1024 * 1024) + "-->");
         publication.AddChapter("small", "EPUB/small.xhtml", "Small", "<p>Small selected chapter</p>");
         var project = BookProject.FromEpub(publication.Write().Bytes);
@@ -157,7 +157,7 @@ public sealed class BookProjectTests {
     }
     [Fact]
     public void ExistingProjectStylesheetPathsAreRetainedAndForeignIdentifierCollisionsAreAtomic() {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddStylesheet("book-project-style", "EPUB/styles/custom style.css", "p{color:red}");
         publication.AddChapter("chapter", "EPUB/text/one.xhtml", "One", "<p>Body</p>");
         var project = BookProject.FromEpub(publication.Write().Bytes);
@@ -208,7 +208,7 @@ public sealed class BookProjectTests {
     }
     [Fact]
     public void ProjectSaveReopensImportedPublicationAndRetainsReviewAcceptance() {
-        var imported = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script><h1>Two</h1><p>Final</p>"));
+        var imported = HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script><h1>Two</h1><p>Final</p>").ToEpubAsync().GetAwaiter().GetResult();
         BookProject project = BookProject.FromImport(imported);
         Assert.False(project.CanExport);
         Assert.Throws<InvalidOperationException>(() => project.ToEpubBytes());
@@ -251,11 +251,11 @@ public sealed class BookProjectTests {
 
     [Fact]
     public void FailedImportCannotBeAcceptedAsReadyForExport() {
-        var project = BookProject.FromImport(EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Broken</title><h1>One</h1><a href='#missing'>Missing</a>")));
+        var project = BookProject.FromImport(HtmlConversionDocument.Parse("<title>Broken</title><h1>One</h1><a href='#missing'>Missing</a>").ToEpubAsync().GetAwaiter().GetResult());
         Assert.False(project.CanExport);
         Assert.Throws<InvalidOperationException>(project.AcknowledgeImportLoss);
         Assert.Throws<InvalidOperationException>(() => project.ToEpubBytes());
     }
-    private static BookProject Source() => BookProject.FromImport(EpubManuscript.ImportHtml(HtmlConversionDocument.Parse(
-        "<title>Book</title><h1 id='one'>One</h1><p><a href='#two'>Next</a></p><h1 id='two'>Two</h1><p><a href='#one'>Back</a></p>")));
+    private static BookProject Source() => BookProject.FromImport(HtmlConversionDocument.Parse(
+        "<title>Book</title><h1 id='one'>One</h1><p><a href='#two'>Next</a></p><h1 id='two'>Two</h1><p><a href='#one'>Back</a></p>").ToEpubAsync().GetAwaiter().GetResult());
 }

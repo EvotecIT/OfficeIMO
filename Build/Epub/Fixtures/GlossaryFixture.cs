@@ -2,7 +2,7 @@ using OfficeIMO.Epub;
 
 internal static class GlossaryFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Glossary qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:glossary" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Glossary qualification", Language = "en", Identifier = "urn:officeimo:fixture:glossary" });
         book.AddStylesheet("style", "EPUB/style.css", EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
         book.AddChapter("source", "EPUB/text/chapter.xhtml", "Chapter",
             "<h1>Publishing terms</h1><p>A <a id='ref-one'>reflowable book</a> adapts to reader settings.</p>" +

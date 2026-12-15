@@ -11,7 +11,7 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
     public static ProjectLoadOptions UntrustedDefaults => new ProjectLoadOptions {
         AccessMode = DocumentAccessMode.ReadOnly,
         MaxInputBytes = 16L * 1024 * 1024,
-        MaxCharacters = 16L * 1024 * 1024,
+        MaxXmlCharacters = 16L * 1024 * 1024,
         MaxCompoundEntries = 2048,
         MaxCompoundStreams = 1024,
         MaxDepth = 64,
@@ -34,7 +34,7 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
     /// <summary>Maximum materialized compound streams for native input.</summary>
     public int MaxCompoundStreams { get; set; } = 2048;
     /// <summary>Maximum XML characters before materialization.</summary>
-    public long MaxCharacters { get; set; } = 64L * 1024 * 1024;
+    public long MaxXmlCharacters { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum XML nesting depth.</summary>
     public int MaxDepth { get; set; } = 128;
     /// <summary>Maximum task outline level, independent of XML element nesting.</summary>
@@ -61,7 +61,7 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
 
     internal void ValidateLimits() {
         if (SourceName != null) ProjectDocument.RejectGlobalTemplate(SourceName);
-        if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue || MaxCompoundEntries < 1 || MaxCompoundStreams < 1 || MaxCharacters < 1 || MaxDepth < 1 || MaxOutlineDepth < 1 ||
+        if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue || MaxCompoundEntries < 1 || MaxCompoundStreams < 1 || MaxXmlCharacters < 1 || MaxDepth < 1 || MaxOutlineDepth < 1 ||
             MaxElements < 1 || MaxAttributes < 1 || MaxTasks < 1 || MaxEntities < 1 || MaxNativeValues < 1 ||
             MaxTimephasedValues < 1 || MaxDiagnostics < 1) throw new ArgumentOutOfRangeException(nameof(ProjectLoadOptions), "All limits must be positive and in-memory input must fit an Int32 byte array.");
         if (!Enum.IsDefined(typeof(DocumentAccessMode), AccessMode) || !Enum.IsDefined(typeof(DocumentPersistenceMode), PersistenceMode))

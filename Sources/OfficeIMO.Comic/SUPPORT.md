@@ -14,8 +14,7 @@
 
 Page numbering and ComicInfo indices exclude images in dot-prefixed directories and `__MACOSX` folders at any depth.
 
-Set `ComicLoadOptions.Password` for `ComicDocument.Load`, set `ComicCbzExportOptions.Password` for
-`ComicWriter.ExportCbz`, set `ReaderOptions.OpenPassword` for Reader, or set
+Set `ComicLoadOptions.Password` for `ComicDocument.Load`, set `ReaderOptions.OpenPassword` for Reader, or set
 `OfficeConversionOptions.SourcePassword` for comic conversion. Reader classifies
 missing credentials as `password-required` and rejected credentials as
 `invalid-password`. A successful CBZ export contains the verified page bytes.

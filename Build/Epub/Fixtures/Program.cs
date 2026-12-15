@@ -15,24 +15,24 @@ Directory.CreateDirectory(outputDirectory);
 var evidence = new List<object>();
 foreach (EpubTypographyProfile profile in Enum.GetValues<EpubTypographyProfile>()) {
     string name = profile.ToString().ToLowerInvariant();
-    var imported = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse(FixtureContent.Manuscript), new EpubManuscriptOptions {
+    var imported = HtmlConversionDocument.Parse(FixtureContent.Manuscript).ToEpubAsync(new EpubManuscriptOptions {
         Title = profile + " typography", TypographyProfile = profile, ChapterHeadingLevel = 0,
         Identifier = "urn:officeimo:fixture:typography:" + name
-    });
+    }).GetAwaiter().GetResult();
     imported.Report.ThrowIfLoss();
-    imported.Publication.AccessibilityMetadata(new EpubAccessibilityMetadata {
+    imported.Value.AccessibilityMetadata(new EpubAccessibilityMetadata {
         AccessModes = new[] { "textual", "visual" }, SufficientAccessModes = new IReadOnlyList<string>[] { new[] { "textual" } },
         Features = new[] { "structuralNavigation", "tableOfContents", "alternativeText" }, Hazards = new[] { "none" },
         Summary = "Prose, Arabic and Japanese text, a table, wrapping code, and a labelled vector. No flashing, motion, or audio."
     });
-    byte[] bytes = imported.Publication.ToBytes(new EpubSaveOptions { ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
+    byte[] bytes = imported.Value.ToBytes(new EpubSaveOptions { ModifiedAt = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero) });
     string epub = Path.Combine(outputDirectory, name + ".epub");
     File.WriteAllBytes(epub, bytes);
     string expanded = Path.Combine(outputDirectory, name);
     ZipFile.ExtractToDirectory(epub, expanded);
     var previewPaths = new List<string>();
     foreach (string mode in new[] { "light", "dark", "large" }) {
-        string chapterPath = imported.Publication.Manifest.Single(item => item.Id == "chapter-1").Reference.ContainerPath!;
+        string chapterPath = imported.Value.Manifest.Single(item => item.Id == "chapter-1").Reference.ContainerPath!;
         string source = Path.Combine(expanded, chapterPath.Replace('/', Path.DirectorySeparatorChar));
         XDocument preview = XDocument.Load(source, LoadOptions.PreserveWhitespace);
         preview.DocumentType?.Remove();
@@ -50,7 +50,7 @@ foreach (EpubTypographyProfile profile in Enum.GetValues<EpubTypographyProfile>(
         previewPaths.Add(Path.GetRelativePath(outputDirectory, previewPath).Replace('\\', '/'));
     }
     evidence.Add(new { profile = name, epub = name + ".epub", sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(), previews = previewPaths,
-        nativePreflight = InspectFixture(imported.Publication) });
+        nativePreflight = InspectFixture(imported.Value) });
 }
 WriteFixture("read-aloud", MediaOverlayFixture.Create());
 WriteFixture("read-aloud-revised", MediaOverlayFixture.Revised());

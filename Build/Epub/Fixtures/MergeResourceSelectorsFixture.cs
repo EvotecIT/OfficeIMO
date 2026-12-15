@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 internal static class MergeResourceSelectorsFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Merge resource selector qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:merge-resource-selectors" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Merge resource selector qualification", Language = "en", Identifier = "urn:officeimo:fixture:merge-resource-selectors" });
         book.AddStylesheet("shared", "EPUB/shared.css", """
             @import "styles/links.css";
             html { font:18px/1.5 sans-serif; color:#202020; background:white }

@@ -2,7 +2,7 @@ using OfficeIMO.Epub;
 
 internal static class MergeContextSelectorsFixture {
     internal static EpubPublication Create(bool merge = true) {
-        var book = EpubPublication.Create("Merge selector context qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:merge-context-selectors" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Merge selector context qualification", Language = "en", Identifier = "urn:officeimo:fixture:merge-context-selectors" });
         book.AddStylesheet("base", "EPUB/base.css", "html{font:18px/1.5 sans-serif;color:#202020;background:white} body{margin:2rem} p{padding:.5rem}");
         book.AddStylesheet("rules", "EPUB/rules.css", """
             map[name=map] p {color:#185b3a;font-weight:bold;border-left:6px solid #185b3a}

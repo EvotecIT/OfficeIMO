@@ -63,7 +63,7 @@ public sealed class EpubRegionInkInspectionTests {
     }
 
     private static EpubPublication Book(int glyphHeight, string regionStyle, string childStyle) {
-        var book = EpubPublication.Create("Region text ink", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Region text ink", Language = "en" });
         book.AddChapter("page", "EPUB/page.xhtml", "Page", "<div id='frame'><div id='text'>A</div></div>");
         book.AddResource("font", "EPUB/ink.ttf", "font/ttf", ManagedTextShapingTestAssets.CreateFontWithTallGlyph('A', glyphHeight));
         book.SetFixedLayoutPage("page", new EpubFixedLayoutPage(200, 200) {

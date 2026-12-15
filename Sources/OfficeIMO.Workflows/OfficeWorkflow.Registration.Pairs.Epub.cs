@@ -17,7 +17,7 @@ public static partial class OfficeWorkflow {
         EpubPublicationLoadOptions? retentionLimits, CancellationToken token) {
         EpubPublicationLoadOptions limits = retentionLimits ?? new EpubPublicationLoadOptions();
         var reading = new EpubLoadOptions {
-            MaxPackageBytes = maximumOutputBytes,
+            MaxInputBytes = maximumOutputBytes,
             MaxArchiveEntries = limits.MaxEntries,
             MaxPackageMetadataBytes = Math.Max(limits.MaxMetadataBytes, limits.MaxEntryBytes),
             MaxChapters = limits.MaxEntries,
@@ -63,10 +63,8 @@ public static partial class OfficeWorkflow {
         private static OfficeConversionReport ConvertAzw3(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken token, long? stagedInputLimit = null) {
             try {
-                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, new EpubAzw3ExportOptions {
-                    MaxInputBytes = stagedInputLimit ?? options.MaxInputBytes, MaxOutputBytes = options.MaxOutputBytes,
-                    LossPolicy = options.LossPolicy
-                }, token);
+                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaxInputBytes,
+                    new EpubAzw3ExportOptions { MaxOutputBytes = options.MaxOutputBytes, LossPolicy = options.LossPolicy }, token);
                 return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: report.ItemsWritten,
                     diagnostics: report.Diagnostics);
             } catch (OfficeConversionException error) {

@@ -25,7 +25,7 @@ internal static class BibliographyFixture {
             .Render(new[] { first, second, third });
         if (rendered.Bibliography.Count != 2 || rendered.Bibliography[0].Key != "source-two")
             throw new InvalidDataException("The fixture requires title-sorted CSL bibliography output.");
-        var book = EpubPublication.Create("Bibliography qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:bibliography" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bibliography qualification", Language = "en", Identifier = "urn:officeimo:fixture:bibliography" });
         book.AddChapter("source", "EPUB/text/chapter.xhtml", "Chapter",
             "<h1>Sources</h1>" + string.Concat(rendered.Citations.Select(citation =>
                 "<p>Citation <a id=\"" + citation.Key + "\">" + citation.Content + "</a>.</p>")));

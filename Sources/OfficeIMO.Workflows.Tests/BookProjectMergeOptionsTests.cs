@@ -36,7 +36,7 @@ public sealed class BookProjectMergeOptionsTests {
     };
 
     private static BookProject Project() {
-        var publication = EpubPublication.Create("Book", "en");
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<h1>One</h1><p><a href='two.xhtml#body'>Next</a></p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<h1>Two</h1><p>Second</p>");
         foreach (string id in new[] { "one", "two" }) {

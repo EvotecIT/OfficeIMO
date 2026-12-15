@@ -188,7 +188,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 odf.AddPage("Evidence").Shapes.AddTextBox(new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(10), OfficeIMO.OfficeLength.Centimeters(2)), text);
                 return odf;
             case "Epub":
-                var epub = OfficeIMO.Epub.EpubPublication.Create("Evidence");
+                var epub = OfficeIMO.Epub.EpubPublication.Create(new OfficeIMO.Epub.EpubPublicationCreateOptions { Title = "Evidence" });
                 epub.AddChapter("opening", "EPUB/text/opening.xhtml", "Opening", "<p>" + text + "</p>");
                 return epub;
             case "Visio":

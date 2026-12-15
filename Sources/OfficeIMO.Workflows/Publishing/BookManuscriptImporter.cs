@@ -9,9 +9,9 @@ namespace OfficeIMO.Workflows;
 /// <summary>Composes the canonical Word, Markdown, HTML and EPUB owners for reflowable manuscript publishing.</summary>
 public static partial class BookManuscriptImporter {
     /// <summary>Imports a Word document using its semantic HTML projection and retains the projection's fidelity report.</summary>
-    public static Task<EpubManuscriptResult> ImportWordAsync(WordDocument document, EpubManuscriptOptions options,
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportWordAsync(WordDocument document, EpubManuscriptOptions options,
         HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
-        ImportWordCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken);
+        (await ImportWordCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken).ConfigureAwait(false)).ToConversionResult();
 
     private static async Task<EpubManuscriptResult> ImportWordCoreAsync(WordDocument document, EpubManuscriptOptions options,
         HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken,
@@ -39,9 +39,9 @@ public static partial class BookManuscriptImporter {
     }
 
     /// <summary>Imports typed Markdown as static semantic HTML, with no script or network execution.</summary>
-    public static Task<EpubManuscriptResult> ImportMarkdownAsync(MarkdownDocument document, EpubManuscriptOptions options,
+    public static async Task<OfficeConversionResult<EpubPublication, EpubManuscriptReport>> ImportMarkdownAsync(MarkdownDocument document, EpubManuscriptOptions options,
         HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
-        ImportMarkdownCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken);
+        (await ImportMarkdownCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken).ConfigureAwait(false)).ToConversionResult();
 
     private static Task<EpubManuscriptResult> ImportMarkdownCoreAsync(MarkdownDocument document, EpubManuscriptOptions options,
         HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {

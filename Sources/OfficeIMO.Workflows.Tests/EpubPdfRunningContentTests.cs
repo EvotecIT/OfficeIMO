@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed class EpubPdfRunningContentTests {
     [Fact]
     public void StyledConversionReportsUnsupportedStructuredRunningContentAndKeepsCssMarginText() {
-        var book = EpubPublication.Create("Running content", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:epub-pdf-running-content" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Running content", Language = "en", Identifier = "urn:officeimo:epub-pdf-running-content" });
         book.AddStylesheet("print", "EPUB/book.css", "@page { margin: 36pt; @bottom-center { content: 'CSS page ' counter(page) } }");
         book.AddChapter("first", "EPUB/first.xhtml", "First chapter", "<h1>First chapter</h1>", ["print"]);
         using var callerPdf = PdfDocument.Create();

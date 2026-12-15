@@ -4,20 +4,10 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Epub;
 
 /// <summary>Imports inert HTML manuscripts through the shared HTML owner into a reflowable EPUB 3 publication.</summary>
-public static partial class EpubManuscript {
+internal static partial class EpubManuscript {
     private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
 
-    /// <summary>Imports a prepared HTML manuscript with embedded resources. Use the asynchronous route for an application resolver.</summary>
-    public static EpubManuscriptResult ImportHtml(HtmlConversionDocument manuscript, EpubManuscriptOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(manuscript);
-        options ??= new EpubManuscriptOptions();
-        if (options.ResourceResolver != null) throw new ArgumentException("Use ImportHtmlAsync when supplying a resource resolver.", nameof(options));
-        return ImportHtmlAsync(manuscript, options, cancellationToken).GetAwaiter().GetResult();
-    }
-
-    /// <summary>Imports HTML and collects its resource dependencies through an explicitly supplied application resolver.</summary>
-    public static Task<EpubManuscriptResult> ImportHtmlAsync(HtmlConversionDocument manuscript, EpubManuscriptOptions? options = null,
+    internal static Task<EpubManuscriptResult> ImportHtmlAsync(HtmlConversionDocument manuscript, EpubManuscriptOptions? options = null,
         CancellationToken cancellationToken = default) =>
         ImportHtmlCoreAsync(manuscript, options, validatePackage: true, cancellationToken);
 
@@ -35,7 +25,7 @@ public static partial class EpubManuscript {
         var source = manuscript.CreateSourceDocumentForConversion();
         string title = options.Title ?? source.Title ?? string.Empty;
         string language = options.Language ?? source.DocumentElement?.GetAttribute("lang") ?? source.DocumentElement?.GetAttribute("xml:lang") ?? "en";
-        var publication = EpubPublication.Create(title, language, new EpubPublicationCreateOptions { Identifier = options.Identifier, Limits = options.RetentionLimits });
+        var publication = EpubPublication.Create(new EpubPublicationCreateOptions { Title = title, Language = language, Identifier = options.Identifier, Limits = options.RetentionLimits });
         string? creator = options.Creator ?? source.QuerySelector("meta[name='author']")?.GetAttribute("content");
         if (!string.IsNullOrWhiteSpace(creator)) publication.Creator = creator;
         foreach (string name in new[] { "description", "rights" }) {

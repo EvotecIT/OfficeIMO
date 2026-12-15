@@ -112,7 +112,7 @@ public sealed class EpubMediaOverlayContracts {
     [Fact]
     public void RepeatedLongCueReferencesAreRejectedBeforeOverlayConstructionCompletes() {
         string chapterPath = "EPUB/text/" + new string('a', 220) + "/" + new string('b', 220) + "/chapter.xhtml";
-        var book = EpubPublication.Create("Narration", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:smil-references" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Narration", Language = "en", Identifier = "urn:example:smil-references" });
         string paragraphs = string.Concat(Enumerable.Range(0, 24).Select(i => "<p id='p" + i + "'>Text.</p>"));
         book.AddChapter("chapter", chapterPath, "Chapter", paragraphs);
         book.AddResource("audio", "EPUB/audio/read.mp3", "audio/mpeg", new byte[] { 1, 2, 3 });
@@ -163,7 +163,7 @@ public sealed class EpubMediaOverlayContracts {
 
     [Fact]
     public void VersionPrefixAndCueBoundsAreEnforced() {
-        var legacy = EpubPublication.Create("Legacy", options: new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
+        var legacy = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Legacy", Version = EpubVersion.Epub2 });
         Assert.Throws<NotSupportedException>(() => legacy.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay(Cue("first"))));
         var book = Book(); var before = book.Write().Bytes;
         Assert.Throws<ArgumentException>(() => book.AddMediaOverlay("chapter", "overlay", "EPUB/read.smil", Overlay()));
@@ -210,7 +210,7 @@ public sealed class EpubMediaOverlayContracts {
         Cues = cues, AudioDurations = new Dictionary<string, TimeSpan> { ["audio"] = TimeSpan.FromSeconds(10) }
     };
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Narration", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:smil" });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Narration", Language = "en", Identifier = "urn:example:smil" });
         book.AddChapter("chapter", "EPUB/text/chapter one.xhtml", "Chapter", "<section id='section'><p id='first'>First.</p><p id='second:é'>Second.</p></section>");
         book.AddResource("audio", "EPUB/audio/read aloud.mp3", "audio/mpeg", new byte[] { 1, 2, 3 });
         return book;

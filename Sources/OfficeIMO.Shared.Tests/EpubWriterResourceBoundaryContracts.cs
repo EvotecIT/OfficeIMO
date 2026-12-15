@@ -174,7 +174,7 @@ public sealed class EpubWriterResourceBoundaryContracts {
     [InlineData("en-a-foo-a-bar")]
     [InlineData("sl-rozaj-rozaj")]
     public void LanguageAuthoring_RejectsMalformedTagsAtomically(string language) {
-        Assert.Throws<ArgumentException>(() => EpubPublication.Create("Book", language));
+        Assert.Throws<ArgumentException>(() => EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = language }));
         EpubPublication book = EpubWritingContracts.CreateBook();
         byte[] before = book.Write().Bytes;
         Assert.Throws<ArgumentException>(() => book.Language = language);

@@ -5,8 +5,7 @@ namespace OfficeIMO.Fb2;
 
 /// <summary>A FictionBook 2 document or single-book FB2.ZIP archive, read and ready to convert to EPUB.</summary>
 public sealed class Fb2Document {
-    /// <summary>Input and XML payload ceiling.</summary>
-    public const long MaxInputBytes = 32L * 1024 * 1024;
+    internal const long MaxInputBytes = 32L * 1024 * 1024;
 
     private readonly XElement _root;
 

@@ -23,7 +23,7 @@ public sealed class EpubTextInkInspectionTests {
     [InlineData(2000, "clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,100% 0,100% 100%,0 100%)", false, false)]
     [InlineData(700, "transform:translateY(-50px)", true, false)]
     public void TextInkReportsOverhangSeparatelyFromLayoutBoxes(int glyphHeight, string style, bool overflow, bool unmeasured) {
-        var book = EpubPublication.Create("Text ink", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Text ink", Language = "en" });
         book.AddChapter("page", "EPUB/page.xhtml", "Page", "<div id='frame'>A</div>");
         book.AddResource("font", "EPUB/ink.ttf", "font/ttf", ManagedTextShapingTestAssets.CreateFontWithTallGlyph('A', glyphHeight));
         book.SetFixedLayoutPage("page", new EpubFixedLayoutPage(200, 200) {

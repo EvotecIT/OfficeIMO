@@ -16,7 +16,7 @@ public sealed class EpubVectorTextInkTests {
     [InlineData("<g transform='translate(20,10)'><text x='10' y='40' font-size='20' font-family='Ink'>A</text></g>", false)]
     [InlineData("<text x='95' y='40' font-size='20' font-family='Ink'>A</text>", true)]
     public void InlineSvgIsInspectedInsteadOfBlanketUnmeasured(string content, bool cropped) {
-        var book = EpubPublication.Create("Vector text", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Vector text", Language = "en" });
         book.AddResource("font", "EPUB/ink.ttf", "font/ttf", ManagedTextShapingTestAssets.CreateFont('A'));
         book.AddChapter("page", "EPUB/page.xhtml", "Page", "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'>" + content + "</svg>");
         book.SetFixedLayoutPage("page", new EpubFixedLayoutPage(200, 200));

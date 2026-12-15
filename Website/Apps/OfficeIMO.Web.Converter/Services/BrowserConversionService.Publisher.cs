@@ -8,7 +8,7 @@ namespace OfficeIMO.Web.Converter.Services;
 public sealed partial class BrowserConversionService {
     private static PdfConversionPayload ConvertPublisherToPdfBytes(SelectedDocument file, BrowserPdfProfile profile) {
         var loadOptions = new PublisherLoadOptions {
-            Limits = { MaxInputBytes = (int)MaxPackageBytes },
+            MaxInputBytes = MaxPackageBytes,
             MaxPages = 128,
             MaxTotalImageBytes = 32 * 1024 * 1024,
             Fonts = BrowserPortablePdfProfile.CreateDrawingFonts()

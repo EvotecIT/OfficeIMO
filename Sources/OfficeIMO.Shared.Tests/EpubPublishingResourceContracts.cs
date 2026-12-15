@@ -20,7 +20,7 @@ public sealed class EpubPublishingResourceContracts {
         var source = HtmlConversionDocument.Parse("<title>Resources</title>" +
             (svg ? "<img alt='Diagram' src='parent.svg'>" : "<link rel='stylesheet' href='parent.css'>") + "<h1>Resources</h1>",
             new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
-        var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
+        var result = await source.ToEpubAsync(new EpubManuscriptOptions {
             MaxResourceCount = 2,
             ResourceResolver = (request, _) => {
                 requested.Add(request.Uri.AbsolutePath);
@@ -35,7 +35,7 @@ public sealed class EpubPublishingResourceContracts {
             Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
         } else {
             result.Report.ThrowIfLoss();
-            result.Publication.Write().Report.ThrowIfLoss();
+            result.Value.Write().Report.ThrowIfLoss();
         }
     }
 
@@ -47,7 +47,7 @@ public sealed class EpubPublishingResourceContracts {
         var source = HtmlConversionDocument.Parse("<title>Images</title><h1>Images</h1>" +
             string.Concat(Enumerable.Range(0, count).Select(index => "<img alt='A dot' src='image-" + index + ".png'>")),
             new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
-        var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
+        var result = await source.ToEpubAsync(new EpubManuscriptOptions {
             MaxResourceCount = count,
             ResourceResolver = (request, _) => {
                 requested.Add(request.Uri.AbsolutePath);
@@ -56,26 +56,26 @@ public sealed class EpubPublishingResourceContracts {
         });
         result.Report.ThrowIfLoss();
         Assert.Equal(count, requested.Count);
-        Assert.Equal(count, result.Publication.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("img", "http://www.w3.org/1999/xhtml")).Count());
-        result.Publication.Write().Report.ThrowIfLoss();
+        Assert.Equal(count, result.Value.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("img", "http://www.w3.org/1999/xhtml")).Count());
+        result.Value.Write().Report.ThrowIfLoss();
     }
     [Theory]
     [InlineData("<map id='sites' name='sites'><area href='#two' alt='Next' shape='rect' coords='0,0,1,1'/></map>")]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><a href='#two'><text x='0' y='1'>Next</text></a></svg>")]
     [InlineData("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 10 10'><a xlink:href='#two'><text x='0' y='1'>Next</text></a></svg>")]
     public void RetainedAreaAndSvgLinksFollowTheirTargetsAcrossSplitChapters(string link) {
-        var result = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Links</title><h1 id='one'>One</h1>" + link + "<h1 id='two'>Two</h1><p>Target</p>"));
+        var result = HtmlConversionDocument.Parse("<title>Links</title><h1 id='one'>One</h1>" + link + "<h1 id='two'>Two</h1><p>Target</p>").ToEpubAsync().GetAwaiter().GetResult();
         result.Report.ThrowIfLoss();
-        var target = result.Publication.GetContentXml("chapter-1").Descendants().Single(element => element.Name.LocalName is "area" or "a");
+        var target = result.Value.GetContentXml("chapter-1").Descendants().Single(element => element.Name.LocalName is "area" or "a");
         Assert.Equal("chapter-0002.xhtml#two", target.Attributes().Single(attribute => attribute.Name.LocalName == "href").Value);
-        result.Publication.Write().Report.ThrowIfLoss();
+        result.Value.Write().Report.ThrowIfLoss();
     }
     [Fact]
     public async Task ResponsivePictureRetainsBothSelectedSourceAndFallbackImage() {
         var requested = new HashSet<string>();
         var source = HtmlConversionDocument.Parse("<title>Picture</title><h1>Picture</h1><picture><source media='(min-width:1px)' srcset='wide.png 1x'><img alt='A dot' src='fallback.png' srcset='fallback-large.png 2x'></picture>",
             new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
-        var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
+        var result = await source.ToEpubAsync(new EpubManuscriptOptions {
             ResourceResolver = (request, _) => {
                 requested.Add(request.Uri.AbsolutePath);
                 return Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="), "image/png"));
@@ -85,9 +85,9 @@ public sealed class EpubPublishingResourceContracts {
         Assert.Contains("/wide.png", requested);
         Assert.Contains("/fallback.png", requested);
         Assert.Contains("/fallback-large.png", requested);
-        var picture = result.Publication.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("picture", "http://www.w3.org/1999/xhtml")).Single();
+        var picture = result.Value.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("picture", "http://www.w3.org/1999/xhtml")).Single();
         Assert.Contains("resource-", picture.Element(System.Xml.Linq.XName.Get("img", "http://www.w3.org/1999/xhtml"))!.Attribute("src")!.Value);
-        result.Publication.Write().Report.ThrowIfLoss();
+        result.Value.Write().Report.ThrowIfLoss();
     }
     [Theory]
     [InlineData(false)]
@@ -99,32 +99,32 @@ public sealed class EpubPublishingResourceContracts {
         var shared = new HtmlResolvedResource(System.Text.Encoding.UTF8.GetBytes(svg
             ? "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'><image width='1' height='1' href='dot.svg'/></svg>"
             : "p{background:url('dot.svg')}"), svg ? "image/svg+xml" : "text/css");
-        var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
+        var result = await source.ToEpubAsync(new EpubManuscriptOptions {
             ResourceResolver = (request, _) => Task.FromResult<HtmlResolvedResource?>(request.Uri.AbsolutePath.Contains("/parent.") ? shared :
                 new HtmlResolvedResource(System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'><rect width='1' height='1' fill='" + (request.Uri.AbsolutePath.StartsWith("/one/") ? "red" : "blue") + "'/></svg>"), "image/svg+xml"))
         });
         result.Report.ThrowIfLoss();
-        var parents = result.Publication.Manifest.Where(item => item.Id.StartsWith("manuscript-resource-") &&
-            (svg ? item.MediaType == "image/svg+xml" && System.Text.Encoding.UTF8.GetString(result.Publication.GetResourceBytes(item.Id)).Contains("<image") : item.MediaType == "text/css")).ToArray();
+        var parents = result.Value.Manifest.Where(item => item.Id.StartsWith("manuscript-resource-") &&
+            (svg ? item.MediaType == "image/svg+xml" && System.Text.Encoding.UTF8.GetString(result.Value.GetResourceBytes(item.Id)).Contains("<image") : item.MediaType == "text/css")).ToArray();
         Assert.Equal(2, parents.Length);
         foreach (var parent in parents) {
-            string content = System.Text.Encoding.UTF8.GetString(result.Publication.GetResourceBytes(parent.Id));
-            var image = result.Publication.Manifest.Single(item => item.MediaType == "image/svg+xml" && item != parent && content.Contains(System.IO.Path.GetFileName(item.Reference.ContainerPath!)));
+            string content = System.Text.Encoding.UTF8.GetString(result.Value.GetResourceBytes(parent.Id));
+            var image = result.Value.Manifest.Single(item => item.MediaType == "image/svg+xml" && item != parent && content.Contains(System.IO.Path.GetFileName(item.Reference.ContainerPath!)));
             string color = parent == parents[0] ? "red" : "blue";
-            Assert.Contains("fill=\"" + color + "\"", System.Text.Encoding.UTF8.GetString(result.Publication.GetResourceBytes(image.Id)));
+            Assert.Contains("fill=\"" + color + "\"", System.Text.Encoding.UTF8.GetString(result.Value.GetResourceBytes(image.Id)));
         }
-        result.Publication.Write().Report.ThrowIfLoss();
+        result.Value.Write().Report.ThrowIfLoss();
     }
     [Fact]
     public void ExcessiveImportFindingsStayBoundedAndCannotHideBehindSuccessfulTruncation() {
-        var result = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1>" + string.Concat(Enumerable.Repeat("<p onclick='execute()'>Text</p>", 10_001))));
+        var result = HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1>" + string.Concat(Enumerable.Repeat("<p onclick='execute()'>Text</p>", 10_001))).ToEpubAsync().GetAwaiter().GetResult();
         Assert.Equal(10_000, result.Report.Diagnostics.Count);
-        Assert.False(result.Succeeded);
+        Assert.False(result.Report.Succeeded);
         Assert.Equal("EPUB_IMPORT_DIAGNOSTIC_LIMIT", result.Report.Diagnostics.Last().Code);
     }
     [Fact]
     public void AuthoredPackageAndNavigationCarryLanguageAndMatchingAccessibilityRoles() {
-        var publicationResult = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<html lang='pl'><title>Book</title><h1 id='one'>One</h1></html>"));
+        var publicationResult = HtmlConversionDocument.Parse("<html lang='pl'><title>Book</title><h1 id='one'>One</h1></html>").ToEpubAsync().GetAwaiter().GetResult();
         publicationResult.ThrowIfLoss();
         var publication = publicationResult.Value;
         using var stream = new MemoryStream(publication.Write().Bytes);
@@ -133,20 +133,20 @@ public sealed class EpubPublishingResourceContracts {
         Assert.Equal("pl", (string?)System.Xml.Linq.XDocument.Load(package).Root!.Attribute(System.Xml.Linq.XNamespace.Xml + "lang"));
         var navigation = publication.GetContentXml("navigation");
         Assert.Contains(navigation.Descendants(System.Xml.Linq.XName.Get("nav", "http://www.w3.org/1999/xhtml")), item => (string?)item.Attribute("role") == "doc-toc");
-        var created = EpubPublication.Create("Native book", "en");
+        var created = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Native book", Language = "en" });
         created.AddChapter("one", "EPUB/one.xhtml", "One", "<h1>One</h1>");
         Assert.Equal("doc-toc", (string?)created.GetContentXml("navigation").Descendants(System.Xml.Linq.XName.Get("nav", "http://www.w3.org/1999/xhtml")).Single().Attribute("role"));
     }
     [Fact]
     public void ImageNamesAndDecorativeIntentAreProjectedWithoutInventingAlternativeText() {
         const string image = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
-        var imported = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Images</title><h1>Images</h1><img aria-label='A diagram' src='" + image + "'><img role='presentation' src='" + image + "'>"));
+        var imported = HtmlConversionDocument.Parse("<title>Images</title><h1>Images</h1><img aria-label='A diagram' src='" + image + "'><img role='presentation' src='" + image + "'>").ToEpubAsync().GetAwaiter().GetResult();
         imported.Report.ThrowIfLoss();
-        var images = imported.Publication.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("img", "http://www.w3.org/1999/xhtml")).ToArray();
+        var images = imported.Value.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("img", "http://www.w3.org/1999/xhtml")).ToArray();
         Assert.Equal("A diagram", (string?)images[0].Attribute("alt"));
         Assert.Equal(string.Empty, (string?)images[1].Attribute("alt"));
-        var unnamed = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Images</title><h1>Images</h1><img src='" + image + "'>"));
-        Assert.False(unnamed.Succeeded);
+        var unnamed = HtmlConversionDocument.Parse("<title>Images</title><h1>Images</h1><img src='" + image + "'>").ToEpubAsync().GetAwaiter().GetResult();
+        Assert.False(unnamed.Report.Succeeded);
         Assert.Contains(unnamed.Report.Diagnostics, item => item.Code == "EPUB_IMPORT_IMAGE_ALT_MISSING" && item.LossKind == OfficeConversionLossKind.Failure);
     }
     [Fact]
@@ -154,24 +154,24 @@ public sealed class EpubPublishingResourceContracts {
         const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
         var source = HtmlConversionDocument.Parse("<title>Diagram</title><h1>Diagram</h1><img alt='Diagram with a dot' src='figures/diagram.svg'>",
             new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book/manuscript.html") });
-        var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
+        var result = await source.ToEpubAsync(new EpubManuscriptOptions {
             ResourceResolver = (request, _) => Task.FromResult<HtmlResolvedResource?>(request.Uri.AbsolutePath.EndsWith("diagram.svg", StringComparison.Ordinal)
                 ? new HtmlResolvedResource(System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 10 10'><image width='10' height='10' xlink:href='../images/dot.png'/></svg>"), "image/svg+xml")
                 : request.Uri.AbsolutePath == "/book/images/dot.png" ? new HtmlResolvedResource(Convert.FromBase64String(png), "image/png") : null)
         });
         result.Report.ThrowIfLoss();
-        Assert.Single(result.Publication.Manifest, item => item.MediaType == "image/png");
-        var svg = Assert.Single(result.Publication.Manifest, item => item.MediaType == "image/svg+xml");
-        Assert.DoesNotContain("../images/dot.png", System.Text.Encoding.UTF8.GetString(result.Publication.GetResourceBytes(svg.Id)));
-        result.Publication.Write().Report.ThrowIfLoss();
+        Assert.Single(result.Value.Manifest, item => item.MediaType == "image/png");
+        var svg = Assert.Single(result.Value.Manifest, item => item.MediaType == "image/svg+xml");
+        Assert.DoesNotContain("../images/dot.png", System.Text.Encoding.UTF8.GetString(result.Value.GetResourceBytes(svg.Id)));
+        result.Value.Write().Report.ThrowIfLoss();
     }
     [Fact]
     public void AbsoluteAndRelativeSourceDocumentAnchorsBecomeBookLinks() {
         var source = HtmlConversionDocument.Parse("<title>Links</title><h1 id='one'>One</h1><a href='manuscript.html#two'>Relative</a><a href='https://example.test/manuscript.html#two'>Absolute</a><h1 id='two'>Two</h1>",
             new HtmlLoadOptions { BaseUri = new Uri("https://example.test/manuscript.html") });
-        var result = EpubManuscript.ImportHtml(source);
+        var result = source.ToEpubAsync().GetAwaiter().GetResult();
         result.Report.ThrowIfLoss();
-        var links = result.Publication.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("a", "http://www.w3.org/1999/xhtml"));
+        var links = result.Value.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("a", "http://www.w3.org/1999/xhtml"));
         Assert.All(links, link => Assert.Equal("chapter-0002.xhtml#two", (string?)link.Attribute("href")));
     }
     [Theory]
@@ -179,7 +179,7 @@ public sealed class EpubPublishingResourceContracts {
     [InlineData("@font-face{font-family:Test;src:url('missing.woff2')}")]
     [InlineData("@media print{p{background:image-set('missing.png' 1x)}}")]
     public void AuthoredCssMustDeclareEveryDependencyIncludingInactiveResources(string css) {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddStylesheet("css", "EPUB/styles/main.css", css);
         book.AddChapter("chapter", "EPUB/text/chapter.xhtml", "Chapter", "<p>Body</p>", ["css"]);
         Assert.Throws<InvalidDataException>(() => book.Write());
@@ -187,7 +187,7 @@ public sealed class EpubPublishingResourceContracts {
 
     [Fact]
     public void CssImportsAreRecursiveAndCyclesAreBoundedWithoutDiscardingContent() {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddStylesheet("a", "EPUB/styles/a.css", "@import 'b.css'; p{color:red}");
         book.AddStylesheet("b", "EPUB/styles/b.css", "@import 'a.css'; p{color:blue}");
         book.AddChapter("chapter", "EPUB/text/chapter.xhtml", "Chapter", "<p>Body</p>", ["a"]);
@@ -200,7 +200,7 @@ public sealed class EpubPublishingResourceContracts {
 
     [Fact]
     public void RemovingAnAssetCannotLeaveRetainedCssWithBrokenDependencies() {
-        var book = EpubPublication.Create("Book", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en" });
         book.AddResource("image", "EPUB/styles/dot.png", "image/png", [1]);
         book.AddStylesheet("css", "EPUB/styles/main.css", "p{background:url('dot.png')}");
         book.AddChapter("chapter", "EPUB/text/chapter.xhtml", "Chapter", "<p>Body</p>", ["css"]);
@@ -212,11 +212,11 @@ public sealed class EpubPublishingResourceContracts {
 
     [Fact]
     public void TaskListStatesAndHtmlMetadataAreRetainedAsStaticBookContent() {
-        var result = EpubManuscript.ImportHtml(HtmlConversionDocument.Parse("<title>Tasks</title><meta name='author' content='Writer'><meta name='description' content='Task notes'><h1>Tasks</h1><ul><li><input type='checkbox' disabled checked>Done</li><li><input type='checkbox' disabled>Open</li></ul>"));
+        var result = HtmlConversionDocument.Parse("<title>Tasks</title><meta name='author' content='Writer'><meta name='description' content='Task notes'><h1>Tasks</h1><ul><li><input type='checkbox' disabled checked>Done</li><li><input type='checkbox' disabled>Open</li></ul>").ToEpubAsync().GetAwaiter().GetResult();
         result.Report.ThrowIfLoss();
-        Assert.Equal("Writer", result.Publication.Creator);
-        string content = result.Publication.GetContentXml("chapter-1").ToString();
+        Assert.Equal("Writer", result.Value.Creator);
+        string content = result.Value.GetContentXml("chapter-1").ToString();
         Assert.Contains("[x] ", content); Assert.Contains("[ ] ", content); Assert.DoesNotContain("<input", content);
-        result.Publication.Write().Report.ThrowIfLoss();
+        result.Value.Write().Report.ThrowIfLoss();
     }
 }

@@ -12,7 +12,7 @@ internal static partial class EpubReader {
         OfficeProvenanceZip.ValidateMimetypeEntry(bytes, "application/epub+zip", options.MaxEntries);
         token.ThrowIfCancellationRequested();
         var readOptions = new EpubLoadOptions {
-            MaxPackageBytes = options.MaxInputBytes, MaxArchiveEntries = options.MaxEntries,
+            MaxInputBytes = options.MaxInputBytes, MaxArchiveEntries = options.MaxEntries,
             MaxTotalUncompressedBytes = options.MaxExpandedBytes, MaxPackageMetadataBytes = options.MaxMetadataBytes
         };
         using var input = new MemoryStream(bytes, false);

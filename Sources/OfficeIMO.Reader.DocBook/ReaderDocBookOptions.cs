@@ -18,7 +18,7 @@ internal static class ReaderDocBookOptionsCloner {
         DocBookLoadOptions read = source.ReadOptions ?? new DocBookLoadOptions();
         DocBookConversionOptions conversion = source.ConversionOptions ?? new DocBookConversionOptions();
         return new ReaderDocBookOptions { IncludeDiagnostics = source.IncludeDiagnostics, ReadOptions = new DocBookLoadOptions {
-            MaxInputBytes = read.MaxInputBytes, MaxCharacters = read.MaxCharacters, MaxDepth = read.MaxDepth,
+            MaxInputBytes = read.MaxInputBytes, MaxXmlCharacters = read.MaxXmlCharacters, MaxDepth = read.MaxDepth,
             MaxElements = read.MaxElements, MaxAttributes = read.MaxAttributes, MaxCharactersFromEntities = read.MaxCharactersFromEntities
         }, ConversionOptions = conversion.Clone() };
     }

@@ -118,13 +118,13 @@ public sealed class EpubPublishingMetadataContracts {
             Name = "Name", Position = new uint[] { 1 }, FileAs = "Sorting name"
         }));
         Assert.Equal(input, bounded.Write().Bytes);
-        var legacy = EpubPublication.Create("Legacy", "en", new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
+        var legacy = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Legacy", Language = "en", Version = EpubVersion.Epub2 });
         Assert.Throws<NotSupportedException>(() => legacy.AddCreator("author", new EpubContributorMetadata { Name = "Name" }));
         Assert.Throws<NotSupportedException>(() => legacy.AddCollection("series", new EpubCollectionMetadata { Name = "Name" }));
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Publishing metadata", "en");
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Publishing metadata", Language = "en" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<h1>Chapter</h1><p>Text.</p>");
         return book;
     }

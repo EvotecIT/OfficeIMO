@@ -34,7 +34,7 @@ internal static class BibliographyLayoutFixture {
         css += layout.HangingIndent ? "li{padding-left:1.5em;text-indent:-1.5em}" :
             layout.SecondFieldAlignment == CslSecondFieldAlignment.Flush ? ".csl-right-inline{margin-left:" + fieldWidth + "}" :
             ".csl-left-margin{margin-left:-" + fieldWidth + "}.csl-right-inline{margin-left:0}";
-        var book = EpubPublication.Create("Bibliography " + mode + " qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:bibliography-layout:" + mode });
+        var book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Bibliography " + mode + " qualification", Language = "en", Identifier = "urn:officeimo:fixture:bibliography-layout:" + mode });
         book.AddStylesheet("style", "EPUB/style.css", css);
         book.AddChapter("source", "EPUB/text/chapter.xhtml", "Sources", "<main><h1>Two sources for one passage</h1><p id='passage'>" +
             "This passage draws on both works. Follow each source separately: " +

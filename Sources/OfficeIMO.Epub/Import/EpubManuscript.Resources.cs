@@ -3,7 +3,7 @@ using OfficeIMO.Html;
 
 namespace OfficeIMO.Epub;
 
-public static partial class EpubManuscript {
+internal static partial class EpubManuscript {
     private sealed class ImportedStylesheet {
         internal ImportedStylesheet(string path) => Path = path;
 

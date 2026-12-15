@@ -31,7 +31,7 @@ internal static partial class EpubReaderAdapter {
         bool includeRawHtml,
         bool includeResourceData) {
         return new EpubLoadOptions {
-            MaxPackageBytes = source.MaxPackageBytes,
+            MaxInputBytes = source.MaxInputBytes,
             MaxArchiveEntries = source.MaxArchiveEntries,
             MaxTotalUncompressedBytes = source.MaxTotalUncompressedBytes,
             MaxPackageMetadataBytes = source.MaxPackageMetadataBytes,
