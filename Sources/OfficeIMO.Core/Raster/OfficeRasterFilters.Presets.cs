@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterFilters {
+internal static partial class OfficeRasterFilters {
     /// <summary>Blends the outer elliptical image region toward a color, retaining source alpha; the center remains unchanged.</summary>
     public static OfficeRasterImage Vignette(OfficeRasterImage source, OfficeColor? color = null, double amount = 1D, CancellationToken cancellationToken = default) {
         ValidateAmount(amount, nameof(amount), maximum: 1D);

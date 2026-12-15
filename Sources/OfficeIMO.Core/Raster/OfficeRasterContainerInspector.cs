@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Reads bounded frame, timing, page, disposal, and blending information after validating managed payloads.</summary>
-public static class OfficeRasterContainerInspector {
+internal static class OfficeRasterContainerInspector {
     /// <summary>Attempts to inspect a bounded encoded raster container.</summary>
     public static bool TryInspect(byte[]? encodedBytes, out OfficeRasterContainerInfo? container) =>
         TryInspect(encodedBytes, options: null, out container);

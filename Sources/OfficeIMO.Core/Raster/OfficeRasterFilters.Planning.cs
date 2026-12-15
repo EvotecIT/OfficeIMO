@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public static partial class OfficeRasterFilters {
+    internal static partial class OfficeRasterFilters {
         private const long FixedFilteringWorkingBytes = 64L * 1024L;
 
         /// <summary>Estimates peak Gaussian blur working bytes in addition to the source and final RGBA buffers.</summary>

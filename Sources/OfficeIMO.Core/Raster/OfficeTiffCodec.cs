@@ -32,18 +32,15 @@ public enum OfficeTiffPredictor {
 }
 
 /// <summary>Settings for bounded classic TIFF encoding.</summary>
-public sealed class OfficeTiffEncodeOptions {
+public sealed class OfficeTiffEncodeOptions : OfficeImageEncodeOptions {
+    /// <inheritdoc />
+    public override OfficeImageExportFormat Format => OfficeImageExportFormat.Tiff;
+
     /// <summary>Strip compression. PackBits is dependency-free and broadly supported.</summary>
     public OfficeTiffCompression Compression { get; set; } = OfficeTiffCompression.PackBits;
 
     /// <summary>Predictor used with LZW or Deflate. Other compression modes always store original samples.</summary>
     public OfficeTiffPredictor Predictor { get; set; } = OfficeTiffPredictor.Horizontal;
-
-    /// <summary>Horizontal resolution in dots per inch.</summary>
-    public double DpiX { get; set; } = 96D;
-
-    /// <summary>Vertical resolution in dots per inch.</summary>
-    public double DpiY { get; set; } = 96D;
 
     /// <summary>Optional native resolution values used instead of physical DPI when writing resolution tags.</summary>
     /// <remarks>The same override applies to every encoded TIFF page. A null override retains the existing DPI behavior. Meter-based values are represented as centimeters; aspect ratios use TIFF ResolutionUnit 1. Native values must fit positive unsigned rational storage within one part in a trillion; unsupported values are rejected before output.</remarks>

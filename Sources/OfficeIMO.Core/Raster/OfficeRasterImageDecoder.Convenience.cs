@@ -1,5 +1,5 @@
 namespace OfficeIMO.Drawing {
-    public static partial class OfficeRasterImageDecoder {
+    internal static partial class OfficeRasterImageDecoder {
         /// <summary>Decodes the requested static frame.</summary>
         /// <remarks>
         /// Throws <see cref="OfficeRasterDecodeException"/> when a required system codec is unavailable and
@@ -101,7 +101,7 @@ namespace OfficeIMO.Drawing {
             }
         }
 
-        private static Exception DecodeException(OfficeRasterDecodeInfo info) =>
+        internal static Exception DecodeException(OfficeRasterDecodeInfo info) =>
             info.CodecUnavailableReason != OfficeRasterCodecUnavailableReason.None
                 ? new OfficeRasterDecodeException(info)
                 : new InvalidDataException($"{info.Diagnostic ?? "Raster decoding failed."} [{info.Failure}; {info.Format}]");

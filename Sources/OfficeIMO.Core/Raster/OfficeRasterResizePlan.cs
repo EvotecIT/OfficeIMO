@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing {
     /// <remarks>Contain dimensions round to the nearest pixel with midpoint ties away from zero and remain within supplied bounds.
     /// Cover dimensions round upward; its centered crop puts an odd extra pixel on the right or bottom.
     /// The plan includes the independent-copy path, sampling scratch and tables, and any resized intermediate and crop output.</remarks>
-    public sealed class OfficeRasterResizePlan {
+    internal sealed class OfficeRasterResizePlan {
         internal OfficeRasterResizePlan(int sourceWidth, int sourceHeight, int resizeWidth, int resizeHeight,
             int width, int height, OfficeImageFit fit, OfficeRasterResamplingMode mode,
             OfficeRasterResamplingColorSpace colorSpace, long workingSetBytes) {

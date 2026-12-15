@@ -47,7 +47,7 @@ public enum OfficeRasterResamplingColorSpace {
 }
 
 /// <summary>Dependency-free RGBA image resampling shared by document renderers.</summary>
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     /// <summary>Resizes an RGBA image to exact pixel dimensions.</summary>
     /// <param name="source">Image to resize.</param>
     /// <param name="width">Target width in pixels.</param>

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     private static double KernelRadius(OfficeRasterResamplingMode mode) => mode switch {
         OfficeRasterResamplingMode.Box => .5D,
         OfficeRasterResamplingMode.Triangle or OfficeRasterResamplingMode.Hermite => 1D,

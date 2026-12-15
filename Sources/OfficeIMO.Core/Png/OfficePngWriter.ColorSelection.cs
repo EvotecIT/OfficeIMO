@@ -2,7 +2,7 @@ using System.IO.Compression;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngWriter {
+internal static partial class OfficePngWriter {
     // Palette entries retain straight alpha and hidden RGB. First occurrence order is
     // stable; never quantize, reorder by a randomized dictionary enumeration, or merge
     // transparent colors. Candidate sizes include PLTE/tRNS chunk overhead.

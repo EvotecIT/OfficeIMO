@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>Reusable geometric edits of managed raster pixels. Every operation returns independent pixels.</summary>
-public static class OfficeRasterTransforms {
+internal static class OfficeRasterTransforms {
     /// <summary>Crops an exact in-bounds rectangular pixel region.</summary>
     public static OfficeRasterImage Crop(OfficeRasterImage source, int x, int y, int width, int height, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);

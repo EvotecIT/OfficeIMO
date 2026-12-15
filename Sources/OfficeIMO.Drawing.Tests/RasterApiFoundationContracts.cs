@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.Red, result.GetPixel(0, 0));
             Assert.Equal(OfficeColor.Green, result.GetPixel(1, 0));
             Assert.Throws<ArgumentException>(() => OfficeRasterResampler.Resize(new OfficeRasterImage(2, 2), plan));
-            Assert.Equal(3, OfficeRasterResampler.PlanResize(7, 4, new OfficeRasterResizeOptions { Width = 5 }).Height);
+            Assert.Equal(3, OfficeRasterResampler.PlanResize(7, 4, new OfficeRasterResizeOptions { Width = 5, Fit = OfficeImageFit.Contain }).Height);
         }
 
         [Fact]
@@ -109,10 +109,9 @@ namespace OfficeIMO.Tests {
             var frames = new OfficeRasterFrames(new[] {
                 new OfficeRasterFrame(source, TimeSpan.FromMilliseconds(50)), new OfficeRasterFrame(source, TimeSpan.FromMilliseconds(75)), new OfficeRasterFrame(source)
             }, playCount: 4);
-            Assert.Throws<ArgumentException>(() => frames.Resize(new OfficeRasterResizeOptions {
-                Width = 5000, Height = 5000, ResamplingMode = OfficeRasterResamplingMode.NearestNeighbor
-            }));
-            var result = frames.Resize(new OfficeRasterResizeOptions { Width = 2, Height = 2 });
+            Assert.Throws<ArgumentException>(() => frames.Resize(5000, 5000,
+                new OfficeRasterResizeOptions { ResamplingMode = OfficeRasterResamplingMode.NearestNeighbor }));
+            var result = frames.Resize(2, 2);
             Assert.Equal(4, result.PlayCount);
             Assert.Equal(frames[1].Duration, result[1].Duration);
             Assert.Equal((2, 2), (result[0].Image.Width, result[0].Image.Height));
@@ -121,7 +120,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.Blue, source.GetPixel(0, 0));
             using var canceled = new CancellationTokenSource();
             canceled.Cancel();
-            Assert.Throws<OperationCanceledException>(() => frames.Resize(new OfficeRasterResizeOptions { Width = 2 }, cancellationToken: canceled.Token));
+            Assert.Throws<OperationCanceledException>(() => frames.Resize(2, 0, cancellationToken: canceled.Token));
         }
 
         [Fact]
@@ -130,14 +129,14 @@ namespace OfficeIMO.Tests {
                 new OfficeRasterFrame(new OfficeRasterImage(3, 4, OfficeColor.Blue)),
                 new OfficeRasterFrame(new OfficeRasterImage(1, 1, OfficeColor.Red))
             });
-            var result = frames.Resize(50);
+            var result = frames.Scale(50);
             Assert.Equal((1, 2), (result[0].Image.Width, result[0].Image.Height));
             Assert.Equal((1, 1), (result[1].Image.Width, result[1].Image.Height));
             Assert.Equal(OfficeColor.Red, result[1].Image.GetPixel(0, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => frames.Resize(0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => frames.Scale(0));
             var wide = new OfficeRasterFrames(new[] { new OfficeRasterFrame(new OfficeRasterImage(101, 1)) });
-            Assert.Throws<ArgumentOutOfRangeException>(() => wide.Resize(int.MaxValue));
-            Assert.Throws<ArgumentException>(() => frames.Resize(50, additionalRetainedBytes: OfficeRasterGuards.MaxDecodedBytes));
+            Assert.Throws<ArgumentOutOfRangeException>(() => wide.Scale(int.MaxValue));
+            Assert.Throws<ArgumentException>(() => frames.Scale(50, OfficeRasterGuards.MaxDecodedBytes, CancellationToken.None));
             Assert.Equal((3, 4), (frames[0].Image.Width, frames[0].Image.Height));
             Assert.Equal(OfficeColor.Blue, frames[0].Image.GetPixel(0, 0));
         }

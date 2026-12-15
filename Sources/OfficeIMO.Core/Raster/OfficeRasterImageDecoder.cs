@@ -10,7 +10,7 @@ namespace OfficeIMO.Drawing;
 /// to pixels. Normalize other color-managed source images before decoding when matching a managed
 /// display or print pipeline is required.
 /// </remarks>
-public static partial class OfficeRasterImageDecoder {
+internal static partial class OfficeRasterImageDecoder {
     /// <summary>
     /// Human-readable summary of raster formats currently decoded by the managed renderer.
     /// </summary>

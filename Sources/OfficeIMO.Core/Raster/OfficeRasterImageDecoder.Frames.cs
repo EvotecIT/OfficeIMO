@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterImageDecoder {
+internal static partial class OfficeRasterImageDecoder {
     /// <summary>Attempts to decode every image, rendered animation frame, or page into independent managed buffers.</summary>
     /// <remarks>
     /// This eager operation succeeds only when every frame is supported and the complete sequence

@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     /// <summary>Plans the managed working-set bytes required to resize an image without allocating its pixel buffers.</summary>
     /// <remarks>The result includes source and destination RGBA storage, resampling scratch, contribution tables and fixed working overhead. Identical dimensions use the independent-copy path. Dimensions or sampling work exceeding the managed image limits are rejected.</remarks>
     /// <param name="sourceWidth">Source width in pixels.</param>

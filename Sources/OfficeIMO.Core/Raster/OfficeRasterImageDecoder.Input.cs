@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterImageDecoder {
+internal static partial class OfficeRasterImageDecoder {
     /// <summary>Reads owned encoded bytes within the shared raster size and working-memory limits.</summary>
     /// <remarks>
     /// Reads from the current position, leaves the stream open, and restores a seekable stream's

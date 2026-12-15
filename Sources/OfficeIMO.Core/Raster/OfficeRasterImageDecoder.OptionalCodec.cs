@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterImageDecoder {
+internal static partial class OfficeRasterImageDecoder {
     /// <summary>Preserves rejection and encoded limits when a surface supports custom image formats.</summary>
     internal static bool CanUseUninspectedCallerCodec(byte[] bytes, OfficeRasterDecodeOptions options, OfficeRasterDecodeInfo info) =>
         bytes.Length <= options.MaxEncodedBytes && info.Container == null &&

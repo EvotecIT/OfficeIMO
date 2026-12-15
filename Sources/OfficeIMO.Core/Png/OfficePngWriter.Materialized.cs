@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngWriter {
+internal static partial class OfficePngWriter {
     private static byte[] EncodeRgbaMaterialized(
         int width, int height, byte[] rgba, OfficePngCompression compression,
         double? dpiX, double? dpiY, CancellationToken cancellationToken, bool requireRgbColorSpace = false, bool requireGrayColorSpace = false, OfficeImageEncodingEffort effort = OfficeImageEncodingEffort.Balanced) {

@@ -22,7 +22,10 @@ public sealed class SaveContractTests {
         // Settings, a run log and a stencil index, stored as JSON.
         "OfficeIMO.OfficeBatchOptions",
         "OfficeIMO.OfficeBatchReport",
-        "OfficeIMO.Visio.Stencils.VisioStencilCatalog"
+        "OfficeIMO.Visio.Stencils.VisioStencilCatalog",
+        // Pixel buffers encoded to a chosen raster format; the format, not save settings, decides the output.
+        "OfficeIMO.Drawing.OfficeRasterImage",
+        "OfficeIMO.Drawing.OfficeRasterFrames"
     };
 
     [Fact]

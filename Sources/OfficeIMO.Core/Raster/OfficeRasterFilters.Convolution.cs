@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterFilters {
+internal static partial class OfficeRasterFilters {
     /// <summary>Applies a normalized Gaussian kernel in premultiplied RGBA space; sigma is measured in pixels.</summary>
     public static OfficeRasterImage GaussianBlur(OfficeRasterImage source, double sigma = 3D, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);

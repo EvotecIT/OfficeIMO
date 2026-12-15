@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterResampler {
+internal static partial class OfficeRasterResampler {
     /// <summary>Resamples an affine-transformed image into a bounded canvas, filling uncovered pixels with the background.</summary>
     /// <remarks>Coordinates describe pixel edges. Source pixels are never modified. Sampling uses premultiplied alpha.</remarks>
     public static OfficeRasterImage Transform(OfficeRasterImage source, OfficeTransform sourceToDestination,

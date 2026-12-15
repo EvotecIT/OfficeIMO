@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterFilters {
+internal static partial class OfficeRasterFilters {
     /// <summary>Replaces each square block with its premultiplied RGBA average; size is measured in pixels.</summary>
     public static OfficeRasterImage Pixelate(OfficeRasterImage source, int size = 4, CancellationToken cancellationToken = default) {
         ValidateRadius(size, 4096, nameof(size));

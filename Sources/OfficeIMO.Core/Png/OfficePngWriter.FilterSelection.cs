@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngWriter {
+internal static partial class OfficePngWriter {
     private sealed class PngSizeProbeStream : Stream {
         private long _length;
         public override bool CanRead => false;

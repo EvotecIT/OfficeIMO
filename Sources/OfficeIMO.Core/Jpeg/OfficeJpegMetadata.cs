@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Optional JPEG metadata payloads (EXIF/XMP/ICC).
 /// </summary>
-public readonly struct OfficeJpegMetadata {
+internal readonly struct OfficeJpegMetadata {
     private readonly byte[]? _exif;
     private readonly byte[]? _xmp;
     private readonly byte[]? _icc;

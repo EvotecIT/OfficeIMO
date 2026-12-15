@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeRasterFilters {
+internal static partial class OfficeRasterFilters {
     /// <summary>
     /// Blurs one 8-bit coverage plane with the normalized Gaussian kernel of <see cref="GaussianBlur"/>, including
     /// its edge clamping. Soft shadows and glows need only their alpha, a quarter of the RGBA work.

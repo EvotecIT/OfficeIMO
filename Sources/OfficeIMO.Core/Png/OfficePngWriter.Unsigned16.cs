@@ -1,6 +1,6 @@
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficePngWriter {
+internal static partial class OfficePngWriter {
     /// <summary>Encodes tightly packed straight-alpha 16-bit RGBA samples without reducing precision.</summary>
     /// <remarks>Samples are in host ushort order. PNG stores them in network byte order.
     /// Exact gray and opaque channels are reduced to gray, gray-alpha, or RGB while

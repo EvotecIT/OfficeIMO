@@ -1,0 +1,233 @@
+using System.Runtime.InteropServices;
+
+namespace OfficeIMO.Drawing;
+
+public sealed partial class OfficeRasterImage {
+    /// <summary>Loads one frame or page of an image file.</summary>
+    /// <remarks>
+    /// <see cref="OfficeRasterDecodeOptions.FrameIndex"/> selects the frame or page; use <see cref="OfficeRasterFrames.Load(string, OfficeRasterDecodeOptions, CancellationToken)"/>
+    /// for all of them. Unsupported, malformed or over-limit input throws <see cref="InvalidDataException"/>; a missing licensed system codec throws
+    /// <see cref="OfficeRasterDecodeException"/>. <see cref="DecodeInfo"/> and <see cref="Metadata"/> describe the source.
+    /// </remarks>
+    /// <param name="path">Image file to read.</param>
+    /// <param name="options">Frame selection, limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels reading and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static OfficeRasterImage Load(string path, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        using FileStream stream = OpenRead(path, useAsync: false);
+        return Load(stream, options, cancellationToken);
+    }
+
+    /// <summary>Loads one frame or page from a stream, leaving it open and returning a seekable stream to its starting position.</summary>
+    /// <remarks>Frame selection, failures and evidence are those of <see cref="Load(string, OfficeRasterDecodeOptions, CancellationToken)"/>.</remarks>
+    /// <param name="stream">Readable stream positioned at the encoded image.</param>
+    /// <param name="options">Frame selection, limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels reading and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static OfficeRasterImage Load(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        OfficeRasterDecodeOptions effective = Effective(options, cancellationToken);
+        byte[] bytes = ReadEncoded(stream, effective, out long retained);
+        return LoadCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained), cancellationToken);
+    }
+
+    /// <summary>Loads one frame or page from encoded image bytes.</summary>
+    /// <remarks>Frame selection, failures and evidence are those of <see cref="Load(string, OfficeRasterDecodeOptions, CancellationToken)"/>.
+    /// A <see cref="T:byte[]"/> converts to this parameter without a copy.</remarks>
+    /// <param name="bytes">Encoded image.</param>
+    /// <param name="options">Frame selection, limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static OfficeRasterImage Load(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        return LoadCore(GetArray(bytes), Effective(options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Reads an image file asynchronously and loads one frame or page.</summary>
+    /// <remarks>Reading is asynchronous; decoding runs on the calling thread once the bytes are read.
+    /// Frame selection, failures and evidence are those of <see cref="Load(string, OfficeRasterDecodeOptions, CancellationToken)"/>.</remarks>
+    /// <param name="path">Image file to read.</param>
+    /// <param name="options">Frame selection, limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels reading and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static async Task<OfficeRasterImage> LoadAsync(string path, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        using FileStream stream = OpenRead(path, useAsync: true);
+        return await LoadAsync(stream, options, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads a stream asynchronously and loads one frame or page, leaving the stream open.</summary>
+    /// <remarks>A seekable stream returns to its starting position. Failures are those of <see cref="Load(string, OfficeRasterDecodeOptions, CancellationToken)"/>.</remarks>
+    /// <param name="stream">Readable stream positioned at the encoded image.</param>
+    /// <param name="options">Frame selection, limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels reading and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static async Task<OfficeRasterImage> LoadAsync(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        OfficeRasterDecodeOptions effective = Effective(options, cancellationToken);
+        byte[] bytes = await ReadEncodedAsync(stream, effective.MaxEncodedBytes, cancellationToken).ConfigureAwait(false);
+        return LoadCore(bytes, effective, cancellationToken);
+    }
+
+    /// <summary>Attempts to load one frame or page from encoded image bytes.</summary>
+    /// <remarks>Returns <see langword="false"/> for unsupported, malformed or over-limit input. Cancellation and invalid options still throw.</remarks>
+    /// <param name="bytes">Encoded image. A null or empty array returns <see langword="false"/>.</param>
+    /// <param name="image">The loaded image on success, otherwise null.</param>
+    /// <param name="options">Frame selection, limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels decoding.</param>
+    public static bool TryLoad(ReadOnlyMemory<byte> bytes, out OfficeRasterImage? image, OfficeRasterDecodeOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        byte[] array = GetArray(bytes);
+        if (!OfficeRasterImageDecoder.TryDecode(array, Effective(options, cancellationToken), out image, out OfficeRasterDecodeInfo info) || image == null) {
+            image = null;
+            return false;
+        }
+        image.DecodeInfo = info;
+        image.Metadata = ReadMetadata(array, info, cancellationToken);
+        return true;
+    }
+
+    /// <summary>Reads the format, canvas size and frame or page list of an image file without decoding its pixels.</summary>
+    /// <remarks>Payloads are still validated. Unsupported or malformed input throws <see cref="InvalidDataException"/>.</remarks>
+    /// <param name="path">Image file to read.</param>
+    /// <param name="options">Limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels reading and inspection.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static OfficeRasterContainerInfo Inspect(string path, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        using FileStream stream = OpenRead(path, useAsync: false);
+        return Inspect(stream, options, cancellationToken);
+    }
+
+    /// <summary>Reads the format, canvas size and frame or page list from a stream without decoding pixels, leaving it open.</summary>
+    /// <remarks>A seekable stream returns to its starting position. Failures are those of <see cref="Inspect(string, OfficeRasterDecodeOptions, CancellationToken)"/>.</remarks>
+    /// <param name="stream">Readable stream positioned at the encoded image.</param>
+    /// <param name="options">Limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels reading and inspection.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static OfficeRasterContainerInfo Inspect(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        OfficeRasterDecodeOptions effective = Effective(options, cancellationToken);
+        byte[] bytes = ReadEncoded(stream, effective, out long retained);
+        return InspectCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained), cancellationToken);
+    }
+
+    /// <summary>Reads the format, canvas size and frame or page list from encoded bytes without decoding pixels.</summary>
+    /// <remarks>Failures are those of <see cref="Inspect(string, OfficeRasterDecodeOptions, CancellationToken)"/>.</remarks>
+    /// <param name="bytes">Encoded image.</param>
+    /// <param name="options">Limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels inspection.</param>
+#pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
+    public static OfficeRasterContainerInfo Inspect(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        return InspectCore(GetArray(bytes), Effective(options, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>Attempts to read the format, canvas size and frame or page list from encoded bytes without decoding pixels.</summary>
+    /// <remarks>Returns <see langword="false"/> for unsupported or malformed input. Cancellation and invalid options still throw.</remarks>
+    /// <param name="bytes">Encoded image. A null or empty array returns <see langword="false"/>.</param>
+    /// <param name="container">The frame and page inventory on success, otherwise null.</param>
+    /// <param name="options">Limits and codec policy.</param>
+    /// <param name="cancellationToken">Cancels inspection.</param>
+    public static bool TryInspect(ReadOnlyMemory<byte> bytes, out OfficeRasterContainerInfo? container, OfficeRasterDecodeOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        OfficeRasterContainerInspector.TryInspect(GetArray(bytes), Effective(options, cancellationToken), out container, cancellationToken);
+
+    private static OfficeRasterContainerInfo InspectCore(byte[] bytes, OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
+        if (!OfficeRasterContainerInspector.TryInspect(bytes, options, out OfficeRasterContainerInfo? container, cancellationToken) || container == null) {
+            throw new InvalidDataException("The image container is unsupported, malformed, or exceeds the configured limits.");
+        }
+        return container;
+    }
+
+    private static OfficeRasterImage LoadCore(byte[] bytes, OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
+        if (!OfficeRasterImageDecoder.TryDecode(bytes, options, out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) {
+            throw OfficeRasterImageDecoder.DecodeException(info);
+        }
+        image.DecodeInfo = info;
+        image.Metadata = ReadMetadata(bytes, info, cancellationToken);
+        return image;
+    }
+
+    internal static OfficeRasterDecodeOptions Effective(OfficeRasterDecodeOptions? options, CancellationToken cancellationToken) {
+        OfficeRasterDecodeOptions effective = options.WithCancellation(cancellationToken) ?? new OfficeRasterDecodeOptions();
+        effective.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+        return effective;
+    }
+
+    internal static FileStream OpenRead(string path, bool useAsync) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920,
+            useAsync ? FileOptions.Asynchronous | FileOptions.SequentialScan : FileOptions.SequentialScan);
+    }
+
+    internal static byte[] GetArray(ReadOnlyMemory<byte> bytes) {
+        if (MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment) && segment.Array != null &&
+            segment.Offset == 0 && segment.Count == segment.Array.Length) {
+            return segment.Array;
+        }
+        return bytes.ToArray();
+    }
+
+    internal static byte[] ReadEncoded(Stream stream, OfficeRasterDecodeOptions options, out long retainedManagedBytes) {
+        ArgumentNullException.ThrowIfNull(stream);
+        long position = stream.CanSeek ? stream.Position : 0L;
+        try {
+            if (!OfficeBoundedStreamReader.TryRead(stream, options.MaxEncodedBytes, options.CancellationToken, out byte[] bytes, out retainedManagedBytes)) {
+                throw new InvalidDataException("The image stream is empty, incomplete, or larger than MaxEncodedBytes.");
+            }
+            return bytes;
+        } finally {
+            if (stream.CanSeek) stream.Position = position;
+        }
+    }
+
+    internal static async Task<byte[]> ReadEncodedAsync(Stream stream, int maxBytes, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanRead) throw new ArgumentException("The source stream must be readable.", nameof(stream));
+        long position = stream.CanSeek ? stream.Position : 0L;
+        try {
+            if (stream.CanSeek) {
+                long remaining = stream.Length - stream.Position;
+                if (remaining <= 0L || remaining > maxBytes) throw new InvalidDataException("The image stream is empty or larger than MaxEncodedBytes.");
+                var buffer = new byte[(int)remaining];
+                int offset = 0;
+                while (offset < buffer.Length) {
+                    int read = await stream.ReadAsync(buffer, offset, buffer.Length - offset, cancellationToken).ConfigureAwait(false);
+                    if (read <= 0) throw new InvalidDataException("The image stream ended before its reported length.");
+                    offset += read;
+                }
+                return buffer;
+            }
+            using var collected = new MemoryStream();
+            var chunk = new byte[81920];
+            while (true) {
+                int read = await stream.ReadAsync(chunk, 0, chunk.Length, cancellationToken).ConfigureAwait(false);
+                if (read <= 0) break;
+                if (collected.Length + read > maxBytes) throw new InvalidDataException("The image stream is larger than MaxEncodedBytes.");
+                collected.Write(chunk, 0, read);
+            }
+            if (collected.Length == 0L) throw new InvalidDataException("The image stream is empty.");
+            return collected.ToArray();
+        } finally {
+            if (stream.CanSeek) stream.Position = position;
+        }
+    }
+
+    private static OfficeImageMetadata? ReadMetadata(byte[] bytes, OfficeRasterDecodeInfo info, CancellationToken cancellationToken) {
+        if (info.Format == OfficeImageFormat.Unknown || !OfficeRasterImageFormats.GetCapabilities(info.Format).CanReadMetadata) return null;
+        OfficeImageMetadata metadata;
+        try {
+            metadata = OfficeImageMetadata.Read(bytes, cancellationToken);
+        } catch (Exception ex) when (ex is FormatException or InvalidDataException or NotSupportedException or ArgumentException) {
+            // The pixels decoded; metadata the reader cannot parse is left out rather than failing the load.
+            return null;
+        }
+        if (info.OrientationNormalized && metadata.GetExifValue(OfficeExifTag.Orientation) != null) {
+            metadata.RemoveExifValue(OfficeExifTag.Orientation);
+        }
+        return metadata;
+    }
+}
