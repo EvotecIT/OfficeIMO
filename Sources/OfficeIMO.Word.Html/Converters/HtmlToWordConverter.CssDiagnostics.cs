@@ -426,7 +426,7 @@ namespace OfficeIMO.Word.Html {
                     return false;
                 case "break-before":
                 case "break-after":
-                    if (lower is "auto" or "avoid" or "page" or "always" or "left" or "right") {
+                    if (lower is "auto" or "avoid" or "page" or "always" or "left" or "right" or "recto" or "verso") {
                         return false;
                     }
                     reason = $"Unsupported {propertyName} value '{value}'.";

@@ -2325,16 +2325,48 @@ namespace OfficeIMO.Word.Html {
             var processedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
             List<string?> pageNames = options.IncludeSectionMetadata ? GetSectionPageNames(document) : new List<string?>();
             int sectionIndex = 0;
+            // With section metadata each page-starting section is a page box. A section Word keeps on the
+            // same page (a continuous or next-column break) is a block inside the current page box, which
+            // keeps the headers and footers of the section that started the page.
+            IElement? pageBox = null;
+            WordSection? pageSection = null;
+            int pageSectionIndex = 0;
+            void AppendPageFooters() {
+                if (pageBox == null || pageSection == null) return;
+                CloseLists();
+                // The footer is laid out on its own page's text width, not that of the section after it.
+                WordSection? bodySection = currentSection;
+                int? bodyColumnWidthTwips = currentColumnWidthTwips;
+                currentSection = pageSection;
+                currentColumnWidthTwips = null;
+                AppendHeaderFooterRegions(htmlDoc, pageBox, pageSection, pageSectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                currentSection = bodySection;
+                currentColumnWidthTwips = bodyColumnWidthTwips;
+            }
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 currentSection = section;
                 IElement sectionContainer = body;
+                bool startsPage = true;
                 if (options.IncludeSectionMetadata) {
-                    string? pageName = sectionIndex < pageNames.Count ? pageNames[sectionIndex] : null;
-                    sectionContainer = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0, pageName);
-                    body.AppendChild(sectionContainer);
+                    startsPage = pageBox == null || pageSection == null || StartsNewPage(section, pageSection);
+                    if (startsPage) {
+                        AppendPageFooters();
+                        string? pageName = sectionIndex < pageNames.Count ? pageNames[sectionIndex] : null;
+                        pageBox = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0, pageName, options);
+                        pageSection = section;
+                        pageSectionIndex = sectionIndex;
+                        body.AppendChild(pageBox);
+                        sectionContainer = pageBox;
+                    } else {
+                        CloseLists();
+                        sectionContainer = CreateContinuedSectionElement(htmlDoc, section, sectionIndex, pageSection!, options);
+                        pageBox!.AppendChild(sectionContainer);
+                    }
                 }
-                AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                if (startsPage) {
+                    AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                }
                 // The body of a section set in columns flows through its own multi-column box, so its
                 // header and footer keep the full width. Lists do not continue across that box.
                 IElement sectionParent = sectionContainer;
@@ -2534,15 +2566,15 @@ namespace OfficeIMO.Word.Html {
                     CloseLists();
                     currentColumnWidthTwips = null;
                 }
-                if (options.IncludeHeadersAndFooters) {
+                if (options.IncludeSectionMetadata) {
+                    CloseLists();
+                } else if (options.IncludeHeadersAndFooters) {
                     CloseLists();
                     AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }
-                if (options.IncludeSectionMetadata) {
-                    CloseLists();
-                }
                 sectionIndex++;
             }
+            AppendPageFooters();
 
             CloseLists();
             ResolveTableOfContentsLinks();

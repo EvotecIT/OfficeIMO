@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML export with section metadata keeps a continuous or next-column section on the same page as the content before it, inside the current page box with its own columns, instead of starting a new page. Odd- and even-page sections ask for their page side when printed, and HTML import restores each section's start type.",
+  "pr": 4551
+}
