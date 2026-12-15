@@ -41,10 +41,21 @@ internal static class IWorkCreationValidation {
         if (value <= 0) throw new ArgumentOutOfRangeException(name, "A positive value is required.");
     }
 
-    internal static IWorkColor ParseColor(string value) {
-        ArgumentNullException.ThrowIfNull(value);
-        if (value.Length != 6 || !uint.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out uint rgb))
-            throw new ArgumentException("An opaque six-digit sRGB color is required, for example E6F2FF.", nameof(value));
-        return new IWorkColor((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+    internal static byte[] ReadImage(string path, CancellationToken cancellationToken) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        using FileStream stream = File.OpenRead(path);
+        return ReadImage(stream, cancellationToken);
+    }
+
+    internal static byte[] ReadImage(Stream stream, CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(stream);
+        return OfficeIMO.Core.Internal.OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, OfficeIMO.Drawing.OfficeRasterGuards.MaxEncodedBytes);
+    }
+
+    internal static OfficeColor ValidateColor(OfficeColor? value, OfficeColor fallback, string name) {
+        OfficeColor color = value ?? fallback;
+        if (color.IsThemeRole || color.A != byte.MaxValue)
+            throw new ArgumentException("An opaque RGB color is required; resolve theme colors before passing them.", name);
+        return color;
     }
 }

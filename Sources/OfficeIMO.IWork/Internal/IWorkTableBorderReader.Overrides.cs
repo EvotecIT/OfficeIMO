@@ -1,7 +1,7 @@
 namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTableBorderReader {
-    private static IWorkTableBorderOverrides ReadOverrides(IWorkSourceDocument source, IWorkArchiveRecord model,
+    private static IWorkTableBorderOverrides ReadOverrides(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         int rows, int columns) {
         var result = new IWorkTableBorderOverrides();

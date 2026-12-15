@@ -5,7 +5,7 @@ namespace OfficeIMO.IWork;
 internal static partial class IWorkKeynoteReader {
     private const int LayoutLayeringField = 41;
 
-    private static IReadOnlyList<IWorkArchiveRecord> ReadLayoutDrawables(IWorkSourceDocument source,
+    private static IReadOnlyList<IWorkArchiveRecord> ReadLayoutDrawables(IWorkDocument source,
         IWorkArchiveRecord slide, IWorkWireMessage slideMessage, IWorkArchiveRecord layout,
         IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, IWorkOmittedSourceUnits omittedUnits,
@@ -62,7 +62,7 @@ internal static partial class IWorkKeynoteReader {
         return hasExplicitOrder ? orderedLayer : ownedLayer;
     }
 
-    private static HashSet<ulong> ReadLayoutPlaceholders(IWorkSourceDocument source, IWorkArchiveRecord layout,
+    private static HashSet<ulong> ReadLayoutPlaceholders(IWorkDocument source, IWorkArchiveRecord layout,
         IWorkWireMessage message, IWorkSourceReferenceIssueCollector references, out bool complete) {
         var placeholders = new HashSet<ulong>();
         complete = true;

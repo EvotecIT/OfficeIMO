@@ -3,7 +3,7 @@ using System.Globalization;
 namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTableReader {
-    private static IReadOnlyList<IWorkTableMergeRange> ReadMergedRanges(IWorkSourceDocument source,
+    private static IReadOnlyList<IWorkTableMergeRange> ReadMergedRanges(IWorkDocument source,
         IWorkWireMessage table, int rowCount, int columnCount, int maximumRanges, int maximumFormulaNodes,
         IWorkArchiveRecord model, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {

@@ -52,8 +52,8 @@ internal sealed partial class AgentSourceRegistry {
         token.ThrowIfCancellationRequested();
         long maximum = maxPackageBytes ?? ReaderToolArguments.DefaultMaxInputBytes;
         if (directoryPackage) {
-            using var source = IWorkSourceDocument.Load(path, new IWorkLoadOptions {
-                MaxPackageBytes = maximum, PreserveSourceRecords = false
+            using var source = IWorkDocument.Load(path, new IWorkLoadOptions {
+                MaxInputBytes = maximum, PreserveSourceRecords = false
             }, token);
             return source.ComputePackageContentHash();
         }

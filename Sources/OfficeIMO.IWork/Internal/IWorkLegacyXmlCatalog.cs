@@ -7,7 +7,7 @@ namespace OfficeIMO.IWork.Internal;
 internal sealed partial class IWorkLegacyXmlCatalog {
     private static readonly XNamespace Sf = IWorkLegacyXmlSource.Sf;
     private static readonly XNamespace Sfa = IWorkLegacyXmlSource.Sfa;
-    private readonly IWorkSourceDocument _source;
+    private readonly IWorkDocument _source;
     private readonly IWorkLegacyXmlSource _legacy;
     private readonly IWorkProjectionBudget _budget;
     private readonly Dictionary<string, XElement?> _ids = new(StringComparer.Ordinal);
@@ -21,7 +21,7 @@ internal sealed partial class IWorkLegacyXmlCatalog {
     private Dictionary<string, IWorkPackageEntry>? _packageEntries;
     private Dictionary<IWorkPackageEntry, (int Width, int Height, long DecodedBytes)>? _validatedImages;
 
-    internal IWorkLegacyXmlCatalog(IWorkSourceDocument source, IWorkLegacyXmlSource legacy,
+    internal IWorkLegacyXmlCatalog(IWorkDocument source, IWorkLegacyXmlSource legacy,
         IWorkProjectionBudget budget) {
         _source = source;
         _legacy = legacy;
@@ -177,7 +177,7 @@ internal sealed partial class IWorkLegacyXmlCatalog {
 
     private static bool IsStylesheet(XElement element) => element.Name.LocalName == "stylesheet";
 
-    internal IWorkColor? Color(XElement? color) {
+    internal OfficeColor? Color(XElement? color) {
         color = Resolve(color, "color");
         if (color == null) return null;
         double? red = AttributeNumber(color, Sfa + "r");
@@ -187,7 +187,7 @@ internal sealed partial class IWorkLegacyXmlCatalog {
         double alpha = AttributeNumber(color, Sfa + "a") ?? 1;
         if (red is >= 0 and <= 1 && green is >= 0 and <= 1 && blue is >= 0 and <= 1
             && alpha is >= 0 and <= 1)
-            return new IWorkColor((byte)Math.Round(red.Value * 255), (byte)Math.Round(green.Value * 255),
+            return OfficeColor.FromRgba((byte)Math.Round(red.Value * 255), (byte)Math.Round(green.Value * 255),
                 (byte)Math.Round(blue.Value * 255), (byte)Math.Round(alpha * 255));
         AddLoss("IWORK_LEGACY_COLOR_UNSUPPORTED", "A selected XML color uses an unqualified color space or component range.");
         return null;

@@ -8,7 +8,7 @@ public sealed class IWorkNumbersCellEditingTests {
     public void Scalar_edits_compose_across_rows_and_tables_preserving_other_records_and_saved_Xlsx() {
         var source = Source(); var tables = Tables(source); var edit = source.BeginEdit();
         Apply(edit, tables);
-        var result = (Bytes: edit.ToBytes(out var nativeReport1, AcceptCaches()), Report: nativeReport1); var saved = IWorkSourceDocument.Load(result.Bytes);
+        var result = (Bytes: edit.ToBytes(out var nativeReport1, AcceptCaches()), Report: nativeReport1); var saved = IWorkDocument.Load(result.Bytes);
         Assert.Equal(File.ReadAllBytes(Fixture("numbers-preserved-scalars-v14.5.numbers")), result.Bytes);
         Assert.Equal(new ulong[] { 150, 175 }, result.Report.UpdatedRecords.Select(record => record.RecordIdentifier).Order());
         Assert.Equal(source.Records.Count, saved.Records.Count);
@@ -17,10 +17,10 @@ public sealed class IWorkNumbersCellEditingTests {
             Assert.Equal(record.Versions, output.Versions); Assert.Equal(record.ObjectReferences, output.ObjectReferences);
             Assert.Equal(record.DataReferences, output.DataReferences);
             if (!result.Report.UpdatedRecords.Any(item => item.RecordIdentifier == record.Identifier))
-                Assert.Equal(record.GetPayload(), output.GetPayload());
+                Assert.Equal(record.ToBytes(), output.ToBytes());
         }
         foreach (var entry in source.Entries.Where(entry => !result.Report.UpdatedEntryPaths.Contains(entry.Path)))
-            Assert.Equal(entry.GetBytes(), saved.Entries.Single(item => item.Path == entry.Path).GetBytes());
+            Assert.Equal(entry.ToBytes(), saved.Entries.Single(item => item.Path == entry.Path).ToBytes());
         var data = Tables(saved).Single(table => table.Name == "Data");
         Assert.Equal(42.125, data.GetCell(2, 2)!.Value); Assert.Equal(false, data.GetCell(2, 3)!.Value);
         Assert.Equal(-7.5, data.GetCell(3, 2)!.Value); Assert.Equal(true, data.GetCell(3, 3)!.Value);
@@ -28,7 +28,7 @@ public sealed class IWorkNumbersCellEditingTests {
         Assert.Equal(tables[0].GetCell(2, 2)!.NumberFormat!.DecimalPlaces, data.GetCell(2, 2)!.NumberFormat!.DecimalPlaces);
         Assert.Equal(tables[0].GetPadding(2, 2)!.LeftPoints, data.GetPadding(2, 2)!.LeftPoints);
         Assert.Equal(tables[0].GetPadding(2, 2)!.BottomPoints, data.GetPadding(2, 2)!.BottomPoints);
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
+        using var converted = IWorkDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Numbers).ConvertToExcel(new() { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true });
         Assert.Contains(converted.Report.Diagnostics, item => item.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
         using var stream = new MemoryStream(); converted.Value.Save(stream); stream.Position = 0;
         using var reopened = ExcelDocument.Load(stream);
@@ -68,7 +68,7 @@ public sealed class IWorkNumbersCellEditingTests {
 
     [Fact]
     public void Formula_bearing_sources_are_rejected_before_any_cell_mutation() {
-        var source = IWorkSourceDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "numbers-parser", "test-10-formulas.numbers"));
+        var source = IWorkDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "numbers-parser", "test-10-formulas.numbers"));
         var tables = Tables(source); Assert.Contains(tables.SelectMany(table => table.Cells), cell => cell.SourceFormulaIsDeclared);
         var edit = source.BeginEdit();
         Assert.Throws<NotSupportedException>(() => edit.SetNumbersCellNumber(tables[0].SourceIdentity!, 1, 1, 1));
@@ -78,11 +78,11 @@ public sealed class IWorkNumbersCellEditingTests {
     [Fact]
     public void A_populated_legacy_representation_is_rejected_even_when_modern_projection_is_complete() {
         var original = Source(); var tile = original.Records.Single(record => record.Identifier == 150 && record.PayloadIndex == 0);
-        byte[] payload = tile.GetPayload();
+        byte[] payload = tile.ToBytes();
         // The native fixture's legacy B2 record starts at12; its empty type byte is at13.
         IWorkPreservingWireEdit.ReplaceBytesRange(payload, new[] { (5, 1), (3, -1) }, 13, new byte[] { 2 }, new(), default);
         var changed = IWorkPreservationPackageWriter.Write(original, new Dictionary<IWorkArchiveRecord, byte[]> { [tile] = payload }, AcceptCaches(), default);
-        var source = IWorkSourceDocument.Load(changed.Bytes); Assert.True(source.ReadNumbers().HasEditableContent);
+        var source = IWorkDocument.Load(changed.Bytes); Assert.True(source.ReadNumbers().HasEditableContent);
         var edit = source.BeginEdit();
         Assert.Throws<NotSupportedException>(() => edit.SetNumbersCellNumber(Tables(source)[0].SourceIdentity!, 2, 2, 42));
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport5), Report: nativeReport5).Report.OutputPackageContentHash);
@@ -93,7 +93,7 @@ public sealed class IWorkNumbersCellEditingTests {
     [InlineData(true)]
     public void Qualified_edited_sources_retain_typed_values_styles_and_all_tables(bool nativeEdited) {
         string name = "numbers-preserved-scalars" + (nativeEdited ? "-edited" : "") + "-v14.5.numbers";
-        var source = IWorkSourceDocument.Load(Fixture(name)); var projection = source.ReadNumbers();
+        var source = IWorkDocument.Load(Fixture(name)); var projection = source.ReadNumbers();
         Assert.True(projection.HasEditableContent); Assert.Empty(projection.Diagnostics);
         Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         var tables = Tables(source); Assert.Equal(2, projection.Sheets.Count); Assert.Equal(3, tables.Length);
@@ -115,9 +115,9 @@ public sealed class IWorkNumbersCellEditingTests {
     public void Finite_decimal_values_round_trip_without_changing_the_original_scalar_on_reset(double value) {
         var model = IWorkNumbersDocument.Create();
         model.AddSheet("Numbers").AddTable(IWorkTableData.Create(1, 1).SetNumber(1, 1, 0.125), "Values");
-        var source = IWorkSourceDocument.Load(model.ToBytes()); var table = Tables(source)[0]; var edit = source.BeginEdit();
+        var source = IWorkDocument.Load(model.ToBytes()); var table = Tables(source)[0]; var edit = source.BeginEdit();
         edit.SetNumbersCellNumber(table.SourceIdentity!, 1, 1, value);
-        var saved = IWorkSourceDocument.Load(edit.ToBytes(AcceptCaches()));
+        var saved = IWorkDocument.Load(edit.ToBytes(AcceptCaches()));
         Assert.Equal(value, Tables(saved)[0].GetCell(1, 1)!.Value);
         edit.SetNumbersCellNumber(table.SourceIdentity!, 1, 1, 0.125);
         Assert.Equal(source.ComputePackageContentHash(), (Bytes: edit.ToBytes(out var nativeReport7), Report: nativeReport7).Report.OutputPackageContentHash);
@@ -131,8 +131,8 @@ public sealed class IWorkNumbersCellEditingTests {
         edit.SetNumbersCellNumber(totals, 1, 2, 123.75); edit.SetNumbersCellBoolean(totals, 2, 1, true);
     }
 
-    private static IWorkSourceDocument Source() => IWorkSourceDocument.Load(Fixture("numbers-created-edited-v14.5.numbers"));
+    private static IWorkDocument Source() => IWorkDocument.Load(Fixture("numbers-created-edited-v14.5.numbers"));
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports", name);
-    private static IWorkTable[] Tables(IWorkSourceDocument source) => source.ReadNumbers().Sheets.SelectMany(sheet => sheet.Tables).ToArray();
+    private static IWorkTable[] Tables(IWorkDocument source) => source.ReadNumbers().Sheets.SelectMany(sheet => sheet.Tables).ToArray();
     private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };
 }

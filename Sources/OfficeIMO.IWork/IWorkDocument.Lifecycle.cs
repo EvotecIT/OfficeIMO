@@ -1,6 +1,6 @@
 namespace OfficeIMO.IWork;
 
-public sealed partial class IWorkSourceDocument : IDisposable {
+public sealed partial class IWorkDocument : IDisposable {
     /// <summary>Gets the captured source file path; directory bundles and byte/stream loads have no file association.</summary>
     public string? FilePath { get; private set; }
 

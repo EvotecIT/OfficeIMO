@@ -16,7 +16,7 @@ public sealed partial class IWorkBoundaryTests {
         };
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, child, 31),
             CellLayoutStyle(31, Message(VarintField(8, 1), BytesField(9, CellPadding(4)))) });
-        var projection = IWorkSourceDocument.Load(package).ReadPages();
+        var projection = IWorkDocument.Load(package).ReadPages();
         IWorkTable table = Assert.Single(projection.Tables);
         Assert.Equal(2, table.Cells.Count);
         Assert.All(table.Cells, cell => {
@@ -28,7 +28,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(IWorkCellKind.Empty, table.GetCell(1, 2)!.Kind);
         Assert.DoesNotContain(projection.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_CELL_LAYOUT_UNSUPPORTED");
         package.Position = 0;
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadPages());
         Assert.Equal("MaxMaterializedCells", error.LimitName);
     }
@@ -58,11 +58,11 @@ public sealed partial class IWorkBoundaryTests {
             _ => BytesField(9, CellPadding(float.PositiveInfinity))
         };
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, Message(BytesField(1, FillColor(1, 0, 0)), properties)) });
-        using var result = IWorkSourceDocument.Load(package).ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package).ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.IsVisualFallback);
         var cell = Assert.Single(result.Projection.Tables).GetCell(1, 1)!;
         Assert.Equal(42d, cell.Value);
-        Assert.Equal("FF0000", cell.Fill!.Color!.RgbHex);
+        Assert.Equal("FF0000", cell.Fill!.Color!.Value.ToRgbHex());
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_CELL_LAYOUT_UNSUPPORTED"
             && diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Unassessed);
         Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_CELL_FILL_UNSUPPORTED");
@@ -73,7 +73,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Unsupported_fill_does_not_discard_qualified_cell_layout() {
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, Message(BytesField(1, FillColor(float.NaN, 0, 0)),
             VarintField(8, 2), BytesField(9, CellPadding(4)))) });
-        var projection = IWorkSourceDocument.Load(package).ReadPages();
+        var projection = IWorkDocument.Load(package).ReadPages();
         var cell = Assert.Single(projection.Tables).GetCell(1, 1)!;
         Assert.Null(cell.Fill);
         Assert.Equal(4, cell.Padding!.LeftPoints);
@@ -91,7 +91,7 @@ public sealed partial class IWorkBoundaryTests {
         IWorkDocumentKind kind, bool clearPadding) {
         byte[] insets = clearPadding ? Message() : CellPadding(4);
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, Message(VarintField(8, 1), BytesField(9, insets))) }, kind: kind);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
@@ -145,7 +145,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Numbers_destination_padding_omission_requires_explicit_partial_policy(IWorkConversionMode mode) {
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, BytesField(9, CellPadding(6))) },
             kind: IWorkDocumentKind.Numbers);
-        var source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
+        var source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers);
         Assert.True(source.ReadNumbers().HasEditableContent);
         var policy = new IWorkConversionOptions { Mode = mode };
         if (mode == IWorkConversionMode.EditableOnly) {
@@ -163,7 +163,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote, 200000)]
     public void Destination_cell_padding_overflow_uses_fallback_without_losing_source_points(IWorkDocumentKind kind, float padding) {
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, BytesField(9, CellPadding(padding))) }, kind: kind);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));
@@ -184,7 +184,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Cell_padding_rounding_requires_partial_policy_and_keeps_exact_source_points(IWorkDocumentKind kind, bool partial) {
         const float native = .125f;
         using var package = CellFillPackage(new[] { CellLayoutStyle(30, BytesField(9, CellPadding(native))) }, kind: kind);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = partial };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));

@@ -3,7 +3,7 @@ namespace OfficeIMO.IWork;
 /// <summary>An immutable positioned text box in a newly created Keynote presentation.</summary>
 public sealed class IWorkKeynoteTextBox : IWorkKeynoteCreationDrawable {
     internal IWorkKeynoteTextBox(string text, float left, float top, float width, float height,
-        string fontName, float fontSize, IWorkColor color)
+        string fontName, float fontSize, OfficeColor color)
         : this(new[] { new IWorkTextRunData(text, fontName, fontSize, color) }, left, top, width, height) { }
 
     internal IWorkKeynoteTextBox(IEnumerable<IWorkTextRunData> runs, float left, float top, float width, float height) {
@@ -41,6 +41,6 @@ public sealed class IWorkKeynoteTextBox : IWorkKeynoteCreationDrawable {
     /// <summary>Gets the first run's font size, also used as the paragraph default.</summary>
     public OfficeLength FontSize => IWorkUnits.FromPoints(FontSizePoints);
     /// <summary>Gets the first run's opaque sRGB color, also used as the paragraph default.</summary>
-    public IWorkColor Color { get; }
+    public OfficeColor Color { get; }
 
 }

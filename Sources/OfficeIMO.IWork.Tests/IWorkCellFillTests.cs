@@ -11,7 +11,7 @@ public sealed partial class IWorkBoundaryTests {
         string path = CorpusFixture(expectedSource.GetProperty("path").GetString()!);
         Assert.Equal(expectedSource.GetProperty("sha256").GetString(), Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true, NormalizeWorksheetNames = true });
         Assert.False(result.IsVisualFallback);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
@@ -31,7 +31,7 @@ public sealed partial class IWorkBoundaryTests {
                 var fill = expected.GetProperty("fill");
                 string? rgb = fill.GetProperty("kind").GetString() == "none" ? null : fill.GetProperty("rgbHex").GetString();
                 Assert.IsType<IWorkCellFill>(source.Fill);
-                Assert.Equal(rgb, source.Fill!.Color?.RgbHex);
+                Assert.Equal(rgb, source.Fill!.Color?.ToRgbHex());
                 Assert.Equal(rgb == null ? null : "FF" + rgb, destination.Cell(row, column).GetStyle().FillColor?.ToArgbHex());
             }
         }
@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Independent_selected_Pages_cell_fills_and_layout_survive_saved_DOCX_including_empty_cells() {
         using var manifest = JsonDocument.Parse(File.ReadAllText(CorpusFixture("pages-cell-fills.json")));
-        using var result = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
@@ -74,7 +74,7 @@ public sealed partial class IWorkBoundaryTests {
                     Assert.Equal(OfficeIMO.Word.WordShadingPattern.Nil, target.ShadingPattern);
                 } else {
                     string hex = expected.GetProperty("rgbHex").GetString()!;
-                    Assert.Equal(hex, fill.Color!.RgbHex);
+                    Assert.Equal(hex, fill.Color!.Value.ToRgbHex());
                     Assert.Equal(OfficeIMO.OfficeColor.Parse(hex), target.FillColor);
                 }
             }
@@ -98,13 +98,13 @@ public sealed partial class IWorkBoundaryTests {
     public void Selected_cell_fill_inheritance_and_explicit_clear_survive_sparse_Pages_conversion(string mode, string? expected) {
         byte[]? declaration = mode == "inherit" ? null : mode == "none" ? Array.Empty<byte>() : FillColor(0, 0, 1);
         using var package = CellFillPackage(new[] { FillStyle(30, declaration, 31), FillStyle(31, FillColor(1, 0, 0)) });
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        IWorkDocument source = IWorkDocument.Load(package);
         using var result = source.ConvertToWord();
         Assert.False(result.IsVisualFallback);
         IWorkTable table = Assert.Single(result.Projection.Tables);
         Assert.Equal(2, table.Cells.Count);
         Assert.Equal(IWorkCellKind.Empty, table.GetCell(1, 2)!.Kind);
-        Assert.All(table.Cells, cell => Assert.Equal(expected, cell.Fill!.Color?.RgbHex));
+        Assert.All(table.Cells, cell => Assert.Equal(expected, cell.Fill!.Color?.ToRgbHex()));
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
         Assert.All(reopened.Tables[0].Rows[0].Cells, cell => {
@@ -146,7 +146,7 @@ public sealed partial class IWorkBoundaryTests {
         using var package = CellFillPackage(defect == "missing-style" ? Array.Empty<byte[]>()
                 : new[] { style, FillStyle(31, FillColor(0, 0, 1)) },
             ambiguous: defect == "ambiguous-catalog", listType: defect == "wrong-catalog-type" ? 2 : 4);
-        var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions {
+        var source = IWorkDocument.Load(package, new IWorkLoadOptions {
             MaxTextStyleInheritanceDepth = defect == "depth" ? 1 : 128
         });
         using var result = source.ConvertToWord(options:new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
@@ -163,19 +163,19 @@ public sealed partial class IWorkBoundaryTests {
     public void Selected_cell_fill_catalog_and_styled_empty_cells_obey_existing_projection_limits() {
         byte[][] styles = { FillStyle(30, FillColor(1, 0, 0)) };
         using var package = CellFillPackage(styles);
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxMaterializedCells = 1 }).ReadPages());
         Assert.Equal("MaxMaterializedCells", error.LimitName);
         package.Position = 0;
         using var moreEntries = CellFillPackage(styles, additionalEntry: true);
-        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkSourceDocument.Load(moreEntries,
+        IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxTableCatalogEntries), () => IWorkDocument.Load(moreEntries,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 }).ReadPages());
     }
 
     [Fact]
     public void Unselected_cell_style_values_are_not_traversed() {
         using var package = CellFillPackage(new[] { FillStyle(30, FillColor(1, 0, 0)) }, additionalEntry: true);
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(package).ReadPages();
+        IWorkPagesProjection projection = IWorkDocument.Load(package).ReadPages();
         Assert.True(projection.HasEditableContent);
         Assert.DoesNotContain(projection.SourceReferenceIssues, issue => issue.TargetIdentifier == 99);
     }
@@ -190,7 +190,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Selected_cell_fills_survive_saved_destinations_and_Reader_empty_cells_remain_empty(IWorkDocumentKind kind, string mode, string? expected) {
         byte[]? declaration = mode == "inherit" ? null : mode == "none" ? Array.Empty<byte>() : FillColor(0, 0, 1);
         using var package = CellFillPackage(new[] { FillStyle(30, declaration, 31), FillStyle(31, FillColor(1, 0, 0)) }, kind: kind);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Numbers) {
@@ -241,7 +241,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Styled_covered_merge_cells_block_conversion_only_when_they_have_content(IWorkDocumentKind kind, bool coveredContent) {
         using var package = CellFillPackage(new[] { FillStyle(30, Array.Empty<byte>()) }, kind: kind,
             merge: true, coveredContent: coveredContent);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ConvertToWord(IWorkTestPolicy.ForIncompletePreview(policy));

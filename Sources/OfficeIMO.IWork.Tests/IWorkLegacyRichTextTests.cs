@@ -9,23 +9,23 @@ public sealed class IWorkLegacyRichTextTests {
     [Fact]
     public void Pages09InheritedStylesBulletsHyperlinksAndAnchoredImageSurviveSavedDocx() {
         using MemoryStream package = CreatePackage();
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         IWorkPagesProjection projection = source.ReadPages();
         IWorkTextParagraph first = projection.Body.Paragraphs[0];
-        Assert.Equal(IWorkTextAlignment.Center, first.Style.Alignment);
+        Assert.Equal(OfficeAlignment.Center, first.Style.Alignment);
         IWorkTextRun emphasis = first.Runs.Single(run => run.Text == "Emphasis");
         Assert.True(emphasis.Style.Bold);
         Assert.True(emphasis.Style.Italic);
         Assert.Equal(14, emphasis.Style.FontSizePoints);
         Assert.Equal("Arial", emphasis.Style.FontName);
-        Assert.Equal("FF0000", emphasis.Style.Color!.RgbHex);
+        Assert.Equal("FF0000", emphasis.Style.Color!.Value.ToRgbHex());
         Assert.Equal("https://example.com/resource", first.Runs.Single(run => run.Text == "Link").Hyperlink);
         IWorkTextParagraph bullet = projection.Body.Paragraphs[1];
         Assert.Equal(0, bullet.ListLevel);
         Assert.Equal("•", bullet.ListLabel);
         Assert.Equal(IWorkListMarkerKind.Text, bullet.ListMarkerKind);
         IWorkImageAsset image = Assert.Single(projection.Images);
-        Assert.Equal(Image, image.GetBytes());
+        Assert.Equal(Image, image.ToBytes());
         Assert.Equal((72d, 36d), (image.Geometry!.WidthPoints, image.Geometry.HeightPoints));
         Assert.NotNull(projection.Body.Paragraphs[2].Runs.Single(run => run.InlineObject != null).InlineObject);
 
@@ -73,7 +73,7 @@ public sealed class IWorkLegacyRichTextTests {
     [Fact]
     public void SelectedXmlStyleCyclesFailBeforeEditableProjection() {
         using MemoryStream package = CreatePackage(cycle: true);
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         var error = Assert.Throws<InvalidDataException>(() => source.ReadPages());
         Assert.Contains("cycle", error.Message, StringComparison.Ordinal);
     }
@@ -81,7 +81,7 @@ public sealed class IWorkLegacyRichTextTests {
     [Fact]
     public void XmlImageProjectionUsesTheSourceWideDecodedImageBudget() {
         using MemoryStream package = CreatePackage();
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        using IWorkDocument source = IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxDecodedImageBytes = 3 });
         var error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
         Assert.Equal("MaxDecodedImageBytes", error.LimitName);
@@ -101,12 +101,12 @@ public sealed class IWorkLegacyRichTextTests {
                 MaxProjectedImageBytes = 2L * Image.Length,
                 MaxDecodedImageBytes = 8
             };
-            using IWorkSourceDocument source = IWorkSourceDocument.Load(package, limits);
+            using IWorkDocument source = IWorkDocument.Load(package, limits);
             IWorkPagesProjection projection = source.ReadPages();
             Assert.Equal("EmphasisLink\nBullet\nBeforeAfter\nSecondTail", projection.Body.PlainText);
             Assert.Equal(2, projection.Images.Count);
             Assert.Equal(shared ? 1 : 2, projection.Images.Select(image => image.PackagePath).Distinct().Count());
-            Assert.All(projection.Images, image => Assert.Equal(Image, image.GetBytes()));
+            Assert.All(projection.Images, image => Assert.Equal(Image, image.ToBytes()));
             Assert.Equal(new[] { (72d, 36d), (36d, 18d) }, projection.Images
                 .Select(image => (image.Geometry!.WidthPoints, image.Geometry.HeightPoints)));
             Assert.Equal(projection.Images.Select(image => image.SourceIdentity!.RecordIdentifier),
@@ -144,7 +144,7 @@ public sealed class IWorkLegacyRichTextTests {
             else if (boundary == "encoded") limits.MaxProjectedImageBytes--;
             else limits.MaxDecodedImageBytes--;
             package.Position = 0;
-            using IWorkSourceDocument limited = IWorkSourceDocument.Load(package, limits);
+            using IWorkDocument limited = IWorkDocument.Load(package, limits);
             var error = Assert.Throws<OfficeLimitExceededException>(() => limited.ReadPages());
             Assert.Equal(boundary == "count" ? "MaxProjectedImages" : boundary == "encoded"
                 ? "MaxProjectedImageBytes" : "MaxDecodedImageBytes", error.LimitName);

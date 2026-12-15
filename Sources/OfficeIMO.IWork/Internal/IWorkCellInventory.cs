@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Assesses only cells already materialized under the source-wide cell budget.</summary>
 internal sealed class IWorkCellInventory {
-    internal IWorkCellInventory(IWorkSourceDocument source, IEnumerable<IWorkTable>? tables, bool omitCellComments) {
+    internal IWorkCellInventory(IWorkDocument source, IEnumerable<IWorkTable>? tables, bool omitCellComments) {
         var formulas = new List<IWorkFormulaCellStatus>();
         var fidelity = new List<IWorkCellFidelityIssue>();
         var issues = new List<IWorkSourceCellIssue>();

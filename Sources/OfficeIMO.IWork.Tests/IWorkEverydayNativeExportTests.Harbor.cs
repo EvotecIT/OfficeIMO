@@ -120,17 +120,17 @@ public sealed partial class IWorkEverydayNativeExportTests {
         }
     }
 
-    private static IEnumerable<IWorkSourceDocument> Containers(string file) {
+    private static IEnumerable<IWorkDocument> Containers(string file) {
         VerifyManifest("harbor-v16/" + Path.GetFileNameWithoutExtension(file) + ".json");
         string path = Corpus(Harbor + file);
-        var original = IWorkSourceDocument.Load(path);
+        var original = IWorkDocument.Load(path);
         Assert.Equal(IWorkContainerKind.ZipPackage, original.ContainerKind);
         yield return original;
         string root = Directory.CreateTempSubdirectory().FullName;
         try {
             string package = Path.Combine(root, file);
             ZipFile.ExtractToDirectory(path, package);
-            var directory = IWorkSourceDocument.Load(package);
+            var directory = IWorkDocument.Load(package);
             Assert.Equal(IWorkContainerKind.DirectoryBundle, directory.ContainerKind);
             yield return directory;
             string index = Path.Combine(package, "Index");
@@ -138,7 +138,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
             Directory.Delete(index, recursive: true);
             string nested = Path.Combine(root, "nested-" + file);
             ZipFile.CreateFromDirectory(package, nested);
-            var source = IWorkSourceDocument.Load(nested);
+            var source = IWorkDocument.Load(nested);
             Assert.Equal(IWorkContainerKind.ZipPackageWithNestedIndex, source.ContainerKind);
             yield return source;
         } finally {

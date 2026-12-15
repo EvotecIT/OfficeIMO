@@ -13,7 +13,7 @@ public sealed class IWorkPagesMixedSizeListTests {
     public void Apple_mixed_size_reference_keeps_native_marker_sizes_and_counters_in_saved_Word(string scenario) {
         var path = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports",
             "pages-mixed-size-" + scenario + "-v15.4.pages");
-        var source = IWorkSourceDocument.Load(path);
+        var source = IWorkDocument.Load(path);
         Assert.True(source.ReadPages().Body.IsFormattingComplete);
         CheckWord(source);
     }
@@ -23,7 +23,7 @@ public sealed class IWorkPagesMixedSizeListTests {
         var document = Example();
         byte[] bytes = document.ToBytes();
         Assert.Equal(bytes, document.ToBytes());
-        var source = IWorkSourceDocument.Load(bytes);
+        var source = IWorkDocument.Load(bytes);
         var projection = source.ReadPages();
         Assert.True(projection.Body.IsFormattingComplete);
         Assert.Empty(projection.Diagnostics);
@@ -52,7 +52,7 @@ public sealed class IWorkPagesMixedSizeListTests {
             document.CreateNumberedList(fontSize: OfficeLength.Points(defaultSize)).AddRichItem(Runs("Same body", 18, 8, 14));
             byte[] bytes = document.ToBytes();
             Assert.Equal(bytes, document.ToBytes());
-            var source = IWorkSourceDocument.Load(bytes);
+            var source = IWorkDocument.Load(bytes);
             Assert.Equal(defaultSize, source.ReadPages().Body.Paragraphs[0].Style.TextStyle.FontSizePoints);
             CheckWord(source);
             using var package = new System.IO.Compression.ZipArchive(new MemoryStream(bytes));
@@ -62,7 +62,7 @@ public sealed class IWorkPagesMixedSizeListTests {
         Assert.Equal(2, identities.Distinct(StringComparer.Ordinal).Count());
     }
 
-    internal static void CheckWord(IWorkSourceDocument source) {
+    internal static void CheckWord(IWorkDocument source) {
         var items = source.ReadPages().Body.Paragraphs.Where(item => item.ListNumber.HasValue).ToArray();
         using var result = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
@@ -124,8 +124,8 @@ public sealed class IWorkPagesMixedSizeListTests {
     }
 
     private static IWorkTextRunData[] Runs(string text, float first = 12, float middle = 12, float last = 12) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), "008000", italic: true),
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), OfficeColor.Parse("003366"), bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), OfficeColor.Parse("008000"), italic: true),
         new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(last))
     };
 }

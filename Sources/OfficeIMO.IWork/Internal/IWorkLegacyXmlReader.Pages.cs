@@ -7,7 +7,7 @@ internal static partial class IWorkLegacyXmlReader {
     private static readonly XNamespace Sf = IWorkLegacyXmlSource.Sf;
     private static readonly XNamespace Sfa = IWorkLegacyXmlSource.Sfa;
 
-    internal static IWorkPagesProjection ReadPages(IWorkSourceDocument source, IWorkLegacyXmlSource legacy) {
+    internal static IWorkPagesProjection ReadPages(IWorkDocument source, IWorkLegacyXmlSource legacy) {
         XElement? body = legacy.Root.Element(Sf + "text-storage")?.Element(Sf + "text-body");
         var budget = new IWorkProjectionBudget(source.Options);
         var catalog = new IWorkLegacyXmlCatalog(source, legacy, budget);

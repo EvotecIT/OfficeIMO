@@ -16,7 +16,7 @@ public sealed partial class IWorkBoundaryTests {
             ("Index/Document.iwa", FrameIwa(stream)));
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+            IWorkDocument.Load(package, IWorkDocumentKind.Pages,
                 new IWorkLoadOptions { MaxRecordCount = 1 }));
         Assert.Equal("MaxRecordCount", exception.LimitName);
 
@@ -38,7 +38,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(records)));
 
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(package,
+        IWorkPagesProjection projection = IWorkDocument.Load(package,
             IWorkDocumentKind.Pages).ReadPages();
 
         Assert.False(projection.HasEditableContent);
@@ -67,7 +67,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(records)),
             ($"Data/{fallbackName}", ValidPreviewPng()));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             IWorkDocumentKind.Pages);
         IWorkArchiveRecord imageRecord = Assert.Single(source.Records,
             record => record.MessageType == 3005);

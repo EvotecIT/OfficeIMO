@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.IWork;
 
 /// <summary>Projects Apple Pages sources into editable OfficeIMO Word documents.</summary>
 public static partial class WordIWorkConverter {
-    private static PagesWordConversion ProjectPages(IWorkSourceDocument source,
+    private static PagesWordConversion ProjectPages(IWorkDocument source,
         IWorkConversionOptions? options = null) {
         CancellationToken cancellationToken = source.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
@@ -203,7 +203,7 @@ public static partial class WordIWorkConverter {
                         nativeLists, hasAnyEvenPageTemplate, cancellationToken);
                 }
             } else {
-                byte[] bytes = preview!.GetBytes();
+                byte[] bytes = preview!.ToBytes();
                 using var image = new MemoryStream(bytes, writable: false);
                 WordSection section = document.Sections[0];
                 (double contentWidth, double contentHeight) = ContentBox(section);
@@ -251,11 +251,11 @@ public static partial class WordIWorkConverter {
     }
 
     private static string PreviewFileName(IWorkPreviewAsset preview) =>
-        preview.MediaType == "image/png" ? "pages-preview.png" : "pages-preview.jpg";
+        preview.ContentType == "image/png" ? "pages-preview.png" : "pages-preview.jpg";
 
     private static WordImage AddImage(WordDocument document, IWorkImageAsset source,
         double contentWidth, double contentHeight, WordParagraph? pageHost = null) {
-        using var image = new MemoryStream(source.GetBytes(), writable: false);
+        using var image = new MemoryStream(source.ToBytes(), writable: false);
         double width = source.Geometry?.WidthPoints
             ?? source.PixelWidth.GetValueOrDefault(640) * 72d / 96d;
         double height = source.Geometry?.HeightPoints
@@ -263,7 +263,7 @@ public static partial class WordIWorkConverter {
         if (source.Geometry == null) {
             (width, height) = FitInside(width, height, contentWidth, contentHeight);
         }
-        WordImage target = (pageHost ?? document.AddParagraph()).AddImage(image, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), new OfficeIMO.Word.WordImageOptions { FileName = source.FileName, Wrapping = WordTextWrapping.Square, AltText = source.AccessibilityDescription ?? "Image imported from Pages" });
+        WordImage target = (pageHost ?? document.AddParagraph()).AddImage(image, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), new OfficeIMO.Word.WordImageOptions { FileName = source.FileName, Wrapping = WordTextWrapping.Square, AltText = source.AltText ?? "Image imported from Pages" });
         if (source.Geometry is { } geometry) {
             target.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             target.HorizontalPositionOffset = OfficeLength.Emus(ToEmusInt32(geometry.LeftPoints));
@@ -286,7 +286,7 @@ public static partial class WordIWorkConverter {
             textBox.Width = OfficeLength.Emus(ToEmusInt64(geometry.WidthPoints));
             textBox.Height = OfficeLength.Emus(ToEmusInt64(geometry.HeightPoints));
         }
-        textBox.AltText = source.AccessibilityDescription;
+        textBox.AltText = source.AltText;
 
         var content = textBox.BoxContentNode;
         if (content.IsNone) return textBox;
@@ -416,11 +416,11 @@ public static partial class WordIWorkConverter {
             == OfficeTextDirection.RightToLeft;
         if (style.Alignment.HasValue) {
             paragraph.Alignment = style.Alignment.Value switch {
-                IWorkTextAlignment.Natural => OfficeAlignment.Start,
-                IWorkTextAlignment.Left => OfficeAlignment.Left,
-                IWorkTextAlignment.Center => OfficeAlignment.Center,
-                IWorkTextAlignment.Right => OfficeAlignment.Right,
-                IWorkTextAlignment.Justified => OfficeAlignment.Justify,
+                OfficeAlignment.Start => OfficeAlignment.Start,
+                OfficeAlignment.Left => OfficeAlignment.Left,
+                OfficeAlignment.Center => OfficeAlignment.Center,
+                OfficeAlignment.Right => OfficeAlignment.Right,
+                OfficeAlignment.Justify => OfficeAlignment.Justify,
                 _ => throw new InvalidOperationException("Unsupported iWork paragraph alignment.")
             };
         }
@@ -460,8 +460,8 @@ public static partial class WordIWorkConverter {
         if (style.FontSizePoints.HasValue) run.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSizePoints.Value);
         if (style.CharacterSpacingPoints is double spacing) run.CharacterSpacing = OfficeLength.Emus((long)ToCharacterSpacingTwips(spacing) * 635);
         if (!string.IsNullOrWhiteSpace(style.FontName)) run.FontFamily = style.FontName;
-        if (style.Color != null) run.RunColorValue = style.Color.RgbHex;
-        if (style.BackgroundColor != null) run.RunShadingFillValue = style.BackgroundColor.RgbHex;
+        if (style.Color is { } color) run.RunColorValue = color.ToRgbHex();
+        if (style.BackgroundColor is { } background) run.RunShadingFillValue = background.ToRgbHex();
     }
 
     private static void ApplyPageLayout(WordSection section, IWorkPageLayout layout) {

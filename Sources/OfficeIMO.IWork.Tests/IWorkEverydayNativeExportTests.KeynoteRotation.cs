@@ -10,7 +10,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
     public void Keynote_16_matches_Apple_PowerPoint_orientation_for_rotated_images_and_text_boxes() {
         const string fixture = "native-exports/keynote-rotation-v16.0";
         VerifyManifest("keynote-rotation-v16.0.json");
-        var source = IWorkSourceDocument.Load(Corpus(fixture + ".key"));
+        var source = IWorkDocument.Load(Corpus(fixture + ".key"));
         using var result = source.ConvertToPowerPoint();
         result.Report.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream();

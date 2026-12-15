@@ -191,7 +191,7 @@ public sealed partial class IWorkTable {
         IReadOnlyList<IWorkTableCell> cells, int headerRowCount = 0, int headerColumnCount = 0,
         int footerRowCount = 0, double? defaultRowHeight = null, double? defaultColumnWidth = null,
         IReadOnlyList<IWorkTableMergeRange>? mergedRanges = null, IWorkGeometry? geometry = null,
-        string? accessibilityDescription = null, IWorkObjectIdentity? sourceIdentity = null,
+        string? altText = null, IWorkObjectIdentity? sourceIdentity = null,
         IReadOnlyList<IWorkObjectIdentity>? omittedTextUnits = null,
         IReadOnlyDictionary<int, double>? rowHeights = null,
         IReadOnlyDictionary<int, double>? columnWidths = null,
@@ -219,7 +219,7 @@ public sealed partial class IWorkTable {
         HiddenColumns = Array.AsReadOnly((hiddenColumns ?? Array.Empty<int>()).OrderBy(index => index).ToArray());
         MergedRanges = Array.AsReadOnly((mergedRanges ?? Array.Empty<IWorkTableMergeRange>()).ToArray());
         Geometry = geometry;
-        AccessibilityDescription = accessibilityDescription;
+        AltText = altText;
         SourceIdentity = sourceIdentity;
         OmittedTextUnits = Array.AsReadOnly((omittedTextUnits ?? Array.Empty<IWorkObjectIdentity>()).ToArray());
         _cells = new Dictionary<long, IWorkTableCell>();
@@ -237,7 +237,7 @@ public sealed partial class IWorkTable {
     internal IWorkArchiveRecord? ModelRecord { get; }
     internal IWorkTable WithCells(IReadOnlyList<IWorkTableCell> cells) =>
         new(Name, RowCount, ColumnCount, cells, HeaderRowCount, HeaderColumnCount, FooterRowCount,
-            DefaultRowHeightPoints, DefaultColumnWidthPoints, MergedRanges, Geometry, AccessibilityDescription,
+            DefaultRowHeightPoints, DefaultColumnWidthPoints, MergedRanges, Geometry, AltText,
             SourceIdentity, OmittedTextUnits, RowHeightPoints, ColumnWidthPoints, FormulaIdentifier, ModelRecord, BodyMetadataIsComplete, AutoResizeRows, TextStyles, FillStyles, HiddenRows, HiddenColumns, _borderResolver, CellLayoutDefaults, CellStorageIsComplete);
 
     /// <summary>Gets whether native table defaults or selected edges declare border formatting, including invisible or unresolved borders.</summary>
@@ -350,7 +350,7 @@ public sealed partial class IWorkTable {
     /// <summary>Gets the table drawable geometry when present.</summary>
     public IWorkGeometry? Geometry { get; }
     /// <summary>Gets the source table accessibility description.</summary>
-    public string? AccessibilityDescription { get; }
+    public string? AltText { get; }
     /// <summary>Gets materialized value, diagnostic, or explicitly styled empty cells.</summary>
     public IReadOnlyList<IWorkTableCell> Cells { get; }
 

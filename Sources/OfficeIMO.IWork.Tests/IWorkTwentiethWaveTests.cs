@@ -15,7 +15,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackage(includeBody: true, textBox: "Rotated",
             includePreview: true, textBoxDrawable: Message(BytesField(1, geometry)));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.True(result.Projection.HasEditableContent);
@@ -28,12 +28,12 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackageWithSharedDrawableText(kind);
 
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
+            using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
             Assert.False(result.IsVisualFallback);
             Assert.Equal(2, result.Projection.TextBoxObjects.Count);
             Assert.Equal(2, result.Value.TextBoxes.Count);
         } else {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+            using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
             Assert.False(result.IsVisualFallback);
             Assert.Equal(2, Assert.Single(result.Projection.Slides).TextBoxes.Count);
             Assert.Equal(2, Assert.Single(result.Value.Slides).TextBoxes.Count());
@@ -45,7 +45,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Shared_drawable_text_is_charged_for_each_destination_use(IWorkDocumentKind kind) {
         using MemoryStream package = CreatePackageWithSharedDrawableText(kind);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 11 });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => {
@@ -61,7 +61,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Table_drawable_hyperlinks_disable_editable_reconstruction() {
         using MemoryStream package = CreateNumbersPackageWithTableHyperlink();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.False(result.Projection.HasEditableContent);
@@ -76,14 +76,14 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackageWithUncachedFormulaTable(kind);
 
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             IWorkTableCell cell = Assert.Single(Assert.Single(result.Projection.Tables).Cells);
             Assert.True(result.IsVisualFallback);
             Assert.True(result.Projection.HasEditableContent);
             Assert.True(cell.FormulaIsComplete);
             Assert.Null(cell.Value);
         } else {
-            using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             IWorkTableCell cell = Assert.Single(Assert.Single(
                 Assert.Single(result.Projection.Slides).Tables).Cells);
             Assert.True(result.IsVisualFallback);

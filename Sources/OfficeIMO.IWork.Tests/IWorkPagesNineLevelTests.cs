@@ -15,7 +15,7 @@ public sealed class IWorkPagesNineLevelWritingTests {
     public void Nine_native_decimal_levels_retain_resets_restarts_and_resumed_scope_in_saved_Word() {
         var model = Example(); byte[] bytes = model.ToBytes();
         Assert.Equal(bytes, model.ToBytes());
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Assert.True(projection.Body.IsFormattingComplete); Assert.Empty(projection.Diagnostics);
         Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         var items = projection.Body.Paragraphs.Where(p => p.ListNumber.HasValue).ToArray();
@@ -43,10 +43,10 @@ public sealed class IWorkPagesNineLevelWritingTests {
         Assert.Equal(before, model.ToBytes());
         for (int level = ancestor + 1; level < 9; level++)
             Assert.Equal(1, list.AddItem("Reset descendant " + level, level).ListNumber);
-        var projection = IWorkSourceDocument.Load(model.ToBytes()).ReadPages();
+        var projection = IWorkDocument.Load(model.ToBytes()).ReadPages();
         Assert.True(projection.Body.IsFormattingComplete);
         Assert.Equal(list.Items.Select(p => p.ListNumber), projection.Body.Paragraphs.Take(list.Items.Count).Select(p => p.ListNumber));
-        IWorkPagesDecimalTextEditingTests.CheckWord(IWorkSourceDocument.Load(model.ToBytes()));
+        IWorkPagesDecimalTextEditingTests.CheckWord(IWorkDocument.Load(model.ToBytes()));
     }
 
     [Fact]
@@ -64,28 +64,28 @@ public sealed class IWorkPagesNineLevelWritingTests {
 
     [Fact]
     public void Uniform_text_edits_at_every_native_level_preserve_all_counters_and_native_records() {
-        var source = IWorkSourceDocument.Load(Example().ToBytes()); var before = source.ReadPages().Body;
+        var source = IWorkDocument.Load(Example().ToBytes()); var before = source.ReadPages().Body;
         var edit = source.BeginEdit();
         foreach (string text in LevelNames) {
             int index = before.Paragraphs.ToList().FindIndex(p => p.Text == text);
             edit.SetPagesBodyParagraphText(before.SourceIdentity!, index + 1, text.ToUpperInvariant());
         }
         byte[] pending = edit.ToBytes(new() { LossPolicy = OfficeLossPolicy.Report });
-        var saved = IWorkSourceDocument.Load(pending); var after = saved.ReadPages().Body;
+        var saved = IWorkDocument.Load(pending); var after = saved.ReadPages().Body;
         Assert.True(after.IsFormattingComplete);
         Assert.Equal(before.Paragraphs.Select(p => p.ListNumber), after.Paragraphs.Select(p => p.ListNumber));
         Assert.Equal(before.Paragraphs.Select(p => p.ListLevel), after.Paragraphs.Select(p => p.ListLevel));
         Assert.Equal(before.Paragraphs.Select(p => LevelNames.Contains(p.Text) ? p.Text.ToUpperInvariant() : p.Text),
             after.Paragraphs.Select(p => p.Text));
         foreach (var original in source.Records) {
-            byte[] expected = original.GetPayload();
+            byte[] expected = original.ToBytes();
             if (original.Identifier == before.SourceIdentity!.RecordIdentifier && original.PayloadIndex == 0)
                 foreach (string text in LevelNames) {
                     byte[] oldText = Encoding.UTF8.GetBytes(text); int at = expected.AsSpan().IndexOf(oldText);
                     Assert.True(at >= 0); Assert.Equal(-1, expected.AsSpan(at + oldText.Length).IndexOf(oldText));
                     Encoding.UTF8.GetBytes(text.ToUpperInvariant()).CopyTo(expected, at);
                 }
-            Assert.Equal(expected, saved.Records.Single(r => r.Identifier == original.Identifier && r.PayloadIndex == original.PayloadIndex).GetPayload());
+            Assert.Equal(expected, saved.Records.Single(r => r.Identifier == original.Identifier && r.PayloadIndex == original.PayloadIndex).ToBytes());
         }
         IWorkPagesDecimalTextEditingTests.CheckWord(saved);
         int deepest = before.Paragraphs.ToList().FindIndex(p => p.Text == "Level eight") + 1;

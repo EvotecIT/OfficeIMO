@@ -3,7 +3,7 @@ using OfficeIMO.IWork.Internal;
 namespace OfficeIMO.IWork;
 
 internal static partial class IWorkKeynoteReader {
-    private static IWorkArchiveRecord? ResolveTemplate(IWorkSourceDocument source, IWorkArchiveRecord slide, IWorkWireMessage message,
+    private static IWorkArchiveRecord? ResolveTemplate(IWorkDocument source, IWorkArchiveRecord slide, IWorkWireMessage message,
         IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics, ref bool complete) {
         if (!message.HasField(17)) return null;
         IWorkArchiveRecord? template = references.ReadOne(slide, message, 17, allowedType: static type => type == 5);

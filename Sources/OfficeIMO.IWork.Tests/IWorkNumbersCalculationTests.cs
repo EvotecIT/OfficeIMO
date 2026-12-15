@@ -6,7 +6,7 @@ namespace OfficeIMO.IWork.Tests;
 public sealed class IWorkNumbersCalculationTests {
     [Fact]
     public void Created_Numbers_tables_register_their_native_formula_owners_with_exact_identities_and_rectangular_bounds() {
-        var source = IWorkSourceDocument.Load(IWorkNumbersWritingTests.Example().ToBytes());
+        var source = IWorkDocument.Load(IWorkNumbersWritingTests.Example().ToBytes());
         var records = source.Records.ToDictionary(record => record.Identifier);
         var calculationRecord = Assert.Single(source.Records, record => record.MessageType == 4000);
         var tracker = source.Index.Message(calculationRecord).GetMessage(2)!;
@@ -61,7 +61,7 @@ public sealed class IWorkNumbersCalculationTests {
         } else {
             var document = IWorkKeynoteDocument.Create(); document.AddSlide().AddTable(data, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(400), OfficeLength.Points(200)); package = document.ToBytes();
         }
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         Assert.Equal(expected, source.Index.Message(Assert.Single(source.Records, record => record.MessageType == 6000)).GetUnsigned(10));
     }
 }

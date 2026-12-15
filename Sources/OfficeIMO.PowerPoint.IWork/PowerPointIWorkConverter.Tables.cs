@@ -15,8 +15,8 @@ public static partial class PowerPointIWorkConverter {
             source.RowHeightPoints, source.DefaultRowHeightPoints, source.Geometry?.HeightPoints,
             Math.Max(36d, 24d * source.RowCount)));
         PowerPointTable table = slide.AddTableAt(source.RowCount,source.ColumnCount, global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(width),global::OfficeIMO.OfficeLength.Points(height));
-        table.AltText = source.AccessibilityDescription;
-        table.Rotation = source.Geometry?.RotationDegrees ?? 0d;
+        table.AltText = source.AltText;
+        table.Rotation = source.Geometry?.Rotation ?? 0d;
         // Native region styles are expanded below. Destination heading and
         // banding flags would add a different theme over those declarations.
         table.ApplyStyle(PowerPointTableStylePreset.Plain);
@@ -34,8 +34,8 @@ public static partial class PowerPointIWorkConverter {
                 if (source.GetFill(row, column) is { } fill) {
                     if (fill.IsNone) fillTarget.NoFill = true;
                     else {
-                        IWorkColor color = fill.Color!;
-                        fillTarget.FillColor = OfficeColor.FromRgba(color.Red, color.Green, color.Blue, color.Alpha);
+                        OfficeColor color = fill.Color!.Value;
+                        fillTarget.FillColor = color;
                     }
                 }
                 if (source.GetPadding(row, column) is { } padding) {
@@ -116,7 +116,7 @@ public static partial class PowerPointIWorkConverter {
             if (text.FontSizePoints is double size && (!IsFinite(size) || size < 1d || size > 4000d
                     || size * 100d != Math.Round(size * 100d, MidpointRounding.AwayFromZero)))
                 return $"Keynote table '{table.Name}' contains a font size outside the PPTX range or hundredth-point precision.";
-            if (text.Color is { Alpha: < byte.MaxValue } || text.BackgroundColor is { Alpha: < byte.MaxValue })
+            if (text.Color is { A: < byte.MaxValue } || text.BackgroundColor is { A: < byte.MaxValue })
                 return $"Keynote table '{table.Name}' contains transparent text colors that the PPTX owner cannot preserve.";
         }
         return null;

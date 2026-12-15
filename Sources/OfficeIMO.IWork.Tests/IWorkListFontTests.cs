@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = ListDeclarationPackage(kind,
             Message(VarintField(11, 2), StringField(16, "•"), StringField(23, "Courier New")),
             inherited: false, indent: 0);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
+        IWorkDocument source = IWorkDocument.Load(package, kind);
         IWorkTextParagraph sourceParagraph = Assert.Single(Assert.Single(
             ReadSelectedRichTable(source, kind).Item1.Cells).RichText!.Paragraphs);
         Assert.Equal("Courier New", sourceParagraph.ListFontName);
@@ -65,7 +65,7 @@ public sealed partial class IWorkBoundaryTests {
         };
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Numbers, child,
             parentFields: StringField(23, "Symbol"));
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         IWorkTextContent text = Assert.Single(ReadSelectedRichTable(source, IWorkDocumentKind.Numbers).Item1.Cells).RichText!;
         Assert.Equal(expected, Assert.Single(text.Paragraphs).ListFontName);
         Assert.Equal(complete, text.IsFormattingComplete);
@@ -84,7 +84,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Numbers,
             Message(VarintField(11, 2), StringField(16, "•"), StringField(23, new string('F', 100))),
             inherited: false, indent: 0, aliases: true);
-        var source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextCharacters = 250 });
+        var source = IWorkDocument.Load(package, new IWorkLoadOptions { MaxProjectedTextCharacters = 250 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
         Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
         Assert.Contains("text character", error.Message,

@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.IWork;
 ///   <para>Returns OfficeIMO's bounded, loss-aware source model.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeIWork", DefaultParameterSetName = "Path")]
-[OutputType(typeof(IWorkSourceDocument))]
+[OutputType(typeof(IWorkDocument))]
 public sealed class OpenOfficeIWorkCommand : PSCmdlet
 {
     /// <summary>Path to a supported Pages, Numbers, or Keynote package or directory bundle, including the qualified iWork '09 XML profile.</summary>
@@ -44,6 +44,6 @@ public sealed class OpenOfficeIWorkCommand : PSCmdlet
     private void ReadPath(string inputPath) {
         IWorkLoadOptions options = LoadOptions?.Clone() ?? new IWorkLoadOptions();
         options.ExpectedKind = Kind ?? options.ExpectedKind;
-        WriteObject(IWorkSourceDocument.Load(inputPath, options));
+        WriteObject(IWorkDocument.Load(inputPath, options));
     }
 }

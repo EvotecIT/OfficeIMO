@@ -10,8 +10,8 @@ using W = DocumentFormat.OpenXml.Wordprocessing;
 internal static class NativePagesHeaderFooterWriterSmoke {
     internal static void Run() {
         var document = IWorkPagesDocument.Create();
-        document.Header(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", OfficeLength.Points(14), "003366", bold: true), OfficeLength.Points(30));
-        document.Footer(new IWorkTextRunData("Zażółć café — footer", "Arial", OfficeLength.Points(12), "555555", italic: true), OfficeLength.Points(36));
+        document.Header(new IWorkTextRunData("OfficeIMO — Pages header", "Arial", OfficeLength.Points(14), OfficeColor.Parse("003366"), bold: true), OfficeLength.Points(30));
+        document.Footer(new IWorkTextRunData("Zażółć café — footer", "Arial", OfficeLength.Points(12), OfficeColor.Parse("555555"), italic: true), OfficeLength.Points(36));
         document.AddParagraph("Native header and footer creation", fontSize: OfficeLength.Points(20));
         for (int index = 1; index <= 72; index++)
             document.AddParagraph("Body line " + index.ToString("D2", CultureInfo.InvariantCulture) + " — header/footer creation");
@@ -32,7 +32,7 @@ internal static class NativePagesHeaderFooterWriterSmoke {
         try { document.Save(output, cancellationToken: cancelled.Token); throw new InvalidOperationException("Cancelled page-text save succeeded."); }
         catch (OperationCanceledException) { Require(output.ToArray().SequenceEqual(new byte[] { 9, 8, 7 }), "Cancelled save mutated output."); }
         foreach (Action setEmpty in new Action[] {
-            () => document.Header(new IWorkTextRunData("", "Times New Roman", OfficeLength.Points(24), "003366", bold: true)),
+            () => document.Header(new IWorkTextRunData("", "Times New Roman", OfficeLength.Points(24), OfficeColor.Parse("003366"), bold: true)),
             () => document.Footer("") }) {
             try { setEmpty(); throw new InvalidOperationException("Zero-length page text was accepted."); }
             catch (ArgumentException) { Require(bytes.SequenceEqual(document.ToBytes()), "Rejected page text mutated the model."); }
@@ -44,14 +44,14 @@ internal static class NativePagesHeaderFooterWriterSmoke {
     }
 
     private static void Verify(byte[] bytes, string header, string footer) {
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(new MemoryStream(bytes)).ReadPages();
+        IWorkPagesProjection projection = IWorkDocument.Load(new MemoryStream(bytes)).ReadPages();
         Require(projection.Diagnostics.Count == 0 && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0,
             "Page text has incomplete declarations or references.");
         Require(projection.Sections.Count == 1 && projection.Sections[0].DefaultPageHeaderContents.Single().PlainText == header
             && projection.Sections[0].DefaultPageFooterContents.Single().PlainText == footer
             && projection.PageLayout!.HeaderMargin.ToPoints() == 30 && projection.PageLayout.FooterMargin.ToPoints() == 36,
             "Page text or distances differ.");
-        using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);

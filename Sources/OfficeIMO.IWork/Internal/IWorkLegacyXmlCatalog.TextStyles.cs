@@ -12,12 +12,12 @@ internal sealed partial class IWorkLegacyXmlCatalog {
     internal IWorkParagraphStyle ParagraphStyle(XElement? style) {
         if (style == null) return PlainParagraphStyle;
         if (_paragraphStyles.TryGetValue(style, out IWorkParagraphStyle? cached)) return cached;
-        IWorkTextAlignment? alignment = NumberProperty(style, "alignment") switch {
-            0 => IWorkTextAlignment.Left,
-            1 => IWorkTextAlignment.Right,
-            2 => IWorkTextAlignment.Center,
-            3 => IWorkTextAlignment.Justified,
-            4 => IWorkTextAlignment.Natural,
+        OfficeAlignment? alignment = NumberProperty(style, "alignment") switch {
+            0 => OfficeAlignment.Left,
+            1 => OfficeAlignment.Right,
+            2 => OfficeAlignment.Center,
+            3 => OfficeAlignment.Justify,
+            4 => OfficeAlignment.Start,
             _ => null
         };
         var result = new IWorkParagraphStyle((string?)style.Attribute(Sf + "name"), alignment,

@@ -40,8 +40,8 @@ public sealed class IWorkNumericFormatNativeExportTests {
     public void Created_and_Apple_edited_values_and_formats_survive_source_read_and_saved_destinations(IWorkDocumentKind kind, bool edited) {
         using var manifest = Manifest(); var root = manifest.RootElement; var family = Family(root, kind);
         var source = edited
-            ? IWorkSourceDocument.Load(Corpus(family.GetProperty("edited").GetString()!))
-            : IWorkSourceDocument.Load(CreateExample(kind, root));
+            ? IWorkDocument.Load(Corpus(family.GetProperty("edited").GetString()!))
+            : IWorkDocument.Load(CreateExample(kind, root));
         IWorkTable table = ReadTable(source, kind);
         Assert.Equal(20, table.RowCount); Assert.Equal(2, table.ColumnCount);
         foreach (JsonElement row in root.GetProperty("expectedRows").EnumerateArray()) {
@@ -134,7 +134,7 @@ public sealed class IWorkNumericFormatNativeExportTests {
                 values[row.GetProperty("row").GetInt32() - 1]);
     }
 
-    private static IWorkTable ReadTable(IWorkSourceDocument source, IWorkDocumentKind kind) {
+    private static IWorkTable ReadTable(IWorkDocument source, IWorkDocumentKind kind) {
         if (kind == IWorkDocumentKind.Numbers) {
             var projection = source.ReadNumbers(); Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues);
             Assert.Empty(projection.SourceReferenceIssues); return Assert.Single(projection.Sheets[0].Tables);

@@ -12,7 +12,7 @@ public sealed partial class IWorkBoundaryTests {
             Array.Empty<TableSpec>(), includePreview: true, sheetReferenceCount: 2);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, new IWorkLoadOptions { MaxProjectedSheets = 1 }).ConvertToExcel(new IWorkConversionOptions { Mode = IWorkConversionMode.VisualOnly }));
+            IWorkDocument.Load(package, IWorkDocumentKind.Numbers, new IWorkLoadOptions { MaxProjectedSheets = 1 }).ConvertToExcel(new IWorkConversionOptions { Mode = IWorkConversionMode.VisualOnly }));
         Assert.Equal("MaxProjectedSheets", exception.LimitName);
 
         Assert.Contains("sheet count", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -24,7 +24,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithSharedImage(image);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote, new IWorkLoadOptions { MaxProjectedImageBytes = image.LongLength }).ConvertToPowerPoint());
+            IWorkDocument.Load(package, IWorkDocumentKind.Keynote, new IWorkLoadOptions { MaxProjectedImageBytes = image.LongLength }).ConvertToPowerPoint());
         Assert.Equal("MaxProjectedImageBytes", exception.LimitName);
 
         Assert.Contains("destination image", exception.Message,
@@ -37,7 +37,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackageWithSharedImage(image);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages, new IWorkLoadOptions { MaxProjectedImageBytes = image.LongLength }).ConvertToWord());
+            IWorkDocument.Load(package, IWorkDocumentKind.Pages, new IWorkLoadOptions { MaxProjectedImageBytes = image.LongLength }).ConvertToWord());
         Assert.Equal("MaxProjectedImageBytes", exception.LimitName);
 
         Assert.Contains("destination image", exception.Message,

@@ -13,7 +13,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Reused_pages_headers_charge_the_character_budget_for_each_destination() {
         using MemoryStream package = CreatePagesPackageWithSharedHeader();
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages,
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 12 });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadPages());
@@ -24,7 +24,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_right_paragraph_indents_use_visual_fallback() {
         using MemoryStream package = CreateKeynotePackageWithRightIndent();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.True(result.Projection.HasEditableContent);
@@ -39,7 +39,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("Table", 1, 1, 42d)
         }, includePreview: true, sheetNameBytes: Encoding.UTF8.GetBytes(sheetName));
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.True(result.Projection.HasEditableContent);
@@ -52,7 +52,7 @@ public sealed partial class IWorkBoundaryTests {
             new TableSpec("a", 1, 1, 2d)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.True(result.Projection.HasEditableContent);

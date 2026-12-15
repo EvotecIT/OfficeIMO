@@ -24,15 +24,15 @@ public sealed partial class IWorkRuntimeWorkload {
                 .Select(drawable => drawable.TextBox!.Content.PlainText).ToArray();
             if (slide.Index != i + 1 || slide.IsSkipped || slide.Images.Count != 0 || slide.Tables.Count != 0
                 || slide.Drawables.Count != texts.Length || slide.PresenterNotes != NativeKeynoteNotes(profile)
-                || slide.BackgroundColor?.RgbHex != NativeKeynoteColors[profile]
+                || slide.BackgroundColor?.ToRgbHex() != NativeKeynoteColors[profile]
                 || !texts.SequenceEqual(NativeKeynoteText[profile]))
-                throw new InvalidDataException($"Native Keynote slide {i + 1} differs: background {slide.BackgroundColor?.RgbHex}, text "
+                throw new InvalidDataException($"Native Keynote slide {i + 1} differs: background {slide.BackgroundColor?.ToRgbHex()}, text "
                     + System.Text.Json.JsonSerializer.Serialize(texts));
             for (int box = 0; box < slide.Drawables.Count; box++) {
                 IWorkGeometry geometry = slide.Drawables[box].TextBox!.Geometry
                     ?? throw new InvalidDataException("Native Keynote frame is missing.");
                 ValidateNativeKeynoteGeometry(box, geometry.Left.ToPoints(), geometry.Top.ToPoints(), geometry.Width.ToPoints(), geometry.Height.ToPoints());
-                if (geometry.RotationDegrees != 0) throw new InvalidDataException("Native Keynote frame rotation differs.");
+                if (geometry.Rotation != 0) throw new InvalidDataException("Native Keynote frame rotation differs.");
             }
             VerifiedUnits++;
         }

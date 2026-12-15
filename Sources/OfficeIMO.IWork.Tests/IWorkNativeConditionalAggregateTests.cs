@@ -16,7 +16,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(input.GetProperty("bytes").GetInt64(), bytes.LongLength);
             Assert.Equal(input.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }
-        using var result = IWorkSourceDocument.Load(CorpusFixture(
+        using var result = IWorkDocument.Load(CorpusFixture(
             "native-exports/" + evidence.GetProperty("source").GetString()), IWorkDocumentKind.Numbers).ConvertToExcel(
                 new() { Mode = IWorkConversionMode.EditableOnly });
         Assert.False(result.IsVisualFallback);

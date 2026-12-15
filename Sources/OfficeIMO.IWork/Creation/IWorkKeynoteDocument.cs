@@ -21,12 +21,14 @@ public sealed partial class IWorkKeynoteDocument {
     public IReadOnlyList<IWorkKeynoteSlideBuilder> Slides { get; }
 
     /// <summary>Creates an empty presentation with a 960 by 540 point canvas by default.</summary>
-    public static IWorkKeynoteDocument Create(OfficeLength? width = null, OfficeLength? height = null) =>
-        new(IWorkUnits.ToPoints(width, 960f), IWorkUnits.ToPoints(height, 540f));
+    public static IWorkKeynoteDocument Create(IWorkKeynoteCreateOptions? options = null) {
+        IWorkKeynoteCreateOptions settings = options ?? new IWorkKeynoteCreateOptions();
+        return new(IWorkUnits.ToPoints(settings.Width), IWorkUnits.ToPoints(settings.Height));
+    }
 
     /// <summary>Adds a blank slide with an opaque six-digit sRGB background color.</summary>
-    public IWorkKeynoteSlideBuilder AddSlide(string backgroundColor = "FFFFFF") {
-        var slide = new IWorkKeynoteSlideBuilder(SlideSize, IWorkCreationValidation.ParseColor(backgroundColor));
+    public IWorkKeynoteSlideBuilder AddSlide(OfficeColor? backgroundColor = null) {
+        var slide = new IWorkKeynoteSlideBuilder(SlideSize, IWorkCreationValidation.ValidateColor(backgroundColor, OfficeColor.White, nameof(backgroundColor)));
         _slides.Add(slide);
         return slide;
     }

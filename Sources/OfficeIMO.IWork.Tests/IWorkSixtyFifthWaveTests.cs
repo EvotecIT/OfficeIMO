@@ -19,7 +19,7 @@ public sealed partial class IWorkBoundaryTests {
                 duplicateFormula: formulaCatalog,
                 emptyTile: true)
         });
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxTableCatalogEntries = 1 });
 
@@ -44,7 +44,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Keynote_internal_slide_links_round_trip_for_shapes_runs_and_notes() {
         using MemoryStream package = CreateKeynotePackageWithInternalSlideLinks();
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint();
 
         Assert.False(result.IsVisualFallback);
         Assert.Equal(2, result.Value.Slides.Count);

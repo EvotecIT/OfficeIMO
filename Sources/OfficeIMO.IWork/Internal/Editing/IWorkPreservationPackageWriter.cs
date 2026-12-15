@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Saves captured physical entry payloads and explicitly supported same-length native mutations.</summary>
 internal static class IWorkPreservationPackageWriter {
-    internal static IWorkNativeSaveResult Write(IWorkSourceDocument source, IReadOnlyDictionary<IWorkArchiveRecord, byte[]> edits,
+    internal static IWorkNativeSaveResult Write(IWorkDocument source, IReadOnlyDictionary<IWorkArchiveRecord, byte[]> edits,
         IWorkNativeSaveOptions limits, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (edits.Count > limits.MaxEditedRecords)
@@ -34,7 +34,7 @@ internal static class IWorkPreservationPackageWriter {
         byte[] bytes = IWorkNativePackageWriter.WriteEntries(entries, limits.MaxPackageBytes, token);
         // Carrier/encoded entry sizes can grow; retain captured decompression and structural budgets.
         IWorkLoadOptions verification = source.Options.Snapshot();
-        verification.MaxPackageBytes = Math.Max(verification.MaxPackageBytes, bytes.Length);
+        verification.MaxInputBytes = Math.Max(verification.MaxInputBytes, bytes.Length);
         long outputEntryBytes = 0;
         foreach (var entry in entries) {
             token.ThrowIfCancellationRequested(); outputEntryBytes += entry.Value.Length;
@@ -45,7 +45,7 @@ internal static class IWorkPreservationPackageWriter {
         verification.MaxTotalEntryBytes = Math.Max(verification.MaxTotalEntryBytes, outputEntryBytes);
         verification.MaxSnappyChunkBytes = Math.Max(verification.MaxSnappyChunkBytes,
             Math.Min(65_536, verification.MaxDecompressedIwaBytes));
-        IWorkSourceDocument reopened = IWorkSourceDocument.Load(bytes, source.Kind, verification, token);
+        IWorkDocument reopened = IWorkDocument.Load(bytes, source.Kind, verification, token);
         if (reopened.Records.Count != source.Records.Count || reopened.Entries.Count != source.Entries.Count)
             throw new InvalidDataException("The saved package changed source entry or record membership.");
         var diagnostics = new List<IWorkDiagnostic> {

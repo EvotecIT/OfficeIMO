@@ -5,7 +5,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Owns a validated immutable image payload shared by native document creators.</summary>
 internal sealed class IWorkNativeImageData {
-    internal IWorkNativeImageData(byte[] data, string? accessibilityDescription, CancellationToken cancellationToken) {
+    internal IWorkNativeImageData(byte[] data, string? altText, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(data);
         cancellationToken.ThrowIfCancellationRequested();
         if (!OfficeRasterGuards.IsEncodedPayloadWithinLimits(data.Length)
@@ -16,17 +16,17 @@ internal sealed class IWorkNativeImageData {
         if (!OfficeImageReader.TryValidateContent(EncodedBytes, null, out info, cancellationToken)
             || info.Format is not OfficeImageFormat.Png and not OfficeImageFormat.Jpeg)
             throw new ArgumentException("A complete PNG or JPEG payload is required.", nameof(data));
-        if (accessibilityDescription != null) {
+        if (altText != null) {
             // CRLF normalization can at most halve the raw UTF-16 length.
-            if (accessibilityDescription.Length > 8192)
-                throw new ArgumentException("An image description supports at most 4096 UTF-16 code units.", nameof(accessibilityDescription));
-            accessibilityDescription = IWorkCreationValidation.NormalizeText(accessibilityDescription);
-            if (accessibilityDescription.Length > 4096)
-                throw new ArgumentException("An image description supports at most 4096 UTF-16 code units.", nameof(accessibilityDescription));
+            if (altText.Length > 8192)
+                throw new ArgumentException("An image description supports at most 4096 UTF-16 code units.", nameof(altText));
+            altText = IWorkCreationValidation.NormalizeText(altText);
+            if (altText.Length > 4096)
+                throw new ArgumentException("An image description supports at most 4096 UTF-16 code units.", nameof(altText));
         }
         PixelWidth = info.Width; PixelHeight = info.Height;
         MediaType = info.ContentType; Extension = OfficeImageInfo.GetDefaultExtension(info.Format);
-        AccessibilityDescription = accessibilityDescription;
+        AltText = altText;
         using var hash = SHA256.Create(); ContentHash = hash.ComputeHash(EncodedBytes);
         cancellationToken.ThrowIfCancellationRequested();
     }
@@ -37,6 +37,6 @@ internal sealed class IWorkNativeImageData {
     internal int PixelHeight { get; }
     internal string MediaType { get; }
     internal string Extension { get; }
-    internal string? AccessibilityDescription { get; }
+    internal string? AltText { get; }
     internal long DecodedBytes => checked((long)PixelWidth * PixelHeight * 4);
 }

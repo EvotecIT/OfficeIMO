@@ -1,7 +1,7 @@
 namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Retains bounded evidence for selected declarations without inspecting undecodable content.</summary>
-internal sealed class IWorkSourceDeclarationIssueCollector(IWorkSourceDocument source) {
+internal sealed class IWorkSourceDeclarationIssueCollector(IWorkDocument source) {
     private readonly List<IWorkSourceDeclarationIssue> _issues = new();
     private readonly HashSet<(ulong Owner, string Path)> _recorded = new();
 

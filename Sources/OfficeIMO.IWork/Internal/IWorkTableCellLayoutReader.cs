@@ -5,7 +5,7 @@ internal sealed class IWorkTableCellLayoutReader {
     internal bool FullyReconstructed { get; private set; } = true;
     internal IReadOnlyList<IWorkCellLayout?> Defaults { get; }
 
-    internal IWorkTableCellLayoutReader(IWorkSourceDocument source, IWorkArchiveRecord model,
+    internal IWorkTableCellLayoutReader(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         int rows, int columns, int headerRows, int headerColumns, int footerRows) {
         bool hasCells = rows > 0 && columns > 0;

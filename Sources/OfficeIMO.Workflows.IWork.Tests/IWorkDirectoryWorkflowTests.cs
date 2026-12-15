@@ -86,7 +86,7 @@ public sealed class IWorkDirectoryWorkflowTests {
         string index = Path.Combine(bundle.Input, "Index");
         ZipFile.CreateFromDirectory(index, Path.Combine(bundle.Input, "Index.zip"));
         Directory.Delete(index, recursive: true);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(bundle.Input);
+        IWorkDocument source = IWorkDocument.Load(bundle.Input);
         var result = await IWorkWorkflow.CreateRunner().RunAsync(bundle.Request("numbers-xlsx"));
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal(source.Records.Count.ToString(), result.ConversionEvidence!.Facts["totalRecordCount"]);
@@ -112,7 +112,7 @@ public sealed class IWorkDirectoryWorkflowTests {
     public async Task Directory_read_bounds_and_cancellation_leave_no_output() {
         using var bundle = new Bundle("numbers", "xlsx");
         var request = bundle.Request("numbers-xlsx");
-        request.RouteOptions = new IWorkWorkflowOptions { ReadOptions = new() { MaxPackageBytes = 16 } };
+        request.RouteOptions = new IWorkWorkflowOptions { ReadOptions = new() { MaxInputBytes = 16 } };
         var bounded = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(bounded.Succeeded);
         Assert.False(File.Exists(bundle.Output));

@@ -41,16 +41,16 @@ public sealed class IWorkPublicApiContracts {
 
     [Fact]
     public void LoadSupportsDetectedStreamsAndByteArrays() {
-        MethodInfo[] methods = typeof(IWorkSourceDocument).GetMethods(
+        MethodInfo[] methods = typeof(IWorkDocument).GetMethods(
             BindingFlags.Public | BindingFlags.Static);
 
         Assert.Contains(methods, static method => HasLeadingParameters(method, typeof(Stream), typeof(IWorkLoadOptions)));
-        Assert.Contains(methods, static method => HasLeadingParameters(method, typeof(byte[]), typeof(IWorkLoadOptions)));
+        Assert.Contains(methods, static method => HasLeadingParameters(method, typeof(ReadOnlyMemory<byte>), typeof(IWorkLoadOptions)));
     }
 
     [Fact]
     public void DiscardedPreReleaseNamesAreNotExported() {
-        AssertTypesAreNotExported(typeof(IWorkSourceDocument).Assembly,
+        AssertTypesAreNotExported(typeof(IWorkDocument).Assembly,
             "IWorkImportMode", "IWorkImportReport");
         AssertTypesAreNotExported(typeof(WordIWorkConverter).Assembly,
             "IWorkPagesLoadResult", "PagesToWordResult");
@@ -65,7 +65,7 @@ public sealed class IWorkPublicApiContracts {
             converterType.GetMethods(BindingFlags.Public | BindingFlags.Static),
             candidate => candidate.Name == methodName);
         Assert.Equal(resultType, method.ReturnType);
-        Assert.Equal(typeof(IWorkSourceDocument), method.GetParameters()[0].ParameterType);
+        Assert.Equal(typeof(IWorkDocument), method.GetParameters()[0].ParameterType);
         Assert.NotNull(method.GetCustomAttribute<System.Runtime.CompilerServices.ExtensionAttribute>());
     }
 
@@ -77,7 +77,7 @@ public sealed class IWorkPublicApiContracts {
     }
 
     private static bool HasLeadingParameters(MethodInfo method, params Type[] expected) {
-        if (method.Name != nameof(IWorkSourceDocument.Load)) return false;
+        if (method.Name != nameof(IWorkDocument.Load)) return false;
         ParameterInfo[] parameters = method.GetParameters();
         return parameters.Length >= expected.Length
             && expected.Select((type, index) => parameters[index].ParameterType == type).All(static match => match);

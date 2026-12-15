@@ -3,7 +3,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkTableReader {
     // Category and pivot layouts can introduce visual summary rows and reorder base rows.
     // Disabled category metadata occurs on ordinary native tables and is safe to leave opaque.
-    private static bool AssessGrouping(IWorkSourceDocument source, IWorkArchiveRecord model,
+    private static bool AssessGrouping(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         bool ordinary = true;

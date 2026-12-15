@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace OfficeIMO.IWork.Benchmarks;
 
 public sealed partial class IWorkRuntimeWorkload {
-    private IWorkSourceDocument? _phaseSource;
+    private IWorkDocument? _phaseSource;
     private string? _phaseSourceHash;
     private bool _phaseDestinationUnchanged;
 
@@ -25,7 +25,7 @@ public sealed partial class IWorkRuntimeWorkload {
 
     private void PreparePhaseCancellation(string operation) {
         RequirePhaseCancellationProfile(operation);
-        _phaseSource = IWorkSourceDocument.Load(_input);
+        _phaseSource = IWorkDocument.Load(_input);
         _phaseSourceHash = _phaseSource.ComputePackageContentHash();
         _phaseDestinationUnchanged = false;
     }
@@ -34,7 +34,6 @@ public sealed partial class IWorkRuntimeWorkload {
         RequirePhaseCancellationProfile(operation);
         var source = _phaseSource ?? throw new InvalidOperationException("Prepare the phase cancellation operation first.");
         using var cancellation = new CancellationTokenSource();
-        var view = source.WithCancellation(cancellation.Token);
         using var destination = new MemoryStream();
         destination.WriteByte(0x5a);
         using var process = Process.GetCurrentProcess();
@@ -54,7 +53,7 @@ public sealed partial class IWorkRuntimeWorkload {
             process.Refresh(); cpuBefore = process.TotalProcessorTime;
             started = Stopwatch.GetTimestamp();
             timer.Change(25, Timeout.Infinite);
-            if (operation == "CancelDuringProjection") _projection = view.ReadKeynote();
+            if (operation == "CancelDuringProjection") _projection = source.ReadKeynote(cancellation.Token);
             else _createdNativeDocument!.Save(destination, cancellationToken: cancellation.Token);
             throw new InvalidDataException("The phase operation completed before observing cancellation; use a larger workload.");
         } catch (OperationCanceledException) {
@@ -79,7 +78,7 @@ public sealed partial class IWorkRuntimeWorkload {
             || !_phaseDestinationUnchanged || _projection is not null || _output is not null || _phaseSource is null
             || _phaseSource.ComputePackageContentHash() != _phaseSourceHash)
             throw new InvalidDataException("Phase cancellation lacks active-work, immutable-source or untouched-destination evidence.");
-        var recovered = _phaseSource.WithCancellation(CancellationToken.None).ReadKeynote();
+        var recovered = _phaseSource.ReadKeynote();
         if (!recovered.HasEditableContent) throw new InvalidDataException("The source did not recover after cancellation.");
         VerifiedUnits = 0;
         if (_nativeKeynoteScale) ValidateNativeKeynote(recovered);

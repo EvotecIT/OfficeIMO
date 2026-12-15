@@ -11,11 +11,11 @@ internal static class NativePagesImageWriterSmoke {
     internal static void Run() {
         byte[] Image(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name));
         var document = IWorkPagesDocument.Create(); document.AddParagraph("Before 😀");
-        document.AddImage(Image("created-opaque.png"), OfficeLength.Points(180), OfficeLength.Points(120), "Opaque four-color PNG 😀");
+        document.AddImage(Image("created-opaque.png"), OfficeLength.Points(180), OfficeLength.Points(120), new IWorkImageOptions { AltText = "Opaque four-color PNG 😀" });
         document.AddParagraph("Between");
-        document.AddImage(Image("created-alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), "Transparent, half-alpha, opaque purple");
+        document.AddImage(Image("created-alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), new IWorkImageOptions { AltText = "Transparent, half-alpha, opaque purple" });
         document.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Grid").SetNumber(2, 2, 42), "Values", OfficeLength.Points(100), OfficeLength.Points(28));
-        document.AddImage(Image("created-jpeg.jpg"), OfficeLength.Points(160), OfficeLength.Points(80), "Four-color JPEG, stretched frame");
+        document.AddImage(Image("created-jpeg.jpg"), OfficeLength.Points(160), OfficeLength.Points(80), new IWorkImageOptions { AltText = "Four-color JPEG, stretched frame" });
         document.AddParagraph("After");
         byte[] bytes = document.ToBytes();
         Require(bytes.Length == 15_102 && Convert.ToHexString(SHA256.HashData(bytes)) == AcceptedHash,
@@ -29,8 +29,8 @@ internal static class NativePagesImageWriterSmoke {
         } catch (InvalidDataException) { }
         Require(unchanged.CanWrite && unchanged.ToArray().SequenceEqual(new byte[] { 9 }),
             "Pages image-budget rejection changed or closed the caller stream.");
-        var only = IWorkPagesDocument.Create(); only.AddImage(Image("created-alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), "Image only");
-        using var imageOnly = IWorkSourceDocument.Load(only.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        var only = IWorkPagesDocument.Create(); only.AddImage(Image("created-alpha.png"), OfficeLength.Points(120), OfficeLength.Points(80), new IWorkImageOptions { AltText = "Image only" });
+        using var imageOnly = IWorkDocument.Load(only.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         imageOnly.RequireCompleteEditableReconstruction();
         Require(imageOnly.Value.Images.Count == 1 && only.Paragraphs.Count == 0, "Image-only Pages body was not editable.");
         Console.WriteLine($"PASS | native Pages inline PNG/JPEG creation | {AcceptedHash} | deterministic bytes, PNG alpha/JPEG, body/table order, point-sized strict DOCX save/reopen, image-only body and image bounds");
@@ -41,7 +41,7 @@ internal static class NativePagesImageWriterSmoke {
     }
 
     private static void VerifySavedWord(byte[] bytes, double firstWidth) {
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Require(projection.Images.Count == 3 && projection.Tables.Count == 1 && projection.Diagnostics.Count == 0
             && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0,
             "Pages image projection lost content or native graph declarations.");
@@ -55,8 +55,8 @@ internal static class NativePagesImageWriterSmoke {
             && Math.Abs((saved.Images[0].Height?.ToPixels())!.Value - 160) < 1e-6,
             "The inline frame lost its point dimensions in Word's pixel API.");
         for (int index = 0; index < 3; index++) {
-            Require(saved.Images[index].ToBytes().SequenceEqual(projection.Images[index].GetBytes())
-                && saved.Images[index].AltText == projection.Images[index].AccessibilityDescription,
+            Require(saved.Images[index].ToBytes().SequenceEqual(projection.Images[index].ToBytes())
+                && saved.Images[index].AltText == projection.Images[index].AltText,
                 "Saved DOCX lost an image payload or description.");
         }
     }

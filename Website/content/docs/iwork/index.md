@@ -28,7 +28,7 @@ The default `OfficeIMO.Word`, `OfficeIMO.Excel`, and `OfficeIMO.PowerPoint` pack
 ```csharp
 using OfficeIMO.IWork;
 
-IWorkSourceDocument source = IWorkSourceDocument.Load("report.pages");
+IWorkDocument source = IWorkDocument.Load("report.pages");
 IWorkPagesProjection pages = source.ReadPages();
 
 Console.WriteLine(source.Kind);
@@ -44,7 +44,7 @@ using OfficeIMO.IWork;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.IWork;
 
-IWorkSourceDocument source = IWorkSourceDocument.Load("budget.numbers");
+IWorkDocument source = IWorkDocument.Load("budget.numbers");
 IWorkConversionReport? report = null;
 using ExcelDocument workbook = source.ToExcel(new IWorkConversionOptions {
     Mode = IWorkConversionMode.Auto,
@@ -56,7 +56,7 @@ Console.WriteLine(report.HasLoss);
 workbook.Save("budget.xlsx");
 ```
 
-Load the source with `IWorkSourceDocument.Load`, then use `ToWord`, `ToExcel` or `ToPowerPoint` to get the converted model, or `SaveAsWord`, `SaveAsExcel` or `SaveAsPowerPoint` to write a file. `ToWord`, `ToExcel` and `ToPowerPoint` return the model and hand its `IWorkConversionReport` to `OnReport`: diagnostics, preserved source records, producer build history, and whether the output is editable or a visual fallback. The typed projection comes from `ReadPages`, `ReadNumbers` or `ReadKeynote` on the source.
+Load the source with `IWorkDocument.Load`, then use `ToWord`, `ToExcel` or `ToPowerPoint` to get the converted model, or `SaveAsWord`, `SaveAsExcel` or `SaveAsPowerPoint` to write a file. `ToWord`, `ToExcel` and `ToPowerPoint` return the model and hand its `IWorkConversionReport` to `OnReport`: diagnostics, preserved source records, producer build history, and whether the output is editable or a visual fallback. The typed projection comes from `ReadPages`, `ReadNumbers` or `ReadKeynote` on the source.
 
 ## Preservation boundary
 

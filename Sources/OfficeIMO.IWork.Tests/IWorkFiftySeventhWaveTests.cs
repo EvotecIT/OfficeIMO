@@ -10,7 +10,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesImagePackage(
             duplicateMetadata: false, imageCount: 1,
             imageBytes: ValidPreviewPng(), metadataOuterFieldCount: 2);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxProjectedImages = 1 });
         IWorkArchiveRecord image = Assert.Single(source.Records,
@@ -44,7 +44,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateKeynotePackageWithRepeatedSlides(
             1, rotation: 0.00001f);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.Projection.HasEditableContent);
         Assert.True(result.IsVisualFallback);

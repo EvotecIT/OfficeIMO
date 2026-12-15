@@ -43,7 +43,7 @@ public sealed class IWorkPagesNumberedList {
     public IWorkPagesParagraphData AddItem(string text, int level = 0, int? restartAt = null,
         IWorkPagesParagraphLayout? layout = null) {
         var run = new IWorkTextRunData(text, FontName, FontSizePoints,
-            IWorkCreationValidation.ParseColor("000000"), allowTabs: layout != null);
+            OfficeColor.Black, allowTabs: layout != null);
         return AppendItem(new[] { run }, level, restartAt, layout);
     }
 

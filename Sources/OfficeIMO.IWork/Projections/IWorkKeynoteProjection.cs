@@ -64,7 +64,7 @@ public sealed class IWorkKeynoteSlide {
     public bool HasBackgroundFill { get; }
     /// <summary>Gets the opaque background color, or null for no fill or an unrecovered background.
     /// Use <see cref="HasBackgroundFill"/> to distinguish a recovered no-fill declaration.</summary>
-    public IWorkColor? BackgroundColor { get; }
+    public OfficeColor? BackgroundColor { get; }
     /// <summary>Gets the source slide name.</summary>
     public string Name { get; }
     /// <summary>Gets the positioned rich title placeholder.</summary>
@@ -91,11 +91,11 @@ public sealed class IWorkKeynoteSlide {
 
 /// <summary>Read-only Keynote structure recovered from a supported iWork source.</summary>
 public sealed partial class IWorkKeynoteProjection {
-    private readonly IWorkSourceDocument _source;
+    private readonly IWorkDocument _source;
     private readonly bool _supportsEditableReconstruction;
     private readonly IWorkKeynoteSlideLinks? _slideLinks;
 
-    internal IWorkKeynoteProjection(IWorkSourceDocument source, IReadOnlyList<IWorkKeynoteSlide> slides,
+    internal IWorkKeynoteProjection(IWorkDocument source, IReadOnlyList<IWorkKeynoteSlide> slides,
         IWorkCanvasSize? slideSize,
         IReadOnlyList<IWorkDiagnostic> diagnostics, bool supportsEditableReconstruction,
         IWorkObjectIdentity? sourceIdentity = null, IReadOnlyList<IWorkObjectIdentity>? omittedUnits = null,
@@ -166,9 +166,11 @@ public sealed partial class IWorkKeynoteProjection {
     }
 }
 
-public sealed partial class IWorkSourceDocument {
+public sealed partial class IWorkDocument {
     /// <summary>Reads a Keynote package into a bounded semantic source projection.</summary>
-    public IWorkKeynoteProjection ReadKeynote() {
+    /// <param name="cancellationToken">Cancels this read. When not set, the token the document was loaded with applies.</param>
+    public IWorkKeynoteProjection ReadKeynote(CancellationToken cancellationToken = default) {
+        if (cancellationToken.CanBeCanceled && cancellationToken != _cancellationToken) return WithCancellation(cancellationToken).ReadKeynote();
         _cancellationToken.ThrowIfCancellationRequested();
         if (Kind != IWorkDocumentKind.Keynote) throw new InvalidOperationException($"The source is {Kind}, not Keynote.");
         IWorkKeynoteProjection projection = LegacyXml is { } legacy
@@ -189,7 +191,7 @@ internal static partial class IWorkKeynoteReader {
     private const uint TextStorageArchive = 2001;
     private const uint TextShapeArchive = 2011;
 
-    internal static IWorkKeynoteProjection Read(IWorkSourceDocument source) {
+    internal static IWorkKeynoteProjection Read(IWorkDocument source) {
         var references = new IWorkSourceReferenceIssueCollector(source);
         var diagnostics = new List<IWorkDiagnostic>();
         var incompleteTextStorages = new HashSet<ulong>();

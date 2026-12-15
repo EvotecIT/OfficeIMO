@@ -16,7 +16,7 @@ public sealed class IWorkNativeCrossTableIntegerTests {
             Assert.Equal(input.GetProperty("sha256").GetString(), Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }
         string path = Fixture(root.GetProperty(changed ? "changedSource" : "source").GetString()!);
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(
             new() { Mode = IWorkConversionMode.EditableOnly });
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NUMBERS_CELL_PADDING_APPROXIMATED");
         Assert.DoesNotContain(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_TABLE_FORMULA_PARTIAL");

@@ -14,7 +14,7 @@ internal class IWorkCapturedConversion<T, TProjection> : IDisposable where T : c
     private TProjection? _projection;
     private bool _projectionRead;
 
-    internal IWorkCapturedConversion(T value, IWorkConversionReport report, IWorkSourceDocument source, Func<TProjection> readProjection) {
+    internal IWorkCapturedConversion(T value, IWorkConversionReport report, IWorkDocument source, Func<TProjection> readProjection) {
         Value = value;
         Report = report;
         Source = source;
@@ -23,7 +23,7 @@ internal class IWorkCapturedConversion<T, TProjection> : IDisposable where T : c
 
     public T Value { get; }
     public IWorkConversionReport Report { get; }
-    public IWorkSourceDocument Source { get; }
+    public IWorkDocument Source { get; }
     public TProjection Projection {
         get {
             if (!_projectionRead) {
@@ -61,48 +61,48 @@ internal class IWorkCapturedConversion<T, TProjection> : IDisposable where T : c
     public void Dispose() => Value.Dispose();
 }
 
-internal sealed class PagesConversion(WordDocument value, IWorkConversionReport report, IWorkSourceDocument source)
-    : IWorkCapturedConversion<WordDocument, IWorkPagesProjection>(value, report, source, source.ReadPages);
+internal sealed class PagesConversion(WordDocument value, IWorkConversionReport report, IWorkDocument source)
+    : IWorkCapturedConversion<WordDocument, IWorkPagesProjection>(value, report, source, () => source.ReadPages());
 
-internal sealed class NumbersConversion(ExcelDocument value, IWorkConversionReport report, IWorkSourceDocument source)
-    : IWorkCapturedConversion<ExcelDocument, IWorkNumbersProjection>(value, report, source, source.ReadNumbers);
+internal sealed class NumbersConversion(ExcelDocument value, IWorkConversionReport report, IWorkDocument source)
+    : IWorkCapturedConversion<ExcelDocument, IWorkNumbersProjection>(value, report, source, () => source.ReadNumbers());
 
-internal sealed class KeynoteConversion(PowerPointDocument value, IWorkConversionReport report, IWorkSourceDocument source)
-    : IWorkCapturedConversion<PowerPointDocument, IWorkKeynoteProjection>(value, report, source, source.ReadKeynote);
+internal sealed class KeynoteConversion(PowerPointDocument value, IWorkConversionReport report, IWorkDocument source)
+    : IWorkCapturedConversion<PowerPointDocument, IWorkKeynoteProjection>(value, report, source, () => source.ReadKeynote());
 
 /// <summary>Converts through the public adapters and keeps the delivered report with the value.</summary>
 internal static class IWorkConversionCapture {
-    public static PagesConversion ConvertToWord(this IWorkSourceDocument source, IWorkConversionOptions? options = null,
+    public static PagesConversion ConvertToWord(this IWorkDocument source, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         WordDocument value = source.ToWord(Capture(options, out Func<IWorkConversionReport> report), cancellationToken);
         return new PagesConversion(value, report(), source);
     }
 
-    public static NumbersConversion ConvertToExcel(this IWorkSourceDocument source, IWorkConversionOptions? options = null,
+    public static NumbersConversion ConvertToExcel(this IWorkDocument source, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         ExcelDocument value = source.ToExcel(Capture(options, out Func<IWorkConversionReport> report), cancellationToken);
         return new NumbersConversion(value, report(), source);
     }
 
-    public static KeynoteConversion ConvertToPowerPoint(this IWorkSourceDocument source, IWorkConversionOptions? options = null,
+    public static KeynoteConversion ConvertToPowerPoint(this IWorkDocument source, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         PowerPointDocument value = source.ToPowerPoint(Capture(options, out Func<IWorkConversionReport> report), cancellationToken);
         return new KeynoteConversion(value, report(), source);
     }
 
-    public static async Task<PagesConversion> ConvertToWordAsync(this IWorkSourceDocument source, IWorkConversionOptions? options = null,
+    public static async Task<PagesConversion> ConvertToWordAsync(this IWorkDocument source, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         OfficeConversionResult<WordDocument> result = await source.ToWordAsync(options, cancellationToken).ConfigureAwait(false);
         return new PagesConversion(result.Value, (IWorkConversionReport)result.Report, source);
     }
 
-    public static async Task<NumbersConversion> ConvertToExcelAsync(this IWorkSourceDocument source, IWorkConversionOptions? options = null,
+    public static async Task<NumbersConversion> ConvertToExcelAsync(this IWorkDocument source, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         OfficeConversionResult<ExcelDocument> result = await source.ToExcelAsync(options, cancellationToken).ConfigureAwait(false);
         return new NumbersConversion(result.Value, (IWorkConversionReport)result.Report, source);
     }
 
-    public static async Task<KeynoteConversion> ConvertToPowerPointAsync(this IWorkSourceDocument source, IWorkConversionOptions? options = null,
+    public static async Task<KeynoteConversion> ConvertToPowerPointAsync(this IWorkDocument source, IWorkConversionOptions? options = null,
         CancellationToken cancellationToken = default) {
         OfficeConversionResult<PowerPointDocument> result = await source.ToPowerPointAsync(options, cancellationToken).ConfigureAwait(false);
         return new KeynoteConversion(result.Value, (IWorkConversionReport)result.Report, source);

@@ -10,7 +10,7 @@ dotnet add package OfficeIMO.PowerPoint.IWork
 using OfficeIMO.IWork;
 using OfficeIMO.PowerPoint.IWork;
 
-IWorkSourceDocument source = IWorkSourceDocument.Load("source.key");
+IWorkDocument source = IWorkDocument.Load("source.key");
 IWorkConversionReport? report = null;
 using PowerPointDocument converted = source.ToPowerPoint(new IWorkConversionOptions {
     Mode = IWorkConversionMode.Auto,
@@ -22,7 +22,7 @@ Console.WriteLine(report.HasLoss);
 converted.Save("converted.pptx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options)` returns the presentation and hands its `IWorkConversionReport` (diagnostics, preserved source records and whether the output is editable or a visual fallback) to `OnReport`; `ToPowerPointAsync` returns both in an `OfficeConversionResult`. Partial reconstructions are returned and reported, and `report.ThrowIfLoss()` or `report.RequireCompleteEditableReconstruction()` rejects them. The typed Keynote projection comes from `source.ReadKeynote()`. `SaveAsPowerPoint` writes the presentation and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
+`IWorkDocument.Load` reads and bounds the source independently of destination policy. `ToPowerPoint(options)` returns the presentation and hands its `IWorkConversionReport` (diagnostics, preserved source records and whether the output is editable or a visual fallback) to `OnReport`; `ToPowerPointAsync` returns both in an `OfficeConversionResult`. Partial reconstructions are returned and reported, and `report.ThrowIfLoss()` or `report.RequireCompleteEditableReconstruction()` rejects them. The typed Keynote projection comes from `source.ReadKeynote()`. `SaveAsPowerPoint` writes the presentation and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
 
 The same options control loss and output. `LossPolicy = OfficeLossPolicy.Fail` rejects a conversion that reports loss, `FileConflict = OfficeFileConflictPolicy.Fail` keeps an existing file, and `MaxOutputBytes` (1 GiB by default) limits the saved file.
 
@@ -68,7 +68,7 @@ Loading and converting both accept cancellation:
 
 ```csharp
 using var cancellation = new CancellationTokenSource();
-IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
+IWorkDocument cancellableSource = IWorkDocument.Load(
     "source.key", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Keynote }, cancellation.Token);
 using PowerPointDocument cancellable = cancellableSource.ToPowerPoint(options, cancellation.Token);
 ```

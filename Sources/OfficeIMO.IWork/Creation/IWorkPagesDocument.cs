@@ -56,22 +56,24 @@ public sealed partial class IWorkPagesDocument {
 
     /// <summary>Creates an empty document, using US Letter and one-inch margins by default.</summary>
     /// <remarks>Unset lengths use a 612 by 792 point page with 72-point margins.</remarks>
-    public static IWorkPagesDocument Create(OfficeLength? width = null, OfficeLength? height = null,
-        OfficeLength? leftMargin = null, OfficeLength? rightMargin = null, OfficeLength? topMargin = null, OfficeLength? bottomMargin = null) =>
-        new(IWorkUnits.ToPoints(width, 612f), IWorkUnits.ToPoints(height, 792f), IWorkUnits.ToPoints(leftMargin, 72f), IWorkUnits.ToPoints(rightMargin, 72f), IWorkUnits.ToPoints(topMargin, 72f), IWorkUnits.ToPoints(bottomMargin, 72f));
+    public static IWorkPagesDocument Create(IWorkPagesCreateOptions? options = null) {
+        IWorkPagesCreateOptions settings = options ?? new IWorkPagesCreateOptions();
+        return new(IWorkUnits.ToPoints(settings.Width), IWorkUnits.ToPoints(settings.Height), IWorkUnits.ToPoints(settings.LeftMargin),
+            IWorkUnits.ToPoints(settings.RightMargin), IWorkUnits.ToPoints(settings.TopMargin), IWorkUnits.ToPoints(settings.BottomMargin));
+    }
 
     /// <summary>Adds a left-aligned body paragraph with one font and opaque sRGB color.</summary>
     /// <remarks>Use a separate call for each paragraph. Empty text creates an editable blank paragraph. An unset font size is 12 points.</remarks>
     public IWorkPagesParagraphData AddParagraph(string text, string fontName = "Arial", OfficeLength? fontSize = null,
-        string color = "000000") => AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, fontSize ?? OfficeLength.Points(12), color) });
+        OfficeColor? color = null) => AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, fontSize ?? OfficeLength.Points(12), color) });
 
     /// <summary>Adds a body paragraph with immutable layout and one font. TAB characters use its native tab stops.</summary>
     /// <remarks>The default tab interval is 36 points. Line breaks still require separate paragraphs. An unset font size is 12 points.</remarks>
     public IWorkPagesParagraphData AddParagraph(string text, IWorkPagesParagraphLayout layout, string fontName = "Arial",
-        OfficeLength? fontSize = null, string color = "000000") {
+        OfficeLength? fontSize = null, OfficeColor? color = null) {
         ArgumentNullException.ThrowIfNull(layout);
         return AddRichParagraph(new[] { new IWorkTextRunData(text, fontName, IWorkUnits.ToPoints(fontSize, 12f),
-            IWorkCreationValidation.ParseColor(color), allowTabs: true) }, layout);
+            IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color)), allowTabs: true) }, layout);
     }
 
     /// <summary>Adds a snapshot of rich character runs as one left-aligned body paragraph.</summary>
@@ -114,7 +116,7 @@ public sealed partial class IWorkPagesDocument {
     /// Names must be distinct without regard to case. Cells share the font/color, white fill,
     /// black solid grid, wrapping and four-point padding. Formulas, merges and per-cell styling are not authored. Unset lengths use 100 by 24 point cells and a 12-point font.</remarks>
     public IWorkPagesTable AddTable(IWorkTableData data, string name = "Table 1", OfficeLength? columnWidth = null,
-        OfficeLength? rowHeight = null, string fontName = "Arial", OfficeLength? fontSize = null, string color = "000000") {
+        OfficeLength? rowHeight = null, string fontName = "Arial", OfficeLength? fontSize = null, OfficeColor? color = null) {
         ArgumentNullException.ThrowIfNull(data);
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(columnWidth, 100f), nameof(columnWidth));
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(rowHeight, 24f), nameof(rowHeight));
@@ -125,22 +127,34 @@ public sealed partial class IWorkPagesDocument {
             || height > PageSize.HeightPoints - TopMarginPoints - BottomMarginPoints)
             throw new ArgumentException("An inline table must fit the page's body width and height.", nameof(data));
         var table = new IWorkPagesTable(new IWorkNativeTableData(data, 0, 0, width, height, name, fontName,
-            IWorkUnits.ToPoints(fontSize, 12f), IWorkCreationValidation.ParseColor(color)));
+            IWorkUnits.ToPoints(fontSize, 12f), IWorkCreationValidation.ValidateColor(color, OfficeColor.Black, nameof(color))));
         _tables.Add(table); _bodyBlocks.Add(table); return table;
     }
 
-    /// <summary>Adds a validated PNG or JPEG snapshot as its own inline body paragraph.</summary>
-    /// <remarks>The full image fills the frame without a crop or mask. Its dimensions must fit the page's body area.
-    /// The optional accessibility description supports at most 4096 normalized UTF-16 code units.</remarks>
+    /// <summary>Adds a PNG or JPEG file as its own inline body paragraph. The format is detected from the content.</summary>
+    /// <remarks>The full image fills the frame without a crop or mask. Its dimensions must fit the page's body area.</remarks>
+    public IWorkPagesImage AddImage(string path, OfficeLength width, OfficeLength height,
+        IWorkImageOptions? options = null, CancellationToken cancellationToken = default) =>
+        AddImage(IWorkCreationValidation.ReadImage(path, cancellationToken), width, height, options, cancellationToken);
+
+    /// <summary>Adds a PNG or JPEG read from the stream's current position as its own inline body paragraph. The stream stays open.</summary>
+    /// <remarks>The full image fills the frame without a crop or mask. Its dimensions must fit the page's body area.</remarks>
+    public IWorkPagesImage AddImage(Stream stream, OfficeLength width, OfficeLength height,
+        IWorkImageOptions? options = null, CancellationToken cancellationToken = default) =>
+        AddImage(IWorkCreationValidation.ReadImage(stream, cancellationToken), width, height, options, cancellationToken);
+
+    /// <summary>Adds a validated PNG or JPEG snapshot as its own inline body paragraph. The format is detected from the content.</summary>
+    /// <remarks>The full image fills the frame without a crop or mask. Its dimensions must fit the page's body area.</remarks>
     public IWorkPagesImage AddImage(byte[] data, OfficeLength width, OfficeLength height,
-        string? accessibilityDescription = null, CancellationToken cancellationToken = default) {
+        IWorkImageOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
+        string? altText = options?.AltText;
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(width), nameof(width));
         IWorkCreationValidation.ValidatePositive(IWorkUnits.ToPoints(height), nameof(height));
         if (IWorkUnits.ToPoints(width) > PageSize.WidthPoints - LeftMarginPoints - RightMarginPoints
             || IWorkUnits.ToPoints(height) > PageSize.HeightPoints - TopMarginPoints - BottomMarginPoints)
             throw new ArgumentException("An inline image must fit the page's body width and height.", nameof(data));
-        var image = new IWorkPagesImage(data, IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height), accessibilityDescription, cancellationToken);
+        var image = new IWorkPagesImage(data, IWorkUnits.ToPoints(width), IWorkUnits.ToPoints(height), altText, cancellationToken);
         _images.Add(image); _bodyBlocks.Add(image); return image;
     }
 

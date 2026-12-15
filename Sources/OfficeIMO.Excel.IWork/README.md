@@ -10,7 +10,7 @@ dotnet add package OfficeIMO.Excel.IWork
 using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
 
-IWorkSourceDocument source = IWorkSourceDocument.Load("source.numbers");
+IWorkDocument source = IWorkDocument.Load("source.numbers");
 IWorkConversionReport? report = null;
 using ExcelDocument converted = source.ToExcel(new IWorkConversionOptions {
     Mode = IWorkConversionMode.Auto,
@@ -22,7 +22,7 @@ Console.WriteLine(report.HasLoss);
 converted.Save("converted.xlsx");
 ```
 
-`IWorkSourceDocument.Load` reads and bounds the source independently of destination policy. `ToExcel(options)` returns the workbook and hands its `IWorkConversionReport` (diagnostics, preserved source records and whether the output is editable or a visual fallback) to `OnReport`; `ToExcelAsync` returns both in an `OfficeConversionResult`. Partial reconstructions are returned and reported, and `report.ThrowIfLoss()` or `report.RequireCompleteEditableReconstruction()` rejects them. The typed Numbers projection comes from `source.ReadNumbers()`. `SaveAsExcel` writes the workbook and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
+`IWorkDocument.Load` reads and bounds the source independently of destination policy. `ToExcel(options)` returns the workbook and hands its `IWorkConversionReport` (diagnostics, preserved source records and whether the output is editable or a visual fallback) to `OnReport`; `ToExcelAsync` returns both in an `OfficeConversionResult`. Partial reconstructions are returned and reported, and `report.ThrowIfLoss()` or `report.RequireCompleteEditableReconstruction()` rejects them. The typed Numbers projection comes from `source.ReadNumbers()`. `SaveAsExcel` writes the workbook and returns the report, and `LossPolicy = OfficeLossPolicy.Fail` in its options rejects reported loss.
 
 The same options control loss and output. `LossPolicy = OfficeLossPolicy.Fail` rejects a conversion that reports loss, `FileConflict = OfficeFileConflictPolicy.Fail` keeps an existing file, and `MaxOutputBytes` (1 GiB by default) limits the saved file.
 
@@ -87,7 +87,7 @@ Loading and converting both accept cancellation:
 
 ```csharp
 using var cancellation = new CancellationTokenSource();
-IWorkSourceDocument cancellableSource = IWorkSourceDocument.Load(
+IWorkDocument cancellableSource = IWorkDocument.Load(
     "source.numbers", new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers }, cancellation.Token);
 using ExcelDocument cancellable = cancellableSource.ToExcel(options, cancellation.Token);
 ```

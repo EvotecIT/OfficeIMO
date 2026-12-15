@@ -26,7 +26,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Reader_table_preserves_description_and_null_formula_cache() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(
+        IWorkDocument source = IWorkDocument.Load(
             Fixture("nim-iwork/simple.numbers"), IWorkDocumentKind.Numbers);
         var cells = new[] {
             new IWorkTableCell(1, 1, IWorkCellKind.Formula, null,
@@ -35,7 +35,7 @@ public sealed partial class IWorkBoundaryTests {
                 formula: "=B2", error: "#DIV/0!", valueKind: IWorkCellKind.Error)
         };
         var table = new IWorkTable("Results", 1, 2, cells,
-            accessibilityDescription: "Quarterly results");
+            altText: "Quarterly results");
         var sheet = new IWorkNumbersSheet("Sheet 1", new[] { table }, Array.Empty<string>());
         var numbers = new IWorkNumbersProjection(source, new[] { sheet },
             Array.Empty<IWorkDiagnostic>(), supportsEditableReconstruction: true);
@@ -56,7 +56,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Reader_table_reports_unrepresented_header_column_and_footer_row_roles() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(
+        IWorkDocument source = IWorkDocument.Load(
             Fixture("nim-iwork/simple.numbers"), IWorkDocumentKind.Numbers);
         var table = new IWorkTable("Results", 3, 2, new[] {
             new IWorkTableCell(1, 1, IWorkCellKind.Text, "Label"),
@@ -84,7 +84,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreateNumbersPackage(new[] {
             new TableSpec("First", 1, 1, 42d)
         }, textBox: "After table");
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
+        IWorkDocument source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers);
         IWorkNumbersProjection numbers = source.ReadNumbers();
         Assert.Collection(Assert.Single(numbers.Sheets).Drawables,
             drawable => Assert.Equal(IWorkNumbersDrawableKind.Table, drawable.Kind),
@@ -103,7 +103,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Reader_table_exposes_profiles_and_recovered_geometry() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(
+        IWorkDocument source = IWorkDocument.Load(
             Fixture("nim-iwork/simple.numbers"), IWorkDocumentKind.Numbers);
         var table = new IWorkTable("Profiled", 2, 2, new[] {
             new IWorkTableCell(1, 1, IWorkCellKind.Number, 42d),
@@ -134,7 +134,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Reader_table_reports_saturated_counts_for_large_sparse_geometry() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(
+        IWorkDocument source = IWorkDocument.Load(
             Fixture("nim-iwork/simple.numbers"), IWorkDocumentKind.Numbers);
         var table = new IWorkTable("Sparse", 1_048_576, 16_384, new[] {
             new IWorkTableCell(1, 1, IWorkCellKind.Number, 1d)

@@ -55,7 +55,7 @@ public sealed partial class IWorkRuntimeWorkload {
             return;
         }
         using var input = new MemoryStream(_input, writable: false);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(input, new() { ExpectedKind = _kind });
+        IWorkDocument source = IWorkDocument.Load(input, new() { ExpectedKind = _kind });
         if (operation == "LoadProject") {
             _projection = _kind switch {
                 IWorkDocumentKind.Pages => source.ReadPages(),
@@ -112,7 +112,7 @@ public sealed partial class IWorkRuntimeWorkload {
         if (_native) { ValidateNative(); return; }
         if (_operation == "NativeSave" && _output is { Length: > 0 }) {
             using var nativeOutput = new MemoryStream(_output, writable: false);
-            IWorkKeynoteProjection keynote = IWorkSourceDocument.Load(nativeOutput, new() { ExpectedKind = IWorkDocumentKind.Keynote }).ReadKeynote();
+            IWorkKeynoteProjection keynote = IWorkDocument.Load(nativeOutput, new() { ExpectedKind = IWorkDocumentKind.Keynote }).ReadKeynote();
             if (!keynote.HasEditableContent) throw new InvalidDataException("Saved native Keynote content is incomplete.");
             ValidateText(keynote.Slides.Select(slide => slide.TextBoxes.Single().Content.PlainText), paragraphTerminator: "\n");
         } else if (_operation == "LoadProject") {

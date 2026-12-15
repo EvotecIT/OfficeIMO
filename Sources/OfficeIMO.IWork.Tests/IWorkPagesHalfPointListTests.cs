@@ -8,7 +8,7 @@ public sealed class IWorkPagesHalfPointListTests {
         var document = IWorkPagesDocument.Create();
         var list = document.CreateNumberedList(fontSize: OfficeLength.Points(size));
         list.AddItem("Parent", restartAt: 7); list.AddItem("Child", level: 1);
-        var source = IWorkSourceDocument.Load(document.ToBytes());
+        var source = IWorkDocument.Load(document.ToBytes());
         Assert.Empty(source.ReadPages().SourceDeclarationIssues);
         IWorkPagesMixedSizeListTests.CheckWord(source);
     }
@@ -20,9 +20,9 @@ public sealed class IWorkPagesHalfPointListTests {
         var document = Example(); byte[] bytes = document.ToBytes();
         Assert.Equal(bytes, document.ToBytes());
         var source = nativeSaved
-            ? IWorkSourceDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus",
+            ? IWorkDocument.Load(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus",
                 "native-exports", "pages-halfpoint-saved-v15.4.pages"))
-            : IWorkSourceDocument.Load(bytes);
+            : IWorkDocument.Load(bytes);
         var projection = source.ReadPages();
         Assert.True(projection.Body.IsFormattingComplete);
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues);
@@ -73,8 +73,8 @@ public sealed class IWorkPagesHalfPointListTests {
     }
 
     private static IWorkTextRunData[] Runs(string text, float first = 12.5f, float middle = 12.5f, float last = 12.5f) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), "008000", italic: true),
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), OfficeColor.Parse("003366"), bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), OfficeColor.Parse("008000"), italic: true),
         new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(last))
     };
 }

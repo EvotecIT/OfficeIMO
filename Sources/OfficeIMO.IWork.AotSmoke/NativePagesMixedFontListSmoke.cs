@@ -33,7 +33,7 @@ internal static class NativePagesMixedFontListSmoke {
     }
 
     internal static void Verify(byte[] bytes, bool edited, Func<string, double[]>? runSizes = null) {
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Require(projection.Body.IsFormattingComplete && projection.Diagnostics.Count == 0
             && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0,
             "Mixed-family source contains unqualified declarations.");
@@ -51,7 +51,7 @@ internal static class NativePagesMixedFontListSmoke {
                 : item.Text.StartsWith("Mono ", StringComparison.Ordinal) ? "Courier New" : "Arial";
             Require(item.ListFontName == marker && item.Style.TextStyle.FontName == marker
                 && item.Style.TextStyle.FontSize?.ToPoints() == 12 && item.Style.TextStyle.Bold == false
-                && item.Style.TextStyle.Italic == false && item.Style.TextStyle.Color?.RgbHex == "000000",
+                && item.Style.TextStyle.Italic == false && item.Style.TextStyle.Color?.ToRgbHex() == "000000",
                 "Character font or emphasis leaked into the marker.");
             if (item.Text == "Native child plain") {
                 Require(item.Runs.Count == 1 && item.Runs[0].Style.FontName == "Arial"
@@ -62,8 +62,8 @@ internal static class NativePagesMixedFontListSmoke {
             Require(item.Runs.Select(run => run.Style.FontName).SequenceEqual(new[] { "Times New Roman", "Courier New", "Arial" })
                 && item.Runs.Select(run => run.Style.FontSize!.Value.ToPoints())
                     .SequenceEqual(runSizes?.Invoke(item.Text) ?? new double[] { 12, 12, 12 })
-                && item.Runs[0].Style.Bold == true && item.Runs[0].Style.Color?.RgbHex == "003366"
-                && item.Runs[1].Style.Italic == true && item.Runs[1].Style.Color?.RgbHex == "008000"
+                && item.Runs[0].Style.Bold == true && item.Runs[0].Style.Color?.ToRgbHex() == "003366"
+                && item.Runs[1].Style.Italic == true && item.Runs[1].Style.Color?.ToRgbHex() == "008000"
                 && item.Runs[2].Style.Bold == false && item.Runs[2].Style.Italic == false,
                 "Mixed-family character runs or reset changed.");
         }
@@ -108,8 +108,8 @@ internal static class NativePagesMixedFontListSmoke {
     }
 
     private static IWorkTextRunData[] Runs(string text) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(12), "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(12), "008000", italic: true), new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(12))
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(12), OfficeColor.Parse("003366"), bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(12), OfficeColor.Parse("008000"), italic: true), new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(12))
     };
     private static byte[] Read(string suffix) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "pages-mixed-font-" + suffix + ".pages"));
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));

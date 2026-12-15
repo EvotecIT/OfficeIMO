@@ -12,14 +12,14 @@ internal static class NativePagesTableWriterSmoke {
         var data = IWorkTableData.Create(3, 3).SetText(1, 1, "A😀B\r\nZażółć")
             .SetText(1, 2, "=SUM(A1:A2)").SetText(1, 3, "")
             .SetNumber(2, 1, -1234.5).SetBoolean(2, 2, true).SetBoolean(2, 3, false);
-        document.AddTable(data, "Values", OfficeLength.Points(108), OfficeLength.Points(48), "Arial", OfficeLength.Points(12), "003366");
+        document.AddTable(data, "Values", OfficeLength.Points(108), OfficeLength.Points(48), "Arial", OfficeLength.Points(12), OfficeColor.Parse("003366"));
         document.AddTable(IWorkTableData.Create(2, 2), "Empty", OfficeLength.Points(100), OfficeLength.Points(28));
         document.AddParagraph("After", new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(9)));
         byte[] bytes = document.ToBytes();
         Require(bytes.Length == 17_157 && Convert.ToHexString(SHA256.HashData(bytes)) == AcceptedSha256,
             "NativeAOT Pages tables differ from the independently decoded Apple-accepted package.");
         Require(bytes.SequenceEqual(document.ToBytes()), "Pages table creation is not deterministic.");
-        var projection = IWorkSourceDocument.Load(bytes).ReadPages();
+        var projection = IWorkDocument.Load(bytes).ReadPages();
         Require(projection.Tables.Count == 2 && projection.Diagnostics.Count == 0
             && projection.SourceDeclarationIssues.Count == 0 && projection.SourceReferenceIssues.Count == 0,
             "Pages table creation lost its supported graph.");
@@ -28,7 +28,7 @@ internal static class NativePagesTableWriterSmoke {
             && table.GetVerticalAlignment(3, 3) == OfficeTextVerticalAlignment.Top
             && table.GetCell(1, 2)?.Kind == IWorkCellKind.Text
             && Equals(table.GetCell(2, 1)?.Value, -1234.5), "Pages effective layout or scalar types were lost.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = WordDocument.Load(saved);
@@ -46,14 +46,14 @@ internal static class NativePagesTableWriterSmoke {
             Require(output.CanWrite && before.SequenceEqual(output.ToArray()), "Pages budget rejection changed its caller stream.");
         }
         var only = IWorkPagesDocument.Create(); only.AddTable(IWorkTableData.Create(2, 2).SetText(1, 1, "Table only"));
-        using var tableOnly = IWorkSourceDocument.Load(new MemoryStream(only.ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var tableOnly = IWorkDocument.Load(new MemoryStream(only.ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Pages }).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         tableOnly.RequireCompleteEditableReconstruction();
         Require(tableOnly.Value.Tables.Count == 1 && only.Paragraphs.Count == 0, "Table-only Pages body was not editable.");
         Console.WriteLine($"PASS | native Pages inline scalar-table creation | {AcceptedSha256} | {bytes.Length} bytes | deterministic body order, typed Unicode cells, inherited layout, strict saved/reopened DOCX, table-only body and atomic grid bounds");
         byte[] nativeBytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "pages-created-tables-edited.pages"));
         const string nativeHash = "F8A50C0312377A099C4C520B8DCDD3657391D9831C9C85D15474BFA740ADE2CD";
         Require(Convert.ToHexString(SHA256.HashData(nativeBytes)) == nativeHash, "Native Pages table edit fixture changed.");
-        var native = IWorkSourceDocument.Load(nativeBytes);
+        var native = IWorkDocument.Load(nativeBytes);
         var nativeProjection = native.ReadPages();
         Require(nativeProjection.Tables.Count == 2 && nativeProjection.Diagnostics.Count == 0
             && nativeProjection.SourceDeclarationIssues.Count == 0 && nativeProjection.SourceReferenceIssues.Count == 0

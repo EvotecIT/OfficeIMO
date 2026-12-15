@@ -3,7 +3,7 @@ using OfficeIMO.IWork.Internal;
 namespace OfficeIMO.IWork;
 
 internal static partial class IWorkKeynoteReader {
-    private static IWorkCellFill? ReadBackground(IWorkSourceDocument source, IWorkArchiveRecord slide,
+    private static IWorkCellFill? ReadBackground(IWorkDocument source, IWorkArchiveRecord slide,
         IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         List<IWorkDiagnostic> diagnostics, ref bool complete) {
         if (!message.HasField(1) && !message.HasField(17)) return null;

@@ -17,7 +17,7 @@ public sealed class IWorkLegacyLossTests {
     public void Keynote09UnresolvedPlaceholderReferencesReportLossWithoutDroppingRecoveredPeers(
         string placeholder, string failure) {
         using MemoryStream package = KeynotePackage(placeholder, failure);
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         IWorkKeynoteProjection projection = source.ReadKeynote();
         IWorkKeynoteSlide slide = Assert.Single(projection.Slides);
         Assert.Single(projection.Diagnostics, diagnostic => diagnostic.Code == PlaceholderLoss
@@ -33,7 +33,7 @@ public sealed class IWorkLegacyLossTests {
     [Fact]
     public void Keynote09RepeatedRecoveredPlaceholdersRemainSingleEditableObjectsWithoutReferenceLoss() {
         using MemoryStream package = KeynotePackage(null, null);
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         IWorkKeynoteProjection projection = source.ReadKeynote();
         IWorkKeynoteSlide slide = Assert.Single(projection.Slides);
         Assert.Equal(2, slide.Drawables.Count);
@@ -62,7 +62,7 @@ public sealed class IWorkLegacyLossTests {
             _ => "sf:angle=\"invalid\""
         };
         using MemoryStream package = TablePackage(application, Table(attribute, "<sf:n sf:ct=\"0\" sf:v=\"42\"/>"));
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         var projected = ReadTable(source, application);
         Assert.True(projected.Table.CellStorageIsComplete);
         Assert.Null(projected.Table.Geometry);
@@ -93,7 +93,7 @@ public sealed class IWorkLegacyLossTests {
         };
         using MemoryStream package = TablePackage(application,
             Table(string.Empty, "<sf:n sf:ct=\"0\" sf:v=\"42\"/>" + rejected + "<sf:n sf:v=\"99\"/>"));
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         var projected = ReadTable(source, application);
         Assert.False(projected.Table.CellStorageIsComplete);
         Assert.Equal(42d, projected.Table.GetCell(1, 1)!.Value);
@@ -122,7 +122,7 @@ public sealed class IWorkLegacyLossTests {
     public void Legacy09NullTablesKeepExistingOmissionDiagnosticsAndRecoveredSiblingTables(string application) {
         using MemoryStream package = TablePackage(application,
             Table(string.Empty, "<sf:n sf:ct=\"0\" sf:v=\"42\"/>") + "<sf:tabular-info/>");
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         var projected = ReadTable(source, application);
         Assert.True(projected.Table.CellStorageIsComplete);
         Assert.Equal(42d, projected.Table.GetCell(1, 1)!.Value);
@@ -136,7 +136,7 @@ public sealed class IWorkLegacyLossTests {
     }
 
     private static (IWorkTable Table, IReadOnlyList<IWorkDiagnostic> Diagnostics) ReadTable(
-        IWorkSourceDocument source, string application) {
+        IWorkDocument source, string application) {
         if (application == "pages") {
             IWorkPagesProjection projection = source.ReadPages();
             return (Assert.Single(projection.Tables), projection.Diagnostics);
@@ -149,7 +149,7 @@ public sealed class IWorkLegacyLossTests {
         return (Assert.Single(Assert.Single(keynote.Slides).Tables), keynote.Diagnostics);
     }
 
-    private static (IWorkConversionReport Report, XDocument Document) Convert(IWorkSourceDocument source, string application) {
+    private static (IWorkConversionReport Report, XDocument Document) Convert(IWorkDocument source, string application) {
         var options = new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         };

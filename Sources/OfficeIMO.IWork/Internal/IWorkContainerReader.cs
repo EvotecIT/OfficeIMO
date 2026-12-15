@@ -66,9 +66,9 @@ internal static class IWorkContainerReader {
         if (!stream.CanRead) throw new ArgumentException("The source stream must be readable.", nameof(stream));
         byte[] package;
         try {
-            package = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, options.MaxPackageBytes);
+            package = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, options.MaxInputBytes);
         } catch (InvalidDataException exception) when (OfficeStreamReader.IsSizeLimitException(exception)) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxPackageBytes", options.MaxPackageBytes, message: $"The package exceeds the configured limit of {options.MaxPackageBytes} bytes.", innerException: exception);
+            throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxInputBytes", options.MaxInputBytes, message: $"The package exceeds the configured limit of {options.MaxInputBytes} bytes.", innerException: exception);
         }
         using var copy = new MemoryStream(package, writable: false);
         IWorkPackageData captured = ReadZip(copy, options, cancellationToken);
@@ -123,12 +123,12 @@ internal static class IWorkContainerReader {
                 string full = Path.GetFullPath(fileSystemEntry);
                 if (!full.StartsWith(root, pathComparison)) throw new InvalidDataException("A bundle entry resolves outside the source directory.");
                 string relative = NormalizePath(full.Substring(root.Length));
-                long remainingPackageBytes = options.MaxPackageBytes - total;
+                long remainingPackageBytes = options.MaxInputBytes - total;
                 long remainingEntryBytes = options.MaxTotalEntryBytes - total;
                 long readLimit = Math.Min(options.MaxEntryBytes,
                     Math.Min(remainingPackageBytes, remainingEntryBytes));
                 (string readLimitName, long configuredLimit) = readLimit == remainingPackageBytes
-                    ? (nameof(IWorkLoadOptions.MaxPackageBytes), options.MaxPackageBytes)
+                    ? (nameof(IWorkLoadOptions.MaxInputBytes), options.MaxInputBytes)
                     : readLimit == remainingEntryBytes
                         ? (nameof(IWorkLoadOptions.MaxTotalEntryBytes), options.MaxTotalEntryBytes)
                         : (nameof(IWorkLoadOptions.MaxEntryBytes), options.MaxEntryBytes);

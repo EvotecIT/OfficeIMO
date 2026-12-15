@@ -21,7 +21,7 @@ internal static class IWorkPreservingArchiveEdit {
                 if (rawLength > (ulong)(raw.Length - offset)) throw new InvalidDataException("Truncated preserved payload.");
                 int payloadLength = (int)rawLength;
                 if (selected.TryGetValue(id, out var change) && change.Key.PayloadIndex == index) {
-                    if (change.Value.Length != payloadLength || change.Key.PayloadLength != payloadLength || !found.Add(id))
+                    if (change.Value.Length != payloadLength || change.Key.Length != payloadLength || !found.Add(id))
                         throw new InvalidDataException("Preserving edits must match one same-length source payload.");
                     for (int position = 0; position < payloadLength; position++) {
                         if ((position & 65_535) == 0) token.ThrowIfCancellationRequested();

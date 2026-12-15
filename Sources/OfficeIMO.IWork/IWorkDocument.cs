@@ -7,14 +7,14 @@ using System.Xml;
 namespace OfficeIMO.IWork;
 
 /// <summary>Bounded, read-only representation of a Pages, Numbers, or Keynote source package.</summary>
-public sealed partial class IWorkSourceDocument {
+public sealed partial class IWorkDocument {
     private readonly IWorkLoadOptions _options;
     private readonly IWorkObjectIndex _index;
     private readonly CancellationToken _cancellationToken;
     private readonly IReadOnlyList<OfficePhysicalFileIdentity> _sourceMemberIdentities;
     private readonly OfficePhysicalFileIdentity? _sourceIdentity;
 
-    private IWorkSourceDocument(IWorkDocumentKind kind, IWorkPackageData package,
+    private IWorkDocument(IWorkDocumentKind kind, IWorkPackageData package,
         IReadOnlyList<IWorkArchiveRecord> records, IWorkLoadOptions options,
         CancellationToken cancellationToken, IWorkLegacyXmlSource? legacyXml = null) {
         Kind = kind;
@@ -42,7 +42,7 @@ public sealed partial class IWorkSourceDocument {
         });
     }
 
-    private IWorkSourceDocument(IWorkSourceDocument source, CancellationToken cancellationToken) {
+    private IWorkDocument(IWorkDocument source, CancellationToken cancellationToken) {
         Kind = source.Kind;
         LegacyXml = source.LegacyXml;
         ContainerKind = source.ContainerKind;
@@ -62,11 +62,9 @@ public sealed partial class IWorkSourceDocument {
         _index = source._index.WithCancellation(cancellationToken);
     }
 
-    /// <summary>Creates a source view whose subsequent projections and conversions use the supplied cancellation token.</summary>
-    /// <remarks>The view shares the already loaded package and parsed-message cache. Its token replaces, rather than links to,
-    /// the token used when this source was opened. Pass <see cref="CancellationToken.None"/> to reuse a source after that token is cancelled.
-    /// Saving a destination remains a separate owner operation.</remarks>
-    public IWorkSourceDocument WithCancellation(CancellationToken cancellationToken) {
+    // A view sharing the loaded package and parsed-message cache whose token replaces, rather than links to, the token used
+    // when this source was opened.
+    internal IWorkDocument WithCancellation(CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return cancellationToken == _cancellationToken ? this : new(this, cancellationToken);
     }
@@ -91,13 +89,13 @@ public sealed partial class IWorkSourceDocument {
     public IReadOnlyList<IWorkDiagnostic> Diagnostics { get; }
     /// <summary>Gets the preferred raster asset for a visual fallback.</summary>
     public IWorkPreviewAsset? PreferredRasterPreview => Previews.FirstOrDefault(preview =>
-        preview.MediaType == "image/jpeg" || preview.MediaType == "image/png");
+        preview.ContentType == "image/jpeg" || preview.ContentType == "image/png");
 
     /// <summary>Opens an iWork file or directory bundle.</summary>
     /// <param name="path">A Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkSourceDocument Load(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
+    public static IWorkDocument Load(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
         IWorkPackageData package = IWorkContainerReader.Read(path, resolved, cancellationToken);
         var document = Create(package, resolved.ExpectedKind ?? KindFromExtension(Path.GetExtension(path)), resolved, resolved.ExpectedKind, cancellationToken);
@@ -109,7 +107,7 @@ public sealed partial class IWorkSourceDocument {
     /// <param name="stream">A readable Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkSourceDocument Load(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
+    public static IWorkDocument Load(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.IWork, () => {
         IWorkLoadOptions resolved = (options ?? new IWorkLoadOptions()).Snapshot();
         IWorkPackageData package = IWorkContainerReader.Read(stream, resolved, cancellationToken);
         return Create(package, resolved.ExpectedKind, resolved, resolved.ExpectedKind, cancellationToken);
@@ -119,19 +117,34 @@ public sealed partial class IWorkSourceDocument {
     /// <param name="bytes">A Pages, Numbers or Keynote package.</param>
     /// <param name="options">Load settings, or null for the defaults. <see cref="IWorkLoadOptions.ExpectedKind"/> refuses any other application's document.</param>
     /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
-    public static IWorkSourceDocument Load(byte[] bytes, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(bytes);
-        using var stream = new MemoryStream(bytes, writable: false);
+    public static IWorkDocument Load(ReadOnlyMemory<byte> bytes, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        using var stream = System.Runtime.InteropServices.MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment)
+            ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, writable: false)
+            : new MemoryStream(bytes.ToArray(), writable: false);
         return Load(stream, options, cancellationToken);
     }
 
-    internal static IWorkSourceDocument Load(string path, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
+    /// <summary>Opens an iWork file or directory bundle on a worker thread.</summary>
+    /// <param name="path">A Pages, Numbers or Keynote package.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
+    public static Task<IWorkDocument> LoadAsync(string path, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Load(path, options, cancellationToken), cancellationToken);
+
+    /// <summary>Opens a ZIP-based iWork package from a stream, which stays open, on a worker thread.</summary>
+    /// <param name="stream">A readable Pages, Numbers or Keynote package.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the load, and later projections and conversions of this source.</param>
+    public static Task<IWorkDocument> LoadAsync(Stream stream, IWorkLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Load(stream, options, cancellationToken), cancellationToken);
+
+    internal static IWorkDocument Load(string path, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
         CancellationToken cancellationToken = default) => Load(path, Expect(expectedKind, options), cancellationToken);
 
-    internal static IWorkSourceDocument Load(Stream stream, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
+    internal static IWorkDocument Load(Stream stream, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
         CancellationToken cancellationToken = default) => Load(stream, Expect(expectedKind, options), cancellationToken);
 
-    internal static IWorkSourceDocument Load(byte[] bytes, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
+    internal static IWorkDocument Load(ReadOnlyMemory<byte> bytes, IWorkDocumentKind expectedKind, IWorkLoadOptions? options = null,
         CancellationToken cancellationToken = default) => Load(bytes, Expect(expectedKind, options), cancellationToken);
 
     private static IWorkLoadOptions Expect(IWorkDocumentKind kind, IWorkLoadOptions? options) {
@@ -177,7 +190,7 @@ public sealed partial class IWorkSourceDocument {
             cells.FormulaCells, sourceReferenceIssues, sourceDeclarationIssues, cells.SourceCellIssues, cells.CellFidelityIssues);
     }
 
-    private static IWorkSourceDocument Create(IWorkPackageData package, IWorkDocumentKind? hint,
+    private static IWorkDocument Create(IWorkPackageData package, IWorkDocumentKind? hint,
         IWorkLoadOptions options, IWorkDocumentKind? expectedKind,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -192,7 +205,7 @@ public sealed partial class IWorkSourceDocument {
             IWorkLegacyXmlSource legacy = IWorkLegacyXmlSource.Read(legacyIndexes[0], options, cancellationToken);
             if (expectedKind.HasValue && expectedKind.Value != legacy.Kind)
                 throw new InvalidDataException($"The package is {legacy.Kind}, not the expected {expectedKind.Value} source.");
-            return new IWorkSourceDocument(legacy.Kind, package, Array.Empty<IWorkArchiveRecord>(), options,
+            return new IWorkDocument(legacy.Kind, package, Array.Empty<IWorkArchiveRecord>(), options,
                 cancellationToken, legacy);
         }
 
@@ -203,7 +216,7 @@ public sealed partial class IWorkSourceDocument {
         if (expectedKind.HasValue && expectedKind.Value != detected) {
             throw new InvalidDataException($"The package is {detected}, not the expected {expectedKind.Value} source.");
         }
-        return new IWorkSourceDocument(detected, package, records, options, cancellationToken);
+        return new IWorkDocument(detected, package, records, options, cancellationToken);
     }
 
     private static IWorkDocumentKind DetectKind(IReadOnlyList<IWorkArchiveRecord> records,
@@ -422,7 +435,7 @@ public sealed partial class IWorkSourceDocument {
         }
         cancellationToken.ThrowIfCancellationRequested();
         return previews
-            .OrderBy(preview => preview.MediaType == "application/pdf" ? 0 : 1)
+            .OrderBy(preview => preview.ContentType == "application/pdf" ? 0 : 1)
             .ThenBy(preview => PreviewRank(preview.Path))
             .ThenByDescending(preview => preview.Length)
             .ToArray();

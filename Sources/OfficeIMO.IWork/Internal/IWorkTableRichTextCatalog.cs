@@ -29,7 +29,7 @@ internal sealed class IWorkTableRichTextCatalog {
     internal IReadOnlyDictionary<uint, IWorkTextContent> Materialized => _materialized;
     internal IReadOnlyDictionary<uint, IWorkObjectIdentity> OmittedStorages => _omitted;
 
-    internal static IWorkTableRichTextCatalog Create(IWorkSourceDocument source, IWorkWireMessage store,
+    internal static IWorkTableRichTextCatalog Create(IWorkDocument source, IWorkWireMessage store,
         IWorkArchiveRecord model, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references) {
         var catalog = new IWorkTableRichTextCatalog(source.Index, budget, source.Options, references);
         if (!store.HasField(17)) return catalog;

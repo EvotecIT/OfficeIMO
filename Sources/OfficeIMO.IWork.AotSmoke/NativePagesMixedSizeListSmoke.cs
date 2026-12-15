@@ -22,7 +22,7 @@ internal static class NativePagesMixedSizeListSmoke {
             var model = IWorkPagesDocument.Create();
             model.CreateNumberedList(fontSize: OfficeLength.Points(defaultSize)).AddRichItem(Runs("Same body", 18, 8, 14));
             byte[] encoded = model.ToBytes();
-            Require(IWorkSourceDocument.Load(encoded).ReadPages().Body.Paragraphs[0].Style.TextStyle.FontSize?.ToPoints() == defaultSize,
+            Require(IWorkDocument.Load(encoded).ReadPages().Body.Paragraphs[0].Style.TextStyle.FontSize?.ToPoints() == defaultSize,
                 "Mixed-size paragraph default changed.");
             using var package = new ZipArchive(new MemoryStream(encoded));
             using var identifier = new StreamReader(package.GetEntry("Metadata/DocumentIdentifier")!.Open());
@@ -69,8 +69,8 @@ internal static class NativePagesMixedSizeListSmoke {
     }
 
     private static IWorkTextRunData[] Runs(string text, float first = 12, float middle = 12, float last = 12) => new[] {
-        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), "003366", bold: true),
-        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), "008000", italic: true),
+        new IWorkTextRunData(text + " serif", "Times New Roman", OfficeLength.Points(first), OfficeColor.Parse("003366"), bold: true),
+        new IWorkTextRunData(" mono", "Courier New", OfficeLength.Points(middle), OfficeColor.Parse("008000"), italic: true),
         new IWorkTextRunData(" plain", "Arial", OfficeLength.Points(last))
     };
     private static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));

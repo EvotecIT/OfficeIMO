@@ -77,11 +77,11 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesPackageWithColor(0f, alpha: 0.999f,
             includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         IWorkTextRun run = Assert.Single(Assert.Single(result.Projection.Body.Paragraphs).Runs);
-        Assert.Equal((byte)254, run.Style.Color!.Alpha);
+        Assert.Equal((byte)254, run.Style.Color!.Value.A);
     }
 
     [Theory]

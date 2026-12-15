@@ -13,7 +13,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
     [Fact]
     public void Pages_16_keeps_the_full_two_page_body_in_editable_DOCX() {
         VerifyManifest("everyday-v16/field-notes.json");
-        var source = IWorkSourceDocument.Load(Corpus(Apple16 + "field-notes.pages"));
+        var source = IWorkDocument.Load(Corpus(Apple16 + "field-notes.pages"));
         using var result = source.ConvertToWord();
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_DOCX_PRECISION"
@@ -41,7 +41,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
     [Fact]
     public void Keynote_16_keeps_ordered_slide_text_and_speaker_notes_in_editable_PPTX() {
         VerifyManifest("everyday-v16/briefing.json");
-        var source = IWorkSourceDocument.Load(Corpus(Apple16 + "briefing.key"));
+        var source = IWorkDocument.Load(Corpus(Apple16 + "briefing.key"));
         using var result = source.ConvertToPowerPoint();
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_KEYNOTE_AUTO_HEIGHT_APPROXIMATED"
@@ -95,7 +95,7 @@ public sealed partial class IWorkEverydayNativeExportTests {
     [Fact]
     public void Numbers_16_keeps_ordered_tables_merges_and_cross_table_formula_caches_in_XLSX() {
         VerifyManifest("everyday-v16/inventory.json");
-        var source = IWorkSourceDocument.Load(Corpus(Apple16 + "inventory.numbers"));
+        var source = IWorkDocument.Load(Corpus(Apple16 + "inventory.numbers"));
         using var result = source.ConvertToExcel();
         result.Report.RequireCompleteEditableReconstruction();
         IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);

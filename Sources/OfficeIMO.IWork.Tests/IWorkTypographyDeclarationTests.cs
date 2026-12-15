@@ -12,20 +12,20 @@ public sealed partial class IWorkBoundaryTests {
             AttributeTable(8, AttributeEntry(0, ReferenceField(2, 19))),
             additionalRecords: ArchiveRecord(19, 2021, BytesField(11, Message(
                 VarintField(10, 2), VarintField(13, 2), FloatField(14, 3), FloatField(15, -1)))));
-        var (table, references) = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind);
+        var (table, references) = ReadSelectedRichTable(IWorkDocument.Load(package, kind), kind);
         IWorkTextContent text = Assert.Single(table.Cells).RichText!;
         Assert.Equal("Value", text.PlainText);
         Assert.False(text.IsFormattingComplete);
         Assert.Empty(references);
         package.Position = 0;
         if (kind == IWorkDocumentKind.Pages) {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         } else if (kind == IWorkDocumentKind.Numbers) {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         } else {
-            using var fallback = IWorkSourceDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+            using var fallback = IWorkDocument.Load(package, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
             Assert.True(fallback.IsVisualFallback);
         }
         package.Position = 0;
@@ -53,7 +53,7 @@ public sealed partial class IWorkBoundaryTests {
                 ArchiveRecord(19, 2021, BytesField(11, Message(VarintField(10, 0), VarintField(13, 0),
                     FloatField(14, 0), FloatField(15, 0), FloatField(27, 0)))),
                 ArchiveRecord(20, 2021, BytesField(11, VarintField(10, 1)))));
-        var (table, _) = ReadSelectedRichTable(IWorkSourceDocument.Load(package), IWorkDocumentKind.Numbers);
+        var (table, _) = ReadSelectedRichTable(IWorkDocument.Load(package), IWorkDocumentKind.Numbers);
         Assert.True(Assert.Single(table.Cells).RichText!.IsFormattingComplete);
         package.Position = 0;
         Assert.Empty(ConvertUnitReport(package, IWorkDocumentKind.Numbers).SourceDeclarationIssues);
@@ -71,7 +71,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.All(report.SourceDeclarationIssues, issue => Assert.Equal(IWorkSourceDeclarationIssueKind.InvalidValue, issue.Kind));
         Assert.Equal(2, Assert.Single(report.SourceDeclarationIssues, issue => issue.FieldPath == "11/13").DeclaredValueCount);
         package.Position = 0;
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
+        IWorkDocument source = IWorkDocument.Load(package, new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
         Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
         Assert.Contains("declaration issues", error.Message);

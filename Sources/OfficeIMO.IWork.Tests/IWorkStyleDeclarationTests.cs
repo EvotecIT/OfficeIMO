@@ -9,7 +9,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Ambiguous_selected_style_flags_preserve_inheritance_and_identify_the_physical_property(IWorkDocumentKind kind) {
         using MemoryStream package = AmbiguousStylePackage(kind);
-        IWorkTextContent text = Assert.Single(ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1.Cells).RichText!;
+        IWorkTextContent text = Assert.Single(ReadSelectedRichTable(IWorkDocument.Load(package, kind), kind).Item1.Cells).RichText!;
         Assert.False(text.IsFormattingComplete);
         Assert.False(Assert.Single(Assert.Single(text.Paragraphs).Runs).Style.Bold);
         package.Position = 0;
@@ -21,7 +21,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(IWorkSourceDeclarationIssueKind.InvalidValue, issue.Kind);
         if (kind == IWorkDocumentKind.Numbers) return;
         package.Position = 0;
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
+        IWorkDocument source = IWorkDocument.Load(package, kind);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         if (kind == IWorkDocumentKind.Pages) {
@@ -74,7 +74,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = SelectedRichTextPackage(kind,
             AttributeTable(attribute, AttributeEntry(0, ReferenceField(2, 19))),
             additionalRecords: ArchiveRecord(19, type, payload));
-        IWorkTextContent text = Assert.Single(ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1.Cells).RichText!;
+        IWorkTextContent text = Assert.Single(ReadSelectedRichTable(IWorkDocument.Load(package, kind), kind).Item1.Cells).RichText!;
         Assert.Equal("Value", text.PlainText);
         Assert.False(text.IsFormattingComplete);
         package.Position = 0;
@@ -102,7 +102,7 @@ public sealed partial class IWorkBoundaryTests {
                 ArchiveRecord(19, 2021, Message(BytesField(1, ReferenceField(3, 20)),
                     BytesField(11, Message(VarintField(4, 0), VarintField(4, 1), StringField(5, "Other"))))),
                 ArchiveRecord(20, 2021, Message(BytesField(11, StringField(5, "Arial"))))));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind,
+        IWorkDocument source = IWorkDocument.Load(package, kind,
             new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
         IWorkTable table = ReadSelectedRichTable(source, kind).Item1;
         Assert.Equal(2, table.Cells.Count);
@@ -122,7 +122,7 @@ public sealed partial class IWorkBoundaryTests {
             AttributeTable(8, AttributeEntry(0, ReferenceField(2, 19))),
             additionalRecords: ArchiveRecord(19, 2021, BytesField(11,
                 Message(VarintField(1, 2), FloatField(3, float.NaN)))));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxSourceDeclarationIssues = 1 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadNumbers());
         Assert.Equal("MaxSourceDeclarationIssues", error.LimitName);
@@ -135,7 +135,7 @@ public sealed partial class IWorkBoundaryTests {
             AttributeTable(8, AttributeEntry(0, ReferenceField(2, 19))),
             additionalRecords: ArchiveRecord(19, 2021, BytesField(11, BytesField(7,
                 Message(Enumerable.Range(3, 9).Select(field => FloatField(field, 0)).ToArray())))));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxProtobufFieldCount = 8 });
         Assert.Contains("field limit", IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxProtobufFieldCount), () => source.ReadNumbers()).Message);
     }

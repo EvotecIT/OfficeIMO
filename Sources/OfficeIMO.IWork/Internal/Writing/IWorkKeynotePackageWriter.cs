@@ -65,7 +65,7 @@ internal static class IWorkKeynotePackageWriter {
         IWorkProtoWriter P() => new(limits.MaxPackageBytes, cancellationToken);
         var input = P().Float(1, (float)size.WidthPoints).Float(2, (float)size.HeightPoints);
         foreach (var slide in slides) {
-            var row = P().String(1, slide.Slide.BackgroundColor.RgbHex);
+            var row = P().String(1, slide.Slide.BackgroundColor.ToRgbHex());
             bool hasMixedDrawables = slide.Drawables.Any(drawable => drawable is not IWorkKeynoteTextBox);
             foreach (IWorkKeynoteCreationDrawable drawable in slide.Drawables) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -73,7 +73,7 @@ internal static class IWorkKeynotePackageWriter {
                     var data = P().Bytes(1, image.ContentHash).Float(2, (float)image.Geometry.LeftPoints)
                         .Float(3, (float)image.Geometry.TopPoints).Float(4, (float)image.Geometry.WidthPoints)
                         .Float(5, (float)image.Geometry.HeightPoints);
-                    if (image.AccessibilityDescription != null) data.String(6, image.AccessibilityDescription);
+                    if (image.AltText != null) data.String(6, image.AltText);
                     row.Message(3, P().Message(2, data));
                     continue;
                 }
@@ -83,13 +83,13 @@ internal static class IWorkKeynotePackageWriter {
                     continue;
                 }
                 var box = (IWorkKeynoteTextBox)drawable;
-                var textBox = P().String(1, box.Text).String(2, box.FontName).Float(3, box.FontSizePoints).String(4, box.Color.RgbHex)
+                var textBox = P().String(1, box.Text).String(2, box.FontName).Float(3, box.FontSizePoints).String(4, box.Color.ToRgbHex())
                     .Float(5, (float)box.Geometry.LeftPoints).Float(6, (float)box.Geometry.TopPoints)
                     .Float(7, (float)box.Geometry.WidthPoints).Float(8, (float)box.Geometry.HeightPoints);
                 if (box.Runs.Count > 1 || box.Runs[0].HasDecoration) {
                     foreach (IWorkTextRunData run in box.Runs) {
                         textBox.Message(9, P().String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints)
-                            .String(4, run.Color.RgbHex).Bool(5, run.Bold).Bool(6, run.Italic).Bool(7, run.Underline).Bool(8, run.Strikethrough));
+                            .String(4, run.Color.ToRgbHex()).Bool(5, run.Bold).Bool(6, run.Italic).Bool(7, run.Underline).Bool(8, run.Strikethrough));
                     }
                 }
                 // Keep the established text-only hash and native bytes unchanged.

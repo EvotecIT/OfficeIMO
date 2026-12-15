@@ -62,7 +62,7 @@ internal sealed partial class IWorkReadProjection {
         location.TableIndex = tableIndex;
         var table = new ReaderTable {
             Title = source.Name,
-            Summary = source.AccessibilityDescription,
+            Summary = source.AltText,
             Kind = "iwork-table",
             Location = location,
             Columns = columns,
@@ -217,31 +217,31 @@ internal sealed partial class IWorkReadProjection {
     private ReaderLocation AddImage(OfficeDocumentPage page, IWorkImageAsset source, bool includeAnchorBlock = false) {
         _cancellationToken.ThrowIfCancellationRequested();
         _projectionBudget.AddImage();
-        if (source.AccessibilityDescription != null)
-            _projectionBudget.AddTextCharacters(source.AccessibilityDescription.Length);
+        if (source.AltText != null)
+            _projectionBudget.AddTextCharacters(source.AltText.Length);
         if (_options.IncludeAssetPayloads) _projectionBudget.AddProjectedImageBytes(source.Length);
         ReportUnsupportedRotation(page, source.Geometry, "image");
         string id = "iwork-a" + (_assets.Count + 1).ToString("D6", CultureInfo.InvariantCulture);
         var asset = new OfficeDocumentAsset {
             Id = id,
             Kind = "image",
-            MediaType = source.MediaType,
+            MediaType = source.ContentType,
             FileName = OfficeDocumentAssetNaming.BuildFileName(id,
                 Path.GetExtension(source.FileName)),
             Extension = Path.GetExtension(source.FileName),
-            AltText = source.AccessibilityDescription,
+            AltText = source.AltText,
             Width = source.PixelWidth,
             Height = source.PixelHeight,
             Length = source.Length,
             SourceObjectId = source.PackagePath,
-            PayloadBytes = _options.IncludeAssetPayloads ? source.GetBytes() : null,
+            PayloadBytes = _options.IncludeAssetPayloads ? source.ToBytes() : null,
             Location = Location(page, sourceKind: "image", anchor: id),
             Region = Region(source.Geometry)
         };
         _assets.Add(asset);
         _pageAssets[page].Add(asset);
-        if (includeAnchorBlock || !string.IsNullOrWhiteSpace(source.AccessibilityDescription)) {
-            string description = source.AccessibilityDescription ?? string.Empty;
+        if (includeAnchorBlock || !string.IsNullOrWhiteSpace(source.AltText)) {
+            string description = source.AltText ?? string.Empty;
             ReaderLocation blockLocation = AddBlock(page, "image", description, EscapeMarkdown(description, _cancellationToken), null, null,
                 markdownPart: (offset, length) => EscapeMarkdown(description.Substring(offset, length), _cancellationToken),
                 region: asset.Region);

@@ -113,7 +113,7 @@ public sealed partial class IWorkWorkflowTests {
             + int.Parse(evidence.Facts["sourceMalformedReferenceCount"])
             + int.Parse(evidence.Facts["sourceRejectedReferenceSetCount"])
             + int.Parse(evidence.Facts["sourceUnexpectedReferenceTargetTypeCount"]));
-        IWorkSourceDocument coreSource = IWorkSourceDocument.Load(files.Input);
+        IWorkDocument coreSource = IWorkDocument.Load(files.Input);
         int declarationIssues = coreSource.Kind switch {
             IWorkDocumentKind.Pages => coreSource.ReadPages().SourceDeclarationIssues.Count,
             IWorkDocumentKind.Numbers => coreSource.ReadNumbers().SourceDeclarationIssues.Count,
@@ -206,7 +206,7 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRunner runner = IWorkWorkflow.CreateRunner(reading, policy);
         policy.RequireCompleteVisualCoverage = false;
         policy.Mode = IWorkConversionMode.EditableOnly;
-        reading.MaxPackageBytes = 1;
+        reading.MaxInputBytes = 1;
         var request = files.Request("pages-docx");
         request.RouteOptions = null; // Exercise the runner's captured policy.
         OfficeWorkflowResult result = await runner.RunAsync(request);
@@ -435,7 +435,7 @@ public sealed partial class IWorkWorkflowTests {
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
         settings.ConversionOptions.Mode = IWorkConversionMode.EditableOnly;
         settings.ConversionOptions.RequireCompleteVisualCoverage = true;
-        settings.ReadOptions.MaxPackageBytes = 1;
+        settings.ReadOptions.MaxInputBytes = 1;
         proceed.SetResult();
         OfficeWorkflowResult result = await run;
         Assert.True(result.Succeeded, result.Summary);

@@ -27,7 +27,7 @@ public sealed class IWorkPagesRichNumberedItemNativeExportTests {
     public void Native_edit_save_reopen_retains_rich_runs_plain_markers_and_strict_Word(int caseIndex) {
         using var manifest = Manifest();
         JsonElement scenario = manifest.RootElement.GetProperty("cases")[caseIndex];
-        var source = IWorkSourceDocument.Load(Artifact(manifest.RootElement, scenario.GetProperty("source").GetString()!));
+        var source = IWorkDocument.Load(Artifact(manifest.RootElement, scenario.GetProperty("source").GetString()!));
         var projection = source.ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         Assert.True(projection.Body.IsFormattingComplete);
@@ -38,7 +38,7 @@ public sealed class IWorkPagesRichNumberedItemNativeExportTests {
         Assert.Equal(expected.Select(item => item.GetProperty("text").GetString()), items.Select(item => item.Text));
         for (int index = 0; index < items.Length; index++) {
             Assert.Equal(12, items[index].Style.TextStyle.FontSizePoints);
-            Assert.Equal("000000", items[index].Style.TextStyle.Color!.RgbHex);
+            Assert.Equal("000000", items[index].Style.TextStyle.Color!.Value.ToRgbHex());
             Assert.False(items[index].Style.TextStyle.Bold); Assert.False(items[index].Style.TextStyle.Italic);
             Assert.False(items[index].Style.TextStyle.Underline); Assert.False(items[index].Style.TextStyle.Strikethrough);
             var runs = expected[index].GetProperty("runs").EnumerateArray().ToArray();
@@ -49,7 +49,7 @@ public sealed class IWorkPagesRichNumberedItemNativeExportTests {
                 Assert.Equal(runs[run].GetProperty("italic").GetBoolean(), style.Italic);
                 Assert.Equal(runs[run].GetProperty("underline").GetBoolean(), style.Underline);
                 Assert.Equal(runs[run].GetProperty("strikethrough").GetBoolean(), style.Strikethrough);
-                Assert.Equal(runs[run].GetProperty("color").GetString(), style.Color!.RgbHex);
+                Assert.Equal(runs[run].GetProperty("color").GetString(), style.Color!.Value.ToRgbHex());
             }
         }
         using var result = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });

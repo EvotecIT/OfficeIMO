@@ -17,7 +17,7 @@ public sealed partial class IWorkBoundaryTests {
                 AttributeTable(7, AttributeEntry(0, ReferenceField(2, 19))))),
             ArchiveRecord(19, 2023, Message(VarintField(11, markerKind), StringField(16, "•"))));
         using var package = CreatePackage(("Index/Document.iwa", FrameIwa(records)));
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var projection = source.ReadPages();
         Assert.True(projection.Body.IsFormattingComplete);
         Assert.All(projection.Body.Paragraphs, paragraph => {
@@ -32,7 +32,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Inline_table_lists_cannot_capture_surrounding_DOCX_continuation() {
         using var seed = DecimalCounterPackage(IWorkDocumentKind.Pages);
         var records = new List<byte[]>();
-        foreach (var record in IWorkSourceDocument.Load(seed).Records) {
+        foreach (var record in IWorkDocument.Load(seed).Records) {
             records.Add(record.Identifier switch {
                 1 => ArchiveRecord(1, 10000, ReferenceField(4, 2), new ulong[] { 2, 10, 20 }),
                 2 => ArchiveRecord(2, 2001, Message(StringField(3, "Before\n\ufffc\nAfter"),
@@ -42,13 +42,13 @@ public sealed partial class IWorkBoundaryTests {
                     BytesField(9, BytesField(1, Message(VarintField(1, 7), ReferenceField(2, 20))))),
                     new ulong[] { 20 }),
                 10 => ArchiveRecord(10, 6000, Message(BytesField(1, GeometryDrawable(0, 0, 0, 0)), ReferenceField(2, 11))),
-                _ => ArchiveRecord(record.Identifier, record.MessageType, record.GetPayload(), record.ObjectReferences)
+                _ => ArchiveRecord(record.Identifier, record.MessageType, record.ToBytes(), record.ObjectReferences)
             });
         }
         records.Add(ArchiveRecord(20, 2003, Message(ReferenceField(1, 10), VarintField(2, 0),
             FloatField(3, 0), VarintField(4, 0), FloatField(5, 0)), new ulong[] { 10 }));
         using var package = CreatePackage(("Index/Document.iwa", FrameIwa(Message(records.ToArray()))));
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.Report.RequireCompleteEditableReconstruction();
         Assert.Equal(new int?[] { 7, 8, 9 }, result.Projection.Body.Paragraphs.Select(p => p.ListNumber));
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;

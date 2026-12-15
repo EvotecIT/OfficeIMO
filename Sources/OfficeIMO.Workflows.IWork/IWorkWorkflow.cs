@@ -24,17 +24,17 @@ public static partial class IWorkWorkflow {
         IWorkConversionOptions conversion = IWorkWorkflowOptions.SnapshotConversion(conversionOptions);
         var registrations = new List<OfficeWorkflowConversionRegistration> {
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("pages-docx", (input, output, limits, settings, token) => {
-                using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+                using IWorkDocument source = IWorkDocument.Load(input, IWorkDocumentKind.Pages, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
                 using WordDocument result = Convert(settings?.ConversionOptions ?? conversion, options => source.ToWord(options, token), out IWorkConversionReport report);
                 return SaveWithEvidence(Evidence(report, source), () => result.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits)),
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("numbers-xlsx", (input, output, limits, settings, token) => {
-                using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Numbers, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+                using IWorkDocument source = IWorkDocument.Load(input, IWorkDocumentKind.Numbers, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
                 using ExcelDocument result = Convert(settings?.ConversionOptions ?? conversion, options => source.ToExcel(options, token), out IWorkConversionReport report);
                 return SaveWithEvidence(Evidence(report, source), () => result.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits)),
             OfficeWorkflowConversionRegistration.Create<IWorkWorkflowOptions>("keynote-pptx", (input, output, limits, settings, token) => {
-                using IWorkSourceDocument source = IWorkSourceDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
+                using IWorkDocument source = IWorkDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
                 using PowerPointDocument result = Convert(settings?.ConversionOptions ?? conversion, options => source.ToPowerPoint(options, token), out IWorkConversionReport report);
                 return SaveWithEvidence(Evidence(report, source), () => result.SaveAsync(output, cancellationToken: token).GetAwaiter().GetResult());
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits))
@@ -74,11 +74,11 @@ public static partial class IWorkWorkflow {
 
     private static IWorkLoadOptions Bound(IWorkLoadOptions options, OfficeOperationLimits limits) {
         IWorkLoadOptions copy = options.Clone();
-        copy.MaxPackageBytes = Math.Min(copy.MaxPackageBytes, limits.MaxInputBytes);
+        copy.MaxInputBytes = Math.Min(copy.MaxInputBytes, limits.MaxInputBytes);
         return copy;
     }
 
-    private static OfficeWorkflowConversionEvidence Evidence(IWorkConversionReport report, IWorkSourceDocument source) => new(report,
+    private static OfficeWorkflowConversionEvidence Evidence(IWorkConversionReport report, IWorkDocument source) => new(report,
         new Dictionary<string, string>(StringComparer.Ordinal) {
             ["packageContentSha256"] = source.ComputePackageContentHash(),
             ["sourceKind"] = report.SourceKind.ToString(),

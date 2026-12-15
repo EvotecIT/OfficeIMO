@@ -11,7 +11,7 @@ public sealed class IWorkLegacyXmlTests {
         string path = Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus",
             "openpreserve", "lorem-ipsum.pages");
         using var input = File.OpenRead(path);
-        using var source = IWorkSourceDocument.Load(input);
+        using var source = IWorkDocument.Load(input);
         Assert.Equal(IWorkDocumentKind.Pages, source.Kind);
         Assert.Empty(source.Records);
         Assert.Equal("Variatio Ipsius", source.ReadPages().Paragraphs.First(paragraph => paragraph.Length > 0));
@@ -48,7 +48,7 @@ public sealed class IWorkLegacyXmlTests {
               <sf:text-storage><sf:text-body><sf:p>&unsafe;</sf:p></sf:text-body></sf:text-storage>
             </sl:document>
             """);
-        var error = Assert.Throws<OfficeInvalidFileException>(() => IWorkSourceDocument.Load(package));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => IWorkDocument.Load(package));
         Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
         Assert.IsType<System.Xml.XmlException>(error.InnerException?.InnerException);
         Assert.True(package.CanRead);
@@ -64,7 +64,7 @@ public sealed class IWorkLegacyXmlTests {
               <sf:text-storage><sf:text-body>{opening}<sf:p>Text</sf:p>{closing}</sf:text-body></sf:text-storage>
             </sl:document>
             """);
-        var error = Assert.Throws<OfficeInvalidFileException>(() => IWorkSourceDocument.Load(package));
+        var error = Assert.Throws<OfficeInvalidFileException>(() => IWorkDocument.Load(package));
         Assert.Equal(OfficeLimitOwners.IWork, error.Owner);
         Assert.Contains("MaxDepth", error.Message);
     }
@@ -89,7 +89,7 @@ public sealed class IWorkLegacyXmlTests {
               xmlns:sf="http://developer.apple.com/namespaces/sf" sl:version="92008102400">{body}</sl:document>
             """;
         using MemoryStream package = CreatePackage(index, keynote ? "index.apxl" : "index.xml");
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         const string expected = "A\tB\nC\nD\nE";
         var options = new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly,
@@ -130,7 +130,7 @@ public sealed class IWorkLegacyXmlTests {
               <key:slide-list><key:slide key:name="Native slide name"/></key:slide-list>
             </key:presentation>
             """, "index.apxl");
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        using IWorkDocument source = IWorkDocument.Load(package,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 8 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => source.ReadKeynote());
         Assert.Equal("MaxProjectedTextCharacters", error.LimitName);

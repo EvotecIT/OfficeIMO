@@ -62,11 +62,11 @@ internal static class IWorkStrokeReader {
         valid &= Finite(width) && width >= 0;
         if (!valid) return null;
         if (kind == 2 || width == 0) return IWorkBorderDeclaration.None.Side;
-        IWorkColor? color;
+        OfficeColor? color;
         valid = IWorkColorReader.TryRead(stroke, 1, out color, ref valid)
-            && color is { Alpha: byte.MaxValue }
+            && color is { A: byte.MaxValue }
             && IWorkColorReader.IsSupportedColor(IWorkObjectIndex.TryGetMessage(stroke, 1)!);
-        return valid ? new OfficeBorderSide(OfficeColor.FromRgb(color!.Red, color.Green, color.Blue), OfficeLength.Points(width)) : null;
+        return valid ? new OfficeBorderSide(OfficeColor.FromRgb(color!.Value.R, color.Value.G, color.Value.B), OfficeLength.Points(width)) : null;
     }
 
     internal static bool ValidScalar(IWorkWireMessage message, int field, IWorkWireKind wire) =>

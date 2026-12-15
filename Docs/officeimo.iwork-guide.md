@@ -14,10 +14,10 @@ using OfficeIMO;
 using OfficeIMO.IWork;
 
 var presentation = IWorkKeynoteDocument.Create(); // 960 × 540 points
-var slide = presentation.AddSlide("E6F2FF");
+var slide = presentation.AddSlide(OfficeColor.Parse("E6F2FF"));
 slide.AddText("Zażółć gęślą jaźń\nA😀B — café", OfficeLength.Points(60), OfficeLength.Points(100),
     OfficeLength.Points(840), OfficeLength.Points(260),
-    fontName: "Arial", fontSize: OfficeLength.Points(40), color: "003366");
+    fontName: "Arial", fontSize: OfficeLength.Points(40), color: OfficeColor.Parse("003366"));
 slide.AddRichText(new[] {
     new IWorkTextRunData("Bold ", bold: true),
     new IWorkTextRunData("then plain"),
@@ -25,14 +25,14 @@ slide.AddRichText(new[] {
 }, OfficeLength.Points(60), OfficeLength.Points(400), OfficeLength.Points(840), OfficeLength.Points(80));
 presentation.AddSlide(); // blank white slide
 var imageSlide = presentation.AddSlide();
-imageSlide.AddImage(File.ReadAllBytes("photo.png"), OfficeLength.Points(60), OfficeLength.Points(100),
-    OfficeLength.Points(480), OfficeLength.Points(320),
-    accessibilityDescription: "A photograph of the finished project");
+imageSlide.AddImage("photo.png",
+    new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(100), OfficeLength.Points(480), OfficeLength.Points(320)),
+    new IWorkImageOptions { AltText = "A photograph of the finished project" });
 presentation.Save("created.key"); // rejects an existing destination
 byte[] package = presentation.ToBytes();
 ```
 
-The writer generates its own native object graph, protobuf archives, Snappy frames and deterministic ZIP package. It needs no seed file, OOXML conversion or installed Apple application. Slides have opaque six-digit sRGB backgrounds. `AddText` uses one font, size and opaque color throughout. `AddRichText` copies immutable runs with independent fonts, sizes, colors, bold, italic, single underline and single strikethrough. Plain runs clear earlier decoration. Empty ranges are discarded unless the entire box is blank; `Runs` exposes the retained snapshot. Text boxes use left and top alignment, zero internal padding and no automatic fitting. Frames must lie within the canvas. CR and CRLF normalize to LF; other control characters and invalid UTF-16 are rejected. Fonts are requested by name and are not embedded. Wrapping, fallback glyphs and appearance depend on the receiving application's fonts.
+The writer generates its own native object graph, protobuf archives, Snappy frames and deterministic ZIP package. It needs no seed file, OOXML conversion or installed Apple application. Slides have opaque RGB backgrounds; theme colors and translucent colors are rejected. `AddText` uses one font, size and opaque color throughout. `AddRichText` copies immutable runs with independent fonts, sizes, colors, bold, italic, single underline and single strikethrough. Plain runs clear earlier decoration. Empty ranges are discarded unless the entire box is blank; `Runs` exposes the retained snapshot. Text boxes use left and top alignment, zero internal padding and no automatic fitting. Frames must lie within the canvas. CR and CRLF normalize to LF; other control characters and invalid UTF-16 are rejected. Fonts are requested by name and are not embedded. Wrapping, fallback glyphs and appearance depend on the receiving application's fonts.
 
 `AddImage` validates and copies a complete PNG or JPEG. The full image fills its frame, stretching when the frame has a different aspect ratio. PNG transparency is retained. Text boxes, images and tables use their combined insertion order for stacking. Optional accessibility descriptions support up to 4096 UTF-16 code units. Crops, masks, rotation and image adjustments are not authored.
 
@@ -59,16 +59,16 @@ The [native creation evidence](https://github.com/EvotecIT/OfficeIMO/blob/master
 using OfficeIMO.IWork;
 
 var document = IWorkPagesDocument.Create(); // US Letter, 72-point body margins
-// Pass width/height and four margins to Create for a different page layout.
-document.Header(new IWorkTextRunData("Project report", "Arial", OfficeLength.Points(14), "003366", bold: true),
+// Pass IWorkPagesCreateOptions to Create for a different page size or margins.
+document.Header(new IWorkTextRunData("Project report", "Arial", OfficeLength.Points(14), OfficeColor.Parse("003366"), bold: true),
     distance: OfficeLength.Points(30));
 document.Footer("Internal copy", distance: OfficeLength.Points(36));
 document.AddParagraph("Project report", fontSize: OfficeLength.Points(24));
 document.AddRichParagraph(new[] {
-    new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(16), "003366", bold: true),
+    new IWorkTextRunData("Bold 😀", "Arial", OfficeLength.Points(16), OfficeColor.Parse("003366"), bold: true),
     new IWorkTextRunData(" then plain", "Arial", OfficeLength.Points(12))
 });
-document.AddImage(System.IO.File.ReadAllBytes("logo.png"), OfficeLength.Points(120), OfficeLength.Points(80), "Company logo");
+document.AddImage("logo.png", OfficeLength.Points(120), OfficeLength.Points(80), new IWorkImageOptions { AltText = "Company logo" });
 document.AddTable(IWorkTableData.Create(2, 2)
     .SetText(1, 1, "Item").SetText(1, 2, "Value")
     .SetText(2, 1, "Widget").SetNumber(2, 2, 1200.5),
@@ -196,7 +196,7 @@ The [macOS arm64 NativeAOT receipt](../Docs/Compatibility/iwork-numeric-formats-
 using OfficeIMO;
 using OfficeIMO.IWork;
 
-var source = IWorkSourceDocument.Load("source.pages");
+var source = IWorkDocument.Load("source.pages");
 var session = source.BeginEdit(); // separate from the immutable source snapshot
 IWorkNativeSaveReport report = session.Save("preserved.pages");
 // An unchanged save has equal normalized source and output content hashes.
@@ -207,7 +207,7 @@ An unchanged save writes all captured file-entry payloads into a native ZIP pack
 Keynote image mutations move and resize direct, unlocked, unrotated and unmasked images within their slide canvas:
 
 ```csharp
-var keynote = IWorkSourceDocument.Load("deck.key");
+var keynote = IWorkDocument.Load("deck.key");
 var image = keynote.ReadKeynote().Slides[0].Images[0];
 var edit = keynote.BeginEdit();
 edit.MoveKeynoteImage(image.SourceIdentity!, left: OfficeLength.Points(100), top: OfficeLength.Points(130));
@@ -222,7 +222,7 @@ Only the requested existing position or size floats change. Image pixels, intrin
 Numbers sessions replace existing numeric or boolean cells using one-based coordinates and the table's source identity:
 
 ```csharp
-var numbers = IWorkSourceDocument.Load("budget.numbers");
+var numbers = IWorkDocument.Load("budget.numbers");
 var table = numbers.ReadNumbers().Sheets[0].Tables[0];
 var cells = numbers.BeginEdit();
 cells.SetNumbersCellNumber(table.SourceIdentity!, row: 2, column: 2, value: 42.125);
@@ -241,7 +241,7 @@ The [macOS arm64 NativeAOT receipt](../Docs/Compatibility/iwork-numbers-cell-edi
 Pages sessions replace a plain body paragraph using its one-based paragraph number and the body text storage's identity:
 
 ```csharp
-var pages = IWorkSourceDocument.Load("source.pages");
+var pages = IWorkDocument.Load("source.pages");
 var body = pages.ReadPages().Body;
 var paragraphs = pages.BeginEdit();
 paragraphs.SetPagesBodyParagraphText(body.SourceIdentity!, paragraph: 1, text: "Edited paragraph layout");
@@ -261,7 +261,7 @@ The [macOS arm64 NativeAOT receipt](../Docs/Compatibility/iwork-pages-paragraph-
 Keynote sessions use the text box's source identity and a one-based paragraph number:
 
 ```csharp
-var deck = IWorkSourceDocument.Load("source.key");
+var deck = IWorkDocument.Load("source.key");
 var box = deck.ReadKeynote().Slides[0].TextBoxes[0];
 var textEdit = deck.BeginEdit();
 textEdit.SetKeynoteTextBoxParagraphText(box.SourceIdentity!, paragraph: 1,
@@ -286,7 +286,7 @@ The [image resizing reference](../Sources/OfficeIMO.TestAssets/Documents/IWorkCo
 ## Read and inspect a source
 
 
-The same `IWorkSourceDocument.Load` overloads inspect iWork ’09 ZIP and directory
+The same `IWorkDocument.Load` overloads inspect iWork ’09 ZIP and directory
 packages containing `index.xml` (Pages or Numbers) or `index.apxl` (Keynote), including
 gzip-compressed indexes. See the [iWork ’09 support profile](../Docs/officeimo.iwork-support-matrix.md#iwork-09-xml)
 for recovered content and conversion limits. The XML profile recovers selected
@@ -297,7 +297,7 @@ acceptance, with source and destination losses retained in the report.
 ```csharp
 using OfficeIMO.IWork;
 
-IWorkSourceDocument source = IWorkSourceDocument.Load("report.pages");
+IWorkDocument source = IWorkDocument.Load("report.pages");
 IWorkPagesProjection pages = source.ReadPages();
 
 Console.WriteLine(source.Kind);                 // Pages
@@ -341,10 +341,10 @@ Path and stream entry points use the same bounded parser. Stream and byte-array 
 
 ```csharp
 using FileStream stream = File.OpenRead("budget.numbers");
-IWorkSourceDocument source = IWorkSourceDocument.Load(
+IWorkDocument source = IWorkDocument.Load(
     stream,
     new IWorkLoadOptions {
-        MaxPackageBytes = 64 * 1024 * 1024,
+        MaxInputBytes = 64 * 1024 * 1024,
         MaxArchiveReferenceCount = 1_000_000,
         MaxMaterializedCells = 1_000_000,
         MaxTableCatalogEntries = 100_000,
@@ -355,7 +355,7 @@ IWorkSourceDocument source = IWorkSourceDocument.Load(
 IWorkNumbersProjection workbook = source.ReadNumbers();
 ```
 
-The verifying form is `IWorkSourceDocument.Load(stream, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })`.
+The verifying form is `IWorkDocument.Load(stream, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })`.
 
 `IWorkTable.FillStyles` exposes supported body, header-row, header-column and footer-row fills, plus `BandedBody` for every second body row after the headers. `table.GetFill(row, column)` resolves a one-based position without materializing unstored cells. Selected fills override region defaults, including explicit no-fill; unresolved selected fills stay null. Header and footer rows take precedence over header columns. Banding applies only to body cells. Unsupported or unresolved banding suppresses fill defaults and produces `IWORK_TABLE_FILL_DEFAULTS_UNSUPPORTED`; selected cell fills remain available. The [support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.iwork-support-matrix.md#table-fill-defaults-and-banding) defines the native Numbers export evidence and remaining appearance limits.
 
@@ -368,11 +368,11 @@ Keynote `IWorkTextBox.Layout` exposes selected inherited margins in points, `Ver
 ## Cancellation
 
 
-Path, stream, and byte-array `Load` overloads accept a `CancellationToken` after the read options. The token governs loading and all later semantic projections and conversions from that source. Use `source.WithCancellation(newToken)` for an independently cancellable projection or conversion without rereading the package. The view shares loaded bytes and parsed messages and replaces the previous token; `CancellationToken.None` permits reuse after the opening token is cancelled. Caller-owned streams remain open when loading succeeds or is cancelled.
+Path, stream, and byte `Load` overloads accept a `CancellationToken` after the read options. The token governs loading and, by default, later semantic projections and conversions from that source. `ReadPages`, `ReadNumbers` and `ReadKeynote` take their own token, which replaces the opening token for that read without rereading the package; pass a fresh token to reuse a source after the opening token is cancelled. Caller-owned streams remain open when loading succeeds or is cancelled.
 
 ```csharp
 using var cancellation = new CancellationTokenSource();
-IWorkSourceDocument source = IWorkSourceDocument.Load(
+IWorkDocument source = IWorkDocument.Load(
     "budget.numbers", IWorkDocumentKind.Numbers, options: null,
     cancellationToken: cancellation.Token);
 IWorkNumbersProjection workbook = source.ReadNumbers();
@@ -467,7 +467,7 @@ Qualified cross-table cell and rectangular-range references remain incomplete un
 
 `FormulaCells` identifies source formula declarations by table identity and one-based coordinates. `ExpressionIsAssessed` distinguishes reconstructed or unresolved expressions from undecoded cell contents. Cache status is complete, partial, missing, approximate for a high-precision decimal or generic error marker, or `Unassessed` when the cell cannot be decoded. A supported version-5 header with the formula flag establishes `SourceFormulaIsDeclared`, even if later value decoding fails; the cell keeps its existing error output. Unsupported versions and unreadable headers do not establish formula presence. `FormulaSummary` includes separate unassessed expression and cache counts. These source assessments survive visual fallback and disabled record preservation; they do not establish destination formula retention or cache freshness. The inventory remains bounded by materialized-cell limits and excludes inactive tables.
 
-Every package entry and every decoded IWA payload remains available as defensive bytes on `IWorkSourceDocument`. Import reports expose source payloads through `PreservedRecords` when `PreserveSourceRecords` is enabled. `PreservedRecordCount` counts source payloads regardless of that detail setting. `UnassessedRecordCount` includes consumed and auxiliary records whose field-level fidelity has not been assessed; it is not an omission count. `IWORK_RECORD_FIDELITY_UNASSESSED` uses `OfficeConversionLossKind.Unassessed`, so strict no-loss policies reject it without claiming those records are missing content. The destination DOCX, XLSX, or PPTX contains the supported reconstruction or visual fallback; it is not a lossless iWork package rewrite.
+Every package entry and every decoded IWA payload remains available as defensive bytes on `IWorkDocument`. Import reports expose source payloads through `PreservedRecords` when `PreserveSourceRecords` is enabled. `PreservedRecordCount` counts source payloads regardless of that detail setting. `UnassessedRecordCount` includes consumed and auxiliary records whose field-level fidelity has not been assessed; it is not an omission count. `IWORK_RECORD_FIDELITY_UNASSESSED` uses `OfficeConversionLossKind.Unassessed`, so strict no-loss policies reject it without claiming those records are missing content. The destination DOCX, XLSX, or PPTX contains the supported reconstruction or visual fallback; it is not a lossless iWork package rewrite.
 
 Loaded Pages, Numbers and Keynote packages remain read-only. Native creation uses separate `IWorkKeynoteDocument`, `IWorkPagesDocument` and `IWorkNumbersDocument` models; these do not provide save-back or preservation of edited source packages.
 

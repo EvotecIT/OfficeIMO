@@ -43,7 +43,7 @@ public sealed class IWorkNativeCurrencyWritingTests {
     private static void VerifyReadback(IWorkDocumentKind kind, byte[] sourceBytes, string decodeName, double firstAmount) {
         using var independent = JsonDocument.Parse(File.ReadAllBytes(Corpus(decodeName)));
         JsonElement reference = Assert.Single(independent.RootElement.GetProperty("tables").EnumerateArray());
-        var source = IWorkSourceDocument.Load(sourceBytes);
+        var source = IWorkDocument.Load(sourceBytes);
         IWorkTable table = kind switch {
             IWorkDocumentKind.Pages => Assert.Single(source.ReadPages().Tables),
             IWorkDocumentKind.Numbers => Assert.Single(Assert.Single(source.ReadNumbers().Sheets).Tables),

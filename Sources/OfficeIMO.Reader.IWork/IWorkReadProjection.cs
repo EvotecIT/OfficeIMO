@@ -124,7 +124,7 @@ internal sealed partial class IWorkReadProjection {
         AddDiagnostics(source.Diagnostics);
     }
 
-    internal void Complete(IWorkSourceDocument source) {
+    internal void Complete(IWorkDocument source) {
         AddDiagnostics(source.Diagnostics);
         string[] warnings = _diagnostics
             .Where(diagnostic => diagnostic.Severity is OfficeDiagnosticSeverity.Warning
@@ -206,8 +206,8 @@ internal sealed partial class IWorkReadProjection {
         int firstBlockIndex = _blocks.Count;
         AddRichContent(page, textBox.Content, sourceKind, region);
         if (!textBox.Content.Paragraphs.Any(paragraph => paragraph.Runs.Any(run => run.Text.Length > 0))
-            && !string.IsNullOrWhiteSpace(textBox.AccessibilityDescription)) {
-            string description = textBox.AccessibilityDescription!;
+            && !string.IsNullOrWhiteSpace(textBox.AltText)) {
+            string description = textBox.AltText!;
             AddBlock(page, "text-box", description, EscapeMarkdown(description, _cancellationToken), null, null,
                 markdownPart: (offset, length) => EscapeMarkdown(description.Substring(offset, length), _cancellationToken),
                 sourceKind: sourceKind, region: region);
@@ -390,7 +390,7 @@ internal sealed partial class IWorkReadProjection {
 
     private void ReportUnsupportedRotation(OfficeDocumentPage page, IWorkGeometry? geometry,
         string sourceKind) {
-        if (geometry == null || Math.Abs(geometry.RotationDegrees) < 0.000001d) return;
+        if (geometry == null || Math.Abs(geometry.Rotation) < 0.000001d) return;
         _diagnostics.Add(new OfficeDocumentDiagnostic {
             Category = OfficeDocumentDiagnosticCategory.Content,
             Code = "IWORK_READER_ROTATION_UNSUPPORTED",
@@ -411,8 +411,8 @@ internal sealed partial class IWorkReadProjection {
     }
 
     private static bool HasUnrepresentedParagraphStyle(IWorkParagraphStyle style) =>
-        style.Alignment is IWorkTextAlignment.Center or IWorkTextAlignment.Right
-            or IWorkTextAlignment.Justified
+        style.Alignment is OfficeAlignment.Center or OfficeAlignment.Right
+            or OfficeAlignment.Justify
         || style.FirstLineIndentPoints is not null and not 0d
         || style.LeftIndentPoints is not null and not 0d
         || style.RightIndentPoints is not null and not 0d

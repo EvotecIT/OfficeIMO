@@ -313,9 +313,9 @@ internal static partial class IWorkTextReader {
             }
         }
 
-        private static uint? Pack(IWorkColor? color) => color == null
+        private static uint? Pack(OfficeColor? color) => color is not { } value
             ? null
-            : (uint)(color.Red << 24 | color.Green << 16 | color.Blue << 8 | color.Alpha);
+            : (uint)(value.R << 24 | value.G << 16 | value.B << 8 | value.A);
     }
 
     private sealed class TextStyleData {
@@ -327,8 +327,8 @@ internal static partial class IWorkTextReader {
         internal double? FontSizePoints;
         internal double? CharacterTrackingEm;
         internal string? FontName;
-        internal IWorkColor? Color;
-        internal IWorkColor? BackgroundColor;
+        internal OfficeColor? Color;
+        internal OfficeColor? BackgroundColor;
 
         internal static TextStyleData From(IWorkTextStyle style) => new() {
             Name = style.Name, Bold = style.Bold, Italic = style.Italic,
@@ -344,7 +344,7 @@ internal static partial class IWorkTextReader {
 
     private sealed class ParagraphStyleData {
         internal string? Name;
-        internal IWorkTextAlignment? Alignment;
+        internal OfficeAlignment? Alignment;
         internal double? FirstLineIndentPoints;
         internal double? LeftIndentPoints;
         internal double? RightIndentPoints;

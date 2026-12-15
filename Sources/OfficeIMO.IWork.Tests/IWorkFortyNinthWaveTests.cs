@@ -56,7 +56,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(records)));
 
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(package,
+        IWorkPagesProjection projection = IWorkDocument.Load(package,
             IWorkDocumentKind.Pages).ReadPages();
 
         Assert.False(projection.HasEditableContent);
@@ -71,7 +71,7 @@ public sealed partial class IWorkBoundaryTests {
         });
 
         IWorkTableCell cell = Assert.Single(Assert.Single(
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers)
+            IWorkDocument.Load(package, IWorkDocumentKind.Numbers)
                 .ReadNumbers().Sheets).Tables[0].Cells);
 
         DateTime expected = new DateTime(2001, 1, 1, 0, 0, 0,
@@ -94,7 +94,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(records)));
 
-        IWorkPagesProjection projection = IWorkSourceDocument.Load(package,
+        IWorkPagesProjection projection = IWorkDocument.Load(package,
             IWorkDocumentKind.Pages).ReadPages();
 
         Assert.False(projection.HasEditableContent);
@@ -126,7 +126,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePackage(
             ("Index/Document.iwa", FrameIwa(records)));
 
-        IWorkKeynoteProjection projection = IWorkSourceDocument.Load(package,
+        IWorkKeynoteProjection projection = IWorkDocument.Load(package,
             IWorkDocumentKind.Keynote).ReadKeynote();
 
         Assert.False(projection.HasEditableContent);

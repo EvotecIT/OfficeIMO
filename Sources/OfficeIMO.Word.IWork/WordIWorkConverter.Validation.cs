@@ -131,7 +131,7 @@ public static partial class WordIWorkConverter {
             if (textBox.Geometry is { } geometry
                 && (!FitsEmuOffset(geometry.LeftPoints, allowPartialEditableReconstruction) || !FitsEmuOffset(geometry.TopPoints, allowPartialEditableReconstruction)
                     || !FitsEmuExtent(geometry.WidthPoints, allowPartialEditableReconstruction) || !FitsEmuExtent(geometry.HeightPoints, allowPartialEditableReconstruction)
-                    || Math.Abs(geometry.RotationDegrees) > 0.000001d)) {
+                    || Math.Abs(geometry.Rotation) > 0.000001d)) {
                 return "A Pages text box has unsupported rotation or geometry outside the DOCX measurement range.";
             }
         }
@@ -145,7 +145,7 @@ public static partial class WordIWorkConverter {
                     || !FitsEmuExtent(geometry.HeightPoints, allowPartialEditableReconstruction)
                     || positioned && (!FitsEmuOffset(geometry.LeftPoints, allowPartialEditableReconstruction)
                         || !FitsEmuOffset(geometry.TopPoints, allowPartialEditableReconstruction))
-                    || Math.Abs(geometry.RotationDegrees) > 0.000001d)) {
+                    || Math.Abs(geometry.Rotation) > 0.000001d)) {
                 return "A Pages image has unsupported placement, rotation, or extent for the DOCX image owner.";
             }
         }
@@ -165,7 +165,7 @@ public static partial class WordIWorkConverter {
             if (style.CharacterTrackingEm.HasValue && (!style.CharacterSpacingPoints.HasValue
                 || !FitsSignedTwips(style.CharacterSpacingPoints, allowPartialEditableReconstruction)))
                 return "Pages character tracking has no qualified font size or exceeds the DOCX measurement range or twip precision.";
-            if (style.Color is { Alpha: < byte.MaxValue } || style.BackgroundColor is { Alpha: < byte.MaxValue })
+            if (style.Color is { A: < byte.MaxValue } || style.BackgroundColor is { A: < byte.MaxValue })
                 return "Pages contains transparent text colors that cannot be represented by the DOCX owner.";
             if (style.FontSizePoints is double fontSize
                 && (!IsFinite(fontSize) || fontSize < 0 || fontSize > int.MaxValue / 2d

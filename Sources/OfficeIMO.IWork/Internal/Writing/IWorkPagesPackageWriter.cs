@@ -26,7 +26,7 @@ internal static class IWorkPagesPackageWriter {
             if (runs > limits.MaxTextRuns) throw new InvalidDataException("The native Pages character-run limit was exceeded.");
             if (characters > limits.MaxTextCharacters) throw new InvalidDataException("The native Pages text-character limit was exceeded.");
             model.Message(pageText.Item3, new IWorkProtoWriter(limits.MaxPackageBytes, cancellationToken)
-                .String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints).String(4, run.Color.RgbHex)
+                .String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints).String(4, run.Color.ToRgbHex())
                 .Bool(5, run.Bold).Bool(6, run.Italic).Bool(7, run.Underline).Bool(8, run.Strikethrough)
                 .Float(9, pageText.Item2));
         }
@@ -38,12 +38,12 @@ internal static class IWorkPagesPackageWriter {
                 decodedImageBytes = checked(decodedImageBytes + image.Data.DecodedBytes);
                 if (encodedImageBytes > limits.MaxEncodedImageBytes) throw new InvalidDataException("The native Pages encoded-image limit was exceeded.");
                 if (decodedImageBytes > limits.MaxDecodedImageBytes) throw new InvalidDataException("The native Pages decoded-image limit was exceeded.");
-                characters += 2L + (image.AccessibilityDescription?.Length ?? 0);
+                characters += 2L + (image.AltText?.Length ?? 0);
                 if (++runs > limits.MaxTextRuns) throw new InvalidDataException("The native Pages character-run limit was exceeded.");
                 if (characters > limits.MaxTextCharacters) throw new InvalidDataException("The native Pages text-character limit was exceeded.");
                 var imageSignature = new IWorkProtoWriter(limits.MaxPackageBytes, cancellationToken)
                     .Bytes(1, image.Data.ContentHash).Float(2, (float)image.Geometry.WidthPoints).Float(3, (float)image.Geometry.HeightPoints);
-                if (image.AccessibilityDescription != null) imageSignature.String(4, image.AccessibilityDescription);
+                if (image.AltText != null) imageSignature.String(4, image.AltText);
                 model.Message(9, imageSignature); continue;
             }
             if (block is IWorkPagesTable table) {
@@ -72,7 +72,7 @@ internal static class IWorkPagesPackageWriter {
             foreach (IWorkTextRunData run in paragraph.Runs) {
                 cancellationToken.ThrowIfCancellationRequested();
                 data.Message(1, new IWorkProtoWriter(limits.MaxPackageBytes, cancellationToken)
-                    .String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints).String(4, run.Color.RgbHex)
+                    .String(1, run.Text).String(2, run.FontName).Float(3, run.FontSizePoints).String(4, run.Color.ToRgbHex())
                     .Bool(5, run.Bold).Bool(6, run.Italic).Bool(7, run.Underline).Bool(8, run.Strikethrough));
             }
             if (paragraph.NumberedList is { } numberedList) {

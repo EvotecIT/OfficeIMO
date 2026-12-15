@@ -3,7 +3,7 @@ using OfficeIMO.Internal;
 
 namespace OfficeIMO.IWork;
 
-public sealed partial class IWorkSourceDocument {
+public sealed partial class IWorkDocument {
     /// <summary>Rejects the opened source and its bundle members, including files moved since capture.</summary>
     internal string GetConversionDestination(string path, CancellationToken token) {
         token.ThrowIfCancellationRequested();

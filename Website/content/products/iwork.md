@@ -31,7 +31,7 @@ using OfficeIMO.Excel.IWork;
 using OfficeIMO.IWork;
 using OfficeIMO;
 
-IWorkSourceDocument source = IWorkSourceDocument.Load("budget.numbers");
+IWorkDocument source = IWorkDocument.Load("budget.numbers");
 IWorkNumbersProjection workbook = source.ReadNumbers();
 Console.WriteLine($"{source.Kind}: {workbook.Sheets.Count} sheets");
 

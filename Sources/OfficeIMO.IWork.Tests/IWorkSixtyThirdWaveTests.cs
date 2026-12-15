@@ -15,7 +15,7 @@ public sealed partial class IWorkBoundaryTests {
                 wideOffsets: wideOffsets, duplicatePopulatedOffset: true)
         }, includePreview: true);
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
 
         Assert.True(result.IsVisualFallback);
         Assert.Empty(Assert.Single(Assert.Single(result.Projection.Sheets).Tables).Cells);
@@ -30,7 +30,7 @@ public sealed partial class IWorkBoundaryTests {
                 textValue: "Approved", completeFormula: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
         ExcelSheet sheet = Assert.Single(result.Value.Sheets);
 
         Assert.False(result.IsVisualFallback);
@@ -55,7 +55,7 @@ public sealed partial class IWorkBoundaryTests {
                 error: true, completeFormula: true)
         });
 
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
         ExcelSheet sheet = Assert.Single(result.Value.Sheets);
 
         Assert.False(result.IsVisualFallback);

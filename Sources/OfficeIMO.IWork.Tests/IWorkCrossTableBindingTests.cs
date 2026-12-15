@@ -8,7 +8,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Forward_cross_table_binding_uses_normalized_unique_names_and_preserves_numeric_cache() {
         using MemoryStream package = CrossBindingPackage();
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true });
         Assert.False(result.IsVisualFallback);
         Assert.DoesNotContain(result.Projection.Diagnostics, d => d.Code == "IWORK_TABLE_FORMULA_PARTIAL");
         IWorkTableCell source = result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!;
@@ -31,7 +31,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(3)]
     public void Ambiguous_missing_and_inactive_target_identities_never_bind_a_cached_formula(int defect) {
         using MemoryStream package = CrossBindingPackage(defect);
-        var sourcePackage = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
+        var sourcePackage = IWorkDocument.Load(package, IWorkDocumentKind.Numbers);
         var settings = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, NormalizeWorksheetNames = true };
         Assert.Contains("expressions", Assert.Throws<InvalidDataException>(() => sourcePackage.ConvertToExcel(settings)).Message);
         settings.KeepPartialEditableContent = true;
@@ -52,14 +52,14 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Bound_cross_table_expression_without_cache_remains_editable() {
         using MemoryStream package = CrossBindingPackage(uncached: true);
-        IWorkNumbersProjection projection = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ReadNumbers();
+        IWorkNumbersProjection projection = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ReadNumbers();
         Assert.True(projection.HasEditableContent);
         IWorkTableCell cell = projection.Sheets[0].Tables[0].GetCell(1, 1)!;
         Assert.True(cell.FormulaIsComplete);
         Assert.Null(cell.Value);
         Assert.DoesNotContain(projection.Diagnostics, d => d.Code == "IWORK_TABLE_FORMULA_UNSUPPORTED");
         package.Position = 0;
-        using var converted = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true });
+        using var converted = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true });
         Assert.False(converted.IsVisualFallback);
         Assert.NotNull(converted.Value.Sheets[0].GetFormulaText(1, 1));
     }
@@ -71,19 +71,19 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CrossBindingPackage();
         var options = new IWorkLoadOptions { MaxFormulaRenderingOperations = maximumOperations };
         OfficeLimitExceededException error = destination
-            ? Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true }))
-            : Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, options).ReadNumbers());
+            ? Assert.Throws<OfficeLimitExceededException>(() => IWorkDocument.Load(package, IWorkDocumentKind.Numbers, options).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true }))
+            : Assert.Throws<OfficeLimitExceededException>(() => IWorkDocument.Load(package, IWorkDocumentKind.Numbers, options).ReadNumbers());
         Assert.Equal("MaxFormulaRenderingOperations", error.LimitName);
     }
 
     [Fact]
     public void Qualified_source_formula_text_consumes_projection_character_budget() {
         using MemoryStream package = CrossBindingPackage(shortNames: true);
-        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 64 }).ReadNumbers());
         Assert.Equal("MaxProjectedTextCharacters", error.LimitName);
         package.Position = 0;
-        Assert.True(IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+        Assert.True(IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxProjectedTextCharacters = 4096 }).ReadNumbers().HasEditableContent);
     }
 
@@ -91,14 +91,14 @@ public sealed partial class IWorkBoundaryTests {
     public void Destination_name_expansion_respects_formula_limits_and_discards_planned_worksheets_on_fallback() {
         using MemoryStream package = CrossBindingPackage(shortNames: true, unnamedTarget: true);
         var read = new IWorkLoadOptions { MaxFormulaCharacters = 30 };
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, read).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers, read).ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.FormulaIsComplete);
         Assert.True(result.IsVisualFallback);
         Assert.Empty(result.WorksheetMappings);
         Assert.Equal("Preview", Assert.Single(result.Value.Sheets).Name);
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_EXCEL_DESTINATION_UNSUPPORTED");
         package.Position = 0;
-        Assert.Throws<NotSupportedException>(() => IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers, read).ConvertToExcel(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
+        Assert.Throws<NotSupportedException>(() => IWorkDocument.Load(package, IWorkDocumentKind.Numbers, read).ConvertToExcel(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly }));
     }
 
     [Theory]
@@ -132,7 +132,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(4, "$B$1:$D$2")]
     public void Whole_axis_references_exclude_target_headers_and_footers_and_report_fixed_extents(int representation, string address) {
         using MemoryStream package = CrossBindingPackage(bodyReference: representation);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { NormalizeWorksheetNames = true });
         Assert.False(result.IsVisualFallback);
         string target = result.WorksheetMappings[1].DestinationName;
         Assert.Equal("SUM('" + target.Replace("'", "''") + "'!" + address + ")", result.Value.Sheets[0].GetFormulaText(1, 1));
@@ -148,7 +148,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(4, "$B$1:$D$2")]
     public void Table_local_whole_axis_references_use_the_same_body_owner(int representation, string address) {
         using MemoryStream package = CrossBindingPackage(shortNames: true, bodyReference: representation, localBodyReference: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
         Assert.True(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.FormulaIsComplete);
         Assert.Equal("SUM(" + address + ")", result.Value.Sheets[0].GetFormulaText(1, 1));
         Assert.Contains(result.Report.Diagnostics, d => d.Code == "IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED");
@@ -161,7 +161,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Ambiguous_target_body_metadata_retains_cache_without_guessing_header_exclusions() {
         using MemoryStream package = CrossBindingPackage(shortNames: true, bodyReference: 1, ambiguousBodyMetadata: true);
-        using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.FormulaIsComplete);
         Assert.Null(result.Value.Sheets[0].GetFormulaText(1, 1));
         Assert.Equal(13d, result.Value.Sheets[0].Cell(1, 1).GetValue<double>());
@@ -171,7 +171,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Empty_target_body_uses_destination_fallback_instead_of_inventing_a_nonempty_range() {
         using MemoryStream package = CrossBindingPackage(shortNames: true, bodyReference: 1, emptyBody: true);
-        var source = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers);
+        var source = IWorkDocument.Load(package, IWorkDocumentKind.Numbers);
         using var result = source.ConvertToExcel(new IWorkConversionOptions { RequireCompleteVisualCoverage = false });
         Assert.True(result.Projection.Sheets[0].Tables[0].GetCell(1, 1)!.FormulaIsComplete);
         Assert.True(result.IsVisualFallback);

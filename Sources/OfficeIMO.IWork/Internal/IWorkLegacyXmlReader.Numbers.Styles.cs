@@ -105,7 +105,7 @@ internal static partial class IWorkLegacyXmlReader {
     private static IWorkCellFill? ReadLegacyFill(XElement? property, IWorkLegacyXmlCatalog catalog) {
         if (property == null) return null;
         if (property.Element(Sf + "null") != null) return new IWorkCellFill(null);
-        IWorkColor? color = catalog.Color(property.Elements().FirstOrDefault());
+        OfficeColor? color = catalog.Color(property.Elements().FirstOrDefault());
         if (color != null) return new IWorkCellFill(color);
         catalog.AddLoss("IWORK_LEGACY_TABLE_FILL_OMITTED", "An unsupported Numbers '09 cell fill was omitted.");
         return null;

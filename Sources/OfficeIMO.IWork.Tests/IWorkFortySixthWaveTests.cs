@@ -14,7 +14,7 @@ public sealed partial class IWorkBoundaryTests {
                 formulaPayload: formula)
         });
 
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             IWorkDocumentKind.Numbers,
             new IWorkLoadOptions { MaxFormulaNodes = 1 });
 
@@ -29,7 +29,7 @@ public sealed partial class IWorkBoundaryTests {
         using MemoryStream package = CreatePagesImagePackage(
             duplicateMetadata: false, imageCount: 1,
             imageBytes: ValidPreviewPng(), metadataEntryCount: 2);
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package,
+        IWorkDocument source = IWorkDocument.Load(package,
             IWorkDocumentKind.Pages,
             new IWorkLoadOptions { MaxImageMetadataEntries = 1 });
         IWorkArchiveRecord image = Assert.Single(source.Records,
@@ -49,7 +49,7 @@ public sealed partial class IWorkBoundaryTests {
             Array.Empty<TableSpec>(), sheetReferenceCount: 2);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers,
+            IWorkDocument.Load(package, IWorkDocumentKind.Numbers,
                 new IWorkLoadOptions { MaxProjectedSheets = 1 }));
         Assert.Equal("MaxProjectedSheets", exception.LimitName);
         Assert.Contains("sheet count", exception.Message,

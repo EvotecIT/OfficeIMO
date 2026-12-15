@@ -31,7 +31,7 @@ public sealed class NewOfficeIWorkLoadOptionsCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         var options = new OfficeIMO.IWork.IWorkLoadOptions();
         if (BoundSwitch(nameof(NoSourceRecords)) is bool valueNoSourceRecords) options.PreserveSourceRecords = !valueNoSourceRecords;
-        if (MaxPackageBytes != null) options.MaxPackageBytes = MaxPackageBytes.Value;
+        if (MaxPackageBytes != null) options.MaxInputBytes = MaxPackageBytes.Value;
         if (MaxEntryCount != null) options.MaxEntryCount = MaxEntryCount.Value;
         if (MaxEntryBytes != null) options.MaxEntryBytes = MaxEntryBytes.Value;
         if (MaxTotalEntryBytes != null) options.MaxTotalEntryBytes = MaxTotalEntryBytes.Value;

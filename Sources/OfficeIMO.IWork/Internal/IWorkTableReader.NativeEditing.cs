@@ -3,7 +3,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkTableReader {
     /// <summary>Locates an existing active BNC scalar using the same tile and offset bounds as projection.</summary>
     internal static (IWorkArchiveRecord Record, int RowOccurrence, int ValueOffset, byte[] Original)
-        LocateNativeScalar(IWorkSourceDocument source, IWorkTable table, IReadOnlyList<IWorkTable> tables,
+        LocateNativeScalar(IWorkDocument source, IWorkTable table, IReadOnlyList<IWorkTable> tables,
             int row, int column, IWorkCellKind kind) {
         int tileIndex = (row - 1) / TileRowStride;
         var entries = NativeTileEntries(source, table).Where(entry => entry.GetUnsigned(1) == (ulong)tileIndex).Take(2).ToArray();
@@ -54,7 +54,7 @@ internal static partial class IWorkTableReader {
         return (tile, selected.Position - 1, start + 12, original);
     }
 
-    private static IReadOnlyList<IWorkWireMessage> NativeTileEntries(IWorkSourceDocument source, IWorkTable table) {
+    private static IReadOnlyList<IWorkWireMessage> NativeTileEntries(IWorkDocument source, IWorkTable table) {
         if (table.ModelRecord == null) throw new NotSupportedException("The table must resolve to a native model.");
         var model = source.Index.Message(table.ModelRecord);
         var store = IWorkObjectIndex.TryGetMessage(model, 4);
@@ -68,7 +68,7 @@ internal static partial class IWorkTableReader {
     }
 
     /// <summary>Apple retains empty pre-BNC placeholders; a second populated representation is not edited.</summary>
-    private static void RequireEmptyLegacyCell(IWorkSourceDocument source, IWorkTable table, IWorkArchiveRecord tile,
+    private static void RequireEmptyLegacyCell(IWorkDocument source, IWorkTable table, IWorkArchiveRecord tile,
         IWorkWireMessage row, int position, int column, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics) {
         byte[]? buffer = row.GetBytes(3), offsets = row.GetBytes(4);

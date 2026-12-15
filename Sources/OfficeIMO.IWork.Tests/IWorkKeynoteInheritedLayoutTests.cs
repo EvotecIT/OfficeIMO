@@ -15,7 +15,7 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
 
     [Fact]
     public void Keynote_retains_active_layout_branding_behind_local_objects_in_saved_PowerPoint_and_PDF() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
+        IWorkDocument source = IWorkDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         IWorkKeynoteProjection projection = source.ReadKeynote();
         Assert.True(projection.HasEditableContent, string.Join(Environment.NewLine, projection.Diagnostics));
         using var result = source.ConvertToPowerPoint();
@@ -78,9 +78,9 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
 
     [Fact]
     public void Keynote_reports_unordered_layout_content_without_guessing_its_stacking() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
+        IWorkDocument source = IWorkDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         var layout = Assert.Single(source.Records, record => record.IsPrimary && record.Identifier == 2651742);
-        byte[] payload = layout.GetPayload();
+        byte[] payload = layout.ToBytes();
         // Retag the five references in field 42 as an unselected field of the same wire length.
         byte[] order = Convert.FromHexString("D2020508F4ECA101D2020508E3ECA101D2020508E8ECA101"
             + "D2020508E2F3A101D2020508BFF4A101");
@@ -92,7 +92,7 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
             new Dictionary<IWorkArchiveRecord, byte[]> { [layout] = payload },
             new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
-        using var result = IWorkSourceDocument.Load(modified, IWorkDocumentKind.Keynote).ConvertToPowerPoint(
+        using var result = IWorkDocument.Load(modified, IWorkDocumentKind.Keynote).ConvertToPowerPoint(
             new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Empty(result.Value.Slides[0].Shapes);

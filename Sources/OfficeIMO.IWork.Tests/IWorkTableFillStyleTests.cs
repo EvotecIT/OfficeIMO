@@ -13,7 +13,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData(IWorkDocumentKind.Keynote, true)]
     public void Role_and_banded_fills_preserve_sparse_defaults_and_selected_overrides_in_saved_destinations(IWorkDocumentKind kind, bool banded) {
         using var package = RoleFillPackage(kind, banded: banded);
-        var source = IWorkSourceDocument.Load(package);
+        var source = IWorkDocument.Load(package);
         var policy = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkTable table;
@@ -55,7 +55,7 @@ public sealed partial class IWorkBoundaryTests {
         }
         Assert.Equal(2, table.Cells.Count); // Region defaults do not allocate twelve source cells.
         Assert.Null(table.GetCell(1, 1)); Assert.Equal(42d, table.GetCell(3, 2)!.Value);
-        for (int i = 0; i < positions.Length; i++) Assert.Equal(expected[i], table.GetFill(positions[i].Row, positions[i].Column)!.Color?.RgbHex);
+        for (int i = 0; i < positions.Length; i++) Assert.Equal(expected[i], table.GetFill(positions[i].Row, positions[i].Column)!.Color?.ToRgbHex());
         Assert.Throws<ArgumentOutOfRangeException>(() => table.GetFill(0, 1));
         Assert.Throws<ArgumentOutOfRangeException>(() => table.GetFill(1, 4));
     }
@@ -73,7 +73,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("unresolved-selected")]
     public void Unsupported_role_or_selected_fills_are_reported_without_false_default_fallback(string defect) {
         using var package = RoleFillPackage(IWorkDocumentKind.Pages, defect);
-        var projection = IWorkSourceDocument.Load(package).ReadPages(); var table = Assert.Single(projection.Tables);
+        var projection = IWorkDocument.Load(package).ReadPages(); var table = Assert.Single(projection.Tables);
         Assert.False(projection.HasEditableContent);
         Assert.Equal(42d, table.GetCell(3, 2)!.Value);
         Assert.Contains(projection.Diagnostics, diagnostic => diagnostic.Code == (defect == "unresolved-selected"
@@ -96,7 +96,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Numbers_role_defaults_respect_the_bounded_destination_style_budget() {
         using var package = RoleFillPackage(IWorkDocumentKind.Numbers, rows: 100_001);
-        using var result = IWorkSourceDocument.Load(package).ConvertToExcel(
+        using var result = IWorkDocument.Load(package).ConvertToExcel(
             IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions { KeepPartialEditableContent = true }));
         Assert.True(result.IsVisualFallback);
         var table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables);
@@ -111,7 +111,7 @@ public sealed partial class IWorkBoundaryTests {
         string path = CorpusFixture(native.GetProperty("path").GetString()!);
         Assert.Equal(native.GetProperty("sha256").GetString(), Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.False(result.IsVisualFallback);
         var expected = Assert.Single(manifest.RootElement.GetProperty("tables").EnumerateArray());
         var table = Assert.Single(result.Projection.Slides.SelectMany(slide => slide.Tables));

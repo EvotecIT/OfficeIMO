@@ -137,7 +137,7 @@ internal static partial class IWorkTextReader {
             data.BackgroundColor = null;
         }
         else if ((!message.HasField(25) || clearBackground.HasValue)
-            && TryColor(message, 26, out IWorkColor? background, evidence, ref complete)) data.BackgroundColor = background;
+            && TryColor(message, 26, out OfficeColor? background, evidence, ref complete)) data.BackgroundColor = background;
     }
 
     private static void OverlayParagraph(IWorkWireMessage message, ParagraphStyleData data,
@@ -147,11 +147,11 @@ internal static partial class IWorkTextReader {
         if (alignment.HasValue) {
             if (alignment.Value > 4) { evidence.Record(message, 1); complete = false; }
             else data.Alignment = alignment.Value switch {
-                0 => IWorkTextAlignment.Left,
-                1 => IWorkTextAlignment.Right,
-                2 => IWorkTextAlignment.Center,
-                3 => IWorkTextAlignment.Justified,
-                _ => IWorkTextAlignment.Natural
+                0 => OfficeAlignment.Left,
+                1 => OfficeAlignment.Right,
+                2 => OfficeAlignment.Center,
+                3 => OfficeAlignment.Justify,
+                _ => OfficeAlignment.Start
             };
         }
         OverlayFinite(message, 7, value => data.FirstLineIndentPoints = value, evidence, ref complete);
@@ -165,7 +165,7 @@ internal static partial class IWorkTextReader {
     }
 
 
-    private static bool TryColor(IWorkWireMessage message, int field, out IWorkColor? color,
+    private static bool TryColor(IWorkWireMessage message, int field, out OfficeColor? color,
         StylePropertyEvidence evidence, ref bool complete) {
         bool colorComplete = true;
         bool result = IWorkColorReader.TryRead(message, field, out color, ref colorComplete);

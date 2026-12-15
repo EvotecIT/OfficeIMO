@@ -16,10 +16,10 @@ internal static class NativePagesNineLevelSmoke {
         byte[] created = Example().ToBytes();
         Require(created.Length == 22332 && Hash(created) == "7DCAF3219B199CB33F89B37520642DCE96A10E4512BB81431232D079FA02C154"
             && created.SequenceEqual(Example().ToBytes()), "Nine-level creation differs from the independent/native reference.");
-        CheckWord(IWorkSourceDocument.Load(created), Numbers, Levels);
+        CheckWord(IWorkDocument.Load(created), Numbers, Levels);
         byte[] original = Read("pages-nine-level-original.pages");
         Require(Hash(original) == "06032EC01C1BB8E03B4EDC9B3E7A189006D3CB9E142BFBE4459D048929DA6E9A", "Native nine-level original changed.");
-        var source = IWorkSourceDocument.Load(original); var body = source.ReadPages().Body; var edit = source.BeginEdit();
+        var source = IWorkDocument.Load(original); var body = source.ReadPages().Body; var edit = source.BeginEdit();
         foreach (string text in LevelNames) {
             int number = body.Paragraphs.ToList().FindIndex(p => p.Text == text) + 1;
             edit.SetPagesBodyParagraphText(body.SourceIdentity!, number, text.ToUpperInvariant());
@@ -29,13 +29,13 @@ internal static class NativePagesNineLevelSmoke {
         Require(Hash(pending) == "F104BE006883B9C741AA3B56E77BD826650A47392E10FD5B657BC5361222BC8B"
             && report.UpdatedRecords.Count == 1 && body.Paragraphs[9].Text == "Level eight",
             "Nine-range preservation differs from independent/native proof or mutates the source.");
-        var preserved = IWorkSourceDocument.Load(pending);
+        var preserved = IWorkDocument.Load(pending);
         Require(preserved.ReadPages().Body.Paragraphs.Skip(1).Take(9).Select(p => p.Text)
             .SequenceEqual(LevelNames.Select(text => text.ToUpperInvariant())), "A native level lost its text edit.");
         CheckWord(preserved, Numbers, Levels);
         byte[] native = Read("pages-nine-level-edited.pages");
         Require(Hash(native) == "B0BF86409D573682FF3D214AF543ABDE93F338AAB7ACA26A30F206593D878E52", "Native nine-level edit changed.");
-        var nativeSource = IWorkSourceDocument.Load(native); var nativeBody = nativeSource.ReadPages().Body;
+        var nativeSource = IWorkDocument.Load(native); var nativeBody = nativeSource.ReadPages().Body;
         Require(nativeBody.Paragraphs[1].Text == "Root novel" && nativeBody.Paragraphs[5].Text == "Level FOUR"
             && nativeBody.Paragraphs[9].Text == "Level EIGHT" && nativeBody.Paragraphs.Any(p => p.Text == "Native deep two"
                 && p.ListLevel == 8 && p.ListNumber == 2), "Native edits/insertion did not survive reopen.");
@@ -55,7 +55,7 @@ internal static class NativePagesNineLevelSmoke {
         Console.WriteLine("PASS | native Pages nine decimal levels | deterministic creation, ancestor resets/restarts, resumed scopes, nine exact text ranges, Apple edit/insertion/reopen and strict saved DOCX; tiered and broader text edits remain separate");
     }
 
-    private static void CheckWord(IWorkSourceDocument source, int[] numbers, int[] levels) {
+    private static void CheckWord(IWorkDocument source, int[] numbers, int[] levels) {
         var pages = source.ReadPages(); var items = pages.Body.Paragraphs.Where(p => p.ListNumber.HasValue).ToArray();
         Require(pages.Body.IsFormattingComplete && pages.Diagnostics.Count == 0 && pages.SourceDeclarationIssues.Count == 0
             && pages.SourceReferenceIssues.Count == 0 && items.Select(p => p.ListNumber!.Value).SequenceEqual(numbers)

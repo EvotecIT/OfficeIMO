@@ -22,9 +22,9 @@ foreach (var (name, kind, sha256) in fixtures) {
     string path = Path.Combine(AppContext.BaseDirectory, name);
     byte[] bytes = File.ReadAllBytes(path);
     Require(Convert.ToHexString(SHA256.HashData(bytes)) == sha256, name + " fixture bytes changed.");
-    using IWorkSourceDocument fromPath = IWorkSourceDocument.Load(path);
+    using IWorkDocument fromPath = IWorkDocument.Load(path);
     using var sourceStream = new MemoryStream(bytes, writable: false);
-    using IWorkSourceDocument fromStream = IWorkSourceDocument.Load(sourceStream, new() { ExpectedKind = kind });
+    using IWorkDocument fromStream = IWorkDocument.Load(sourceStream, new() { ExpectedKind = kind });
     Require(sourceStream.CanRead && fromPath.Kind == kind && fromStream.Kind == kind,
         name + " source kind or caller-owned stream contract failed.");
     Require(fromPath.Records.Count > 0 && fromPath.Records.Count == fromStream.Records.Count
@@ -32,13 +32,12 @@ foreach (var (name, kind, sha256) in fixtures) {
     Require(ProjectionSignature(fromPath) == ProjectionSignature(fromStream), name + " source path/stream mismatch.");
     VerifySource(fromPath, name);
     using var cancellation = new CancellationTokenSource();
-    IWorkSourceDocument independent = fromPath.WithCancellation(cancellation.Token);
     string originalSignature = ProjectionSignature(fromPath);
-    Require(ProjectionSignature(independent) == originalSignature, name + " replacement-token projection changed.");
+    Require(ProjectionSignature(fromPath, cancellation.Token) == originalSignature, name + " replacement-token projection changed.");
     cancellation.Cancel();
-    Reject<OperationCanceledException>(() => ProjectionSignature(independent), name + " replacement-token cancellation");
+    Reject<OperationCanceledException>(() => ProjectionSignature(fromPath, cancellation.Token), name + " replacement-token cancellation");
     Require(ProjectionSignature(fromPath) == originalSignature
-        && ProjectionSignature(independent.WithCancellation(CancellationToken.None)) == originalSignature,
+        && ProjectionSignature(fromPath, CancellationToken.None) == originalSignature,
         name + " cancelled view affected independent source reuse.");
 
     OfficeDocumentReadResult result = reader.ReadDocument(path);
@@ -63,10 +62,10 @@ foreach (var (name, kind, sha256) in fixtures) {
         name + " Reader transport changed during JSON round-trip.");
     if (name == "comments.numbers") VerifyComments(roundTrip);
 
-    Reject<OperationCanceledException>(() => IWorkSourceDocument.Load(path, options: null,
+    Reject<OperationCanceledException>(() => IWorkDocument.Load(path, options: null,
         new CancellationToken(canceled: true)), name + " pre-cancellation");
-    Reject<OfficeLimitExceededException>(() => IWorkSourceDocument.Load(path,
-        new IWorkLoadOptions { MaxPackageBytes = 1 }), name + " package byte limit");
+    Reject<OfficeLimitExceededException>(() => IWorkDocument.Load(path,
+        new IWorkLoadOptions { MaxInputBytes = 1 }), name + " package byte limit");
     Reject<OperationCanceledException>(() => reader.ReadDocument(path,
         cancellationToken: new CancellationToken(canceled: true)), name + " Reader pre-cancellation");
     Reject<IOException>(() => reader.ReadDocument(path,
@@ -76,17 +75,17 @@ foreach (var (name, kind, sha256) in fixtures) {
 Console.WriteLine("PASS | bounded iWork NativeAOT source and Reader scenarios | "
     + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
 
-static string ProjectionSignature(IWorkSourceDocument source) => source.Kind switch {
-    IWorkDocumentKind.Pages => string.Join("\n", source.ReadPages().Paragraphs),
-    IWorkDocumentKind.Keynote => string.Join("\n", source.ReadKeynote().Slides.Select(slide =>
+static string ProjectionSignature(IWorkDocument source, CancellationToken cancellationToken = default) => source.Kind switch {
+    IWorkDocumentKind.Pages => string.Join("\n", source.ReadPages(cancellationToken).Paragraphs),
+    IWorkDocumentKind.Keynote => string.Join("\n", source.ReadKeynote(cancellationToken).Slides.Select(slide =>
         slide.Title + "\n" + string.Join("\n", slide.Body) + "\n" + slide.PresenterNotes)),
-    IWorkDocumentKind.Numbers => string.Join("\n", source.ReadNumbers().Sheets.SelectMany(sheet => sheet.Tables)
+    IWorkDocumentKind.Numbers => string.Join("\n", source.ReadNumbers(cancellationToken).Sheets.SelectMany(sheet => sheet.Tables)
         .SelectMany(table => table.Cells).Select(cell => string.Join("|", cell.Row, cell.Column,
             cell.Kind, Convert.ToString(cell.Value, CultureInfo.InvariantCulture), cell.Formula, cell.FormulaIsComplete))),
     _ => throw new InvalidOperationException("Unexpected source kind.")
 };
 
-static void VerifySource(IWorkSourceDocument source, string name) {
+static void VerifySource(IWorkDocument source, string name) {
     if (source.Kind == IWorkDocumentKind.Pages) {
         IWorkPagesProjection pages = source.ReadPages();
         Require(pages.Paragraphs[0] == "hello pages"

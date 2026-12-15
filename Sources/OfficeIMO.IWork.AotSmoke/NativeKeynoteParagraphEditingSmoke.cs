@@ -14,7 +14,7 @@ internal static class NativeKeynoteParagraphEditingSmoke {
         byte[] output = edit.SaveWithReport(out var report, options);
         Require(Convert.ToHexString(SHA256.HashData(output)) == "B4B6A57FBCD4FC724FA34AEB78A8EA7702CC350439069278492E3332D26AD254"
             && report.UpdatedRecords.Count == 3, "Keynote text edits differ from the independent/native qualification.");
-        Check(IWorkSourceDocument.Load(output), "Edited JPEG");
+        Check(IWorkDocument.Load(output), "Edited JPEG");
         Check(Open("keynote-paragraph-edited.key"), "Native checked JPEG");
         var first = deck.Slides[0].TextBoxes[0]; byte[] before = output;
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
@@ -31,7 +31,7 @@ internal static class NativeKeynoteParagraphEditingSmoke {
         Console.WriteLine("PASS | native Keynote paragraph editing | three exact UTF-8 ranges, fixed UTF-16 offsets, unchanged images/geometry, Apple edit/reopen, saved PPTX, cancellation, length rejection and restoration");
     }
 
-    private static void Check(IWorkSourceDocument source, string finalTitle) {
+    private static void Check(IWorkDocument source, string finalTitle) {
         var deck = source.ReadKeynote();
         Require(deck.HasEditableContent && deck.Slides.Count == 3
             && deck.Slides[0].TextBoxes[0].Content.Paragraphs[0].Text == "Edited PNG — image behind text"
@@ -42,7 +42,7 @@ internal static class NativeKeynoteParagraphEditingSmoke {
             && deck.Slides[0].Images[0].Geometry!.Width.ToPoints() == 480
             && deck.Slides[1].Images[0].Geometry!.Width.ToPoints() == 480
             && deck.Slides[2].Images[0].Geometry!.Width.ToPoints() == 600, "Keynote text edit changed image frames.");
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(source.BeginEdit().ToBytes()), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction(); using var bytes = new MemoryStream(); converted.Value.Save(bytes);
         bytes.Position = 0;
         using var slides = PowerPointSlideReader.Open(bytes);
@@ -51,6 +51,6 @@ internal static class NativeKeynoteParagraphEditingSmoke {
         Require(new[] { "Edited PNG — image behind text", "Edited alpha PNG", finalTitle, "100% alpha" }
             .All(text => paragraphs.Any(paragraph => paragraph.Contains(text, StringComparison.Ordinal))), "Saved PPTX lost edited or untouched text.");
     }
-    private static IWorkSourceDocument Open(string name) => IWorkSourceDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name)));
+    private static IWorkDocument Open(string name) => IWorkDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, name)));
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

@@ -21,7 +21,7 @@ public static partial class WordIWorkConverter {
             IWorkParagraphStyle style = paragraph.Style;
             if (attachmentCount == 1 && attachment!.Drawable.MessageType == 6000
                 && paragraph.Text.Length == 0 && paragraph.ListLevel < 0
-                && style.Alignment is null or IWorkTextAlignment.Natural or IWorkTextAlignment.Left
+                && style.Alignment is null or OfficeAlignment.Start or OfficeAlignment.Left
                 && IsZeroOrUnspecified(style.FirstLineIndentPoints)
                 && IsZeroOrUnspecified(style.LeftIndentPoints) && IsZeroOrUnspecified(style.RightIndentPoints)
                 && IsZeroOrUnspecified(style.SpaceBeforePoints) && IsZeroOrUnspecified(style.SpaceAfterPoints)
@@ -47,7 +47,7 @@ public static partial class WordIWorkConverter {
     private static bool HasTableGeometry(IWorkTable table) => table.Geometry is { } geometry
         && (Math.Abs(geometry.LeftPoints) > 0.000001d || Math.Abs(geometry.TopPoints) > 0.000001d
             || Math.Abs(geometry.WidthPoints) > 0.000001d || Math.Abs(geometry.HeightPoints) > 0.000001d
-            || Math.Abs(geometry.RotationDegrees) > 0.000001d);
+            || Math.Abs(geometry.Rotation) > 0.000001d);
 
     private static bool CanApplyInlineTableGeometry(IWorkTable table, IWorkPageLayout? pageLayout,
         HashSet<ulong> standaloneTables, CancellationToken cancellationToken) {
@@ -55,7 +55,7 @@ public static partial class WordIWorkConverter {
             || table.Geometry is not { } geometry || pageLayout == null || !CanApplyPageLayout(pageLayout)
             || table.AutoResizeRows != false || table.MergedRanges.Count != 0
             || Math.Abs(geometry.LeftPoints) > 0.000001d || Math.Abs(geometry.TopPoints) > 0.000001d
-            || Math.Abs(geometry.RotationDegrees) > 0.000001d
+            || Math.Abs(geometry.Rotation) > 0.000001d
             || geometry.WidthPoints <= 0 || geometry.HeightPoints <= 0) return false;
         double width = 0, height = 0;
         long serializedWidth = 0;

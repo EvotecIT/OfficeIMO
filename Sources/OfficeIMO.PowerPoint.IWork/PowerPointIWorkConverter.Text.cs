@@ -27,8 +27,8 @@ public static partial class PowerPointIWorkConverter {
             if (layout.ShrinkToFit.HasValue) textBox.TextAutoFit = layout.ShrinkToFit.Value
                 ? PowerPointTextAutoFit.Normal : PowerPointTextAutoFit.None;
         }
-        textBox.Rotation = source.Geometry?.RotationDegrees;
-        textBox.AltText = source.AccessibilityDescription;
+        textBox.Rotation = source.Geometry?.Rotation;
+        textBox.AltText = source.AltText;
         if (source.Hyperlink != null
             && Uri.TryCreate(resolveHyperlink(source.Hyperlink), UriKind.RelativeOrAbsolute, out Uri? shapeLink)) {
             textBox.Hyperlink(shapeLink);
@@ -114,12 +114,12 @@ public static partial class PowerPointIWorkConverter {
         paragraph.RightToLeft = rightToLeft;
         if (style.Alignment.HasValue) {
             paragraph.Alignment = style.Alignment.Value switch {
-                IWorkTextAlignment.Natural => rightToLeft
+                OfficeAlignment.Start => rightToLeft
                     ? OfficeAlignment.Right
                     : OfficeAlignment.Left,
-                IWorkTextAlignment.Center => OfficeAlignment.Center,
-                IWorkTextAlignment.Right => OfficeAlignment.Right,
-                IWorkTextAlignment.Justified => OfficeAlignment.Justify,
+                OfficeAlignment.Center => OfficeAlignment.Center,
+                OfficeAlignment.Right => OfficeAlignment.Right,
+                OfficeAlignment.Justify => OfficeAlignment.Justify,
                 _ => OfficeAlignment.Left
             };
         }
@@ -338,8 +338,8 @@ public static partial class PowerPointIWorkConverter {
         if (style.FontSizePoints.HasValue) run.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSizePoints.Value);
         if (style.CharacterSpacingPoints.HasValue) run.CharacterSpacing = global::OfficeIMO.OfficeLength.Points(style.CharacterSpacingPoints.Value);
         if (!string.IsNullOrWhiteSpace(style.FontName)) run.FontFamily = style.FontName;
-        if (style.Color != null) run.Color = OfficeColor.FromRgba(style.Color.Red, style.Color.Green, style.Color.Blue, style.Color.Alpha);
-        if (style.BackgroundColor != null) run.BackgroundColor = OfficeColor.FromRgba(style.BackgroundColor.Red, style.BackgroundColor.Green, style.BackgroundColor.Blue, style.BackgroundColor.Alpha);
+        if (style.Color is { } color) run.Color = color;
+        if (style.BackgroundColor is { } background) run.BackgroundColor = background;
     }
 
     private static bool CanApplyCharacterTracking(IWorkTextStyle style) => !style.CharacterTrackingEm.HasValue

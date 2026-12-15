@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Resolves bounded selected numeric/temporal formats and qualifies default scalar formats.</summary>
 internal sealed partial class IWorkTableNumberFormatCatalog {
-    private readonly IWorkSourceDocument _source;
+    private readonly IWorkDocument _source;
     private readonly IWorkWireMessage _store;
     private readonly IWorkArchiveRecord _model;
     private readonly IWorkProjectionBudget _budget;
@@ -12,7 +12,7 @@ internal sealed partial class IWorkTableNumberFormatCatalog {
     private IWorkArchiveRecord? _list;
     private bool _initialized;
 
-    internal IWorkTableNumberFormatCatalog(IWorkSourceDocument source, IWorkWireMessage store,
+    internal IWorkTableNumberFormatCatalog(IWorkDocument source, IWorkWireMessage store,
         IWorkArchiveRecord model, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references) {
         _source = source;
         _store = store;

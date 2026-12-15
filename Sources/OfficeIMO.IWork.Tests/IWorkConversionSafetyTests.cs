@@ -8,7 +8,7 @@ public sealed partial class IWorkBoundaryTests {
     public async Task Conversions_apply_the_loss_policy_file_conflict_and_output_limit() {
         string directory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"))).FullName;
         try {
-            using IWorkSourceDocument source = IWorkSourceDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages);
+            using IWorkDocument source = IWorkDocument.Load(CorpusFixture("picodocs/sample-v14.4.pages"), IWorkDocumentKind.Pages);
             var partial = new IWorkConversionOptions { KeepPartialEditableContent = true };
             string destination = Path.Combine(directory, "report.docx");
             Assert.True(source.SaveAsWord(destination, partial).HasLoss);
@@ -49,7 +49,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] expected = File.ReadAllBytes(Fixture(fixture));
         try {
             File.WriteAllBytes(path, expected);
-            using var source = IWorkSourceDocument.Load(path, kind);
+            using var source = IWorkDocument.Load(path, kind);
             string inputAlias = Path.Combine(directory, ".", Path.GetFileName(path));
             ArgumentException synchronous = Assert.Throws<ArgumentException>(() => {
                 _ = kind switch {
@@ -78,7 +78,7 @@ public sealed partial class IWorkBoundaryTests {
     public async Task Adapter_path_saves_write_the_type_of_their_extension(IWorkDocumentKind kind, string fixture, string template, string refused) {
         string directory = Path.Combine(Path.GetTempPath(), "officeimo-iwork-type-" + Guid.NewGuid().ToString("N"));
         try {
-            using var source = IWorkSourceDocument.Load(Fixture(fixture), kind);
+            using var source = IWorkDocument.Load(Fixture(fixture), kind);
             OfficeConversionReport Save(string path) => kind switch {
                 IWorkDocumentKind.Pages => source.SaveAsWord(path),
                 IWorkDocumentKind.Numbers => source.SaveAsExcel(path),
@@ -114,7 +114,7 @@ public sealed partial class IWorkBoundaryTests {
         string relocatedMember = bundle + ".member";
         try {
             ZipFile.ExtractToDirectory(Fixture("nim-iwork/simple.pages"), bundle);
-            using var source = IWorkSourceDocument.Load(bundle);
+            using var source = IWorkDocument.Load(bundle);
             string destination = Path.Combine(bundle, "new", "converted.docx");
 
             Assert.Throws<ArgumentException>(() => source.SaveAsWord(destination));
@@ -146,12 +146,12 @@ public sealed partial class IWorkBoundaryTests {
         byte[] expected = File.ReadAllBytes(Fixture("nim-iwork/simple.pages"));
         try {
             File.WriteAllBytes(path, expected);
-            IWorkSourceDocument source;
+            IWorkDocument source;
             if (openThroughFileStream) {
                 using FileStream stream = File.OpenRead(path);
-                source = IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages);
+                source = IWorkDocument.Load(stream, IWorkDocumentKind.Pages);
             } else {
-                source = IWorkSourceDocument.Load(path);
+                source = IWorkDocument.Load(path);
             }
             using (source) {
                 File.Move(path, moved);
@@ -168,7 +168,7 @@ public sealed partial class IWorkBoundaryTests {
     public async Task Adapter_path_save_can_replace_a_separate_destination() {
         string destination = Path.Combine(Path.GetTempPath(), "officeimo-iwork-output-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
-            using var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
+            using var source = IWorkDocument.Load(Fixture("nim-iwork/simple.pages"));
             File.WriteAllText(destination, "previous output");
 
             OfficeConversionReport report = await source.SaveAsWordAsync(destination);
@@ -183,7 +183,7 @@ public sealed partial class IWorkBoundaryTests {
 
     [Fact]
     public void Synchronous_adapter_stream_save_observes_cancellation_during_output() {
-        using var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
+        using var source = IWorkDocument.Load(Fixture("nim-iwork/simple.pages"));
         using var operation = new CancellationTokenSource();
         using var stream = new CancellingConversionStream(operation);
 
@@ -211,7 +211,7 @@ public sealed partial class IWorkBoundaryTests {
         var options = new IWorkConversionOptions {
             Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true
         };
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
+        IWorkDocument source = IWorkDocument.Load(package, kind);
         Assert.Throws<InvalidOperationException>(() => ConvertValue(source, options));
         package.Position = 0;
         Assert.Throws<InvalidOperationException>(() => ConvertValue(package, kind, options));
@@ -233,7 +233,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("nim-iwork/simple.key", IWorkDocumentKind.Keynote)]
     public void Visual_previews_require_explicit_opt_in_and_value_only_entrypoints_still_reject_them(
         string fixture, IWorkDocumentKind kind) {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(CorpusFixture(fixture));
+        IWorkDocument source = IWorkDocument.Load(CorpusFixture(fixture));
         var strict = new IWorkConversionOptions { Mode = IWorkConversionMode.VisualOnly };
         Assert.Throws<InvalidDataException>(() => ConvertValue(source, strict));
         var preview = new IWorkConversionOptions {
@@ -254,7 +254,7 @@ public sealed partial class IWorkBoundaryTests {
             && d.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
     }
 
-    private static void ConvertValue(IWorkSourceDocument source, IWorkConversionOptions options) {
+    private static void ConvertValue(IWorkDocument source, IWorkConversionOptions options) {
         using IDisposable value = source.Kind switch {
             IWorkDocumentKind.Pages => source.ConvertToWord(options).RequireCompleteEditableReconstruction(),
             IWorkDocumentKind.Numbers => source.ConvertToExcel(options).RequireCompleteEditableReconstruction(),
@@ -264,33 +264,33 @@ public sealed partial class IWorkBoundaryTests {
 
     private static void ConvertValue(Stream stream, IWorkDocumentKind kind, IWorkConversionOptions options) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages).ConvertToWord(options).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers).ConvertToExcel(options).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote).ConvertToPowerPoint(options).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkDocument.Load(stream, IWorkDocumentKind.Pages).ConvertToWord(options).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkDocument.Load(stream, IWorkDocumentKind.Numbers).ConvertToExcel(options).RequireCompleteEditableReconstruction(),
+            _ => IWorkDocument.Load(stream, IWorkDocumentKind.Keynote).ConvertToPowerPoint(options).RequireCompleteEditableReconstruction()
         };
     }
 
     private static void ConvertValue(string path, IWorkDocumentKind kind, IWorkConversionOptions options) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages).ConvertToWord(options).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(options).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(options).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkDocument.Load(path, IWorkDocumentKind.Pages).ConvertToWord(options).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkDocument.Load(path, IWorkDocumentKind.Numbers).ConvertToExcel(options).RequireCompleteEditableReconstruction(),
+            _ => IWorkDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(options).RequireCompleteEditableReconstruction()
         };
     }
 
     private static void ConvertValue(Stream stream, IWorkDocumentKind kind, IWorkConversionOptions options, CancellationToken token) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Pages, null, token).ConvertToWord(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Numbers, null, token).ConvertToExcel(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(stream, IWorkDocumentKind.Keynote, null, token).ConvertToPowerPoint(options, cancellationToken: token).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkDocument.Load(stream, IWorkDocumentKind.Pages, null, token).ConvertToWord(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkDocument.Load(stream, IWorkDocumentKind.Numbers, null, token).ConvertToExcel(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            _ => IWorkDocument.Load(stream, IWorkDocumentKind.Keynote, null, token).ConvertToPowerPoint(options, cancellationToken: token).RequireCompleteEditableReconstruction()
         };
     }
 
     private static void ConvertValue(string path, IWorkDocumentKind kind, IWorkConversionOptions options, CancellationToken token) {
         using IDisposable value = kind switch {
-            IWorkDocumentKind.Pages => IWorkSourceDocument.Load(path, IWorkDocumentKind.Pages, null, token).ConvertToWord(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            IWorkDocumentKind.Numbers => IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers, null, token).ConvertToExcel(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
-            _ => IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote, null, token).ConvertToPowerPoint(options, cancellationToken: token).RequireCompleteEditableReconstruction()
+            IWorkDocumentKind.Pages => IWorkDocument.Load(path, IWorkDocumentKind.Pages, null, token).ConvertToWord(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            IWorkDocumentKind.Numbers => IWorkDocument.Load(path, IWorkDocumentKind.Numbers, null, token).ConvertToExcel(options, cancellationToken: token).RequireCompleteEditableReconstruction(),
+            _ => IWorkDocument.Load(path, IWorkDocumentKind.Keynote, null, token).ConvertToPowerPoint(options, cancellationToken: token).RequireCompleteEditableReconstruction()
         };
     }
 }

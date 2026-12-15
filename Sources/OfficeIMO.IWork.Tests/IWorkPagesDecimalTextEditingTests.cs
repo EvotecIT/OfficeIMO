@@ -11,7 +11,7 @@ public sealed class IWorkPagesDecimalTextEditingTests {
     [InlineData("pages-third-level-saved-v15.4.pages")]
     [InlineData("pages-third-level-edited-v15.4.pages")]
     public void Fixed_length_decimal_item_edits_change_only_requested_bytes_and_preserve_saved_Word_numbering(string fixture) {
-        var source = IWorkSourceDocument.Load(Fixture(fixture));
+        var source = IWorkDocument.Load(Fixture(fixture));
         var before = source.ReadPages().Body;
         var replacements = new Dictionary<string, string> {
             ["Parent seven"] = "Edited seven", ["Child one"] = "Child two",
@@ -22,7 +22,7 @@ public sealed class IWorkPagesDecimalTextEditingTests {
             if (replacements.TryGetValue(before.Paragraphs[index].Text, out string? text))
                 edit.SetPagesBodyParagraphText(before.SourceIdentity!, index + 1, text);
         var result = (Bytes: edit.ToBytes(out var nativeReport1, AcceptCaches()), Report: nativeReport1);
-        var saved = IWorkSourceDocument.Load(result.Bytes);
+        var saved = IWorkDocument.Load(result.Bytes);
         var after = saved.ReadPages().Body;
         Assert.True(after.IsComplete); Assert.True(after.IsFormattingComplete);
         Assert.Equal(before.Paragraphs.Select(p => replacements.TryGetValue(p.Text, out string? text) ? text : p.Text),
@@ -35,7 +35,7 @@ public sealed class IWorkPagesDecimalTextEditingTests {
             var output = saved.Records.Single(r => r.Identifier == original.Identifier && r.PayloadIndex == original.PayloadIndex);
             Assert.Equal(original.EntryPath, output.EntryPath); Assert.Equal(original.Versions, output.Versions);
             Assert.Equal(original.ObjectReferences, output.ObjectReferences); Assert.Equal(original.DataReferences, output.DataReferences);
-            byte[] expected = original.GetPayload();
+            byte[] expected = original.ToBytes();
             if (original.Identifier == before.SourceIdentity.RecordIdentifier && original.PayloadIndex == 0)
                 foreach (var replacement in replacements) {
                     byte[] oldText = Encoding.UTF8.GetBytes(replacement.Key);
@@ -43,10 +43,10 @@ public sealed class IWorkPagesDecimalTextEditingTests {
                     Assert.True(at >= 0); Assert.Equal(-1, expected.AsSpan(at + oldText.Length).IndexOf(oldText));
                     Encoding.UTF8.GetBytes(replacement.Value).CopyTo(expected, at);
                 }
-            Assert.Equal(expected, output.GetPayload());
+            Assert.Equal(expected, output.ToBytes());
         }
         foreach (var entry in source.Entries.Where(e => !result.Report.UpdatedEntryPaths.Contains(e.Path)))
-            Assert.Equal(entry.GetBytes(), saved.Entries.Single(e => e.Path == entry.Path).GetBytes());
+            Assert.Equal(entry.ToBytes(), saved.Entries.Single(e => e.Path == entry.Path).ToBytes());
         for (int index = 0; index < before.Paragraphs.Count; index++) {
             Assert.Equal(before.Paragraphs[index].ListLayout?.MarkerIndentPoints, after.Paragraphs[index].ListLayout?.MarkerIndentPoints);
             Assert.Equal(before.Paragraphs[index].ListLayout?.TextIndentEm, after.Paragraphs[index].ListLayout?.TextIndentEm);
@@ -61,11 +61,11 @@ public sealed class IWorkPagesDecimalTextEditingTests {
     public void Unicode_decimal_edits_reject_offset_changes_and_cancellation_and_restore_original_native_bytes() {
         var model = IWorkPagesDocument.Create(); var list = model.CreateNumberedList();
         list.AddItem("Parent", restartAt: 7); list.AddItem("Child", 1); list.AddItem("Alpha café 😀", 2);
-        var source = IWorkSourceDocument.Load(model.ToBytes()); var body = source.ReadPages().Body;
+        var source = IWorkDocument.Load(model.ToBytes()); var body = source.ReadPages().Body;
         var edit = source.BeginEdit(); var id = body.SourceIdentity!;
         edit.SetPagesBodyParagraphText(id, 3, "Bravo café 😃");
         byte[] pending = edit.ToBytes(AcceptCaches());
-        Assert.Equal("Bravo café 😃", IWorkSourceDocument.Load(pending).ReadPages().Paragraphs[2]);
+        Assert.Equal("Bravo café 😃", IWorkDocument.Load(pending).ReadPages().Paragraphs[2]);
         Assert.Throws<NotSupportedException>(() => edit.SetPagesBodyParagraphText(id, 3, "short"));
         Assert.Throws<NotSupportedException>(() => edit.SetPagesBodyParagraphText(id, 3, "Bravo cafe 😃"));
         Assert.Throws<ArgumentException>(() => edit.SetPagesBodyParagraphText(id, 3, "Bravo\ncafé 😃"));
@@ -78,7 +78,7 @@ public sealed class IWorkPagesDecimalTextEditingTests {
         Assert.Equal(source.ComputePackageContentHash(), restored.Report.OutputPackageContentHash);
     }
 
-    internal static void CheckWord(IWorkSourceDocument source) {
+    internal static void CheckWord(IWorkDocument source) {
         var paragraphs = source.ReadPages().Body.Paragraphs;
         using var converted = source.ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
@@ -109,7 +109,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void Literal_bullet_body_paragraphs_still_require_a_separate_native_edit_profile() {
         using var package = CreatePagesPackageWithListLabel("•");
-        var source = IWorkSourceDocument.Load(package); var body = source.ReadPages().Body;
+        var source = IWorkDocument.Load(package); var body = source.ReadPages().Body;
         Assert.True(body.IsComplete);
         Assert.Equal(IWorkListMarkerKind.Text, Assert.Single(body.Paragraphs).ListMarkerKind);
         var edit = source.BeginEdit();

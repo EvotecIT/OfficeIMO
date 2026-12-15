@@ -31,7 +31,7 @@ internal abstract partial class IWorkNativeCreationGraph {
             .Message(2, Size(frame.WidthPoints, frame.HeightPoints)).UInt(3, 3).Float(4, 0))
             .Reference(2, parentId).Bool(5, false).Bool(7, false);
         AddBodyAttachmentWrap(drawable);
-        if (image.AccessibilityDescription != null) drawable.String(8, image.AccessibilityDescription);
+        if (image.AltText != null) drawable.String(8, image.AltText);
         Add(imageId, 3005, P().Message(1, drawable).Reference(3, styleId)
             .Message(4, Size(frame.WidthPoints, frame.HeightPoints)).UInt(7, 0)
             .Message(9, Size(image.PixelWidth, image.PixelHeight)).DataReference(11, resource.DataId).Bool(18, false));

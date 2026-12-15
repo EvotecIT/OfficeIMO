@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
         byte[] cell = new byte[formula ? 16 : 12]; cell[0] = 5; cell[1] = 8;
         WriteUInt32(cell, 8, formula ? 1u << 9 : 0);
         using MemoryStream package = TableDependencyPackage(kind, Message(), cellPayload: cell);
-        IWorkTable table = ReadSelectedRichTable(IWorkSourceDocument.Load(package, kind), kind).Item1;
+        IWorkTable table = ReadSelectedRichTable(IWorkDocument.Load(package, kind), kind).Item1;
         IWorkTableCell projected = Assert.Single(table.Cells);
         Assert.False(projected.HasDecodeError);
         Assert.Equal("#ERROR", projected.CachedDisplayText);
@@ -88,7 +88,7 @@ public sealed partial class IWorkBoundaryTests {
     public void Partial_saved_output_retains_existing_decode_marker_and_report_evidence(IWorkDocumentKind kind) {
         using MemoryStream package = TableDependencyPackage(kind, Message(),
             cellPayload: UndecodedFormulaCell("truncatedValue"));
-        IWorkSourceDocument source = IWorkSourceDocument.Load(package, kind);
+        IWorkDocument source = IWorkDocument.Load(package, kind);
         var options = new IWorkConversionOptions { KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkConversionReport report;

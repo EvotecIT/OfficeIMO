@@ -5,7 +5,7 @@ internal sealed class IWorkTableFillStyleReader {
     internal bool FullyReconstructed { get; private set; } = true;
     internal IWorkTableFillStyles Defaults { get; }
 
-    internal IWorkTableFillStyleReader(IWorkSourceDocument source, IWorkArchiveRecord model,
+    internal IWorkTableFillStyleReader(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
         int rows, int columns, int headerRows, int headerColumns, int footerRows, bool defaultsSupported, IWorkCellFill? bandedBodyFill) {
         bool hasCells = rows > 0 && columns > 0;

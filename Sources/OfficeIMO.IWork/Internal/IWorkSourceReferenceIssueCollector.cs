@@ -3,7 +3,7 @@ using System.Globalization;
 namespace OfficeIMO.IWork.Internal;
 
 /// <summary>Observes only reference fields selected by a projection; it does not walk inactive records.</summary>
-internal sealed class IWorkSourceReferenceIssueCollector(IWorkSourceDocument source) {
+internal sealed class IWorkSourceReferenceIssueCollector(IWorkDocument source) {
     private readonly List<IWorkSourceReferenceIssue> _issues = new();
     private readonly HashSet<(ulong Owner, string Path)> _recordedFields = new();
     private int _inspectedReferenceCount;

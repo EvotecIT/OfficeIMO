@@ -18,7 +18,7 @@ public sealed class IWorkPagesTableWritingTests {
                 Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant());
         }
         Assert.Equal(File.ReadAllBytes(Asset("created")), Example().ToBytes());
-        var source = IWorkSourceDocument.Load(Asset("nativeEdited"));
+        var source = IWorkDocument.Load(Asset("nativeEdited"));
         var projection = source.ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         Assert.Equal(2, projection.Tables.Count);
@@ -65,7 +65,7 @@ public sealed class IWorkPagesTableWritingTests {
         Assert.Equal(new[] { "Before 😀", "After" }, document.Paragraphs.Select(paragraph => paragraph.Text));
         Assert.Equal(new[] { "Values", "Empty" }, document.Tables.Select(table => table.Name));
         byte[] bytes = document.ToBytes(); Assert.Equal(bytes, Example().ToBytes());
-        var projection = IWorkSourceDocument.Load(bytes).ReadPages();
+        var projection = IWorkDocument.Load(bytes).ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         Assert.Equal(2, projection.Tables.Count);
         IWorkTable table = projection.Tables[0];
@@ -80,8 +80,8 @@ public sealed class IWorkPagesTableWritingTests {
         Assert.DoesNotContain(table.Cells, cell => cell.Row == 3 && cell.Column == 3);
         Assert.Equal(4, table.GetPadding(3, 3)!.BottomPoints);
         Assert.Equal(OfficeTextVerticalAlignment.Top, table.GetVerticalAlignment(3, 3));
-        Assert.Equal("003366", table.GetParagraphStyle(3, 3)!.TextStyle.Color!.RgbHex);
-        using var result = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        Assert.Equal("003366", table.GetParagraphStyle(3, 3)!.TextStyle.Color!.Value.ToRgbHex());
+        using var result = IWorkDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); result.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
@@ -112,7 +112,7 @@ public sealed class IWorkPagesTableWritingTests {
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkPagesBodyBlock>)document.BodyBlocks).Clear());
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkPagesTable>)document.Tables).Clear());
         Assert.Throws<NotSupportedException>(() => ((IList<IWorkTableCell>)table.Cells).Clear());
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(bytes), IWorkDocumentKind.Pages).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var output = new MemoryStream(); converted.Value.Save(output); output.Position = 0;
         using var saved = WordprocessingDocument.Open(output, false);
@@ -146,7 +146,7 @@ public sealed class IWorkPagesTableWritingTests {
         document.AddTable(IWorkTableData.Create(2, 3).SetText(1, 1, "x😀"), "T");
         Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTextCharacters = 5 }));
         Assert.Throws<InvalidDataException>(() => document.ToBytes(new() { MaxTableCells = 5 }));
-        var projection = IWorkSourceDocument.Load(document.ToBytes(new() {
+        var projection = IWorkDocument.Load(document.ToBytes(new() {
             MaxTextCharacters = 6, MaxTableCells = 6, MaxTables = 1, MaxParagraphs = 1, MaxTextRuns = 1
         })).ReadPages();
         Assert.Equal("x😀", Assert.Single(Assert.Single(projection.Tables).Cells).Value);
@@ -172,7 +172,7 @@ public sealed class IWorkPagesTableWritingTests {
         var data = IWorkTableData.Create(3, 3).SetText(1, 1, "A😀B\r\nZażółć")
             .SetText(1, 2, "=SUM(A1:A2)").SetText(1, 3, "")
             .SetNumber(2, 1, -1234.5).SetBoolean(2, 2, true).SetBoolean(2, 3, false);
-        document.AddTable(data, "Values", OfficeLength.Points(108), OfficeLength.Points(48), "Arial", OfficeLength.Points(12), "003366");
+        document.AddTable(data, "Values", OfficeLength.Points(108), OfficeLength.Points(48), "Arial", OfficeLength.Points(12), OfficeColor.Parse("003366"));
         document.AddTable(IWorkTableData.Create(2, 2), "Empty", OfficeLength.Points(100), OfficeLength.Points(28));
         document.AddParagraph("After", new IWorkPagesParagraphLayout(1.5f, OfficeLength.Points(6), OfficeLength.Points(9)));
         return document;

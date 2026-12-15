@@ -8,7 +8,7 @@ public sealed class IWorkLegacyNumbersTests {
     [Fact]
     public void Numbers09CellsStylesDimensionsAndMergesSurviveSavedXlsxWithFormulaCachesReported() {
         using MemoryStream package = CreatePackage();
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package);
+        using IWorkDocument source = IWorkDocument.Load(package);
         IWorkNumbersProjection projection = source.ReadNumbers();
         IWorkTable table = Assert.Single(Assert.Single(projection.Sheets).Tables);
         Assert.Equal(new double?[] { 24, 18, 30 }, Enumerable.Range(1, 3).Select(table.GetRowHeightPoints));
@@ -30,7 +30,7 @@ public sealed class IWorkLegacyNumbersTests {
         Assert.Null(formula.Formula);
         IWorkTableCell blank = table.GetCell(1, 2)!;
         Assert.Equal(IWorkCellKind.Empty, blank.Kind);
-        Assert.Equal("336699", blank.Fill!.Color!.RgbHex);
+        Assert.Equal("336699", blank.Fill!.Color!.Value.ToRgbHex());
         Assert.Equal(2, blank.Padding!.LeftPoints);
         Assert.Equal(OfficeTextVerticalAlignment.Center, blank.VerticalAlignment);
         Assert.Equal(IWorkNumberFormatKind.Currency, table.GetCell(2, 1)!.NumberFormat!.Kind);
@@ -88,7 +88,7 @@ public sealed class IWorkLegacyNumbersTests {
         if (limit == "cells") options.MaxMaterializedCells = 2;
         if (limit == "dimensions") options.MaxTableDimensionEntries = 6;
         if (limit == "merges") options.MaxTableMergedRanges = 1;
-        using IWorkSourceDocument source = IWorkSourceDocument.Load(package, options);
+        using IWorkDocument source = IWorkDocument.Load(package, options);
         OfficeLimitExceededException error = IWorkLimitAssert.Throws(limit == "cells" ? nameof(IWorkLoadOptions.MaxMaterializedCells) : limit == "dimensions" ? nameof(IWorkLoadOptions.MaxTableDimensionEntries) : nameof(IWorkLoadOptions.MaxTableMergedRanges), () => source.ReadNumbers());
         Assert.Contains(limit == "cells" ? "cell count" : limit == "dimensions" ? "dimension entries" : "merged-range", error.Message);
     }

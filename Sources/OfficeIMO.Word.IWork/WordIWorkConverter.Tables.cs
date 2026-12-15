@@ -25,7 +25,7 @@ public static partial class WordIWorkConverter {
                     row == merge.Range.LastRow ? merge.Borders.Bottom : hiddenEdge);
             }
         }
-        table.Description = source.AccessibilityDescription;
+        table.Description = source.AltText;
         if (source.DefaultColumnWidthPoints is > 0 || source.ColumnWidthPoints.Count > 0) {
             var widths = new List<WordTableWidth?>(table.ColumnWidth);
             for (int column = 1; column <= source.ColumnCount; column++) {
@@ -72,7 +72,7 @@ public static partial class WordIWorkConverter {
 
 
                 if (fill != null) {
-                    if (fill.Color is { } color) target.ShadingFillValue = color.RgbHex;
+                    if (fill.Color is { } color) target.ShadingFillValue = color.ToRgbHex();
                     else target.ShadingPattern = WordShadingPattern.Nil;
                 }
                 if (style != null) {

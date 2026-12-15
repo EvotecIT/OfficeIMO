@@ -14,7 +14,7 @@ internal static partial class IWorkLegacyXmlReader {
         return new IWorkTextBox(content, ReadLegacyGeometry(drawable, catalog), null, null, catalog.Identity(drawable));
     }
 
-    private static IWorkImageAsset? ReadLegacyImage(IWorkSourceDocument source, XElement drawable,
+    private static IWorkImageAsset? ReadLegacyImage(IWorkDocument source, XElement drawable,
         IWorkProjectionBudget budget, IWorkLegacyXmlCatalog catalog) {
         budget.AddImage();
         XElement? content = drawable.Element(Sf + "content");

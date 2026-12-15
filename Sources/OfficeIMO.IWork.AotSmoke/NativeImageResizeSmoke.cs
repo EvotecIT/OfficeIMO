@@ -6,7 +6,7 @@ using OfficeIMO.PowerPoint.IWork;
 
 internal static class NativeImageResizeSmoke {
     internal static void Run() {
-        var source = IWorkSourceDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "preservation.key")));
+        var source = IWorkDocument.Load(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "preservation.key")));
         var images = source.ReadKeynote().Slides.SelectMany(slide => slide.Images).ToArray();
         var edit = source.BeginEdit();
         for (int index = 0; index < 3; index++) {
@@ -45,8 +45,8 @@ internal static class NativeImageResizeSmoke {
         Console.WriteLine("PASS | native Keynote image resizing | exact composed package, PNG/alpha/JPEG resources, Apple edit/reopen, strict saved PPTX, pending-frame bounds and restoration");
     }
 
-    private static void Verify(IWorkSourceDocument original, byte[] bytes, bool edited) {
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadKeynote(); var before = original.ReadKeynote();
+    private static void Verify(IWorkDocument original, byte[] bytes, bool edited) {
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadKeynote(); var before = original.ReadKeynote();
         Require(projection.Diagnostics.Count == 0 && projection.SourceDeclarationIssues.Count == 0
             && projection.SourceReferenceIssues.Count == 0 && projection.Slides.Count == 3, "Resized source has incomplete declarations.");
         using var result = source.ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
@@ -56,13 +56,13 @@ internal static class NativeImageResizeSmoke {
         for (int index = 0; index < 3; index++) {
             var image = projection.Slides[index].Images.Single(); var expected = before.Slides[index].Images.Single();
             var frame = image.Geometry!; var picture = saved.Slides[index].Images.Single();
-            Require(image.GetBytes().SequenceEqual(expected.GetBytes()) && image.AccessibilityDescription == expected.AccessibilityDescription
+            Require(image.ToBytes().SequenceEqual(expected.ToBytes()) && image.AltText == expected.AltText
                 && image.PixelWidth == 96 && image.PixelHeight == 64
                 && before.Slides[index].Drawables.Select(item => item.Kind).SequenceEqual(projection.Slides[index].Drawables.Select(item => item.Kind))
                 && frame.Left.ToPoints() == (index == 2 ? 100 : 80) && frame.Top.ToPoints() == (index == 0 ? 125 : 135)
                 && frame.Width.ToPoints() == (index == 1 ? 360 : index == 2 && edited ? 421 : 420) && frame.Height.ToPoints() == (index == 1 ? 180 : 168),
                 "Resized source lost image pixels, description, stacking or final geometry.");
-            Require(picture.GetImageBytes().SequenceEqual(image.GetBytes()) && picture.AltText == image.AccessibilityDescription
+            Require(picture.GetImageBytes().SequenceEqual(image.ToBytes()) && picture.AltText == image.AltText
                 && picture.Left == frame.Left && picture.Top == frame.Top
                 && picture.Width == frame.Width && picture.Height == frame.Height,
                 "Saved PowerPoint lost resized image content or geometry.");

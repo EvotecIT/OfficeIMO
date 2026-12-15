@@ -10,8 +10,8 @@ internal static class IWorkReaderAdapter {
         if (string.IsNullOrWhiteSpace(sourceName) || !stream.CanSeek) return false;
         if (ExpectedKind(sourceName!) is not { } expectedKind) return false;
         IWorkLoadOptions readOptions = options.ReadOptions ?? new IWorkLoadOptions();
-        long maximumPackageBytes = Math.Min(readOptions.MaxPackageBytes,
-            readerOptions.MaxInputBytes ?? readOptions.MaxPackageBytes);
+        long maximumPackageBytes = Math.Min(readOptions.MaxInputBytes,
+            readerOptions.MaxInputBytes ?? readOptions.MaxInputBytes);
         return IWorkContainerProbe.HasSupportedIndex(stream, expectedKind, maximumPackageBytes,
             readOptions.MaxEntryCount, cancellationToken,
             readOptions.MaxEntryBytes);
@@ -23,18 +23,18 @@ internal static class IWorkReaderAdapter {
         IWorkDocumentKind? expected = ExpectedKind(path);
         IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Snapshot();
         if (readerOptions.MaxInputBytes is long maximumBytes) {
-            bounded.MaxPackageBytes = Math.Min(bounded.MaxPackageBytes, maximumBytes);
+            bounded.MaxInputBytes = Math.Min(bounded.MaxInputBytes, maximumBytes);
         }
         ReaderAdapterInputSnapshot? input = Directory.Exists(path) ? null
             : DocumentReaderEngine.ReadAdapterInput(path, readerOptions, cancellationToken,
-                bounded.MaxPackageBytes, IWorkContainerReader.OpenPackageFileForRead);
-        using IWorkSourceDocument source = input != null
+                bounded.MaxInputBytes, IWorkContainerReader.OpenPackageFileForRead);
+        using IWorkDocument source = input != null
             ? expected.HasValue
-                ? IWorkSourceDocument.Load(input.Bytes, expected.Value, bounded, cancellationToken)
-                : IWorkSourceDocument.Load(input.Bytes, bounded, cancellationToken)
+                ? IWorkDocument.Load(input.Bytes, expected.Value, bounded, cancellationToken)
+                : IWorkDocument.Load(input.Bytes, bounded, cancellationToken)
             : expected.HasValue
-                ? IWorkSourceDocument.Load(path, expected.Value, bounded, cancellationToken)
-                : IWorkSourceDocument.Load(path, bounded, cancellationToken);
+                ? IWorkDocument.Load(path, expected.Value, bounded, cancellationToken)
+                : IWorkDocument.Load(path, bounded, cancellationToken);
         OfficeDocumentReadResult result = Project(source, path, readerOptions, options, cancellationToken);
         if (source.ContainerKind == IWorkContainerKind.DirectoryBundle) {
             result.Source.Length = source.ContainerLengthBytes;
@@ -53,10 +53,10 @@ internal static class IWorkReaderAdapter {
         IWorkDocumentKind? expected = ExpectedKind(logicalName);
         IWorkLoadOptions bounded = (options.ReadOptions ?? new IWorkLoadOptions()).Snapshot();
         ReaderAdapterInputSnapshot input = DocumentReaderEngine.ReadAdapterInput(stream, logicalName,
-            readerOptions, cancellationToken, bounded.MaxPackageBytes);
-        using IWorkSourceDocument source = expected.HasValue
-            ? IWorkSourceDocument.Load(input.Bytes, expected.Value, bounded, cancellationToken)
-            : IWorkSourceDocument.Load(input.Bytes, bounded, cancellationToken);
+            readerOptions, cancellationToken, bounded.MaxInputBytes);
+        using IWorkDocument source = expected.HasValue
+            ? IWorkDocument.Load(input.Bytes, expected.Value, bounded, cancellationToken)
+            : IWorkDocument.Load(input.Bytes, bounded, cancellationToken);
         OfficeDocumentReadResult result = Project(source, logicalName, readerOptions, options, cancellationToken);
         ApplyCapturedSource(result, input, readerOptions.ComputeHashes);
         return result;
@@ -75,7 +75,7 @@ internal static class IWorkReaderAdapter {
             _ => null
         };
 
-    private static OfficeDocumentReadResult Project(IWorkSourceDocument source, string path,
+    private static OfficeDocumentReadResult Project(IWorkDocument source, string path,
         ReaderOptions readerOptions, ReaderIWorkOptions options,
         CancellationToken cancellationToken) {
         var result = new OfficeDocumentReadResult {

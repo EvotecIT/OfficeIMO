@@ -12,14 +12,14 @@ public sealed class IWorkNativePreservationTests {
     [Theory]
     [MemberData(nameof(UnchangedSources))]
     public void Unchanged_save_retains_all_entries_unknown_payloads_native_ids_versions_and_references(string fixture, IWorkDocumentKind kind) {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture(fixture), kind, new() { PreserveSourceRecords = false });
+        IWorkDocument source = IWorkDocument.Load(Fixture(fixture), kind, new() { PreserveSourceRecords = false });
         var result = (Bytes: source.BeginEdit().ToBytes(out var nativeReport0), Report: nativeReport0);
-        IWorkSourceDocument reopened = IWorkSourceDocument.Load(result.Bytes, kind);
+        IWorkDocument reopened = IWorkDocument.Load(result.Bytes, kind);
         Assert.Equal(source.ComputePackageContentHash(), reopened.ComputePackageContentHash());
         Assert.Equal(result.Report.SourcePackageContentHash, result.Report.OutputPackageContentHash);
         Assert.Equal(source.Entries.Select(entry => entry.Path), reopened.Entries.Select(entry => entry.Path));
         foreach (var entry in source.Entries)
-            Assert.Equal(entry.GetBytes(), reopened.Entries.Single(candidate => candidate.Path == entry.Path).GetBytes());
+            Assert.Equal(entry.ToBytes(), reopened.Entries.Single(candidate => candidate.Path == entry.Path).ToBytes());
         Assert.Empty(result.Report.UpdatedRecords); Assert.Empty(result.Report.UpdatedEntryPaths);
         Assert.All(result.Report.Diagnostics, diagnostic => Assert.Equal(global::OfficeIMO.OfficeConversionLossKind.None, diagnostic.LossKind));
         Assert.Equal(source.Records.Count, reopened.Records.Count);
@@ -28,7 +28,7 @@ public sealed class IWorkNativePreservationTests {
             Assert.Equal(original.Identifier, output.Identifier); Assert.Equal(original.MessageType, output.MessageType);
             Assert.Equal(original.PayloadIndex, output.PayloadIndex); Assert.Equal(original.EntryPath, output.EntryPath);
             Assert.Equal(original.Versions, output.Versions); Assert.Equal(original.ObjectReferences, output.ObjectReferences);
-            Assert.Equal(original.DataReferences, output.DataReferences); Assert.Equal(original.GetPayload(), output.GetPayload());
+            Assert.Equal(original.DataReferences, output.DataReferences); Assert.Equal(original.ToBytes(), output.ToBytes());
         }
         byte[] defensive = result.Bytes; defensive[0] = 0;
         Assert.Equal((byte)'P', source.BeginEdit().ToBytes()[0]);
@@ -37,17 +37,17 @@ public sealed class IWorkNativePreservationTests {
     [Fact]
     public void Image_translation_preserves_other_native_records_resources_and_saved_PowerPoint_content() {
         string path = Fixture("native-exports/keynote-created-images-edited-v15.4.key");
-        byte[] originalBytes = File.ReadAllBytes(path); IWorkSourceDocument source = IWorkSourceDocument.Load(originalBytes);
+        byte[] originalBytes = File.ReadAllBytes(path); IWorkDocument source = IWorkDocument.Load(originalBytes);
         IWorkImageAsset image = Jpeg(source); var session = source.BeginEdit();
         float left = (float)image.Geometry!.LeftPoints + 20, top = (float)image.Geometry.TopPoints + 10;
         session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(left), OfficeLength.Points(top));
         Assert.Throws<InvalidOperationException>(() => session.ToBytes());
         var result = (Bytes: session.ToBytes(out var nativeReport1, AcceptCaches()), Report: nativeReport1);
-        IWorkSourceDocument edited = IWorkSourceDocument.Load(result.Bytes);
+        IWorkDocument edited = IWorkDocument.Load(result.Bytes);
         IWorkImageAsset moved = Jpeg(edited);
         Assert.Equal(left, moved.Geometry!.LeftPoints); Assert.Equal(top, moved.Geometry.TopPoints);
         Assert.Equal(image.Geometry.WidthPoints, moved.Geometry.WidthPoints); Assert.Equal(image.Geometry.HeightPoints, moved.Geometry.HeightPoints);
-        Assert.Equal(image.GetBytes(), moved.GetBytes()); Assert.Equal(image.AccessibilityDescription, moved.AccessibilityDescription);
+        Assert.Equal(image.ToBytes(), moved.ToBytes()); Assert.Equal(image.AltText, moved.AltText);
         Assert.Equal(image.Geometry.LeftPoints, Jpeg(source).Geometry!.LeftPoints); // Source remains immutable.
         Assert.Equal(originalBytes, File.ReadAllBytes(path));
         Assert.Equal(image.SourceIdentity!.RecordIdentifier, Assert.Single(result.Report.UpdatedRecords).RecordIdentifier);
@@ -55,13 +55,13 @@ public sealed class IWorkNativePreservationTests {
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_NATIVE_VISUAL_CACHES_UNASSESSED"
             && diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Unassessed);
         foreach (var entry in source.Entries.Where(entry => !result.Report.UpdatedEntryPaths.Contains(entry.Path)))
-            Assert.Equal(entry.GetBytes(), edited.Entries.Single(candidate => candidate.Path == entry.Path).GetBytes());
+            Assert.Equal(entry.ToBytes(), edited.Entries.Single(candidate => candidate.Path == entry.Path).ToBytes());
         foreach (var record in source.Records) {
             var output = edited.Records.Single(candidate => candidate.Identifier == record.Identifier && candidate.PayloadIndex == record.PayloadIndex);
             Assert.Equal(record.Versions, output.Versions); Assert.Equal(record.ObjectReferences, output.ObjectReferences); Assert.Equal(record.DataReferences, output.DataReferences);
-            if (record.Identifier != image.SourceIdentity.RecordIdentifier) Assert.Equal(record.GetPayload(), output.GetPayload());
+            if (record.Identifier != image.SourceIdentity.RecordIdentifier) Assert.Equal(record.ToBytes(), output.ToBytes());
         }
-        using var converted = IWorkSourceDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var converted = IWorkDocument.Load(new MemoryStream(result.Bytes), IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         converted.RequireCompleteEditableReconstruction();
         using var outputStream = new MemoryStream(); converted.Value.Save(outputStream); outputStream.Position = 0;
         using var reopened = PowerPointDocument.Load(outputStream);
@@ -72,19 +72,19 @@ public sealed class IWorkNativePreservationTests {
 
     [Fact]
     public void Nested_index_unchanged_save_preserves_physical_members_without_duplicating_expansion() {
-        IWorkSourceDocument original = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key"));
+        IWorkDocument original = IWorkDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key"));
         using var inner = new MemoryStream();
         using (var index = new ZipArchive(inner, ZipArchiveMode.Create, true))
             foreach (var entry in original.Entries.Where(entry => entry.Path.StartsWith("Index/", StringComparison.Ordinal)))
-                Write(index, entry.Path.Substring(6), entry.GetBytes());
+                Write(index, entry.Path.Substring(6), entry.ToBytes());
         using var outer = new MemoryStream();
         using (var archive = new ZipArchive(outer, ZipArchiveMode.Create, true)) {
             foreach (var entry in original.Entries.Where(entry => !entry.Path.StartsWith("Index/", StringComparison.Ordinal)))
-                Write(archive, entry.Path, entry.GetBytes());
+                Write(archive, entry.Path, entry.ToBytes());
             Write(archive, "Index.zip", inner.ToArray());
             Write(archive, "Index/outer-only.bin", new byte[] { 9, 8, 7 });
         }
-        IWorkSourceDocument source = IWorkSourceDocument.Load(outer.ToArray());
+        IWorkDocument source = IWorkDocument.Load(outer.ToArray());
         var session = source.BeginEdit(); var saved = (Bytes: session.ToBytes(out var nativeReport3), Report: nativeReport3);
         using var package = new ZipArchive(new MemoryStream(saved.Bytes), ZipArchiveMode.Read);
         Assert.NotNull(package.GetEntry("Index.zip")); Assert.NotNull(package.GetEntry("Index/outer-only.bin"));
@@ -101,11 +101,11 @@ public sealed class IWorkNativePreservationTests {
         string directory = TemporaryFolder();
         try {
             string bundle = Path.Combine(directory, "source.key"); Directory.CreateDirectory(bundle);
-            var zip = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key"));
+            var zip = IWorkDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key"));
             foreach (var entry in zip.Entries) {
-                string member = Path.Combine(bundle, entry.Path); Directory.CreateDirectory(Path.GetDirectoryName(member)!); File.WriteAllBytes(member, entry.GetBytes());
+                string member = Path.Combine(bundle, entry.Path); Directory.CreateDirectory(Path.GetDirectoryName(member)!); File.WriteAllBytes(member, entry.ToBytes());
             }
-            IWorkSourceDocument source = IWorkSourceDocument.Load(bundle); var session = source.BeginEdit();
+            IWorkDocument source = IWorkDocument.Load(bundle); var session = source.BeginEdit();
             Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(bundle, "copy.key")));
             Assert.Throws<InvalidOperationException>(() => session.Save(Path.Combine(bundle, "Index", "Document.iwa")));
             if (!OperatingSystem.IsWindows()) {
@@ -116,7 +116,7 @@ public sealed class IWorkNativePreservationTests {
                 } finally { Directory.Delete(alias); }
             }
             string output = Path.Combine(directory, "copy.key"); var report = session.Save(output);
-            Assert.Equal(source.ComputePackageContentHash(), IWorkSourceDocument.Load(output).ComputePackageContentHash());
+            Assert.Equal(source.ComputePackageContentHash(), IWorkDocument.Load(output).ComputePackageContentHash());
             Assert.Equal(source.ComputePackageContentHash(), report.OutputPackageContentHash);
             Assert.False(File.Exists(Path.Combine(bundle, "copy.key")));
         } finally { Directory.Delete(directory, true); }
@@ -128,7 +128,7 @@ public sealed class IWorkNativePreservationTests {
     [InlineData("records")]
     [InlineData("caches")]
     public void Save_rejections_preserve_existing_file_and_caller_stream(string boundary) {
-        var source = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key")); var session = source.BeginEdit();
+        var source = IWorkDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key")); var session = source.BeginEdit();
         var images = source.ReadKeynote().Slides.SelectMany(slide => slide.Images).Take(2).ToArray();
         foreach (var image in images) session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points((float)image.Geometry!.LeftPoints + 1), OfficeLength.Points((float)image.Geometry.TopPoints));
         var limits = AcceptCaches();
@@ -153,7 +153,7 @@ public sealed class IWorkNativePreservationTests {
 
     [Fact]
     public void Rejected_image_edits_leave_the_session_and_source_unchanged() {
-        var source = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key"));
+        var source = IWorkDocument.Load(Fixture("native-exports/keynote-created-images-v15.4.key"));
         var session = source.BeginEdit(); var image = Jpeg(source); var projection = source.ReadKeynote();
         Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(float.NaN), OfficeLength.Points(0)));
         Assert.Throws<ArgumentOutOfRangeException>(() => session.MoveKeynoteImage(image.SourceIdentity!, OfficeLength.Points(-1), OfficeLength.Points(0)));
@@ -167,18 +167,18 @@ public sealed class IWorkNativePreservationTests {
 
     [Fact]
     public void Cancellation_after_writing_starts_still_completes_the_stream() {
-        var source = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-edited-v15.4.key"));
-        byte[] before = source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes();
+        var source = IWorkDocument.Load(Fixture("native-exports/keynote-created-images-edited-v15.4.key"));
+        byte[] before = source.Entries.Single(entry => entry.Path == "Index/Document.iwa").ToBytes();
         using var cancellation = new CancellationTokenSource(); using var stream = new CancelAfterWriteStream(cancellation);
         source.BeginEdit().Save(stream, cancellationToken: cancellation.Token);
         Assert.True(cancellation.IsCancellationRequested);
         Assert.Equal(source.BeginEdit().ToBytes(), stream.ToArray());
-        Assert.Equal(before, source.Entries.Single(entry => entry.Path == "Index/Document.iwa").GetBytes());
+        Assert.Equal(before, source.Entries.Single(entry => entry.Path == "Index/Document.iwa").ToBytes());
     }
 
     [Fact]
     public void Output_carrier_overhead_is_bounded_after_all_input_entries_fit() {
-        var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages"));
+        var source = IWorkDocument.Load(Fixture("nim-iwork/simple.pages"));
         var limit = new IWorkNativeSaveOptions { MaxOutputBytes = (int)source.Entries.Sum(entry => (long)entry.Length) };
         using var destination = new MemoryStream(); destination.WriteByte(9);
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => source.BeginEdit().Save(destination, limit)).LimitName);
@@ -187,23 +187,23 @@ public sealed class IWorkNativePreservationTests {
 
     [Fact]
     public void Native_saved_translation_retains_the_edited_image_dimensions_resources_and_complete_saved_PowerPoint() {
-        var original = IWorkSourceDocument.Load(Fixture("native-exports/keynote-created-images-edited-v15.4.key"));
+        var original = IWorkDocument.Load(Fixture("native-exports/keynote-created-images-edited-v15.4.key"));
         string path = Fixture("native-exports/keynote-preserved-translated-edited-v15.4.key");
-        var native = IWorkSourceDocument.Load(path); var moved = Jpeg(native);
+        var native = IWorkDocument.Load(path); var moved = Jpeg(native);
         Assert.Equal(101, moved.Geometry!.LeftPoints); Assert.Equal(130, moved.Geometry.TopPoints);
         Assert.Equal(600, moved.Geometry.WidthPoints); Assert.Equal(240, moved.Geometry.HeightPoints);
         var originalImages = original.ReadKeynote().Slides.SelectMany(slide => slide.Images).ToArray();
         var nativeImages = native.ReadKeynote().Slides.SelectMany(slide => slide.Images).ToArray();
         Assert.Equal(originalImages.Length, nativeImages.Length);
-        for (int i = 0; i < originalImages.Length; i++) Assert.Equal(originalImages[i].GetBytes(), nativeImages[i].GetBytes());
-        using var result = IWorkSourceDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
+        for (int i = 0; i < originalImages.Length; i++) Assert.Equal(originalImages[i].ToBytes(), nativeImages[i].ToBytes());
+        using var result = IWorkDocument.Load(path, IWorkDocumentKind.Keynote).ConvertToPowerPoint(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction(); using var stream = new MemoryStream(); result.Value.Save(stream); stream.Position = 0;
         using var saved = PowerPointDocument.Load(stream); Assert.Equal(3, saved.Slides.Count); Assert.Empty(saved.ValidateDocument());
     }
 
     [Fact]
     public void Stream_replacement_cancellation_and_conflict_contracts_apply_to_native_preservation() {
-        var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.pages")); var session = source.BeginEdit();
+        var source = IWorkDocument.Load(Fixture("nim-iwork/simple.pages")); var session = source.BeginEdit();
         using var stream = new MemoryStream(); stream.WriteByte(9); var report = session.Save(stream);
         Assert.True(stream.CanWrite); Assert.Equal(session.ToBytes(), stream.ToArray());
         Assert.Equal(source.ComputePackageContentHash(), report.OutputPackageContentHash);
@@ -223,8 +223,8 @@ public sealed class IWorkNativePreservationTests {
     [InlineData(true)]
     public void Saving_adapts_carrier_verification_to_valid_tight_read_bounds_without_relaxing_decompression(bool translate) {
         string path = Fixture("native-exports/keynote-created-images-edited-v15.4.key");
-        var source = IWorkSourceDocument.Load(path, options: new() {
-            MaxPackageBytes = new FileInfo(path).Length,
+        var source = IWorkDocument.Load(path, options: new() {
+            MaxInputBytes = new FileInfo(path).Length,
             MaxEntryBytes = 92_000, MaxTotalEntryBytes = 92_000,
             MaxIwaBytes = 32_768, MaxDecompressedIwaBytes = 32_768,
             MaxSnappyChunkBytes = 32_768, MaxTotalDecompressedIwaBytes = 50_000,
@@ -234,7 +234,7 @@ public sealed class IWorkNativePreservationTests {
         var session = source.BeginEdit();
         if (translate) session.MoveKeynoteImage(Jpeg(source).SourceIdentity!, OfficeLength.Points(100), OfficeLength.Points(130));
         var result = (Bytes: session.ToBytes(out var nativeReport5, translate ? AcceptCaches() : null), Report: nativeReport5);
-        var reopened = IWorkSourceDocument.Load(result.Bytes, IWorkDocumentKind.Keynote);
+        var reopened = IWorkDocument.Load(result.Bytes, IWorkDocumentKind.Keynote);
         Assert.Equal(205, reopened.Records.Count);
         if (translate) {
             Assert.Equal(93_320, reopened.Entries.Sum(entry => entry.Length));
@@ -246,7 +246,7 @@ public sealed class IWorkNativePreservationTests {
     }
 
     private static IWorkNativeSaveOptions AcceptCaches() => new() { LossPolicy = OfficeLossPolicy.Report };
-    private static IWorkImageAsset Jpeg(IWorkSourceDocument source) => source.ReadKeynote().Slides.SelectMany(slide => slide.Images).Single(image => image.MediaType == "image/jpeg");
+    private static IWorkImageAsset Jpeg(IWorkDocument source) => source.ReadKeynote().Slides.SelectMany(slide => slide.Images).Single(image => image.ContentType == "image/jpeg");
     private static string Fixture(string path) => Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", path);
     private static void Write(ZipArchive archive, string path, byte[] bytes) { using Stream entry = archive.CreateEntry(path).Open(); entry.Write(bytes); }
     private static string TemporaryFolder() { string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-NativePreservation-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(path); return path; }

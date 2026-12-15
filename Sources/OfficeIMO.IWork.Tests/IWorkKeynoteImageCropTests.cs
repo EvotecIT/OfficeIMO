@@ -13,7 +13,7 @@ public sealed class IWorkKeynoteImageCropTests {
 
     [Fact]
     public void Native_rectangular_mask_retains_editable_picture_and_composed_pdf_appearance() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
+        IWorkDocument source = IWorkDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         IWorkKeynoteProjection projection = source.ReadKeynote();
         Assert.True(projection.HasEditableContent, string.Join(Environment.NewLine, projection.Diagnostics));
         using var result = source.ConvertToPowerPoint();
@@ -55,9 +55,9 @@ public sealed class IWorkKeynoteImageCropTests {
 
     [Fact]
     public void Nonrectangular_mask_keeps_its_image_omission_in_partial_conversion() {
-        IWorkSourceDocument source = IWorkSourceDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
+        IWorkDocument source = IWorkDocument.Load(Fixture + ".key", IWorkDocumentKind.Keynote);
         IWorkArchiveRecord mask = Assert.Single(source.Records, record => record.IsPrimary && record.MessageType == 3006);
-        byte[] payload = mask.GetPayload();
+        byte[] payload = mask.ToBytes();
         // Change just the first line endpoint from (400, 0) to (400, 80).
         byte[] horizontalEdge = Convert.FromHexString("0802120a0d0000c8431500000000");
         int edgeOffset = payload.AsSpan().IndexOf(horizontalEdge);
@@ -68,7 +68,7 @@ public sealed class IWorkKeynoteImageCropTests {
             new Dictionary<IWorkArchiveRecord, byte[]> { [mask] = payload },
             new IWorkNativeSaveOptions { LossPolicy = OfficeLossPolicy.Report }, default).Bytes;
 
-        using var result = IWorkSourceDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ConvertToPowerPoint(
+        using var result = IWorkDocument.Load(modifiedPackage, IWorkDocumentKind.Keynote).ConvertToPowerPoint(
             new IWorkConversionOptions { KeepPartialEditableContent = true });
         Assert.True(result.Report.IsPartialEditableReconstruction);
         Assert.Empty(Assert.Single(result.Value.Slides).Images);

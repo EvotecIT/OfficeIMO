@@ -9,7 +9,7 @@ public sealed class IWorkPagesNumberedListWritingTests {
     [Fact]
     public void Decimal_groups_levels_restarts_and_continuation_survive_native_readback_and_saved_Word() {
         var document = Example(); byte[] bytes = document.ToBytes(); Assert.Equal(bytes, document.ToBytes());
-        var source = IWorkSourceDocument.Load(bytes); var projection = source.ReadPages();
+        var source = IWorkDocument.Load(bytes); var projection = source.ReadPages();
         Assert.Empty(projection.Diagnostics); Assert.Empty(projection.SourceDeclarationIssues); Assert.Empty(projection.SourceReferenceIssues);
         Assert.True(projection.Body.IsFormattingComplete);
         IWorkTextParagraph[] items = projection.Body.Paragraphs.Where(paragraph => paragraph.ListNumber.HasValue).ToArray();
@@ -75,7 +75,7 @@ public sealed class IWorkPagesNumberedListWritingTests {
         Assert.Equal(baseline, document.ToBytes()); Assert.Single(list.Items);
         Assert.Single(document.Paragraphs); Assert.Single(document.BodyBlocks);
         Assert.Equal(8, list.AddItem("After").ListNumber);
-        using var result = IWorkSourceDocument.Load(document.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(document.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         Assert.Equal(new int?[] { 7, 8 }, result.Projection.Body.Paragraphs
             .Where(paragraph => paragraph.ListNumber.HasValue).Select(paragraph => paragraph.ListNumber));
@@ -90,7 +90,7 @@ public sealed class IWorkPagesNumberedListWritingTests {
         Assert.Throws<InvalidOperationException>(() => list.AddItem("Child overflow", 1)); Assert.Equal(2, list.Items.Count);
         Assert.Equal(4, list.AddItem("Parent restart", restartAt: 4).ListNumber);
         Assert.Equal(1, list.AddItem("Reset child", 1).ListNumber);
-        using var result = IWorkSourceDocument.Load(document.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
+        using var result = IWorkDocument.Load(document.ToBytes()).ConvertToWord(new() { Mode = IWorkConversionMode.EditableOnly });
         result.RequireCompleteEditableReconstruction();
         Assert.Equal(new int?[] { int.MaxValue, int.MaxValue, 4, 1 }, result.Projection.Body.Paragraphs
             .Where(paragraph => paragraph.ListNumber.HasValue).Select(paragraph => paragraph.ListNumber));
@@ -136,7 +136,7 @@ public sealed class IWorkPagesNumberedListWritingTests {
         list.AddItem("Parent ten"); list.AddItem("Reset child one", 1); list.AddItem("Child restart five", 1, 5);
         var other = document.CreateNumberedList(); other.AddItem("Separate parent three", restartAt: 3);
         document.AddImage(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "IWorkCorpus", "native-exports",
-            "keynote-created-images-alpha.png")), OfficeLength.Points(72), OfficeLength.Points(48), "Between lists");
+            "keynote-created-images-alpha.png")), OfficeLength.Points(72), OfficeLength.Points(48), new IWorkImageOptions { AltText = "Between lists" });
         list.AddItem("Resumed child six", 1); list.AddItem("Resumed parent eleven"); list.AddItem("Reset child one again", 1);
         list.AddItem("Parent restart four", restartAt: 4); list.AddItem("Parent five", layout: new(1.25f, OfficeLength.Points(3), OfficeLength.Points(6)));
         return document;

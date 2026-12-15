@@ -16,12 +16,12 @@ public sealed class IWorkPagesImage : IWorkPagesBodyBlock {
     /// <summary>Gets the validated pixel height.</summary>
     public int PixelHeight => Data.PixelHeight;
     /// <summary>Gets image/png or image/jpeg.</summary>
-    public string MediaType => Data.MediaType;
+    public string ContentType => Data.MediaType;
     /// <summary>Gets the encoded payload size in bytes.</summary>
-    public int Length => Data.EncodedBytes.Length;
+    public long Length => Data.EncodedBytes.Length;
     /// <summary>Gets the optional native accessibility description.</summary>
-    public string? AccessibilityDescription => Data.AccessibilityDescription;
+    public string? AltText => Data.AltText;
     /// <summary>Returns a copy of the validated encoded payload.</summary>
-    public byte[] GetBytes() => (byte[])Data.EncodedBytes.Clone();
+    public byte[] ToBytes() => (byte[])Data.EncodedBytes.Clone();
     internal IWorkNativeImageData Data { get; }
 }
