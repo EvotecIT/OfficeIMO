@@ -75,7 +75,7 @@ public class CsvDocumentSaveBenchmarks {
 
         string expected = CreateReferenceText();
         ExpectedCsvSha256 = Convert.ToHexString(SHA256.HashData(Utf8.GetBytes(expected)));
-        string textOutput = _document.ToString(_options);
+        string textOutput = _document.ToCsv(_options);
         if (!string.Equals(expected, textOutput, StringComparison.Ordinal))
             throw new InvalidDataException("Document text differs from the independently formatted CSV.");
         _expectedOutputLengths[nameof(ToText)] = textOutput.Length;
@@ -135,7 +135,7 @@ public class CsvDocumentSaveBenchmarks {
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:ToText")]
-    public long ToText() => _document.ToString(_options).Length;
+    public long ToText() => _document.ToCsv(_options).Length;
 
     [Benchmark]
     [BenchmarkCategory("library:OfficeIMO", "case:SaveFile")]

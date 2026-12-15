@@ -7,7 +7,7 @@ using OfficeIMO.Benchmarks;
 using CsvHelperConfiguration = CsvHelper.Configuration.CsvConfiguration;
 using CsvHelperWriter = CsvHelper.CsvWriter;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
-using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvLoadOptions;
+using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvReaderOptions;
 using DataplatCsvWriter = Dataplat.Dbatools.Csv.Writer.CsvWriter;
 using DataplatCsvWriterOptions = Dataplat.Dbatools.Csv.Writer.CsvWriterOptions;
 using SylvanCsvDataWriter = Sylvan.Data.Csv.CsvDataWriter;

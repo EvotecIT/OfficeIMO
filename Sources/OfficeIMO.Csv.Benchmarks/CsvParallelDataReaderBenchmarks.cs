@@ -4,7 +4,7 @@ using BenchmarkDotNet.Attributes;
 using Dataplat.Dbatools.Csv.Reader;
 using OfficeIMO.Csv;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
-using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvLoadOptions;
+using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvReaderOptions;
 
 namespace OfficeIMO.Csv.Benchmarks;
 
