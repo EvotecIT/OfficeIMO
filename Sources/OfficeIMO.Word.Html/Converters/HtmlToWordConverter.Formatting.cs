@@ -351,14 +351,16 @@ namespace OfficeIMO.Word.Html {
                 paragraph.Alignment = alignment.Value;
             }
             // Padding beside a border is the border's w:space; Word draws a side border outside the
-            // text, so the indent keeps the border's width as well as the padding.
+            // text, so the indent keeps the border's width as well as the padding. Without vertical box
+            // spacing the paragraph is one of several the element frames, and the frame gives the top
+            // and bottom space to its first and last paragraph once their borders are in place.
             var borderBox = ApplyParagraphBorderSpacing(
                 element,
                 new[] { paragraph },
                 paddingLeft ?? 0,
                 paddingRight ?? 0,
-                paddingTop ?? 0,
-                paddingBottom ?? 0);
+                applyVerticalBoxSpacing ? paddingTop ?? 0 : 0,
+                applyVerticalBoxSpacing ? paddingBottom ?? 0 : 0);
             if (applyVerticalBoxSpacing) {
                 int before = (marginTop ?? 0) + (borderBox.HasTop ? 0 : paddingTop ?? 0);
                 if (before > 0) {

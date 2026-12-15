@@ -22,12 +22,8 @@ namespace OfficeIMO.Word.Html {
                 return false;
             }
 
-            ParseBlockFrameStyles(
-                styleText!,
-                inheritedBackground: null,
-                new Dictionary<BlockBorderSide, BlockBorderState>(),
-                out _,
-                out var sideBorders);
+            // The rule's ancestors give the backdrop a translucent border colour blends over.
+            ParseElementBlockFrameStyles(element, out _, out var sideBorders);
             BlockBorder? rule = GetBlockBorder(sideBorders, BlockBorderSide.Top) ?? GetBlockBorder(sideBorders, BlockBorderSide.Bottom);
             if (rule is not { } border || border.Style == WordBorderStyle.None) {
                 return false;

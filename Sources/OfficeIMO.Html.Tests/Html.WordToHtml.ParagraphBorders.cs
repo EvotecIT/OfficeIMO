@@ -107,6 +107,21 @@ namespace OfficeIMO.Tests {
             });
         }
 
+        // Without a Quote style in the target, the group box alone carries the quotations' indent.
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_GroupedQuotationsKeepTheirIndentOnce() {
+            using var document = WordDocument.Create();
+            document.Styles.AddParagraphStyle("Quote");
+            AddSpacedBoxParagraph(document, "First").StyleId("Quote");
+            AddSpacedBoxParagraph(document, "Second").StyleId("Quote");
+
+            string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
+            using var roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            Assert.All(roundTrip.Paragraphs.Where(_ => _.Text is "First" or "Second"),
+                _ => Assert.Equal(OfficeLength.Points(36), _.IndentationBefore));
+        }
+
         // B and A share a border, but B is a figure with a trailing caption, so it stays out of A's box.
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_FigureWithTrailingCaptionStaysOutOfTheGroup() {
@@ -232,6 +247,43 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeLength.Points(3), paragraph.Borders.BottomSpace);
             Assert.Null(paragraph.LineSpacingBefore);
             Assert.Null(paragraph.LineSpacingAfter);
+        }
+
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_BorderedQuotationSpacesOnlyItsOuterEdges() {
+            string html = "<blockquote style=\"border:1px solid black;padding:4px;margin:0\"><p>A</p><p>B</p></blockquote>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var first = Assert.Single(document.Paragraphs, _ => _.Text == "A");
+            var last = Assert.Single(document.Paragraphs, _ => _.Text == "B");
+            Assert.Equal(OfficeLength.Points(3), first.Borders.TopSpace);
+            Assert.Null(first.Borders.BottomSpace);
+            Assert.Null(last.Borders.TopSpace);
+            Assert.Equal(OfficeLength.Points(3), last.Borders.BottomSpace);
+            Assert.Empty(document.ValidateDocument());
+        }
+
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_NestedDifferentBorderKeepsContainerPaddingAsSpacing() {
+            string html = "<div style=\"border-top:1px solid red;border-bottom:1px solid red;padding:8px 0\"><p style=\"border-top:2px dashed blue;border-bottom:2px dashed blue\">X</p></div>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "X");
+            Assert.Equal(WordBorderStyle.Dashed, paragraph.Borders.TopStyle);
+            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingBefore);
+            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingAfter);
+        }
+
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_HorizontalRuleBlendsItsBorderOverTheBackdrop() {
+            string html = "<div style=\"background-color:blue\"><hr style=\"border:0;border-top:2px dashed rgba(255,0,0,0.5)\"></div>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var rule = Assert.Single(document.Paragraphs, _ => _.Borders.BottomStyle != null || _.Borders.TopStyle != null);
+            Assert.Equal(OfficeColor.Parse("800080"), rule.Borders.BottomColor ?? rule.Borders.TopColor);
         }
 
         [Fact]

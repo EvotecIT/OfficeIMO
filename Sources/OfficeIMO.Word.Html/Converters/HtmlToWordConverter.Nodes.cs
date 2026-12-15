@@ -339,6 +339,8 @@ namespace OfficeIMO.Word.Html {
                             }
                             List<WordParagraph> generatedBlockquoteParagraphs = GetGeneratedParagraphs(section, cell, headerFooter, scopeMark);
                             string? quoteStyleId = doc.FindBuiltInStyleId("Quote");
+                            // A Word border group's box carries its quotations' indent, so they don't add their own.
+                            bool inBorderGroup = element.ParentElement?.ClassList.Contains(HtmlWordRoundTripMarkers.ParagraphBorderGroupClass) == true;
                             foreach (var para in generatedBlockquoteParagraphs) {
                                 bool styled = options.PreferDocumentStyles && HasOwnStyle(para);
                                 if (!styled && quoteStyleId != null) {
@@ -350,7 +352,7 @@ namespace OfficeIMO.Word.Html {
                                 // the style and the quote both survive. Authored CSS margins apply afterwards.
                                 bool classStyled = ApplyClassStyle(element, para, options);
                                 string? classStyleId = classStyled ? para.StyleId : null;
-                                if (para.BuiltInStyleId is not ("Quote" or "IntenseQuote")) {
+                                if (!inBorderGroup && para.BuiltInStyleId is not ("Quote" or "IntenseQuote")) {
                                     int styleIndent = doc.GetStyleIndentationBeforeTwips(para.StyleId);
                                     para.IndentationBefore = global::OfficeIMO.OfficeLength.Points((styleIndent + 720) / 20D);
                                 }
@@ -372,6 +374,14 @@ namespace OfficeIMO.Word.Html {
                                 element,
                                 generatedBlockquoteParagraphs,
                                 applyContainerSpacing: false);
+                            CssStyleMapper.CssProperties quoteBox = ParseElementBoxStyles(element);
+                            ApplyParagraphBorderSpacing(
+                                element,
+                                generatedBlockquoteParagraphs,
+                                0,
+                                0,
+                                quoteBox.PaddingTop ?? 0,
+                                quoteBox.PaddingBottom ?? 0);
                             // Each paragraph already took the padding beside a quotation border as its w:space.
                             ApplyContainerVerticalSpacingFromCss(
                                 element,
