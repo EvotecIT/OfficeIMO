@@ -96,7 +96,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
             CreateSourcePst(source);
             using EmailStoreSession session = EmailStoreSession.Open(source);
             EmailStorePstSplitPlan plan = session.PlanPstSplit(Path.Combine(root, "locked.pst"),
-                new EmailStorePstSplitOptions(maxEstimatedBytesPerPart: 1, overwriteExisting: true));
+                new EmailStorePstSplitOptions(maxEstimatedBytesPerPart: 1, fileConflict: OfficeFileConflictPolicy.Replace));
             Assert.True(plan.Parts.Count > 1);
             foreach (EmailStorePstSplitPlanPart part in plan.Parts) {
                 File.WriteAllText(part.DestinationPath, Path.GetFileName(part.DestinationPath));

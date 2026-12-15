@@ -39,7 +39,7 @@ public sealed partial class EmailStoreSession {
         if (File.Exists(destination) && !effective.OverwriteExisting) {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_COMPACT_DESTINATION_EXISTS",
-                "The compacted destination already exists and overwriteExisting is false.",
+                "The compacted destination already exists and FileConflict is Fail.",
                 EmailStoreDiagnosticSeverity.Error,
                 destination));
         }

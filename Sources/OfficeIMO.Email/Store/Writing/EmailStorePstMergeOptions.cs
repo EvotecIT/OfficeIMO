@@ -7,7 +7,7 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStorePstMergeOptions {
     /// <summary>Creates merge options.</summary>
     public EmailStorePstMergeOptions(
-        bool overwriteExisting = false,
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
         string? displayName = null,
         EmailStoreMergeFolderMode folderMode = EmailStoreMergeFolderMode.SeparateSourceRoots,
         bool deduplicate = true,
@@ -39,7 +39,9 @@ public sealed class EmailStorePstMergeOptions {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxIndexRecordsInMemory);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDiagnostics);
 
-        OverwriteExisting = overwriteExisting;
+        if (fileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
+            throw new ArgumentOutOfRangeException(nameof(fileConflict), fileConflict, "Use Fail or Replace; this output keeps the names it was given.");
+        FileConflict = fileConflict;
         DisplayName = string.IsNullOrWhiteSpace(displayName) ? "OfficeIMO Merged Stores" : displayName!.Trim();
         FolderMode = folderMode;
         Deduplicate = deduplicate;
@@ -59,8 +61,10 @@ public sealed class EmailStorePstMergeOptions {
         Progress = progress;
     }
 
-    /// <summary>Whether an existing destination may be atomically replaced.</summary>
-    public bool OverwriteExisting { get; }
+    /// <summary>Whether an existing destination is atomically replaced (<see cref="OfficeFileConflictPolicy.Replace"/>) or the call fails (<see cref="OfficeFileConflictPolicy.Fail"/>, the default).</summary>
+    public OfficeFileConflictPolicy FileConflict { get; }
+
+    internal bool OverwriteExisting => FileConflict == OfficeFileConflictPolicy.Replace;
     /// <summary>Destination message-store display name.</summary>
     public string DisplayName { get; }
     /// <summary>Folder mapping policy.</summary>

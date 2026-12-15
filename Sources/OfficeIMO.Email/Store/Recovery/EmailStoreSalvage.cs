@@ -188,7 +188,7 @@ internal sealed class EmailStoreSalvageWriter {
         }
         if (File.Exists(path) && !_options.OverwriteExisting) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_MANIFEST_EXISTS",
-                "The salvage manifest already exists and overwriteExisting is false.",
+                "The salvage manifest already exists and FileConflict is Fail.",
                 EmailStoreDiagnosticSeverity.Warning, path));
             return null;
         }
@@ -251,6 +251,6 @@ internal sealed class EmailStoreSalvageWriter {
 
     private static EmailStoreDiagnostic DestinationExists(string path, string itemId) =>
         new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_DESTINATION_EXISTS",
-            "The destination artifact already exists and overwriteExisting is false.",
+            "The destination artifact already exists and FileConflict is Fail.",
             EmailStoreDiagnosticSeverity.Error, itemId + " -> " + path);
 }

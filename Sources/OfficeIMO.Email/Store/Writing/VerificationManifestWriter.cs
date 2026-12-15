@@ -46,7 +46,7 @@ internal sealed class VerificationManifestWriter : IDisposable {
         if (File.Exists(fullPath) && !overwrite) {
             Array.Clear(semanticKey, 0, semanticKey.Length);
             throw new IOException(
-                "The verification manifest already exists and overwriteExisting is false.");
+                "The verification manifest already exists and FileConflict is Fail.");
         }
         byte[]? pathKey = null;
         try {

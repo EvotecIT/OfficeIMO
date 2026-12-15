@@ -266,7 +266,7 @@ public sealed partial class DbxStoreReaderTests {
             byte[] original = File.ReadAllBytes(source);
 
             EmailStoreSalvageReport report = EmailStoreSalvage.RecoverDbxToDirectory(source, destination,
-                new EmailStoreSalvageOptions(overwriteExisting: true));
+                new EmailStoreSalvageOptions(fileConflict: OfficeFileConflictPolicy.Replace));
 
             Assert.Equal(EmailStoreSalvageStatus.Recovered, Assert.Single(report.Entries).Status);
             Assert.Null(report.ManifestPath);

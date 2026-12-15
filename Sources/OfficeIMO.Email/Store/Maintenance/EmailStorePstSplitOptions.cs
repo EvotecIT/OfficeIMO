@@ -11,7 +11,7 @@ public sealed class EmailStorePstSplitOptions {
         long unknownItemEstimateBytes = 1L * 1024L * 1024L,
         long perItemOverheadBytes = 16L * 1024L,
         int maxParts = 1000,
-        bool overwriteExisting = false,
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Fail,
         bool continueOnItemError = false,
         bool includeSearchFolders = false,
@@ -31,7 +31,9 @@ public sealed class EmailStorePstSplitOptions {
         UnknownItemEstimateBytes = unknownItemEstimateBytes;
         PerItemOverheadBytes = perItemOverheadBytes;
         MaxParts = maxParts;
-        OverwriteExisting = overwriteExisting;
+        if (fileConflict is not (OfficeFileConflictPolicy.Fail or OfficeFileConflictPolicy.Replace))
+            throw new ArgumentOutOfRangeException(nameof(fileConflict), fileConflict, "Use Fail or Replace; this output keeps the names it was given.");
+        FileConflict = fileConflict;
         LossPolicy = lossPolicy;
         ContinueOnItemError = continueOnItemError;
         IncludeSearchFolders = includeSearchFolders;
@@ -55,8 +57,10 @@ public sealed class EmailStorePstSplitOptions {
     public long PerItemOverheadBytes { get; }
     /// <summary>Maximum planned output parts.</summary>
     public int MaxParts { get; }
-    /// <summary>Whether an existing complete output set may be transactionally replaced.</summary>
-    public bool OverwriteExisting { get; }
+    /// <summary>Whether an existing complete output set is transactionally replaced (<see cref="OfficeFileConflictPolicy.Replace"/>) or the call fails (<see cref="OfficeFileConflictPolicy.Fail"/>, the default).</summary>
+    public OfficeFileConflictPolicy FileConflict { get; }
+
+    internal bool OverwriteExisting => FileConflict == OfficeFileConflictPolicy.Replace;
     /// <summary>What a fidelity warning or error does. <see cref="OfficeLossPolicy.Fail"/>, the default, leaves the destination untouched.</summary>
     public OfficeLossPolicy LossPolicy { get; }
     /// <summary>Whether an unreadable selected item is reported and skipped.</summary>
