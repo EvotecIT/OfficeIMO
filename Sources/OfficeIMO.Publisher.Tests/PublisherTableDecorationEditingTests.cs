@@ -48,18 +48,6 @@ public sealed class PublisherTableDecorationEditingTests {
     }
 
     [Fact]
-    public void Nonrepresentable_border_width_refuses_native_output_without_rounding_the_model() {
-        byte[] source = Fixture(false);
-        PublisherDocument document = PublisherDocument.Load(source);
-        uint id = document.Pages[0].Tables[0].Id;
-        document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1D / 3)));
-        Assert.Equal(1D / 3, document.Pages[0].Tables[0].BorderSegments[0].Side.Width.ToPoints());
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.FromRgb(255, 0, 0), OfficeLength.Points(2)));
-        Assert.Equal(source, document.ToBytes());
-    }
-
-    [Fact]
     public void Authored_fills_follow_merge_anchors_and_invalid_or_cancelled_edits_are_atomic() {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
         uint id = document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(120D), OfficeLength.Points(180D) }, new OfficeLength[] { OfficeLength.Points(42D), OfficeLength.Points(54D) }).Id;

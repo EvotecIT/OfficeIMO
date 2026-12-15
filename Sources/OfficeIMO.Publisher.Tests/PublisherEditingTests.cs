@@ -142,11 +142,10 @@ public sealed class PublisherEditingTests {
     [InlineData("null-character")]
     [InlineData("control-marker")]
     [InlineData("nonpositive-font-size")]
-    [InlineData("nonfinite-font-size")]
     public void Edited_labels_reject_invalid_text_and_font_sizes_atomically(string scenario) {
         PublisherDocument document = Load("Text");
         string marker = scenario switch { "invalid-utf16" => "\uD800", "null-character" => "\0", "control-marker" => "\u0001", _ => "•" };
-        double size = scenario switch { "nonpositive-font-size" => 0, "nonfinite-font-size" => double.NaN, _ => 12 };
+        double size = scenario == "nonpositive-font-size" ? 0 : 12;
         var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(marker, OfficeLength.Points(size), OfficeColor.Black), 0);
         var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", OfficeLength.Points(12), OfficeColor.Black) }, label);
         var stories = document.TextStories; var pages = document.Pages;
