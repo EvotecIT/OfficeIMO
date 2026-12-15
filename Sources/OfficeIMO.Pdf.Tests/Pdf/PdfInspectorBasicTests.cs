@@ -109,8 +109,8 @@ public partial class PdfInspectorTests {
         Assert.Empty(info.PageLabels);
 
         Assert.Equal(1, info.Pages[0].PageNumber);
-        Assert.Equal(595, info.Pages[0].Width);
-        Assert.Equal(842, info.Pages[0].Height);
+        Assert.Equal(595.276, info.Pages[0].Width, 3);
+        Assert.Equal(841.89, info.Pages[0].Height, 2);
         Assert.False(info.Pages[0].IsLandscape);
         Assert.False(info.Pages[0].HasPageActions);
         Assert.Equal(0, info.Pages[0].PageActionCount);
@@ -234,7 +234,7 @@ public partial class PdfInspectorTests {
 
             Assert.Equal(3, selected.PageCount);
             Assert.Equal(new[] { 2, 1, 2 }, selected.Pages.Select(page => page.PageNumber).ToArray());
-            Assert.Equal(new[] { 792d, 595d, 792d }, selected.Pages.Select(page => page.Width).ToArray());
+            Assert.Equal(new[] { 792d, 595.28d, 792d }, selected.Pages.Select(page => Math.Round(page.Width, 2)).ToArray());
             Assert.Equal(2, Assert.Single(fromPath.Pages).PageNumber);
             Assert.Equal(1, Assert.Single(fromStream.Pages).PageNumber);
         } finally {
@@ -285,7 +285,7 @@ public partial class PdfInspectorTests {
     public void InspectPageRanges_FiltersAcroFormFieldsToSelectedSourcePages() {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(220)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 }
             })

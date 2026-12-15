@@ -323,7 +323,7 @@ public class PdfTableStreamExportContracts {
     public void ExcelCurrencyFormatsPreserveAffixPlacementAndSpacing() {
         byte[] source = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(420D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(420D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 },
                 // Supply a ruled source table; this test measures spreadsheet value/format semantics.
@@ -455,7 +455,7 @@ public class PdfTableStreamExportContracts {
     public void ExcelKeepsCurrencyAffixedPercentValuesAsText() {
         byte[] source = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(240D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(240D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 },
                 // Supply a ruled source table; this test measures spreadsheet value/format semantics.
@@ -624,7 +624,7 @@ public class PdfTableStreamExportContracts {
     public void TableScopeAnalysisReportsIncompleteClassificationWhenBudgetIsExhausted() {
         byte[] source = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(360)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)

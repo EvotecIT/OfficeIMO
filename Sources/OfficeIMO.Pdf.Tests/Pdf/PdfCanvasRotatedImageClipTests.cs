@@ -37,7 +37,7 @@ public sealed class PdfCanvasRotatedImageClipTests {
     private static byte[] RenderClippedDrawing(OfficeDrawing drawing, double rotationAngle = 0D) =>
         PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(120D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(120D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
                 },
                 CompressContentStreams = false

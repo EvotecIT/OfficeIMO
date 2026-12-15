@@ -214,7 +214,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.MinimumBodyRowsOnFirstPage = 0;
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(140)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(140)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
         }).Columns(content => {

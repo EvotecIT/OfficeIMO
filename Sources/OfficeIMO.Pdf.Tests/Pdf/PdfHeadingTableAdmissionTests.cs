@@ -18,7 +18,7 @@ public sealed class PdfHeadingTableAdmissionTests {
     public void HeadingKeepsWithTableStartingRowAdmission(bool orderedCells, int headerRows, bool keepTogether, bool oversizedGroup) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(240)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(240)),
                 Margins = {
                     Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30),
                     Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30)

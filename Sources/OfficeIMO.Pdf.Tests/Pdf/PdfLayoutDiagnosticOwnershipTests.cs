@@ -62,7 +62,7 @@ public sealed class PdfLayoutDiagnosticOwnershipTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240D), global::OfficeIMO.OfficeLength.Points(320D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240D), global::OfficeIMO.OfficeLength.Points(320D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(24D), Right = global::OfficeIMO.OfficeLength.Points(24D), Top = global::OfficeIMO.OfficeLength.Points(32D), Bottom = global::OfficeIMO.OfficeLength.Points(32D) },
             Header = { Show = false },
             Footer = { Show = false }

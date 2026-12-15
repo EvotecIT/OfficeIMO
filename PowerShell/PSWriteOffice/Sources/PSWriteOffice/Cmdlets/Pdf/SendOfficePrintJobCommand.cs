@@ -164,7 +164,7 @@ public abstract class OfficePrintCommandBase : OfficePrinterCommandBase {
                 Alignment = (PrintAlignment)Enum.Parse(typeof(PrintAlignment), Alignment, true),
                 PageSubset = (PrintPageSubset)Enum.Parse(typeof(PrintPageSubset), PageSubset, true),
                 ColorMode = Grayscale ? PrintColorMode.Grayscale : PrintColorMode.Color,
-                PaperSize = PaperSize is { } paper ? new PdfPageSize(paper.Width, paper.Height) : null
+                PaperSize = PaperSize is { } paper ? new OfficePageSize(paper.Width, paper.Height) : null
             };
             PrintDeliveryOptions delivery = request.Delivery;
             delivery.Copies = Copies;

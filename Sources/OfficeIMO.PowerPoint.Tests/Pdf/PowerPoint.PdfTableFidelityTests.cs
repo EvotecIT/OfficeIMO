@@ -172,7 +172,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         // frame, rather than only checking its enlarged model dimensions.
         var pdf = PdfCore.PdfDocument.Create(new PdfCore.PdfCreateOptions {
             PageSetup = {
-                Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(preview.Width), global::OfficeIMO.OfficeLength.Points(preview.Height)),
+                Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(preview.Width), global::OfficeIMO.OfficeLength.Points(preview.Height)),
                 Margins = { Left = OfficeIMO.OfficeLength.Points(0), Top = OfficeIMO.OfficeLength.Points(0), Right = OfficeIMO.OfficeLength.Points(0), Bottom = OfficeIMO.OfficeLength.Points(0) }
             }
         });

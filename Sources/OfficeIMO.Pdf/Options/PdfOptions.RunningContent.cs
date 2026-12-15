@@ -5,7 +5,7 @@ public sealed partial class PdfCreateOptions {
     /// The page margins before headers and footers took their room from the body frame. Objects
     /// anchored to the margin are placed against these, as Word places them.
     /// </summary>
-    internal PdfPageMargins? PageMarginsBeforeRunningContent { get; private set; }
+    internal OfficeInsets? PageMarginsBeforeRunningContent { get; private set; }
 
     // Geometry-only views live inside one serialization. Borrow its immutable assets and
     // generation font programs so story glyph usage reaches the page's font subset/CMap.

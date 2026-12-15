@@ -17,7 +17,7 @@ public class PdfImportedSpacerWrappingTests {
         });
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(200D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(200D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(40D), Right = global::OfficeIMO.OfficeLength.Points(40D), Top = global::OfficeIMO.OfficeLength.Points(40D), Bottom = global::OfficeIMO.OfficeLength.Points(40D) }
             }
         };

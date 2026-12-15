@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests.Pdf {
         internal static byte[] CreateFixture(double bodyHeight, double padding, double lineAdvance) {
             var options = new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(bodyHeight + 40D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(200D), global::OfficeIMO.OfficeLength.Points(bodyHeight + 40D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D)
             };

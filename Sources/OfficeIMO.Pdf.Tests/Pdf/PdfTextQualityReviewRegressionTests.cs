@@ -63,7 +63,7 @@ public sealed class PdfTextQualityReviewRegressionTests {
     public void MixedSimpleAndCompositeJustificationDoesNotLeaveTwOnCompositeRuns() {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithDistinctGlyphs('A', ' ');
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(200)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(200)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(20), CompressContentStreams = false };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Embedded", data));

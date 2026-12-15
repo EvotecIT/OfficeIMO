@@ -299,7 +299,7 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
             if (PageLayout == PowerPointPdfPageLayout.Slides) {
                 throw new ArgumentException("Slide pages take the presentation's slide size; set a PdfOptions page size only for notes or handout pages.", nameof(PdfOptions));
             }
-            PdfCore.PdfPageSize requested = _pdfOptions.PageSetup.Size;
+            global::OfficeIMO.OfficePageSize requested = _pdfOptions.PageSetup.Size;
             if (requested.Width.ToPoints() < MinLayoutPagePoints || requested.Height.ToPoints() < MinLayoutPagePoints) {
                 throw new ArgumentException("Notes and handout pages must be at least 3 by 3 inches.", nameof(PdfOptions));
             }

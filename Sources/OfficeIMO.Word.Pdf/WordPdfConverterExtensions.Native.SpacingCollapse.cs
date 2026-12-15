@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Pdf {
             internal void RetainSuppressedSpacingAfter(double? declaredSpacingAfter) =>
                 _pendingSpacingAfter = declaredSpacingAfter;
 
-            public PdfCore.PdfPageSize PageSize => _inner.PageSize;
+            public global::OfficeIMO.OfficePageSize PageSize => _inner.PageSize;
 
             /// <summary>The trailing space after of the last block, while the next block can still collapse with it.</summary>
             internal double? PendingSpacingAfter => _pendingSpacingAfter;

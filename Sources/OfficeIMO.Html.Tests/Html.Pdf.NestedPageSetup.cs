@@ -10,7 +10,7 @@ public sealed class HtmlPdfNestedPageSetupTests {
     public void ToPdf_RejectsNestedPdfPageSetupInsteadOfIgnoringIt() {
         HtmlConversionDocument document = HtmlConversionDocument.Parse("<p>Page setup</p>");
         var sized = new HtmlPdfExportOptions();
-        sized.PdfOptions.PageSetup.Size = PdfCore.PdfPageSizes.A5;
+        sized.PdfOptions.PageSetup.Size = global::OfficeIMO.OfficePageSizes.A5;
         var margined = new HtmlPdfExportOptions();
         margined.PdfOptions.PageSetup.Margins.Top = OfficeLength.Points(10);
 

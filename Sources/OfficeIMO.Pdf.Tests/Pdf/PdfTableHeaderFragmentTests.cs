@@ -196,7 +196,7 @@ public sealed class PdfTableHeaderFragmentTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(P(400), P(220)),
+            Size = new OfficePageSize(P(400), P(220)),
             Margins = { Left = P(40), Right = P(40), Top = P(40), Bottom = P(40) }
         },
         DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = P(12), MaxGeneratedPages = 8

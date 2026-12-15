@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class PdfThemeCompositionDefaultsTests {
     private static PdfCreateOptions SmallPage() => new PdfCreateOptions {
         PageSetup = {
-            Size = new PdfPageSize(OfficeLength.Points(420), OfficeLength.Points(600)),
+            Size = new OfficePageSize(OfficeLength.Points(420), OfficeLength.Points(600)),
             Margins = { Left = OfficeLength.Points(40), Right = OfficeLength.Points(40), Top = OfficeLength.Points(40), Bottom = OfficeLength.Points(40) }
         }
     };
@@ -98,7 +98,7 @@ public class PdfThemeCompositionDefaultsTests {
     public void HyphenatedIdentifier_MovesToTheNextLineWhole() {
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(300)),
+                    Size = new OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(300)),
                     Margins = { Left = OfficeLength.Points(20), Right = OfficeLength.Points(20), Top = OfficeLength.Points(20), Bottom = OfficeLength.Points(20) }
                 }
             })

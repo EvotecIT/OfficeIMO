@@ -46,8 +46,8 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         return PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(220)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(40))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(220)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(40))
         }).ToBytes());
     }
 

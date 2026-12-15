@@ -12,7 +12,7 @@ public sealed class PdfActualTextBaselineTests {
         var report = new PdfConversionReport();
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360D), global::OfficeIMO.OfficeLength.Points(160D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360D), global::OfficeIMO.OfficeLength.Points(160D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(24D), Right = global::OfficeIMO.OfficeLength.Points(24D), Top = global::OfficeIMO.OfficeLength.Points(24D), Bottom = global::OfficeIMO.OfficeLength.Points(24D) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(20D), Language = "ar"
         };

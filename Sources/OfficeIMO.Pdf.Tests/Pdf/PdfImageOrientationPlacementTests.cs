@@ -190,7 +190,7 @@ public sealed partial class PdfImageOrientationPlacementTests {
 
     private static PdfCreateOptions Options() => new() {
         FileVersion = PdfFileVersion.Pdf17, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(60), Right = global::OfficeIMO.OfficeLength.Points(60), Top = global::OfficeIMO.OfficeLength.Points(60), Bottom = global::OfficeIMO.OfficeLength.Points(60) }
         }
     };

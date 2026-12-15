@@ -11,15 +11,15 @@ public sealed class PowerPointPdfNestedPageSetupTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.AddSlide().AddTitle("A4 notes");
         var pdfOptions = new PdfCreateOptions();
-        pdfOptions.PageSetup.Size = PdfPageSizes.A4;
+        pdfOptions.PageSetup.Size = OfficePageSizes.A4;
 
         byte[] bytes = presentation.ToPdf(new PowerPointPdfExportOptions {
             PageLayout = PowerPointPdfPageLayout.NotesPages, PdfOptions = pdfOptions
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
         (double width, double height) = PdfReadDocument.Open(bytes).Pages[0].GetPageSize();
-        Assert.Equal(PdfPageSizes.A4.Width.ToPoints(), width, 1);
-        Assert.Equal(PdfPageSizes.A4.Height.ToPoints(), height, 1);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), width, 1);
+        Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), height, 1);
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public sealed class PowerPointPdfNestedPageSetupTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.AddSlide();
         var sized = new PdfCreateOptions();
-        sized.PageSetup.Size = PdfPageSizes.A4;
+        sized.PageSetup.Size = OfficePageSizes.A4;
         var margined = new PdfCreateOptions();
         margined.PageSetup.Margins.Left = OfficeLength.Points(36);
 
@@ -44,7 +44,7 @@ public sealed class PowerPointPdfNestedPageSetupTests {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.AddSlide().AddTitle("Small");
         var pdfOptions = new PdfCreateOptions();
-        pdfOptions.PageSetup.Size = new PdfPageSize(OfficeLength.Points(288), OfficeLength.Points(144));
+        pdfOptions.PageSetup.Size = new OfficePageSize(OfficeLength.Points(288), OfficeLength.Points(144));
 
         Assert.Throws<ArgumentException>(() => presentation.ToPdf(new PowerPointPdfExportOptions {
             PageLayout = layout, PdfOptions = pdfOptions

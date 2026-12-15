@@ -55,7 +55,7 @@ public sealed class ExcelChartAutomaticAppearanceTests {
         using ExcelDocument document = ExcelDocument.Load(path);
         // The sheet prints at 100 %; a wide page keeps both charts on the first page.
         byte[] pdf = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(1600), OfficeLength.Points(1000))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(1600), OfficeLength.Points(1000))
         }).ToBytes();
 
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(pdf));

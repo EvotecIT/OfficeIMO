@@ -75,7 +75,7 @@ public sealed class PrintLayoutOptions {
     /// <summary>Keeps only the odd or even document pages of <see cref="Pages"/>, for manual two-sided printing.</summary>
     public PrintPageSubset PageSubset { get; set; }
     /// <summary>Paper size, or null for the printer's own default paper. A4 is used when no printer names one.</summary>
-    public PdfPageSize? PaperSize { get; set; }
+    public OfficePageSize? PaperSize { get; set; }
     /// <summary>Paper orientation. By default each sheet turns to the orientation that shows its pages largest.</summary>
     public PrintOrientation Orientation { get; set; } = PrintOrientation.Automatic;
     /// <summary>Source pages on each sheet: 1, 2, 4, 6, or 9, row by row.</summary>

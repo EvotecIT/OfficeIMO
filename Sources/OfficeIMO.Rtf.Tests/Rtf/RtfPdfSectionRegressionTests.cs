@@ -150,7 +150,7 @@ public class RtfPdfSectionRegressionTests {
         third.PageSetup.Landscape(false);
         third.AddParagraph("Explicit portrait body");
         var caller = new PdfCore.PdfCreateOptions { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic(), PageSetup = {
-            Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)),
+            Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(500)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(17) }
         } };
 

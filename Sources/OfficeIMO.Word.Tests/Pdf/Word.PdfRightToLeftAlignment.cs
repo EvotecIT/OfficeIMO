@@ -141,8 +141,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = Assert.Single(pdf.GetPages());
@@ -185,8 +185,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     private static List<Letter> ConvertDocument(WordDocument document) {
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return Assert.Single(pdf.GetPages()).Letters.ToList();
@@ -255,8 +255,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         }
         return document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400), OfficeIMO.OfficeLength.Points(700)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
     }

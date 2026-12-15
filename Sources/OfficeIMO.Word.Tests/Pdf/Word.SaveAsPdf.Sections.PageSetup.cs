@@ -20,8 +20,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(320)),
-                Margins = new PdfCore.PdfPageMargins(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(320)),
+                Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Points(80),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36),OfficeIMO.OfficeLength.Points(36))
             });
         }
 
@@ -45,8 +45,8 @@ public partial class Word {
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(240)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(420),OfficeIMO.OfficeLength.Points(240)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36))
             });
         }
 

@@ -69,8 +69,8 @@ public partial class Word {
         if (side == "repeated-merged-header") table.MergeCells(3, 0, 4, 1);
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (repeated) {
-            options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(180));
-            options.Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(20));
+            options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(180));
+            options.Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20));
         }
         using var converted = document.ToPdf(options);
         using var pdf = PdfPigDocument.Open(converted.ToBytes());
@@ -124,8 +124,8 @@ public partial class Word {
         }
         if (profile == "header-nil") table.Rows[0].Cells[0].Borders.BottomStyle = WordBorderStyle.Nil;
         using var converted = document.ToPdf(new WordPdfExportOptions {
-            IncludePageNumbers = false, PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(180)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(20))
+            IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(180)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
         });
         using var pdf = PdfPigDocument.Open(converted.ToBytes());
         Assert.True(pdf.NumberOfPages > 1);

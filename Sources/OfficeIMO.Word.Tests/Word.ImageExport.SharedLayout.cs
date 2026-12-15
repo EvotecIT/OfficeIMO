@@ -129,10 +129,10 @@ public sealed class WordSharedPageLayoutTests {
     public void SharedLayoutHonorsConversionSettingsAndClonesThem() {
         using WordDocument document = CreateDocument();
         var options = new WordImageExportOptions {
-            LayoutOptions = new WordPdfExportOptions { PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }
+            LayoutOptions = new WordPdfExportOptions { PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)), PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }
         };
         WordImageExportOptions clone = options.Clone();
-        options.LayoutOptions.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(800));
+        options.LayoutOptions.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(700),OfficeIMO.OfficeLength.Points(800));
         var expected = document.ConvertToPdfWithEvidence(clone.LayoutOptions).ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg });
         clone.Format = OfficeImageExportFormat.Svg;
         var actual = document.ToImages(clone);

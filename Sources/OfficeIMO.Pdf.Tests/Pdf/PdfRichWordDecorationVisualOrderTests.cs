@@ -18,7 +18,7 @@ public sealed class PdfRichWordDecorationVisualOrderTests {
                 0x05D3, 0x05D5, 0x05D6 }).ToArray());
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),
             TextShapingMode = PdfTextShapingMode.UnicodeScalar, CompressContentStreams = false

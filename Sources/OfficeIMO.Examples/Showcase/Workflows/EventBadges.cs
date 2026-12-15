@@ -35,10 +35,10 @@ namespace OfficeIMO.Examples.Showcase.Workflows {
                 }
             }), new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(OfficeLength.Points(sheetWidth), OfficeLength.Points(sheetHeight)),
+                    Size = new OfficePageSize(OfficeLength.Points(sheetWidth), OfficeLength.Points(sheetHeight)),
                     Margins = { Left = OfficeLength.Points(slug + 24), Right = OfficeLength.Points(slug + 24), Top = OfficeLength.Points(slug + 24), Bottom = OfficeLength.Points(slug + 24) }
                 }, DefaultFontSize = OfficeLength.Points(10),
-                PrintProductionPageBoxes = new PdfPrintProductionPageBoxes(PdfPageMargins.Uniform(OfficeLength.Points(slug)), PdfPageMargins.Uniform(OfficeLength.Points(slug - bleed))),
+                PrintProductionPageBoxes = new PdfPrintProductionPageBoxes(OfficeInsets.Uniform(OfficeLength.Points(slug)), OfficeInsets.Uniform(OfficeLength.Points(slug - bleed))),
                 PageBackgroundShapes = cropMarks
             });
             pdfWithInfo.UpdateProperties(new PdfDocumentProperties { Title = "Workshop event badges", Author = "OfficeIMO" });

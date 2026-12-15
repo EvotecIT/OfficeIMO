@@ -106,14 +106,14 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Sets the document-wide default page size used by top-level flow and composed pages.</summary>
-    internal PdfDocument Size(PdfPageSize size) {
+    internal PdfDocument Size(OfficePageSize size) {
         OptionsToChange.PageSize = size;
         return this;
     }
 
     /// <summary>Sets the document-wide default page size in points.</summary>
     internal PdfDocument Size(double width, double height) {
-        OptionsToChange.PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
+        OptionsToChange.PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(height));
         return this;
     }
 
@@ -224,19 +224,19 @@ public sealed partial class PdfDocument {
 
     /// <summary>Sets uniform document-wide default page margins in points.</summary>
     internal PdfDocument Margin(double all) {
-        OptionsToChange.Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(all));
+        OptionsToChange.Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(all));
         return this;
     }
 
     /// <summary>Sets document-wide default page margins from a reusable margin value.</summary>
-    internal PdfDocument Margin(PdfPageMargins margins) {
+    internal PdfDocument Margin(OfficeInsets margins) {
         OptionsToChange.Margins = margins;
         return this;
     }
 
     /// <summary>Sets document-wide default page margins in points.</summary>
     internal PdfDocument Margin(double left, double top, double right, double bottom) {
-        OptionsToChange.Margins = new PdfPageMargins(OfficeIMO.OfficeLength.Points(left),OfficeIMO.OfficeLength.Points(top),OfficeIMO.OfficeLength.Points(right),OfficeIMO.OfficeLength.Points(bottom));
+        OptionsToChange.Margins = new OfficeInsets(OfficeIMO.OfficeLength.Points(left),OfficeIMO.OfficeLength.Points(top),OfficeIMO.OfficeLength.Points(right),OfficeIMO.OfficeLength.Points(bottom));
         return this;
     }
 

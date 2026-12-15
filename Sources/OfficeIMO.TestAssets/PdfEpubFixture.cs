@@ -39,7 +39,7 @@ internal static class PdfEpubFixture {
 
     private static PdfDocument NewDocument(int width, int height) {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(Pt(width), Pt(height)) },
+            PageSetup = { Size = new OfficePageSize(Pt(width), Pt(height)) },
             CreateOutlineFromHeadings = false,
             DefaultFont = PdfStandardFont.Helvetica
         });

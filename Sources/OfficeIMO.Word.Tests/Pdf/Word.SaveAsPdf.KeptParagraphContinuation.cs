@@ -70,7 +70,7 @@ public partial class Word {
         }
         ConfigurePartialColumnParagraph(document.AddParagraph("After"));
         var options = CellPaginationOptions();
-        options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
+        options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
         options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 6 }).KeepingResourcesOf(options.PdfOptions);
         using var input = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(input);
@@ -124,7 +124,7 @@ public partial class Word {
         }
         ConfigurePartialColumnParagraph(document.AddParagraph("After"));
         var options = CellPaginationOptions();
-        options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
+        options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(121));
         options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 6 }).KeepingResourcesOf(options.PdfOptions);
         using var input = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(input);
@@ -181,7 +181,7 @@ public partial class Word {
         }
         ConfigurePartialColumnParagraph(document.AddParagraph("After"));
         var options = CellPaginationOptions();
-        options.PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(101));
+        options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(101));
         options.PdfOptions = (new OfficeIMO.Pdf.PdfCreateOptions { MaxGeneratedPages = 6 }).KeepingResourcesOf(options.PdfOptions);
         using var input = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(input);

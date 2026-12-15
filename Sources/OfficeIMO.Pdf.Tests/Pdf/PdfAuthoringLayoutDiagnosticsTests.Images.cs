@@ -166,7 +166,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             var report = new PdfConversionReport();
             var options = CreateOptions(report);
             if (!diagnostics) options = new PdfCreateOptions { PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9) };
             options.AddEmbeddedFile(new PdfEmbeddedFile("attachment.bin", new byte[65536]));

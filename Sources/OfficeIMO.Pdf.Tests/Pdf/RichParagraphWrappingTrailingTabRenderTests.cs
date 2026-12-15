@@ -290,7 +290,7 @@ public partial class RichParagraphWrappingTests {
     public void ParagraphTabs_WidowCarriedLeaderRefreshesItsFontBox(bool exact, double stop) {
         byte[] Render(int count, bool floating) {
             PdfCreateOptions options = TrailingTabInkOptions();
-            options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(400D), global::OfficeIMO.OfficeLength.Points(240D));
+            options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(400D), global::OfficeIMO.OfficeLength.Points(240D));
             options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = options.PageSetup.Margins.Top = options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(40D);
             var document = PdfDocument.Create(options);
             if (floating) document.Table(new[] { new[] { "T" } }, style: new PdfTableStyle {
@@ -385,7 +385,7 @@ public partial class RichParagraphWrappingTests {
     private static PdfCreateOptions TrailingTabOptions() => new PdfCreateOptions {
         BackgroundColor = null,
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360D), global::OfficeIMO.OfficeLength.Points(220D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360D), global::OfficeIMO.OfficeLength.Points(220D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(36D), Right = global::OfficeIMO.OfficeLength.Points(36D), Top = global::OfficeIMO.OfficeLength.Points(36D), Bottom = global::OfficeIMO.OfficeLength.Points(36D) }
         },
         DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12D)

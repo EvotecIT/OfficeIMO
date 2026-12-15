@@ -22,7 +22,7 @@ public class PdfPageWorkflowCancellationTests {
             () => document.Pages.Rotate(90, selection, token),
             () => document.Pages.RotateBy(90, selection, token),
             () => document.Pages.SetCropBox(20, 20, 400, 700, selection, token),
-            () => document.Pages.Resize(new PdfPageResizeOptions(PdfPageSizes.Letter), selection, token),
+            () => document.Pages.Resize(new PdfPageResizeOptions(OfficePageSizes.Letter), selection, token),
             () => document.Pages.CropAndTranslate(20, 20, 400, 700, selection, token),
             () => document.Pages.DestructiveCrop(20, 20, 400, 700, new PdfDestructiveCropOptions(), selection, token),
             () => document.Pages.ApplyAttributes(new[] { PdfPageAttributeEdit.RotateBy(90, selection) }, token),
@@ -113,7 +113,7 @@ public class PdfPageWorkflowCancellationTests {
         byte[] source = CreateSource();
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        var options = new PdfPageResizeOptions(PdfPageSizes.Letter);
+        var options = new PdfPageResizeOptions(OfficePageSizes.Letter);
         Assert.Throws<OperationCanceledException>(() => PdfPageEditor.ResizePages(source, options, selection: null, cancellation.Token));
     }
 

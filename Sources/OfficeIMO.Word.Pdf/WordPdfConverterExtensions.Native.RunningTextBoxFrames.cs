@@ -204,7 +204,7 @@ public static partial class WordPdfConverterExtensions {
     /// Lays out the box's paragraphs exactly as the story lays out its own: the same paragraph route,
     /// spacing and contextual-spacing rules, markers, shading and borders, at the box's content width.
     /// </summary>
-    private static void RenderNativeTextBoxFrameContent(PdfCore.PdfContentBuilder builder, PdfCore.PdfPageSize pageSize,
+    private static void RenderNativeTextBoxFrameContent(PdfCore.PdfContentBuilder builder, global::OfficeIMO.OfficePageSize pageSize,
         WordSection section, IReadOnlyList<WordParagraph> paragraphs, Func<WordParagraph, (int Level, string Marker)?> getMarker,
         NativeNoteNumbering notes, WordPdfExportOptions? options, NativeDocumentDefaults defaults, NativeFontMap fontMap,
         double contentWidth) {
@@ -222,7 +222,7 @@ public static partial class WordPdfConverterExtensions {
     /// Qualifies every visible box of the paragraph and selects the paragraph's own content. With the
     /// document defaults it also checks the paint the frame reproduces and the body text it must clear.
     /// </summary>
-    private static bool TryCollectNativePlacedRunningTextBoxes(PdfCore.PdfPageSize pageSize, WordParagraph paragraph,
+    private static bool TryCollectNativePlacedRunningTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, WordSection section, WordPdfExportOptions? options,
         out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own,
         NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null) {
@@ -277,7 +277,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Admits an anchored body picture without wrapping whose position resolves without pagination.</summary>
     private static bool CanPlaceNativeBodyPicture(WordImage picture, WordSection section, WordPdfExportOptions? options,
-        PdfCore.PdfPageSize pageSize) {
+        global::OfficeIMO.OfficePageSize pageSize) {
         OfficeXmlNode drawing = picture.DrawingNode();
         if (drawing.Child(WordXml.Wp, "anchor").IsNone ||
             !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
@@ -288,7 +288,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Resolves an anchored rectangular text box to its page rectangle without modifying source XML.</summary>
     private static bool TryGetNativePlacedTextBoxFrame(WordTextBox box, WordSection section, WordPdfExportOptions? options,
-        PdfCore.PdfPageSize page, out NativePlacedTextBoxFrame? frame) {
+        global::OfficeIMO.OfficePageSize page, out NativePlacedTextBoxFrame? frame) {
         frame = null;
         OfficeXmlNode properties = box.ShapePropertiesNode();
         OfficeXmlNode drawing = box.DrawingNode();
@@ -321,7 +321,7 @@ public static partial class WordPdfConverterExtensions {
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;
         string? verticalReference = layout.VerticalRelativeFrom == "line" ? "paragraph" : layout.VerticalRelativeFrom;
-        PdfCore.PdfPageMargins margins = GetNativeMargins(section, options, (0D, 0D));
+        global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section, options, (0D, 0D));
         double width = layout.WidthPoints, height = layout.HeightPoints;
         OfficeXmlNode anchor = box.AnchorNode();
         OfficeXmlNode relativeWidth = anchor.IsNone ? default : anchor.Child(WordXml.Wp14, "sizeRelH");

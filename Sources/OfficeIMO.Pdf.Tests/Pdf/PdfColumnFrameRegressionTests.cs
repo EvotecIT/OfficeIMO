@@ -9,7 +9,7 @@ public sealed class PdfColumnFrameRegressionTests {
     [Fact]
     public void Columns_KeptPanelAndCaptionStayTogetherAfterWidthDrivenReadmission() {
         var options = new PdfCreateOptions { BackgroundColor = null, PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(792)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612), global::OfficeIMO.OfficeLength.Points(792)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(72), Right = global::OfficeIMO.OfficeLength.Points(72), Top = global::OfficeIMO.OfficeLength.Points(72), Bottom = global::OfficeIMO.OfficeLength.Points(72) }
         }, MaxGeneratedPages = 3 };
         var columns = new PdfMultiColumnOptions { BalanceLastPage = false, ColumnDefinitions = new[] {
@@ -272,7 +272,7 @@ public sealed class PdfColumnFrameRegressionTests {
     private static PdfCreateOptions Options() => new() {
         BackgroundColor = null,
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(300)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(300)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12), CompressContentStreams = false
     };

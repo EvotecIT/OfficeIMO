@@ -26,8 +26,8 @@ public partial class PdfPageEditorTests {
         PdfDocumentInfo info = PdfInspector.Inspect(edited);
         Assert.Equal("Editor sample", info.Metadata.Title);
         Assert.Equal(2, info.PageCount);
-        Assert.Equal(595, info.Pages[0].Width);
-        Assert.Equal(842, info.Pages[0].Height);
+        Assert.Equal(595.276, info.Pages[0].Width, 3);
+        Assert.Equal(841.89, info.Pages[0].Height, 2);
         Assert.Equal(300, info.Pages[1].Width);
         Assert.Equal(500, info.Pages[1].Height);
     }

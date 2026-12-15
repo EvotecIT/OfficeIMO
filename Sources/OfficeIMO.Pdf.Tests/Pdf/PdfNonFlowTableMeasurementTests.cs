@@ -183,7 +183,7 @@ public sealed class PdfNonFlowTableMeasurementTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(300D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300D), global::OfficeIMO.OfficeLength.Points(300D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(32D), Right = global::OfficeIMO.OfficeLength.Points(32D), Top = global::OfficeIMO.OfficeLength.Points(32D), Bottom = global::OfficeIMO.OfficeLength.Points(32D) }
         },
         DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D)

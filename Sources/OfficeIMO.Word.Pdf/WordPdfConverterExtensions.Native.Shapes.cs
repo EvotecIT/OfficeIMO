@@ -53,8 +53,8 @@ namespace OfficeIMO.Word.Pdf {
                 !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
                 layout.Wrap != WordDrawingWrapKind.None) return false;
             if (GetNativeShapeDimensions(shape) is not { } size || CreateNativeShape(shape) is not { } nativeShape) return false;
-            PdfCore.PdfPageMargins margins = section == null
-                ? PdfCore.PdfPageMargins.Uniform(global::OfficeIMO.OfficeLength.Points(0D))
+            global::OfficeIMO.OfficeInsets margins = section == null
+                ? global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(0D))
                 : GetNativeMargins(section, options);
             if (!TryResolveNativeAnchoredImagePlacement(shape._document, drawing, layout, section, pdf.PageSize, margins,
                     size.Width, size.Height, out NativeAnchoredImagePlacement placement)) return false;

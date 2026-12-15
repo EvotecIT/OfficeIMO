@@ -11,7 +11,7 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
     private static bool TryPrepareNativeAnchoredImageItem(object sourceIdentity, WordImage image,
         byte[] bytes, double width, double height, WordSection? section,
-        PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins, WordPdfExportOptions? options,
+        global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins, WordPdfExportOptions? options,
         string source, out PdfCore.PdfCanvasAnchoredImageItem? item, out string? unsupportedReason, bool runningStory = false) {
         item = null;
         unsupportedReason = null;
@@ -51,7 +51,7 @@ public static partial class WordPdfConverterExtensions {
     /// </summary>
 
     private static bool TryResolveNativeAnchoredImageSource(WordDocument document, OfficeXmlNode drawing, WordSection? section,
-        PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins, double width, double height,
+        global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins, double width, double height,
         out WordDrawingLayoutInfo layout, out NativeAnchoredImagePlacement placement,
         out PdfCore.PdfImageTextExclusion? exclusion, out string? unsupportedReason) {
         placement = default;

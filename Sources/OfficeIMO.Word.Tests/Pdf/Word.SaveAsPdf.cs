@@ -339,7 +339,7 @@ public partial class Word {
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 Orientation = orientation,
-                PageSize = PdfCore.PdfPageSizes.A4
+                PageSize = global::OfficeIMO.OfficePageSizes.A4
             });
         }
 
@@ -389,7 +389,7 @@ public partial class Word {
     public void Test_WordDocument_SaveAsPdf_CustomPageSize() {
         string docPath = Path.Combine(_directoryWithFiles, "PdfCustomSize.docx");
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfCustomSize.pdf");
-        PdfCore.PdfPageSize size = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500));
+        global::OfficeIMO.OfficePageSize size = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500));
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Hello World");
@@ -420,7 +420,7 @@ public partial class Word {
             document.AddParagraph("Hello World");
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Centimeters(marginCm))
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Centimeters(marginCm))
             });
         }
 
@@ -442,7 +442,7 @@ public partial class Word {
             document.Save();
 
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                Margins = new OfficeIMO.Pdf.PdfPageMargins(OfficeIMO.OfficeLength.Centimeters(1),OfficeIMO.OfficeLength.Centimeters(3),OfficeIMO.OfficeLength.Centimeters(2),OfficeIMO.OfficeLength.Centimeters(2))
+                Margins = new global::OfficeIMO.OfficeInsets(OfficeIMO.OfficeLength.Centimeters(1),OfficeIMO.OfficeLength.Centimeters(3),OfficeIMO.OfficeLength.Centimeters(2),OfficeIMO.OfficeLength.Centimeters(2))
             });
         }
 
@@ -499,14 +499,14 @@ public partial class Word {
 
         double w1 = double.Parse(boxes[0].Groups["w"].Value, CultureInfo.InvariantCulture);
         double h1 = double.Parse(boxes[0].Groups["h"].Value, CultureInfo.InvariantCulture);
-        PdfCore.PdfPageSize a4 = PdfCore.PdfPageSizes.A4.Landscape();
+        global::OfficeIMO.OfficePageSize a4 = global::OfficeIMO.OfficePageSizes.A4.Landscape();
         Assert.True(System.Math.Abs(w1 - a4.Width.ToPoints()) < 1);
         Assert.True(System.Math.Abs(h1 - a4.Height.ToPoints()) < 1);
 
         double w2 = double.Parse(boxes[1].Groups["w"].Value, CultureInfo.InvariantCulture);
         double h2 = double.Parse(boxes[1].Groups["h"].Value, CultureInfo.InvariantCulture);
-        Assert.True(System.Math.Abs(w2 - PdfCore.PdfPageSizes.A5.Width.ToPoints()) < 1);
-        Assert.True(System.Math.Abs(h2 - PdfCore.PdfPageSizes.A5.Height.ToPoints()) < 1);
+        Assert.True(System.Math.Abs(w2 - global::OfficeIMO.OfficePageSizes.A5.Width.ToPoints()) < 1);
+        Assert.True(System.Math.Abs(h2 - global::OfficeIMO.OfficePageSizes.A5.Height.ToPoints()) < 1);
 
         Assert.True(w1 > h1);
         Assert.True(h2 > w2);

@@ -122,7 +122,7 @@ internal static class IppPdfPrinter {
         return printer.MediaSizes.Any(media => media.LeftMargin is not null) ? false : null;
     }
 
-    private static PdfPageSize SizeOf(int width, int height) => new(OfficeLength.Points(width / 2540D * 72D), OfficeLength.Points(height / 2540D * 72D));
+    private static OfficePageSize SizeOf(int width, int height) => new(OfficeLength.Points(width / 2540D * 72D), OfficeLength.Points(height / 2540D * 72D));
 
     internal static async Task<PrintSubmission> SubmitAsync(IppPrinterEndpoint endpoint, PrintJob job, PrintDeliveryOptions options,
         PrinterCapabilityCache cache, CancellationToken token, bool refuseIgnored = false) {
@@ -316,14 +316,14 @@ internal static class IppPdfPrinter {
             else plan.Ignored.Add(PrintSettingKind.Quality);
         }
 
-        PdfPageSize first = sheets.Sheets[0].PaperSize;
+        OfficePageSize first = sheets.Sheets[0].PaperSize;
         bool uniform = sheets.Sheets.All(sheet => PdfPrinterMediaNames.SameSize(sheet.PaperSize, first));
         PrinterMedia?[] matches = sheets.Sheets.Select(sheet => PdfPrinterMediaNames.Match(mapped.Media, mapped.DefaultMedia, sheet.PaperSize)).ToArray();
         plan.MediaNames = matches.Select(match => match?.Id).ToArray();
         if (mapped.CustomMediaRanges.Count > 0) {
             // A size the printer neither lists nor accepts as a custom or roll size would be substituted or refused by the printer.
             for (int index = 0; index < matches.Length; index++) {
-                PdfPageSize paper = sheets.Sheets[index].PaperSize;
+                OfficePageSize paper = sheets.Sheets[index].PaperSize;
                 if (matches[index] is null && !mapped.CustomMediaRanges.Any(range => range.Contains(paper)))
                     plan.Ignored.Add(PrintSettingKind.Paper, IgnoredPrintSettings.Describe(paper));
             }
@@ -427,7 +427,7 @@ internal static class IppPdfPrinter {
     private static bool Accepts(IppPrinterCapabilities printer, string format) => printer.DocumentFormats.Contains(format, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>A media-col for the paper, using the printer's own dimensions for a matched size so they compare equal to its media database.</summary>
-    private static IppMedia MediaCol(PdfPageSize paper, PrinterMedia? match, IReadOnlyList<PrinterCustomMediaRange> ranges) {
+    private static IppMedia MediaCol(OfficePageSize paper, PrinterMedia? match, IReadOnlyList<PrinterCustomMediaRange> ranges) {
         if (match?.Size is { } size) paper = size;
         string? sizeName = match?.Id;
         double shortSide = Math.Min(paper.Width.ToPoints(), paper.Height.ToPoints()), longSide = Math.Max(paper.Width.ToPoints(), paper.Height.ToPoints());
@@ -439,7 +439,7 @@ internal static class IppPdfPrinter {
 
     private static int Hundredths(double points) => (int)Math.Round(points / 72D * 2540D, MidpointRounding.AwayFromZero);
 
-    private static PdfPageSize Size(IppMedia media) => PdfPrinterMediaNames.Portrait(media.Width / 2540D * 72D, media.Height / 2540D * 72D);
+    private static OfficePageSize Size(IppMedia media) => PdfPrinterMediaNames.Portrait(media.Width / 2540D * 72D, media.Height / 2540D * 72D);
 
     private static PrinterDpi Dpi(IppResolution resolution) => resolution.Units == IppResolutionUnits.DotsPerInch
         ? new(resolution.CrossFeed, resolution.Feed)

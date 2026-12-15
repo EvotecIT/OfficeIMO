@@ -76,8 +76,8 @@ public partial class Word {
         return document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D))
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D))
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
     }
 }

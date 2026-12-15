@@ -97,12 +97,12 @@ namespace OfficeIMO.Excel.Pdf {
         /// <summary>
         /// Optional first-party page size in PDF points.
         /// </summary>
-        public PdfCore.PdfPageSize? PageSize { get; set; }
+        public global::OfficeIMO.OfficePageSize? PageSize { get; set; }
 
         /// <summary>
         /// Optional first-party page margins in PDF points.
         /// </summary>
-        public PdfCore.PdfPageMargins? Margins { get; set; }
+        public global::OfficeIMO.OfficeInsets? Margins { get; set; }
 
         /// <summary>
         /// Controls whether sheets preserve worksheet coordinates or are reflowed as report tables.

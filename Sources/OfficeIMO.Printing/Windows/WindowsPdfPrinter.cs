@@ -121,8 +121,8 @@ internal static partial class WindowsPdfPrinter {
                 }
             }
             bool ticketQuality = WindowsPrintTicket.CarriesQuality(selections);
-            WindowsPrinterSettings.DevModeRequest Request(PdfPageSize paper) => settings.Request(paper, driverCopies, capabilities, ticketQuality);
-            void Configure(PdfPageSize paper) {
+            WindowsPrinterSettings.DevModeRequest Request(OfficePageSize paper) => settings.Request(paper, driverCopies, capabilities, ticketQuality);
+            void Configure(OfficePageSize paper) {
                 ConfigureMode(mode, driverDefaults, printerHandle, printer.Name, () => Request(paper), settings);
                 if (selections.Count > 0) VerifyTicket(tickets!, mode, modeBytes, ref selections, settings);
             }
@@ -134,10 +134,10 @@ internal static partial class WindowsPdfPrinter {
                 if (refusedKind != PrintSettingKind.Copies && !DriverTakes(out _)) driverCopies = declined;
             }
             Configure(sheets[0].PaperSize);
-            PdfPageSize currentPaper = sheets[0].PaperSize;
+            OfficePageSize currentPaper = sheets[0].PaperSize;
             dc = Native.CreateDC("WINSPOOL", printer.Name, null, mode);
             if (dc == IntPtr.Zero) throw GdiFailure("CreateDC");
-            void ResetPaper(PdfPageSize paper) {
+            void ResetPaper(OfficePageSize paper) {
                 Configure(paper);
                 IntPtr reset = Native.ResetDC(dc, mode);
                 if (reset == IntPtr.Zero) throw GdiFailure("ResetDC");
@@ -150,8 +150,8 @@ internal static partial class WindowsPdfPrinter {
             double x = 72d / Cap(LogPixelsX), y = 72d / Cap(LogPixelsY);
             var area = new PrintArea(Cap(PhysicalOffsetX) * x, Cap(PhysicalOffsetY) * y, Cap(8) * x, Cap(10) * y);
             // Every paper is tried before the job starts, so a setting or paper the driver does not take is known before anything prints.
-            PdfPageSize[] others = WindowsPrinterSettings.DeviceLayout(sheets, turnSheets, landscapeTurn).Select(page => page.Device).Distinct().Skip(1).ToArray();
-            foreach (PdfPageSize paper in others) {
+            OfficePageSize[] others = WindowsPrinterSettings.DeviceLayout(sheets, turnSheets, landscapeTurn).Select(page => page.Device).Distinct().Skip(1).ToArray();
+            foreach (OfficePageSize paper in others) {
                 token.ThrowIfCancellationRequested();
                 ResetPaper(paper);
             }
@@ -203,7 +203,7 @@ internal static partial class WindowsPdfPrinter {
                 foreach (PrintSheet sheet in sheets) steps.Add((sheet, copy == 0));
                 if (duplex && sheets.Count % 2 != 0 && copy + 1 < softwareCopies) steps.Add((null, false));
             }
-            (PdfPageSize Device, int QuarterTurns)[] layout = WindowsPrinterSettings.DeviceLayout(steps.Select(step => step.Sheet).ToArray(), turnSheets, landscapeTurn);
+            (OfficePageSize Device, int QuarterTurns)[] layout = WindowsPrinterSettings.DeviceLayout(steps.Select(step => step.Sheet).ToArray(), turnSheets, landscapeTurn);
             bool keep = softwareCopies > 1;
             bool gray = job.Plan.ColorMode == PrintColorMode.Grayscale;
             // Sheets render a few ahead on other cores at the device resolution read now; a paper change that alters it renders again below.
@@ -224,7 +224,7 @@ internal static partial class WindowsPdfPrinter {
                     if (Native.EndPage(dc) <= 0) throw GdiFailure("EndPage");
                     continue;
                 }
-                (PdfPageSize device, int quarterTurns) = layout[index];
+                (OfficePageSize device, int quarterTurns) = layout[index];
                 if (!SamePaper(device, currentPaper)) {
                     ResetPaper(device);
                     currentPaper = device;
@@ -285,7 +285,7 @@ internal static partial class WindowsPdfPrinter {
     }
 
     /// <summary>Draws the sheet's rows, 24-bit color or 8-bit gray, over the whole physical page, or at its own size on paper of another size.</summary>
-    private static void DrawPixels(IntPtr dc, SheetPixels sheet, bool gray, PdfPageSize paper, bool ownPaper) {
+    private static void DrawPixels(IntPtr dc, SheetPixels sheet, bool gray, OfficePageSize paper, bool ownPaper) {
         var header = new Native.BitmapInfo {
             Size = 40, Width = sheet.Width, Height = -sheet.Height, Planes = 1, BitCount = (ushort)(gray ? 8 : 24),
             ImageSize = checked((uint)sheet.Rows.Length), ColorsUsed = gray ? 256u : 0u
@@ -311,7 +311,7 @@ internal static partial class WindowsPdfPrinter {
 
     private const int LogPixelsX = 88, LogPixelsY = 90, PhysicalWidth = 110, PhysicalHeight = 111, PhysicalOffsetX = 112, PhysicalOffsetY = 113;
 
-    private static bool SamePaper(PdfPageSize first, PdfPageSize second) => WindowsPrinterSettings.SamePaper(first, second);
+    private static bool SamePaper(OfficePageSize first, OfficePageSize second) => WindowsPrinterSettings.SamePaper(first, second);
 
     private static string? ValidateOutput(string? sourcePath, PrinterInfo printer, string? outputPath) {
         if (!printer.RequiresOutputFile) {
@@ -348,7 +348,7 @@ internal static partial class WindowsPdfPrinter {
     }
 
     /// <summary>Whether the device page has the paper's size and orientation.</summary>
-    private static bool FeedsPaper(IntPtr dc, PdfPageSize paper) {
+    private static bool FeedsPaper(IntPtr dc, OfficePageSize paper) {
         int dpiX = Native.GetDeviceCaps(dc, LogPixelsX), dpiY = Native.GetDeviceCaps(dc, LogPixelsY);
         if (dpiX <= 0 || dpiY <= 0) throw new InvalidOperationException("The printer driver reported no resolution.");
         return Math.Abs(Native.GetDeviceCaps(dc, PhysicalWidth) * 72D / dpiX - paper.Width.ToPoints()) <= 3 &&

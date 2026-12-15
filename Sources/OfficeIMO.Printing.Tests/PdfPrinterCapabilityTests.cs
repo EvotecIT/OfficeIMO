@@ -96,41 +96,41 @@ public sealed class PdfPrinterCapabilityTests {
         });
         Assert.Equal(["Letter", "A4"], unsized.Media.Select(media => media.Name));
         Assert.All(unsized.Media, media => Assert.Null(media.Size));
-        Assert.Equal(9, WindowsPrinterSettings.ResolvePaperCode(PdfPageSizes.A4, unsized.Media));
+        Assert.Equal(9, WindowsPrinterSettings.ResolvePaperCode(OfficePageSizes.A4, unsized.Media));
     }
 
     [Fact]
     public void WindowsPaperCodesPreferTheDriverThenStandardCodesThenCustomSize() {
-        IReadOnlyList<PrinterMedia> driver = [new("120", "Vendor A4", PdfPageSizes.A4), new("256", "Custom", PdfPageSizes.A3)];
-        Assert.Equal(120, WindowsPrinterSettings.ResolvePaperCode(PdfPageSizes.A4.Landscape(), driver));
-        Assert.Equal(8, WindowsPrinterSettings.ResolvePaperCode(PdfPageSizes.A3, driver));
-        Assert.Equal(1, WindowsPrinterSettings.ResolvePaperCode(PdfPageSizes.Letter, []));
-        Assert.Equal(256, WindowsPrinterSettings.ResolvePaperCode(new PdfPageSize(OfficeLength.Points(250), OfficeLength.Points(400)), []));
+        IReadOnlyList<PrinterMedia> driver = [new("120", "Vendor A4", OfficePageSizes.A4), new("256", "Custom", OfficePageSizes.A3)];
+        Assert.Equal(120, WindowsPrinterSettings.ResolvePaperCode(OfficePageSizes.A4.Landscape(), driver));
+        Assert.Equal(8, WindowsPrinterSettings.ResolvePaperCode(OfficePageSizes.A3, driver));
+        Assert.Equal(1, WindowsPrinterSettings.ResolvePaperCode(OfficePageSizes.Letter, []));
+        Assert.Equal(256, WindowsPrinterSettings.ResolvePaperCode(new OfficePageSize(OfficeLength.Points(250), OfficeLength.Points(400)), []));
     }
 
     [Fact]
     public void FedPaperPrintersKeepOneOrientationAndTurnSheetsWhileFilePrintersFollowEachSheet() {
         // An HP LaserJet on the IPP class driver printed the portrait sheet of a landscape-portrait-landscape job shrunk onto landscape.
-        PdfPageSize landscape = PdfPageSizes.A4.Landscape(), portrait = PdfPageSizes.A4;
-        PrintSheet?[] steps = [Sheet(1, landscape), Sheet(2, portrait), null, Sheet(3, landscape), Sheet(4, PdfPageSizes.Letter)];
+        OfficePageSize landscape = OfficePageSizes.A4.Landscape(), portrait = OfficePageSizes.A4;
+        PrintSheet?[] steps = [Sheet(1, landscape), Sheet(2, portrait), null, Sheet(3, landscape), Sheet(4, OfficePageSizes.Letter)];
 
         var printer = WindowsPrinterSettings.DeviceLayout(steps, turnSheets: true, landscapeTurn: 90);
-        Assert.Equal([landscape, landscape, landscape, landscape, PdfPageSizes.Letter], printer.Select(step => step.Device));
+        Assert.Equal([landscape, landscape, landscape, landscape, OfficePageSizes.Letter], printer.Select(step => step.Device));
         Assert.Equal([0, 3, 0, 0, 0], printer.Select(step => step.QuarterTurns)); // Portrait turns clockwise, the driver then turns it upright.
         Assert.Equal(1, WindowsPrinterSettings.DeviceLayout(steps, turnSheets: true, landscapeTurn: 270)[1].QuarterTurns);
         Assert.Equal(1, WindowsPrinterSettings.DeviceLayout([Sheet(1, portrait), Sheet(2, landscape)], turnSheets: true, landscapeTurn: 90)[1].QuarterTurns);
 
         var file = WindowsPrinterSettings.DeviceLayout(steps, turnSheets: false, landscapeTurn: 0);
-        Assert.Equal([landscape, portrait, portrait, landscape, PdfPageSizes.Letter], file.Select(step => step.Device));
+        Assert.Equal([landscape, portrait, portrait, landscape, OfficePageSizes.Letter], file.Select(step => step.Device));
         Assert.All(file, step => Assert.Equal(0, step.QuarterTurns));
 
-        static PrintSheet Sheet(int number, PdfPageSize paper) => new(number, paper, []);
+        static PrintSheet Sheet(int number, OfficePageSize paper) => new(number, paper, []);
     }
 
     [Fact]
     public void DevModeCompositionWritesDriverCopiesCustomPaperSourceAndDuplex() {
         byte[] mode = DriverDefaults(fields: WindowsPrinterSettings.FieldPaperLength | 0x40000);
-        var paper = new PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(250));
+        var paper = new OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(250));
         var request = new WindowsPrinterSettings.DevModeRequest(paper, WindowsPrinterSettings.CustomPaperCode, PrintDuplex.LongEdge, "260", 3);
         WindowsPrinterSettings.ComposeDevMode(mode, request);
         Assert.Equal(2, BitConverter.ToInt16(mode, WindowsPrinterSettings.DevModeOrientation));
@@ -149,7 +149,7 @@ public sealed class PdfPrinterCapabilityTests {
         Assert.Null(WindowsPrinterSettings.FindRejectedSetting(mode, request));
         Assert.Equal(0xEE, mode[^1]); // Driver-private trailing data is preserved.
 
-        var standard = new WindowsPrinterSettings.DevModeRequest(PdfPageSizes.A4, 9, PrintDuplex.PrinterDefault, null, 1);
+        var standard = new WindowsPrinterSettings.DevModeRequest(OfficePageSizes.A4, 9, PrintDuplex.PrinterDefault, null, 1);
         WindowsPrinterSettings.ComposeDevMode(mode, standard);
         Assert.Equal(0, BitConverter.ToInt32(mode, WindowsPrinterSettings.DevModeFields) & (WindowsPrinterSettings.FieldPaperLength | WindowsPrinterSettings.FieldPaperWidth));
         Assert.Equal(1, BitConverter.ToInt16(mode, WindowsPrinterSettings.DevModeCopies));
@@ -158,7 +158,7 @@ public sealed class PdfPrinterCapabilityTests {
     [Fact]
     public void DevModeVerificationNamesTheSettingTheDriverChanged() {
         byte[] mode = DriverDefaults(fields: 0);
-        var request = new WindowsPrinterSettings.DevModeRequest(PdfPageSizes.A4, 9, PrintDuplex.ShortEdge, "7", 2);
+        var request = new WindowsPrinterSettings.DevModeRequest(OfficePageSizes.A4, 9, PrintDuplex.ShortEdge, "7", 2);
         WindowsPrinterSettings.ComposeDevMode(mode, request);
         byte[] copies = (byte[])mode.Clone();
         copies[WindowsPrinterSettings.DevModeCopies] = 1;
@@ -208,7 +208,7 @@ public sealed class PdfPrinterCapabilityTests {
     [Fact]
     public void DevModeCarriesPrintQualityAndMediaTypeAndNamesThemWhenTheDriverDropsThem() {
         byte[] mode = DriverDefaults(fields: 0);
-        var request = new WindowsPrinterSettings.DevModeRequest(PdfPageSizes.A4, 9, PrintDuplex.PrinterDefault, null, 1, PrintQuality.Draft, "258");
+        var request = new WindowsPrinterSettings.DevModeRequest(OfficePageSizes.A4, 9, PrintDuplex.PrinterDefault, null, 1, PrintQuality.Draft, "258");
         WindowsPrinterSettings.ComposeDevMode(mode, request);
 
         Assert.Equal(-1, BitConverter.ToInt16(mode, WindowsPrinterSettings.DevModePrintQuality)); // DMRES_DRAFT
@@ -232,10 +232,10 @@ public sealed class PdfPrinterCapabilityTests {
         });
         Assert.Equal(new[] { "1", "258" }, capabilities.MediaTypes.Select(type => type.Id));
         Assert.False(Assert.Single(capabilities.CustomMediaRanges).IsRoll);
-        PrintPlan a4 = Sheet(PdfPageSizes.A4);
+        PrintPlan a4 = Sheet(OfficePageSizes.A4);
 
         Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions { MediaTypeId = "258", PaperSourceId = "7" }, capabilities, a4).Ignored.Count);
-        Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions(), capabilities, Sheet(new PdfPageSize(OfficeLength.Points(288), OfficeLength.Points(432)))).Ignored.Count);
+        Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions(), capabilities, Sheet(new OfficePageSize(OfficeLength.Points(288), OfficeLength.Points(432)))).Ignored.Count);
         // A simplex printer prints single-sided whether or not it is asked to.
         Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions { Duplex = PrintDuplex.SingleSided }, capabilities, a4).Ignored.Count);
         WindowsJobSettings left = WindowsJobSettings.Resolve(new PrintDeliveryOptions {
@@ -248,7 +248,7 @@ public sealed class PdfPrinterCapabilityTests {
             WindowsJobSettings.Resolve(new PrintDeliveryOptions { MediaTypeId = "3", RequireExactSettings = true }, capabilities, a4).Ignored.ThrowIfExactRequired()).Reason);
 
         // A sheet with no paper code that is larger than the 8.5 x 14 inch custom range prints on the driver's own paper.
-        PrintPlan large = Sheet(new PdfPageSize(OfficeLength.Points(700), OfficeLength.Points(1100)));
+        PrintPlan large = Sheet(new OfficePageSize(OfficeLength.Points(700), OfficeLength.Points(1100)));
         WindowsJobSettings fitted = WindowsJobSettings.Resolve(new PrintDeliveryOptions(), capabilities, large);
         Assert.Equal(PrintSettingKind.Paper, Assert.Single(fitted.Ignored.ToList()).Kind);
         Assert.Equal(WindowsPrinterSettings.DriverPaperCode, fitted.Request(large.Sheets[0].PaperSize, 1, capabilities, false).PaperCode);
@@ -256,18 +256,18 @@ public sealed class PdfPrinterCapabilityTests {
         PrinterCapabilities letter = WindowsPrinterSettings.BuildCapabilities("Office", new WindowsPrinterSettings.DriverCapabilities {
             PaperCodes = [1], PaperSizes = [(2159, 2794)], PaperNames = ["Letter"], MinimumExtent = (762, 1270), MaximumExtent = (2000, 3556)
         });
-        Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions(), letter, Sheet(PdfPageSizes.Letter)).Ignored.Count);
-        Assert.True(WindowsJobSettings.Resolve(new PrintDeliveryOptions(), letter, a4).IgnoresPaper(PdfPageSizes.A4));
+        Assert.Equal(0, WindowsJobSettings.Resolve(new PrintDeliveryOptions(), letter, Sheet(OfficePageSizes.Letter)).Ignored.Count);
+        Assert.True(WindowsJobSettings.Resolve(new PrintDeliveryOptions(), letter, a4).IgnoresPaper(OfficePageSizes.A4));
 
-        static PrintPlan Sheet(PdfPageSize paper) => new(1, [1], [new PrintSheet(1, paper, [])]);
+        static PrintPlan Sheet(OfficePageSize paper) => new(1, [1], [new PrintSheet(1, paper, [])]);
     }
 
     [Fact]
     public void SheetsOnOtherPaperAreCenteredAtTheirOwnSizeAndReducedOnlyToFit() {
         // Letter paper at 100 dpi is 850 x 1100 pixels.
-        Assert.Equal((0, 0, 850, 1100), WindowsPrinterSettings.PlaceSheet(PdfPageSizes.A4, ownPaper: true, 850, 1100, 100, 100));
-        Assert.Equal((225, 250, 400, 600), WindowsPrinterSettings.PlaceSheet(new PdfPageSize(OfficeLength.Points(288), OfficeLength.Points(432)), false, 850, 1100, 100, 100));
-        Assert.Equal((0, 125, 850, 850), WindowsPrinterSettings.PlaceSheet(new PdfPageSize(OfficeLength.Points(1224), OfficeLength.Points(1224)), false, 850, 1100, 100, 100));
+        Assert.Equal((0, 0, 850, 1100), WindowsPrinterSettings.PlaceSheet(OfficePageSizes.A4, ownPaper: true, 850, 1100, 100, 100));
+        Assert.Equal((225, 250, 400, 600), WindowsPrinterSettings.PlaceSheet(new OfficePageSize(OfficeLength.Points(288), OfficeLength.Points(432)), false, 850, 1100, 100, 100));
+        Assert.Equal((0, 125, 850, 850), WindowsPrinterSettings.PlaceSheet(new OfficePageSize(OfficeLength.Points(1224), OfficeLength.Points(1224)), false, 850, 1100, 100, 100));
     }
 
     [Theory]

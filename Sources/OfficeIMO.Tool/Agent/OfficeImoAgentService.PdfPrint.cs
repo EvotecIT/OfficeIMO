@@ -42,7 +42,7 @@ internal sealed partial class OfficeImoAgentService {
                 _ => throw new AgentUsageException("colorMode must be color or grayscale.")
             },
             PaperSize = paper.ToLowerInvariant() switch {
-                "a4" => PdfPageSizes.A4, "letter" => PdfPageSizes.Letter, "legal" => PdfPageSizes.Legal, "a3" => PdfPageSizes.A3,
+                "a4" => OfficePageSizes.A4, "letter" => OfficePageSizes.Letter, "legal" => OfficePageSizes.Legal, "a3" => OfficePageSizes.A3,
                 _ => throw new AgentUsageException("paper must be A4, Letter, Legal, or A3.")
             },
             Orientation = orientation.ToLowerInvariant() switch {

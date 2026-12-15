@@ -132,8 +132,8 @@ public sealed class WordPdfJustificationPolicyTests {
         string? notes = WordPartXml.Footnotes(document)?.OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(320)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(320)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal(body, WordPartXml.Document(document).OuterXml);

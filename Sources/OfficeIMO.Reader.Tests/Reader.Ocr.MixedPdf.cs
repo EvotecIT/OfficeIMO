@@ -67,7 +67,7 @@ public sealed class ReaderMixedPdfOcrTests {
     [Fact]
     public void MixedPageThresholdUsesTheVisibleCropBoxInSourceCoordinates() {
         var pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220))
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220))
         } });
         pdf.Content.Canvas(canvas => canvas
             .Image(PdfPngTestImages.CreateRgbPng(230, 230, 230), global::OfficeIMO.OfficeLength.Points(150),
@@ -103,7 +103,7 @@ public sealed class ReaderMixedPdfOcrTests {
 
     private static byte[] BuildRasterPage(int width, int height, bool includeFooter) {
         var pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(220)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
         } });
         pdf.Content.Image(PdfPngTestImages.CreateRgbPng(230, 230, 230),

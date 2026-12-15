@@ -255,7 +255,7 @@ public sealed class DocumentPdfCmdletTests {
             runspace.SessionStateProxy.SetVariable("source", root);
             runspace.SessionStateProxy.SetVariable("destination", Path.Combine(root, "output"));
             runspace.SessionStateProxy.SetVariable("textSettings", new PdfTextImportOptions {
-                PdfOptions = new PdfCreateOptions { PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)) }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(14) }
+                PdfOptions = new PdfCreateOptions { PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)) }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(14) }
             });
             shell.AddScript("$htmlSettings = New-OfficeHtmlPdfOptions -Margin 12 -NoInteractiveFormControls; Get-ChildItem -LiteralPath $source -File | Convert-OfficeDocument -OutputDirectory $destination -To Pdf -Options $textSettings,$htmlSettings -SummaryVariable summary");
             var results = shell.Invoke();

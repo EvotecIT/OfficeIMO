@@ -13,7 +13,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         word.AddParagraph("Nested option evidence");
         var options = new OfficeIMO.Word.WordImageExportOptions {
             LayoutOptions = new OfficeIMO.Word.Pdf.WordPdfExportOptions {
-                PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(500))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(500))
             }
         };
         using var runspace = OpenRunspace();

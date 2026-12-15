@@ -11,7 +11,7 @@ public class PdfTableSignedIndentTests {
     public void SignedIndent_PreservesTableOriginAndColumnWidthsAcrossPageContinuation(string frame) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
             }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9)
         };

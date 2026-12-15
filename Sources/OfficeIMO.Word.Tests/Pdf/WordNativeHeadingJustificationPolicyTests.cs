@@ -53,8 +53,8 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
             string authoredStyles = WordPartXml.Styles(document).OuterXml;
             byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
-                Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+                PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
+                Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
                 PdfOptions = { FontFamily = "Helvetica" }
             }).ToBytes();
             Assert.Equal(authoredDocument, WordPartXml.Document(document).OuterXml);
@@ -118,8 +118,8 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
         string authored = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(30D)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300D),OfficeIMO.OfficeLength.Points(300D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30D)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal(authored, WordPartXml.Document(document).OuterXml);

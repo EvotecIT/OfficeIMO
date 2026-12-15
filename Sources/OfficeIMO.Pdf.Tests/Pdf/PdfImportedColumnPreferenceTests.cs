@@ -16,7 +16,7 @@ public class PdfImportedColumnPreferenceTests {
         };
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(220D), OfficeLength.Points(400D)),
+                Size = new OfficePageSize(OfficeLength.Points(220D), OfficeLength.Points(400D)),
                 Margins = { Left = OfficeLength.Points(20D), Right = OfficeLength.Points(20D), Top = OfficeLength.Points(20D), Bottom = OfficeLength.Points(20D) }
             }
         };
@@ -37,7 +37,7 @@ public class PdfImportedColumnPreferenceTests {
         const string rightText = "ABCDEFGHIJKLM";
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(explicitMaximum ? 240D : 119D), global::OfficeIMO.OfficeLength.Points(300D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(explicitMaximum ? 240D : 119D), global::OfficeIMO.OfficeLength.Points(300D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             },
             DefaultFont = PdfStandardFont.Courier
@@ -66,7 +66,7 @@ public class PdfImportedColumnPreferenceTests {
     public void ImportedPreferredFrameRetainsAnExplicitMaximumBeyondTheTextFrame(double maximum, double expectedFirstWidth) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(200D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(120D), global::OfficeIMO.OfficeLength.Points(200D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }
         };
@@ -99,7 +99,7 @@ public class PdfImportedColumnPreferenceTests {
         double preferredWidth, double frameWidth, double firstMaximum, int automaticColumn, double expectedFirstWidth) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(frameWidth + 40D), global::OfficeIMO.OfficeLength.Points(200D)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(frameWidth + 40D), global::OfficeIMO.OfficeLength.Points(200D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
             }
         };
@@ -249,7 +249,7 @@ public class PdfImportedColumnPreferenceTests {
 
     private static PdfCreateOptions ConstrainedImportedPreferenceOptions() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(340D), global::OfficeIMO.OfficeLength.Points(300D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(340D), global::OfficeIMO.OfficeLength.Points(300D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
         },
         DefaultFont = PdfStandardFont.Courier, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10D)

@@ -8,7 +8,7 @@ namespace OfficeIMO.Studio.Tests;
 public sealed class PrintDeliveryTests {
     [Fact]
     public void PrintableAreaChecksOnlyTheVisiblePartOfAnOversizedPage() {
-        using var pdf = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4).Background(OfficeColor.Blue)));
+        using var pdf = PdfDocument.Create(d => d.Page(p => p.Size(OfficePageSizes.A4).Background(OfficeColor.Blue)));
         var plan = PrintPlan.Create(pdf, new PrintLayoutOptions {
             ScaleMode = PrintScaleMode.Custom, CustomScalePercent = 200
         });
@@ -36,7 +36,7 @@ public sealed class PrintDeliveryTests {
             using var model = Create(printer, new StudioJobHistory(StudioLocalization.Current));
             await model.RefreshPrintersCommand.ExecuteAsync(null);
             model.Pages = "1";
-            model.SelectedPaper = new("Small fixture", new PdfPageSize(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(120)));
+            model.SelectedPaper = new("Small fixture", new OfficePageSize(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(120)));
             await model.BuildPreviewCommand.ExecuteAsync(null);
             Assert.True(model.CanPrint, model.Status);
             switch (change) {

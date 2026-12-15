@@ -60,7 +60,7 @@ public sealed class PdfRichLineBaselineTests {
     private static byte[] Render(string frame, bool namedFont, bool mixed) {
         const string family = "Line Box Test";
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30), Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8) };
         if (namedFont) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family,

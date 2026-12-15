@@ -40,8 +40,8 @@ public sealed class NewOfficePdfMergeOptionsCommand : OfficeCmdlet {
         if (PageSize.HasValue || Width.HasValue || Height.HasValue || Orientation.HasValue || ResizeMode.HasValue || ResizeMargin.HasValue) {
             if (Width.HasValue != Height.HasValue && !PageSize.HasValue)
                 throw new PSArgumentException("Supply both Width and Height, or PageSize for the other dimension.");
-            var size = new PdfPageSize(Width ?? PageSize?.Width ?? PdfPageSizes.Letter.Width,
-                Height ?? PageSize?.Height ?? PdfPageSizes.Letter.Height);
+            var size = new OfficePageSize(Width ?? PageSize?.Width ?? OfficePageSizes.Letter.Width,
+                Height ?? PageSize?.Height ?? OfficePageSizes.Letter.Height);
             if (Orientation.HasValue) size = size.WithOrientation(Orientation.Value);
             options.ResizePages = new PdfPageResizeOptions(size) {
                 Mode = ResizeMode ?? PdfPageResizeMode.Fit, Margin = ResizeMargin ?? OfficeLength.Zero

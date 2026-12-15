@@ -23,8 +23,8 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
         using var model = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeLength.Points(360), OfficeLength.Points(260)),
-            Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(30)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(360), OfficeLength.Points(260)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(30)),
             PdfOptions = { FontFamily = "Helvetica" }
         });
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(model.ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

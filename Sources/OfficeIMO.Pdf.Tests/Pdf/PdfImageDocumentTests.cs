@@ -133,7 +133,7 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "landscape.png")]).ToPdf(
             new ImagePdfExportOptions {
-                FixedPageSize = PdfPageSizes.A4,
+                FixedPageSize = OfficePageSizes.A4,
                 AutoOrientPage = true,
                 Margin = OfficeIMO.OfficeLength.Points(24D),
                 Fit = OfficeImageFit.Contain
@@ -141,8 +141,8 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocumentInfo info = document.Inspect();
         Assert.Single(info.Pages);
-        Assert.Equal(PdfPageSizes.A4.Height.ToPoints(), info.Pages[0].Width, 2);
-        Assert.Equal(PdfPageSizes.A4.Width.ToPoints(), info.Pages[0].Height, 2);
+        Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), info.Pages[0].Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), info.Pages[0].Height, 2);
     }
 
     [Fact]
@@ -155,14 +155,14 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "non-square-dpi.png")]).ToPdf(
             new ImagePdfExportOptions {
-                FixedPageSize = PdfPageSizes.A4,
+                FixedPageSize = OfficePageSizes.A4,
                 AutoOrientPage = true,
                 Fit = OfficeImageFit.Contain
             });
 
         PdfPageInfo page = Assert.Single(document.Inspect().Pages);
-        Assert.Equal(PdfPageSizes.A4.Height.ToPoints(), page.Width, 2);
-        Assert.Equal(PdfPageSizes.A4.Width.ToPoints(), page.Height, 2);
+        Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), page.Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), page.Height, 2);
     }
 
     [Theory]
@@ -192,15 +192,15 @@ public sealed class PdfImageDocumentTests {
 
         PdfDocument document = ((System.Collections.Generic.IEnumerable<PdfImageDocumentSource>)[new PdfImageDocumentSource(image, "phone-photo.jpg")]).ToPdf(
             new ImagePdfExportOptions {
-                FixedPageSize = PdfPageSizes.A4,
+                FixedPageSize = OfficePageSizes.A4,
                 AutoOrientPage = true,
                 Fit = OfficeImageFit.Contain
             });
 
         PdfDocumentInfo info = document.Inspect();
         Assert.Single(info.Pages);
-        Assert.Equal(PdfPageSizes.A4.Width.ToPoints(), info.Pages[0].Width, 2);
-        Assert.Equal(PdfPageSizes.A4.Height.ToPoints(), info.Pages[0].Height, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints(), info.Pages[0].Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Height.ToPoints(), info.Pages[0].Height, 2);
         PdfExtractedImage extracted = Assert.Single(PdfImageExtractor.ExtractImages(document.ToBytes()));
         Assert.Equal(2, extracted.Width);
         Assert.Equal(1, extracted.Height);

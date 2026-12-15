@@ -41,8 +41,8 @@ public partial class Excel {
         image.HyperlinkUri = new Uri("https://example.com/order/42");
 
         byte[] pdf = document.ToPdf(new ExcelPdfExportOptions { WorksheetLayout = layout, IncludeSheetHeadings = false,
-            PageSize = new PdfCore.PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
-            Margins = PdfCore.PdfPageMargins.Uniform(global::OfficeIMO.OfficeLength.Points(20)) }).ToBytes();
+            PageSize = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(20)) }).ToBytes();
 
         Assert.Empty(PdfCore.PdfDocument.Load(pdf).Reader.Images());
         PdfCore.PdfLogicalLinkAnnotation link = Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).GetLinksByUri("https://example.com/order/42"));

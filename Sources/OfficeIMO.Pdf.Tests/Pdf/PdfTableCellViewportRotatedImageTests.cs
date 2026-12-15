@@ -71,7 +71,7 @@ public sealed partial class PdfTableCellViewportTests {
         if (fragment) cell = cell.WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(72), offsetX: global::OfficeIMO.OfficeLength.Points(120)));
         var rows = new[] { new[] { cell } };
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(180)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(180)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
         } };
         var style = PdfTableStyles.Minimal();

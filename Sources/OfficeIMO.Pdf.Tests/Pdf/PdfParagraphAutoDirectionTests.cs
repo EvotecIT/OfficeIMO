@@ -146,7 +146,7 @@ public class PdfParagraphAutoDirectionTests {
     public void AuthoredRightToLeftDirectionKeepsNeutralResolutionAcrossSoftWraps() {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(187), OfficeLength.Points(792)),
+                Size = new OfficePageSize(OfficeLength.Points(187), OfficeLength.Points(792)),
                 Margins = { Left = OfficeLength.Points(72), Right = OfficeLength.Points(72) }
             }
         };

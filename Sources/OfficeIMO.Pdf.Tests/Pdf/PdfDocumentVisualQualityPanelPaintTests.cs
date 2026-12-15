@@ -15,7 +15,7 @@ public partial class PdfDocumentVisualQualityTests {
     [InlineData("image-row", false)]
     public void Panel_BordersRemainVisibleOverDescendantFills(string child, bool rowColumn) {
         var options = new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, DefaultFont = PdfStandardFont.Helvetica,
+            PageSetup = { Size = new OfficePageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = Pt(10), MaxGeneratedPages = 1
         };
         var style = new PdfPanelStyle {
@@ -71,7 +71,7 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void Panel_FlowImageKeepsItsDebugBoxAndPlacement() {
         var options = new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, Debug = new PdfDebugOptions { ShowFlowObjectBoxes = true }
+            PageSetup = { Size = new OfficePageSize(Pt(200), Pt(110)), Margins = { Left = Pt(20), Right = Pt(20), Top = Pt(20), Bottom = Pt(20) } }, Debug = new PdfDebugOptions { ShowFlowObjectBoxes = true }
         };
         void Image(PdfContentBuilder content) => content.Image(PdfPngTestImages.CreateRgbaPng(255, 0, 0, 255), Pt(40), Pt(20),
             style: new PdfImageStyle { SpacingBefore = Pt(0), SpacingAfter = Pt(0), Alignment = OfficeAlignment.Center, ScaleDownToFit = false });

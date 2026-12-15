@@ -111,7 +111,7 @@ public sealed class PdfSvgVectorPlacementTests {
     }
 
     private static PdfCreateOptions PageOptions(double width, double height) => new PdfCreateOptions { PageSetup = {
-        Size = new PdfPageSize(OfficeLength.Points(width), OfficeLength.Points(height)),
+        Size = new OfficePageSize(OfficeLength.Points(width), OfficeLength.Points(height)),
         Margins = { Left = OfficeLength.Points(0D), Right = OfficeLength.Points(0D), Top = OfficeLength.Points(0D), Bottom = OfficeLength.Points(0D) }
     } };
 }

@@ -109,7 +109,7 @@ public sealed partial class PdfDocument {
             byte[] sourceBytes = source.GetBytes(cancellationToken);
             PreparedImage prepared = PrepareImageDocumentSource(sourceBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            PdfPageSize pageSize = ResolveImagePageSize(prepared.Info, effective);
+            OfficePageSize pageSize = ResolveImagePageSize(prepared.Info, effective);
             double frameWidth = pageSize.Width.ToPoints() - effective.Margin.ToPoints() * 2D;
             double frameHeight = pageSize.Height.ToPoints() - effective.Margin.ToPoints() * 2D;
             string? alternativeText = string.IsNullOrWhiteSpace(source.Name) ? null : source.Name;
@@ -140,12 +140,12 @@ public sealed partial class PdfDocument {
         byte[] sourceBytes,
         CancellationToken cancellationToken) => PrepareImageBytes(sourceBytes, cancellationToken);
 
-    private static PdfPageSize ResolveImagePageSize(OfficeImageInfo info, ImagePdfExportOptions options) {
+    private static OfficePageSize ResolveImagePageSize(OfficeImageInfo info, ImagePdfExportOptions options) {
         double dpiX = ResolveImageDpi(info.DpiX);
         double dpiY = ResolveImageDpi(info.DpiY);
         bool isLandscape = info.Width > 0 && info.Height > 0 &&
             info.Width / dpiX > info.Height / dpiY;
-        PdfPageSize pageSize;
+        OfficePageSize pageSize;
         if (options.FixedPageSize.HasValue) {
             pageSize = options.FixedPageSize.Value;
         } else if (info.Width > 0 && info.Height > 0) {
@@ -156,7 +156,7 @@ public sealed partial class PdfDocument {
                 throw new ArgumentException("Page margins leave no printable image area.", nameof(options));
             }
             double scale = Math.Min(1D, maximumContentDimension / Math.Max(width, height));
-            pageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(width * scale + options.Margin.ToPoints() * 2D),OfficeIMO.OfficeLength.Points(height * scale + options.Margin.ToPoints() * 2D));
+            pageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(width * scale + options.Margin.ToPoints() * 2D),OfficeIMO.OfficeLength.Points(height * scale + options.Margin.ToPoints() * 2D));
             return pageSize;
         } else {
             pageSize = options.FallbackPageSize;

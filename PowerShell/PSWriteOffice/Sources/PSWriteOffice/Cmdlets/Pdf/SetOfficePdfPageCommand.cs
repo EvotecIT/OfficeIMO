@@ -72,8 +72,8 @@ public sealed class SetOfficePdfPageCommand : PdfMutationCmdlet {
         if (_resize) {
             if (Width.HasValue != Height.HasValue && !PageSize.HasValue)
                 throw new PSArgumentException("Supply both Width and Height, or a PageSize to provide the other dimension.");
-            var size = new PdfPageSize(Width ?? PageSize?.Width ?? PdfPageSizes.Letter.Width,
-                Height ?? PageSize?.Height ?? PdfPageSizes.Letter.Height);
+            var size = new OfficePageSize(Width ?? PageSize?.Width ?? OfficePageSizes.Letter.Width,
+                Height ?? PageSize?.Height ?? OfficePageSizes.Letter.Height);
             if (_orientationBound) size = size.WithOrientation(Orientation);
             _resizeOptions = new PdfPageResizeOptions(size) { Mode = ResizeMode, Margin = ResizeMargin ?? OfficeLength.Zero };
         }

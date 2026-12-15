@@ -84,9 +84,9 @@ public sealed record PrinterMediaType(string Id, string Name) {
 /// <param name="Minimum">Smallest width and length, on the axes the printer reports: width across the feed, length along it.</param>
 /// <param name="Maximum">Largest width and length. Roll media report the longest sheet they cut.</param>
 /// <param name="IsRoll">True for roll media, which the printer cuts to each sheet's length.</param>
-public sealed record PrinterCustomMediaRange(PdfPageSize Minimum, PdfPageSize Maximum, bool IsRoll) {
+public sealed record PrinterCustomMediaRange(OfficePageSize Minimum, OfficePageSize Maximum, bool IsRoll) {
     /// <summary>Whether a sheet of this size, in either orientation, fits the range.</summary>
-    public bool Contains(PdfPageSize paper) => Fits(paper.Width.ToPoints(), paper.Height.ToPoints()) || Fits(paper.Height.ToPoints(), paper.Width.ToPoints());
+    public bool Contains(OfficePageSize paper) => Fits(paper.Width.ToPoints(), paper.Height.ToPoints()) || Fits(paper.Height.ToPoints(), paper.Width.ToPoints());
 
     /// <summary>Whether a sheet fits with <paramref name="width"/> across the feed and <paramref name="length"/> along it, in points.</summary>
     internal bool Fits(double width, double length) {

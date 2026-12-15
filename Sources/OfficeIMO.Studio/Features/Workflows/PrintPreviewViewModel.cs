@@ -10,7 +10,7 @@ using OfficeIMO.Printing;
 
 namespace OfficeIMO.Studio.Features.Workflows;
 
-public sealed record PrintPaperChoice(string Name, PdfPageSize Size);
+public sealed record PrintPaperChoice(string Name, OfficePageSize Size);
 public sealed record PrintOrientationChoice(PrintOrientation Value, string Label);
 public sealed record PrintScaleChoice(PrintScaleMode Value, string Label, string Description);
 public sealed record PrintPagesPerSheetChoice(int Value, string Label);
@@ -35,7 +35,7 @@ public sealed class PrintPreviewSheetViewModel : ObservableObject, IDisposable {
     public double Height { get; }
     public IReadOnlyList<PrintPlacement> Placements { get; }
     public Bitmap Image { get; }
-    internal PdfPageSize Paper { get; }
+    internal OfficePageSize Paper { get; }
     private string _label;
     public string Label { get => _label; internal set => SetProperty(ref _label, value); }
     private Avalonia.Thickness _inset;
@@ -75,10 +75,10 @@ public sealed partial class PrintPreviewViewModel : ObservableObject, IDisposabl
         _pickPrintFile = pickPrintFile ?? (_ => Task.FromResult<string?>(null));
         _jobHistory = jobHistory;
         PaperChoices = [
-            new("A4", PdfPageSizes.A4),
-            new(T("Paper.Letter"), PdfPageSizes.Letter),
-            new(T("Paper.Legal"), PdfPageSizes.Legal),
-            new("A3", PdfPageSizes.A3)
+            new("A4", OfficePageSizes.A4),
+            new(T("Paper.Letter"), OfficePageSizes.Letter),
+            new(T("Paper.Legal"), OfficePageSizes.Legal),
+            new("A3", OfficePageSizes.A3)
         ];
         OrientationChoices = [
             Orientation(PrintOrientation.Automatic),

@@ -148,7 +148,7 @@ public sealed class PdfMirroredMarginFlowTests {
 
     private static PdfCreateOptions MirroredOptions() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(200)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(40), Right = global::OfficeIMO.OfficeLength.Points(70), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) },
             MirrorMargins = true
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10), CompressContentStreams = false

@@ -8,7 +8,7 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void SplitTableRowReservesTheNoteOnlyOnItsActualReferencePage() {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
         var document = PdfDocument.Create(options);
         var note = document.Content.DefineFootnote(body => {
             body.Paragraph("TableNoteFirst", style: Style());
@@ -55,7 +55,7 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void KeptTableAdmitsBothReferencesBeforeGreedilyExpandingItsFirstNote() {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
         var document = PdfDocument.Create(options);
         var first = document.Content.DefineFootnote(body => {
             for (int index = 0; index < 20; index++) body.Paragraph("LongTableNote" + index.ToString("00"), style: Style());
@@ -83,7 +83,7 @@ public partial class PdfPageFootnoteTests {
     [Fact]
     public void MergedTableCellSchedulesItsLateReferenceFromTheAdmittedSpanFragment() {
         var options = Options();
-        options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
+        options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(260));
         var document = PdfDocument.Create(options);
         var note = document.Content.DefineFootnote(body => {
             body.Paragraph("MergedNoteFirst", style: Style());

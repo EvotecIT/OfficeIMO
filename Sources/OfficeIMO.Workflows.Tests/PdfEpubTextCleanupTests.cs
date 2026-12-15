@@ -120,7 +120,7 @@ public sealed class PdfEpubTextCleanupTests {
 
     private static PdfDocument NewDocument() {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(Pt(540), Pt(720)) },
+            PageSetup = { Size = new OfficePageSize(Pt(540), Pt(720)) },
             CreateOutlineFromHeadings = false,
             DefaultFont = PdfStandardFont.Helvetica
         });

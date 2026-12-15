@@ -108,7 +108,7 @@ internal sealed class IgnoredPrintSettings {
     };
 
     /// <summary>Names a paper by its portrait size, because turning the sheet does not ask for another paper.</summary>
-    internal static string Describe(PdfPageSize paper) => string.Format(CultureInfo.InvariantCulture, "{0:0.#} x {1:0.#} mm",
+    internal static string Describe(OfficePageSize paper) => string.Format(CultureInfo.InvariantCulture, "{0:0.#} x {1:0.#} mm",
         Round(paper.Portrait().Width.ToMillimeters()), Round(paper.Portrait().Height.ToMillimeters()));
 
     // Sizes given in whole points, such as 842 x 1190 for A3, are a fraction of a millimetre off their name.

@@ -780,12 +780,12 @@ public partial class PdfImageExtractorTests {
         var doc = PdfDocument.Create();
         doc.Compose(compose => {
             compose.Page(page => {
-                page.Size(PdfPageSizes.A4);
+                page.Size(OfficePageSizes.A4);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page body"))));
             });
 
             compose.Page(page => {
-                page.Size(PdfPageSizes.A4);
+                page.Size(OfficePageSizes.A4);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page body"))));
             });
         });
@@ -797,17 +797,17 @@ public partial class PdfImageExtractorTests {
         var doc = PdfDocument.Create();
         doc.Compose(compose => {
             compose.Page(page => {
-                page.Size(PdfPageSizes.A4);
+                page.Size(OfficePageSizes.A4);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("First page body"))));
             });
 
             compose.Page(page => {
-                page.Size(PdfPageSizes.A4);
+                page.Size(OfficePageSizes.A4);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Second page body"))));
             });
 
             compose.Page(page => {
-                page.Size(PdfPageSizes.A4);
+                page.Size(OfficePageSizes.A4);
                 page.Content(content => content.Column(column => column.Item().Paragraph(p => p.AddText("Third page body"))));
             });
         });

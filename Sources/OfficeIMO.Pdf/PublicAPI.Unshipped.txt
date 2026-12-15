@@ -3,11 +3,9 @@ OfficeIMO.Pdf.ImagePdfExportOptions
 OfficeIMO.Pdf.ImagePdfExportOptions.AutoOrientPage.get -> bool
 OfficeIMO.Pdf.ImagePdfExportOptions.AutoOrientPage.set -> void
 OfficeIMO.Pdf.ImagePdfExportOptions.Clone() -> OfficeIMO.Pdf.ImagePdfExportOptions!
-OfficeIMO.Pdf.ImagePdfExportOptions.FallbackPageSize.get -> OfficeIMO.Pdf.PdfPageSize
 OfficeIMO.Pdf.ImagePdfExportOptions.FallbackPageSize.set -> void
 OfficeIMO.Pdf.ImagePdfExportOptions.Fit.get -> OfficeIMO.OfficeImageFit
 OfficeIMO.Pdf.ImagePdfExportOptions.Fit.set -> void
-OfficeIMO.Pdf.ImagePdfExportOptions.FixedPageSize.get -> OfficeIMO.Pdf.PdfPageSize?
 OfficeIMO.Pdf.ImagePdfExportOptions.FixedPageSize.set -> void
 OfficeIMO.Pdf.ImagePdfExportOptions.ImagePdfExportOptions() -> void
 OfficeIMO.Pdf.ImagePdfExportOptions.Margin.get -> OfficeIMO.OfficeLength
@@ -636,7 +634,6 @@ OfficeIMO.Pdf.PdfDocumentPages.Reorder(OfficeIMO.OfficePageSelector! selector, S
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.ReorderWithMapping(params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfPageRewriteResult!
 OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageResizeOptions! options, OfficeIMO.OfficePageSelector? selector = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageResizeOptions! options, OfficeIMO.Pdf.PdfPageSelection? selection = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageSize pageSize, OfficeIMO.OfficePageSelector? selector = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageSize pageSize, OfficeIMO.Pdf.PdfPageSelection? selection, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.Pdf.PdfPageSize pageSize, params int[]! pageNumbers) -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentPages.Rotate(int rotationDegrees, OfficeIMO.OfficePageSelector! selector) -> OfficeIMO.Pdf.PdfDocument!
@@ -1576,10 +1573,8 @@ static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.AutoOrientPage(this OfficeIMO.P
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Configure(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, System.Action<OfficeIMO.Pdf.ImagePdfExportOptions!>! configure) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Culture(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Culture(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
-static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.FallbackPageSize(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.Pdf.PdfPageSize value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.FileConflict(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Fit(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficeImageFit value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
-static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.FixedPageSize(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.Pdf.PdfPageSize? value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.LossPolicy(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.Margin(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
 static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.MaxEncodedImageBytes(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, long value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
@@ -2073,3 +2068,95 @@ static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.PdfOptions(this OfficeIMO.Pdf.
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.Progress(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, OfficeIMO.Drawing.OfficeRasterDecodeOptions? value) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
 static OfficeIMO.Pdf.ReaderPdfExportOptionsFluent.RasterDecodeOptions(this OfficeIMO.Pdf.ReaderPdfExportOptions! readerPdfExportOptions, System.Action<OfficeIMO.Drawing.OfficeRasterDecodeOptions!>! configure) -> OfficeIMO.Pdf.ReaderPdfExportOptions!
+*REMOVED*OfficeIMO.Pdf.PdfBookletOptions.PdfBookletOptions(OfficeIMO.Pdf.PdfPageSize sheetSize) -> void
+*REMOVED*OfficeIMO.Pdf.PdfBookletOptions.SheetSize.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfNUpOptions.PdfNUpOptions(OfficeIMO.Pdf.PdfPageSize sheetSize, int columns, int rows) -> void
+*REMOVED*OfficeIMO.Pdf.PdfNUpOptions.SheetSize.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageBuilder.Margin(OfficeIMO.Pdf.PdfPageMargins margins) -> OfficeIMO.Pdf.PdfPageBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfPageBuilder.Size(OfficeIMO.Pdf.PdfPageSize size) -> OfficeIMO.Pdf.PdfPageBuilder!
+*REMOVED*OfficeIMO.Pdf.PdfPageInfo.Size.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*OfficeIMO.Pdf.PdfPageMargins.Bottom.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPageMargins.Left.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPageMargins.PdfPageMargins() -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageMargins.PdfPageMargins(OfficeIMO.OfficeLength left, OfficeIMO.OfficeLength top, OfficeIMO.OfficeLength right, OfficeIMO.OfficeLength bottom) -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageMargins.Right.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPageMargins.Top.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPageResizeOptions.PageSize.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageResizeOptions.PdfPageResizeOptions(OfficeIMO.Pdf.PdfPageSize pageSize) -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageSetup.Size.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageSetupMargins.ToPdfPageMargins() -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageSize.Height.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPageSize.Landscape() -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageSize.PdfPageSize() -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageSize.PdfPageSize(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> void
+*REMOVED*OfficeIMO.Pdf.PdfPageSize.Portrait() -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageSize.Width.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Pdf.PdfPageSize.WithOrientation(OfficeIMO.OfficePageOrientation orientation) -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*OfficeIMO.Pdf.PdfPageSizes
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionPageBoxes.BleedInsets.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionPageBoxes.PdfPrintProductionPageBoxes(OfficeIMO.Pdf.PdfPageMargins trimInsets, OfficeIMO.Pdf.PdfPageMargins bleedInsets) -> void
+*REMOVED*OfficeIMO.Pdf.PdfPrintProductionPageBoxes.TrimInsets.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageMargins.Mirrored.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageMargins.Moderate.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageMargins.Narrow.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageMargins.Normal.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageMargins.Office2003Default.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeIMO.OfficeLength length) -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageMargins.Wide.get -> OfficeIMO.Pdf.PdfPageMargins
+*REMOVED*static OfficeIMO.Pdf.PdfPageResizeOptionsFluent.PageSize(this OfficeIMO.Pdf.PdfPageResizeOptions! pdfPageResizeOptions, OfficeIMO.Pdf.PdfPageSize value) -> OfficeIMO.Pdf.PdfPageResizeOptions!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSetupFluent.Margins(this OfficeIMO.Pdf.PdfPageSetup! pdfPageSetup, OfficeIMO.Pdf.PdfPageMargins margins) -> OfficeIMO.Pdf.PdfPageSetup!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSetupFluent.Size(this OfficeIMO.Pdf.PdfPageSetup! pdfPageSetup, OfficeIMO.Pdf.PdfPageSize value) -> OfficeIMO.Pdf.PdfPageSetup!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A0.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A1.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A10.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A2.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A3.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A4.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A5.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A6.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A7.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A8.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.A9.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B0.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B1.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B10.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B2.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B3.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B4.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B5.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B6.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B7.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B8.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.B9.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.Executive.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.Get(string! name) -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.Ledger.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.LedgerOrTabloid.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.Legal.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.Letter.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.Names.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.Tabloid.get -> OfficeIMO.Pdf.PdfPageSize
+*REMOVED*static OfficeIMO.Pdf.PdfPageSizes.TryGet(string? name, out OfficeIMO.Pdf.PdfPageSize pageSize) -> bool
+static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.FixedPageSize(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficePageSize? value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
+static OfficeIMO.Pdf.ImagePdfExportOptionsFluent.FallbackPageSize(this OfficeIMO.Pdf.ImagePdfExportOptions! imagePdfExportOptions, OfficeIMO.OfficePageSize value) -> OfficeIMO.Pdf.ImagePdfExportOptions!
+OfficeIMO.Pdf.PdfPageBuilder.Size(OfficeIMO.OfficePageSize size) -> OfficeIMO.Pdf.PdfPageBuilder!
+OfficeIMO.Pdf.PdfPageBuilder.Margin(OfficeIMO.OfficeInsets margins) -> OfficeIMO.Pdf.PdfPageBuilder!
+static OfficeIMO.Pdf.PdfPageSetupFluent.Size(this OfficeIMO.Pdf.PdfPageSetup! pdfPageSetup, OfficeIMO.OfficePageSize value) -> OfficeIMO.Pdf.PdfPageSetup!
+static OfficeIMO.Pdf.PdfPageResizeOptionsFluent.PageSize(this OfficeIMO.Pdf.PdfPageResizeOptions! pdfPageResizeOptions, OfficeIMO.OfficePageSize value) -> OfficeIMO.Pdf.PdfPageResizeOptions!
+OfficeIMO.Pdf.PdfDocumentPages.Resize(OfficeIMO.OfficePageSize pageSize, OfficeIMO.OfficePageSelector? selector = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Pdf.PdfPageInfo.Size.get -> OfficeIMO.OfficePageSize
+OfficeIMO.Pdf.PdfPrintProductionPageBoxes.TrimInsets.get -> OfficeIMO.OfficeInsets
+OfficeIMO.Pdf.PdfPrintProductionPageBoxes.BleedInsets.get -> OfficeIMO.OfficeInsets
+OfficeIMO.Pdf.PdfPageSetup.Size.get -> OfficeIMO.OfficePageSize
+OfficeIMO.Pdf.PdfPrintProductionPageBoxes.PdfPrintProductionPageBoxes(OfficeIMO.OfficeInsets trimInsets, OfficeIMO.OfficeInsets bleedInsets) -> void
+OfficeIMO.Pdf.ImagePdfExportOptions.FixedPageSize.get -> OfficeIMO.OfficePageSize?
+OfficeIMO.Pdf.ImagePdfExportOptions.FallbackPageSize.get -> OfficeIMO.OfficePageSize
+OfficeIMO.Pdf.PdfPageResizeOptions.PdfPageResizeOptions(OfficeIMO.OfficePageSize pageSize) -> void
+OfficeIMO.Pdf.PdfPageResizeOptions.PageSize.get -> OfficeIMO.OfficePageSize
+OfficeIMO.Pdf.PdfNUpOptions.PdfNUpOptions(OfficeIMO.OfficePageSize sheetSize, int columns, int rows) -> void
+OfficeIMO.Pdf.PdfNUpOptions.SheetSize.get -> OfficeIMO.OfficePageSize
+OfficeIMO.Pdf.PdfBookletOptions.PdfBookletOptions(OfficeIMO.OfficePageSize sheetSize) -> void
+OfficeIMO.Pdf.PdfBookletOptions.SheetSize.get -> OfficeIMO.OfficePageSize
+static OfficeIMO.Pdf.PdfPageSetupFluent.Margins(this OfficeIMO.Pdf.PdfPageSetup! pdfPageSetup, OfficeIMO.OfficeInsets margins) -> OfficeIMO.Pdf.PdfPageSetup!

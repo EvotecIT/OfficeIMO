@@ -53,9 +53,9 @@ namespace OfficeIMO.Examples.Word {
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
-                    PageSize = OfficeIMO.Pdf.PdfPageSizes.A4,
+                    PageSize = global::OfficeIMO.OfficePageSizes.A4,
                     Orientation = OfficePageOrientation.Landscape,
-                    Margins = new OfficeIMO.Pdf.PdfPageMargins(
+                    Margins = new global::OfficeIMO.OfficeInsets(
 left: OfficeIMO.OfficeLength.Centimeters(2),top: OfficeIMO.OfficeLength.Centimeters(2),right: OfficeIMO.OfficeLength.Centimeters(2),bottom: OfficeIMO.OfficeLength.Centimeters(1))
                 });
             }
@@ -72,7 +72,7 @@ left: OfficeIMO.OfficeLength.Centimeters(2),top: OfficeIMO.OfficeLength.Centimet
 
                 using (MemoryStream pdfStream = new MemoryStream()) {
                     document.SaveAsPdf(pdfStream, new WordPdfExportOptions {
-                        PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))
+                        PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500))
                     });
                     File.WriteAllBytes(pdfPath, pdfStream.ToArray());
                 }

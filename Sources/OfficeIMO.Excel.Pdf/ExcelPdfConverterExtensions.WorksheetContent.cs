@@ -25,8 +25,8 @@ namespace OfficeIMO.Excel.Pdf {
             return options.Uses(ExcelPdfWorksheetFeatures.PageSetup) && pageSetup != null;
         }
 
-        private static PdfCore.PdfPageMargins ToPdfMargins(ExcelSheetPageMargins margins) {
-            return new OfficeIMO.Pdf.PdfPageMargins(margins.Left,margins.Top,margins.Right,margins.Bottom);
+        private static global::OfficeIMO.OfficeInsets ToPdfMargins(ExcelSheetPageMargins margins) {
+            return new global::OfficeIMO.OfficeInsets(margins.Left,margins.Top,margins.Right,margins.Bottom);
         }
 
         private static IReadOnlyList<string> GetSheetNames(ExcelDocument document, ExcelPdfExportOptions options) =>

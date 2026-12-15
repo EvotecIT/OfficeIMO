@@ -90,7 +90,7 @@ public sealed class PdfPageInfo {
     public bool HasFormWidgets => FormWidgets.Count > 0;
 
     /// <summary>Physical page size after /UserUnit scaling, before rotation.</summary>
-    public PdfPageSize Size => new PdfPageSize(OfficeIMO.OfficeLength.Points(Width * (UserUnit ?? 1D)), OfficeIMO.OfficeLength.Points(Height * (UserUnit ?? 1D)));
+    public OfficePageSize Size => new OfficePageSize(OfficeIMO.OfficeLength.Points(Width * (UserUnit ?? 1D)), OfficeIMO.OfficeLength.Points(Height * (UserUnit ?? 1D)));
 
     /// <summary>True when the page is wider than it is tall.</summary>
     public bool IsLandscape => Width > Height;

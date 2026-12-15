@@ -215,7 +215,7 @@ internal static partial class CupsPdfPrinter {
             "-d", options.Printer, "-n", options.Copies.ToString(CultureInfo.InvariantCulture), "-t", options.JobName,
             "-o", "print-scaling=none", "-o", "number-up=1", "-o", "Collate=True"
         };
-        PdfPageSize first = plan.Sheets[0].PaperSize;
+        OfficePageSize first = plan.Sheets[0].PaperSize;
         if (plan.Sheets.All(sheet => PdfPrinterMediaNames.SameSize(sheet.PaperSize, first))) {
             string keyword = PdfPrinterMediaNames.Match(media, defaultMedia, first)?.Id ?? PdfPrinterMediaNames.TryGetKeyword(first) ?? CustomMedia(first);
             arguments.Add("-o"); arguments.Add("media=" + keyword);
@@ -231,7 +231,7 @@ internal static partial class CupsPdfPrinter {
         return arguments;
     }
 
-    private static string CustomMedia(PdfPageSize paper) => string.Format(CultureInfo.InvariantCulture, "Custom.{0:0.###}x{1:0.###}pt",
+    private static string CustomMedia(OfficePageSize paper) => string.Format(CultureInfo.InvariantCulture, "Custom.{0:0.###}x{1:0.###}pt",
         Math.Min(paper.Width.ToPoints(), paper.Height.ToPoints()), Math.Max(paper.Width.ToPoints(), paper.Height.ToPoints()));
 
     internal delegate Task<(int ExitCode, string Output, string Error)> CupsCommandRunner(

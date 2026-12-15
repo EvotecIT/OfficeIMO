@@ -148,7 +148,7 @@ internal static partial class PdfWriter {
         private double PositionTableY(PdfTablePosition position, double tableHeight) {
             // Word anchors to the section margins, not to the body frame a tall header or footer leaves.
             PdfCreateOptions anchorOptions = PageAnchorOptions;
-            PdfPageMargins margins = anchorOptions.PageMarginsBeforeRunningContent ?? anchorOptions.Margins;
+            OfficeInsets margins = anchorOptions.PageMarginsBeforeRunningContent ?? anchorOptions.Margins;
             double top = position.VerticalAnchor == PdfTableAnchor.Page ? currentOpts.PageHeight.ToPoints()
                 : position.VerticalAnchor == PdfTableAnchor.Margin ? anchorOptions.PageHeight.ToPoints() - margins.Top.ToPoints() : y;
             double bottom = position.VerticalAnchor == PdfTableAnchor.Page ? 0

@@ -32,7 +32,7 @@ public sealed class PdfRunningContentImageOwnershipTests {
     public void Dynamic_story_image_payloads_are_shared_across_pages_and_variants(bool footer) {
         byte[] bytes = PdfPngTestImages.CreateRgbPng(2, 2);
         var document = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(320)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(40), Bottom = global::OfficeIMO.OfficeLength.Points(40), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
         },
             PageContentMemoryLimitBytes = 0 });

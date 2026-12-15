@@ -170,7 +170,7 @@ internal static class PdfUnderstandingBenchmarkCorpusFactory {
                 CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
             })), new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 },
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8)

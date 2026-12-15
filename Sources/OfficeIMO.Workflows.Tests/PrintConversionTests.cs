@@ -15,7 +15,7 @@ public sealed class PrintConversionTests {
                 document.AddParagraph("From Word");
                 document.Save();
             }
-            PdfDocument.Create(builder => builder.Page(page => page.Size(PdfPageSizes.A4))).Save(pdf);
+            PdfDocument.Create(builder => builder.Page(page => page.Size(OfficePageSizes.A4))).Save(pdf);
             var printers = new RecordingPrinters();
 
             PrintResult word = await printers.PrintAsync(docx, new OfficeConversionOptions());
@@ -76,7 +76,7 @@ public sealed class PrintConversionTests {
             new RecordingPrinters().PrepareAsync(PrintRequest.FromStream(text).WithConversion(options)))).Reason);
         Assert.InRange(text.Position, 33, 1024);
 
-        using var pdf = new ForwardOnly(PdfDocument.Create(builder => builder.Page(page => page.Size(PdfPageSizes.A4))).ToBytes());
+        using var pdf = new ForwardOnly(PdfDocument.Create(builder => builder.Page(page => page.Size(OfficePageSizes.A4))).ToBytes());
         PreparedPrint prepared = await new RecordingPrinters().PrepareAsync(PrintRequest.FromStream(pdf).WithConversion(options));
         Assert.Null(prepared.Conversion);
         Assert.Single(prepared.Job.Plan.Sheets);

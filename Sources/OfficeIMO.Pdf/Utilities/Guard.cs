@@ -109,6 +109,13 @@ internal static class Guard {
             throw new System.ArgumentOutOfRangeException(paramName, value, $"Parameter '{paramName}' must be a finite non-negative number.");
     }
 
+    public static void NonNegativeInsets(OfficeInsets value, string paramName) {
+        NonNegative(value.Left.ToPoints(), paramName + ".Left");
+        NonNegative(value.Top.ToPoints(), paramName + ".Top");
+        NonNegative(value.Right.ToPoints(), paramName + ".Right");
+        NonNegative(value.Bottom.ToPoints(), paramName + ".Bottom");
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void PositiveInteger(int value, string paramName) {
         if (value < 1) {

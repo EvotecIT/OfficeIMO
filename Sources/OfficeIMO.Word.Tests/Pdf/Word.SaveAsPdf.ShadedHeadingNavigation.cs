@@ -99,8 +99,8 @@ public partial class Word {
         following.KeepLinesTogetherOverride = true;
         byte[] bytes = source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(220)),
-            Margins = PdfPageMargins.Uniform(OfficeLength.Points(40))
+            PageSize = new OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(220)),
+            Margins = OfficeInsets.Uniform(OfficeLength.Points(40))
         }).ToBytes();
 
         using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);

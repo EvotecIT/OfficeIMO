@@ -99,12 +99,12 @@ public sealed class PdfCupsSubmissionTests {
     [Fact]
     public void MixedOrientationKeepsOneMediaAndMixedSizesLetEachPageChooseItsMedia() {
         PrintPlan mixedOrientation = Plan(PrintOrientation.Automatic, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
-            page => page.Size(OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(200)), PdfPageSizes.A4);
+            page => page.Size(OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(200)), OfficePageSizes.A4);
         List<string> arguments = CupsPdfPrinter.CreateArguments(mixedOrientation, new PrintDeliveryOptions { PrinterName = "queue" }, [], null);
         Assert.Contains("media=A4", arguments);
         Assert.DoesNotContain(arguments, argument => argument.StartsWith("orientation-requested=", StringComparison.Ordinal));
 
-        var mixedSizes = new PrintPlan(2, [1, 2], [new PrintSheet(1, PdfPageSizes.A4, []), new PrintSheet(2, PdfPageSizes.A3, [])]);
+        var mixedSizes = new PrintPlan(2, [1, 2], [new PrintSheet(1, OfficePageSizes.A4, []), new PrintSheet(2, OfficePageSizes.A3, [])]);
         arguments = CupsPdfPrinter.CreateArguments(mixedSizes, new PrintDeliveryOptions { PrinterName = "queue" }, [], null);
         Assert.DoesNotContain(arguments, argument => argument.StartsWith("media=", StringComparison.Ordinal));
         Assert.Contains("print-scaling=none", arguments);
@@ -113,7 +113,7 @@ public sealed class PdfCupsSubmissionTests {
     [Fact]
     public void UniformJobsUseTheQueueMediaKeywordForTheirPaper() {
         PrintPlan plan = Plan(PrintOrientation.Landscape, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
-            page => page.Size(OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(200)), PdfPageSizes.Letter);
+            page => page.Size(OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(200)), OfficePageSizes.Letter);
         PrinterCapabilities capabilities = CupsPdfPrinter.ParseCapabilities("queue",
             "media/Media Size: iso_a4_210x297mm *na_letter_8.5x11in na_legal_8.5x14in\n", string.Empty);
         List<string> arguments = CupsPdfPrinter.CreateArguments(plan, new PrintDeliveryOptions { PrinterName = "queue" }, capabilities.Media, capabilities.DefaultMedia);
@@ -121,17 +121,17 @@ public sealed class PdfCupsSubmissionTests {
         // The landscape sheets are already landscape PDF pages; asking CUPS for landscape as well would rotate them again.
         Assert.DoesNotContain(arguments, argument => argument.StartsWith("orientation-requested=", StringComparison.Ordinal));
         PrintPlan custom = Plan(PrintOrientation.Portrait, page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)),
-            page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)), new PdfPageSize(OfficeIMO.OfficeLength.Points(250), OfficeIMO.OfficeLength.Points(400)));
+            page => page.Size(OfficeIMO.OfficeLength.Points(200), OfficeIMO.OfficeLength.Points(300)), new OfficePageSize(OfficeIMO.OfficeLength.Points(250), OfficeIMO.OfficeLength.Points(400)));
         Assert.Contains("media=Custom.250x400pt", CupsPdfPrinter.CreateArguments(custom, new PrintDeliveryOptions { PrinterName = "queue" }, capabilities.Media, capabilities.DefaultMedia));
     }
 
-    private static PrintPlan Plan(PrintOrientation orientation, Action<PdfPageBuilder> first, Action<PdfPageBuilder> second, PdfPageSize paper) =>
+    private static PrintPlan Plan(PrintOrientation orientation, Action<PdfPageBuilder> first, Action<PdfPageBuilder> second, OfficePageSize paper) =>
         PrintPlan.Create(PdfDocument.Create(document => { document.Page(first); document.Page(second); }),
             new PrintLayoutOptions { PaperSize = paper, Orientation = orientation });
 
     private static Task<PrintSubmission> Submit(PrintDeliveryOptions options, byte[] content, CancellationToken token, CupsPdfPrinter.CupsCommandRunner run) {
         PrintPlan plan = PrintPlan.Create(PdfDocument.Create(document => document.Page(page => page.Size(OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)).Margin(OfficeIMO.OfficeLength.Points(0)))),
-            new PrintLayoutOptions { PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)) });
+            new PrintLayoutOptions { PaperSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(100)) });
         return CupsPdfPrinter.SubmitSpoolAsync(plan, options, CupsPdfPrinter.CreateArguments(plan, options, [], null), new MemoryStream(content), token, run);
     }
 }

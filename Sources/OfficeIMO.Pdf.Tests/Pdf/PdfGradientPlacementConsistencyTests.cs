@@ -18,7 +18,7 @@ public class PdfGradientPlacementConsistencyTests {
         if (transformed) shape.Transform = OfficeTransform.RotateDegrees(17, 100, 50);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(700)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(700)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(50), Right = global::OfficeIMO.OfficeLength.Points(50), Top = global::OfficeIMO.OfficeLength.Points(150), Bottom = global::OfficeIMO.OfficeLength.Points(150) }
                 }
             })

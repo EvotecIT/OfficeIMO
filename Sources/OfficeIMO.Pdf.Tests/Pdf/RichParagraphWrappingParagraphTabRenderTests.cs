@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ParagraphTabs_RenderDotLeadersAndStructuredLeaderReadback() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ParagraphTabs_RenderNonDotLeaders(PdfTabLeaderStyle leaderStyle, string expectedGlyph) {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(180)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ParagraphTabs_RightAlignedDotLeadersAlignValueEnds() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(200)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(200)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),
@@ -146,7 +146,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ParagraphTabs_DecimalAlignedDotLeadersAlignDecimalSeparators() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(200)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(200)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ParagraphTabs_DotLeaderReadbackPreservesDecimalValues() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(220)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(220)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),
@@ -213,7 +213,7 @@ namespace OfficeIMO.Tests.Pdf {
         public void ParagraphTabs_NonDotLeaderReadbackPreservesNumericValues() {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
                     PageSetup = {
-                        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(220)),
+                        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(220)),
                         Margins = { Left = global::OfficeIMO.OfficeLength.Points(36), Right = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(36), Bottom = global::OfficeIMO.OfficeLength.Points(36) }
                     },
                     DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12),

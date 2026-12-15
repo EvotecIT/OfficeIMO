@@ -46,8 +46,8 @@ namespace OfficeIMO.Examples.Word.Converters {
             string outputPath = Path.Combine(folderPath, "SaveAsPdf.pdf");
             doc.SaveAsPdf(outputPath, new WordPdfExportOptions {
                 Orientation = OfficePageOrientation.Portrait,
-                PageSize = OfficeIMO.Pdf.PdfPageSizes.A4,
-                Margins = new OfficeIMO.Pdf.PdfPageMargins(
+                PageSize = global::OfficeIMO.OfficePageSizes.A4,
+                Margins = new global::OfficeIMO.OfficeInsets(
 left: OfficeIMO.OfficeLength.Centimeters(1),top: OfficeIMO.OfficeLength.Centimeters(3),right: OfficeIMO.OfficeLength.Centimeters(2),bottom: OfficeIMO.OfficeLength.Centimeters(2))
             });
             

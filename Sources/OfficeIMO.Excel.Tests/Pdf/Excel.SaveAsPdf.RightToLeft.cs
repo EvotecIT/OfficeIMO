@@ -187,8 +187,8 @@ public partial class Excel {
 
     private static ExcelPdfExportOptions CreateDirectionPdfOptions(ExcelPdfWorksheetLayoutMode layout) => new ExcelPdfExportOptions {
         IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout,
-        PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(700), OfficeLength.Points(500)),
-        Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
+        PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(700), OfficeLength.Points(500)),
+        Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
     };
 
     private static (double Left, double Right) FindDirectionFillBounds(UglyToad.PdfPig.Content.Page page, (double R, double G, double B) color) {

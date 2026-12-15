@@ -9,7 +9,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
     private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
-        WordDrawingLayoutInfo layout, WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins,
+        WordDrawingLayoutInfo layout, WordSection? section, global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins,
         double width, double height, out NativeAnchoredImagePlacement placement) {
         placement = default;
         if (layout.Wrap != WordDrawingWrapKind.None) return false;
@@ -19,7 +19,7 @@ public static partial class WordPdfConverterExtensions {
 
     /// <summary>Resolves source anchor geometry independently of the wrapping admission policy.</summary>
     private static bool TryResolveNativeAnchoredImageGeometry(WordDocument document, OfficeXmlNode drawing,
-        WordDrawingLayoutInfo layout, WordSection? section, PdfCore.PdfPageSize pageSize, PdfCore.PdfPageMargins margins,
+        WordDrawingLayoutInfo layout, WordSection? section, global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins,
         double width, double height, out NativeAnchoredImagePlacement placement) {
         placement = default;
         if (layout.Placement != WordDrawingPlacementKind.Anchored ||
@@ -82,7 +82,7 @@ public static partial class WordPdfConverterExtensions {
             return false;
 
         WordSection? section = paragraph?.GetBodySection() ?? anchorSection;
-        PdfCore.PdfPageMargins margins = section == null ? PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0D))
+        global::OfficeIMO.OfficeInsets margins = section == null ? global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D))
             : layout.Wrap == WordDrawingWrapKind.None ? GetNativeMargins(section, options)
             : GetNativeMargins(section, options, (0D, 0D));
         if (layout.Wrap != WordDrawingWrapKind.None) {

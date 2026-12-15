@@ -88,9 +88,9 @@ internal static class PdfTransformedPageEditOperations {
                 return PdfBatesNumberer.Apply(new[] { new PdfBatesDocument(f.Bytes) },
                     new PdfBatesNumberingOptions { Color = Red, Prefix = "BATES" }).Documents[0].ToBytes();
             case "NUp":
-                return PdfDocument.Load(f.Bytes).Pages.ImposeNUp(new PdfNUpOptions(new PdfPageSize(Pt(900), Pt(500)), 2, 1)).Bytes;
+                return PdfDocument.Load(f.Bytes).Pages.ImposeNUp(new PdfNUpOptions(new OfficePageSize(Pt(900), Pt(500)), 2, 1)).Bytes;
             case "Resize":
-                return PdfPageEditor.ResizePages(f.Bytes, new PdfPageSize(Pt(500), Pt(500)), 1);
+                return PdfPageEditor.ResizePages(f.Bytes, new OfficePageSize(Pt(500), Pt(500)), 1);
             case "Crop":
                 return PdfPageEditor.CropAndTranslatePages(f.Bytes, f.Left + 10, f.Bottom + 10, f.Right - 10, f.Top - 10, 1);
             case "NormalizeRotation":

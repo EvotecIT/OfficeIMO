@@ -468,7 +468,7 @@ public sealed class IppEvePrinterTests {
     public async Task PrintsAFileByUriOnThePrintersOwnPaper() {
         using var printer = EvePrinter.Start("-f", "application/pdf,image/pwg-raster", "-c", "/usr/bin/true");
         string path = Path.Combine(Path.GetTempPath(), "officeimo-print-" + Guid.NewGuid().ToString("N") + ".pdf");
-        OfficeIMO.Pdf.PdfDocument.Create(builder => builder.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4))).Save(path);
+        OfficeIMO.Pdf.PdfDocument.Create(builder => builder.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A4))).Save(path);
         try {
             var service = new PrintService();
 
@@ -485,9 +485,9 @@ public sealed class IppEvePrinterTests {
 
     private static PrintJob TwoPageJob(PrintColorMode color) =>
         PrintJob.Create(OfficeIMO.Pdf.PdfDocument.Create(document => {
-            document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4).Background(OfficeIMO.OfficeColor.Red));
-            document.Page(page => page.Size(OfficeIMO.Pdf.PdfPageSizes.A4).Background(OfficeIMO.OfficeColor.Blue));
-        }), new PrintLayoutOptions { PaperSize = OfficeIMO.Pdf.PdfPageSizes.A4, ColorMode = color });
+            document.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A4).Background(OfficeIMO.OfficeColor.Red));
+            document.Page(page => page.Size(global::OfficeIMO.OfficePageSizes.A4).Background(OfficeIMO.OfficeColor.Blue));
+        }), new PrintLayoutOptions { PaperSize = global::OfficeIMO.OfficePageSizes.A4, ColorMode = color });
 
     private static Task<PrintJobStatus> WaitAsync(IPrintService service, PrintSubmission receipt) =>
         service.WaitForJobAsync(receipt.PrinterName, receipt.JobId, JobTimeout, TimeSpan.FromMilliseconds(100));

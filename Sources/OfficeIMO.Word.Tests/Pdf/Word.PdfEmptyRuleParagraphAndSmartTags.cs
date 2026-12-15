@@ -201,7 +201,7 @@ public partial class Word {
         // 110pt of content: the 14pt intro line and 81pt after it leave 15pt, room for a 14pt offset but not its 3pt stroke.
         var options = new OfficeIMO.Pdf.PdfCreateOptions {
             PageSetup = {
-                Size = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260), OfficeIMO.OfficeLength.Points(170)),
+                Size = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260), OfficeIMO.OfficeLength.Points(170)),
                 Margins = { Left = OfficeIMO.OfficeLength.Points(30), Right = OfficeIMO.OfficeLength.Points(30), Top = OfficeIMO.OfficeLength.Points(30), Bottom = OfficeIMO.OfficeLength.Points(30) }
             },
             DefaultFont = OfficeIMO.Pdf.PdfStandardFont.Helvetica,

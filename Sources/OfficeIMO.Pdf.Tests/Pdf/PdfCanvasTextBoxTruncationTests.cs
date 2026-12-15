@@ -59,7 +59,7 @@ public sealed class PdfCanvasTextBoxTruncationTests {
     private static PdfCreateOptions Options() => new() {
         BackgroundColor = null,
         EmbedDefaultFonts = false,
-        PageSetup = { Size = new PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(300)) }
+        PageSetup = { Size = new OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(300)) }
     };
 
     private static byte[] Render(string text, double height) => Render(new PdfTextRun(text), height).ToBytes();

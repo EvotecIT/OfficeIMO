@@ -12,7 +12,7 @@ public sealed class PdfPrintLayoutTests {
         PdfDocument document = Pages(count + 1);
         PrintPlan plan = PrintPlan.Create(document, new() {
             Pages = OfficePageSelector.Parse(string.Join(',', Enumerable.Range(1, count + 1).Reverse())),
-            PagesPerSheet = count, PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)),
+            PagesPerSheet = count, PaperSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(500)),
             Orientation = landscape ? PrintOrientation.Landscape : PrintOrientation.Portrait,
             MarginLeft = OfficeLength.Points(10), MarginTop = OfficeLength.Points(20), MarginRight = OfficeLength.Points(30), MarginBottom = OfficeLength.Points(40)
         });
@@ -46,7 +46,7 @@ public sealed class PdfPrintLayoutTests {
     public void CustomPhysicalScaleUsesRequestedAnchorForBothWhitespaceAndOverflow(PrintAlignment alignment, double horizontal, double vertical) {
         foreach (double percent in new[] { 50D, 250D }) {
             PrintPlacement p = Assert.Single(Assert.Single(PrintPlan.Create(Pages(1), new() {
-                PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(150),OfficeIMO.OfficeLength.Points(180)), Orientation = PrintOrientation.Portrait,
+                PaperSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(150),OfficeIMO.OfficeLength.Points(180)), Orientation = PrintOrientation.Portrait,
                 Margin = OfficeLength.Points(10), ScaleMode = PrintScaleMode.Custom, CustomScalePercent = percent, Alignment = alignment
             }).Sheets).Placements);
             Assert.Equal(percent / 100D, p.Scale);
@@ -77,7 +77,7 @@ public sealed class PdfPrintLayoutTests {
     [InlineData(9, false)]
     public void AutomaticOrientationTurnsTheSheetWhenThatPlacesPagesLarger(int pagesPerSheet, bool landscape) {
         PdfDocument document = PdfDocument.Create(c => {
-            for (int page = 0; page < pagesPerSheet; page++) c.Page(p => p.Size(PdfPageSizes.A4.Width, PdfPageSizes.A4.Height).Margin(OfficeIMO.OfficeLength.Zero));
+            for (int page = 0; page < pagesPerSheet; page++) c.Page(p => p.Size(OfficePageSizes.A4.Width, OfficePageSizes.A4.Height).Margin(OfficeIMO.OfficeLength.Zero));
         });
         PrintPlan automatic = PrintPlan.Create(document, new() { PagesPerSheet = pagesPerSheet });
         PrintSheet sheet = Assert.Single(automatic.Sheets);
@@ -97,7 +97,7 @@ public sealed class PdfPrintLayoutTests {
             PageSubset = PrintPageSubset.Even
         }));
         Assert.Throws<ArgumentException>(() => PrintPlan.Create(document, new() {
-            PaperSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(120)), MarginLeft = OfficeLength.Points(70), MarginRight = OfficeLength.Points(60)
+            PaperSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(120)), MarginLeft = OfficeLength.Points(70), MarginRight = OfficeLength.Points(60)
         }));
         Assert.Throws<ArgumentOutOfRangeException>(() => PrintPlan.Create(document, new() {
             ScaleMode = PrintScaleMode.Custom, CustomScalePercent = double.NaN
@@ -131,7 +131,7 @@ public sealed class PdfPrintLayoutTests {
     [Fact]
     public void FilledSlotsExposeTheirBoundsForClipping() {
         PrintPlan plan = PrintPlan.Create(Pages(2), new() {
-            PagesPerSheet = 2, PaperSize = PdfPageSizes.A4, Orientation = PrintOrientation.Portrait, ScaleMode = PrintScaleMode.Fill, Margin = OfficeLength.Points(18)
+            PagesPerSheet = 2, PaperSize = OfficePageSizes.A4, Orientation = PrintOrientation.Portrait, ScaleMode = PrintScaleMode.Fill, Margin = OfficeLength.Points(18)
         });
         PrintSheet sheet = Assert.Single(plan.Sheets);
         Assert.All(sheet.Placements, placement => {
@@ -146,7 +146,7 @@ public sealed class PdfPrintLayoutTests {
     public void RotatedPagesAndUserUnitsUseTheirPrintedSize() {
         PdfDocument rotated = PdfDocument.Load(Pages(1).ToBytes());
         rotated.Pages.Rotate(90, OfficePageSelector.From(1));
-        PrintSheet sheet = Assert.Single(PrintPlan.Create(rotated, new() { PaperSize = PdfPageSizes.A4 }).Sheets);
+        PrintSheet sheet = Assert.Single(PrintPlan.Create(rotated, new() { PaperSize = OfficePageSizes.A4 }).Sheets);
         Assert.True(sheet.PaperSize.Width > sheet.PaperSize.Height);
         Assert.True(sheet.Placements[0].Width > sheet.Placements[0].Height);
 
@@ -155,7 +155,7 @@ public sealed class PdfPrintLayoutTests {
             "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /UserUnit 2 /Contents 4 0 R >>", "endobj",
             "4 0 obj", "<< /Length 0 >>", "stream", "", "endstream", "endobj", "trailer", "<< /Root 1 0 R /Size 5 >>", "%%EOF")));
         PrintPlacement placement = PrintPlan.Create(scaled, new() {
-            PaperSize = new PdfPageSize(OfficeLength.Points(1000), OfficeLength.Points(1000)), ScaleMode = PrintScaleMode.ActualSize, Margin = OfficeLength.Zero
+            PaperSize = new OfficePageSize(OfficeLength.Points(1000), OfficeLength.Points(1000)), ScaleMode = PrintScaleMode.ActualSize, Margin = OfficeLength.Zero
         }).Sheets[0].Placements[0];
         Assert.Equal((600, 600, 1), (placement.Width, placement.Height, placement.Scale));
     }

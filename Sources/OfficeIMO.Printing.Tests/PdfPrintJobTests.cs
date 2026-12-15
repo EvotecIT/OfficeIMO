@@ -57,12 +57,12 @@ public sealed class PdfPrintJobTests {
         PdfDocument document = PdfDocument.Create(builder => {
             for (int index = 1; index <= 5; index++) {
                 int number = index;
-                builder.Page(page => page.Size(PdfPageSizes.A4).Content(content =>
+                builder.Page(page => page.Size(OfficePageSizes.A4).Content(content =>
                     content.Item(item => item.Paragraph(text => text.AddText("Source page " + number)))));
             }
         });
         PrintJob job = PrintJob.Create(document, new PrintLayoutOptions {
-            PaperSize = PdfPageSizes.A4, PagesPerSheet = 4, PageSubset = PrintPageSubset.All
+            PaperSize = OfficePageSizes.A4, PagesPerSheet = 4, PageSubset = PrintPageSubset.All
         });
         Assert.Equal(PrintContentKind.Vector, job.ContentKind);
         byte[] content = ReadContent(job);
@@ -78,7 +78,7 @@ public sealed class PdfPrintJobTests {
             PageSetup = { Size = Paper(320, 220), Margins = { Left = OfficeLength.Points(36), Right = OfficeLength.Points(36), Top = OfficeLength.Points(36), Bottom = OfficeLength.Points(36) } }
         }).TextField("Customer", width: OfficeLength.Points(160), height: OfficeLength.Points(20), value: "Filled value").ToBytes();
         PdfDocument document = PdfDocument.Load(form);
-        PrintJob job = PrintJob.Create(document, new PrintLayoutOptions { PaperSize = PdfPageSizes.A4 });
+        PrintJob job = PrintJob.Create(document, new PrintLayoutOptions { PaperSize = OfficePageSizes.A4 });
         Assert.Equal(PrintContentKind.Vector, job.ContentKind);
         // Imported pages carry content streams only, so the widget appearance must already be part of the page.
         PdfReadDocument read = PdfReadDocument.Open(ReadContent(job));
@@ -142,7 +142,7 @@ public sealed class PdfPrintJobTests {
             builder.Page(page => page.Size(OfficeLength.Points(200), OfficeLength.Points(300)));
             builder.Page(page => page.Size(OfficeLength.Points(300), OfficeLength.Points(200)));
         });
-        PrintJob job = PrintJob.Create(document, new PrintLayoutOptions { PaperSize = PdfPageSizes.A4 });
+        PrintJob job = PrintJob.Create(document, new PrintLayoutOptions { PaperSize = OfficePageSizes.A4 });
         using Stream stream = job.OpenContent();
         IReadOnlyList<PdfPageInfo> pages = PdfInspector.Inspect(stream).Pages;
         Assert.Equal(2, pages.Count);
@@ -175,7 +175,7 @@ public sealed class PdfPrintJobTests {
             .Paragraph(p => p.AddText("Printable without extraction permission")).ToBytes();
         var document = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "print-user" });
         PrintJob job = PrintJob.Create(document, new PrintLayoutOptions {
-            PaperSize = PdfPageSizes.A4, Pages = OfficePageSelector.Parse("1"), Orientation = PrintOrientation.Landscape
+            PaperSize = OfficePageSizes.A4, Pages = OfficePageSelector.Parse("1"), Orientation = PrintOrientation.Landscape
         }, new PrintJobOptions { RasterContentDpi = 150 });
         Assert.Equal(PrintContentKind.Raster, job.ContentKind);
         Assert.Contains(job.Diagnostics, diagnostic => diagnostic.StartsWith("print.raster-content:", StringComparison.Ordinal));
@@ -212,7 +212,7 @@ public sealed class PdfPrintJobTests {
     [Fact]
     public void RasterDeliveryKeepsTheCompositionContentLimit() {
         PdfDocument document = Square(72).Canvas(canvas => canvas.Shape(OfficeShape.Rectangle(36, 36), OfficeLength.Points(10), OfficeLength.Points(10)));
-        var request = new PrintLayoutOptions { PaperSize = PdfPageSizes.A4 };
+        var request = new PrintLayoutOptions { PaperSize = OfficePageSizes.A4 };
         PrintJob unlimited = PrintJob.Create(document, request);
         long rasterBytes = unlimited.RasterizeToPdf(150, default).LongLength;
         // A limit that admits the vector content but not its 150 DPI raster also bounds raster delivery.
@@ -240,7 +240,7 @@ public sealed class PdfPrintJobTests {
         }
     });
 
-    private static PdfPageSize Paper(double width, double height) => new(OfficeLength.Points(width), OfficeLength.Points(height));
+    private static OfficePageSize Paper(double width, double height) => new(OfficeLength.Points(width), OfficeLength.Points(height));
 
     internal static OfficeRasterImage Decode(PrintSheetImage image) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(image.ToBytes(), new OfficeRasterDecodeOptions(), out OfficeRasterImage? raster, out _));

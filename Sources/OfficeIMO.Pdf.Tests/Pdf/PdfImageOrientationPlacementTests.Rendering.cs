@@ -19,7 +19,7 @@ public sealed partial class PdfImageOrientationPlacementTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(jpeg, out OfficeRasterImage? reference));
         int width = reference!.Width * 20, height = reference.Height * 20;
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } };
         byte[] pdf = PdfDocument.Create(builder => builder.Content(content => content.Image(jpeg, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),

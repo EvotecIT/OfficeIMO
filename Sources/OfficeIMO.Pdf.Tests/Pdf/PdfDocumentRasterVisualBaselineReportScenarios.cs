@@ -118,7 +118,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         return CreateVisualBaselineDocument(new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(595), global::OfficeIMO.OfficeLength.Points(842)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(595), global::OfficeIMO.OfficeLength.Points(842)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(50), Right = global::OfficeIMO.OfficeLength.Points(50), Top = global::OfficeIMO.OfficeLength.Points(54), Bottom = global::OfficeIMO.OfficeLength.Points(58) },
                     Footer = { StandardFont = PdfStandardFont.Helvetica, FontSize = global::OfficeIMO.OfficeLength.Points(11), Format = "{page} / {pages}", Alignment = OfficeAlignment.Center, Offset = global::OfficeIMO.OfficeLength.Points(28), Show = true }
                 },

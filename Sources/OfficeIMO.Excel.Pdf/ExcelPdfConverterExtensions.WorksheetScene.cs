@@ -16,8 +16,8 @@ namespace OfficeIMO.Excel.Pdf {
             PdfCore.PdfStandardFont defaultFontFamily,
             string? workbookPath) {
             WorksheetPdfExportPlan firstPlan = plans[0];
-            PdfCore.PdfPageSize pageSize = GetEffectivePageSize(options, firstPlan.PageSetup);
-            PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, firstPlan.PageSetup);
+            global::OfficeIMO.OfficePageSize pageSize = GetEffectivePageSize(options, firstPlan.PageSetup);
+            global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, firstPlan.PageSetup);
             double headingHeight = options.IncludeSheetHeadings ? WorksheetHeadingHeight : 0D;
             double availableWidth = Math.Max(1D, pageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints());
             double availableHeight = Math.Max(1D, pageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints() - headingHeight);
@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel.Pdf {
             IReadOnlyDictionary<string, string> sheetDestinations,
             IReadOnlyDictionary<string, string> cellDestinations,
             PdfCore.PdfStandardFont defaultFontFamily,
-            PdfCore.PdfPageMargins margins,
+            global::OfficeIMO.OfficeInsets margins,
             double availableWidth,
             double availableHeight,
             double worksheetScale,

@@ -284,15 +284,15 @@ internal static class PdfCommandUtilities
     internal static global::OfficeIMO.OfficeColor? ParseColor(string? color)
         => OfficeColorUtilities.ToPdfColor(color);
 
-    internal static PdfPageSize ResolvePageSize(string? pageSize, double? width, double? height, bool landscape)
+    internal static OfficePageSize ResolvePageSize(string? pageSize, double? width, double? height, bool landscape)
     {
         var pageSizeName = (pageSize ?? "Letter").Trim();
-        PdfPageSize size = pageSizeName.ToUpperInvariant() switch
+        OfficePageSize size = pageSizeName.ToUpperInvariant() switch
         {
             "CUSTOM" => width.HasValue && height.HasValue
-                ? new PdfPageSize(OfficeIMO.OfficeLength.Points(width.Value),OfficeIMO.OfficeLength.Points(height.Value))
+                ? new OfficePageSize(OfficeIMO.OfficeLength.Points(width.Value),OfficeIMO.OfficeLength.Points(height.Value))
                 : throw new PSArgumentException("Custom page size requires -Width and -Height."),
-            _ => PdfPageSizes.TryGet(pageSizeName, out var resolved)
+            _ => OfficePageSizes.TryGet(pageSizeName, out var resolved)
                 ? resolved
                 : throw new PSArgumentException("PageSize must be a known OfficeIMO page size name or Custom.", nameof(pageSize))
         };

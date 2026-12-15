@@ -5,7 +5,7 @@ namespace OfficeIMO.Printing;
 /// <summary>The settings a Windows job is printed with: the request, less whatever the driver turns out not to support.</summary>
 internal sealed class WindowsJobSettings {
     private readonly List<PrintFinishing> _finishings;
-    private readonly List<PdfPageSize> _ignoredPapers = new();
+    private readonly List<OfficePageSize> _ignoredPapers = new();
 
     private WindowsJobSettings(PrintDeliveryOptions options, PrintPlan plan) {
         Ignored = new IgnoredPrintSettings(options, plan);
@@ -71,16 +71,16 @@ internal sealed class WindowsJobSettings {
     }
 
     /// <summary>Records a paper size the driver does not feed; the sheet is fitted onto whatever paper it does.</summary>
-    internal void DropPaper(PdfPageSize paper) {
+    internal void DropPaper(OfficePageSize paper) {
         if (IgnoresPaper(paper)) return;
         _ignoredPapers.Add(paper);
         Ignored.Add(PrintSettingKind.Paper, IgnoredPrintSettings.Describe(paper));
     }
 
-    internal bool IgnoresPaper(PdfPageSize paper) => _ignoredPapers.Any(item => WindowsPrinterSettings.SamePaper(item, paper));
+    internal bool IgnoresPaper(OfficePageSize paper) => _ignoredPapers.Any(item => WindowsPrinterSettings.SamePaper(item, paper));
 
     /// <summary>The request for one run of sheets, with the print quality left out when a print ticket already carries it.</summary>
-    internal WindowsPrinterSettings.DevModeRequest Request(PdfPageSize paper, short copies, PrinterCapabilities capabilities, bool ticketCarriesQuality) =>
+    internal WindowsPrinterSettings.DevModeRequest Request(OfficePageSize paper, short copies, PrinterCapabilities capabilities, bool ticketCarriesQuality) =>
         new(paper, IgnoresPaper(paper) ? WindowsPrinterSettings.DriverPaperCode : WindowsPrinterSettings.ResolvePaperCode(paper, capabilities.Media),
             Duplex, PaperSourceId, copies, ticketCarriesQuality ? PrintQuality.PrinterDefault : Quality, MediaTypeId);
 }

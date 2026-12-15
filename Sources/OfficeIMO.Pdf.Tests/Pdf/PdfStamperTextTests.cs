@@ -92,6 +92,6 @@ public partial class PdfStamperTests {
 
         string stampContent = FindContentStreamContaining(stamped, "<57575757> Tj");
 
-        Assert.Matches(@"1 0 -?0 1 278\.\d+ 421 Tm", stampContent);
+        Assert.Matches(@"1 0 -?0 1 278\.\d+ 420\.9\d* Tm", stampContent);
     }
 }

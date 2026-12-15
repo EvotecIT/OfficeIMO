@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             PreparedHeaderFooterImages preparedImages = PrepareHeaderFooterImages(headerFooter, sheetName, options);
-            PdfCore.PdfPageMargins pageMargins = GetEffectiveMargins(options, pageSetup);
+            global::OfficeIMO.OfficeInsets pageMargins = GetEffectiveMargins(options, pageSetup);
             // Header pictures stand inline on the header line, which starts at the header margin,
             // so the room they have is the band between the header margin and the sheet.
             double headerMarginPoints = GetHeaderFooterMarginPoints(pageSetup, header: true);

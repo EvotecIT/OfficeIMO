@@ -2059,7 +2059,7 @@ public sealed class PdfRenderingProfileTests {
             Assert.InRange((double)page.Height, 1190D, 1192D);
         }
 
-        options.PdfOptions!.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400));
+        options.PdfOptions!.PageSetup.Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(400));
         byte[] explicitlySized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
             options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -2152,7 +2152,7 @@ public sealed class PdfRenderingProfileTests {
         var options = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions()
             .RenderingProfile(OfficeRenderingProfile.Managed);
 
-        options.PdfOptions!.PageSetup.Size = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792));
+        options.PdfOptions!.PageSetup.Size = new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792));
         byte[] explicitlySized = (OfficeIMO.Excel.Pdf.ExcelPdfConverterExtensions.ToPdf(
             workbook,
             options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });

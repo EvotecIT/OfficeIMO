@@ -58,8 +58,8 @@ public partial class Word {
         string before = WordPartXml.Document(document).OuterXml;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
-            Margins = new PdfPageMargins(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
+            Margins = new OfficeInsets(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Equal(before, WordPartXml.Document(document).OuterXml);
@@ -111,8 +111,8 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new OfficeIMO.Pdf.PdfPageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
-            Margins = new PdfPageMargins(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(260),OfficeIMO.OfficeLength.Points(300)),
+            Margins = new OfficeInsets(OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(72)),
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);

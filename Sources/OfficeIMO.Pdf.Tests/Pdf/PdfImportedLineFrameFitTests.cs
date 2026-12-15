@@ -413,7 +413,7 @@ public sealed class PdfImportedLineFrameFitTests {
     };
 
     private static PdfCreateOptions Options(double bodyHeight) => new() {
-        PageSetup = { Size = new PdfPageSize(Pt(200D), Pt(bodyHeight + 40D)), Margins = { Top = Pt(20D), Bottom = Pt(20D), Left = Pt(20D), Right = Pt(20D) } }, DefaultFont = PdfStandardFont.Helvetica,
+        PageSetup = { Size = new OfficePageSize(Pt(200D), Pt(bodyHeight + 40D)), Margins = { Top = Pt(20D), Bottom = Pt(20D), Left = Pt(20D), Right = Pt(20D) } }, DefaultFont = PdfStandardFont.Helvetica,
         DefaultFontSize = Pt(10D)
     };
 

@@ -330,7 +330,7 @@ public class PdfPermissionPolicyTests {
         };
         PdfDocument plain = PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Plain page"));
         var mergeOptions = new PdfMergeOptions {
-            ResizePages = new PdfPageResizeOptions(PdfPageSizes.A4)
+            ResizePages = new PdfPageResizeOptions(OfficePageSizes.A4)
         };
 
         PdfMergeResult result = PdfDocument.MergeResult(

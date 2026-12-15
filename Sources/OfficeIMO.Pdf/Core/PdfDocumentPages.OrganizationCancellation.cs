@@ -119,7 +119,7 @@ public sealed partial class PdfDocumentPages {
             cancellationToken: cancellationToken));
 
     /// <summary>Resizes the selected pages, or every page when <paramref name="selector"/> is null, to a page size.</summary>
-    public void Resize(PdfPageSize pageSize, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
+    public void Resize(OfficePageSize pageSize, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         Resize(new PdfPageResizeOptions(pageSize), selector, cancellationToken);
 
     /// <summary>

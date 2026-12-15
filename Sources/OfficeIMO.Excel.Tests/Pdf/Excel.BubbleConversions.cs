@@ -15,7 +15,7 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
     /// </summary>
     private static ExcelPdfExportOptions WideBubblePage(ExcelPdfExportOptions? options = null) {
         options ??= new ExcelPdfExportOptions();
-        options.PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(900), OfficeLength.Points(700));
+        options.PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(900), OfficeLength.Points(700));
         return options;
     }
 

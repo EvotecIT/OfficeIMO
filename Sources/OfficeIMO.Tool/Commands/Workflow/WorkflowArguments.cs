@@ -24,7 +24,7 @@ internal sealed class WorkflowArguments {
     internal int? MaxDimension { get; private set; }
     internal bool Force { get; private set; }
     internal bool IncludeSubdirectories { get; private set; } = true;
-    internal PdfPageSize? PaperSize { get; private set; }
+    internal OfficePageSize? PaperSize { get; private set; }
     internal PrintOrientation Orientation { get; private set; } = PrintOrientation.Automatic;
     internal int PagesPerSheet { get; private set; } = 1;
     internal PrintScaleMode ScaleMode { get; private set; } = PrintScaleMode.Fit;
@@ -261,11 +261,11 @@ internal sealed class WorkflowArguments {
         _ => throw new WorkflowUsageException("Unknown image format '" + value + "'.")
     };
 
-    private static PdfPageSize ParsePaper(string value) => value.ToLowerInvariant() switch {
-        "a4" => PdfPageSizes.A4,
-        "letter" => PdfPageSizes.Letter,
-        "legal" => PdfPageSizes.Legal,
-        "a3" => PdfPageSizes.A3,
+    private static OfficePageSize ParsePaper(string value) => value.ToLowerInvariant() switch {
+        "a4" => OfficePageSizes.A4,
+        "letter" => OfficePageSizes.Letter,
+        "legal" => OfficePageSizes.Legal,
+        "a3" => OfficePageSizes.A3,
         _ => throw new WorkflowUsageException("Paper must be A4, Letter, Legal, or A3.")
     };
 

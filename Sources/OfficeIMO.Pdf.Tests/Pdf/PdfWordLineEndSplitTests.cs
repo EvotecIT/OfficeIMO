@@ -40,7 +40,7 @@ public class PdfWordLineEndSplitTests {
 
     private static PdfDocument CreateDocument(PdfCreateOptions options, string text) {
         options.EmbedDefaultFonts = false;
-        options.PageSetup.Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(250), global::OfficeIMO.OfficeLength.Points(400));
+        options.PageSetup.Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(250), global::OfficeIMO.OfficeLength.Points(400));
         options.PageSetup.Margins.Left = options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(40);
         PdfDocument document = PdfDocument.Create(options);
         document.AddParagraph(paragraph => {

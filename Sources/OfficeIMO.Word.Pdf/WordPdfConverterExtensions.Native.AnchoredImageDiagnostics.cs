@@ -36,8 +36,8 @@ public static partial class WordPdfConverterExtensions {
                     OfficeXmlNode drawing = image.DrawingNode();
                     if (drawing.IsNone || !HasNativeImageTextWrap(drawing)) continue;
                     WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout);
-                    PdfCore.PdfPageSize pageSize = GetNativePageSize(section, options);
-                    PdfCore.PdfPageMargins margins = GetNativeMargins(section, options, (0D, 0D));
+                    global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
+                    global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section, options, (0D, 0D));
                     bool supported = TryResolveNativeAnchoredImageSource(paragraph._document, drawing, section,
                         pageSize, margins, layout.WidthPoints, layout.HeightPoints,
                         out _, out NativeAnchoredImagePlacement placement, out _, out string? reason);
@@ -61,7 +61,7 @@ public static partial class WordPdfConverterExtensions {
     /// vertical clipping remains a resolved-layout concern, just as for existing None anchors.
     /// </summary>
     private static void RecordNativeWrappedImagePageClipping(WordPdfExportOptions? options, OfficeXmlNode drawing,
-        string source, PdfCore.PdfPageSize pageSize, double width, double height,
+        string source, global::OfficeIMO.OfficePageSize pageSize, double width, double height,
         PdfCore.PdfAnchoredImagePosition position) {
         if (options == null || !(position.X < 0D || position.X + width > pageSize.Width.ToPoints() + 0.001D ||
                 !position.ParagraphY && (position.Y < 0D || position.Y + height > pageSize.Height.ToPoints() + 0.001D)) ||

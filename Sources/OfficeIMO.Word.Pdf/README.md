@@ -101,7 +101,7 @@ using var document = WordDocument.Load("proposal.docx");
 
 var options = new WordPdfExportOptions {
     Orientation = OfficePageOrientation.Portrait,
-    Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Centimeters(1.5)),
+    Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Centimeters(1.5)),
     PdfOptions = { Metadata = { Title = "Customer proposal", Author = "Evotec" } },
     IncludePageNumbers = true,
     PageNumberFormat = "Page {current} of {total}"

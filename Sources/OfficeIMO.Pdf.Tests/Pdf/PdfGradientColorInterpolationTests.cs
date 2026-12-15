@@ -12,7 +12,7 @@ public sealed class PdfGradientColorInterpolationTests {
         var second = OfficeShape.Rectangle(80, 40); second.StrokeWidth = 0;
         second.FillRadialGradient = first.FillRadialGradient.WithColorInterpolation(OfficeGradientColorInterpolation.LinearRgb);
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(0), Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
         } })
             .Compose(c => c.Page(p => p.Content(content => content.Shape(first).Shape(second)))).ToBytes();

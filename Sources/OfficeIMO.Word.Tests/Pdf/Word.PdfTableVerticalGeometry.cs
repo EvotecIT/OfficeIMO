@@ -121,8 +121,8 @@ public partial class Word {
     private static PdfPigDocument OpenVerticalGeometryPdf(WordDocument document) =>
         PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(400), OfficeLength.Points(500)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(40)),
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(400), OfficeLength.Points(500)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(40)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes());
 

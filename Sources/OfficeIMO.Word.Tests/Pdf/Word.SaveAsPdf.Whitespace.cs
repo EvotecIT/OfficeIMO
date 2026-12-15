@@ -86,8 +86,8 @@ public partial class Word {
         var options = new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = (unconfigured).With(configured => { configured.FontFamily = "Arial"; configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }),
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(240D),OfficeIMO.OfficeLength.Points(792D)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72D))
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(240D),OfficeIMO.OfficeLength.Points(792D)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72D))
         };
         using var normal = PdfPigDocument.Open(word.ToPdf(options).ToBytes());
         var letters = normal.GetPage(1).Letters.Where(l => !string.IsNullOrWhiteSpace(l.Value)).ToArray();

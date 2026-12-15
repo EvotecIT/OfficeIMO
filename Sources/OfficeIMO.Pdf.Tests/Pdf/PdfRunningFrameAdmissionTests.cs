@@ -518,7 +518,7 @@ public sealed class PdfRunningFrameAdmissionTests {
         Action<PdfHeaderBuilder>? configureHeader = null, int? maximumPages = 4) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240D), global::OfficeIMO.OfficeLength.Points(PageHeight)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240D), global::OfficeIMO.OfficeLength.Points(PageHeight)),
                 Margins = { Top = global::OfficeIMO.OfficeLength.Points(PhysicalMargin), Bottom = global::OfficeIMO.OfficeLength.Points(PhysicalMargin), Left = global::OfficeIMO.OfficeLength.Points(24D), Right = global::OfficeIMO.OfficeLength.Points(24D) }
             },
             DefaultFont = PdfStandardFont.Helvetica,

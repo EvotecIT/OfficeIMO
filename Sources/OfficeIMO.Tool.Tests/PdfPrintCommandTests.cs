@@ -73,7 +73,7 @@ public sealed class PdfPrintCommandTests {
             }
 
             output.GetStringBuilder().Clear();
-            var described = new PrinterBoundary { DefaultMedia = new("Letter", "US Letter", PdfPageSizes.Letter) };
+            var described = new PrinterBoundary { DefaultMedia = new("Letter", "US Letter", OfficePageSizes.Letter) };
             Assert.Equal((int)OfficeImoToolExitCode.Success,
                 await WorkflowPrintCommand.RunAsync(["printers", "--capabilities", "Test queue"], output, error, CancellationToken.None, described));
             using JsonDocument capabilities = JsonDocument.Parse(output.ToString());
@@ -142,20 +142,20 @@ public sealed class PdfPrintCommandTests {
 
     [Theory]
     [InlineData(null, 612, 792)]
-    [InlineData("A3", 842, 1190)]
+    [InlineData("A3", 841.89, 1190.55)]
     public async Task PaperDefaultsToThePrinterMediaUnlessChosen(string? paper, double width, double height) {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-print-cli-" + Guid.NewGuid().ToString("N") + ".pdf");
         PdfPlainTextConverter.ToPdfDocumentResult("Print command content").TrySaveWithEvidence(path).RequireSuccess();
         try {
-            var service = new PrinterBoundary { DefaultMedia = new("Letter", "US Letter", PdfPageSizes.Letter) };
+            var service = new PrinterBoundary { DefaultMedia = new("Letter", "US Letter", OfficePageSizes.Letter) };
             // Without --printer the document goes to the default queue.
             string[] arguments = paper is null ? ["print", path] : ["print", path, "--printer", "Test queue", "--paper", paper];
             int code = await WorkflowPrintCommand.RunAsync(arguments, TextWriter.Null, TextWriter.Null, CancellationToken.None, service);
             Assert.Equal((int)OfficeImoToolExitCode.Success, code);
             Assert.Equal(("Test queue", Path.GetFileName(path)), (service.Options!.PrinterName, service.Options.DocumentName));
-            PdfPageSize sheet = service.Document!.Plan.Sheets[0].PaperSize;
-            Assert.Equal(width, sheet.Width.ToPoints(), 0);
-            Assert.Equal(height, sheet.Height.ToPoints(), 0);
+            OfficePageSize sheet = service.Document!.Plan.Sheets[0].PaperSize;
+            Assert.Equal(width, sheet.Width.ToPoints(), 2);
+            Assert.Equal(height, sheet.Height.ToPoints(), 2);
         } finally { File.Delete(path); }
     }
 

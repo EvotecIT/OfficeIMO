@@ -15,8 +15,8 @@ public partial class Excel {
         sheet.PageSetup.PrintArea = "A1:A1600";
         sheet.PageSetup.PrintTitles(firstRow: 3, lastRow: 1599, firstColumn: null, lastColumn: null);
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToPdf(new ExcelPdfExportOptions {
-            HeaderRowCount = 0, PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(100), OfficeLength.Points(100)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(10))
+            HeaderRowCount = 0, PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(100), OfficeLength.Points(100)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(10))
         }).ToBytes());
         Assert.Contains("page projection", error.Message);
     }
@@ -29,8 +29,8 @@ public partial class Excel {
         sheet.PageSetup.PrintArea = "A1:BIN1";
         sheet.PageSetup.PrintTitles(firstRow: null, lastRow: null, firstColumn: 3, lastColumn: 1599);
         NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToPdf(new ExcelPdfExportOptions {
-            HeaderRowCount = 0, PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(100), OfficeLength.Points(100)),
-            Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(10))
+            HeaderRowCount = 0, PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(100), OfficeLength.Points(100)),
+            Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(10))
         }).ToBytes());
         Assert.Contains("page projection", error.Message);
     }
@@ -79,7 +79,7 @@ public partial class Excel {
         sheet.PageSetup.PrintTitles(firstRow: 1, lastRow: 10, firstColumn: null, lastColumn: null);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             HeaderRowCount = 0, MaxRowsPerSheet = 5,
-            PageSize = new PdfCore.PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(300)), Margins = PdfCore.PdfPageMargins.Uniform(OfficeLength.Points(20))
+            PageSize = new global::OfficeIMO.OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(300)), Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(20))
         }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.True(pdf.NumberOfPages > 0);
     }

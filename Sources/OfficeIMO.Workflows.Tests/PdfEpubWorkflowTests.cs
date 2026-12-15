@@ -284,7 +284,7 @@ public sealed class PdfEpubWorkflowTests {
 
     private static PdfDocument NewPdf() {
         PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
-            PageSetup = { Size = new PdfPageSize(OfficeLength.Points(240), OfficeLength.Points(180)) },
+            PageSetup = { Size = new OfficePageSize(OfficeLength.Points(240), OfficeLength.Points(180)) },
             CreateOutlineFromHeadings = true,
             DefaultFont = PdfStandardFont.Helvetica
         });

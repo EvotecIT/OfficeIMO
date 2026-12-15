@@ -68,7 +68,7 @@ internal static partial class WindowsPrinterSettings {
         };
     }
 
-    private static OfficeIMO.Pdf.PdfPageSize Tenths(int width, int length) =>
+    private static global::OfficeIMO.OfficePageSize Tenths(int width, int length) =>
         new(OfficeLength.Points(width * 72D / 254D), OfficeLength.Points(length * 72D / 254D));
 
     /// <summary>Chooses driver copies only when the driver collates them and no paper change resets the device mid-job.</summary>

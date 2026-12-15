@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Pdf {
 
             var doc = PdfDocument.Create(document => {
                 document.Page(page => {
-                    page.Size(PdfPageSizes.A5);
+                    page.Size(OfficePageSizes.A5);
                     page.Margin(OfficeLength.Points(36), OfficeLength.Points(42), OfficeLength.Points(36), OfficeLength.Points(42));
                     page.Header(h => h.Alignment(OfficeAlignment.Left).Text("OfficeIMO.Pdf composition"));
 

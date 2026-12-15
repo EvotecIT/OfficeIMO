@@ -19,7 +19,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             var report = new PdfConversionReport();
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9),
                 CompressEmbeddedFonts = false, CompressContentStreams = false
@@ -57,7 +57,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         byte[] Render(bool diagnose) {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9),
                 CompressEmbeddedFonts = false, CompressContentStreams = false
@@ -87,7 +87,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         byte[] Render(bool diagnose) {
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
                 }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9),
                 CompressEmbeddedFonts = false, CompressContentStreams = false
@@ -116,7 +116,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
             CompressEmbeddedFonts = false,
             CompressContentStreams = false,
             PageSetup = {
-                Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(0), Right = global::OfficeIMO.OfficeLength.Points(0), Top = global::OfficeIMO.OfficeLength.Points(0), Bottom = global::OfficeIMO.OfficeLength.Points(0) }
             }
         }.RegisterNamedFontFamily(family).ReportDiagnosticsTo(report, "TranslatedSyntheticBoldText");

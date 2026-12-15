@@ -43,7 +43,7 @@ public sealed class PdfTextWrappingWorkBoundaryTests {
             DefaultFont = PdfStandardFont.TimesRoman,
             DefaultFontSize = OfficeLength.Points(10D),
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(612D), OfficeLength.Points(792D)),
+                Size = new OfficePageSize(OfficeLength.Points(612D), OfficeLength.Points(792D)),
                 Margins = { Left = OfficeLength.Points(36D), Right = OfficeLength.Points(36D), Top = OfficeLength.Points(36D), Bottom = OfficeLength.Points(36D) }
             }
         };

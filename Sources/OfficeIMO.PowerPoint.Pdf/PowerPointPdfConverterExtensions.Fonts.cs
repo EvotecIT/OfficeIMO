@@ -15,12 +15,12 @@ public static partial class PowerPointPdfConverterExtensions {
         // has already refused a page size for slide pages and any margins.
         if (!options.PdfOptions.HasExplicitPageSize) {
             pdfOptions.PageSetup.Size = options.PageLayout switch {
-                PowerPointPdfPageLayout.NotesPages => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
-                PowerPointPdfPageLayout.Handouts => new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
-                _ => new PdfCore.PdfPageSize(presentation.SlideSize.Width, presentation.SlideSize.Height)
+                PowerPointPdfPageLayout.NotesPages => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
+                PowerPointPdfPageLayout.Handouts => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
+                _ => new global::OfficeIMO.OfficePageSize(presentation.SlideSize.Width, presentation.SlideSize.Height)
             };
         }
-        pdfOptions.PageSetup.Margins(PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0)));
+        pdfOptions.PageSetup.Margins(global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0)));
         bool preserveConfiguredFontSlots = options.HasExplicitPdfFontConfiguration;
         if (!string.IsNullOrWhiteSpace(options.PdfOptions.FontFamily) &&
             TryApplyPdfFontFamily(options.PdfOptions.FontFamily, pdfOptions, options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding)) {

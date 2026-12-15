@@ -23,7 +23,7 @@ using OfficeIMO.Pdf;
 
 OdsDocument workbook = OdsDocument.Load("budget.ods");
 OfficeConversionReport report = workbook.SaveAsPdf("budget.pdf", new OdsPdfExportOptions {
-    ExcelPdfOptions = new ExcelPdfExportOptions { PageSize = PdfPageSizes.A4 }
+    ExcelPdfOptions = new ExcelPdfExportOptions { PageSize = OfficePageSizes.A4 }
 });
 foreach (OfficeDiagnostic finding in report.Diagnostics)
     Console.WriteLine($"{finding.Location}: {finding.LossKind} {finding.Message}");

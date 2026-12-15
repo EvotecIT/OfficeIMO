@@ -6,7 +6,7 @@ namespace OfficeIMO.Printing;
 /// <param name="Id">Provider identifier: a Windows paper code or a CUPS media keyword.</param>
 /// <param name="Name">Driver-supplied display name.</param>
 /// <param name="Size">Portrait paper dimensions, or null when the provider does not state them.</param>
-public sealed record PrinterMedia(string Id, string Name, PdfPageSize? Size) {
+public sealed record PrinterMedia(string Id, string Name, OfficePageSize? Size) {
     /// <inheritdoc />
     public override string ToString() => Name;
 }

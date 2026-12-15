@@ -186,8 +186,8 @@ public sealed class WordPdfReportedTabTests {
         Assert.Empty(document.ValidateDocument());
         byte[] bytes = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
             IncludePageNumbers = false,
-            PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
-            Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
+            PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792)),
+            Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72)),
             PdfOptions = { FontFamily = "Helvetica" }
         }).ToBytes();
         Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(bytes, 0, 4));

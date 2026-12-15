@@ -20,11 +20,11 @@ internal static partial class RtfPdfConverter {
 
     private static void ApplyPageSetup(RtfDocument document, RtfPageSetup setup, PdfCore.PdfCreateOptions options) {
         if (setup.PaperWidthTwips.HasValue && setup.PaperWidthTwips.Value > 0) {
-            options.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.PaperWidthTwips.Value)), options.PageSetup.Size.Height);
+            options.PageSetup.Size = new global::OfficeIMO.OfficePageSize(global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.PaperWidthTwips.Value)), options.PageSetup.Size.Height);
         }
 
         if (setup.PaperHeightTwips.HasValue && setup.PaperHeightTwips.Value > 0) {
-            options.PageSetup.Size = new global::OfficeIMO.Pdf.PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.PaperHeightTwips.Value)));
+            options.PageSetup.Size = new global::OfficeIMO.OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.PaperHeightTwips.Value)));
         }
 
         if (setup.DirectLandscape.HasValue) {
@@ -32,19 +32,19 @@ internal static partial class RtfPdfConverter {
         }
 
         if (setup.MarginLeftTwips.HasValue) {
-            options.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginLeftTwips.Value));
+            options.MarginLeft = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginLeftTwips.Value));
         }
 
         if (setup.MarginRightTwips.HasValue) {
-            options.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginRightTwips.Value));
+            options.MarginRight = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginRightTwips.Value));
         }
 
         if (setup.MarginTopTwips.HasValue) {
-            options.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginTopTwips.Value));
+            options.MarginTop = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginTopTwips.Value));
         }
 
         if (setup.MarginBottomTwips.HasValue) {
-            options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginBottomTwips.Value));
+            options.MarginBottom = global::OfficeIMO.OfficeLength.Points(RtfPdfMapping.TwipsToPoints(setup.MarginBottomTwips.Value));
         }
 
         if (setup.PageNumberStart.HasValue) {
@@ -68,10 +68,7 @@ internal static partial class RtfPdfConverter {
     private static void ApplyPageSetup(RtfDocument document, RtfSection section, PdfCore.PdfCreateOptions options, PdfCore.PdfCreateOptions inheritedOptions) {
         RtfPageSetup setup = document.GetPageSetup(section);
         options.PageSetup.Size = inheritedOptions.PageSetup.Size;
-        options.PageSetup.Margins.Left = inheritedOptions.PageSetup.Margins.Left;
-        options.PageSetup.Margins.Right = inheritedOptions.PageSetup.Margins.Right;
-        options.PageSetup.Margins.Top = inheritedOptions.PageSetup.Margins.Top;
-        options.PageSetup.Margins.Bottom = inheritedOptions.PageSetup.Margins.Bottom;
+        options.Margins = inheritedOptions.Margins;
         options.PageBorder = inheritedOptions.PageBorder;
         options.PageNumberStyle = inheritedOptions.PageNumberStyle;
         ApplyPageSetup(document, setup, options);

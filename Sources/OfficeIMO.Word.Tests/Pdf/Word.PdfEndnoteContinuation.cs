@@ -236,8 +236,8 @@ public partial class Word {
 
     private static WordPdfExportOptions EndnoteContinuationOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false,
-        PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)),
-        Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40)),
+        PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(400),OfficeIMO.OfficeLength.Points(500)),
+        Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40)),
         PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 

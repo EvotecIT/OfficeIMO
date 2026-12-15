@@ -108,7 +108,7 @@ public sealed class PdfGraphicsTilingPatternTests {
     }
 
     private static PdfCreateOptions Options() => new PdfCreateOptions { PageSetup = {
-        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(90D), global::OfficeIMO.OfficeLength.Points(60D)),
+        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(90D), global::OfficeIMO.OfficeLength.Points(60D)),
         Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
     } };
 }

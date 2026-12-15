@@ -27,7 +27,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         return PdfDocument.Create(options)
             .Compose(document => {
                 document.Page(page => {
-                    page.Size(PdfPageSizes.A5);
+                    page.Size(OfficePageSizes.A5);
                     page.Margin(global::OfficeIMO.OfficeLength.Points(36), global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(36), global::OfficeIMO.OfficeLength.Points(42));
                     page.DefaultTextStyle(x => x
                         .Font(PdfStandardFont.Helvetica)
@@ -102,7 +102,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 keywords: "OfficeIMO,Pdf,dashboard,drawings,tables")
             .Compose(document => {
                 document.Page(page => {
-                    page.Size(PdfPageSizes.A4).Landscape().Margin(global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(38), global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(42));
+                    page.Size(OfficePageSizes.A4).Landscape().Margin(global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(38), global::OfficeIMO.OfficeLength.Points(42), global::OfficeIMO.OfficeLength.Points(42));
                     page.DefaultParagraphStyle(new PdfParagraphStyle { LineHeight = 1.18, SpacingAfter = global::OfficeIMO.OfficeLength.Points(5) });
                     page.Content(content => {
                         content.Item(item => item.H1("Quarterly Operations Dashboard", OfficeAlignment.Left, global::OfficeIMO.OfficeColor.FromRgb(15, 23, 42)));

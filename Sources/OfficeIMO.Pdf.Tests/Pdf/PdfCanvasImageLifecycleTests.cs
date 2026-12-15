@@ -77,7 +77,7 @@ public sealed class PdfCanvasImageLifecycleTests {
 
     private static PdfDocument CreateDocument() => PdfDocument.Create(new PdfCreateOptions {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(160D), global::OfficeIMO.OfficeLength.Points(160D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(160D), global::OfficeIMO.OfficeLength.Points(160D)),
             Margins = { Left = global::OfficeIMO.OfficeLength.Points(0D), Right = global::OfficeIMO.OfficeLength.Points(0D), Top = global::OfficeIMO.OfficeLength.Points(0D), Bottom = global::OfficeIMO.OfficeLength.Points(0D) }
         },
         CompressContentStreams = false

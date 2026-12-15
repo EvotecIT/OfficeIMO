@@ -56,8 +56,8 @@ public partial class Word {
             Assert.Equal(suppressBalancing, loaded.CompatibilitySettings.DoNotBalanceTextColumns);
             loaded.SaveAsPdf(target, new WordPdfExportOptions {
                 IncludePageNumbers = false,
-                PageSize = new PdfCore.PdfPageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(400)),
-                Margins = PdfCore.PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(40))
+                PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(500),OfficeIMO.OfficeLength.Points(400)),
+                Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(40))
             });
         }
         using var pdf = PdfPigDocument.Open(File.ReadAllBytes(target));

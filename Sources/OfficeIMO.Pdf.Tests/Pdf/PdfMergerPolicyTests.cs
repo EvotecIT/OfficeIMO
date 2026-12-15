@@ -593,7 +593,7 @@ public class PdfMergerPolicyTests {
         byte[] source = PdfDocument.Create().Paragraph(p => p.AddText("Source")).ToBytes();
         byte[] sourceSnapshot = (byte[])source.Clone();
         var options = new PdfMergeOptions {
-            ResizePages = new PdfPageResizeOptions(PdfPageSizes.A4) { Mode = PdfPageResizeMode.Fit }
+            ResizePages = new PdfPageResizeOptions(OfficePageSizes.A4) { Mode = PdfPageResizeMode.Fit }
         };
 
         PdfMergeResult result = PdfDocument.MergeBytesResult(options, new[] { source });

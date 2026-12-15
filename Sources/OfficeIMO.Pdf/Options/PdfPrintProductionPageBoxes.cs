@@ -9,21 +9,23 @@ namespace OfficeIMO.Pdf;
 /// </remarks>
 public sealed class PdfPrintProductionPageBoxes {
     /// <summary>Creates print-production page boxes from MediaBox-relative insets.</summary>
-    public PdfPrintProductionPageBoxes(PdfPageMargins trimInsets, PdfPageMargins bleedInsets) {
+    public PdfPrintProductionPageBoxes(OfficeInsets trimInsets, OfficeInsets bleedInsets) {
+        Guard.NonNegativeInsets(trimInsets, nameof(trimInsets));
+        Guard.NonNegativeInsets(bleedInsets, nameof(bleedInsets));
         ValidateContainment(trimInsets, bleedInsets);
         TrimInsets = trimInsets;
         BleedInsets = bleedInsets;
     }
 
     /// <summary>Insets used to resolve the TrimBox from the MediaBox.</summary>
-    public PdfPageMargins TrimInsets { get; }
+    public OfficeInsets TrimInsets { get; }
 
     /// <summary>Insets used to resolve the BleedBox from the MediaBox.</summary>
-    public PdfPageMargins BleedInsets { get; }
+    public OfficeInsets BleedInsets { get; }
 
     /// <summary>Creates coincident MediaBox, BleedBox, and TrimBox boundaries.</summary>
     public static PdfPrintProductionPageBoxes FullBleed { get; } =
-        new(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0D)), PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(0D)));
+        new(default(OfficeInsets), default(OfficeInsets));
 
     internal PdfResolvedPrintProductionPageBoxes Resolve(double pageWidth, double pageHeight) {
         Guard.Positive(pageWidth, nameof(pageWidth));
@@ -44,7 +46,7 @@ public sealed class PdfPrintProductionPageBoxes {
             pageHeight - BleedInsets.Top.ToPoints());
     }
 
-    private static void ValidateContainment(PdfPageMargins trimInsets, PdfPageMargins bleedInsets) {
+    private static void ValidateContainment(OfficeInsets trimInsets, OfficeInsets bleedInsets) {
         if (bleedInsets.Left.ToPoints() > trimInsets.Left.ToPoints() ||
             bleedInsets.Top.ToPoints() > trimInsets.Top.ToPoints() ||
             bleedInsets.Right.ToPoints() > trimInsets.Right.ToPoints() ||

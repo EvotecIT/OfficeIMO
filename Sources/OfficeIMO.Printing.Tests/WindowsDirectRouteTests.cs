@@ -90,7 +90,7 @@ public sealed class WindowsDirectRouteTests {
         });
         string queue = "OfficeIMO direct route " + Guid.NewGuid().ToString("N");
         var service = new PrintService(CupsScheduler.Local, null, new WindowsDirectRoute((_, _) => [new("ipps://192.168.1.22/ipp/print")], createHandler: handler));
-        PrintJob job = PrintJob.Create(PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))));
+        PrintJob job = PrintJob.Create(PdfDocument.Create(d => d.Page(page => page.Size(OfficePageSizes.A4))));
 
         PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions { PrinterName = queue, PreferDirectDelivery = true });
 

@@ -82,7 +82,7 @@ public sealed class PdfExplicitLineSpacingTests {
 
     [Fact]
     public void Exact_spacing_measurement_keeps_a_fitting_paragraph_together() {
-        var options = Options(); options.PageSetup.Size = new PdfPageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(130)); options.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(20); options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(20);
+        var options = Options(); options.PageSetup.Size = new OfficePageSize(options.PageSetup.Size.Width, global::OfficeIMO.OfficeLength.Points(130)); options.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points(20); options.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points(20);
         using var pdf = PdfPigDocument.Open(PdfDocument.Create(options).Paragraph(p => p.AddText("A\nB\nC\nD\nE\nF"),
             style: new PdfParagraphStyle { FontSize = global::OfficeIMO.OfficeLength.Points(8), KeepTogether = true, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0), LineSpacing = PdfLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(14)) }).ToBytes());
         Assert.Equal(1, pdf.NumberOfPages);
@@ -101,7 +101,7 @@ public sealed class PdfExplicitLineSpacingTests {
     }
 
     private static PdfCreateOptions Options() => new() { PageSetup = {
-        Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
+        Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
         Margins = { Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30), Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30) }
     }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) };
 

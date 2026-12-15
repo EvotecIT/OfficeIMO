@@ -28,7 +28,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
     /// <summary>PDF page size.</summary>
     [Parameter]
     [OfficePageSizeTransformation]
-    public PdfPageSize? PageSize { get; set; }
+    public OfficePageSize? PageSize { get; set; }
 
     /// <summary>PDF page orientation.</summary>
     [Parameter]
@@ -36,7 +36,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
 
     /// <summary>Fallback physical PDF page size for sections without page settings.</summary>
     [Parameter, OfficePageSizeTransformation]
-    public PdfPageSize? FallbackPageSize { get; set; }
+    public OfficePageSize? FallbackPageSize { get; set; }
 
     /// <summary>Fallback page orientation for sections without page settings.</summary>
     [Parameter]
@@ -118,8 +118,8 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
         if (FallbackPageSize.HasValue) options.FallbackPageSize = FallbackPageSize.Value;
         if (FallbackOrientation.HasValue) options.FallbackOrientation = FallbackOrientation.Value;
         if (HasMargins()) {
-            PdfPageMargins defaults = PdfPageMargins.Normal;
-            options.Margins = new PdfPageMargins(
+            OfficeInsets defaults = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Inches(1));
+            options.Margins = new OfficeInsets(
                 MarginLeft.HasValue ? MarginLeft.Value : defaults.Left,
                 MarginTop.HasValue ? MarginTop.Value : defaults.Top,
                 MarginRight.HasValue ? MarginRight.Value : defaults.Right,

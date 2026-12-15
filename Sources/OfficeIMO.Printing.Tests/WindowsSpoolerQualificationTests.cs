@@ -25,7 +25,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
 
     [Fact]
     public void TextRemainsVectorGeometryInTheWindowsPackage() {
-        using var document = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4)
+        using var document = PdfDocument.Create(d => d.Page(p => p.Size(OfficePageSizes.A4)
             .Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123"))))));
         var job = PrintJob.Create(document);
         var bytes = job.ComposeXps(72, default);
@@ -37,14 +37,14 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
             .Select(e => (string?)e.Attribute("Data")));
         Assert.True(contours.Count(c => c is 'M' or 'm') >= 13, contours[..Math.Min(400, contours.Length)]);
         Assert.DoesNotContain(markup.Descendants(), e => e.Name.LocalName == "ImageBrush");
-        Assert.Equal(595 * 96D / 72, page.Width, 2);
+        Assert.Equal(OfficePageSizes.A4.Width.ToPoints() * 96D / 72, page.Width, 2);
     }
 
     [WindowsPrintQualificationFact]
     public async Task VectorQueueDeliversOutlinesThroughThePrintDocumentPackageTarget() {
         var service = new PrintService();
         string output = Path.Combine(_folder, "vector.pdf");
-        using var document = PdfDocument.Create(d => d.Page(p => p.Size(PdfPageSizes.A4)
+        using var document = PdfDocument.Create(d => d.Page(p => p.Size(OfficePageSizes.A4)
             .Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123"))))));
         var job = PrintJob.Create(document);
         var receipt = await service.SubmitAsync(job, new PrintDeliveryOptions {
@@ -64,7 +64,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         byte[] image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
         var size = OfficeLength.Points(72);
         using var document = PdfDocument.Create(d => {
-            d.Page(p => p.Size(PdfPageSizes.A4).Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123")))));
+            d.Page(p => p.Size(OfficePageSizes.A4).Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123")))));
         }).Canvas(canvas => canvas.Image(image, size, size, size, size));
         var job = PrintJob.Create(document);
         Assert.Equal(2, job.Plan.Sheets.Count);
@@ -84,8 +84,8 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         PrinterInfo printer = Assert.Single(await service.GetPrintersAsync(), info => info.Name == PdfQueue);
         Assert.True(printer.RequiresOutputFile);
         PrinterCapabilities capabilities = await service.GetCapabilitiesAsync(PdfQueue);
-        Assert.Contains(capabilities.Media, media => Near(media.Size, PdfPageSizes.A4));
-        Assert.Contains(capabilities.Media, media => Near(media.Size, PdfPageSizes.Letter));
+        Assert.Contains(capabilities.Media, media => Near(media.Size, OfficePageSizes.A4));
+        Assert.Contains(capabilities.Media, media => Near(media.Size, OfficePageSizes.Letter));
         Assert.Empty(capabilities.Finishings);
         Assert.NotEqual(true, capabilities.SupportsBorderless);
 
@@ -104,8 +104,8 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         var service = new PrintService();
         string output = Path.Combine(_folder, "mixed.pdf");
         PrintJob job = PrintJob.Create(PdfDocument.Create(document => {
-            document.Page(page => page.Size(PdfPageSizes.A4).Background(OfficeColor.Red));
-            document.Page(page => page.Size(PdfPageSizes.A4.Landscape()).Background(OfficeColor.Blue));
+            document.Page(page => page.Size(OfficePageSizes.A4).Background(OfficeColor.Red));
+            document.Page(page => page.Size(OfficePageSizes.A4.Landscape()).Background(OfficeColor.Blue));
         }));
 
         var options = new PrintDeliveryOptions {
@@ -133,9 +133,9 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         var service = new PrintService();
         string output = Path.Combine(_folder, "copies.pdf");
         PrintJob job = PrintJob.Create(PdfDocument.Create(document => {
-            document.Page(page => page.Size(PdfPageSizes.Letter).Background(OfficeColor.Green));
-            document.Page(page => page.Size(PdfPageSizes.Letter).Background(OfficeColor.Blue));
-        }), new PrintLayoutOptions { PaperSize = PdfPageSizes.Letter, ColorMode = PrintColorMode.Grayscale });
+            document.Page(page => page.Size(OfficePageSizes.Letter).Background(OfficeColor.Green));
+            document.Page(page => page.Size(OfficePageSizes.Letter).Background(OfficeColor.Blue));
+        }), new PrintLayoutOptions { PaperSize = OfficePageSizes.Letter, ColorMode = PrintColorMode.Grayscale });
 
         PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions {
             PrinterName = PdfQueue, OutputFilePath = output, Copies = 2, MaximumRasterDpi = 72
@@ -165,7 +165,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
     [WindowsPrintQualificationFact]
     public async Task SettingsTheDriverDoesNotKeepAreReportedOrRefusedBeforeAJobStarts() {
         var service = new PrintService();
-        PrintJob job = PrintJob.Create(PdfDocument.Create(document => document.Page(page => page.Size(PdfPageSizes.A4))),
+        PrintJob job = PrintJob.Create(PdfDocument.Create(document => document.Page(page => page.Size(OfficePageSizes.A4))),
             new PrintLayoutOptions());
         string output = Path.Combine(_folder, "quality.pdf");
 
@@ -227,7 +227,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
             PrinterCapabilities capabilities = await service.GetCapabilitiesAsync(printer.Name);
             foreach (PrintQuality quality in capabilities.Qualities) {
                 WindowsPrintTicket.Selection selection = Assert.Single(WindowsPrintTicket.Select(
-                    WindowsJobSettings.Resolve(new PrintDeliveryOptions { Quality = quality }, capabilities, new PrintPlan(1, [1], [new PrintSheet(1, PdfPageSizes.A4, [])])),
+                    WindowsJobSettings.Resolve(new PrintDeliveryOptions { Quality = quality }, capabilities, new PrintPlan(1, [1], [new PrintSheet(1, OfficePageSizes.A4, [])])),
                     CapabilitiesFor(quality)));
                 // Throws when the driver drops the quality while merging.
                 _ = WindowsPdfPrinter.ApplyTicketToDefaults(printer.Name, [selection]);
@@ -240,8 +240,8 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         "xmlns:psk=\"http://schemas.microsoft.com/windows/2003/08/printing/printschemakeywords\" version=\"1\">" +
         "<psf:Feature name=\"psk:PageOutputQuality\"><psf:Option name=\"psk:" + quality + "\"/></psf:Feature></psf:PrintCapabilities>");
 
-    private static bool Near(PdfPageSize? size, PdfPageSize expected) =>
-        size is PdfPageSize actual && Math.Abs(actual.Width.ToPoints() - expected.Width.ToPoints()) < 1 && Math.Abs(actual.Height.ToPoints() - expected.Height.ToPoints()) < 1;
+    private static bool Near(OfficePageSize? size, OfficePageSize expected) =>
+        size is OfficePageSize actual && Math.Abs(actual.Width.ToPoints() - expected.Width.ToPoints()) < 1 && Math.Abs(actual.Height.ToPoints() - expected.Height.ToPoints()) < 1;
 
     private static async Task<IReadOnlyList<PdfPageLayoutInfo>> ReadPagesAsync(string path) {
         await WaitForFileAsync(path);

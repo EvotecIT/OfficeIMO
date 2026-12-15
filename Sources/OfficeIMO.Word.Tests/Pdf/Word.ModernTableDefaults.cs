@@ -62,7 +62,7 @@ public partial class Word {
         Assert.False(authored.BoldComplexScript!.Val!.Value);
         Assert.False(authored.Italic!.Val!.Value);
         Assert.False(authored.ItalicComplexScript!.Val!.Value);
-        using var model = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Margins = OfficeIMO.Pdf.PdfPageMargins.Uniform(OfficeLength.Points(100)) });
+        using var model = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeLength.Points(100)) });
         using var pdf = PdfPigDocument.Open(model.ToBytes());
         var page = pdf.GetPage(1);
         var word = Assert.Single(page.GetWords(), word => word.Text == "OVERRIDE");

@@ -62,7 +62,7 @@ public sealed partial class IWorkWorkflowTests {
         File.Copy(Path.Combine(corpus, "inventory.numbers"), files.Input, overwrite: true);
         OfficeWorkflowRequest request = files.Request("numbers-pdf");
         var settings = NativePdfSettings();
-        settings.NumbersPdfOptions.PageSize = new PdfPageSize(OfficeLength.Points(612), OfficeLength.Points(fits ? 792 : 300));
+        settings.NumbersPdfOptions.PageSize = new OfficePageSize(OfficeLength.Points(612), OfficeLength.Points(fits ? 792 : 300));
         request.RouteOptions = settings;
 
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);

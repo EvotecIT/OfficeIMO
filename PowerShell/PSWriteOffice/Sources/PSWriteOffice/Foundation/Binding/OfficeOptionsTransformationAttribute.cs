@@ -43,7 +43,7 @@ public sealed class OfficeOptionsTransformationAttribute : ArgumentTransformatio
                 else if (property.PropertyType == typeof(OfficeIMO.OfficeLength) || property.PropertyType == typeof(OfficeIMO.OfficeLength?) || property.PropertyType == typeof(OfficeIMO.OfficeLength[])) converted = new OfficeLengthTransformationAttribute().Transform(engineIntrinsics, input!);
                 else if (property.PropertyType == typeof(OfficeIMO.OfficeColor) || property.PropertyType == typeof(OfficeIMO.OfficeColor?)) converted = new OfficeColorTransformationAttribute().Transform(engineIntrinsics, input!);
                 else if ((Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType) is var geometry &&
-                    (geometry == typeof(OfficeIMO.Pdf.PdfPageSize) || geometry == typeof(OfficeIMO.OfficePageSize)))
+                    geometry == typeof(OfficeIMO.OfficePageSize))
                     converted = new OfficePageSizeTransformationAttribute(geometry).Transform(engineIntrinsics, input!);
                 else if (property.PropertyType == typeof(OfficeIMO.Excel.OfficeSheetSelector[]) ||
                     property.PropertyType == typeof(IReadOnlyList<OfficeIMO.Excel.OfficeSheetSelector>) ||

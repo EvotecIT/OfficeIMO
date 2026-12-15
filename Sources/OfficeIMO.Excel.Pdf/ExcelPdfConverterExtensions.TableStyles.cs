@@ -132,8 +132,8 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double CalculateFitToHeightMaxHeight(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
-            PdfCore.PdfPageSize pageSize = GetEffectivePageSize(options, pageSetup);
-            PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, pageSetup);
+            global::OfficeIMO.OfficePageSize pageSize = GetEffectivePageSize(options, pageSetup);
+            global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, pageSetup);
             double pageContentHeight = Math.Max(24D, pageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints());
             uint fitToHeight = pageSetup?.FitToHeight ?? 1U;
             return pageContentHeight * Math.Max(1U, fitToHeight);
@@ -172,14 +172,14 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         private static double CalculateFitToWidthMaxWidth(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
-            PdfCore.PdfPageSize pageSize = GetEffectivePageSize(options, pageSetup);
-            PdfCore.PdfPageMargins margins = GetEffectiveMargins(options, pageSetup);
+            global::OfficeIMO.OfficePageSize pageSize = GetEffectivePageSize(options, pageSetup);
+            global::OfficeIMO.OfficeInsets margins = GetEffectiveMargins(options, pageSetup);
             return Math.Max(24D, pageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints());
         }
 
-        private static PdfCore.PdfPageSize GetEffectivePageSize(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
+        private static global::OfficeIMO.OfficePageSize GetEffectivePageSize(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
             if (options.PageSize.HasValue) {
-                PdfCore.PdfPageSize pageSize = options.PageSize.Value;
+                global::OfficeIMO.OfficePageSize pageSize = options.PageSize.Value;
                 if (pageSetup?.Orientation == OfficePageOrientation.Landscape) {
                     return pageSize.Landscape();
                 }
@@ -196,10 +196,10 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             OfficePageSize officePageSize = ExcelPageSetupGeometry.ResolvePageSize(pageSetup, OfficePageSizes.Letter);
-            return new PdfCore.PdfPageSize(officePageSize.Width,officePageSize.Height);
+            return new global::OfficeIMO.OfficePageSize(officePageSize.Width,officePageSize.Height);
         }
 
-        private static PdfCore.PdfPageMargins GetEffectiveMargins(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
+        private static global::OfficeIMO.OfficeInsets GetEffectiveMargins(ExcelPdfExportOptions options, ExcelSheetPageSetup? pageSetup) {
             if (options.Margins.HasValue) {
                 return options.Margins.Value;
             }
@@ -209,14 +209,14 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             if (options.PdfOptions?.HasExplicitMargins == true) {
-                return options.PdfOptions.PageSetup.Margins.ToPdfPageMargins();
+                return options.PdfOptions.Margins;
             }
 
             return ExcelNormalMargins;
         }
 
         /// <summary>Excel's Normal margins: 0.7 in left and right, 0.75 in top and bottom.</summary>
-        private static readonly PdfCore.PdfPageMargins ExcelNormalMargins = new PdfCore.PdfPageMargins(OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D), OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D));
+        private static readonly global::OfficeIMO.OfficeInsets ExcelNormalMargins = new global::OfficeIMO.OfficeInsets(OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D), OfficeLength.Inches(0.7D), OfficeLength.Inches(0.75D));
 
         /// <summary>Excel's Normal header and footer margin, in inches.</summary>
         private const double ExcelNormalHeaderFooterMarginInches = 0.3D;

@@ -375,7 +375,7 @@ public class PdfTableRowPageBreakTests {
 
     private static PdfCreateOptions Options() => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(400D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(400D)),
             Margins = {
                 Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D),
                 Top = global::OfficeIMO.OfficeLength.Points(60D), Bottom = global::OfficeIMO.OfficeLength.Points(20D)
@@ -386,7 +386,7 @@ public class PdfTableRowPageBreakTests {
 
     private static PdfCreateOptions ShortPage(double contentHeight) => new() {
         PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(contentHeight + 40D)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(320D), global::OfficeIMO.OfficeLength.Points(contentHeight + 40D)),
             Margins = {
                 Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D),
                 Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D)

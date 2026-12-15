@@ -281,7 +281,7 @@ public class PdfDocumentWorkflowTests {
     public void TableStyle_CanShrinkTextToFitInsideRowColumnLayout() {
         const string longValue = "ThisIdentifierShouldShrinkToFit";
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
-                PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)) }
+                PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)) }
             })
             .Compose(document =>
                 document.Page(page =>
@@ -319,7 +319,7 @@ public class PdfDocumentWorkflowTests {
     public void TableStyle_CanShrinkTextToFitInsideCanvasTable() {
         const string longValue = "ThisIdentifierShouldShrinkToFit";
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
-                PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)) }
+                PageSetup = { Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)) }
             })
             .Canvas(canvas => canvas.Table(new[] {
                 new[] { "Name", "Value" },
@@ -343,18 +343,15 @@ public class PdfDocumentWorkflowTests {
 
     [Fact]
     public void PageSizes_ResolveExpandedStandardNames() {
-        Assert.True(PdfPageSizes.TryGet("a0", out PdfPageSize a0));
-        Assert.Equal(2384, a0.Width.ToPoints());
-        Assert.Equal(3370, a0.Height.ToPoints());
+        Assert.True(OfficePageSizes.TryGet(" a0 ", out OfficePageSize a0));
+        Assert.Equal(OfficePageSizes.A0, a0);
 
-        Assert.True(PdfPageSizes.TryGet("B10", out PdfPageSize b10));
-        Assert.Equal(88, b10.Width.ToPoints());
-        Assert.Equal(124, b10.Height.ToPoints());
+        Assert.True(OfficePageSizes.TryGet("B10", out OfficePageSize b10));
+        Assert.Equal(OfficePageSizes.B10, b10);
 
-        Assert.Equal(PdfPageSizes.Executive, PdfPageSizes.Get("Executive"));
-        Assert.Equal(PdfPageSizes.Ledger, PdfPageSizes.Get("LedgerOrTabloid"));
-        Assert.Contains("Tabloid", PdfPageSizes.Names);
-        Assert.False(PdfPageSizes.TryGet("Unknown", out _));
+        Assert.Equal(OfficePageSizes.Executive, OfficePageSizes.Get("Executive"));
+        Assert.Contains("Tabloid", OfficePageSizes.Names);
+        Assert.False(OfficePageSizes.TryGet("Unknown", out _));
     }
 
     [Fact]
@@ -1282,7 +1279,7 @@ public class PdfDocumentWorkflowTests {
         PdfMutationBlockedException mergeException = Assert.Throws<PdfMutationBlockedException>(
             () => PdfDocument.Merge(PdfDocument.Load(new System.IO.MemoryStream(onePage)), constrained));
         PdfMutationBlockedException resizeException = Assert.Throws<PdfMutationBlockedException>(
-            () => constrained.Pages.Resize(new PdfPageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792))));
+            () => constrained.Pages.Resize(new OfficePageSize(OfficeIMO.OfficeLength.Points(612),OfficeIMO.OfficeLength.Points(792))));
 
         PdfMutationBlockedException optimizeException = Assert.Throws<PdfMutationBlockedException>(
             () => constrained.Optimize());

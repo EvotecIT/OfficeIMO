@@ -89,14 +89,14 @@ public sealed class PrintInputTests {
     [Fact]
     public async Task AFilePrintsOnTheDefaultPrinterAndItsPaperUnderItsOwnName() {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-" + Guid.NewGuid().ToString("N") + ".pdf");
-        PdfDocument.Create(d => d.Page(page => page.Size(PdfPageSizes.A4))).Save(path);
+        PdfDocument.Create(d => d.Page(page => page.Size(OfficePageSizes.A4))).Save(path);
         try {
             var service = new QueueService();
             PrinterException none = await Assert.ThrowsAsync<PrinterException>(() => service.PrintAsync(PrintRequest.FromFile(path)));
             Assert.Equal(PrinterFailureReason.PrinterNotFound, none.Reason);
 
             service.Default = true;
-            service.Paper = PdfPageSizes.Letter;
+            service.Paper = OfficePageSizes.Letter;
             PrintResult result = await service.PrintAsync(PrintRequest.FromFile(path));
 
             Assert.Equal("other", result.Submission.PrinterName);
@@ -147,7 +147,7 @@ public sealed class PrintInputTests {
 
     private sealed class QueueService : IPrintService {
         public bool Default { get; set; }
-        public PdfPageSize? Paper { get; set; }
+        public OfficePageSize? Paper { get; set; }
         public PrintJob? Job { get; private set; }
         public PrintDeliveryOptions? Submitted { get; private set; }
         public Task<IReadOnlyList<PrinterInfo>> GetPrintersAsync(CancellationToken cancellationToken = default) =>

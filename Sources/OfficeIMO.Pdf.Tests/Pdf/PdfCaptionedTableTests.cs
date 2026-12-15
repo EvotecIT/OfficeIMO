@@ -54,7 +54,7 @@ public sealed class PdfCaptionedTableTests {
             DefaultFont = PdfStandardFont.Helvetica,
             DefaultFontSize = OfficeLength.Points(9),
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(380), OfficeLength.Points(215)),
+                Size = new OfficePageSize(OfficeLength.Points(380), OfficeLength.Points(215)),
                 Margins = { Left = OfficeLength.Points(30), Right = OfficeLength.Points(30), Top = OfficeLength.Points(34), Bottom = OfficeLength.Points(10) },
                 Header = {
                     Format = headerFormat,

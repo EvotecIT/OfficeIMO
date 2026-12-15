@@ -87,7 +87,7 @@ public class PdfPeripheralTableRecoveryTests {
     public void SideAnnotationsKeepEveryRowOfATable(bool outsideLeft, bool embedded, double offset) {
         var options = new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(460), OfficeLength.Points(360)),
+                Size = new OfficePageSize(OfficeLength.Points(460), OfficeLength.Points(360)),
                 Margins = { Left = OfficeLength.Points(36), Right = OfficeLength.Points(36), Top = OfficeLength.Points(36), Bottom = OfficeLength.Points(36) }
             },
             DefaultFontSize = OfficeLength.Points(10), EmbedDefaultFonts = embedded

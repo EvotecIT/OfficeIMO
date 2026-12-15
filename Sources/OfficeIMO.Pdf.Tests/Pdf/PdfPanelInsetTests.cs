@@ -12,7 +12,7 @@ public class PdfPanelInsetTests {
     public void InsetsPlaceTheWholeFrameAndSurvivePageContinuation(bool row, double left, OfficeAlignment align, double expectedX) {
         using PdfDocument document = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeLength.Points(300), OfficeLength.Points(160)),
+                Size = new OfficePageSize(OfficeLength.Points(300), OfficeLength.Points(160)),
                 Margins = { Left = OfficeLength.Points(20), Right = OfficeLength.Points(20), Top = OfficeLength.Points(20), Bottom = OfficeLength.Points(20) }
             }
         });

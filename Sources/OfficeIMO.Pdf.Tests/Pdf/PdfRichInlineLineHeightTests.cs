@@ -53,7 +53,7 @@ public sealed class PdfRichInlineLineHeightTests {
 
     internal static byte[] Render(string frame, bool boxFirst, PdfLineSpacing? spacing = null) {
         var options = new PdfCreateOptions { PageSetup = {
-            Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
+            Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(300), global::OfficeIMO.OfficeLength.Points(300)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30), Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30) }
         }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(8),
             CompressContentStreams = false };

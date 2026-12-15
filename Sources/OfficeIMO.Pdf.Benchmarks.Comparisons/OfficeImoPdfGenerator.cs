@@ -49,7 +49,7 @@ internal static class OfficeImoPdfGenerator {
             ObjectSerializationMode = PdfObjectSerializationMode.ForwardOnly,
             CreateOutlineFromHeadings = true
         };
-        options.PageSetup.Size = PdfPageSizes.A4;
+        options.PageSetup.Size = OfficePageSizes.A4;
         PdfPageSetupMargins margins = options.PageSetup.Margins;
         margins.Left = margins.Top = margins.Right = margins.Bottom = global::OfficeIMO.OfficeLength.Points(32);
         options.RegisterFontFamily(

@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests.Pdf {
             byte[] font = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(2048, 1229, 'A', 'B');
             var options = new PdfCreateOptions {
                 PageSetup = {
-                    Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(4000D), global::OfficeIMO.OfficeLength.Points(200D)),
+                    Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(4000D), global::OfficeIMO.OfficeLength.Points(200D)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20D), Right = global::OfficeIMO.OfficeLength.Points(20D), Top = global::OfficeIMO.OfficeLength.Points(20D), Bottom = global::OfficeIMO.OfficeLength.Points(20D) }
                 }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(20D),
                 UseFontUnitTextLayout = useFontUnits

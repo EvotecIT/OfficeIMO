@@ -86,7 +86,7 @@ internal static class DocumentDelivery {
     }
 
     private static void WritePdf(string path, IReadOnlyList<VisualSpecimen> specimens) {
-        var options = new PdfCreateOptions { PageSetup = { Size = PdfPageSizes.A4 }, DefaultFontSize = Style.CaptionSize };
+        var options = new PdfCreateOptions { PageSetup = { Size = OfficePageSizes.A4 }, DefaultFontSize = Style.CaptionSize };
         options.EnableTaggedPdfCatalogMarkers();
         PdfDocument.Create(document => document.Content(content => {
             for (int index = 0; index < specimens.Count; index++) {

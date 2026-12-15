@@ -42,8 +42,8 @@ public static partial class WordPdfConverterExtensions {
                 PdfCore.PdfColumnWidth.Fixed(column.Width),
                 global::OfficeIMO.OfficeLength.Points(column.SpaceAfter?.ToPoints() ?? 0D))).ToArray();
         }
-        PdfCore.PdfPageSize pageSize = GetNativePageSize(section, options);
-        PdfCore.PdfPageMargins margins = GetNativeMargins(section, options);
+        global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
+        global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section, options);
         double sectionContentWidth = Math.Max(1D, pageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints());
         double totalGap = definitions.Count > 0
             ? definitions.Take(count - 1).Sum(column => column.SpaceAfter?.ToPoints() ?? 0D)

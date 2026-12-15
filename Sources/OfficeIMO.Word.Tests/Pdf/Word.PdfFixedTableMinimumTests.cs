@@ -190,8 +190,8 @@ public partial class Word {
 
     private static WordPdfExportOptions UnequalFixedMinimumOptions() => new WordPdfExportOptions {
         IncludePageNumbers = false,
-        PageSize = new PdfPageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)),
-        Margins = PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(72)),
+        PageSize = new OfficePageSize(OfficeIMO.OfficeLength.Points(600),OfficeIMO.OfficeLength.Points(400)),
+        Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(72)),
         PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
     };
 }

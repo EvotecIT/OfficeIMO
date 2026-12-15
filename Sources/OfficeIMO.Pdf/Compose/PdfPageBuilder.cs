@@ -28,8 +28,8 @@ public sealed class PdfPageBuilder {
         return this;
     }
 
-    /// <summary>Sets page size using a predefined <see cref="PdfPageSize"/>.</summary>
-    public PdfPageBuilder Size(PdfPageSize size) {
+    /// <summary>Sets page size using a predefined <see cref="OfficePageSize"/>.</summary>
+    public PdfPageBuilder Size(OfficePageSize size) {
         Guard.Positive(size.Width.ToPoints(), nameof(size));
         Guard.Positive(size.Height.ToPoints(), nameof(size));
         Options.PageSize = size;
@@ -45,7 +45,7 @@ public sealed class PdfPageBuilder {
     }
     /// <summary>Sets page orientation while preserving the current page size dimensions.</summary>
     public PdfPageBuilder Orientation(OfficePageOrientation orientation) {
-        var oriented = new PdfPageSize(Options.PageWidth, Options.PageHeight).WithOrientation(orientation);
+        var oriented = new OfficePageSize(Options.PageWidth, Options.PageHeight).WithOrientation(orientation);
         Options.PageWidth = oriented.Width;
         Options.PageHeight = oriented.Height;
         return this;
@@ -158,7 +158,7 @@ public sealed class PdfPageBuilder {
         return this;
     }
     /// <summary>Sets page margins from a reusable margin value.</summary>
-    public PdfPageBuilder Margin(PdfPageMargins margins) {
+    public PdfPageBuilder Margin(OfficeInsets margins) {
         Options.Margins = margins;
         return this;
     }

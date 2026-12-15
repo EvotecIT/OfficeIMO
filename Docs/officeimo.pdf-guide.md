@@ -101,7 +101,7 @@ PdfDocument.Create(pdf => pdf.Page(page => page
                 new[] { "Messaging", "Yellow", "Exchange" }
             })))), new PdfCreateOptions {
             PageSetup = {
-                Size = PdfPageSizes.A4,
+                Size = OfficePageSizes.A4,
                 Margins = { Left = OfficeIMO.OfficeLength.Centimeters(1.6), Top = OfficeIMO.OfficeLength.Centimeters(1.6), Right = OfficeIMO.OfficeLength.Centimeters(1.6), Bottom = OfficeIMO.OfficeLength.Centimeters(1.6) }
             },
             DefaultFont = PdfStandardFont.Helvetica,
@@ -199,7 +199,7 @@ PdfDocument.Create(pdf => pdf.Content(content => content
         .Paragraph(paragraph => paragraph.AddText("This document uses page-level options instead of post-processing."))),
     new PdfCreateOptions {
             PageSetup = {
-                Size = new PdfPageSize(OfficeIMO.OfficeLength.Centimeters(21), OfficeIMO.OfficeLength.Centimeters(29.7)),
+                Size = new OfficePageSize(OfficeIMO.OfficeLength.Centimeters(21), OfficeIMO.OfficeLength.Centimeters(29.7)),
                 Orientation = OfficePageOrientation.Portrait,
                 Margins = { Left = OfficeIMO.OfficeLength.Centimeters(1.5), Top = OfficeIMO.OfficeLength.Centimeters(1.5), Right = OfficeIMO.OfficeLength.Centimeters(1.5), Bottom = OfficeIMO.OfficeLength.Centimeters(1.5) }
             },
@@ -380,8 +380,8 @@ var stamped = PdfDocument.Load("input.pdf").Stamp.Image(
 ```csharp
 PdfDocument.Create(document => document
     .Settings(options => {
-        options.PageSetup.Size = PdfPageSizes.A4;
-        options.PageSetup.Margins(PdfPageMargins.Uniform(OfficeIMO.OfficeLength.Points(36)));
+        options.PageSetup.Size = OfficePageSizes.A4;
+        options.PageSetup.Margins(OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(36)));
     })
     .Content(content => content
         .H1("Work items")
@@ -1357,10 +1357,10 @@ Extraction refuses signed, certified and usage-rights documents, XFA forms, encr
 To place source pages on printable sheets, use the same page import engine for N-up or duplex booklet output:
 
 ```csharp
-var nup = source.Pages.ImposeNUp(new PdfNUpOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595)), columns: 2, rows: 1));
+var nup = source.Pages.ImposeNUp(new PdfNUpOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595)), columns: 2, rows: 1));
 nup.ToDocument().Save("packet-two-up.pdf");
 
-var booklet = source.Pages.ImposeBooklet(new PdfBookletOptions(new PdfPageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595))));
+var booklet = source.Pages.ImposeBooklet(new PdfBookletOptions(new OfficePageSize(OfficeIMO.OfficeLength.Points(842), OfficeIMO.OfficeLength.Points(595))));
 booklet.ToDocument().Save("packet-booklet.pdf");
 foreach (var placement in booklet.Placements)
     Console.WriteLine($"Source {placement.SourcePageNumber}: sheet side {placement.SheetPageNumber}, column {placement.Column}");

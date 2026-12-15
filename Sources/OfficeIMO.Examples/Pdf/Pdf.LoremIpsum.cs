@@ -37,7 +37,7 @@ namespace OfficeIMO.Examples.Pdf {
             // 3) Two columns via Compose Row
             PdfDocument.Create(d => {
                 d.Page(p => {
-                    p.Size(PdfPageSizes.Letter);
+                    p.Size(OfficePageSizes.Letter);
                     p.Margin(global::OfficeIMO.OfficeLength.Points(36));
                     p.DefaultTextStyle(s => s.FontSize(global::OfficeIMO.OfficeLength.Points(11)));
                     p.Content(c => c
