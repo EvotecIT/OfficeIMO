@@ -107,6 +107,20 @@ namespace OfficeIMO.Tests {
             });
         }
 
+        // B and A share a border, but B is a figure with a trailing caption, so it stays out of A's box.
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_FigureWithTrailingCaptionStaysOutOfTheGroup() {
+            string source = "<p style=\"border:1px solid black\">A</p>" +
+                "<figure><p style=\"border:1px solid black\">B</p><figcaption>C</figcaption></figure>";
+            using var document = HtmlConversionDocument.Parse(source).ToWord(new HtmlWordExportOptions());
+
+            var html = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(document.ToHtml());
+
+            var caption = Assert.Single(html.QuerySelectorAll("figure figcaption"));
+            Assert.Equal("C", caption.TextContent.Trim());
+            Assert.Contains("B", caption.ParentElement!.TextContent);
+        }
+
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_GroupRoundTripKeepsEveryParagraphsBorder() {
             using var document = WordDocument.Create();

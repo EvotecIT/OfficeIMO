@@ -1183,7 +1183,8 @@ namespace OfficeIMO.Word.Html {
                         IsCaptionParagraph(candidate) ||
                         IsDefinitionListParagraph(candidate) ||
                         candidate.IsImage ||
-                        GetParagraphBorderGroupKey(candidate) != key) {
+                        GetParagraphBorderGroupKey(candidate) != key ||
+                        HasTrailingFigureCaption(elements, next)) {
                         break;
                     }
                     // Prefer the wrapper that carries the paragraph's bookmark, as the body loop does.
@@ -1253,6 +1254,13 @@ namespace OfficeIMO.Word.Html {
 
             bool IsCaptionParagraph(WordParagraph para) =>
                 string.Equals(para.BuiltInStyleId, "Caption", StringComparison.Ordinal);
+
+            // A paragraph followed by its figure caption is a figure, which the body loop writes on its own.
+            bool HasTrailingFigureCaption(IReadOnlyList<WordElement> elements, int index) {
+                int following = FindNextDistinctElementIndex(elements, index);
+                return following < elements.Count && elements[following] is WordParagraph caption &&
+                    IsCaptionParagraph(caption) && HasFigureCaptionMarker(caption, before: false);
+            }
 
             bool HasFigureCaptionMarker(WordParagraph para, bool before) {
                 return para.Node().ModelDescendants("bookmarkStart")
