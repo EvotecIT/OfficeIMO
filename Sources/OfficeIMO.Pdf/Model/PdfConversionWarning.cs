@@ -9,7 +9,9 @@ public sealed class PdfConversionWarning {
     /// <summary>
     /// Creates a converter warning.
     /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public PdfConversionWarning(
+#pragma warning restore RS0026
         string converter,
         string code,
         string source,
@@ -27,7 +29,9 @@ public sealed class PdfConversionWarning {
     /// Creates a warning with explicit fidelity impact, preserving loss-bearing
     /// informational diagnostics from upstream renderers and format adapters.
     /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public PdfConversionWarning(
+#pragma warning restore RS0026
         string converter,
         string code,
         string source,

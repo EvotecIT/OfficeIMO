@@ -1,6 +1,33 @@
 #nullable enable
 *REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.MaximumCellCount.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.MaximumCellCount.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Category.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Category.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Created.get -> System.DateTime?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Created.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Creator.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Creator.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Description.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Description.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.ExcelBuiltinDocumentProperties(OfficeIMO.Excel.ExcelDocument! document) -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Keywords.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Keywords.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.LastModifiedBy.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.LastModifiedBy.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.LastPrinted.get -> System.DateTime?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.LastPrinted.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Modified.get -> System.DateTime?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Modified.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Revision.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Revision.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Subject.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Subject.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Title.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Title.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Version.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentProperties.Version.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent
 *REMOVED*OfficeIMO.Excel.ExcelCalculationOptions.MaximumDependencyDepth.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelCalculationOptions.MaximumDependencyDepth.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelCellScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCellScope!
@@ -15,6 +42,8 @@
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelCallouts(string! seriesName, bool enabled = true, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelForPoint(int seriesIndex, int pointIndex, bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, bool? showBubbleSize = null, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelForPoint(string! seriesName, int pointIndex, bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, bool? showBubbleSize = null, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTemplate(int seriesIndex, OfficeIMO.Excel.ExcelChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTemplate(string! seriesName, OfficeIMO.Excel.ExcelChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, bool showValue = true, bool showCategoryName = false, bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, bool showValue = true, bool showCategoryName = false, bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false, OfficeIMO.Drawing.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*OfficeIMO.Excel.ExcelChart.SetSeriesMarker(int seriesIndex, OfficeIMO.Drawing.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
@@ -31,9 +60,58 @@
 *REMOVED*OfficeIMO.Excel.ExcelChartData.Categories.get -> System.Collections.Generic.IReadOnlyList<string!>!
 *REMOVED*OfficeIMO.Excel.ExcelChartData.ExcelChartData(System.Collections.Generic.IEnumerable<string!>! categories, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelChartSeries!>! series) -> void
 *REMOVED*OfficeIMO.Excel.ExcelChartData.Series.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSeries!>!
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Bold.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Bold.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ExcelChartDataLabelTemplate() -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.FillColor.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.FillColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.FontFamily.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.FontFamily.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.FontSize.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.FontSize.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Italic.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Italic.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LeaderLineColor.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LeaderLineColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LeaderLineWidth.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LeaderLineWidth.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LineColor.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LineColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LineWidth.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.LineWidth.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.NoFill.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.NoFill.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.NoLine.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.NoLine.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.NumberFormat.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.NumberFormat.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Position.get -> OfficeIMO.Drawing.OfficeChartDataLabelPosition?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Position.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Separator.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.Separator.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowBubbleSize.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowBubbleSize.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowCategoryName.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowCategoryName.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowLeaderLines.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowLeaderLines.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowLegendKey.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowLegendKey.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowPercent.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowPercent.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowSeriesName.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowSeriesName.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowValue.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.ShowValue.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.SourceLinked.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.SourceLinked.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.TextColor.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplate.TextColor.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.BubbleSizeMode.get -> OfficeIMO.Drawing.OfficeChartBubbleSizeMode
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.Data.get -> OfficeIMO.Excel.ExcelChartData!
+*REMOVED*OfficeIMO.Excel.ExcelChartInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportDiagnostic!>!
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.Layout.get -> OfficeIMO.Drawing.OfficeChartLayout?
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.RadialLayout.get -> OfficeIMO.Drawing.OfficeChartRadialLayout!
 *REMOVED*OfficeIMO.Excel.ExcelChartInfo.Style.get -> OfficeIMO.Drawing.OfficeChartStyle?
@@ -98,12 +176,58 @@
 *REMOVED*OfficeIMO.Excel.ExcelCreateOptions.OpenSettings.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelCreateOptions.Overwrite.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelCreateOptions.Overwrite.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Add(System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Excel.ExcelCustomProperty!> item) -> OfficeIMO.Excel.ExcelCustomProperty!
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Add(string! key, OfficeIMO.Excel.ExcelCustomProperty! value) -> OfficeIMO.Excel.ExcelCustomProperty!
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Clear() -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Contains(System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Excel.ExcelCustomProperty!> item) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.ContainsKey(string! key) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.CopyTo(System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Excel.ExcelCustomProperty!>[]! array, int arrayIndex) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Count.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.GetEnumerator() -> System.Collections.Generic.IEnumerator<System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Excel.ExcelCustomProperty!>>!
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.IsReadOnly.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Keys.get -> System.Collections.Generic.ICollection<string!>!
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Remove(System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Excel.ExcelCustomProperty!> item) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Remove(string! key) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.TryGetValue(string! key, out OfficeIMO.Excel.ExcelCustomProperty! value) -> bool
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.Values.get -> System.Collections.Generic.ICollection<OfficeIMO.Excel.ExcelCustomProperty!>!
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.this[string! key].get -> OfficeIMO.Excel.ExcelCustomProperty!
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection.this[string! key].set -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomDocumentPropertyCollectionFluent
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.Binary.get -> byte[]?
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.Bool.get -> bool?
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.Date.get -> System.DateTime?
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty() -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty(System.DateTime value) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty(bool value) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty(byte[]! value) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty(double value) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty(int value) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty(object? value, OfficeIMO.Excel.ExcelCustomPropertyType propertyType) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.ExcelCustomProperty(string! value) -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.NumberDouble.get -> double?
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.NumberInteger.get -> int?
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.PropertyType.get -> OfficeIMO.Excel.ExcelCustomPropertyType
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.PropertyType.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.Text.get -> string?
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.Value.get -> object?
+*REMOVED*OfficeIMO.Excel.ExcelCustomProperty.Value.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyFluent
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyType
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyType.Binary = 5 -> OfficeIMO.Excel.ExcelCustomPropertyType
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyType.DateTime = 4 -> OfficeIMO.Excel.ExcelCustomPropertyType
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyType.NumberDouble = 2 -> OfficeIMO.Excel.ExcelCustomPropertyType
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyType.NumberInteger = 1 -> OfficeIMO.Excel.ExcelCustomPropertyType
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyType.Text = 0 -> OfficeIMO.Excel.ExcelCustomPropertyType
+*REMOVED*OfficeIMO.Excel.ExcelCustomPropertyType.YesNo = 3 -> OfficeIMO.Excel.ExcelCustomPropertyType
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddPivotSlicer(string! pivotTableName, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName = "") -> OfficeIMO.Excel.ExcelSheet!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorkbookMetadataPart(string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.AddWorksheetMetadataPart(OfficeIMO.Excel.ExcelSheet! sheet, string! relationshipType, string! contentType, string! xml, string! targetExtension = "xml") -> OfficeIMO.Excel.ExcelPackagePartInfo!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.CustomProperties.get -> OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ExportSpreadsheetXml(OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<byte[]!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null) -> OfficeIMO.Excel.ExcelWorkbookInfo!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelWorkbookInfo!
@@ -114,6 +238,8 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedFeature!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.LegacyXls.Model.LegacyXlsUnsupportedSheet!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.Properties.get -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.RemoveCustomDocumentProperty(string! name) -> bool
 *REMOVED*OfficeIMO.Excel.ExcelDocument.RemoveWorksheet(string! sheetName) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Save() -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.Save(OfficeIMO.Excel.ExcelSaveOptions? options) -> void
@@ -128,14 +254,22 @@
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SaveAsync(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SaveCopy(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.SaveCopyAsync(string! filePath, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.SetCustomDocumentProperty(string! name, OfficeIMO.Excel.ExcelCustomProperty! property) -> void
+*REMOVED*OfficeIMO.Excel.ExcelDocument.SetCustomDocumentProperty(string! name, object? value) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ToBytes(OfficeIMO.Excel.ExcelSaveOptions? options = null) -> byte[]!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Drawing.OfficeImageExportConsumer! consumer, OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ToImages(OfficeIMO.Drawing.OfficeImageExportFormat format, OfficeIMO.Excel.ExcelImageExportOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ToImages(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelDocument.ToImagesAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportResult!>!>!
+*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.CustomProperties(System.Action<OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
+*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Properties(System.Action<OfficeIMO.Excel.ExcelBuiltinDocumentProperties!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
 *REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
 *REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
 *REMOVED*OfficeIMO.Excel.ExcelDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+*REMOVED*OfficeIMO.Excel.ExcelFindingSeverity
+*REMOVED*OfficeIMO.Excel.ExcelFindingSeverity.Error = 2 -> OfficeIMO.Excel.ExcelFindingSeverity
+*REMOVED*OfficeIMO.Excel.ExcelFindingSeverity.Info = 0 -> OfficeIMO.Excel.ExcelFindingSeverity
+*REMOVED*OfficeIMO.Excel.ExcelFindingSeverity.Warning = 1 -> OfficeIMO.Excel.ExcelFindingSeverity
 *REMOVED*OfficeIMO.Excel.ExcelFormulaDependencyGraph.MaximumDependencyDepth.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelFormulaSearchOptions.MaximumResults.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelFormulaSearchOptions.MaximumResults.set -> void
@@ -185,6 +319,11 @@
 *REMOVED*OfficeIMO.Excel.ExcelMacroProject.ToBytes(long maximumBytes = 67108864) -> byte[]!
 *REMOVED*OfficeIMO.Excel.ExcelModernChart.SetPlacement(int row, int column, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelModernChart!
 *REMOVED*OfficeIMO.Excel.ExcelModernChart.UpdateData(OfficeIMO.Excel.ExcelChartData! data) -> OfficeIMO.Excel.ExcelModernChart!
+*REMOVED*OfficeIMO.Excel.ExcelMutationDiagnostic.Severity.get -> OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.ExcelMutationDiagnosticSeverity.Error = 2 -> OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.ExcelMutationDiagnosticSeverity.Information = 0 -> OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.ExcelMutationDiagnosticSeverity.Warning = 1 -> OfficeIMO.Excel.ExcelMutationDiagnosticSeverity
 *REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumAffectedCells.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumAffectedCells.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumDiagnostics.get -> int
@@ -221,6 +360,7 @@
 *REMOVED*OfficeIMO.Excel.ExcelRange.ToImage(OfficeIMO.Excel.ExcelImageExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 *REMOVED*OfficeIMO.Excel.ExcelRange.ToImageAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Drawing.OfficeImageExportResult!>!
 *REMOVED*OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelRangeScope!
+*REMOVED*OfficeIMO.Excel.ExcelRangeVisualInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeImageExportDiagnostic!>!
 *REMOVED*OfficeIMO.Excel.ExcelReportBuilder.FooterLogoFromUrlAsync(string! url, OfficeIMO.Drawing.OfficeRemoteImageLoadOptions! remoteImageOptions, OfficeIMO.Excel.ExcelHeaderFooterPosition position = OfficeIMO.Excel.ExcelHeaderFooterPosition.Right, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? leftText = null, string? centerText = null, string? rightText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelReportBuilder!>!
 *REMOVED*OfficeIMO.Excel.ExcelReportBuilder.HeaderLogoFromUrlAsync(string! url, OfficeIMO.Drawing.OfficeRemoteImageLoadOptions! remoteImageOptions, OfficeIMO.Excel.ExcelHeaderFooterPosition position = OfficeIMO.Excel.ExcelHeaderFooterPosition.Right, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? leftText = null, string? centerText = null, string? rightText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelReportBuilder!>!
 *REMOVED*OfficeIMO.Excel.ExcelSaveOptions.AllowLoss.get -> bool
@@ -292,9 +432,11 @@
 *REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent
 *REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlReport
 *REMOVED*OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! name, string? totalsRowFunction = null) -> void
+*REMOVED*OfficeIMO.Excel.ExcelVisualDrawingObject.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
 *REMOVED*OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 *REMOVED*OfficeIMO.Excel.ExcelVisualImage.DetectedFormat.get -> OfficeIMO.Drawing.OfficeImageFormat
 *REMOVED*OfficeIMO.Excel.ExcelVisualImage.SourceCrop.get -> OfficeIMO.Drawing.OfficeImageSourceCrop
+*REMOVED*OfficeIMO.Excel.ExcelWorkbookDiagnosticIssue.Severity.get -> OfficeIMO.Excel.ExcelFindingSeverity
 *REMOVED*OfficeIMO.Excel.ExcelWriterOptions.NoClobber.get -> bool
 *REMOVED*OfficeIMO.Excel.ExcelWriterOptions.NoClobber.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelWriterOptions.SaveOptions.get -> OfficeIMO.Excel.ExcelSaveOptions?
@@ -617,6 +759,11 @@
 *REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.WindowProtection = 22 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
 *REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.Workspace = 24 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
 *REMOVED*OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind.WriteAccess = 25 -> OfficeIMO.Excel.LegacyXls.Model.LegacyXlsWorkbookMetadataKind
+*REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnostic.Severity.get -> OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity.Error = 2 -> OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity.Information = 0 -> OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
+*REMOVED*OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity.Warning = 1 -> OfficeIMO.Excel.Xlsb.XlsbImportDiagnosticSeverity
 *REMOVED*const OfficeIMO.Excel.ExcelCell.MaximumTextLength = 32767 -> int
 *REMOVED*const OfficeIMO.Excel.ExcelDocument.MaximumDefinedNameLength = 255 -> int
 *REMOVED*const OfficeIMO.Excel.ExcelImageExportOptions.DefaultMaximumPageBreakImages = 1000 -> int
@@ -630,11 +777,45 @@
 *REMOVED*override OfficeIMO.Excel.ExcelSpreadsheetXmlReport.HasLoss.get -> bool
 *REMOVED*override OfficeIMO.Excel.LegacyXls.Diagnostics.LegacyXlsImportDiagnostic.ToString() -> string!
 *REMOVED*static OfficeIMO.Excel.ExcelAccessibilityOptionsFluent.MaximumCellCount(this OfficeIMO.Excel.ExcelAccessibilityOptions! excelAccessibilityOptions, int value) -> OfficeIMO.Excel.ExcelAccessibilityOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Category(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Created(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, System.DateTime? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Creator(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Description(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Keywords(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.LastModifiedBy(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.LastPrinted(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, System.DateTime? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Modified(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, System.DateTime? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Revision(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Subject(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Title(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Excel.ExcelBuiltinDocumentPropertiesFluent.Version(this OfficeIMO.Excel.ExcelBuiltinDocumentProperties! excelBuiltinDocumentProperties, string? value) -> OfficeIMO.Excel.ExcelBuiltinDocumentProperties!
 *REMOVED*static OfficeIMO.Excel.ExcelCalculationOptionsFluent.MaximumDependencyDepth(this OfficeIMO.Excel.ExcelCalculationOptions! excelCalculationOptions, int value) -> OfficeIMO.Excel.ExcelCalculationOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell excelCell, OfficeIMO.OfficeColor color) -> OfficeIMO.Excel.ExcelCell
 *REMOVED*static OfficeIMO.Excel.ExcelChartData.CreateDefault() -> OfficeIMO.Excel.ExcelChartData!
 *REMOVED*static OfficeIMO.Excel.ExcelChartData.From<T>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, string!>! categorySelector, params OfficeIMO.Excel.ExcelChartSeriesDefinition<T>![]! seriesDefinitions) -> OfficeIMO.Excel.ExcelChartData!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.Bold(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.FillColor(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.FontFamily(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, string? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.FontSize(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.Italic(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.LeaderLineColor(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.LeaderLineWidth(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.LineColor(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.LineWidth(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.NoFill(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.NoLine(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.NumberFormat(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, string? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
 *REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.Position(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.Drawing.OfficeChartDataLabelPosition? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.Separator(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, string? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowBubbleSize(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowCategoryName(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowLeaderLines(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowLegendKey(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowPercent(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowSeriesName(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.ShowValue(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool? value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.SourceLinked(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, bool value = true) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
+*REMOVED*static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.TextColor(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisCrossing(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.Drawing.OfficeChartAxisCrossingPosition crosses, double? crossesAt = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisGridlines(this OfficeIMO.Excel.ExcelChart! excelChart, bool? showMajor = null, bool? showMinor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 *REMOVED*static OfficeIMO.Excel.ExcelChartFluent.CategoryAxisLabelRotation(this OfficeIMO.Excel.ExcelChart! excelChart, double rotationDegrees, OfficeIMO.Drawing.OfficeChartAxisGroup axisGroup = OfficeIMO.Drawing.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
@@ -670,6 +851,13 @@
 *REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Excel.ExcelCreateOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.OpenSettings(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Excel.ExcelCreateOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.Overwrite(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, bool value = true) -> OfficeIMO.Excel.ExcelCreateOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelCustomDocumentPropertyCollectionFluent.Key(this OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection! excelCustomDocumentPropertyCollection, string! item) -> OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!
+*REMOVED*static OfficeIMO.Excel.ExcelCustomDocumentPropertyCollectionFluent.Keys(this OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection! excelCustomDocumentPropertyCollection, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!
+*REMOVED*static OfficeIMO.Excel.ExcelCustomDocumentPropertyCollectionFluent.Value(this OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection! excelCustomDocumentPropertyCollection, OfficeIMO.Excel.ExcelCustomProperty! item) -> OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!
+*REMOVED*static OfficeIMO.Excel.ExcelCustomDocumentPropertyCollectionFluent.Value(this OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection! excelCustomDocumentPropertyCollection, System.Action<OfficeIMO.Excel.ExcelCustomProperty!>! configure) -> OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!
+*REMOVED*static OfficeIMO.Excel.ExcelCustomDocumentPropertyCollectionFluent.Values(this OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection! excelCustomDocumentPropertyCollection, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelCustomProperty!>! items) -> OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!
+*REMOVED*static OfficeIMO.Excel.ExcelCustomPropertyFluent.PropertyType(this OfficeIMO.Excel.ExcelCustomProperty! excelCustomProperty, OfficeIMO.Excel.ExcelCustomPropertyType value) -> OfficeIMO.Excel.ExcelCustomProperty!
+*REMOVED*static OfficeIMO.Excel.ExcelCustomPropertyFluent.Value(this OfficeIMO.Excel.ExcelCustomProperty! excelCustomProperty, object? value) -> OfficeIMO.Excel.ExcelCustomProperty!
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.ImportSpreadsheetXml(System.IO.Stream! input, OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.ImportSpreadsheetXml(byte[]! input, OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.ImportSpreadsheetXml(string! filePath, OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
@@ -679,6 +867,8 @@
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.Load(string! filePath, OfficeIMO.Excel.ExcelLoadOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.Load(string! path, OfficeIMO.Excel.ExcelLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelDocument!
 *REMOVED*static OfficeIMO.Excel.ExcelDocument.Load(string! path, OfficeIMO.Excel.ExcelLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*static OfficeIMO.Excel.ExcelDocumentFluent.CustomProperties(this OfficeIMO.Excel.ExcelDocument! excelDocument, System.Action<OfficeIMO.Excel.ExcelCustomDocumentPropertyCollection!>! configure) -> OfficeIMO.Excel.ExcelDocument!
+*REMOVED*static OfficeIMO.Excel.ExcelDocumentFluent.Properties(this OfficeIMO.Excel.ExcelDocument! excelDocument, System.Action<OfficeIMO.Excel.ExcelBuiltinDocumentProperties!>! configure) -> OfficeIMO.Excel.ExcelDocument!
 *REMOVED*static OfficeIMO.Excel.ExcelDocumentFluent.VbaProject(this OfficeIMO.Excel.ExcelDocument! excelDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
 *REMOVED*static OfficeIMO.Excel.ExcelFormulaSearchOptionsFluent.MaximumResults(this OfficeIMO.Excel.ExcelFormulaSearchOptions! excelFormulaSearchOptions, int value) -> OfficeIMO.Excel.ExcelFormulaSearchOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.FailOnLoss(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, bool value = true) -> OfficeIMO.Excel.ExcelImageExportOptions!
@@ -702,6 +892,8 @@
 *REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumTotalEncodedBytes(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, long value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumTotalRasterPixels(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, long value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.MaximumTotalSourceImageBytes(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, long value) -> OfficeIMO.Excel.ExcelImageExportOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Policy(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeImageExportPolicy! value) -> OfficeIMO.Excel.ExcelImageExportOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Policy(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Action<OfficeIMO.Drawing.OfficeImageExportPolicy!>! configure) -> OfficeIMO.Excel.ExcelImageExportOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Progress(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.IProgress<OfficeIMO.Drawing.OfficeImageExportProgress!>? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.RasterOverflowBehavior(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeRasterOverflowBehavior value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 *REMOVED*static OfficeIMO.Excel.ExcelImageExportOptionsFluent.SheetNames(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.Collections.Generic.IReadOnlyList<string!>? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
@@ -789,6 +981,8 @@ OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelCallouts(int seriesIndex, bool enab
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelCallouts(string! seriesName, bool enabled = true, OfficeIMO.OfficeChartDataLabelPosition? position = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelForPoint(int seriesIndex, int pointIndex, bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, bool? showBubbleSize = null, OfficeIMO.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelForPoint(string! seriesName, int pointIndex, bool? showValue = null, bool? showCategoryName = null, bool? showSeriesName = null, bool? showLegendKey = null, bool? showPercent = null, bool? showBubbleSize = null, OfficeIMO.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTemplate(int seriesIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesDataLabelTemplate(string! seriesName, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, bool showValue = true, bool showCategoryName = false, bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false, OfficeIMO.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, bool showValue = true, bool showCategoryName = false, bool showSeriesName = false, bool showLegendKey = false, bool showPercent = false, OfficeIMO.OfficeChartDataLabelPosition? position = null, string? numberFormat = null, bool sourceLinked = false, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(int seriesIndex, OfficeIMO.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.OfficeChartErrorBarType type = OfficeIMO.OfficeChartErrorBarType.Both, OfficeIMO.OfficeChartErrorBarDirection direction = OfficeIMO.OfficeChartErrorBarDirection.Y, string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
@@ -802,11 +996,11 @@ OfficeIMO.Excel.ExcelChart.ToImageAsync(OfficeIMO.OfficeChartImageExportOptions?
 OfficeIMO.Excel.ExcelChart.TryGetData(out OfficeIMO.OfficeChartData! data) -> bool
 OfficeIMO.Excel.ExcelChart.TryGetOfficeSnapshot(out OfficeIMO.OfficeChartSnapshot! snapshot) -> bool
 OfficeIMO.Excel.ExcelChart.UpdateData(OfficeIMO.OfficeChartData! data, OfficeIMO.Excel.ExcelChartDataRange? dataRange = null, bool writeToSheet = true) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChartDataLabelTemplate.Position.get -> OfficeIMO.OfficeChartDataLabelPosition?
 OfficeIMO.Excel.ExcelChartDataRange.RangeOrTable.get -> string?
 OfficeIMO.Excel.ExcelChartDataRange.SeriesRanges.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSeriesRange!>?
 OfficeIMO.Excel.ExcelChartInfo.BubbleSizeMode.get -> OfficeIMO.OfficeChartBubbleSizeMode
 OfficeIMO.Excel.ExcelChartInfo.Data.get -> OfficeIMO.OfficeChartData!
+OfficeIMO.Excel.ExcelChartInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
 OfficeIMO.Excel.ExcelChartInfo.Layout.get -> OfficeIMO.OfficeChartLayout?
 OfficeIMO.Excel.ExcelChartInfo.RadialLayout.get -> OfficeIMO.OfficeChartRadialLayout!
 OfficeIMO.Excel.ExcelChartInfo.Style.get -> OfficeIMO.OfficeChartStyle?
@@ -922,6 +1116,7 @@ OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetN
 OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
 OfficeIMO.Excel.ExcelDocument.AddSlicer(string! source, string! sourceField, string! worksheetName, OfficeIMO.Excel.ExcelSlicerViewOptions? options = null) -> OfficeIMO.Excel.ExcelPivotInteractionInfo!
 OfficeIMO.Excel.ExcelDocument.ChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelChartSheet!>!
+OfficeIMO.Excel.ExcelDocument.CustomProperties.get -> OfficeIMO.OfficeCustomPropertyCollection!
 OfficeIMO.Excel.ExcelDocument.ExternalLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelExternalLink!>!
 OfficeIMO.Excel.ExcelDocument.Inspect(OfficeIMO.Excel.ExcelReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelWorkbookInfo!
 OfficeIMO.Excel.ExcelDocument.LegacyXlsChartSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsChartSheet!>!
@@ -932,6 +1127,7 @@ OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedFeatures.get -> System.Collect
 OfficeIMO.Excel.ExcelDocument.LegacyXlsUnsupportedSheets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.Legacy.XlsUnsupportedSheet!>!
 OfficeIMO.Excel.ExcelDocument.OpenEmbeddedPayload(string! id, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 OfficeIMO.Excel.ExcelDocument.Parts.get -> OfficeIMO.Excel.ExcelPackageParts!
+OfficeIMO.Excel.ExcelDocument.Properties.get -> OfficeIMO.OfficeDocumentProperties!
 OfficeIMO.Excel.ExcelDocument.RemoveSheet(string! name) -> void
 OfficeIMO.Excel.ExcelDocument.Save(OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Excel.ExcelDocument.Save(System.IO.Stream! stream, OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
@@ -944,6 +1140,7 @@ OfficeIMO.Excel.ExcelDocument.SaveCopyAsync(string! path, OfficeIMO.Excel.ExcelS
 OfficeIMO.Excel.ExcelDocument.ToBytes(OfficeIMO.Excel.ExcelSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Excel.ExcelDocument.ToImages(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!
 OfficeIMO.Excel.ExcelDocument.ToImagesAsync(OfficeIMO.Excel.ExcelImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeImageExportResult!>!>!
+OfficeIMO.Excel.ExcelDocumentScope.Properties(System.Action<OfficeIMO.OfficeDocumentProperties!>! configure) -> OfficeIMO.Excel.ExcelDocumentScope!
 OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
 OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
 OfficeIMO.Excel.ExcelDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Excel.ExcelDocumentScope!
@@ -990,7 +1187,7 @@ OfficeIMO.Excel.ExcelGroupShape.Size(OfficeIMO.OfficeLength width, OfficeIMO.Off
 OfficeIMO.Excel.ExcelGroupShape.Ungroup() -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelDrawingObject!>!
 OfficeIMO.Excel.ExcelGroupShape.Width.get -> OfficeIMO.OfficeLength
 OfficeIMO.Excel.ExcelGroupShapeFluent
-OfficeIMO.Excel.ExcelHeaderFooterSection.SetImageFromUrlAsync(string! url, OfficeIMO.OfficeRemoteImageLoadOptions! remoteImageOptions, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+OfficeIMO.Excel.ExcelHeaderFooterSection.SetImageFromUrlAsync(string! url, OfficeIMO.OfficeRemoteLoadOptions! remoteImageOptions, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 OfficeIMO.Excel.ExcelHiddenContent
 OfficeIMO.Excel.ExcelHiddenContent.All = OfficeIMO.Excel.ExcelHiddenContent.RowsAndColumns | OfficeIMO.Excel.ExcelHiddenContent.Sheets -> OfficeIMO.Excel.ExcelHiddenContent
 OfficeIMO.Excel.ExcelHiddenContent.None = 0 -> OfficeIMO.Excel.ExcelHiddenContent
@@ -1039,10 +1236,12 @@ OfficeIMO.Excel.ExcelImageExportScope
 OfficeIMO.Excel.ExcelImageExportScope.PrintArea = 1 -> OfficeIMO.Excel.ExcelImageExportScope
 OfficeIMO.Excel.ExcelImageExportScope.Range = 2 -> OfficeIMO.Excel.ExcelImageExportScope
 OfficeIMO.Excel.ExcelImageExportScope.UsedRange = 0 -> OfficeIMO.Excel.ExcelImageExportScope
-OfficeIMO.Excel.ExcelImageOptions.RemoteImageOptions.get -> OfficeIMO.OfficeRemoteImageLoadOptions?
+OfficeIMO.Excel.ExcelImageOptions.RemoteImageOptions.get -> OfficeIMO.OfficeRemoteLoadOptions?
 OfficeIMO.Excel.ExcelImageScope.Hyperlink(System.Uri! target, string? toolTip = null) -> OfficeIMO.Excel.ExcelImageScope!
 OfficeIMO.Excel.ExcelImageScope.ParentGroup(System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelImageScope!
 OfficeIMO.Excel.ExcelImageScope.TwoCellEndingMarker(int toRow, int toColumn, OfficeIMO.OfficeLength toOffsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength toOffsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelImageScope!
+OfficeIMO.Excel.ExcelLoadOptions.CaptureSourcePackageSecurity.get -> bool
+OfficeIMO.Excel.ExcelLoadOptions.CaptureSourcePackageSecurity.set -> void
 OfficeIMO.Excel.ExcelLoadOptions.DefaultFontMaximumDigitWidth.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Excel.ExcelLoadOptions.DefaultFontMaximumDigitWidth.set -> void
 OfficeIMO.Excel.ExcelLoadOptions.MaxDefinedNames.get -> int
@@ -1053,15 +1252,16 @@ OfficeIMO.Excel.ExcelLoadOptions.MaxXmlDepth.get -> int
 OfficeIMO.Excel.ExcelLoadOptions.MaxXmlDepth.set -> void
 OfficeIMO.Excel.ExcelLoadOptions.MaxXmlElements.get -> int
 OfficeIMO.Excel.ExcelLoadOptions.MaxXmlElements.set -> void
-OfficeIMO.Excel.ExcelLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
-OfficeIMO.Excel.ExcelLoadOptions.OnReport.set -> void
 OfficeIMO.Excel.ExcelLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPackageOptions?
 OfficeIMO.Excel.ExcelLoadOptions.PackageOptions.set -> void
+OfficeIMO.Excel.ExcelLoadOptions.PackageSecurity.get -> OfficeIMO.OfficePackageSecurityOptions?
+OfficeIMO.Excel.ExcelLoadOptions.PackageSecurity.set -> void
 OfficeIMO.Excel.ExcelMacroProject.Save(string! path, long maxBytes = 67108864) -> void
 OfficeIMO.Excel.ExcelMacroProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Excel.ExcelModernChart.UpdateData(OfficeIMO.OfficeChartData! data) -> OfficeIMO.Excel.ExcelModernChart!
 OfficeIMO.Excel.ExcelModernChartScope.At(string! cell, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelModernChartScope!
 OfficeIMO.Excel.ExcelModernChartScope.Placement(int row, int column, OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelModernChartScope!
+OfficeIMO.Excel.ExcelMutationDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.get -> int
 OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.set -> void
 OfficeIMO.Excel.ExcelMutationPlanOptions.MaxDiagnostics.get -> int
@@ -1125,8 +1325,9 @@ OfficeIMO.Excel.ExcelRangeScope.FillColor(OfficeIMO.OfficeColor color, OfficeIMO
 OfficeIMO.Excel.ExcelRangeScope.FormulaHidden(bool hidden = true) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.Indent(int indent) -> OfficeIMO.Excel.ExcelRangeScope!
 OfficeIMO.Excel.ExcelRangeScope.Locked(bool locked = true) -> OfficeIMO.Excel.ExcelRangeScope!
-OfficeIMO.Excel.ExcelReportBuilder.FooterLogoFromUrlAsync(string! url, OfficeIMO.OfficeRemoteImageLoadOptions! remoteImageOptions, OfficeIMO.Excel.ExcelHeaderFooterPosition position = OfficeIMO.Excel.ExcelHeaderFooterPosition.Right, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? leftText = null, string? centerText = null, string? rightText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelReportBuilder!>!
-OfficeIMO.Excel.ExcelReportBuilder.HeaderLogoFromUrlAsync(string! url, OfficeIMO.OfficeRemoteImageLoadOptions! remoteImageOptions, OfficeIMO.Excel.ExcelHeaderFooterPosition position = OfficeIMO.Excel.ExcelHeaderFooterPosition.Right, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? leftText = null, string? centerText = null, string? rightText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelReportBuilder!>!
+OfficeIMO.Excel.ExcelRangeVisualInfo.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeDiagnostic!>!
+OfficeIMO.Excel.ExcelReportBuilder.FooterLogoFromUrlAsync(string! url, OfficeIMO.OfficeRemoteLoadOptions! remoteImageOptions, OfficeIMO.Excel.ExcelHeaderFooterPosition position = OfficeIMO.Excel.ExcelHeaderFooterPosition.Right, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? leftText = null, string? centerText = null, string? rightText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelReportBuilder!>!
+OfficeIMO.Excel.ExcelReportBuilder.HeaderLogoFromUrlAsync(string! url, OfficeIMO.OfficeRemoteLoadOptions! remoteImageOptions, OfficeIMO.Excel.ExcelHeaderFooterPosition position = OfficeIMO.Excel.ExcelHeaderFooterPosition.Right, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, string? leftText = null, string? centerText = null, string? rightText = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelReportBuilder!>!
 OfficeIMO.Excel.ExcelSaveOptions.DefaultFontMaximumDigitWidth.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Excel.ExcelSaveOptions.DefaultFontMaximumDigitWidth.set -> void
 OfficeIMO.Excel.ExcelSaveOptions.StrictOpenXml.get -> bool
@@ -1163,7 +1364,7 @@ OfficeIMO.Excel.ExcelShape.RowIndex.get -> int
 OfficeIMO.Excel.ExcelShape.Size(OfficeIMO.OfficeLength width, OfficeIMO.OfficeLength height) -> OfficeIMO.Excel.ExcelShape!
 OfficeIMO.Excel.ExcelShape.Text.get -> string!
 OfficeIMO.Excel.ExcelShape.Text.set -> void
-OfficeIMO.Excel.ExcelShape.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
+OfficeIMO.Excel.ExcelShape.TextAlignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Excel.ExcelShape.TextAlignment.set -> void
 OfficeIMO.Excel.ExcelShape.TextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>!
 OfficeIMO.Excel.ExcelShape.TextRuns.set -> void
@@ -1208,7 +1409,7 @@ OfficeIMO.Excel.ExcelShapeOptions.RotationDegrees.get -> double
 OfficeIMO.Excel.ExcelShapeOptions.RotationDegrees.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.Text.get -> string?
 OfficeIMO.Excel.ExcelShapeOptions.Text.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlignment
+OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Excel.ExcelShapeOptions.TextAlignment.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.TextBox.get -> bool
 OfficeIMO.Excel.ExcelShapeOptions.TextBox.set -> void
@@ -1282,6 +1483,7 @@ OfficeIMO.Excel.ExcelTableColumnInfo.ExcelTableColumnInfo(int index, string! nam
 OfficeIMO.Excel.ExcelVisualDrawingObject.EndArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind
 OfficeIMO.Excel.ExcelVisualDrawingObject.Fill.get -> OfficeIMO.Drawing.OfficeShapeFill?
 OfficeIMO.Excel.ExcelVisualDrawingObject.StartArrow.get -> OfficeIMO.Drawing.OfficeLineMarkerKind
+OfficeIMO.Excel.ExcelVisualDrawingObject.TextAlignment.get -> OfficeIMO.OfficeAlignment
 OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
 OfficeIMO.Excel.ExcelVisualImage.DetectedFormat.get -> OfficeIMO.OfficeImageFormat
 OfficeIMO.Excel.ExcelVisualImage.SourceCrop.get -> OfficeIMO.OfficeImageSourceCrop
@@ -1292,6 +1494,7 @@ OfficeIMO.Excel.ExcelWaterfallChartOptions.IncludeTotal.set -> void
 OfficeIMO.Excel.ExcelWaterfallChartOptions.TotalLabel.get -> string!
 OfficeIMO.Excel.ExcelWaterfallChartOptions.TotalLabel.set -> void
 OfficeIMO.Excel.ExcelWaterfallChartOptionsFluent
+OfficeIMO.Excel.ExcelWorkbookDiagnosticIssue.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Excel.ExcelWriterOptions.CellValueNumberFormats.get -> bool
 OfficeIMO.Excel.ExcelWriterOptions.CellValueNumberFormats.set -> void
 OfficeIMO.Excel.ExcelWriterOptions.Clone() -> OfficeIMO.Excel.ExcelWriterOptions!
@@ -1454,10 +1657,6 @@ OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
 OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind.DigitalSignature = 2 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
 OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind.OleObject = 1 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
 OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind.VbaProject = 0 -> OfficeIMO.Excel.Legacy.XlsCompoundFeatureRecordKind
-OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
-OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity.Error = 2 -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
-OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity.Info = 0 -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
-OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity.Warning = 1 -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
 OfficeIMO.Excel.Legacy.XlsImportDiagnostic
 OfficeIMO.Excel.Legacy.XlsImportDiagnostic.Code.get -> string!
 OfficeIMO.Excel.Legacy.XlsImportDiagnostic.DetailCode.get -> string?
@@ -1468,9 +1667,9 @@ OfficeIMO.Excel.Legacy.XlsImportDiagnostic.FormulaTokenOffset.get -> int?
 OfficeIMO.Excel.Legacy.XlsImportDiagnostic.Message.get -> string!
 OfficeIMO.Excel.Legacy.XlsImportDiagnostic.RecordOffset.get -> int?
 OfficeIMO.Excel.Legacy.XlsImportDiagnostic.RecordType.get -> ushort?
-OfficeIMO.Excel.Legacy.XlsImportDiagnostic.Severity.get -> OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Excel.Legacy.XlsImportDiagnostic.SheetName.get -> string?
-OfficeIMO.Excel.Legacy.XlsImportDiagnostic.XlsImportDiagnostic(OfficeIMO.Excel.Legacy.XlsDiagnosticSeverity severity, string! code, string! message, string? sheetName = null, int? recordOffset = null, ushort? recordType = null, string? detailCode = null, string? formulaContext = null, byte? formulaToken = null, int? formulaTokenOffset = null, string? formulaTokenName = null) -> void
+OfficeIMO.Excel.Legacy.XlsImportDiagnostic.XlsImportDiagnostic(OfficeIMO.OfficeDiagnosticSeverity severity, string! code, string! message, string? sheetName = null, int? recordOffset = null, ushort? recordType = null, string? detailCode = null, string? formulaContext = null, byte? formulaToken = null, int? formulaTokenOffset = null, string? formulaTokenName = null) -> void
 OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord
 OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.Code.get -> string!
 OfficeIMO.Excel.Legacy.XlsPreservedFeatureRecord.Description.get -> string!
@@ -1613,6 +1812,7 @@ OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Window = 23 -> OfficeIMO.Excel.Le
 OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.WindowProtection = 22 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
 OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.Workspace = 24 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
 OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind.WriteAccess = 25 -> OfficeIMO.Excel.Legacy.XlsWorkbookMetadataKind
+OfficeIMO.Excel.Xlsb.XlsbImportDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.get -> string!
 abstract OfficeIMO.Excel.ExcelDrawingObject.Name.set -> void
 abstract OfficeIMO.Excel.ExcelDrawingObject.Remove() -> void
@@ -1642,7 +1842,6 @@ static OfficeIMO.Excel.ExcelCellFluent.FillColor(this OfficeIMO.Excel.ExcelCell 
 static OfficeIMO.Excel.ExcelCellFluent.FormulaHidden(this OfficeIMO.Excel.ExcelCell excelCell, bool hidden = true) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Indent(this OfficeIMO.Excel.ExcelCell excelCell, int indent) -> OfficeIMO.Excel.ExcelCell
 static OfficeIMO.Excel.ExcelCellFluent.Locked(this OfficeIMO.Excel.ExcelCell excelCell, bool locked = true) -> OfficeIMO.Excel.ExcelCell
-static OfficeIMO.Excel.ExcelChartDataLabelTemplateFluent.Position(this OfficeIMO.Excel.ExcelChartDataLabelTemplate! excelChartDataLabelTemplate, OfficeIMO.OfficeChartDataLabelPosition? value) -> OfficeIMO.Excel.ExcelChartDataLabelTemplate!
 static OfficeIMO.Excel.ExcelChartDataRange.From(System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelChartSeriesRange!>! series) -> OfficeIMO.Excel.ExcelChartDataRange!
 static OfficeIMO.Excel.ExcelChartDataRange.From(string! rangeOrTable) -> OfficeIMO.Excel.ExcelChartDataRange!
 static OfficeIMO.Excel.ExcelChartDataRange.implicit operator OfficeIMO.Excel.ExcelChartDataRange!(string! rangeOrTable) -> OfficeIMO.Excel.ExcelChartDataRange!
@@ -1681,10 +1880,14 @@ static OfficeIMO.Excel.ExcelChartFluent.ValueAxisScale(this OfficeIMO.Excel.Exce
 static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTickLabelPosition(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeChartAxisTickLabelPosition position, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTitle(this OfficeIMO.Excel.ExcelChart! excelChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup) -> OfficeIMO.Excel.ExcelChart!
 static OfficeIMO.Excel.ExcelChartFluent.ValueAxisTitleTextStyle(this OfficeIMO.Excel.ExcelChart! excelChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.AltText(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.AltTextTitle(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.CachedData(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, OfficeIMO.OfficeChartData? value) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.ChartSheetName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.Decorative(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.Funnel(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelFunnelChartOptions!>! configure) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.Histogram(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelHistogramChartOptions!>! configure) -> OfficeIMO.Excel.ExcelChartOptions!
+static OfficeIMO.Excel.ExcelChartOptionsFluent.IncludeDataSummary(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotFormatId(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, uint value) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.PivotTableName(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, string? value) -> OfficeIMO.Excel.ExcelChartOptions!
 static OfficeIMO.Excel.ExcelChartOptionsFluent.Waterfall(this OfficeIMO.Excel.ExcelChartOptions! excelChartOptions, System.Action<OfficeIMO.Excel.ExcelWaterfallChartOptions!>! configure) -> OfficeIMO.Excel.ExcelChartOptions!
@@ -1703,6 +1906,7 @@ static OfficeIMO.Excel.ExcelCreateOptionsFluent.PackageOptions(this OfficeIMO.Ex
 static OfficeIMO.Excel.ExcelCreateOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Excel.ExcelCreateOptions!
 static OfficeIMO.Excel.ExcelDocument.Load(System.IO.Stream! stream, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelDocument.Load(string! path, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Excel.ExcelDocumentFluent.Properties(this OfficeIMO.Excel.ExcelDocument! excelDocument, System.Action<OfficeIMO.OfficeDocumentProperties!>! configure) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelDocumentFluent.VbaProject(this OfficeIMO.Excel.ExcelDocument! excelDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelFormulaSearchOptionsFluent.MaxResults(this OfficeIMO.Excel.ExcelFormulaSearchOptions! excelFormulaSearchOptions, int value) -> OfficeIMO.Excel.ExcelFormulaSearchOptions!
 static OfficeIMO.Excel.ExcelFunnelChartOptionsFluent.SortDescending(this OfficeIMO.Excel.ExcelFunnelChartOptions! excelFunnelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelFunnelChartOptions!
@@ -1738,11 +1942,13 @@ static OfficeIMO.Excel.ExcelImageExportOptionsFluent.PageBreaks(this OfficeIMO.E
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Progress(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.RasterOverflowBehavior(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.OfficeRasterOverflowBehavior value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageExportOptionsFluent.Scope(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Excel.ExcelImageExportScope value) -> OfficeIMO.Excel.ExcelImageExportOptions!
+static OfficeIMO.Excel.ExcelImageExportOptionsFluent.SvgResourceIdPrefix(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, string? value) -> OfficeIMO.Excel.ExcelImageExportOptions!
+static OfficeIMO.Excel.ExcelImageExportOptionsFluent.SvgSizeUnit(this OfficeIMO.Excel.ExcelImageExportOptions! excelImageExportOptions, OfficeIMO.Drawing.OfficeSvgSizeUnit value) -> OfficeIMO.Excel.ExcelImageExportOptions!
 static OfficeIMO.Excel.ExcelImageFluent.Hyperlink(this OfficeIMO.Excel.ExcelImage! excelImage, System.Uri! target, string? toolTip = null) -> OfficeIMO.Excel.ExcelImage!
 static OfficeIMO.Excel.ExcelImageFluent.ParentGroup(this OfficeIMO.Excel.ExcelImage! excelImage, System.Action<OfficeIMO.Excel.ExcelGroupShape!>! configure) -> OfficeIMO.Excel.ExcelImage!
 static OfficeIMO.Excel.ExcelImageFluent.TwoCellEndingMarker(this OfficeIMO.Excel.ExcelImage! excelImage, int toRow, int toColumn, OfficeIMO.OfficeLength toOffsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength toOffsetY = default(OfficeIMO.OfficeLength)) -> OfficeIMO.Excel.ExcelImage!
-static OfficeIMO.Excel.ExcelImageOptionsFluent.RemoteImageOptions(this OfficeIMO.Excel.ExcelImageOptions! excelImageOptions, OfficeIMO.OfficeRemoteImageLoadOptions? value) -> OfficeIMO.Excel.ExcelImageOptions!
-static OfficeIMO.Excel.ExcelImageOptionsFluent.RemoteImageOptions(this OfficeIMO.Excel.ExcelImageOptions! excelImageOptions, System.Action<OfficeIMO.OfficeRemoteImageLoadOptions!>! configure) -> OfficeIMO.Excel.ExcelImageOptions!
+static OfficeIMO.Excel.ExcelImageOptionsFluent.RemoteImageOptions(this OfficeIMO.Excel.ExcelImageOptions! excelImageOptions, OfficeIMO.OfficeRemoteLoadOptions? value) -> OfficeIMO.Excel.ExcelImageOptions!
+static OfficeIMO.Excel.ExcelImageOptionsFluent.RemoteImageOptions(this OfficeIMO.Excel.ExcelImageOptions! excelImageOptions, System.Action<OfficeIMO.OfficeRemoteLoadOptions!>! configure) -> OfficeIMO.Excel.ExcelImageOptions!
 static OfficeIMO.Excel.ExcelLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.Configure(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, System.Action<OfficeIMO.Excel.ExcelLoadOptions!>! configure) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.DefaultFontMaximumDigitWidth(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelLoadOptions!
@@ -1790,7 +1996,7 @@ static OfficeIMO.Excel.ExcelShapeFluent.ParentGroup(this OfficeIMO.Excel.ExcelSh
 static OfficeIMO.Excel.ExcelShapeFluent.Preset(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficePresetShapeType? value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.RotationDegrees(this OfficeIMO.Excel.ExcelShape! excelShape, double value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Text(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
-static OfficeIMO.Excel.ExcelShapeFluent.TextAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeTextAlignment value) -> OfficeIMO.Excel.ExcelShape!
+static OfficeIMO.Excel.ExcelShapeFluent.TextAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextRuns(this OfficeIMO.Excel.ExcelShape! excelShape, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Title(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
@@ -1809,7 +2015,7 @@ static OfficeIMO.Excel.ExcelShapeOptionsFluent.Placement(this OfficeIMO.Excel.Ex
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Preset(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficePresetShapeType value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.RotationDegrees(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, double value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Text(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeTextAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextBox(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRun(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Excel.ExcelRichTextRun! item) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRuns(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! items) -> OfficeIMO.Excel.ExcelShapeOptions!
@@ -1829,7 +2035,7 @@ static OfficeIMO.Excel.ExcelStyleDefinitionFluent.Locked(this OfficeIMO.Excel.Ex
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.PatternColor(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.OfficeColor? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.RightBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.TopBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
-static OfficeIMO.Excel.ExcelTemplateImage.FromUrlAsync(string! url, OfficeIMO.OfficeRemoteImageLoadOptions! remoteImageOptions, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength), string? name = null, string? altText = null, bool lockAspectRatio = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelTemplateImage!>!
+static OfficeIMO.Excel.ExcelTemplateImage.FromUrlAsync(string! url, OfficeIMO.OfficeRemoteLoadOptions! remoteImageOptions, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.OfficeLength offsetX = default(OfficeIMO.OfficeLength), OfficeIMO.OfficeLength offsetY = default(OfficeIMO.OfficeLength), string? name = null, string? altText = null, bool lockAspectRatio = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Excel.ExcelTemplateImage!>!
 static OfficeIMO.Excel.ExcelWaterfallChartOptionsFluent.IncludeTotal(this OfficeIMO.Excel.ExcelWaterfallChartOptions! excelWaterfallChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelWaterfallChartOptions!
 static OfficeIMO.Excel.ExcelWaterfallChartOptionsFluent.TotalLabel(this OfficeIMO.Excel.ExcelWaterfallChartOptions! excelWaterfallChartOptions, string! value) -> OfficeIMO.Excel.ExcelWaterfallChartOptions!
 static OfficeIMO.Excel.ExcelWriterOptionsFluent.CellValueNumberFormats(this OfficeIMO.Excel.ExcelWriterOptions! excelWriterOptions, bool value = true) -> OfficeIMO.Excel.ExcelWriterOptions!

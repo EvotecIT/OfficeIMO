@@ -28,7 +28,9 @@ public static partial class OfficeRasterImageDecoder {
     /// <param name="image">The decoded image on success, otherwise null.</param>
     /// <param name="options">Frame selection, loss, resource, and codec policy.</param>
     /// <param name="cancellationToken">Cancels parsing and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static bool TryDecode(byte[]? bytes, out OfficeRasterImage? image, OfficeRasterDecodeOptions? options = null,
+#pragma warning restore RS0026
         CancellationToken cancellationToken = default) {
         if (!TryDecode(bytes, options.WithCancellation(cancellationToken), out image, out OfficeRasterDecodeInfo info) || image == null) {
             image = null;
@@ -89,7 +91,9 @@ public static partial class OfficeRasterImageDecoder {
     /// <param name="image">The decoded image on success, otherwise null.</param>
     /// <param name="options">Frame selection, loss, resource, and codec policy.</param>
     /// <param name="cancellationToken">Cancels reading, parsing, and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static bool TryDecode(Stream stream, out OfficeRasterImage? image, OfficeRasterDecodeOptions? options = null,
+#pragma warning restore RS0026
         CancellationToken cancellationToken = default) {
         if (!TryDecode(stream, options.WithCancellation(cancellationToken), out image, out OfficeRasterDecodeInfo info) || image == null) {
             image = null;

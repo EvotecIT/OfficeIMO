@@ -13,7 +13,9 @@ public static partial class OfficeSvgDrawingReader {
     /// <param name="options">Inspection limits and policy.</param>
     /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
     /// <param name="cancellationToken">Cancels parsing and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentSafetyReport InspectContentSafety(
+#pragma warning restore RS0026
         byte[] svgBytes,
         OfficeContentSafetyOptions? options = null,
         OfficeSvgDrawingReaderOptions? readerOptions = null,
@@ -30,7 +32,9 @@ public static partial class OfficeSvgDrawingReader {
     /// <param name="options">Inspection limits and policy.</param>
     /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
     /// <param name="cancellationToken">Cancels parsing and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentSafetyReport InspectContentSafety(
+#pragma warning restore RS0026
         string filePath,
         OfficeContentSafetyOptions? options = null,
         OfficeSvgDrawingReaderOptions? readerOptions = null,
@@ -46,7 +50,9 @@ public static partial class OfficeSvgDrawingReader {
     /// <param name="options">Cleanup and inspection policy.</param>
     /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
     /// <param name="cancellationToken">Cancels parsing, inspection, and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentCleanupResult RemoveSelectedContent(
+#pragma warning restore RS0026
         byte[] svgBytes,
         OfficeContentCleanupSelection selection,
         OfficeContentCleanupOptions? options = null,
@@ -111,7 +117,9 @@ public static partial class OfficeSvgDrawingReader {
     /// <param name="options">Cleanup and inspection policy.</param>
     /// <param name="readerOptions">SVG parser, viewport, and visual-comparison limits.</param>
     /// <param name="cancellationToken">Cancels parsing, inspection, and visual comparison.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeContentCleanupResult RemoveSelectedContent(
+#pragma warning restore RS0026
         string inputPath,
         string outputPath,
         OfficeContentCleanupSelection selection,

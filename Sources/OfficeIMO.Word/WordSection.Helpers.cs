@@ -4,7 +4,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Adds a paragraph to the section header of the requested type.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public WordParagraph AddHeaderParagraph(string text, OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) {
+#pragma warning restore RS0026
             var header = PageSetup.GetHeader(type) ?? throw new InvalidOperationException("Header not available for this section.");
             if (removeExistingParagraphs) {
                 // Clear existing header paragraphs
@@ -23,7 +25,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Adds a paragraph to the section footer of the requested type.
         /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public WordParagraph AddFooterParagraph(string text, OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) {
+#pragma warning restore RS0026
             var footer = PageSetup.GetFooter(type) ?? throw new InvalidOperationException("Footer not available for this section.");
             if (removeExistingParagraphs) {
                 foreach (var p in footer.Paragraphs.ToList()) p.Remove();

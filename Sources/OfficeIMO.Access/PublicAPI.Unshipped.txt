@@ -939,7 +939,7 @@ static OfficeIMO.Access.AccessJoin.Left(OfficeIMO.Access.AccessColumn! left, Off
 static OfficeIMO.Access.AccessJoin.Right(OfficeIMO.Access.AccessColumn! left, OfficeIMO.Access.AccessColumn! right, params OfficeIMO.Access.AccessColumn![]! columns) -> OfficeIMO.Access.AccessJoin!
 static OfficeIMO.Access.AccessLoadOptions.UntrustedDefaults.get -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.AccessMode(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.DocumentAccessMode value) -> OfficeIMO.Access.AccessLoadOptions!
-static OfficeIMO.Access.AccessLoadOptionsFluent.CaptureSourcePackageSecurity(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, bool value = true) -> OfficeIMO.Access.AccessLoadOptions!
+static OfficeIMO.Access.AccessLoadOptionsFluent.Configure(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, System.Action<OfficeIMO.Access.AccessLoadOptions!>! configure) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.DecodeApplicationObjects(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, bool value = true) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.DecodeCatalog(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, bool value = true) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxCatalogObjects(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
@@ -950,8 +950,6 @@ static OfficeIMO.Access.AccessLoadOptionsFluent.MaxPages(this OfficeIMO.Access.A
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRecoveryBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxRows(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, long value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.MaxValueBytes(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, int value) -> OfficeIMO.Access.AccessLoadOptions!
-static OfficeIMO.Access.AccessLoadOptionsFluent.PackageSecurity(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.OfficePackageSecurityOptions? value) -> OfficeIMO.Access.AccessLoadOptions!
-static OfficeIMO.Access.AccessLoadOptionsFluent.PackageSecurity(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, System.Action<OfficeIMO.OfficePackageSecurityOptions!>! configure) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.PersistenceMode(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, OfficeIMO.DocumentPersistenceMode value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessLoadOptionsFluent.TableNames(this OfficeIMO.Access.AccessLoadOptions! accessLoadOptions, System.Collections.Generic.IReadOnlyCollection<string!>? value) -> OfficeIMO.Access.AccessLoadOptions!
 static OfficeIMO.Access.AccessMacroAction.Beep.get -> OfficeIMO.Access.AccessMacroAction!

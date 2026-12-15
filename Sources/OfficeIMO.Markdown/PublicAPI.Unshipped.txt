@@ -60,6 +60,12 @@
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlKind.Document = 1 -> OfficeIMO.Markdown.MarkdownHtmlKind
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlKind.Fragment = 0 -> OfficeIMO.Markdown.MarkdownHtmlKind
 *REMOVED*OfficeIMO.Markdown.MarkdownHtmlParts.Assets.get -> System.Collections.Generic.List<OfficeIMO.Markdown.MarkdownHtmlAsset!>!
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnostic.Severity.get -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticInfo.Severity.get -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity.Error = 2 -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity.Info = 0 -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
+*REMOVED*OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity.Warning = 1 -> OfficeIMO.Markdown.MarkdownNativeDiagnosticSeverity
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.AllowLoss.set -> void
 *REMOVED*OfficeIMO.Markdown.MarkdownSaveOptions.OutputLineEnding.get -> string?
@@ -125,11 +131,13 @@ OfficeIMO.Markdown.MarkdownHtmlExportOptions.ReaderOptions.get -> OfficeIMO.Mark
 OfficeIMO.Markdown.MarkdownHtmlParts.Assets.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Markdown.MarkdownHtmlAsset!>!
 OfficeIMO.Markdown.MarkdownLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Markdown.MarkdownLoadOptions.OnReport.set -> void
+OfficeIMO.Markdown.MarkdownNativeDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Markdown.MarkdownNativeDiagnosticInfo.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.Markdown.MarkdownPrismOptions.Clone() -> OfficeIMO.Markdown.MarkdownPrismOptions!
 OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.get -> string?
 OfficeIMO.Markdown.MarkdownSaveOptions.NewLine.set -> void
-OfficeIMO.Markdown.MarkdownVisualTheme.Kind.get -> OfficeIMO.OfficeVisualThemeKind
-OfficeIMO.Markdown.MarkdownVisualThemePreset.Kind.get -> OfficeIMO.OfficeVisualThemeKind
+OfficeIMO.Markdown.MarkdownVisualTheme.Kind.get -> OfficeIMO.OfficeHtmlStyle
+OfficeIMO.Markdown.MarkdownVisualThemePreset.Kind.get -> OfficeIMO.OfficeHtmlStyle
 OfficeIMO.Markdown.QuoteBlock.ChildBlocks.get -> System.Collections.Generic.IList<OfficeIMO.Markdown.IMarkdownBlock!>!
 OfficeIMO.Markdown.QuoteBlock.Lines.get -> System.Collections.Generic.IList<string!>!
 static OfficeIMO.Markdown.MarkdownDocument.Load(System.IO.Stream! stream, OfficeIMO.Markdown.MarkdownLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Markdown.MarkdownDocument!
@@ -156,6 +164,6 @@ static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.MaxOutputBytes(this OfficeIM
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.NewLine(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, string? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownSaveOptionsFluent.Progress(this OfficeIMO.Markdown.MarkdownSaveOptions! markdownSaveOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Markdown.MarkdownSaveOptions!
 static OfficeIMO.Markdown.MarkdownVisualElementContract.MaxDecodedPayloadBytes.get -> int
-static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeVisualThemeKind kind) -> OfficeIMO.Markdown.MarkdownVisualTheme!
-static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeVisualThemeKind kind, OfficeIMO.Markdown.MarkdownColorSchemeKind colorScheme) -> OfficeIMO.Markdown.MarkdownVisualTheme!
-static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.OfficeVisualThemeKind value) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeHtmlStyle kind) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualTheme.Create(OfficeIMO.OfficeHtmlStyle kind, OfficeIMO.Markdown.MarkdownColorSchemeKind colorScheme) -> OfficeIMO.Markdown.MarkdownVisualTheme!
+static OfficeIMO.Markdown.MarkdownVisualThemeFluent.Kind(this OfficeIMO.Markdown.MarkdownVisualTheme! markdownVisualTheme, OfficeIMO.OfficeHtmlStyle value) -> OfficeIMO.Markdown.MarkdownVisualTheme!

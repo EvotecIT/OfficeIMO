@@ -21,7 +21,9 @@ public sealed class OfficeRichTextParagraph {
     /// height. Null uses the shared default of 1.2 times the text extent. Heights are read in points, which are the drawing's units.</param>
     /// <param name="margins">Nonnegative paragraph insets. Adjacent vertical margins are added.</param>
     /// <param name="indent">Offsets of the first and subsequent visual lines.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeRichTextParagraph(IReadOnlyList<OfficeRichTextRun> runs,
+#pragma warning restore RS0026
         OfficeAlignment alignment = OfficeAlignment.Left, OfficeLineSpacing? lineSpacing = null,
         OfficeTextPadding? margins = null, OfficeTextParagraphIndent? indent = null) {
         ArgumentNullException.ThrowIfNull(runs);
@@ -45,7 +47,9 @@ public sealed class OfficeRichTextParagraph {
     }
 
     /// <summary>Creates a paragraph with a separately styled label and independent continuation indentation.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeRichTextParagraph(IReadOnlyList<OfficeRichTextRun> runs, OfficeTextParagraphLabel label,
+#pragma warning restore RS0026
         OfficeAlignment alignment = OfficeAlignment.Left, OfficeLineSpacing? lineSpacing = null,
         OfficeTextPadding? margins = null, OfficeTextParagraphIndent? indent = null)
         : this(runs, alignment, lineSpacing, margins, indent) {

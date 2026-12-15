@@ -10,7 +10,9 @@ namespace OfficeIMO.Drawing {
         /// <param name="bytes">Encoded raster container.</param>
         /// <param name="options">Frame selection, loss, resource, and codec policy.</param>
         /// <param name="cancellationToken">Cancels reading, parsing, and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public static OfficeRasterImage Decode(byte[] bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(bytes);
             if (!TryDecode(bytes, options.WithCancellation(cancellationToken), out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) throw DecodeException(info);
             image.DecodeInfo = info;
@@ -22,7 +24,9 @@ namespace OfficeIMO.Drawing {
         /// <param name="stream">Stream positioned at the encoded raster container.</param>
         /// <param name="options">Frame selection, loss, resource, and codec policy.</param>
         /// <param name="cancellationToken">Cancels reading, parsing, and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public static OfficeRasterImage Decode(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
             if (!TryDecode(stream, options.WithCancellation(cancellationToken), out OfficeRasterImage? image, out OfficeRasterDecodeInfo info) || image == null) throw DecodeException(info);
             image.DecodeInfo = info;
             return image;
@@ -37,7 +41,9 @@ namespace OfficeIMO.Drawing {
         /// <param name="bytes">Encoded raster container.</param>
         /// <param name="options">Decode policy. MaxDecodedPixels limits the entire decoded sequence.</param>
         /// <param name="cancellationToken">Cancels reading, parsing, and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public static OfficeRasterFrames DecodeFrames(byte[] bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
             ArgumentNullException.ThrowIfNull(bytes);
             if (!TryDecodeFrames(bytes, options.WithCancellation(cancellationToken), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) throw DecodeException(info);
             frames.DecodeInfo = info;
@@ -49,7 +55,9 @@ namespace OfficeIMO.Drawing {
         /// <param name="stream">Stream positioned at the encoded raster container.</param>
         /// <param name="options">Decode policy. MaxDecodedPixels limits the entire decoded sequence.</param>
         /// <param name="cancellationToken">Cancels reading, parsing, and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public static OfficeRasterFrames DecodeFrames(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
             if (!TryDecodeFrames(stream, options.WithCancellation(cancellationToken), out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) || frames == null) throw DecodeException(info);
             frames.DecodeInfo = info;
             return frames;
@@ -61,7 +69,9 @@ namespace OfficeIMO.Drawing {
         /// <param name="frames">Complete decoded sequence on success, otherwise null.</param>
         /// <param name="options">Decode policy. MaxDecodedPixels limits the entire decoded sequence.</param>
         /// <param name="cancellationToken">Cancels reading, parsing, and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
         public static bool TryDecodeFrames(Stream stream, out OfficeRasterFrames? frames, OfficeRasterDecodeOptions? options = null,
+#pragma warning restore RS0026
             CancellationToken cancellationToken = default) {
             if (!TryDecodeFrames(stream, options.WithCancellation(cancellationToken), out frames, out OfficeRasterDecodeInfo info) || frames == null) {
                 frames = null;

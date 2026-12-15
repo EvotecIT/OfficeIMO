@@ -1,2 +1,2 @@
 #nullable enable
-static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.OfficeImageExportFormat format, System.Buffers.IBufferWriter<byte>! destination, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null) -> void
+static OfficeIMO.Drawing.OfficeRasterImageEncoder.EncodeTo(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.OfficeImageExportFormat format, System.Buffers.IBufferWriter<byte>! destination, OfficeIMO.Drawing.OfficeRasterEncodingOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void

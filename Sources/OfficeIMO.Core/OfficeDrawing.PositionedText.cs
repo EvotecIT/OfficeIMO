@@ -113,7 +113,9 @@ public sealed partial class OfficeDrawing {
 
     /// <summary>Adds a resolved source text run with its glyph advance and a destination-space rotation or mirror transform. Source text is clipped, never shortened with an ellipsis.</summary>
 #pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeDrawing AddPositionedText(
+#pragma warning restore RS0026
 #pragma warning restore RS0027
         string text, double x, double y, double width, double height,
         OfficeImageFrameTransform frameTransform,
@@ -127,7 +129,9 @@ public sealed partial class OfficeDrawing {
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, allowOverflow: false);
 
     /// <summary>Adds a transformed source text run inside a drawing-local clip path, retaining the resolved glyph advance and complete source text.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeDrawing AddClippedPositionedText(
+#pragma warning restore RS0026
         string text, double x, double y, double width, double height,
         double clipX, double clipY, OfficeClipPath clipPath,
         OfficeImageFrameTransform frameTransform,

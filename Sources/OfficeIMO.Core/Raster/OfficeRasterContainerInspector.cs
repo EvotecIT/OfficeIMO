@@ -11,7 +11,9 @@ public static class OfficeRasterContainerInspector {
     /// <param name="options">Resource limits and codec policy.</param>
     /// <param name="container">The inspected frame and page inventory on success, otherwise null.</param>
     /// <param name="cancellationToken">Cancels inspection.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static bool TryInspect(
+#pragma warning restore RS0026
         byte[]? encodedBytes,
         OfficeRasterDecodeOptions? options,
         out OfficeRasterContainerInfo? container,
@@ -110,7 +112,9 @@ public static class OfficeRasterContainerInspector {
     /// <param name="options">Resource limits and codec policy.</param>
     /// <param name="container">The inspected frame and page inventory on success, otherwise null.</param>
     /// <param name="cancellationToken">Cancels reading and inspection.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static bool TryInspect(
+#pragma warning restore RS0026
         Stream stream,
         OfficeRasterDecodeOptions? options,
         out OfficeRasterContainerInfo? container,

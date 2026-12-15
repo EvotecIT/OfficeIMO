@@ -483,7 +483,9 @@ public sealed partial class OfficeDrawing {
     /// <param name="lineHeight">Optional resolved line height.</param>
     /// <param name="textAdvanceWidth">Resolved horizontal glyph advance, or <see langword="null"/> to use <paramref name="width"/>.</param>
     /// <returns>The current drawing.</returns>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeDrawing AddClippedPositionedText(
+#pragma warning restore RS0026
         string text,
         double x,
         double y,

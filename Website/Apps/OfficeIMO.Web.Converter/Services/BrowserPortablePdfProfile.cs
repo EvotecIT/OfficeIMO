@@ -149,7 +149,7 @@ internal static class BrowserPortablePdfProfile {
             .Add(DefaultFontFamily, data.CarlitoRegular)
             .Add(DefaultFontFamily, data.CarlitoBold, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold))
             .Add(DefaultFontFamily, data.CarlitoItalic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic))
-            .Add(DefaultFontFamily, data.CarlitoBoldItalic, OfficeFontStyle.Bold | OfficeFontStyle.Italic);
+            .Add(DefaultFontFamily, data.CarlitoBoldItalic, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold | OfficeFontStyle.Italic));
         foreach (string alias in PortableSansSerifAliases) {
             fonts.AddAlias(alias, DefaultFontFamily);
         }

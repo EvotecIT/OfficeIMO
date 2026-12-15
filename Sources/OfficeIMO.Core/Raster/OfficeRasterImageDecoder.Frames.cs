@@ -15,7 +15,9 @@ public static partial class OfficeRasterImageDecoder {
     /// <param name="frames">Complete decoded sequence on success, otherwise null.</param>
     /// <param name="options">Decode policy. MaxDecodedPixels limits the entire decoded sequence and MaxFrames its frame or page count.</param>
     /// <param name="cancellationToken">Cancels parsing and decoding.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static bool TryDecodeFrames(byte[]? bytes, out OfficeRasterFrames? frames, OfficeRasterDecodeOptions? options = null,
+#pragma warning restore RS0026
         CancellationToken cancellationToken = default) {
         if (!TryDecodeFrames(bytes, options.WithCancellation(cancellationToken), out frames, out OfficeRasterDecodeInfo info) || frames == null) {
             frames = null;

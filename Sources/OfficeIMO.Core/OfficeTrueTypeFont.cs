@@ -197,7 +197,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection for the first suitable face.</param>
     /// <param name="faceName">Preferred family, full, or PostScript face name; <see langword="null"/> accepts any suitable face.</param>
     /// <returns>The matching font, or <see langword="null"/> when the file cannot be read or no matching supported face exists.</returns>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeTrueTypeFont? TryLoad(string? path, int? collectionIndex = null, string? faceName = null) {
+#pragma warning restore RS0026
         if (collectionIndex.HasValue && collectionIndex.Value < 0) return null;
         if (string.IsNullOrWhiteSpace(path)) return null;
         try {
@@ -229,7 +231,9 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
     /// <param name="collectionIndex">Zero-based collection face index, or <see langword="null"/> to search the collection for the first suitable face.</param>
     /// <param name="faceName">Preferred family, full, or PostScript face name; <see langword="null"/> accepts any suitable face.</param>
     /// <returns>The matching font, or <see langword="null"/> when the data is malformed, unsupported, or contains no matching face.</returns>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public static OfficeTrueTypeFont? TryLoad(byte[] data, int? collectionIndex = null, string? faceName = null) {
+#pragma warning restore RS0026
         if (collectionIndex.HasValue && collectionIndex.Value < 0) return null;
         try {
             if (data.Length < 12) return null;

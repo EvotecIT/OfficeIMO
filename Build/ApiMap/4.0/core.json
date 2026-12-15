@@ -2196,6 +2196,62 @@
         "before": "document.ReplaceAll(new Regex(\"(\\\\d+) items\", RegexOptions.IgnoreCase), \"$1 pieces\");",
         "after": "document.ReplaceAll(\"(\\\\d+) items\", \"$1 pieces\", new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression });"
       }
+    },
+    {
+      "id": "ocr-process-plumbing-is-internal",
+      "title": "OCR process runner is internal",
+      "action": "internalize",
+      "old": [
+        "OcrProcessRunner",
+        "OcrProcessCommand",
+        "OcrProcessResult",
+        "OcrProcessFileNames"
+      ],
+      "new": [
+        "ProcessOcrEngine",
+        "TesseractOcrEngine"
+      ],
+      "replacement": "These types were plumbing for the process-backed OCR engines. Use `ProcessOcrEngine` for a custom OCR process, or `TesseractOcrEngine` for Tesseract."
+    },
+    {
+      "id": "json-schema-from",
+      "title": "`JsonSchema.Load` is `JsonSchema.From`; `Parse` takes a cancellation token",
+      "action": "rename",
+      "old": [
+        "JsonSchema.Load",
+        "JsonSchema.Parse"
+      ],
+      "new": [
+        "JsonSchema.From",
+        "JsonSchema.Parse"
+      ],
+      "replacement": "`JsonSchema.From(JsonData, options)` creates a schema from a value you already have, such as `yaml.ToJsonData()`. `JsonSchema.Parse(text, options, cancellationToken)` reads JSON text; its first parameter is named `text`.",
+      "renames": [
+        {
+          "old": "JsonSchema.Load(schemaData, options)",
+          "new": "JsonSchema.From(schemaData, options)"
+        },
+        {
+          "old": "JsonSchema.Parse(json: schemaText)",
+          "new": "JsonSchema.Parse(text: schemaText)"
+        }
+      ]
+    },
+    {
+      "id": "vba-project-load-memory",
+      "title": "`OfficeVbaProject.Load` takes `ReadOnlyMemory<byte>` and a cancellation token",
+      "action": "change",
+      "old": [
+        "OfficeVbaProject.Load",
+        "OfficeVbaReadOptions.MaxProjectBytes",
+        "OfficeVbaEditOptions.MaxProjectBytes"
+      ],
+      "new": [
+        "OfficeVbaProject.Load",
+        "OfficeVbaReadOptions.MaxProjectBytes",
+        "OfficeVbaEditOptions.MaxProjectBytes"
+      ],
+      "replacement": "`OfficeVbaProject.Load(ReadOnlyMemory<byte> bytes, OfficeVbaReadOptions? options = null, CancellationToken cancellationToken = default)` matches the other in-memory loaders. A `byte[]` converts implicitly, so most callers compile unchanged. The input is still copied. `MaxProjectBytes` on `OfficeVbaReadOptions` and `OfficeVbaEditOptions` is now `long`; code that stores it in an `int` needs a cast or a `long` variable."
     }
   ]
 }
