@@ -20,20 +20,20 @@ public sealed class EmailMailboxWriter {
     public EmailMailboxSaveOptions Options => _options.Clone();
 
     /// <summary>Writes a mailbox to a file.</summary>
-    public EmailWriteResult Write(EmailMailbox mailbox, string filePath) {
+    public EmailSaveReport Write(EmailMailbox mailbox, string filePath) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
-        byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
+        byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, CancellationToken.None);
         if (result.HasErrors && bytes.Length == 0) return result;
         OfficeFileCommit.WriteAllBytes(filePath, bytes, conflict);
         return Completed(result, mailbox.Messages.Count, Path.GetFullPath(filePath));
     }
 
     /// <summary>Writes a mailbox to a stream without closing it.</summary>
-    public EmailWriteResult Write(EmailMailbox mailbox, Stream stream) {
+    public EmailSaveReport Write(EmailMailbox mailbox, Stream stream) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
-        byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
+        byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, CancellationToken.None);
         if (result.HasErrors && bytes.Length == 0) return result;
         OfficeStreamWriter.WriteAllBytes(stream, bytes);
         return Completed(result, mailbox.Messages.Count);
@@ -42,7 +42,7 @@ public sealed class EmailMailboxWriter {
     /// <summary>Writes a mailbox to memory.</summary>
     public byte[] ToBytes(EmailMailbox mailbox) {
         return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
-            byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, CancellationToken.None);
+            byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, CancellationToken.None);
             result.ThrowIfFailed("The mailbox could not be serialized");
             report = Completed(result, mailbox.Messages.Count);
             return bytes;
@@ -54,12 +54,12 @@ public sealed class EmailMailboxWriter {
     /// A stream that can seek holds only these entries afterwards and is rewound. When a limit, an error or the enumeration stops
     /// the write, it keeps its old content; a stream that cannot seek keeps the entries already written.
     /// </summary>
-    public EmailWriteResult WriteEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream,
+    public EmailSaveReport WriteEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
-        EmailWriteResult? result = null;
+        EmailSaveReport? result = null;
         try {
             OfficeStreamWriter.Write(stream, output => {
                 result = AppendEntries(entries, output, cancellationToken);
@@ -75,7 +75,7 @@ public sealed class EmailMailboxWriter {
     private sealed class BlockedWriteException : Exception { }
 
     /// <summary>Adds entries at the current position of a stream that already holds earlier entries.</summary>
-    internal EmailWriteResult AppendEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream, CancellationToken cancellationToken) {
+    internal EmailSaveReport AppendEntries(IEnumerable<EmailMailboxEntry> entries, Stream stream, CancellationToken cancellationToken) {
         var diagnostics = new List<EmailDiagnostic>();
         bool hasAcceptedLoss = false;
         long bytesWritten = 0;
@@ -100,7 +100,7 @@ public sealed class EmailMailboxWriter {
         return Completed(CreateMailboxResult(bytesWritten, diagnostics, blocked: false, hasAcceptedLoss, index), index);
     }
 
-    internal EmailWriteResult WriteThunderbirdEntry(EmailMailboxEntry entry, Stream stream, int flags,
+    internal EmailSaveReport WriteThunderbirdEntry(EmailMailboxEntry entry, Stream stream, int flags,
         CancellationToken cancellationToken, out string frameFingerprint) {
         var diagnostics = new List<EmailDiagnostic>();
         bool hasAcceptedLoss = false;
@@ -122,12 +122,12 @@ public sealed class EmailMailboxWriter {
     }
 
     /// <summary>Asynchronously writes a mailbox file.</summary>
-    public async Task<EmailWriteResult> WriteAsync(EmailMailbox mailbox, string filePath,
+    public async Task<EmailSaveReport> WriteAsync(EmailMailbox mailbox, string filePath,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, cancellationToken);
+        byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, cancellationToken);
         if (result.HasErrors && bytes.Length == 0) return result;
         await OfficeFileCommit.WriteAllBytesAsync(filePath, bytes, conflict, cancellationToken)
             .ConfigureAwait(false);
@@ -135,12 +135,12 @@ public sealed class EmailMailboxWriter {
     }
 
     /// <summary>Asynchronously writes a mailbox without closing the stream.</summary>
-    public async Task<EmailWriteResult> WriteAsync(EmailMailbox mailbox, Stream stream,
+    public async Task<EmailSaveReport> WriteAsync(EmailMailbox mailbox, Stream stream,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] bytes = ToBytes(mailbox, out EmailWriteResult result, cancellationToken);
+        byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, cancellationToken);
         if (result.HasErrors && bytes.Length == 0) return result;
         cancellationToken.ThrowIfCancellationRequested();
         await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
@@ -150,13 +150,13 @@ public sealed class EmailMailboxWriter {
     private void ReportMessage(int count, int? total, long bytes) =>
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, count, total, completedBytes: bytes));
 
-    internal EmailWriteResult Completed(EmailWriteResult result, int count, string? path = null) {
+    internal EmailSaveReport Completed(EmailSaveReport result, int count, string? path = null) {
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, count, count, destinationPath: path,
             completedBytes: result.BytesWritten));
         return result.At(path);
     }
 
-    internal byte[] ToBytes(EmailMailbox mailbox, out EmailWriteResult result, CancellationToken cancellationToken) {
+    internal byte[] ToBytes(EmailMailbox mailbox, out EmailSaveReport result, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(mailbox);
         cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = new List<EmailDiagnostic>();
@@ -185,8 +185,8 @@ public sealed class EmailMailboxWriter {
         }
     }
 
-    private static EmailWriteResult CreateMailboxResult(long bytesWritten,
-        List<EmailDiagnostic> diagnostics, bool blocked, bool hasAcceptedLoss, long messages = 1) => new EmailWriteResult(
+    private static EmailSaveReport CreateMailboxResult(long bytesWritten,
+        List<EmailDiagnostic> diagnostics, bool blocked, bool hasAcceptedLoss, long messages = 1) => new EmailSaveReport(
             bytesWritten, EmailFileFormat.Mbox, EmailFileFormat.Mbox, diagnostics.AsReadOnly(),
             blocked ? EmailArtifactSourceSelection.None : EmailArtifactSourceSelection.Regenerated,
             blocked
@@ -203,7 +203,7 @@ public sealed class EmailMailboxWriter {
         EmailDocumentWriter? existingWriter = null, byte[]? leadingHeaders = null) {
         var messageWriter = existingWriter ?? new EmailDocumentWriter(_options.MessageOptions);
         byte[] eml;
-        EmailWriteResult messageResult;
+        EmailSaveReport messageResult;
         using (var messageOutput = new MemoryStream()) {
             messageResult = messageWriter.Write(entry.Document, messageOutput, EmailFileFormat.Eml);
             eml = messageOutput.ToArray();

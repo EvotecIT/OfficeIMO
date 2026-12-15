@@ -9,7 +9,7 @@ public sealed class EmlxStoreWriterTests {
         var document = new EmailDocument { Subject = "EMLX result" };
         using var output = new MemoryStream();
 
-        EmailWriteResult result = new EmailStoreEmlxWriter().Write(document, output);
+        EmailSaveReport result = new EmailStoreEmlxWriter().Write(document, output);
 
         Assert.Equal(EmailFileFormat.Unknown, result.SourceFormat);
         Assert.Equal(EmailFileFormat.Emlx, result.TargetFormat);
@@ -27,7 +27,7 @@ public sealed class EmlxStoreWriterTests {
         };
         using var output = new MemoryStream();
 
-        EmailWriteResult result = new EmailStoreEmlxWriter().Write(document, output);
+        EmailSaveReport result = new EmailStoreEmlxWriter().Write(document, output);
 
         Assert.Equal(EmailFileFormat.Emlx, result.TargetFormat);
         Assert.Equal(EmailArtifactSourceSelection.None, result.SourceSelection);

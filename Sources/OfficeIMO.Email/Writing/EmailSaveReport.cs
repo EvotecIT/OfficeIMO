@@ -1,10 +1,10 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Report of one email artifact save: what was written, how its content was chosen and what could not be kept.</summary>
-public sealed class EmailWriteResult : OfficeConversionReport {
+public sealed class EmailSaveReport : OfficeConversionReport {
     private readonly IReadOnlyList<OfficeDiagnostic> _fidelityDiagnostics;
 
-    internal EmailWriteResult(long bytesWritten, EmailFileFormat sourceFormat, EmailFileFormat targetFormat,
+    internal EmailSaveReport(long bytesWritten, EmailFileFormat sourceFormat, EmailFileFormat targetFormat,
         IReadOnlyList<EmailDiagnostic> diagnostics, EmailArtifactSourceSelection sourceSelection,
         EmailConversionLossDisposition lossDisposition, EmailAttachmentContentLifetime attachmentContentLifetime, long itemsWritten = 1)
         : base(FormatName(sourceFormat), FormatName(targetFormat), itemsWritten, TimeSpan.Zero) {
@@ -72,7 +72,7 @@ public sealed class EmailWriteResult : OfficeConversionReport {
         throw new InvalidDataException(Describe(message));
     }
 
-    internal EmailWriteResult At(string? path) => path == null ? this : (EmailWriteResult)WithOutputPath(path);
+    internal EmailSaveReport At(string? path) => path == null ? this : (EmailSaveReport)WithOutputPath(path);
 
     private string Describe(string message) {
         EmailDiagnostic? diagnostic = NativeDiagnostics.FirstOrDefault(static item => item.Severity == EmailDiagnosticSeverity.Error)

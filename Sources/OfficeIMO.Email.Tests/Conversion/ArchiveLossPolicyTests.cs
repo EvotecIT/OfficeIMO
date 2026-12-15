@@ -37,7 +37,7 @@ public sealed class ArchiveLossPolicyTests {
                 foreach (bool asynchronous in new[] { false, true }) {
                     using var output = new MemoryStream();
                     output.WriteByte(123);
-                    EmailWriteResult result;
+                    EmailSaveReport result;
                     if (format == EmailFileFormat.Emlx) {
                         var writer = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { LossPolicy = policy });
                         result = asynchronous ? await writer.WriteAsync(root, output) : writer.Write(root, output);
@@ -68,7 +68,7 @@ public sealed class ArchiveLossPolicyTests {
         attachment.MimeHeaders.Add(new EmailHeader("Content-Type", "message/rfc822"));
         root.Attachments.Add(attachment);
         using var output = new MemoryStream();
-        EmailWriteResult result = new EmailDocumentWriter().Write(root, output);
+        EmailSaveReport result = new EmailDocumentWriter().Write(root, output);
         Assert.False(result.HasErrors);
         Assert.DoesNotContain(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_METADATA_NOT_REPRESENTED");
         Assert.Contains(System.Text.Encoding.ASCII.GetString(payload), System.Text.Encoding.ASCII.GetString(output.ToArray()));
@@ -91,7 +91,7 @@ public sealed class ArchiveLossPolicyTests {
             foreach (bool asynchronous in new[] { false, true }) {
                 using var output = new MemoryStream();
                 output.WriteByte(123);
-                EmailWriteResult result = asynchronous ? await writer.WriteAsync(document, output) : writer.Write(document, output);
+                EmailSaveReport result = asynchronous ? await writer.WriteAsync(document, output) : writer.Write(document, output);
                 Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
                 Assert.Contains(result.NativeDiagnostics, item => item.Severity == (blocked ? EmailDiagnosticSeverity.Error :
                     policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information));

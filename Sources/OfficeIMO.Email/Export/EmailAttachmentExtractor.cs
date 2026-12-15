@@ -125,7 +125,7 @@ public static class EmailAttachmentExtractor {
                                     using var observed = new EmailExtractionWriteStream(output, cancellationToken, count => {
                                         consumed += count; written += count;
                                     }, hash);
-                                    EmailWriteResult result = writer.Write(attachment.EmbeddedDocument, observed);
+                                    EmailSaveReport result = writer.Write(attachment.EmbeddedDocument, observed);
                                     itemDiagnostics.AddRange(result.NativeDiagnostics);
                                     if (result.HasErrors) throw new InvalidDataException("Embedded message serialization was blocked; see its diagnostics.");
                                     cancellationToken.ThrowIfCancellationRequested();

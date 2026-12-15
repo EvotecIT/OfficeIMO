@@ -67,7 +67,7 @@ public sealed class EmailMimeReaderTests {
             StringComparison.Ordinal);
 
         byte[] rewritten = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.Eml,
-            out EmailWriteResult writeResult);
+            out EmailSaveReport writeResult);
         EmailAttachment rewrittenAttachment = Assert.Single(new EmailDocumentReader().ReadDocument(rewritten).Document.Attachments);
         Assert.DoesNotContain(writeResult.NativeDiagnostics,
             diagnostic => diagnostic.Code == "EMAIL_MULTIPART_ATTACHMENT_WRITTEN_OPAQUE");

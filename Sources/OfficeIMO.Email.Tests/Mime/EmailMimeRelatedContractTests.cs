@@ -99,7 +99,7 @@ public sealed class EmailMimeRelatedContractTests {
         var writer = new EmailDocumentWriter();
 
         Assert.True(writer.AnalyzeConversion(read.Document).CanWrite);
-        byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] data = writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport result);
 
         Assert.Equal(EmailConversionLossDisposition.None, result.LossDisposition);
         using var output = new MemoryStream(data);
@@ -125,7 +125,7 @@ public sealed class EmailMimeRelatedContractTests {
         Assert.False(changed.CanWrite);
         Assert.Contains(changed.Diagnostics, item => item.Code == EmailArtifactDiagnosticCodes.MimeStructureNotPreserved &&
             item.Location == "message/part[1]");
-        Assert.Empty(writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailWriteResult blocked));
+        Assert.Empty(writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport blocked));
         Assert.Equal(EmailConversionLossDisposition.Blocked, blocked.LossDisposition);
     }
 }

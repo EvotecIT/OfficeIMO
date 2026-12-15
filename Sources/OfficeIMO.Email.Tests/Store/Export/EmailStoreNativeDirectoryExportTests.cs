@@ -222,7 +222,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             sourceDocument.Properties["Emlx:IsPartial"] = true;
             sourceDocument.Properties["Emlx:Flag:AttachmentCount"] = 37;
             string sourcePath = Path.Combine(sourceRoot, "source.partial.emlx");
-            EmailWriteResult sourceWrite = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
+            EmailSaveReport sourceWrite = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
                 LossPolicy = OfficeLossPolicy.Report
             }).Write(sourceDocument, sourcePath);
             Assert.False(sourceWrite.HasErrors);

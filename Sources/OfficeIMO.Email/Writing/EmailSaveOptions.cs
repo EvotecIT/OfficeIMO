@@ -3,7 +3,7 @@ namespace OfficeIMO.Email;
 /// <summary>Settings for writing one message as EML, MSG, OFT or TNEF.</summary>
 /// <remarks>
 /// Known semantic loss blocks the output by default. With <see cref="OfficeLossPolicy.Report"/> the message is written and each
-/// loss is a warning in the result. Writers that return an <see cref="EmailWriteResult"/> report a blocked message there instead
+/// loss is a warning in the result. Writers that return an <see cref="EmailSaveReport"/> report a blocked message there instead
 /// of throwing; <see cref="EmailDocument"/> saves throw. A writer works on its own validated copy of these settings.
 /// </remarks>
 [PowerForge.Fluent.Fluent]

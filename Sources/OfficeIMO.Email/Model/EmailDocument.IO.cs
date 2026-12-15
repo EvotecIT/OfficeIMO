@@ -56,7 +56,7 @@ public sealed partial class EmailDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public EmailWriteResult Save(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public EmailSaveReport Save(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>
@@ -67,7 +67,7 @@ public sealed partial class EmailDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public EmailWriteResult Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EmailSaveReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".mht", ".mhtml" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
@@ -76,7 +76,7 @@ public sealed partial class EmailDocument {
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
         string stagingPath = string.Empty;
         try {
-            EmailWriteResult result;
+            EmailSaveReport result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
                        path, FileOptions.SequentialScan, out stagingPath)) {
                 result = new EmailDocumentWriter(effective).Write(this, staging, format);
@@ -100,7 +100,7 @@ public sealed partial class EmailDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public EmailWriteResult Save(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EmailSaveReport Save(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         EmailFileFormat format = options?.Format ?? EmailFileFormat.Eml;
         ArgumentNullException.ThrowIfNull(stream);
@@ -108,7 +108,7 @@ public sealed partial class EmailDocument {
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp", FileOptions.SequentialScan, out _);
-        EmailWriteResult result = new EmailDocumentWriter(effective).Write(this, staging, format);
+        EmailSaveReport result = new EmailDocumentWriter(effective).Write(this, staging, format);
         result.ThrowIfFailed("The email artifact could not be saved");
         staging.Position = 0;
         OfficeStreamWriter.WriteAll(stream, staging, cancellationToken);
@@ -119,7 +119,7 @@ public sealed partial class EmailDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public Task<EmailWriteResult> SaveAsync(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public Task<EmailSaveReport> SaveAsync(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         SaveAsync(FilePath ?? throw new InvalidOperationException("The message has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>
@@ -130,7 +130,7 @@ public sealed partial class EmailDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public async Task<EmailWriteResult> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<EmailSaveReport> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".mht", ".mhtml" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
@@ -139,7 +139,7 @@ public sealed partial class EmailDocument {
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
         string stagingPath = string.Empty;
         try {
-            EmailWriteResult result;
+            EmailSaveReport result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
                        path, FileOptions.Asynchronous | FileOptions.SequentialScan, out stagingPath)) {
                 result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
@@ -164,7 +164,7 @@ public sealed partial class EmailDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public async Task<EmailWriteResult> SaveAsync(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<EmailSaveReport> SaveAsync(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         EmailFileFormat format = options?.Format ?? EmailFileFormat.Eml;
         ArgumentNullException.ThrowIfNull(stream);
@@ -173,7 +173,7 @@ public sealed partial class EmailDocument {
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp",
             FileOptions.Asynchronous | FileOptions.SequentialScan, out _);
-        EmailWriteResult result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
+        EmailSaveReport result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
             .ConfigureAwait(false);
         result.ThrowIfFailed("The email artifact could not be saved");
         staging.Position = 0;
@@ -188,7 +188,7 @@ public sealed partial class EmailDocument {
         if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         EmailSaveOptions effective = EmailSaveOptions.Snapshot(options);
-        byte[] data = new EmailDocumentWriter(effective).ToBytes(this, effective.Format ?? EmailFileFormat.Eml, out EmailWriteResult result);
+        byte[] data = new EmailDocumentWriter(effective).ToBytes(this, effective.Format ?? EmailFileFormat.Eml, out EmailSaveReport result);
         result.ThrowIfFailed("The email artifact could not be saved");
         return data;
     }
@@ -206,7 +206,7 @@ public sealed partial class EmailDocument {
         return effective;
     }
 
-    private static EmailWriteResult Completed(EmailWriteResult result, IProgress<OfficeProgress>? progress, string? path = null) {
+    private static EmailSaveReport Completed(EmailSaveReport result, IProgress<OfficeProgress>? progress, string? path = null) {
         progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path, completedBytes: result.BytesWritten));
         return result.At(path);
     }

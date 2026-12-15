@@ -62,7 +62,7 @@ public sealed class NativeOutlookOlmTests {
         Assert.Empty(document.Attachments);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_CONTACT_PICTURE_UNAVAILABLE");
         using var output = new MemoryStream();
-        EmailWriteResult conversion = new EmailDocumentWriter(new EmailSaveOptions {
+        EmailSaveReport conversion = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(document, output, EmailFileFormat.Eml);
         Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE" &&
@@ -95,7 +95,7 @@ public sealed class NativeOutlookOlmTests {
         if (variant == "reminder") Assert.Null(document.Appointment!.ReminderDeltaMinutes);
         else Assert.Null(document.Appointment!.Recurrence);
         using var output = new MemoryStream();
-        EmailWriteResult conversion = new EmailDocumentWriter(new EmailSaveOptions {
+        EmailSaveReport conversion = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report
         }).Write(document, output, EmailFileFormat.Eml);
         Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
@@ -114,7 +114,7 @@ public sealed class NativeOutlookOlmTests {
         EmailDocument document = Assert.Single(Items(Read(bytes)), item => item.OutlookItemKind ==
             (contact ? OutlookItemKind.Contact : OutlookItemKind.Appointment));
         using var output = new MemoryStream();
-        EmailWriteResult result = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy }).Write(document, output);
+        EmailSaveReport result = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = policy }).Write(document, output);
         EmailDiagnostic loss = Assert.Single(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_OLM_PROJECTION_INCOMPLETE");
         Assert.Equal(policy == OfficeLossPolicy.Fail ? EmailDiagnosticSeverity.Error :
             policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information, loss.Severity);

@@ -295,7 +295,7 @@ Describe 'Expanded OfficeIMO support' {
             } else {
                 $message | Save-OfficeEmail -Path $path -ReportVariable result
             }
-            $result.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
+            $result.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailSaveReport'
             Test-Path -LiteralPath $path | Should -BeTrue
             $reopened = Open-OfficeEmail -Path $path
             $reopened.Subject | Should -Be 'Native email contract'
@@ -321,7 +321,7 @@ Describe 'Expanded OfficeIMO support' {
         $mailboxPath = Join-Path $TestDrive 'mailbox.mbox'
         @($mailbox | Save-OfficeEmailMailbox -Path $mailboxPath) | Should -HaveCount 0
         $mailbox | Save-OfficeEmailMailbox -Path $mailboxPath -ReportVariable mailboxResult
-        $mailboxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailWriteResult'
+        $mailboxResult.GetType().FullName | Should -Be 'OfficeIMO.Email.EmailSaveReport'
         (Open-OfficeEmailMailbox -Path $mailboxPath).Messages.Count | Should -Be 1
     }
 

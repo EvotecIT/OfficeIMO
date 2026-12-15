@@ -23,23 +23,23 @@ public sealed class EmailDocumentWriter {
     public EmailSaveOptions Options => _options.Clone();
 
     /// <summary>Writes an artifact to a file.</summary>
-    public EmailWriteResult Write(EmailDocument document, string filePath, EmailFileFormat format = EmailFileFormat.Eml) {
+    public EmailSaveReport Write(EmailDocument document, string filePath, EmailFileFormat format = EmailFileFormat.Eml) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
-        EmailWriteResult? result = null;
+        EmailSaveReport? result = null;
         OfficeFileCommit.Write(filePath, stream => result = WritePrepared(preparation, stream), conflict);
         return Completed(result!, Path.GetFullPath(filePath));
     }
 
     /// <summary>Writes an artifact to a stream without closing it.</summary>
-    public EmailWriteResult Write(EmailDocument document, Stream stream, EmailFileFormat format = EmailFileFormat.Eml) {
+    public EmailSaveReport Write(EmailDocument document, Stream stream, EmailFileFormat format = EmailFileFormat.Eml) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) return preparation.CreateBlockedResult();
-        EmailWriteResult? result = null;
+        EmailSaveReport? result = null;
         OfficeStreamWriter.Write(stream, output => result = WritePrepared(preparation, output));
         return Completed(result!);
     }
@@ -47,7 +47,7 @@ public sealed class EmailDocumentWriter {
     /// <summary>Writes an artifact to memory.</summary>
     public byte[] ToBytes(EmailDocument document, EmailFileFormat format = EmailFileFormat.Eml) {
         return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
-            byte[] data = ToBytes(document, format, out EmailWriteResult result);
+            byte[] data = ToBytes(document, format, out EmailSaveReport result);
             result.ThrowIfFailed("The email artifact could not be serialized");
             report = result;
             return data;
@@ -55,7 +55,7 @@ public sealed class EmailDocumentWriter {
     }
 
     /// <summary>Asynchronously writes an artifact to a file.</summary>
-    public async Task<EmailWriteResult> WriteAsync(EmailDocument document, string filePath,
+    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, string filePath,
         EmailFileFormat format = EmailFileFormat.Eml, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
@@ -68,7 +68,7 @@ public sealed class EmailDocumentWriter {
                        document, _options.MaxOutputBytes, cancellationToken, maxDepth: _options.MaxNestedMessageDepth,
                        includeTaskPayload: format != EmailFileFormat.Eml).ConfigureAwait(false))
         using (staging.EnterScope()) {
-            EmailWriteResult? result = null;
+            EmailSaveReport? result = null;
             await OfficeFileCommit.WriteAsync(filePath,
                 async (output, token) => result = await WritePreparedAsync(preparation, output, token)
                     .ConfigureAwait(false),
@@ -78,7 +78,7 @@ public sealed class EmailDocumentWriter {
     }
 
     /// <summary>Asynchronously writes an artifact to a stream without closing it.</summary>
-    public async Task<EmailWriteResult> WriteAsync(EmailDocument document, Stream stream,
+    public async Task<EmailSaveReport> WriteAsync(EmailDocument document, Stream stream,
         EmailFileFormat format = EmailFileFormat.Eml, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
@@ -91,7 +91,7 @@ public sealed class EmailDocumentWriter {
                        document, _options.MaxOutputBytes, cancellationToken, maxDepth: _options.MaxNestedMessageDepth,
                        includeTaskPayload: format != EmailFileFormat.Eml).ConfigureAwait(false))
         using (staging.EnterScope()) {
-            EmailWriteResult? result = null;
+            EmailSaveReport? result = null;
             await OfficeStreamWriter.WriteAsync(stream,
                 async (output, token) => result = await WritePreparedAsync(preparation, output, token)
                     .ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
@@ -103,7 +103,7 @@ public sealed class EmailDocumentWriter {
     /// Writes an artifact to memory and returns the same preservation, lifetime, diagnostic, and loss evidence used
     /// by file and stream writes. Attachment sources are fully consumed within this call and are not retained.
     /// </summary>
-    internal byte[] ToBytes(EmailDocument document, EmailFileFormat format, out EmailWriteResult result) {
+    internal byte[] ToBytes(EmailDocument document, EmailFileFormat format, out EmailSaveReport result) {
         WritePreparation preparation = Prepare(document, format);
         if (!preparation.CanWrite) {
             result = preparation.CreateBlockedResult();
@@ -122,7 +122,7 @@ public sealed class EmailDocumentWriter {
         }
     }
 
-    private EmailWriteResult Completed(EmailWriteResult result, string? path = null) {
+    private EmailSaveReport Completed(EmailSaveReport result, string? path = null) {
         _options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Completed, 1, 1, destinationPath: path,
             completedBytes: result.BytesWritten));
         return result.At(path);
@@ -166,7 +166,7 @@ public sealed class EmailDocumentWriter {
             hasPotentialDataLoss: conversion.HasLoss);
     }
 
-    private EmailWriteResult WritePrepared(WritePreparation preparation, Stream output) {
+    private EmailSaveReport WritePrepared(WritePreparation preparation, Stream output) {
         using (var bounded = new EmailBoundedWriteStream(output, _options.MaxOutputBytes)) {
             if (preparation.PreservedSource != null) {
                 bounded.Write(preparation.PreservedSource, 0, preparation.PreservedSource.Length);
@@ -177,7 +177,7 @@ public sealed class EmailDocumentWriter {
         }
     }
 
-    private async Task<EmailWriteResult> WritePreparedAsync(WritePreparation preparation, Stream output,
+    private async Task<EmailSaveReport> WritePreparedAsync(WritePreparation preparation, Stream output,
         CancellationToken cancellationToken) {
         if (preparation.PreservedSource != null) {
             using (var bounded = new EmailBoundedWriteStream(output, _options.MaxOutputBytes)) {
@@ -252,19 +252,19 @@ public sealed class EmailDocumentWriter {
         internal bool HasPotentialDataLoss { get; }
         internal bool CanWrite { get; }
 
-        internal EmailWriteResult CreateBlockedResult() => new EmailWriteResult(
+        internal EmailSaveReport CreateBlockedResult() => new EmailSaveReport(
             0, Document.Format, Format, Diagnostics.AsReadOnly(), EmailArtifactSourceSelection.None,
             HasPotentialDataLoss ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.None,
             EmailAttachmentContentLifetime.NotAccessed);
 
-        internal EmailWriteResult CreateCompletedResult(long bytesWritten) {
+        internal EmailSaveReport CreateCompletedResult(long bytesWritten) {
             bool hasCompletedDataLoss = HasPotentialDataLoss || Diagnostics.Any(item =>
                 item.DataLossRisk != EmailDataLossRisk.None ||
                 item.Severity == EmailDiagnosticSeverity.Error);
             EmailArtifactSourceSelection sourceSelection = EmailArtifactSourceSelection.Regenerated;
             if (PreservedSource != null) sourceSelection = EmailArtifactSourceSelection.PreservedSource;
             else if (SubjectEdit != null) sourceSelection = EmailArtifactSourceSelection.PreservedSourceWithSubjectEdit;
-            return new EmailWriteResult(
+            return new EmailSaveReport(
                 bytesWritten, Document.Format, Format, Diagnostics.AsReadOnly(),
                 sourceSelection,
                 hasCompletedDataLoss

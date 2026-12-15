@@ -68,7 +68,7 @@ public sealed class EmailMimeWriterTests {
         });
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
-        byte[] result = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult writeResult);
+        byte[] result = writer.ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport writeResult);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(result).Document;
 
         Assert.False(writeResult.UsedPreservedSource);
@@ -426,7 +426,7 @@ public sealed class EmailMimeWriterTests {
         document.Body.Rtf = rtf;
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(
-            document, EmailFileFormat.Eml, out EmailWriteResult writeResult);
+            document, EmailFileFormat.Eml, out EmailSaveReport writeResult);
         EmailReadResult readResult = new EmailDocumentReader().ReadDocument(bytes);
 
         Assert.Contains("Content-Type: text/rtf; charset=iso-8859-1\r\n", Encoding.ASCII.GetString(bytes),

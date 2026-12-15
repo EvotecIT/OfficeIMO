@@ -150,7 +150,7 @@ internal sealed class EmailStoreSalvageWriter {
         }
         string? temporaryPath = OfficeFileCommit.CreateStagingPath(path);
         try {
-            EmailWriteResult result;
+            EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = _writer.Write(document, stream, format);
                 stream.Flush();

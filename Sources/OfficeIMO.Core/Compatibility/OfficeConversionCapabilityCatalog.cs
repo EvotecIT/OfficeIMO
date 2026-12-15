@@ -667,7 +667,7 @@ public static partial class OfficeConversionCapabilityCatalog {
                     "EmailDocument.Load(path).Save(outputPath, new EmailSaveOptions { Format = EmailFileFormat." + target.EnumValue + " })",
                     "Convert " + source.Label + " message content to " + target.Label + " with explicit loss analysis and write evidence.",
                     OfficeConversionFidelityKind.Editable,
-                    "EmailWriteResult"));
+                    "EmailSaveReport"));
             }
         }
     }

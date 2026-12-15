@@ -82,7 +82,7 @@ public sealed class EmailMessage {
     }
 
     /// <summary>Exports a native email artifact. <see cref="OfficeOutputOptions.FileConflict"/> says whether an existing file is replaced.</summary>
-    public EmailWriteResult Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public EmailSaveReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         UseDocument(d => Task.Run(() => d.SaveAsync(path, options, cancellationToken),
             cancellationToken).GetAwaiter().GetResult(), cancellationToken);
 

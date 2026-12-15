@@ -233,7 +233,7 @@ public sealed partial class EmailStoreSession {
             }
 
             temporaryPath = OfficeFileCommit.CreateStagingPath(path);
-            EmailWriteResult result;
+            EmailSaveReport result;
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None)) {
                 result = writer.Write(item.Document, stream, format);
                 stream.Flush();
@@ -286,7 +286,7 @@ public sealed partial class EmailStoreSession {
             MboxReceivedTime.WriteToHeaders(item.Document);
             MboxStatusFlags.WriteToHeaders(item.Document);
             EmailMailboxEntry mailboxEntry = CreateMboxEntry(item.Document);
-            EmailWriteResult result = writer.AppendEntries(
+            EmailSaveReport result = writer.AppendEntries(
                 new[] { mailboxEntry }, output, cancellationToken);
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 diagnostics.Add(ConvertDiagnostic(diagnostic, reference.Id));

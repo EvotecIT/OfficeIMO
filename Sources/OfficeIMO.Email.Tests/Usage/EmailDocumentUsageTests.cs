@@ -14,7 +14,7 @@ public sealed class EmailDocumentUsageTests {
             File.WriteAllText(emlPath, BuildEml("Simple API"), Encoding.UTF8);
 
             EmailDocument document = EmailDocument.Load(emlPath);
-            EmailWriteResult write = document.Save(msgPath);
+            EmailSaveReport write = document.Save(msgPath);
             EmailDocument converted = EmailDocument.Load(msgPath);
 
             Assert.Equal("Simple API", document.Subject);
@@ -132,7 +132,7 @@ public sealed class EmailDocumentUsageTests {
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() => document.Save(outputPath));
             Assert.Throws<InvalidDataException>(() => document.Save(existingOutputPath));
-            EmailWriteResult diagnosticResult = new EmailDocumentWriter().Write(
+            EmailSaveReport diagnosticResult = new EmailDocumentWriter().Write(
                 document, diagnosticOutputPath, EmailFileFormat.Eml);
 
             Assert.Contains("EMAIL_ATTACHMENT_CONTENT_UNAVAILABLE", exception.Message, StringComparison.Ordinal);

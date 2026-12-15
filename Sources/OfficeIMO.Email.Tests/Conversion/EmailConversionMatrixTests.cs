@@ -25,7 +25,7 @@ public sealed class EmailConversionMatrixTests {
             EmailConversionReport report = writer.AnalyzeConversion(current, target);
             Assert.True(report.CanWrite, string.Join(Environment.NewLine,
                 report.Diagnostics.Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
-            byte[] artifact = writer.ToBytes(current, target, out EmailWriteResult write);
+            byte[] artifact = writer.ToBytes(current, target, out EmailSaveReport write);
             Assert.DoesNotContain(write.NativeDiagnostics,
                 diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
             EmailReadResult read = reader.ReadDocument(artifact);

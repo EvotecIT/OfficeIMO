@@ -35,7 +35,7 @@ public sealed class SynthesizedTaskPayloadTests {
                 foreach (bool asynchronous in new[] { false, true }) {
                     using var output = new MemoryStream();
                     output.WriteByte(123);
-                    EmailWriteResult result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
+                    EmailSaveReport result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
                     Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
                     Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == code && diagnostic.Location?.StartsWith("task/embedded/attachment/0/", StringComparison.Ordinal) == true);
                     if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
@@ -54,7 +54,7 @@ public sealed class SynthesizedTaskPayloadTests {
         Assert.False(writer.AnalyzeConversion(root, format).CanWrite);
         using var output = new MemoryStream();
         output.WriteByte(123);
-        EmailWriteResult result = writer.Write(root, output, format);
+        EmailSaveReport result = writer.Write(root, output, format);
         Assert.True(result.HasErrors);
         Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_TRANSPORT_SIGNATURE_INVALIDATED");
         Assert.Equal(new byte[] { 123 }, output.ToArray());
@@ -68,7 +68,7 @@ public sealed class SynthesizedTaskPayloadTests {
         var source = new AsyncSource(new byte[] { 7, 8, 9 });
         root.TaskCommunication!.EmbeddedTask!.Attachments.Add(new EmailAttachment { FileName = "payload.bin", ContentSource = source, Length = 3 });
         using var output = new MemoryStream();
-        EmailWriteResult result = await new EmailDocumentWriter().WriteAsync(root, output, format);
+        EmailSaveReport result = await new EmailDocumentWriter().WriteAsync(root, output, format);
         Assert.False(result.HasErrors);
         Assert.Equal(1, source.AsyncOpenCount);
         EmailDocument read = new EmailDocumentReader().ReadDocument(output.ToArray()).Document;
@@ -108,7 +108,7 @@ public sealed class SynthesizedTaskPayloadTests {
     public async Task ReplacingAReadTaskPayloadDoesNotVisitDiscardedContent(EmailFileFormat format) {
         EmailDocument original = Request();
         original.TaskCommunication!.EmbeddedTask!.Attachments.Add(new EmailAttachment { FileName = "old.bin", Content = new byte[4096], Length = 4096 });
-        byte[] artifact = new EmailDocumentWriter().ToBytes(original, format, out EmailWriteResult initial);
+        byte[] artifact = new EmailDocumentWriter().ToBytes(original, format, out EmailSaveReport initial);
         initial.ThrowIfLoss();
         EmailDocument root = new EmailDocumentReader().ReadDocument(artifact).Document;
         OutlookTaskCommunication communication = root.TaskCommunication!;
@@ -126,7 +126,7 @@ public sealed class SynthesizedTaskPayloadTests {
         Assert.True(writer.AnalyzeConversion(root, format).CanWrite);
         foreach (bool asynchronous in new[] { false, true }) {
             using var output = new MemoryStream();
-            EmailWriteResult result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
+            EmailSaveReport result = asynchronous ? await writer.WriteAsync(root, output, format) : writer.Write(root, output, format);
             Assert.False(result.HasErrors);
             EmailDocument read = new EmailDocumentReader().ReadDocument(output.ToArray()).Document;
             Assert.Equal("Replacement", read.TaskCommunication!.EmbeddedTask!.Subject);
@@ -135,7 +135,7 @@ public sealed class SynthesizedTaskPayloadTests {
         // For TNEF the replacement fits in this budget; the discarded payload does not.
         if (format == EmailFileFormat.Tnef) {
             using var bounded = new MemoryStream();
-            EmailWriteResult result = await new EmailDocumentWriter(new EmailSaveOptions {
+            EmailSaveReport result = await new EmailDocumentWriter(new EmailSaveOptions {
                 MaxOutputBytes = 2048
             }).WriteAsync(root, bounded, format);
             Assert.False(result.HasErrors);

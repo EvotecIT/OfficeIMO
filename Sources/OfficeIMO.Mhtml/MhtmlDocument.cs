@@ -301,7 +301,7 @@ public sealed partial class MhtmlDocument {
     public OfficeConversionReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "MHTML", new[] { ".mht", ".mhtml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailWriteResult written = _mimeDocument.Save(path, MimeOptions(options), cancellationToken);
+        EmailSaveReport written = _mimeDocument.Save(path, MimeOptions(options), cancellationToken);
         FilePath = written.OutputPath;
         return Describe(written);
     }
@@ -329,7 +329,7 @@ public sealed partial class MhtmlDocument {
     public async Task<OfficeConversionReport> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "MHTML", new[] { ".mht", ".mhtml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailWriteResult written = await _mimeDocument.SaveAsync(path, MimeOptions(options), cancellationToken).ConfigureAwait(false);
+        EmailSaveReport written = await _mimeDocument.SaveAsync(path, MimeOptions(options), cancellationToken).ConfigureAwait(false);
         FilePath = written.OutputPath;
         return Describe(written);
     }
@@ -362,7 +362,7 @@ public sealed partial class MhtmlDocument {
         return effective;
     }
 
-    private static OfficeConversionReport Describe(EmailWriteResult written) =>
+    private static OfficeConversionReport Describe(EmailSaveReport written) =>
         new("MHTML", "MHTML", written.OutputPath, 1, written.Elapsed, written.Diagnostics);
 
     private Task<HtmlResolvedResource?> ResolveResourceAsync(HtmlRenderResourceRequest request,

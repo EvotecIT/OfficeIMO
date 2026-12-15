@@ -4827,7 +4827,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4848,7 +4848,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4869,7 +4869,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4890,7 +4890,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":true
@@ -4911,7 +4911,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4932,7 +4932,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4953,7 +4953,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4974,7 +4974,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -4995,7 +4995,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -5016,7 +5016,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false
@@ -5037,7 +5037,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":true
@@ -5058,7 +5058,7 @@
       "supportLevel":"Established",
       "supportEvidence":"Cross-format EML, MSG, OFT, and TNEF fixtures verify typed message content, attachments, source selection, diagnostics, and explicit loss policy.",
       "knownLimitations":"Signed or encrypted messages, opaque MAPI properties, recurrence and time-zone blobs, and Outlook-only item semantics can require preservation, approximation, or an explicitly accepted loss policy.",
-      "resultContract":"EmailWriteResult",
+      "resultContract":"EmailSaveReport",
       "browserAvailable":false,
       "agentDiscoverable":true,
       "hostExecutable":false

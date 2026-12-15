@@ -63,7 +63,7 @@ public sealed class EmailMailbox {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public EmailWriteResult Save(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public EmailSaveReport Save(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Saves the mailbox to a file, which becomes the associated file.</summary>
@@ -71,12 +71,12 @@ public sealed class EmailMailbox {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public EmailWriteResult Save(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EmailSaveReport Save(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, FilePath);
         ArgumentNullException.ThrowIfNull(path);
         EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
-        byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result);
         OfficeFileCommit.WriteAllBytes(path, bytes, conflict);
         FilePath = Path.GetFullPath(path);
         return writer.Completed(result, Messages.Count, FilePath);
@@ -87,10 +87,10 @@ public sealed class EmailMailbox {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public EmailWriteResult Save(Stream stream, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EmailSaveReport Save(Stream stream, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
-        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result);
         OfficeStreamWriter.WriteAllBytes(stream, bytes, cancellationToken);
         return writer.Completed(result, Messages.Count);
     }
@@ -99,7 +99,7 @@ public sealed class EmailMailbox {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public Task<EmailWriteResult> SaveAsync(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public Task<EmailSaveReport> SaveAsync(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         SaveAsync(FilePath ?? throw new InvalidOperationException("The mailbox has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the mailbox to a file, which becomes the associated file.</summary>
@@ -107,12 +107,12 @@ public sealed class EmailMailbox {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public async Task<EmailWriteResult> SaveAsync(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<EmailSaveReport> SaveAsync(string path, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "mailbox", new[] { ".mbox", ".mbx" }, FilePath);
         ArgumentNullException.ThrowIfNull(path);
         EmailMailboxSaveOptions effective = EmailMailboxSaveOptions.Snapshot(options);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(effective.FileConflict, nameof(effective.FileConflict), path);
-        byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        byte[] bytes = Encode(effective, cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result);
         await OfficeFileCommit.WriteAllBytesAsync(path, bytes, conflict, cancellationToken).ConfigureAwait(false);
         FilePath = Path.GetFullPath(path);
         return writer.Completed(result, Messages.Count, FilePath);
@@ -123,10 +123,10 @@ public sealed class EmailMailbox {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public async Task<EmailWriteResult> SaveAsync(Stream stream, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<EmailSaveReport> SaveAsync(Stream stream, EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
-        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result);
         await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
         return writer.Completed(result, Messages.Count);
     }
@@ -136,7 +136,7 @@ public sealed class EmailMailbox {
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public byte[] ToBytes(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) {
         if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
-        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result);
+        byte[] bytes = Encode(EmailMailboxSaveOptions.Snapshot(options), cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result);
         writer.Completed(result, Messages.Count);
         return bytes;
     }
@@ -146,7 +146,7 @@ public sealed class EmailMailbox {
     /// <param name="cancellationToken">Cancels the encoding.</param>
     public MemoryStream ToStream(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) => new(ToBytes(options, cancellationToken));
 
-    private byte[] Encode(EmailMailboxSaveOptions options, CancellationToken cancellationToken, out EmailMailboxWriter writer, out EmailWriteResult result) {
+    private byte[] Encode(EmailMailboxSaveOptions options, CancellationToken cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result) {
         writer = new EmailMailboxWriter(options);
         byte[] bytes = writer.ToBytes(this, out result, cancellationToken);
         result.ThrowIfFailed("The mailbox could not be saved");
