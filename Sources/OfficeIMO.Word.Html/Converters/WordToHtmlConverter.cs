@@ -42,6 +42,11 @@ namespace OfficeIMO.Word.Html {
             lock (document) {
                 // A caller can cancel while waiting for the lock; finding the table of contents below can edit the document.
                 cancellationToken.ThrowIfCancellationRequested();
+                if (options.AltChunkDepth == 0) {
+                    options.ChunkBudget = new WordHtmlExportOptions.EmbeddedDocumentBudget {
+                        LoadOptions = document._loadState?.EmbeddedDocumentOptions
+                    };
+                }
                 ExportInspection exportInspection = InspectExport(document, options);
                 // Finding an imported table of contents can split the paragraph before its field, so it runs
                 // before the list markers are resolved. With revisions, the projection finds it after the

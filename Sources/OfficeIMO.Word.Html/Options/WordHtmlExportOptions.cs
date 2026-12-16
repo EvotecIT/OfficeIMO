@@ -93,6 +93,9 @@ namespace OfficeIMO.Word.Html {
         /// <summary>Maximum aggregate image bytes embedded into one HTML result. Defaults to 256 MiB.</summary>
         public long MaxTotalEmbeddedImageBytes { get; set; } = 256L * 1024 * 1024;
 
+        /// <summary>Maximum aggregate bytes read from embedded documents, including nested chunks. Defaults to 64 MiB.</summary>
+        public long MaxTotalEmbeddedDocumentBytes { get; set; } = 64L * 1024 * 1024;
+
         /// <summary>Maximum generated HTML characters. Defaults to 64 million.</summary>
         public long MaxOutputCharacters { get; set; } = 64_000_000;
 
@@ -248,6 +251,14 @@ namespace OfficeIMO.Word.Html {
         /// <summary>How many embedded Word documents (<c>w:altChunk</c>) enclose the one being converted. Not copied by <see cref="Clone"/>.</summary>
         internal int AltChunkDepth { get; set; }
 
+        internal sealed class EmbeddedDocumentBudget {
+            internal long Bytes;
+            internal long Elements;
+            internal WordLoadOptions? LoadOptions;
+        }
+
+        internal EmbeddedDocumentBudget ChunkBudget { get; set; } = new();
+
         /// <summary>
         /// Image bytes already embedded in the page when an embedded Word document is converted into it, and the total once
         /// it is. Not copied by <see cref="Clone"/>.
@@ -269,6 +280,7 @@ namespace OfficeIMO.Word.Html {
                 ContentControlPolicy = ContentControlPolicy,
                 IncludeDrawingReviewMetadata = IncludeDrawingReviewMetadata,
                 MaxDocumentElements = MaxDocumentElements,
+                MaxTotalEmbeddedDocumentBytes = MaxTotalEmbeddedDocumentBytes,
                 MaxEmbeddedImageBytes = MaxEmbeddedImageBytes,
                 MaxTotalEmbeddedImageBytes = MaxTotalEmbeddedImageBytes,
                 MaxOutputCharacters = MaxOutputCharacters,
@@ -312,6 +324,7 @@ namespace OfficeIMO.Word.Html {
             if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
             if (ImageExportMode is not (OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded or OfficeImageExportMode.Files))
                 throw new ArgumentOutOfRangeException(nameof(ImageExportMode), ImageExportMode, "Word to HTML writes images as Auto, Embedded or Files.");
+            if (MaxTotalEmbeddedDocumentBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxTotalEmbeddedDocumentBytes));
             if (MaxDocumentElements < 1) throw new ArgumentOutOfRangeException(nameof(MaxDocumentElements));
             if (MaxEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedImageBytes));
             if (MaxTotalEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxTotalEmbeddedImageBytes));

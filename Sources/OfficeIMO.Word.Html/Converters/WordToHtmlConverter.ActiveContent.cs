@@ -7,6 +7,7 @@ namespace OfficeIMO.Word.Html {
         // content, not what would run code or load other pages when a reader opens the HTML.
         private static readonly HashSet<string> ActiveContentElements = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
             "script", "noscript", "template", "iframe", "frame", "frameset", "object", "embed", "applet", "portal",
+            "input", "button", "select", "textarea", "option", "optgroup", "datalist",
             "animate", "animatemotion", "animatetransform", "set", "handler", "listener"
         };
 
@@ -23,7 +24,7 @@ namespace OfficeIMO.Word.Html {
         };
 
         private static readonly HashSet<string> ActiveContentDroppedAttributes = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
-            "srcset", "imagesrcset", "srcdoc"
+            "srcset", "imagesrcset", "srcdoc", "contenteditable", "autofocus", "form", "formaction", "action"
         };
 
         private static readonly string[] UnsafeStyleTokens = {
@@ -43,6 +44,12 @@ namespace OfficeIMO.Word.Html {
             foreach (IElement element in elements.ToArray()) {
                 if (element != root && element.Parent == null) continue;
                 string name = element.LocalName;
+                if (name.Equals("form", StringComparison.OrdinalIgnoreCase) && element.Parent is { } parent) {
+                    foreach (var child in element.ChildNodes.ToArray()) parent.InsertBefore(child, element);
+                    element.Remove();
+                    removedActiveContent = true;
+                    continue;
+                }
                 if (ActiveContentElements.Contains(name)) {
                     element.Remove();
                     removedActiveContent = true;

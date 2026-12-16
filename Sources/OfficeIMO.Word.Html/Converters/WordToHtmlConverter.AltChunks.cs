@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 using AngleSharp.Dom;
 using AngleSharp.Html;
 using OfficeIMO.Html;
@@ -35,6 +36,7 @@ namespace OfficeIMO.Word.Html {
         private IElement? CreateAltChunkElement(IDocument htmlDoc, WordEmbeddedDocument chunk, WordHtmlExportOptions options,
             ref long embeddedImageBytes, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
+            using var assets = new OfficeConversionAssets(cancellationToken);
             int chunkNumber = ++AltChunkStates.GetOrCreateValue(htmlDoc).Count;
             long remainingBefore = GetRemainingOutputCharacters(htmlDoc);
             IElement? wrapper = BuildAltChunkElement(htmlDoc, chunk, options, chunkNumber, ref embeddedImageBytes, cancellationToken);
@@ -48,6 +50,7 @@ namespace OfficeIMO.Word.Html {
             wrapper.ToHtml(countingWriter, HtmlMarkupFormatter.Instance);
             ReserveOutputCharacters(htmlDoc, countingWriter.CharacterCount,
                 "An embedded document cannot fit within the configured HTML output-character limit.", "AltChunk");
+            assets.Complete(options.FileConflict);
             return wrapper;
         }
 
@@ -61,12 +64,14 @@ namespace OfficeIMO.Word.Html {
                 if (contentType.Equals("text/html", StringComparison.OrdinalIgnoreCase)
                     || contentType.Equals("application/xhtml+xml", StringComparison.OrdinalIgnoreCase)) {
                     // Word reads the chunk's own charset declaration, so a chunk saved in a legacy code page keeps its letters.
-                    using var stream = new MemoryStream(chunk.ToBytes(), writable: false);
+                    using var stream = ReadChunk(chunk, options, cancellationToken);
                     AppendAltChunkHtml(htmlDoc, wrapper, HtmlTextIO.Read(stream), options);
                     return wrapper;
                 }
                 if (contentType.Equals("text/plain", StringComparison.OrdinalIgnoreCase)) {
-                    AppendAltChunkText(htmlDoc, wrapper, ReadAltChunkText(chunk));
+                    using var stream = ReadChunk(chunk, options, cancellationToken);
+                    using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+                    AppendAltChunkText(htmlDoc, wrapper, reader.ReadToEnd());
                     return wrapper;
                 }
                 if (contentType.StartsWith(WordChunkContentTypePrefix, StringComparison.OrdinalIgnoreCase)) {
@@ -86,10 +91,23 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static string ReadAltChunkText(WordEmbeddedDocument chunk) {
+        private static MemoryStream ReadChunk(WordEmbeddedDocument chunk, WordHtmlExportOptions options, CancellationToken token) {
+            var budget = options.ChunkBudget;
+            long limit = options.MaxTotalEmbeddedDocumentBytes;
+            long remaining = limit - budget.Bytes;
             using Stream stream = chunk.OpenRead();
-            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-            return reader.ReadToEnd();
+            try {
+                byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, token, Math.Max(1L, remaining));
+                budget.Bytes = SaturatingAdd(budget.Bytes, bytes.LongLength);
+                if (budget.Bytes > limit) ThrowChunkLimit();
+                return new MemoryStream(bytes, writable: false);
+            } catch (InvalidDataException ex) when (OfficeStreamReader.IsSizeLimitException(ex)) {
+                ThrowChunkLimit();
+                throw;
+            }
+
+            void ThrowChunkLimit() => ThrowExportLimitExceeded(options, "word-embedded-document-size-limit-exceeded",
+                "Embedded documents exceed the aggregate HTML export input limit.", "AltChunk", SaturatingAdd(limit, 1), limit);
         }
 
         private static void AppendAltChunkText(IDocument htmlDoc, IElement wrapper, string text) {
@@ -125,10 +143,12 @@ namespace OfficeIMO.Word.Html {
                 return false;
             }
 
-            using var stream = new MemoryStream(chunk.ToBytes(), writable: false);
-            using WordDocument chunkDocument = WordDocument.Load(stream, cancellationToken: cancellationToken);
+            using var stream = ReadChunk(chunk, options, cancellationToken);
+            using WordDocument chunkDocument = WordDocument.Load(stream, options.ChunkBudget.LoadOptions, cancellationToken);
             WordHtmlExportOptions chunkOptions = options.Clone();
             chunkOptions.AltChunkDepth = options.AltChunkDepth + 1;
+            chunkOptions.ChunkBudget = options.ChunkBudget;
+            chunkOptions.MaxOutputCharacters = Math.Max(1L, GetRemainingOutputCharacters(htmlDoc));
             chunkOptions.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
             chunkOptions.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.None;
             chunkOptions.IncludeHeadersAndFooters = false;
@@ -153,7 +173,7 @@ namespace OfficeIMO.Word.Html {
             (bool removedActiveContent, bool removedStyles) = RemoveActiveContent(wrapper, includeRoot: false, keepStyleSheets: false);
             if (removedActiveContent) {
                 AddExportDiagnostic(options, "word-alt-chunk-active-content-removed",
-                    "An embedded HTML document's scripts, frames, embedded objects, event handlers or unsafe links were left out.",
+                    "An embedded HTML document's scripts, forms, frames, embedded objects, event handlers or unsafe links were left out.",
                     OfficeConversionLossKind.Omission);
             }
             if (removedStyles) {
@@ -180,8 +200,9 @@ namespace OfficeIMO.Word.Html {
             foreach (IElement element in wrapper.QuerySelectorAll("*")) {
                 foreach (IAttr attribute in element.Attributes.ToArray()) {
                     string value = attribute.Value ?? string.Empty;
+                    if (attribute.LocalName.Equals("id", StringComparison.OrdinalIgnoreCase)) continue;
                     if (attribute.LocalName.Equals("href", StringComparison.OrdinalIgnoreCase)) {
-                        if (value.StartsWith("#", StringComparison.Ordinal) && ids.Contains(value.Substring(1))) {
+                        if (value.StartsWith("#", StringComparison.Ordinal) && ids.Contains(Uri.UnescapeDataString(value.Substring(1)))) {
                             element.SetAttribute(attribute.NamespaceUri, attribute.Name, "#" + prefix + value.Substring(1));
                         }
                     } else if (value.IndexOf("url(", StringComparison.OrdinalIgnoreCase) >= 0) {

@@ -34,6 +34,40 @@ public class HtmlWordToHtmlAltChunks {
     }
 
     [Fact]
+    public void ImportedFormsKeepTheirTextWithoutInteractiveControls() {
+        const string chunk = "<form><p>Read this</p><input><button>Send</button></form><textarea>write</textarea>";
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(chunk));
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+        var wrapper = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(result.RequireValue()));
+
+        Assert.Equal("Read this", wrapper.TextContent);
+        Assert.Empty(wrapper.QuerySelectorAll("form,input,button,textarea"));
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == "word-alt-chunk-active-content-removed");
+    }
+
+    [Fact]
+    public void ChunksShareOneInputLimitBeforeParsing() {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes("<p>Example</p>");
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, bytes, 2);
+        var options = new WordHtmlExportOptions { MaxTotalEmbeddedDocumentBytes = bytes.Length * 2 };
+
+        Assert.Equal(2, new HtmlParser().ParseDocument(document.ToHtml(options)).QuerySelectorAll(".word-alt-chunk").Length);
+        options.MaxTotalEmbeddedDocumentBytes--;
+        var error = Assert.Throws<OfficeLimitExceededException>(() => document.ToHtml(options));
+        Assert.Equal("word-embedded-document-size-limit-exceeded", error.Code);
+    }
+
+    [Fact]
+    public void LocalLinksFollowEncodedIdsWithoutRewritingTheIdItself() {
+        const string chunk = "<p id='g'>One</p><p id='url(#g)'>Two</p><a href='#url(%23g)'>Link</a>";
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(chunk));
+        var wrapper = AssertChunkBetweenParagraphs(new HtmlParser().ParseDocument(document.ToHtml()));
+        string target = wrapper.QuerySelectorAll("p")[1].Id!;
+        Assert.EndsWith("-url(#g)", target, StringComparison.Ordinal);
+        Assert.Equal("#" + target, Uri.UnescapeDataString(wrapper.QuerySelector("a")!.GetAttribute("href")!));
+    }
+
+    [Fact]
     public void PlainTextChunkBecomesOneParagraphPerLine() {
         using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.TextPlain,
             System.Text.Encoding.UTF8.GetBytes("First line\r\n\r\n<b>Third</b> line\r\n"));
@@ -42,6 +76,22 @@ public class HtmlWordToHtmlAltChunks {
 
         Assert.Equal(new[] { "First line", "", "<b>Third</b> line" }, chunkElement.QuerySelectorAll("p").Select(_ => _.TextContent));
         Assert.Empty(chunkElement.QuerySelectorAll("b"));
+    }
+
+    [Fact]
+    public void RepeatedWordChunksShareTheDocumentElementLimit() {
+        using var inner = WordDocument.Create();
+        for (int i = 0; i < 50; i++) inner.AddParagraph("A");
+        using var stream = new MemoryStream();
+        inner.Save(stream);
+        byte[] content = stream.ToArray();
+        using var single = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, content);
+        using var repeated = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, content, 20);
+        var options = new WordHtmlExportOptions { MaxDocumentElements = 25000 };
+
+        Assert.Contains("word-alt-chunk", single.ToHtml(options));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => repeated.ToHtml(options));
+        Assert.Equal("word-element-limit-exceeded", error.Code);
     }
 
     [Fact]
