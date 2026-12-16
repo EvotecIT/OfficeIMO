@@ -42,7 +42,7 @@ Start with these types: [`VisioDocument`](/api/visio/officeimo-visio-visiodocume
 
 ## PowerShell cmdlets
 
-20 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+18 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
@@ -53,10 +53,8 @@ Start with these types: [`VisioDocument`](/api/visio/officeimo-visio-visiodocume
 | Create, open and save | [`Save-OfficeVisio`](/api/powershell/save-officevisio/) | Saves an OfficeIMO.Visio document. |
 | Add content | [`Add-OfficeVisioConnector`](/api/powershell/add-officevisioconnector/) | Adds a connector between two Visio shapes. |
 | Add content | [`Add-OfficeVisioContainer`](/api/powershell/add-officevisiocontainer/) | Creates an OfficeIMO-authored Visio-native container around existing shapes. |
-| Add content | [`Add-OfficeVisioDiamond`](/api/powershell/add-officevisiodiamond/) | Adds a diamond shape to the current Visio page. |
-| Add content | [`Add-OfficeVisioEllipse`](/api/powershell/add-officevisioellipse/) | Adds an ellipse shape to the current Visio page. |
 | Add content | [`Add-OfficeVisioPage`](/api/powershell/add-officevisiopage/) | Adds a page to a Visio document and optionally executes nested DSL content. |
-| Add content | [`Add-OfficeVisioRectangle`](/api/powershell/add-officevisiorectangle/) | Adds a rectangle shape to the current Visio page. |
+| Add content | [`Add-OfficeVisioShape`](/api/powershell/add-officevisioshape/) | Adds a basic shape to the current Visio page. |
 | Add content | [`Add-OfficeVisioStencilShape`](/api/powershell/add-officevisiostencilshape/) | Adds a stencil shape to the current Visio page. |
 | Add content | [`Add-OfficeVisioTextBox`](/api/powershell/add-officevisiotextbox/) | Adds a text box to the current Visio page. |
 | Read and inspect | [`Find-OfficeVisioStencil`](/api/powershell/find-officevisiostencil/) | Searches OfficeIMO Visio stencil catalogs. |
@@ -65,7 +63,7 @@ Start with these types: [`VisioDocument`](/api/visio/officeimo-visio-visiodocume
 | Convert, export and publish | [`ConvertTo-OfficeVisioVisual`](/api/powershell/convertto-officevisiovisual/) | Converts CFX semantic visual-artifact input into a native editable OfficeIMO.Visio document. |
 | Convert, export and publish | [`Export-OfficeVisioStencilPreviewGallery`](/api/powershell/export-officevisiostencilpreviewgallery/) | Exports preview artwork from a Visio stencil package into a browsable HTML gallery. |
 | Convert, export and publish | [`Export-OfficeVisioVisual`](/api/powershell/export-officevisiovisual/) | Exports CFX semantic visual-artifact input as a native editable VSDX diagram. |
-| Settings for other commands | [`New-OfficeVisioImageOptions`](/api/powershell/new-officevisioimageoptions/) | Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams. |
+| Settings for other commands | [`New-OfficeVisioImageExportOptions`](/api/powershell/new-officevisioimageexportoptions/) | Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams. |
 
 ## Related
 

@@ -32,7 +32,7 @@ verified: 2026-11-14
 
 ### C#
 
-<figure class="imo-docs-result"><a href="/images/docs/visio-create.webp" data-pf-media><img src="/images/docs/visio-create.webp" alt="Two connected boxes named Web and API" width="516" height="152" loading="lazy" decoding="async" /></a><figcaption>The connector stays glued when the shapes move.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/visio-create.webp" data-pf-media><img src="/images/docs/visio-create.webp" alt="Two connected boxes named Web and API" width="516" height="151" loading="lazy" decoding="async" /></a><figcaption>The connector stays glued when the shapes move.</figcaption></figure>
 
 <!-- docs-picture: visio-create service-map.vsdx -->
 ```csharp

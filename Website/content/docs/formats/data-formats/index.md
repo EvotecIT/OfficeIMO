@@ -53,7 +53,7 @@ search_terms:
 | Edit and organize | [`Update-OfficeYaml`](/api/powershell/update-officeyaml/) | Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live YAML document. |
 | Convert, export and publish | [`ConvertTo-OfficeYaml`](/api/powershell/convertto-officeyaml/) | Converts PowerShell objects to YAML text, as ConvertTo-Json does for JSON. |
 | Convert, export and publish | [`Export-OfficeYaml`](/api/powershell/export-officeyaml/) | Writes PowerShell objects to a YAML file; the file form of ConvertTo-OfficeYaml. |
-| Validate, protect and compare | [`Test-OfficeYaml`](/api/powershell/test-officeyaml/) | Tests whether YAML files or text load, without changing them. |
+| Validate, protect and compare | [`Test-OfficeYaml`](/api/powershell/test-officeyaml/) | Tests whether YAML files or text load, without changing them, and returns a validation report for each input. |
 
 ### TOML
 
@@ -71,7 +71,7 @@ search_terms:
 | Edit and organize | [`Update-OfficeToml`](/api/powershell/update-officetoml/) | Applies a JSON Patch (RFC 6902) or JSON Merge Patch (RFC 7386) to a live TOML document. |
 | Convert, export and publish | [`ConvertTo-OfficeToml`](/api/powershell/convertto-officetoml/) | Converts PowerShell objects to TOML text, as ConvertTo-Json does for JSON. |
 | Convert, export and publish | [`Export-OfficeToml`](/api/powershell/export-officetoml/) | Writes PowerShell objects to a TOML file; the file form of ConvertTo-OfficeToml. |
-| Validate, protect and compare | [`Test-OfficeToml`](/api/powershell/test-officetoml/) | Tests whether TOML files or text load, without changing them. |
+| Validate, protect and compare | [`Test-OfficeToml`](/api/powershell/test-officetoml/) | Tests whether TOML files or text load, without changing them, and returns a validation report for each input. |
 
 ## Related
 

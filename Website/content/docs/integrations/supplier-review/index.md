@@ -18,6 +18,8 @@ PSParseHTML can read the table directly. PSWriteOffice can use those rows to cre
 
 The example produces an editable [Word review](/downloads/integrations/supplier/SupplierReview.docx), a [PDF](/downloads/integrations/supplier/SupplierReview.pdf), and a [workbook](/downloads/integrations/supplier/SupplierOffers.xlsx) with numeric prices. Run the blocks below in the same PowerShell session to create them yourself.
 
+The downloadable files were generated with PSWriteOffice 3.5.3. To reproduce them, load that version in a fresh session with `Import-Module PSWriteOffice -RequiredVersion 3.5.3`. For PSWriteOffice 4, use `PaddingTop` and `PaddingBottom` in the Word table and replace `-StartRow 4` and `-TableStyle` on `ExcelTable` with `-Address A4` and `-Style`.
+
 ## Read the offers once
 
 Install the two modules once if needed:
@@ -119,8 +121,8 @@ New-OfficeWord -Path $docx {
     $table = WordTable -InputObject $reviewRows -Style GridTable4Accent1 `
         -Layout AutoFitToWindow -PassThru
     $table | Get-OfficeWordTableCell | ForEach-Object {
-        $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.14)
-        $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+        $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+        $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
     }
     WordParagraph {
         Set-OfficeWordParagraph -SpacingBefore 16 -SpacingAfter 8 -KeepWithNext:$true
@@ -148,8 +150,8 @@ New-OfficeExcel -Path $xlsx {
         Set-OfficeExcelCell -Address A1 -Value 'Supplier offers / USD per unit'
         Set-OfficeExcelRow -Row 1 -Height 30 -Bold $true
         Set-OfficeExcelCell -Address A2 -Value 'Freight and tax excluded. Compare delivery before ordering.'
-        ExcelTable -InputObject $offers -Address A4 -Name SupplierOffers `
-            -Style TableStyleMedium2
+        ExcelTable -InputObject $offers -StartRow 4 -Name SupplierOffers `
+            -TableStyle TableStyleMedium2
         for ($row = 5; $row -lt 5 + $offers.Count; $row++) {
             $price = $offers[$row - 5].UnitPriceUsd
             $places = $price.ToString($priceFormat, $culture).Split('.')[1].Length

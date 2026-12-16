@@ -134,7 +134,7 @@ File.WriteAllBytes("sheet-1.png", job.RenderSheet(1, dpi: 96).ToBytes());
 Console.WriteLine($"{job.Plan.SourcePageCount} pages on {job.Plan.Sheets.Count} sheet");
 ```
 
-<figure class="imo-docs-result"><a href="/images/docs/pdf-print-sheet.webp" data-pf-media><img src="/images/docs/pdf-print-sheet.webp" alt="Two checklist pages side by side on one sheet of paper" width="975" height="223" loading="lazy" decoding="async" /></a><figcaption>Two pages on one A4 sheet, as the printer will receive it.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/pdf-print-sheet.webp" data-pf-media><img src="/images/docs/pdf-print-sheet.webp" alt="Two checklist pages side by side on one sheet of paper" width="974" height="223" loading="lazy" decoding="async" /></a><figcaption>Two pages on one A4 sheet, as the printer will receive it.</figcaption></figure>
 
 A setting the printer doesn't support is left out and listed in `IgnoredSettings`. Set `RequireExactSettings` to refuse the job instead.
 

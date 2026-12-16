@@ -28,7 +28,7 @@ verified: 2026-11-14
 
 ### C#
 
-<figure class="imo-docs-result"><a href="/images/docs/visio-stencils.webp" data-pf-media><img src="/images/docs/visio-stencils.webp" alt="A server and a database shape from the network catalog" width="598" height="156" loading="lazy" decoding="async" /></a><figcaption>Shapes from the built-in network catalog.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/visio-stencils.webp" data-pf-media><img src="/images/docs/visio-stencils.webp" alt="A server and a database shape from the network catalog" width="597" height="156" loading="lazy" decoding="async" /></a><figcaption>Shapes from the built-in network catalog.</figcaption></figure>
 
 <!-- docs-picture: visio-stencils network.vsdx -->
 ```csharp

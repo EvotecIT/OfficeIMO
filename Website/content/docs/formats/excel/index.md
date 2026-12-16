@@ -58,7 +58,7 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 
 ## PowerShell cmdlets
 
-104 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+105 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
@@ -123,6 +123,7 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 | Edit and organize | [`Remove-OfficeExcelComment`](/api/powershell/remove-officeexcelcomment/) | Removes notes from a cell or all notes that match a filter. |
 | Edit and organize | [`Remove-OfficeExcelNamedRange`](/api/powershell/remove-officeexcelnamedrange/) | Removes a defined name. |
 | Edit and organize | [`Remove-OfficeExcelPageBreak`](/api/powershell/remove-officeexcelpagebreak/) | Removes manual print page breaks from selected open worksheets. |
+| Edit and organize | [`Remove-OfficeExcelSheet`](/api/powershell/remove-officeexcelsheet/) | Removes a worksheet from a workbook. |
 | Edit and organize | [`Rename-OfficeExcelNamedRange`](/api/powershell/rename-officeexcelnamedrange/) | Renames a defined name. |
 | Edit and organize | [`Set-OfficeExcelAutoFilter`](/api/powershell/set-officeexcelautofilter/) | Adds an AutoFilter to a range and applies filter conditions. |
 | Edit and organize | [`Set-OfficeExcelCell`](/api/powershell/set-officeexcelcell/) | Sets a cell value, formula, rich text, number format, fill, indent or protection. |
@@ -158,9 +159,9 @@ Start with these types: [`ExcelDocument`](/api/excel/officeimo-excel-exceldocume
 | Validate, protect and compare | [`Unprotect-OfficeExcelSheet`](/api/powershell/unprotect-officeexcelsheet/) | Removes worksheet protection. |
 | Settings for other commands | [`New-OfficeExcelCompareOptions`](/api/powershell/new-officeexcelcompareoptions/) | Creates workbook comparison settings for Compare-OfficeDocument. |
 | Settings for other commands | [`New-OfficeExcelHtmlOptions`](/api/powershell/new-officeexcelhtmloptions/) | Creates Excel-to-HTML settings for Convert-OfficeDocument -To Html. |
-| Settings for other commands | [`New-OfficeExcelImageOptions`](/api/powershell/new-officeexcelimageoptions/) | Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-OfficeDocumentImage. |
+| Settings for other commands | [`New-OfficeExcelImageExportOptions`](/api/powershell/new-officeexcelimageexportoptions/) | Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficeExcelMergeOptions`](/api/powershell/new-officeexcelmergeoptions/) | Creates native import policies and typed worksheet selections for Merge-OfficeDocument. |
-| Settings for other commands | [`New-OfficeExcelOpenDocumentOptions`](/api/powershell/new-officeexcelopendocumentoptions/) | Creates Excel/OpenDocument conversion settings. |
+| Settings for other commands | [`New-OfficeExcelOdsOptions`](/api/powershell/new-officeexcelodsoptions/) | Creates Excel to ODS conversion settings. |
 | Settings for other commands | [`New-OfficeExcelPdfOptions`](/api/powershell/new-officeexcelpdfoptions/) | Creates discoverable Excel-to-PDF conversion options for Convert-OfficeDocument -To Pdf. |
 | Settings for other commands | [`New-OfficeExcelProtectionOptions`](/api/powershell/new-officeexcelprotectionoptions/) | Creates Excel-specific hash and reservation settings for Protect-OfficeDocument. |
 | Settings for other commands | [`New-OfficeExcelRepairOptions`](/api/powershell/new-officeexcelrepairoptions/) | Creates Excel repair settings for Repair-OfficeDocument. |

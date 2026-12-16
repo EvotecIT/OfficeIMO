@@ -41,7 +41,7 @@ Start with these types: [`ArchiveReader`](/api/archives/officeimo-archives-archi
 | Read and inspect | [`ConvertFrom-OfficeCompressedData`](/api/powershell/convertfrom-officecompresseddata/) | Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream. |
 | Read and inspect | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) | Summarizes an archive or runs the available integrity checks on its members. |
 | Read and inspect | [`Get-OfficeArchiveEntry`](/api/powershell/get-officearchiveentry/) | Lists the members of an archive. |
-| Read and inspect | [`Get-OfficeArchiveEntryContent`](/api/powershell/get-officearchiveentrycontent/) | Reads one archive member's content as text, as bytes, or into a file. |
+| Read and inspect | [`Get-OfficeArchiveEntryContent`](/api/powershell/get-officearchiveentrycontent/) | Reads one archive member's content as text or as bytes. |
 | Extract files | [`Expand-OfficeArchive`](/api/powershell/expand-officearchive/) | Extracts verified archive members to a directory. |
 | Edit and organize | [`Remove-OfficeArchiveEntry`](/api/powershell/remove-officearchiveentry/) | Removes members from a ZIP, TAR or 7z archive. |
 | Edit and organize | [`Rename-OfficeArchiveEntry`](/api/powershell/rename-officearchiveentry/) | Renames one member of a ZIP, TAR or 7z archive. |

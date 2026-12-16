@@ -11,7 +11,7 @@ verified: 2026-11-14
 
 Prefer document blocks—paragraphs, lists, tables, images, and sections—when content should flow. Use canvas and drawing primitives when coordinates are part of the contract. A report can combine both: flowing business content for most pages and positioned elements for labels, stamps, or custom diagrams.
 
-<figure class="imo-docs-result"><a href="/images/docs/pdf-authoring.webp" data-pf-media><img src="/images/docs/pdf-authoring.webp" alt="A report page with header, heading, paragraph, table and footer" width="656" height="1107" loading="lazy" decoding="async" /></a><figcaption>Headings, paragraphs and tables carry the structure. The theme decides how they look.</figcaption></figure>
+<figure class="imo-docs-result"><a href="/images/docs/pdf-authoring.webp" data-pf-media><img src="/images/docs/pdf-authoring.webp" alt="A report page with header, heading, paragraph, table and footer" width="655" height="1107" loading="lazy" decoding="async" /></a><figcaption>Headings, paragraphs and tables carry the structure. The theme decides how they look.</figcaption></figure>
 
 <!-- docs-picture: pdf-authoring service-report.pdf -->
 ```csharp

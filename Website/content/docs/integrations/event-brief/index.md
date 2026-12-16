@@ -18,6 +18,8 @@ Let's give that person two things: a short Word/PDF brief that explains what was
 
 These [Word](/downloads/integrations/events/EventIncidentBrief.docx), [PDF](/downloads/integrations/events/EventIncidentBrief.pdf) and [Excel](/downloads/integrations/events/EventRegister.xlsx) examples use four illustrative records. The collection below reads your Windows Application log; its results depend on the machine and time you run it.
 
+The downloadable files were generated with PSWriteOffice 3.5.3. To reproduce them, load that version in a fresh session with `Import-Module PSWriteOffice -RequiredVersion 3.5.3`. For PSWriteOffice 4, use `PaddingTop` and `PaddingBottom` in the Word table and replace `-StartRow 4` and `-TableStyle` on `ExcelTable` with `-Address A4` and `-Style`.
+
 ## Start with a bounded collection
 
 Install the modules once if you don't already have them:
@@ -104,8 +106,8 @@ New-OfficeWord -Path $docx {
         $table = WordTable -InputObject $providers -Style GridTable4Accent1 `
             -Layout AutoFitToWindow -PassThru
         $table | Get-OfficeWordTableCell | ForEach-Object {
-            $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.14)
-            $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+            $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+            $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
         }
     } else {
         WordParagraph -Text 'No matching records were returned for this collection.'
@@ -137,8 +139,8 @@ New-OfficeExcel -Path $xlsx {
         Set-OfficeExcelRow -Row 1 -Height 30 -Bold $true
         Set-OfficeExcelCell -Address A2 -Value $scope
         if ($records.Count) {
-            ExcelTable -InputObject $records -Address A4 -Name EventRegister `
-                -Style TableStyleMedium2
+            ExcelTable -InputObject $records -StartRow 4 -Name EventRegister `
+                -TableStyle TableStyleMedium2
             for ($row = 5; $row -lt 5 + $records.Count; $row++) {
                 Set-OfficeExcelCell -Row $row -Column 1 -Value $records[$row - 5].TimeCreated `
                     -NumberFormat 'yyyy-mm-dd hh:mm:ss.000'

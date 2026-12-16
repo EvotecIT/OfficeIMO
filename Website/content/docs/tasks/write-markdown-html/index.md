@@ -37,8 +37,8 @@ search_terms:
 | --- | --- | --- |
 | Create the document | [`New-OfficeMarkdown`](/api/powershell/new-officemarkdown/) | [`MarkdownDocument.Create`](/api/markdown/officeimo-markdown-markdowndocument/#method-create-officeimo-markdown-markdowncreateoptions) |
 | Add headings, text and tables | [`Add-OfficeMarkdownHeading`](/api/powershell/add-officemarkdownheading/), [`Add-OfficeMarkdownParagraph`](/api/powershell/add-officemarkdownparagraph/), [`Add-OfficeMarkdownTable`](/api/powershell/add-officemarkdowntable/) | — |
-| Parse existing Markdown | [`Open-OfficeMarkdown`](/api/powershell/open-officemarkdown/) | [`MarkdownDocument.Parse`](/api/markdown/officeimo-markdown-markdowndocument/#method-parse-string-officeimo-markdown-markdownloadoptions) |
-| Render HTML | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`MarkdownDocument.ToHtml`](/api/markdown/officeimo-markdown-markdowndocument/#method-tohtml-officeimo-markdown-markdownhtmlexportoptions) |
+| Parse existing Markdown | [`Open-OfficeMarkdown`](/api/powershell/open-officemarkdown/) | [`MarkdownDocument.Parse`](/api/markdown/officeimo-markdown-markdowndocument/#method-parse-string-officeimo-markdown-markdownloadoptions-threading-cancellationtoken) |
+| Render HTML | [`Convert-OfficeDocument`](/api/powershell/convert-officedocument/) | [`MarkdownDocument.ToHtml`](/api/markdown/officeimo-markdown-markdowndocument/#method-tohtml-officeimo-markdown-markdownhtmlexportoptions-threading-cancellationtoken) |
 
 ## Example
 

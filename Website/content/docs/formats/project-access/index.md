@@ -91,7 +91,7 @@ Start with these types: [`ProjectDocument`](/api/project/officeimo-project-proje
 | Add content | [`Add-OfficeEpubChapter`](/api/powershell/add-officeepubchapter/) | Adds chapter content, reading order and a navigation entry. |
 | Add content | [`Add-OfficeEpubResource`](/api/powershell/add-officeepubresource/) | Adds an image, font, stylesheet or media payload without executing it. |
 | Read and inspect | [`Get-OfficeEpubChapter`](/api/powershell/get-officeepubchapter/) | Projects chapters to searchable PowerShell objects. |
-| Edit and organize | [`Set-OfficeEpubDocumentProperty`](/api/powershell/set-officeepubmetadata/) | Updates the primary title, language or creator through the package model. |
+| Edit and organize | [`Set-OfficeEpubDocumentProperty`](/api/powershell/set-officeepubdocumentproperty/) | Updates the primary title, language or creator through the package model. |
 
 ## Related
 

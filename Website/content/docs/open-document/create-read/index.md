@@ -41,6 +41,7 @@ search_terms:
 
 <!-- docs-picture: opendocument-text report.odt -->
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 
 using OdtDocument document = OdtDocument.Create();
@@ -135,6 +136,7 @@ Positions and sizes use `OfficeRect`, here in centimeters.
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.OpenDocument;
 
 using OdpDocument presentation = OdpDocument.Create();

@@ -144,7 +144,7 @@ foreach ($sample in $samples | Sort-Object Id) {
     else {
         $picture = @{ Path = $pages; OutputPath = $rendered; Scale = 1.5 }
         switch ([System.IO.Path]::GetExtension($pages)) {
-            '.xlsx' { $picture.Sheet = 1; $picture.Options = New-OfficeExcelImageOptions -ShowGridlines:$false }
+            '.xlsx' { $picture.Sheet = 1; $picture.Options = New-OfficeExcelImageExportOptions -ShowGridlines:$false }
             '.vsdx' { $picture.Scale = 1 }
             '.pptx' { $picture.Page = 1; $picture.Scale = 1 }
             default { $picture.Page = 1 }

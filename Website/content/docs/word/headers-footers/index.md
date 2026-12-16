@@ -70,6 +70,7 @@ New-OfficeWord -Path .\headers.docx -Theme Modern {
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("numbered.docx");
@@ -136,6 +137,7 @@ For double-sided printing, the default header is used on odd pages and `EvenPage
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("book.docx");

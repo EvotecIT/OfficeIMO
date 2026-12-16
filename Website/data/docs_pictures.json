@@ -35,13 +35,13 @@
     "height": 465
   },
   "opendocument-text": {
-    "code": "39d7a20ee557b32031914597ca7abb3c5d03ca733fa41220cb28325eb0224827",
+    "code": "b44b6765fc236522421467bc0191ca45457f439850b5563de8baf1751efe2f95",
     "width": 1009,
     "height": 637
   },
   "pdf-authoring": {
-    "code": "709caeb9fbea990d85090c4c136c08b2297641771af90452901149be35473a2b",
-    "width": 656,
+    "code": "f8593d5f0a7b0464e65b85d4594e6a0721a638e7ae4e59613120ed1197c096f8",
+    "width": 655,
     "height": 1107
   },
   "pdf-forms": {
@@ -50,22 +50,22 @@
     "height": 305
   },
   "pdf-print-sheet": {
-    "code": "6ed8b548eca60555e9883e425067ff0ba5c4b49853cbcc3314f32eb9184c386c",
-    "width": 975,
+    "code": "b0cf649f6775b58f652762e414cc0cfbe856918f44aeadb31b8419316d2d66b9",
+    "width": 974,
     "height": 223
   },
   "pdf-quick-start": {
-    "code": "db00d0285916fc71b1037e172a653c0d8efcc5fc1f4318804d9cc2cfdb85b32c",
+    "code": "ac5c57dad5560ed216cb1db31e661d833ccdd7dcb8346439889435b293fa8fd8",
     "width": 1040,
     "height": 398
   },
   "pdf-watermark": {
-    "code": "1d4f2ada30511d8a046906922b878c0b3216e9ae0a9d481d94b1b55e58115b9e",
+    "code": "f96b7d3a89bb31b4d0d04ff4d98c562492737afceb73081869653d65b07c261a",
     "width": 601,
     "height": 632
   },
   "powerpoint-bullets": {
-    "code": "496a75f07bd41e2c9c67f88275601c05408a34354dabc9eb85c40f0705e87c14",
+    "code": "0cd80940cc98ab4a27c185231f00ea4ec48e9eb5a0e98595f3cbb2f2fab6a24d",
     "width": 1280,
     "height": 720
   },
@@ -75,12 +75,12 @@
     "height": 720
   },
   "powerpoint-create": {
-    "code": "2db39b6879e7f0d5977c1a657e3683d93d65119026ea8bee80c35a99d9531f0f",
+    "code": "64da11160b7831be1157c30923985ea1b2907f839d8c5bd4d2f35269814c89f5",
     "width": 1280,
     "height": 720
   },
   "powerpoint-table": {
-    "code": "ac68af30f35b42bec5644c0724daa1f6ce82c703106a40039bdb49e83ff033d3",
+    "code": "0ce212521249255b5ad25064c678cb89d67726c72633ba4521a203f897d02007",
     "width": 1280,
     "height": 720
   },
@@ -90,28 +90,28 @@
     "height": 474
   },
   "rtf-create": {
-    "code": "4eb287c54968d10df142c82d558fd93b89d663f03d743c9d4e97b9ad80bfef2a",
+    "code": "ed313a767d0f334722e1f1eddaba3a956e4a3193a978f718ce128a77e91a6512",
     "width": 587,
     "height": 135
   },
   "visio-architecture": {
-    "code": "2651854625d74973ee51ea28d088df97261cea8328752ea8547da3bf403188bf",
+    "code": "4738a2f9938ca2f02f18a4e95cb20530540718b5f0c07e43233f94a8f9dd9d7d",
     "width": 946,
     "height": 512
   },
   "visio-create": {
-    "code": "db55ffa0a5ef4585f13f314946a72cc090ce93504ea9f5ffa8892a4f7fa425f6",
+    "code": "3490d5a229a278cde31b3bb1a987a4bab1673d0db7f79c0063c42e87c6cb2d45",
     "width": 516,
-    "height": 152
+    "height": 151
   },
   "visio-flowchart": {
-    "code": "14e74aa04a6612eb09504cb634f655f729964b9db1ffbf95523b93710e4149dc",
+    "code": "71373ca399eb5a0e437fa2d49bc719bb755f9d17eb3f79f438f1b7d43021e388",
     "width": 349,
     "height": 800
   },
   "visio-stencils": {
-    "code": "82b5964ef11de9cd8f9ca9b82834b67b0e94cc1de88919376e2730f545b8d36e",
-    "width": 598,
+    "code": "e95ec2f80b1e4c2855e26717effa2f4545e0a6e535641ed0c6549cdeb92eb779",
+    "width": 597,
     "height": 156
   },
   "visio-topology": {
@@ -120,32 +120,32 @@
     "height": 577
   },
   "word-create": {
-    "code": "f0473c8e0c24d8b5139b0cdaf2e3a4f4e841832ff0736bf79451171269391734",
+    "code": "bd8dadc98f197a08f65eae9118a2a4586c5d9bf5b52c50a2c595987870118bfd",
     "width": 801,
     "height": 422
   },
   "word-formatting": {
-    "code": "8302a4086af37de21a41de33e212f6dd00fb35dd59783fb6dc96523bc23b6288",
+    "code": "cf12919f8d7329343d006aa265fae24be9d286f27c8d2a50c125445963a07763",
     "width": 459,
     "height": 192
   },
   "word-headers-footers": {
-    "code": "2aa0bab4160cc88449d8d575d97d33ab2b03cae8c1d10061686fa5082732cddd",
+    "code": "5c653f59af958cf272ae7a464763715d31f2700682e87552268ec4aa54b4b4b3",
     "width": 623,
     "height": 1090
   },
   "word-images": {
-    "code": "e78e170fc95cce2bf39e9a7d192697d3690527cb250e1c5d1de0560a4e38e91f",
+    "code": "328eb7c4eedaeadbe0726b03ed9765ce51f5cf19280495012b8a35e521f69caf",
     "width": 1000,
     "height": 409
   },
   "word-lists": {
-    "code": "de029dacca0066c3d80967f25885e85ce46f9e1f132f18c08a61efdc4b87bd4a",
+    "code": "77cbc16e1466970c51839110c0a593c18b953201e15aea9a5ce3b30c624ee18b",
     "width": 445,
     "height": 360
   },
   "word-tables": {
-    "code": "e73960c33b1c5923d8a6d5a7c03994b555d0eaac262a1bbb37e029652e0862c7",
+    "code": "65ff4e9beca728420a675e60d79fabb1f4c8ecb3823ae20c2818895ba0dfa397",
     "width": 1008,
     "height": 425
   }

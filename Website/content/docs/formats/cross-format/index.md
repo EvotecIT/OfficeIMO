@@ -27,6 +27,7 @@ search_terms:
   - "Comic book TAR"
   - "Comic book ZIP"
   - "Confluence"
+  - "CSV"
   - "DOC"
   - "DOCM"
   - "DOCX"
@@ -39,6 +40,7 @@ search_terms:
   - "HTML"
   - "Image provenance"
   - "JPEG"
+  - "JSON"
   - "Markdown"
   - "Mobipocket and Kindle"
   - "ODT"
@@ -58,6 +60,7 @@ search_terms:
   - "PPTX"
   - "Project"
   - "Project XML"
+  - "Report definition"
   - "RTF"
   - "Structured text"
   - "SVG"
@@ -74,6 +77,7 @@ search_terms:
   - "XLSX"
   - "XLTM"
   - "XLTX"
+  - "XML"
   - "XML Spreadsheet 2003"
 ---
 
@@ -91,7 +95,7 @@ search_terms:
 | --- | --- | --- | --- |
 | `OfficeIMO` | [OfficeIMO API](/api/officeimo/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | DOC, DOCM, DOCX, DOTM, DOTX, Email, EPUB, Excel, PDF, Plain text, POT, POTM, POTX, PowerPoint, PPAM, PPS, PPSM, PPSX, PPT, PPTM, PPTX, Visio, Word, Word XML, XLAM, XLS, XLSB, XLSM, XLSX, XLTM, XLTX, XML Spreadsheet 2003 |
 | `OfficeIMO.Core` | [OfficeIMO.Core API](/api/core/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Image provenance, Structured text |
-| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, DOCX, EPUB, FictionBook 2, HTML, JPEG, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, PPTX, Project, Project XML, RTF, SVG, TIFF, Web article list, WebP, XLSX |
+| `OfficeIMO.Workflows` | [OfficeIMO.Workflows API](/api/workflows/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | AZW3, Book project, Comic book 7z, Comic book RAR 5, Comic book TAR, Comic book ZIP, CSV, DOCX, EPUB, FictionBook 2, HTML, JPEG, JSON, Markdown, Mobipocket and Kindle, ODT, PDF, Plain text, PNG, PowerPoint, PPTX, Project, Project XML, Report definition, RTF, SVG, TIFF, Web article list, WebP, XLSX, XML |
 | `OfficeIMO.GoogleWorkspace` | [OfficeIMO.GoogleWorkspace API](/api/google-workspace/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 | `OfficeIMO.Confluence` | [OfficeIMO.Confluence API](/api/confluence/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | Confluence, HTML, Markdown |
 | `OfficeIMO.Jupyter` | [OfficeIMO.Jupyter API](/api/jupyter/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
@@ -100,7 +104,7 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 
 ## PowerShell cmdlets
 
-50 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
+51 cmdlets, grouped by what they do. Each name opens its reference with every parameter and example.
 
 ### Cross-format operations
 
@@ -140,20 +144,20 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
-| Create, open and save | [`Close-OfficeNotebook`](/api/powershell/close-officenotebook/) | Closes a notebook and releases its source-backed values without writing a file. |
-| Create, open and save | [`New-OfficeNotebook`](/api/powershell/new-officenotebook/) | Creates a live Jupyter notebook that can be populated and saved without running cells. |
-| Create, open and save | [`Open-OfficeNotebook`](/api/powershell/open-officenotebook/) | Opens a Jupyter notebook or imports a saved notebook source into the editable model. |
-| Create, open and save | [`Save-OfficeNotebook`](/api/powershell/save-officenotebook/) | Atomically saves a live notebook as .ipynb and leaves it open for further editing. |
-| Add content | [`Add-OfficeNotebookCell`](/api/powershell/add-officenotebookcell/) | Appends a Markdown, code, or raw cell to a live notebook. |
-| Add content | [`Add-OfficeNotebookOutput`](/api/powershell/add-officenotebookoutput/) | Attaches saved output or supplied console text to a code cell. |
-| Read and inspect | [`Get-OfficeNotebookCell`](/api/powershell/get-officenotebookcell/) | Streams notebook cells in document order, optionally by position or cell kind. |
-| Read and inspect | [`Get-OfficeNotebookOutput`](/api/powershell/get-officenotebookoutput/) | Returns saved notebook outputs in cell order without running any code. |
-| Edit and organize | [`Clear-OfficeNotebookOutput`](/api/powershell/clear-officenotebookoutput/) | Clears a code cell's saved outputs and optionally its execution count. |
-| Edit and organize | [`Invoke-OfficeNotebook`](/api/powershell/invoke-officenotebook/) | Runs selected PowerShell notebook cells in one persistent session and records their outputs. |
-| Edit and organize | [`Move-OfficeNotebookCell`](/api/powershell/move-officenotebookcell/) | Moves a cell within a live notebook while keeping its identity and saved content. |
-| Edit and organize | [`Remove-OfficeNotebookCell`](/api/powershell/remove-officenotebookcell/) | Removes a cell from a live notebook. |
-| Edit and organize | [`Set-OfficeNotebookCell`](/api/powershell/set-officenotebookcell/) | Updates cell text or a saved code-cell execution count without running code. |
-| Convert, export and publish | [`Export-OfficeNotebook`](/api/powershell/export-officenotebook/) | Exports a live notebook or a selected saved structured output, returning the conversion report. |
+| Create, open and save | [`Close-OfficeJupyter`](/api/powershell/close-officejupyter/) | Closes a notebook and releases its source-backed values without writing a file. |
+| Create, open and save | [`New-OfficeJupyter`](/api/powershell/new-officejupyter/) | Creates a live Jupyter notebook, or saves the notebook a content block builds. Cells are never run. |
+| Create, open and save | [`Open-OfficeJupyter`](/api/powershell/open-officejupyter/) | Opens a Jupyter notebook or imports a saved notebook source into the editable model; a content block on a .ipynb file saves it when the block ends. |
+| Create, open and save | [`Save-OfficeJupyter`](/api/powershell/save-officejupyter/) | Atomically saves a live notebook as .ipynb and leaves it open for further editing. |
+| Add content | [`Add-OfficeJupyterCell`](/api/powershell/add-officejupytercell/) | Appends a Markdown, code, or raw cell to a live notebook. |
+| Add content | [`Add-OfficeJupyterOutput`](/api/powershell/add-officejupyteroutput/) | Attaches saved output or supplied console text to a code cell. |
+| Read and inspect | [`Get-OfficeJupyterCell`](/api/powershell/get-officejupytercell/) | Streams notebook cells in document order, optionally by position or cell kind. |
+| Read and inspect | [`Get-OfficeJupyterOutput`](/api/powershell/get-officejupyteroutput/) | Returns saved notebook outputs in cell order without running any code. |
+| Edit and organize | [`Clear-OfficeJupyterOutput`](/api/powershell/clear-officejupyteroutput/) | Clears a code cell's saved outputs and optionally its execution count. |
+| Edit and organize | [`Invoke-OfficeJupyter`](/api/powershell/invoke-officejupyter/) | Runs selected PowerShell notebook cells in one persistent session and records their outputs. |
+| Edit and organize | [`Move-OfficeJupyterCell`](/api/powershell/move-officejupytercell/) | Moves a cell within a live notebook while keeping its identity and saved content. |
+| Edit and organize | [`Remove-OfficeJupyterCell`](/api/powershell/remove-officejupytercell/) | Removes a cell from a live notebook. |
+| Edit and organize | [`Set-OfficeJupyterCell`](/api/powershell/set-officejupytercell/) | Updates cell text or a saved code-cell execution count without running code. |
+| Convert, export and publish | [`Export-OfficeJupyter`](/api/powershell/export-officejupyter/) | Extracts the PowerShell source of a live notebook to a .ps1 script, or writes a saved structured output to .csv or .xlsx, and returns the conversion report. |
 
 ### Google Docs and Sheets
 
@@ -170,10 +174,11 @@ Start with these types: [`OfficeConverter`](/api/officeimo/officeimo-officeconve
 | Group | Cmdlet | What it does |
 | --- | --- | --- |
 | Create, open and save | [`New-OfficeConfluenceSession`](/api/powershell/new-officeconfluencesession/) | Creates an in-memory Confluence Cloud session. |
-| Read and inspect | [`Get-OfficeConfluenceAttachment`](/api/powershell/get-officeconfluenceattachment/) | Lists or downloads Confluence page attachments. |
+| Read and inspect | [`Get-OfficeConfluenceAttachment`](/api/powershell/get-officeconfluenceattachment/) | Lists Confluence page attachments. |
 | Read and inspect | [`Get-OfficeConfluencePage`](/api/powershell/get-officeconfluencepage/) | Reads one page or streams a filtered Confluence Cloud page listing. |
 | Edit and organize | [`Remove-OfficeConfluencePage`](/api/powershell/remove-officeconfluencepage/) | Plans or deletes a Confluence Cloud page. |
 | Edit and organize | [`Set-OfficeConfluenceManagedSection`](/api/powershell/set-officeconfluencemanagedsection/) | Safely replaces one marker-delimited section in a Confluence storage body. |
+| Convert, export and publish | [`Export-OfficeConfluenceAttachment`](/api/powershell/export-officeconfluenceattachment/) | Downloads a Confluence page attachment to a file. |
 | Convert, export and publish | [`Publish-OfficeConfluencePage`](/api/powershell/publish-officeconfluencepage/) | Plans, creates, or updates a Confluence Cloud page. |
 | Convert, export and publish | [`Send-OfficeConfluenceAttachment`](/api/powershell/send-officeconfluenceattachment/) | Uploads or versions a Confluence page attachment. |
 

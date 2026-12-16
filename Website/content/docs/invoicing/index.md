@@ -82,7 +82,6 @@ InvoiceSerializer.Write(invoice, "invoice.ubl.xml", new InvoiceXmlOptions {
 });
 
 File.WriteAllBytes("invoice.cii.xml", cii);
-File.WriteAllBytes("invoice.ubl.xml", ubl);
 ```
 
 ## Read and edit an invoice

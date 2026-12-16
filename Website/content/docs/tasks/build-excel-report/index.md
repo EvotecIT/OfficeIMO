@@ -38,8 +38,8 @@ search_terms:
 | --- | --- | --- |
 | Create the workbook | [`New-OfficeExcel`](/api/powershell/new-officeexcel/) | [`ExcelDocument.Create`](/api/excel/officeimo-excel-exceldocument/#method-create-officeimo-excel-excelcreateoptions) |
 | Add a worksheet | [`Add-OfficeExcelSheet`](/api/powershell/add-officeexcelsheet/) | [`ExcelDocument.AddSheet`](/api/excel/officeimo-excel-exceldocument/#method-addsheet-string) |
-| Write rows as a table | [`Add-OfficeExcelTable`](/api/powershell/add-officeexceltable/) | [`ExcelSheet.AddTable`](/api/excel/officeimo-excel-excelsheet/#method-addtable-data-datatable-officeimo-officetableoptions-int32-int32) |
-| Chart the table | [`Add-OfficeExcelChart`](/api/powershell/add-officeexcelchart/) | [`ExcelSheet.AddChart`](/api/excel/officeimo-excel-excelsheet/#method-addchart-officeimo-excel-excelmoderncharttype-officeimo-drawing-officechartdata-officeimo-officechartoptions) |
+| Write rows as a table | [`Add-OfficeExcelTable`](/api/powershell/add-officeexceltable/) | [`ExcelSheet.AddTable`](/api/excel/officeimo-excel-excelsheet/#method-addtable-data-datatable-officeimo-officetableoptions-int32-int32-threading-cancellationtoken) |
+| Chart the table | [`Add-OfficeExcelChart`](/api/powershell/add-officeexcelchart/) | [`ExcelSheet.AddChart`](/api/excel/officeimo-excel-excelsheet/#method-addchart-officeimo-officecharttype-officeimo-excel-excelchartdatarange-officeimo-officechartoptions) |
 | Save | [`Save-OfficeExcel`](/api/powershell/save-officeexcel/) | [`ExcelDocument.Save`](/api/excel/officeimo-excel-exceldocument/#method-save-officeimo-excel-excelsaveoptions-threading-cancellationtoken) |
 
 ## Example
