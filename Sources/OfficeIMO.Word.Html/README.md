@@ -147,8 +147,9 @@ for another page.
 Images are embedded by default. `ImageExportMode = OfficeImageExportMode.Files`
 writes them to `<name>.assets` beside the saved page, or to `ImageDirectory`, and
 links them.
-`ImageSourceResolver` maps each stored image to your own URL instead, for example
-after uploading it; a null result keeps the chosen mode. Resolver URLs and linked
+`ImageSourceResolver` maps images stored directly in the document to your own URLs,
+for example after uploading them. A null result keeps the chosen mode. Images in
+embedded Word documents use that mode without calling the resolver. Resolver URLs and linked
 image targets must be web, relative or data URLs, so local file paths never reach
 the page.
 

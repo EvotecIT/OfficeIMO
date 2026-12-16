@@ -217,7 +217,8 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Optional callback that stores or maps a document image and returns its HTML source URL,
         /// for example after writing the image's bytes to your own storage. It is called for every
-        /// image stored in the document; a null result falls back to <see cref="ImageExportMode"/>.
+        /// image stored directly in the document. Images in embedded documents and null results
+        /// use <see cref="ImageExportMode"/>.
         /// Returned URLs must be web, relative or data URLs; others are rejected and reported.
         /// </summary>
         public Func<WordImage, string?>? ImageSourceResolver { get; set; }

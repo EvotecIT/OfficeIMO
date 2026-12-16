@@ -127,10 +127,9 @@ namespace OfficeIMO.Word.Html {
             foreach (IElement element in wrapper.QuerySelectorAll("*")) {
                 token.ThrowIfCancellationRequested();
                 foreach (IAttr attribute in element.Attributes) {
-                    if (attribute.Value.IndexOf("data:", StringComparison.OrdinalIgnoreCase) < 0) continue;
                     if (ActiveContentUrlAttributes.Contains(attribute.LocalName)) Count(attribute.Value);
                     else if (attribute.Value.IndexOf('(') >= 0) {
-                        foreach (string url in HtmlResourcePipeline.ExtractCssUrls(attribute.Value)) Count(url);
+                        foreach (string url in HtmlResourcePipeline.ExtractCssImageSources(attribute.Value)) Count(url);
                     }
                 }
             }
@@ -175,6 +174,8 @@ namespace OfficeIMO.Word.Html {
             WordHtmlExportOptions chunkOptions = options.Clone();
             chunkOptions.AltChunkDepth = options.AltChunkDepth + 1;
             chunkOptions.ChunkBudget = options.ChunkBudget;
+            // A caller's resolver may upload data. It is scoped to images owned by the outer document.
+            chunkOptions.ImageSourceResolver = null;
             chunkOptions.MaxOutputCharacters = Math.Max(1L, GetRemainingOutputCharacters(htmlDoc));
             // These belong to the parent document head and are already emitted there.
             chunkOptions.AdditionalMetaTags.Clear();

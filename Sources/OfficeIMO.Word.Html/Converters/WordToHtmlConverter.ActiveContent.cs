@@ -83,9 +83,9 @@ namespace OfficeIMO.Word.Html {
                     && (element.LocalName.Equals("a", StringComparison.OrdinalIgnoreCase) || element.LocalName.Equals("area", StringComparison.OrdinalIgnoreCase));
                 return !HtmlUrlPolicyEvaluator.IsAllowed(value, link ? ExportLinkPolicy : ExportImageSourcePolicy);
             }
-            // Inline styles and SVG presentation attributes (fill, clip-path, mask, filter) load url() resources.
+            // Inline styles and SVG presentation attributes (fill, clip-path, mask, filter) can load images from url() and image-set().
             if (value.IndexOf('(') >= 0) {
-                return HtmlResourcePipeline.ExtractCssUrls(value).Any(_ => !HtmlUrlPolicyEvaluator.IsAllowed(_, ExportImageSourcePolicy));
+                return HtmlResourcePipeline.ExtractCssImageSources(value).Any(_ => !HtmlUrlPolicyEvaluator.IsAllowed(_, ExportImageSourcePolicy));
             }
             return false;
         }

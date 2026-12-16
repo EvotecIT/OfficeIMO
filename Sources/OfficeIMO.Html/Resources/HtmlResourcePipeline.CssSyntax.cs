@@ -150,6 +150,15 @@ public static partial class HtmlResourcePipeline {
         }
     }
 
+    /// <summary>Image references in inline CSS, including quoted image-set alternatives.</summary>
+    internal static IEnumerable<string> ExtractCssImageSources(string css) {
+        foreach (string source in ExtractCssUrls(css)) yield return source;
+        foreach (CssStringUrlReference reference in ExtractImageSetStringUrls(css)) {
+            string source = DecodeCssEscapes(reference.Source);
+            if (!string.IsNullOrWhiteSpace(source) && !IsFragmentOnlyReference(source)) yield return source;
+        }
+    }
+
     private static IEnumerable<CssStringUrlReference> ExtractImageSetStringUrls(string css) {
         int index = 0;
         while (index < css.Length) {

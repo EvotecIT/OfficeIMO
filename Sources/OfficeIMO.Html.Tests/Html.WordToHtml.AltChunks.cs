@@ -113,6 +113,9 @@ public class HtmlWordToHtmlAltChunks {
     [Theory]
     [InlineData("<img src='data:image/png;base64,QUJD'>")]
     [InlineData("<div style='background-image:url(data:image/png;base64,QUJD)'>styled</div>")]
+    [InlineData("<div style='background-image:url(d\\61ta:image/png;base64,QUJD)'>styled</div>")]
+    [InlineData("<div style='background-image:image-set(\"data:image/png;base64,QUJD\" 1x)'>styled</div>")]
+    [InlineData("<div style='background-image:-webkit-image-set(\"data:image/png;base64,QUJD\" 2x)'>styled</div>")]
     public void HtmlChunkCountsRetainedImageBytesAcrossCopies(string markup) {
         using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(markup), 2);
         var options = new WordHtmlExportOptions { MaxEmbeddedImageBytes = 3, MaxTotalEmbeddedImageBytes = 6 };
@@ -183,6 +186,7 @@ public class HtmlWordToHtmlAltChunks {
     [Fact]
     public void HtmlChunkDropsStyleAndSvgValuesThatLoadDisallowedUrls() {
         const string chunk = "<p id=\"a\" style=\"background-image:url(file:///private/a.png)\">A</p><p id=\"b\" style=\"color:blue\">B</p>" +
+            "<p style=\"background-image:image-set('file:///private/c.png' 1x)\">C</p>" +
             "<svg><rect id=\"r\" fill=\"url(file:///private/a.svg#g)\" stroke=\"url('https://example.com/p.svg#s')\"/></svg>";
         using WordDocument document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(chunk));
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
@@ -193,6 +197,7 @@ public class HtmlWordToHtmlAltChunks {
 
         Assert.Null(paragraphs[0].GetAttribute("style"));
         Assert.Equal("color:blue", paragraphs[1].GetAttribute("style"));
+        Assert.Null(paragraphs[2].GetAttribute("style"));
         Assert.Null(rect.GetAttribute("fill"));
         Assert.Equal("url('https://example.com/p.svg#s')", rect.GetAttribute("stroke"));
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-alt-chunk-active-content-removed");
@@ -227,6 +232,20 @@ public class HtmlWordToHtmlAltChunks {
         Assert.StartsWith("data:image/svg+xml;base64,", image.GetAttribute("src"), StringComparison.Ordinal);
         Assert.Empty(chunkElement.QuerySelectorAll("svg,script,[onload],[onclick]"));
         Assert.DoesNotContain("alert(", result.RequireValue(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ImageSourceResolverOnlyReceivesImagesStoredInTheOuterDocument() {
+        const string picture = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\"><rect width=\"4\" height=\"4\"/></svg>";
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, CreateWordWithSvg(picture));
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(picture));
+        document.AddParagraph().AddImage(stream, "outer.svg", OfficeIMO.OfficeLength.Pixels(4), OfficeIMO.OfficeLength.Pixels(4));
+        int calls = 0;
+        var options = new WordHtmlExportOptions { ImageSourceResolver = _ => { calls++; return "outer.svg"; } };
+        var html = new HtmlParser().ParseDocument(document.ToHtml(options));
+        Assert.Equal(1, calls);
+        Assert.Single(html.QuerySelectorAll("img[src='outer.svg']"));
+        Assert.Single(html.QuerySelectorAll("img[src^='data:image/']"));
     }
 
     [Fact]
