@@ -114,9 +114,9 @@ namespace OfficeIMO.Visio {
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
                     .PageSize(OfficeLength.Inches(21.2), OfficeLength.Inches(9.2))
-                    .Margins(0.8, 0.9, 0.8, 0.8)
-                    .NodeSize(1.38, 0.76)
-                    .Spacing(1.18, 1.18)
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.9), OfficeLength.Inches(0.8), OfficeLength.Inches(0.8))
+                    .NodeSize(OfficeLength.Inches(1.38), OfficeLength.Inches(0.76))
+                    .Spacing(OfficeLength.Inches(1.18), OfficeLength.Inches(1.18))
                     .Import(
                         new[] { source, stream, batch, quality, lake, warehouse, catalog, api, analytics },
                         new[] { capture, schedule, validate, streamToLake, batchToLake, model, publish, lineageLake, lineageWarehouse, consume },

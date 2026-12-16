@@ -163,9 +163,9 @@ namespace OfficeIMO.Visio {
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
                     .PageSize(OfficeLength.Inches(24.0), OfficeLength.Inches(10.8))
-                    .Margins(0.85, 0.9, 0.85, 0.85)
-                    .NodeSize(1.34, 0.75)
-                    .Spacing(0.92, 0.92)
+                    .Margins(OfficeLength.Inches(0.85), OfficeLength.Inches(0.9), OfficeLength.Inches(0.85), OfficeLength.Inches(0.85))
+                    .NodeSize(OfficeLength.Inches(1.34), OfficeLength.Inches(0.75))
+                    .Spacing(OfficeLength.Inches(0.92), OfficeLength.Inches(0.92))
                     .Import(
                         new[] { users, internet, edgeFirewall, wanRouter, coreSwitch, rackA, rackB, hypervisorA, hypervisorB, storageArray, loadBalancer, appTier, database, backup, monitor, noc },
                         new[] { remoteAccess, ingress, route, uplink, rackAFeed, rackBFeed, hostA, hostB, balance, appToDb, appToStorage, backupFlow, telemetryCore, telemetryHosts, review },

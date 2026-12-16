@@ -126,22 +126,22 @@ namespace OfficeIMO.Visio.Diagrams {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioNetworkCalloutRecord {
         /// <summary>Initializes a placement-based network callout import record.</summary>
-        public VisioNetworkCalloutRecord(string id, string targetId, string text, VisioSide placement, double gap = 0.35D) {
+        public VisioNetworkCalloutRecord(string id, string targetId, string text, VisioSide placement, OfficeLength? gap = null) {
             Id = string.IsNullOrWhiteSpace(id) ? throw new ArgumentException("Callout id cannot be null or whitespace.", nameof(id)) : id;
             TargetId = string.IsNullOrWhiteSpace(targetId) ? throw new ArgumentException("Target node id cannot be null or whitespace.", nameof(targetId)) : targetId;
             Text = text ?? string.Empty;
             Placement = placement;
-            Gap = gap;
+            GapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             UsePlacement = true;
         }
 
         /// <summary>Initializes an absolute-position network callout import record.</summary>
-        public VisioNetworkCalloutRecord(string id, string targetId, string text, double pinX, double pinY) {
+        public VisioNetworkCalloutRecord(string id, string targetId, string text, OfficeLength pinX, OfficeLength pinY) {
             Id = string.IsNullOrWhiteSpace(id) ? throw new ArgumentException("Callout id cannot be null or whitespace.", nameof(id)) : id;
             TargetId = string.IsNullOrWhiteSpace(targetId) ? throw new ArgumentException("Target node id cannot be null or whitespace.", nameof(targetId)) : targetId;
             Text = text ?? string.Empty;
-            PinX = pinX;
-            PinY = pinY;
+            PinXInches = pinX.ToInches();
+            PinYInches = pinY.ToInches();
         }
 
         /// <summary>Stable callout id.</summary>
@@ -154,25 +154,35 @@ namespace OfficeIMO.Visio.Diagrams {
         public string Text { get; }
 
         /// <summary>Absolute callout pin X, when <see cref="UsePlacement"/> is false.</summary>
-        public double PinX { get; }
+        public OfficeLength PinX => OfficeLength.Inches(PinXInches);
+
+        internal double PinXInches { get; }
 
         /// <summary>Absolute callout pin Y, when <see cref="UsePlacement"/> is false.</summary>
-        public double PinY { get; }
+        public OfficeLength PinY => OfficeLength.Inches(PinYInches);
+
+        internal double PinYInches { get; }
 
         /// <summary>Requested callout placement side, when <see cref="UsePlacement"/> is true.</summary>
         public VisioSide Placement { get; }
 
         /// <summary>Requested callout gap from the target node, when <see cref="UsePlacement"/> is true.</summary>
-        public double Gap { get; }
+        public OfficeLength Gap => OfficeLength.Inches(GapInches);
+
+        internal double GapInches { get; }
 
         /// <summary>Whether the callout should be placed relative to the target node.</summary>
         public bool UsePlacement { get; }
 
         /// <summary>Optional explicit callout width.</summary>
-        public double? Width { get; set; }
+        public OfficeLength? Width { get => WidthInches.HasValue ? OfficeLength.Inches(WidthInches.Value) : null; set => WidthInches = value?.ToInches(); }
+
+        internal double? WidthInches { get; set; }
 
         /// <summary>Optional explicit callout height.</summary>
-        public double? Height { get; set; }
+        public OfficeLength? Height { get => HeightInches.HasValue ? OfficeLength.Inches(HeightInches.Value) : null; set => HeightInches = value?.ToInches(); }
+
+        internal double? HeightInches { get; set; }
 
         internal Action<VisioCalloutOptions>? CreateOptionsConfigurator() {
             if (!Width.HasValue && !Height.HasValue) {

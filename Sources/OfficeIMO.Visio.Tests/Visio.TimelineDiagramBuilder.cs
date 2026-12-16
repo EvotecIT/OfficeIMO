@@ -126,12 +126,12 @@ namespace OfficeIMO.Tests {
                     .Span("build", new DateTime(2026, 2, 1), new DateTime(2026, 5, 15), "Build", 0)
                     .Risk("risk", new DateTime(2026, 3, 18), "Security review", VisioTimelinePlacement.Above)
                     .Release("preview", new DateTime(2026, 5, 20), "Public preview", VisioTimelinePlacement.Below)
-                    .Callout(" risk ", "risk-note", "Resolve before preview", 6.7, 6.4, options => {
-                        options.Width = 2.45;
-                        options.Height = 0.72;
-                        options.RouteOffset = 0.11;
+                    .Callout(" risk ", "risk-note", "Resolve before preview", OfficeLength.Inches(6.7), OfficeLength.Inches(6.4), options => {
+                        options.Width = OfficeLength.Inches(2.45);
+                        options.Height = OfficeLength.Inches(0.72);
+                        options.RouteOffset = OfficeLength.Inches(0.11);
                     })
-                    .Callout("build", "build-note", "Implementation runway", 5.2, 5.7));
+                    .Callout("build", "build-note", "Implementation runway", OfficeLength.Inches(5.2), OfficeLength.Inches(5.7)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape[] callouts = page.Callouts().ToArray();
@@ -172,11 +172,11 @@ namespace OfficeIMO.Tests {
                     .Span("build", new DateTime(2026, 2, 1), new DateTime(2026, 5, 15), "Build", 0)
                     .Risk("risk", new DateTime(2026, 3, 18), "Security review", VisioTimelinePlacement.Above)
                     .Release("preview", new DateTime(2026, 5, 20), "Public preview", VisioTimelinePlacement.Below)
-                    .Callout("risk", "risk-note", "Resolve before preview", VisioSide.Top, 0.35, options => {
-                        options.Width = 2.45;
-                        options.Height = 0.72;
+                    .Callout("risk", "risk-note", "Resolve before preview", VisioSide.Top, OfficeLength.Inches(0.35), options => {
+                        options.Width = OfficeLength.Inches(2.45);
+                        options.Height = OfficeLength.Inches(0.72);
                     })
-                    .Callout("build", "Implementation runway", VisioSide.Bottom, 0.25));
+                    .Callout("build", "Implementation runway", VisioSide.Bottom, OfficeLength.Inches(0.25)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape risk = Assert.Single(page.Shapes, shape => shape.Id == "risk");
@@ -204,8 +204,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .TimelineDiagram("Generated", timeline => timeline
                     .Span("build", new DateTime(2026, 2, 1), new DateTime(2026, 3, 15), "Build")
-                    .Callout("build", "First note", 5.3, 5.8)
-                    .Callout("build", "Second note", 5.3, 4.9));
+                    .Callout("build", "First note", OfficeLength.Inches(5.3), OfficeLength.Inches(5.8))
+                    .Callout("build", "Second note", OfficeLength.Inches(5.3), OfficeLength.Inches(4.9)));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(new[] { "build-callout", "build-callout-2" }, page.Callouts().Select(shape => shape.Id).ToArray());
@@ -254,15 +254,15 @@ namespace OfficeIMO.Tests {
             ArgumentException unknownTarget = Assert.Throws<ArgumentException>(() =>
                 document.TimelineDiagram("Invalid", timeline => timeline
                     .Milestone("kickoff", new DateTime(2026, 1, 1), "Kickoff")
-                    .Callout("missing", "note", "No target", 4, 4)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException milestoneCollision = Assert.Throws<ArgumentException>(() =>
                 document.TimelineDiagram("Invalid", timeline => timeline
                     .Milestone("kickoff", new DateTime(2026, 1, 1), "Kickoff")
-                    .Callout("kickoff", "kickoff", "Duplicate id", 4, 4)));
+                    .Callout("kickoff", "kickoff", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException generatedLabelCollision = Assert.Throws<ArgumentException>(() =>
                 document.TimelineDiagram("Invalid", timeline => timeline
                     .Milestone("kickoff", new DateTime(2026, 1, 1), "Kickoff")
-                    .Callout("kickoff", "kickoff-label", "Duplicate id", 4, 4)));
+                    .Callout("kickoff", "kickoff-label", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown timeline item id", unknownTarget.Message);
             Assert.Contains("already exists", milestoneCollision.Message);
@@ -280,7 +280,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.TimelineDiagram("Invalid", timeline => timeline
                     .Milestone("kickoff", new DateTime(2026, 1, 1), "Kickoff")
-                    .Callout("kickoff", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("kickoff", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);

@@ -18,9 +18,9 @@ namespace OfficeIMO.Visio {
             ArgumentNullException.ThrowIfNull(target);
 
             VisioCalloutOptions effectiveOptions = options ?? new VisioCalloutOptions();
-            VisioCalloutOptions pageOptions = ConvertOptionsToPageUnits(effectiveOptions, page.DefaultUnit);
+            VisioCalloutOptions pageOptions = CopyOptions(effectiveOptions);
             EnsureTargetBelongsToPage(page, target);
-            VisioShape callout = page.AddRectangleInches(pinX, pinY, effectiveOptions.Width, effectiveOptions.Height, text, page.DefaultUnit);
+            VisioShape callout = page.AddRectangleInches(pinX.ToInches(page.DefaultUnit), pinY.ToInches(page.DefaultUnit), pageOptions.WidthInches, pageOptions.HeightInches, text, VisioMeasurementUnit.Inches);
             ConfigureCallout(page, target, callout, pageOptions);
             return callout;
         }
@@ -40,7 +40,7 @@ namespace OfficeIMO.Visio {
             ArgumentNullException.ThrowIfNull(target);
 
             VisioCalloutOptions effectiveOptions = options ?? new VisioCalloutOptions();
-            VisioCalloutOptions pageOptions = ConvertOptionsToPageUnits(effectiveOptions, page.DefaultUnit);
+            VisioCalloutOptions pageOptions = CopyOptions(effectiveOptions);
             CalculatePin(target, pageOptions, placement, gap.ToInches(page.DefaultUnit), out double pinX, out double pinY);
             return AddCalloutInPageCoordinates(page, target, text, pinX, pinY, pageOptions);
         }
@@ -67,9 +67,9 @@ namespace OfficeIMO.Visio {
             }
 
             VisioCalloutOptions effectiveOptions = options ?? new VisioCalloutOptions();
-            VisioCalloutOptions pageOptions = ConvertOptionsToPageUnits(effectiveOptions, page.DefaultUnit);
+            VisioCalloutOptions pageOptions = CopyOptions(effectiveOptions);
             EnsureTargetBelongsToPage(page, target);
-            VisioShape callout = new VisioShape(id, pinX.ToInches(page.DefaultUnit), pinY.ToInches(page.DefaultUnit), pageOptions.Width, pageOptions.Height, text) {
+            VisioShape callout = new VisioShape(id, pinX.ToInches(page.DefaultUnit), pinY.ToInches(page.DefaultUnit), pageOptions.WidthInches, pageOptions.HeightInches, text) {
                 Name = "Callout",
                 NameU = "Rectangle"
             };
@@ -96,13 +96,13 @@ namespace OfficeIMO.Visio {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
 
             VisioCalloutOptions effectiveOptions = options ?? new VisioCalloutOptions();
-            VisioCalloutOptions pageOptions = ConvertOptionsToPageUnits(effectiveOptions, page.DefaultUnit);
+            VisioCalloutOptions pageOptions = CopyOptions(effectiveOptions);
             CalculatePin(target, pageOptions, placement, gap.ToInches(page.DefaultUnit), out double pinX, out double pinY);
             return AddCalloutInPageCoordinates(page, target, id, text, pinX, pinY, pageOptions);
         }
 
         private static VisioShape AddCalloutInPageCoordinates(VisioPage page, VisioShape target, string text, double pinX, double pinY, VisioCalloutOptions options) {
-            VisioShape callout = page.AddRectangleInches(pinX, pinY, options.Width, options.Height, text, VisioMeasurementUnit.Inches);
+            VisioShape callout = page.AddRectangleInches(pinX, pinY, options.WidthInches, options.HeightInches, text, VisioMeasurementUnit.Inches);
             ConfigureCallout(page, target, callout, options);
             return callout;
         }
@@ -112,7 +112,7 @@ namespace OfficeIMO.Visio {
                 throw new InvalidOperationException("A shape or connector with the callout id already exists on the page.");
             }
 
-            VisioShape callout = new VisioShape(id, pinX, pinY, options.Width, options.Height, text) {
+            VisioShape callout = new VisioShape(id, pinX, pinY, options.WidthInches, options.HeightInches, text) {
                 Name = "Callout",
                 NameU = "Rectangle"
             };
@@ -137,7 +137,7 @@ namespace OfficeIMO.Visio {
             options.GetLeaderStyle().ApplyTo(leader);
 
             if (options.RouteLeader && leader.RoutingKind == ConnectorKind.RightAngle) {
-                leader.RouteOrthogonal(offset: options.RouteOffset);
+                leader.RouteOrthogonal(offset: options.RouteOffsetInches);
             }
 
             callout.SetUserCell(VisioSemanticUserCells.CalloutLeaderId, leader.Id, "STR", prompt: "OfficeIMO callout leader connector id");
@@ -153,11 +153,11 @@ namespace OfficeIMO.Visio {
                 throw new ArgumentOutOfRangeException(nameof(gap), "Gap must be a finite non-negative number.");
             }
 
-            if (double.IsNaN(options.Width) || double.IsInfinity(options.Width) || options.Width <= 0D) {
+            if (double.IsNaN(options.WidthInches) || double.IsInfinity(options.WidthInches) || options.WidthInches <= 0D) {
                 throw new ArgumentOutOfRangeException(nameof(options.Width), "Callout width must be a finite positive number.");
             }
 
-            if (double.IsNaN(options.Height) || double.IsInfinity(options.Height) || options.Height <= 0D) {
+            if (double.IsNaN(options.HeightInches) || double.IsInfinity(options.HeightInches) || options.HeightInches <= 0D) {
                 throw new ArgumentOutOfRangeException(nameof(options.Height), "Callout height must be a finite positive number.");
             }
 
@@ -166,16 +166,16 @@ namespace OfficeIMO.Visio {
             pinY = target.PinYInches;
             switch (effectivePlacement) {
                 case VisioSide.Left:
-                    pinX = target.PinXInches - (target.WidthInches / 2D) - gap - (options.Width / 2D);
+                    pinX = target.PinXInches - (target.WidthInches / 2D) - gap - (options.WidthInches / 2D);
                     break;
                 case VisioSide.Right:
-                    pinX = target.PinXInches + (target.WidthInches / 2D) + gap + (options.Width / 2D);
+                    pinX = target.PinXInches + (target.WidthInches / 2D) + gap + (options.WidthInches / 2D);
                     break;
                 case VisioSide.Bottom:
-                    pinY = target.PinYInches - (target.HeightInches / 2D) - gap - (options.Height / 2D);
+                    pinY = target.PinYInches - (target.HeightInches / 2D) - gap - (options.HeightInches / 2D);
                     break;
                 case VisioSide.Top:
-                    pinY = target.PinYInches + (target.HeightInches / 2D) + gap + (options.Height / 2D);
+                    pinY = target.PinYInches + (target.HeightInches / 2D) + gap + (options.HeightInches / 2D);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(placement));
@@ -188,16 +188,16 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static VisioCalloutOptions ConvertOptionsToPageUnits(VisioCalloutOptions options, VisioMeasurementUnit unit) {
+        private static VisioCalloutOptions CopyOptions(VisioCalloutOptions options) {
             return new VisioCalloutOptions {
-                Width = options.Width.ToInches(unit),
-                Height = options.Height.ToInches(unit),
+                WidthInches = options.WidthInches,
+                HeightInches = options.HeightInches,
                 LayerName = options.LayerName,
                 TargetSide = options.TargetSide,
                 CalloutSide = options.CalloutSide,
                 LeaderKind = options.LeaderKind,
                 RouteLeader = options.RouteLeader,
-                RouteOffset = options.RouteOffset.ToInches(unit),
+                RouteOffsetInches = options.RouteOffsetInches,
                 ShapeStyle = options.ShapeStyle?.Clone(),
                 LeaderStyle = options.LeaderStyle?.Clone()
             };

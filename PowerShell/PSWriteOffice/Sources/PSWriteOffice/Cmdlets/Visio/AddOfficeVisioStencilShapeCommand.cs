@@ -115,8 +115,8 @@ public sealed class AddOfficeVisioStencilShapeCommand : OfficeVisioTextCmdlet {
                 id,
                 x,
                 y,
-                Width.HasValue ? Width.Value : ToLength(stencil.DefaultWidth, stencil.DefaultUnit ?? page.DefaultUnit),
-                Height.HasValue ? Height.Value : ToLength(stencil.DefaultHeight, stencil.DefaultUnit ?? page.DefaultUnit),
+                Width ?? stencil.DefaultWidth,
+                Height ?? stencil.DefaultHeight,
                 Text)
             : page.AddStencilShapeAtPin(catalog, Stencil, id, x, y, Text);
 
@@ -164,9 +164,4 @@ public sealed class AddOfficeVisioStencilShapeCommand : OfficeVisioTextCmdlet {
         }
     }
 
-    private static OfficeIMO.OfficeLength ToLength(double value, VisioMeasurementUnit unit) => unit switch {
-        VisioMeasurementUnit.Centimeters => OfficeIMO.OfficeLength.Centimeters(value),
-        VisioMeasurementUnit.Millimeters => OfficeIMO.OfficeLength.Millimeters(value),
-        _ => OfficeIMO.OfficeLength.Inches(value)
-    };
 }

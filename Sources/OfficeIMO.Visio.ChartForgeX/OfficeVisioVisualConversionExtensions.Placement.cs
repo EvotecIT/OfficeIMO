@@ -102,9 +102,9 @@ public static partial class OfficeVisioVisualConversionExtensions {
         OfficeVisioVisualOptions options, IEnumerable<VisioGraphEdgeRecord> edges, IEnumerable<VisioGraphClusterRecord> groups, OfficeVisioVisualConversionReport report) {
         if (!options.IncludeTitle || !HasTitle(envelope)) return;
         double available = envelope.Nodes.Select(node => node.Y!.Value)
-            .Concat(groups.Select(group => envelope.Height!.Value - (group.Placement!.PinY + group.Placement.Height / 2) * options.Dpi))
+            .Concat(groups.Select(group => envelope.Height!.Value - (group.Placement!.PinY.ToInches() + group.Placement.Height.ToInches() / 2) * options.Dpi))
             .Concat(edges.Where(edge => edge.Route != null).SelectMany(edge => edge.Route!.Points)
-                .Select(point => envelope.Height!.Value - point.Y * options.Dpi))
+                .Select(point => envelope.Height!.Value - point.Y.ToInches() * options.Dpi))
             .Concat(envelope.Edges.Where(edge => edge.ResolvedLabelBounds.HasValue && !string.IsNullOrWhiteSpace(CombineEdgeLabel(edge)))
                 .Select(edge => edge.ResolvedLabelBounds!.Value.Y))
             .DefaultIfEmpty(envelope.Height!.Value).Min() / options.Dpi;
@@ -114,7 +114,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
                 "The preserved geometry leaves insufficient clear header space for a native title. The title remains in the source envelope and document metadata.");
             return;
         }
-        builder.Margins(0.4, margin, 0.4, 0.4).Title(CombineLabel(envelope.Title, envelope.Subtitle), UniqueTitleId(envelope), height, gap);
+        builder.Margins(OfficeLength.Inches(0.4), OfficeLength.Inches(margin), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4)).Title(CombineLabel(envelope.Title, envelope.Subtitle), UniqueTitleId(envelope), OfficeLength.Inches(height), OfficeLength.Inches(gap));
     }
 
     private static void RouteComputedConnectors(VisioPage page, VisualArtifactInterchangeEnvelope envelope, OfficeVisioVisualConversionReport report) {
@@ -166,7 +166,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
     }
 
     private static VisioGraphPlacement Placement(double x, double y, double width, double height, double ppi, double pageHeight) =>
-        new((x + width / 2) / ppi, (pageHeight - y - height / 2) / ppi, width / ppi, height / ppi);
+        new(OfficeLength.Inches((x + width / 2) / ppi), OfficeLength.Inches((pageHeight - y - height / 2) / ppi), OfficeLength.Inches(width / ppi), OfficeLength.Inches(height / ppi));
 
     private static VisioConnectorWaypoint Point(double x, double y, double ppi, double pageHeight) => new(x / ppi, (pageHeight - y) / ppi);
 

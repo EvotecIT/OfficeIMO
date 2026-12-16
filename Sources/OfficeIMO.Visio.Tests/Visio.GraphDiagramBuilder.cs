@@ -200,8 +200,8 @@ namespace OfficeIMO.Tests {
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape shape = page.Shapes.Single(current => current.Id == "server");
-            Assert.Equal(ToInches(stencil.DefaultWidth, stencil.DefaultUnit ?? VisioMeasurementUnit.Inches), shape.Width.ToInches(), 3);
-            Assert.Equal(ToInches(stencil.DefaultHeight, stencil.DefaultUnit ?? VisioMeasurementUnit.Inches), shape.Height.ToInches(), 3);
+            Assert.Equal(stencil.DefaultWidth.ToInches(), shape.Width.ToInches(), 3);
+            Assert.Equal(stencil.DefaultHeight.ToInches(), shape.Height.ToInches(), 3);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void GraphDiagramBuilderBudgetsLayoutFromActualStencilDimensions() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
-            VisioStencilShape largeStencil = new("large-device", "Large Device", "Process", "Custom", 4.2, 1.8);
+            VisioStencilShape largeStencil = new("large-device", "Large Device", "Process", "Custom", OfficeLength.Inches(4.2), OfficeLength.Inches(1.8));
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .GraphDiagram("Large Stencil Graph", graph => graph
@@ -272,7 +272,7 @@ namespace OfficeIMO.Tests {
             VisioShape left = page.Shapes.Single(shape => shape.Id == "left");
             VisioShape right = page.Shapes.Single(shape => shape.Id == "right");
             Assert.True(page.Width.ToInches() >= 10D);
-            Assert.True(right.PinX.ToInches() - left.PinX.ToInches() > largeStencil.DefaultWidth);
+            Assert.True(right.PinX.ToInches() - left.PinX.ToInches() > largeStencil.DefaultWidth.ToInches());
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

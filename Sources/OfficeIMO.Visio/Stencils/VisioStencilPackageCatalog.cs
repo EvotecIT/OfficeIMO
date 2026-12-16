@@ -29,8 +29,8 @@ namespace OfficeIMO.Visio.Stencils {
             if (!File.Exists(path)) throw new FileNotFoundException("Visio package was not found.", path);
 
             options ??= new VisioStencilPackageLoadOptions();
-            if (options.DefaultWidth <= 0) throw new ArgumentOutOfRangeException(nameof(options.DefaultWidth), "Default width must be positive.");
-            if (options.DefaultHeight <= 0) throw new ArgumentOutOfRangeException(nameof(options.DefaultHeight), "Default height must be positive.");
+            if (options.DefaultWidthInches <= 0) throw new ArgumentOutOfRangeException(nameof(options.DefaultWidth), "Default width must be positive.");
+            if (options.DefaultHeightInches <= 0) throw new ArgumentOutOfRangeException(nameof(options.DefaultHeight), "Default height must be positive.");
 
             string fileName = Path.GetFileNameWithoutExtension(path);
             string extension = Path.GetExtension(path).TrimStart('.').ToLowerInvariant();
@@ -77,8 +77,8 @@ namespace OfficeIMO.Visio.Stencils {
                     .Where(value => !string.IsNullOrWhiteSpace(value))
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
-                double defaultWidth = options.DefaultWidth;
-                double defaultHeight = options.DefaultHeight;
+                double defaultWidth = options.DefaultWidthInches;
+                double defaultHeight = options.DefaultHeightInches;
                 VisioMeasurementUnit? defaultUnit = null;
                 VisioStencilPreviewImage? previewImage = null;
                 IReadOnlyList<VisioStencilConnectionPoint> sourceConnectionPoints = Array.Empty<VisioStencilConnectionPoint>();
@@ -104,8 +104,8 @@ namespace OfficeIMO.Visio.Stencils {
                     displayName,
                     master.NameU,
                     category,
-                    defaultWidth,
-                    defaultHeight,
+                    OfficeLength.Inches(defaultWidth),
+                    OfficeLength.Inches(defaultHeight),
                     keywords,
                     aliases,
                     tags,

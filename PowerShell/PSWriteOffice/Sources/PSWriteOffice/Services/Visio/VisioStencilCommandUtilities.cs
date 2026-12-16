@@ -102,8 +102,8 @@ internal static class VisioStencilCommandUtilities
         bool noLearnMasterDimensions,
         bool noPreviewImageMetadata,
         bool noConnectionPointMetadata,
-        double defaultWidth,
-        double defaultHeight)
+        OfficeIMO.OfficeLength defaultWidth,
+        OfficeIMO.OfficeLength defaultHeight)
     {
         return new VisioStencilPackageLoadOptions
         {

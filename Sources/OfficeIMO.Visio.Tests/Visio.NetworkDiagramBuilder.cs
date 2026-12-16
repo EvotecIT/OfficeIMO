@@ -145,10 +145,10 @@ namespace OfficeIMO.Tests {
                     .Switch("core", "Core", 2, 0)
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink")
-                    .Callout(" firewall ", "firewall-note", "Inbound traffic inspection", 5.6, 6.2, options => {
-                        options.Width = 2.55;
-                        options.Height = 0.72;
-                        options.RouteOffset = 0.1;
+                    .Callout(" firewall ", "firewall-note", "Inbound traffic inspection", OfficeLength.Inches(5.6), OfficeLength.Inches(6.2), options => {
+                        options.Width = OfficeLength.Inches(2.55);
+                        options.Height = OfficeLength.Inches(0.72);
+                        options.RouteOffset = OfficeLength.Inches(0.1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -184,11 +184,11 @@ namespace OfficeIMO.Tests {
                     .Switch("core", "Core", 2, 0)
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink")
-                    .Callout("firewall", "firewall-note", "Inspect and log inbound traffic", VisioSide.Top, 0.4, options => {
-                        options.Width = 2.55;
-                        options.Height = 0.72;
+                    .Callout("firewall", "firewall-note", "Inspect and log inbound traffic", VisioSide.Top, OfficeLength.Inches(0.4), options => {
+                        options.Width = OfficeLength.Inches(2.55);
+                        options.Height = OfficeLength.Inches(0.72);
                     })
-                    .Callout("core", "Redundant uplink target", VisioSide.Right, 0.3));
+                    .Callout("core", "Redundant uplink target", VisioSide.Right, OfficeLength.Inches(0.3)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape firewall = Assert.Single(page.Shapes, shape => shape.Id == "firewall");
@@ -216,8 +216,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .NetworkDiagram("Generated", network => network
                     .Switch("core", "Core", 0, 0)
-                    .Callout("core", "First note", 3.5, 4.5)
-                    .Callout("core", "Second note", 3.5, 3.6));
+                    .Callout("core", "First note", OfficeLength.Inches(3.5), OfficeLength.Inches(4.5))
+                    .Callout("core", "Second note", OfficeLength.Inches(3.5), OfficeLength.Inches(3.6)));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(new[] { "core-callout", "core-callout-2" }, page.Callouts().Select(shape => shape.Id).ToArray());
@@ -238,8 +238,8 @@ namespace OfficeIMO.Tests {
             wan.ShapeData.Add("Policy", "filtered");
             VisioNetworkLinkRecord uplink = new("firewall-core", "firewall", "core", VisioNetworkLinkKind.Trunk, "uplink");
             VisioNetworkCalloutRecord callout = new("core-note", "core", "Segmented trunk", VisioSide.Top) {
-                Width = 2.2,
-                Height = 0.62
+                Width = OfficeLength.Inches(2.2),
+                Height = OfficeLength.Inches(0.62)
             };
 
             VisioDocument document = VisioDocument.Create(filePath)
@@ -276,9 +276,9 @@ namespace OfficeIMO.Tests {
                     .Server("app", "App", 1, 0)
                     .Ethernet("core", "app", "generated")
                     .Links(new[] { explicitLink })
-                    .Callout("core", "core-note", "Metric note", 9, 7, options => {
-                        options.Width = 3;
-                        options.Height = 1;
+                    .Callout("core", "core-note", "Metric note", OfficeLength.Inches(9), OfficeLength.Inches(7), options => {
+                        options.Width = OfficeLength.Inches(3);
+                        options.Height = OfficeLength.Inches(1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -333,16 +333,16 @@ namespace OfficeIMO.Tests {
             ArgumentException unknownTarget = Assert.Throws<ArgumentException>(() =>
                 document.NetworkDiagram("Invalid", network => network
                     .Switch("core", "Core", 0, 0)
-                    .Callout("missing", "note", "No target", 4, 4)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException nodeCollision = Assert.Throws<ArgumentException>(() =>
                 document.NetworkDiagram("Invalid", network => network
                     .Switch("core", "Core", 0, 0)
-                    .Callout("core", "core", "Duplicate id", 4, 4)));
+                    .Callout("core", "core", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException zoneCollision = Assert.Throws<ArgumentException>(() =>
                 document.NetworkDiagram("Invalid", network => network
                     .Zone("edge", "Edge", 0, 0, 1, 1)
                     .Switch("core", "Core", 0, 0)
-                    .Callout("core", "edge", "Duplicate id", 4, 4)));
+                    .Callout("core", "edge", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown network node id", unknownTarget.Message);
             Assert.Contains("already exists", nodeCollision.Message);
@@ -360,7 +360,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.NetworkDiagram("Invalid", network => network
                     .Switch("core", "Core", 0, 0)
-                    .Callout("core", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("core", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);

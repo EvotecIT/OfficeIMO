@@ -147,11 +147,11 @@ namespace OfficeIMO.Tests {
                     .Service("jenkins", "Jenkins Server", 1, 1)
                     .Compute("agent", "Build Agent", 2, 1)
                     .ControlFlow("jenkins", "agent", "scale")
-                    .Callout("jenkins", "scale-note", "Scale agents on demand", 5.8, 6.6, options => {
-                        options.Width = 2.45;
-                        options.Height = 0.72;
+                    .Callout("jenkins", "scale-note", "Scale agents on demand", OfficeLength.Inches(5.8), OfficeLength.Inches(6.6), options => {
+                        options.Width = OfficeLength.Inches(2.45);
+                        options.Height = OfficeLength.Inches(0.72);
                         options.ShapeStyle = new VisioShapeStyle(Color.FromRgb(239, 246, 252), Color.FromRgb(0, 120, 212), 0.014);
-                        options.RouteOffset = 0.12;
+                        options.RouteOffset = OfficeLength.Inches(0.12);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -191,11 +191,11 @@ namespace OfficeIMO.Tests {
                     .Security("vault", "Key Vault", 1, 1)
                     .ControlFlow("jenkins", "agent", "scale")
                     .Dependency("jenkins", "vault", "secrets")
-                    .Callout("jenkins", "scale-note", "Scale agents automatically", VisioSide.Right, 0.45, options => {
-                        options.Width = 2.5;
-                        options.Height = 0.72;
+                    .Callout("jenkins", "scale-note", "Scale agents automatically", VisioSide.Right, OfficeLength.Inches(0.45), options => {
+                        options.Width = OfficeLength.Inches(2.5);
+                        options.Height = OfficeLength.Inches(0.72);
                     })
-                    .Callout("vault", "Managed identity boundary", VisioSide.Bottom, 0.25));
+                    .Callout("vault", "Managed identity boundary", VisioSide.Bottom, OfficeLength.Inches(0.25)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape jenkins = Assert.Single(page.Shapes, shape => shape.Id == "jenkins");
@@ -237,7 +237,7 @@ namespace OfficeIMO.Tests {
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
                 document.ArchitectureDiagram("Invalid", diagram => diagram
                     .Service("api", "API", 0, 0)
-                    .Callout("missing", "note", "No target", 3, 3)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(3), OfficeLength.Inches(3))));
 
             Assert.Contains("Unknown architecture component id", exception.Message);
         }
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
             ArgumentException exception = Assert.Throws<ArgumentException>(() =>
                 document.ArchitectureDiagram("Invalid", diagram => diagram
                     .Service("api", "API", 0, 0)
-                    .Callout("api", "api", "Duplicate id", 3, 3)));
+                    .Callout("api", "api", "Duplicate id", OfficeLength.Inches(3), OfficeLength.Inches(3))));
 
             Assert.Contains("already exists", exception.Message);
         }
@@ -277,7 +277,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.ArchitectureDiagram("Invalid", diagram => diagram
                     .Service("api", "API", 0, 0)
-                    .Callout("api", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("api", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);

@@ -316,9 +316,9 @@ namespace OfficeIMO.Visio {
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
                     .PageSize(OfficeLength.Inches(16.5), OfficeLength.Inches(7.5))
-                    .Margins(0.8, 0.85, 0.8, 0.75)
-                    .NodeSize(1.35, 0.74)
-                    .Spacing(0.72, 0.86)
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.85), OfficeLength.Inches(0.8), OfficeLength.Inches(0.75))
+                    .NodeSize(OfficeLength.Inches(1.35), OfficeLength.Inches(0.74))
+                    .Spacing(OfficeLength.Inches(0.72), OfficeLength.Inches(0.86))
                     .Import(
                         new[] { engineer, repository, pipeline, agent, registry, cluster, secrets, monitor },
                         new[] { commit, trigger, schedule, publish, deploy, secretFlow, telemetry, onCall },
@@ -416,9 +416,9 @@ namespace OfficeIMO.Visio {
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
                     .PageSize(OfficeLength.Inches(17.2), OfficeLength.Inches(7.8))
-                    .Margins(0.8, 0.85, 0.8, 0.75)
-                    .NodeSize(1.35, 0.74)
-                    .Spacing(0.78, 0.86)
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.85), OfficeLength.Inches(0.8), OfficeLength.Inches(0.75))
+                    .NodeSize(OfficeLength.Inches(1.35), OfficeLength.Inches(0.74))
+                    .Spacing(OfficeLength.Inches(0.78), OfficeLength.Inches(0.86))
                     .Import(
                         new[] { user, device, app, idp, policy, mfa, groups, audit },
                         new[] { launch, request, redirect, evaluate, challenge, claims, token, evidence, review },
@@ -519,9 +519,9 @@ namespace OfficeIMO.Visio {
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
                     .PageSize(OfficeLength.Inches(18.4), OfficeLength.Inches(8.1))
-                    .Margins(0.8, 0.85, 0.8, 0.75)
-                    .NodeSize(1.35, 0.74)
-                    .Spacing(0.74, 0.84)
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.85), OfficeLength.Inches(0.8), OfficeLength.Inches(0.75))
+                    .NodeSize(OfficeLength.Inches(1.35), OfficeLength.Inches(0.74))
+                    .Spacing(OfficeLength.Inches(0.74), OfficeLength.Inches(0.84))
                     .Import(
                         new[] { ingress, frontend, api, worker, config, secrets, stream, database, monitor },
                         new[] { route, callApi, enqueue, consume, write, configFlow, secretFlow, tracesApi, tracesWorker },
@@ -628,9 +628,9 @@ namespace OfficeIMO.Visio {
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
                     .PageSize(OfficeLength.Inches(19.2), OfficeLength.Inches(9.4))
-                    .Margins(0.8, 0.85, 0.8, 0.75)
-                    .NodeSize(1.35, 0.74)
-                    .Spacing(0.76, 1.3)
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.85), OfficeLength.Inches(0.8), OfficeLength.Inches(0.75))
+                    .NodeSize(OfficeLength.Inches(1.35), OfficeLength.Inches(0.74))
+                    .Spacing(OfficeLength.Inches(0.76), OfficeLength.Inches(1.3))
                     .Import(
                         new[] { users, edge, waf, portal, api, events, worker, sql, lake, monitor },
                         new[] { browse, inspect, route, call, query, publish, trigger, export, telemetry, ops },
@@ -694,9 +694,9 @@ namespace OfficeIMO.Visio {
                     .Title("Payment Timeout - Incident Runbook Sequence")
                     .Theme(VisioStyleTheme.DarkSafe())
                     .PageSize(OfficeLength.Inches(16), OfficeLength.Inches(7.8))
-                    .Margins(0.8, 0.75, 0.8, 0.75)
-                    .ParticipantSize(1.25, 0.62)
-                    .Spacing(1.45, 0.7, 0.68)
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.75), OfficeLength.Inches(0.8), OfficeLength.Inches(0.75))
+                    .ParticipantSize(OfficeLength.Inches(1.25), OfficeLength.Inches(0.62))
+                    .Spacing(OfficeLength.Inches(1.45), OfficeLength.Inches(0.7), OfficeLength.Inches(0.68))
                     .Import(participants, messages, activations, fragments, operands, notes));
         }
 
@@ -754,13 +754,13 @@ namespace OfficeIMO.Visio {
             VisioNetworkLinkRecord guestAccess = CreateNetworkLink("access-wifi", "access", "wifi", VisioNetworkLinkKind.Wireless, "guest", "VLAN", "90");
             VisioNetworkLinkRecord telemetry = CreateNetworkLink("siem-admin", "siem", "admin", VisioNetworkLinkKind.Management, "ops", "Signal", "syslog");
 
-            VisioNetworkCalloutRecord segmentation = new("segmentation-note", "wifi", "VLAN 20/30; guest isolated", VisioSide.Bottom, 0.45) {
-                Width = 2.7,
-                Height = 0.72
+            VisioNetworkCalloutRecord segmentation = new("segmentation-note", "wifi", "VLAN 20/30; guest isolated", VisioSide.Bottom, OfficeLength.Inches(0.45)) {
+                Width = OfficeLength.Inches(2.7),
+                Height = OfficeLength.Inches(0.72)
             };
-            VisioNetworkCalloutRecord database = new("db-note", "db", "Restricted data path", VisioSide.Bottom, 0.35) {
-                Width = 2.3,
-                Height = 0.62
+            VisioNetworkCalloutRecord database = new("db-note", "db", "Restricted data path", VisioSide.Bottom, OfficeLength.Inches(0.35)) {
+                Width = OfficeLength.Inches(2.3),
+                Height = OfficeLength.Inches(0.62)
             };
 
             return VisioDocument.Create(path)
@@ -768,9 +768,9 @@ namespace OfficeIMO.Visio {
                     .Title("Branch Network - Segmented Access")
                     .Theme(VisioStyleTheme.Enterprise())
                     .PageSize(OfficeLength.Inches(21.0), OfficeLength.Inches(10.8))
-                    .Margins(0.85, 0.85)
-                    .Spacing(1.18, 0.95)
-                    .NodeSize(1.35, 0.78)
+                    .Margins(OfficeLength.Inches(0.85), OfficeLength.Inches(0.85))
+                    .Spacing(OfficeLength.Inches(1.18), OfficeLength.Inches(0.95))
+                    .NodeSize(OfficeLength.Inches(1.35), OfficeLength.Inches(0.78))
                     .Import(
                         new[] { perimeter, serverZone, dataZone, clientZone, guestZone, opsZone },
                         new[] { internet, edge, core, jump, app, db, backup, access, finance, support, wifi, siem, admin, legend },

@@ -127,13 +127,13 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Sets flowchart-specific node dimensions without introducing a second visual theme.</summary>
         public VisioFlowchartBuilder LayoutOptions(VisioFlowchartLayoutOptions options) {
             ArgumentNullException.ThrowIfNull(options);
-            ValidatePositive(options.ProcessWidth, nameof(options));
-            ValidatePositive(options.ProcessHeight, nameof(options));
-            ValidatePositive(options.DecisionWidth, nameof(options));
-            ValidatePositive(options.DecisionHeight, nameof(options));
-            ValidatePositive(options.TerminatorWidth, nameof(options));
-            ValidatePositive(options.TerminatorHeight, nameof(options));
-            ValidatePositive(options.MarkerDiameter, nameof(options));
+            ValidatePositive(options.ProcessWidthInches, nameof(options));
+            ValidatePositive(options.ProcessHeightInches, nameof(options));
+            ValidatePositive(options.DecisionWidthInches, nameof(options));
+            ValidatePositive(options.DecisionHeightInches, nameof(options));
+            ValidatePositive(options.TerminatorWidthInches, nameof(options));
+            ValidatePositive(options.TerminatorHeightInches, nameof(options));
+            ValidatePositive(options.MarkerDiameterInches, nameof(options));
             _layoutOptions = options.Clone();
             return this;
         }
@@ -149,25 +149,28 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         /// <summary>Sets vertical spacing between generated nodes.</summary>
-        public VisioFlowchartBuilder Spacing(double verticalGap) {
-            ValidateNonNegative(verticalGap, nameof(verticalGap));
-            _verticalGap = verticalGap;
+        public VisioFlowchartBuilder Spacing(OfficeLength verticalGap) {
+            double verticalGapInches = verticalGap.ToInches();
+            ValidateNonNegative(verticalGapInches, nameof(verticalGap));
+            _verticalGap = verticalGapInches;
             return this;
         }
 
         /// <summary>Adds a centered editable title above the generated flowchart.</summary>
-        public VisioFlowchartBuilder Title(string? text = null, string id = "title", double height = 0.45, double gap = 0.35) {
+        public VisioFlowchartBuilder Title(string? text = null, string id = "title", OfficeLength? height = null, OfficeLength? gap = null) {
+            double heightInches = (height ?? OfficeLength.Inches(0.45D)).ToInches();
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedId = RequireId(id, nameof(id), "Title id");
             if (IsIdInUse(normalizedId)) {
                 throw new ArgumentException($"A flowchart item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(gapInches, nameof(gap));
             _titleText = string.IsNullOrWhiteSpace(text) ? _pageName : text;
             _titleId = normalizedId;
-            _titleHeight = height;
-            _titleGap = gap;
+            _titleHeight = heightInches;
+            _titleGap = gapInches;
             return this;
         }
 
@@ -176,10 +179,11 @@ namespace OfficeIMO.Visio.Diagrams {
         /// </summary>
         /// <param name="enabled">Whether explicit non-linear connectors should be routed around the main flow.</param>
         /// <param name="laneSpacing">Distance from the connected shapes to the generated side lane.</param>
-        public VisioFlowchartBuilder RouteBranches(bool enabled = true, double laneSpacing = 0.45) {
-            ValidatePositive(laneSpacing, nameof(laneSpacing));
+        public VisioFlowchartBuilder RouteBranches(bool enabled = true, OfficeLength? laneSpacing = null) {
+            double laneSpacingInches = (laneSpacing ?? OfficeLength.Inches(0.45D)).ToInches();
+            ValidatePositive(laneSpacingInches, nameof(laneSpacing));
             _routeBranches = enabled;
-            _branchLaneSpacing = laneSpacing;
+            _branchLaneSpacing = laneSpacingInches;
             return this;
         }
 
@@ -218,14 +222,16 @@ namespace OfficeIMO.Visio.Diagrams {
         public VisioFlowchartBuilder Branch(string fromId, string label, string toId) => Connect(fromId, toId, label);
 
         /// <summary>Adds a semantic callout connected to a known flowchart node using a generated callout id.</summary>
-        public VisioFlowchartBuilder Callout(string targetId, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioFlowchartBuilder Callout(string targetId, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, pinX, pinY, configure);
         }
 
         /// <summary>Adds a semantic callout connected to a known flowchart node.</summary>
-        public VisioFlowchartBuilder Callout(string targetId, string id, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioFlowchartBuilder Callout(string targetId, string id, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
+            double pinXInches = pinX.ToInches();
+            double pinYInches = pinY.ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
@@ -233,25 +239,26 @@ namespace OfficeIMO.Visio.Diagrams {
                 throw new ArgumentException($"A flowchart item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidateFinite(pinX, nameof(pinX));
-            ValidateFinite(pinY, nameof(pinY));
+            ValidateFinite(pinXInches, nameof(pinX));
+            ValidateFinite(pinYInches, nameof(pinY));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinX, pinY, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinXInches, pinYInches, options));
             return this;
         }
 
         /// <summary>Adds a semantic callout placed beside a known flowchart node using a generated callout id.</summary>
-        public VisioFlowchartBuilder Callout(string targetId, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioFlowchartBuilder Callout(string targetId, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, placement, gap, configure);
         }
 
         /// <summary>Adds a semantic callout placed beside a known flowchart node.</summary>
-        public VisioFlowchartBuilder Callout(string targetId, string id, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioFlowchartBuilder Callout(string targetId, string id, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownNode(normalizedTargetId, nameof(targetId));
@@ -260,12 +267,12 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             ValidatePlacement(placement, nameof(placement));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidateNonNegative(gapInches, nameof(gap));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gap, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gapInches, options));
             return this;
         }
 
@@ -472,7 +479,7 @@ namespace OfficeIMO.Visio.Diagrams {
             return new VisioCalloutOptions {
                 ShapeStyle = shapeStyle,
                 LeaderStyle = leaderStyle,
-                RouteOffset = 0.08D
+                RouteOffset = OfficeLength.Inches(0.08D)
             };
         }
 
@@ -493,7 +500,7 @@ namespace OfficeIMO.Visio.Diagrams {
 
             if (from.Shape != null && to.Shape != null) {
                 double horizontalDistance = Math.Abs(to.Shape.PinXInches - from.Shape.PinXInches);
-                return horizontalDistance > Math.Max(_layoutOptions.ProcessWidth, _layoutOptions.DecisionWidth) * 0.9D;
+                return horizontalDistance > Math.Max(_layoutOptions.ProcessWidthInches, _layoutOptions.DecisionWidthInches) * 0.9D;
             }
 
             return false;
@@ -554,25 +561,25 @@ namespace OfficeIMO.Visio.Diagrams {
         private void GetNodeSize(VisioFlowchartNodeKind kind, out double width, out double height) {
             switch (kind) {
                 case VisioFlowchartNodeKind.Decision:
-                    width = _layoutOptions.DecisionWidth;
-                    height = _layoutOptions.DecisionHeight;
+                    width = _layoutOptions.DecisionWidthInches;
+                    height = _layoutOptions.DecisionHeightInches;
                     break;
                 case VisioFlowchartNodeKind.Start:
                 case VisioFlowchartNodeKind.End:
-                    width = _layoutOptions.TerminatorWidth;
-                    height = _layoutOptions.TerminatorHeight;
+                    width = _layoutOptions.TerminatorWidthInches;
+                    height = _layoutOptions.TerminatorHeightInches;
                     break;
                 case VisioFlowchartNodeKind.Continuation:
-                    width = _layoutOptions.MarkerDiameter;
-                    height = _layoutOptions.MarkerDiameter;
+                    width = _layoutOptions.MarkerDiameterInches;
+                    height = _layoutOptions.MarkerDiameterInches;
                     break;
                 case VisioFlowchartNodeKind.OffPageReference:
-                    width = _layoutOptions.MarkerDiameter * 1.35;
-                    height = _layoutOptions.MarkerDiameter * 1.35;
+                    width = _layoutOptions.MarkerDiameterInches * 1.35;
+                    height = _layoutOptions.MarkerDiameterInches * 1.35;
                     break;
                 default:
-                    width = _layoutOptions.ProcessWidth;
-                    height = _layoutOptions.ProcessHeight;
+                    width = _layoutOptions.ProcessWidthInches;
+                    height = _layoutOptions.ProcessHeightInches;
                     break;
             }
         }

@@ -111,9 +111,9 @@ namespace OfficeIMO.Visio {
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
                     .PageSize(OfficeLength.Inches(18.5), OfficeLength.Inches(9.6))
-                    .Margins(0.8, 0.95, 0.8, 0.85)
-                    .NodeSize(1.38, 0.76)
-                    .Spacing(0.78, 1.5)
+                    .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.95), OfficeLength.Inches(0.8), OfficeLength.Inches(0.85))
+                    .NodeSize(OfficeLength.Inches(1.38), OfficeLength.Inches(0.76))
+                    .Spacing(OfficeLength.Inches(0.78), OfficeLength.Inches(1.5))
                     .Import(
                         new[] { requester, ticket, manager, policy, pam, vault, target, audit, siem },
                         new[] { request, approve, evaluate, grant, checkout, session, sessionLog, alert, review },

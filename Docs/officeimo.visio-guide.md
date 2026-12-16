@@ -510,7 +510,7 @@ VisioDocument.Create("flowchart.vsdx")
     .Flowchart("Property buying flowchart", flow => flow
         .Title()
         .Layout(VisioFlowchartLayout.TwoColumnContinuation)
-        .RouteBranches(laneSpacing: 0.5)
+        .RouteBranches(laneSpacing: OfficeLength.Inches(0.5))
         .Start("start", "Start with an agent\nyou trust")
         .Step("consult", "Consult with agent to\ndetermine needs")
         .Decision("agreement", "Agreement?")

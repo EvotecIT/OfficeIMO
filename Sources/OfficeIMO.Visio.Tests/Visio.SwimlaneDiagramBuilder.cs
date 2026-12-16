@@ -225,10 +225,10 @@ namespace OfficeIMO.Tests {
                     swim.Step("pick", "Pick items", "ops", "approval");
                     swim.Flow("start", "approved");
                     swim.Handoff("approved", "pick", "yes");
-                    swim.Callout("approved", "approval-note", "Escalate exceptions before fulfillment", 7.8, 5.9, options => {
-                        options.Width = 2.8;
-                        options.Height = 0.72;
-                        options.RouteOffset = 0.12;
+                    swim.Callout("approved", "approval-note", "Escalate exceptions before fulfillment", OfficeLength.Inches(7.8), OfficeLength.Inches(5.9), options => {
+                        options.Width = OfficeLength.Inches(2.8);
+                        options.Height = OfficeLength.Inches(0.72);
+                        options.RouteOffset = OfficeLength.Inches(0.12);
                     }); });
 
             VisioPage page = Assert.Single(document.Pages);
@@ -267,10 +267,10 @@ namespace OfficeIMO.Tests {
                     swim.End("ship", "Ship order", "ops", "fulfill");
                     swim.Flow("qualify", "approved");
                     swim.Handoff("approved", "ship");
-                    swim.Callout("approved", "approval-note", "Escalate exceptions before fulfillment", VisioSide.Right, 0.45, options => {
-                        options.Width = 2.65;
-                        options.Height = 0.72;
-                    }); swim.Callout("qualify", "Confirm account owner", VisioSide.Left, 0.25); });
+                    swim.Callout("approved", "approval-note", "Escalate exceptions before fulfillment", VisioSide.Right, OfficeLength.Inches(0.45), options => {
+                        options.Width = OfficeLength.Inches(2.65);
+                        options.Height = OfficeLength.Inches(0.72);
+                    }); swim.Callout("qualify", "Confirm account owner", VisioSide.Left, OfficeLength.Inches(0.25)); });
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape approved = Assert.Single(page.Shapes, shape => shape.Id == "approved");
@@ -300,8 +300,8 @@ namespace OfficeIMO.Tests {
                     swim.Lane("ops", "Operations");
                     swim.Phase("work", "Work");
                     swim.Step("review", "Review", "ops", "work");
-                    swim.Callout("review", "First note", 5.3, 5.8);
-                    swim.Callout("review", "Second note", 5.3, 4.9);
+                    swim.Callout("review", "First note", OfficeLength.Inches(5.3), OfficeLength.Inches(5.8));
+                    swim.Callout("review", "Second note", OfficeLength.Inches(5.3), OfficeLength.Inches(4.9));
                 });
 
             VisioPage page = Assert.Single(document.Pages);
@@ -337,21 +337,21 @@ namespace OfficeIMO.Tests {
                     swim.Lane("sales", "Sales");
                     swim.Phase("review", "Review");
                     swim.Step("qualify", "Qualify", "sales", "review");
-                    swim.Callout("missing", "note", "No target", 4, 4);
+                    swim.Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4));
                 }));
             ArgumentException activityCollision = Assert.Throws<ArgumentException>(() =>
                 document.SwimlaneDiagram("Invalid", swim => {
                     swim.Lane("sales", "Sales");
                     swim.Phase("review", "Review");
                     swim.Step("qualify", "Qualify", "sales", "review");
-                    swim.Callout("qualify", "qualify", "Duplicate id", 4, 4);
+                    swim.Callout("qualify", "qualify", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4));
                 }));
             ArgumentException laneCollision = Assert.Throws<ArgumentException>(() =>
                 document.SwimlaneDiagram("Invalid", swim => {
                     swim.Lane("sales", "Sales");
                     swim.Phase("review", "Review");
                     swim.Step("qualify", "Qualify", "sales", "review");
-                    swim.Callout("qualify", "lane-sales", "Duplicate id", 4, 4);
+                    swim.Callout("qualify", "lane-sales", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4));
                 }));
 
             Assert.Contains("Unknown swimlane activity id", unknownTarget.Message);
@@ -375,7 +375,7 @@ namespace OfficeIMO.Tests {
                     swim.Lane("ops", "Operations");
                     swim.Phase("review", "Review");
                     swim.Step("review", "Review", "ops", "review");
-                    swim.Callout("review", "Invalid", VisioSide.Right, double.NaN);
+                    swim.Callout("review", "Invalid", VisioSide.Right, OfficeLength.Inches(-1));
                 }));
 
             Assert.Contains("Placement must be", autoPlacement.Message);

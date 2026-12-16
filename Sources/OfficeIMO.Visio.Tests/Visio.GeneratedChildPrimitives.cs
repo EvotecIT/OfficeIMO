@@ -56,7 +56,7 @@ public sealed class VisioGeneratedChildPrimitivesTests {
 
     [Fact]
     public void RootStencilSemanticsDoNotReplaceReferencedChildPrimitives() {
-        var stencil = new VisioStencilShape("flow.startend", "Start/End", "Ellipse", "Flowchart", 6, 2,
+        var stencil = new VisioStencilShape("flow.startend", "Start/End", "Ellipse", "Flowchart", OfficeLength.Inches(6), OfficeLength.Inches(2),
             tags: new[] { "Terminator" });
         var groupDocument = VisioDocument.Create();
         var groupMaster = groupDocument.RegisterMaster("Ellipse", Blueprint());

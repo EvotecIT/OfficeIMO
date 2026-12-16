@@ -8,55 +8,55 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Initializes a new stencil shape definition.
         /// </summary>
-        public VisioStencilShape(string id, string name, string masterNameU, string category, double defaultWidth, double defaultHeight, IEnumerable<string>? keywords = null, IEnumerable<string>? aliases = null, IEnumerable<string>? tags = null, string? iconNameU = null)
+        public VisioStencilShape(string id, string name, string masterNameU, string category, OfficeLength defaultWidth, OfficeLength defaultHeight, IEnumerable<string>? keywords = null, IEnumerable<string>? aliases = null, IEnumerable<string>? tags = null, string? iconNameU = null)
             : this(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, null) {
         }
 
         /// <summary>
-        /// Initializes a new stencil shape definition with an explicit default-size unit.
+        /// Initializes a new stencil shape definition with the unit the source catalog records its default size in.
         /// </summary>
-        public VisioStencilShape(string id, string name, string masterNameU, string category, double defaultWidth, double defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit)
+        public VisioStencilShape(string id, string name, string masterNameU, string category, OfficeLength defaultWidth, OfficeLength defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit)
             : this(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit, null) {
         }
 
         /// <summary>
         /// Initializes a new stencil shape definition with source package metadata.
         /// </summary>
-        public VisioStencilShape(string id, string name, string masterNameU, string category, double defaultWidth, double defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath)
+        public VisioStencilShape(string id, string name, string masterNameU, string category, OfficeLength defaultWidth, OfficeLength defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath)
             : this(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit, sourcePackagePath, null) {
         }
 
         /// <summary>
         /// Initializes a new stencil shape definition with source package and preview image metadata.
         /// </summary>
-        public VisioStencilShape(string id, string name, string masterNameU, string category, double defaultWidth, double defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath, VisioStencilPreviewImage? previewImage)
+        public VisioStencilShape(string id, string name, string masterNameU, string category, OfficeLength defaultWidth, OfficeLength defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath, VisioStencilPreviewImage? previewImage)
             : this(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit, sourcePackagePath, previewImage, null) {
         }
 
         /// <summary>
         /// Initializes a new stencil shape definition with source package, preview image, and connection point metadata.
         /// </summary>
-        public VisioStencilShape(string id, string name, string masterNameU, string category, double defaultWidth, double defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath, VisioStencilPreviewImage? previewImage, IEnumerable<VisioStencilConnectionPoint>? sourceConnectionPoints)
+        public VisioStencilShape(string id, string name, string masterNameU, string category, OfficeLength defaultWidth, OfficeLength defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath, VisioStencilPreviewImage? previewImage, IEnumerable<VisioStencilConnectionPoint>? sourceConnectionPoints)
             : this(id, name, masterNameU, category, defaultWidth, defaultHeight, keywords, aliases, tags, iconNameU, defaultUnit, sourcePackagePath, previewImage, sourceConnectionPoints, true, null, null) {
         }
 
         /// <summary>
         /// Initializes a new stencil shape definition with source package, preview image, connection point, support, and licensing metadata.
         /// </summary>
-        public VisioStencilShape(string id, string name, string masterNameU, string category, double defaultWidth, double defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath, VisioStencilPreviewImage? previewImage, IEnumerable<VisioStencilConnectionPoint>? sourceConnectionPoints, bool isSupported = true, string? sourceLicense = null, string? sourceAttribution = null) {
+        public VisioStencilShape(string id, string name, string masterNameU, string category, OfficeLength defaultWidth, OfficeLength defaultHeight, IEnumerable<string>? keywords, IEnumerable<string>? aliases, IEnumerable<string>? tags, string? iconNameU, VisioMeasurementUnit? defaultUnit, string? sourcePackagePath, VisioStencilPreviewImage? previewImage, IEnumerable<VisioStencilConnectionPoint>? sourceConnectionPoints, bool isSupported = true, string? sourceLicense = null, string? sourceAttribution = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             ArgumentException.ThrowIfNullOrWhiteSpace(masterNameU);
             ArgumentException.ThrowIfNullOrWhiteSpace(category);
-            if (defaultWidth <= 0) throw new ArgumentOutOfRangeException(nameof(defaultWidth), "Default width must be positive.");
-            if (defaultHeight <= 0) throw new ArgumentOutOfRangeException(nameof(defaultHeight), "Default height must be positive.");
+            if (defaultWidth <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(defaultWidth), "Default width must be positive.");
+            if (defaultHeight <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(defaultHeight), "Default height must be positive.");
 
             Id = ValidateXmlValue(id, nameof(id));
             Name = ValidateXmlValue(name, nameof(name));
             MasterNameU = ValidateXmlValue(masterNameU, nameof(masterNameU));
             Category = ValidateXmlValue(category, nameof(category));
-            DefaultWidth = defaultWidth;
-            DefaultHeight = defaultHeight;
+            DefaultWidthInches = defaultWidth.ToInches();
+            DefaultHeightInches = defaultHeight.ToInches();
             Keywords = ValidateXmlValues(keywords, nameof(keywords))
                 .Where(keyword => !string.IsNullOrWhiteSpace(keyword))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -111,18 +111,22 @@ namespace OfficeIMO.Visio.Stencils {
         public string Category { get; }
 
         /// <summary>
-        /// Gets the default shape width in the caller's placement unit.
+        /// Gets the default shape width.
         /// </summary>
-        public double DefaultWidth { get; }
+        public OfficeLength DefaultWidth => OfficeLength.Inches(DefaultWidthInches);
+
+        internal double DefaultWidthInches { get; }
 
         /// <summary>
-        /// Gets the default shape height in the caller's placement unit.
+        /// Gets the default shape height.
         /// </summary>
-        public double DefaultHeight { get; }
+        public OfficeLength DefaultHeight => OfficeLength.Inches(DefaultHeightInches);
+
+        internal double DefaultHeightInches { get; }
 
         /// <summary>
-        /// Gets the unit used by the default size, when it is fixed by the source catalog.
-        /// When null, default sizes are interpreted in the caller's placement unit.
+        /// Gets the unit the source catalog uses to record the default size, when it names one.
+        /// The default size itself is physical: see <see cref="DefaultWidth"/> and <see cref="DefaultHeight"/>.
         /// </summary>
         public VisioMeasurementUnit? DefaultUnit { get; }
 

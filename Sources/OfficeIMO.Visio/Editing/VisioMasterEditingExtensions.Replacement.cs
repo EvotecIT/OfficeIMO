@@ -72,9 +72,8 @@ public static partial class VisioMasterEditingExtensions {
             throw new NotSupportedException("Replacement definitions must be separate from the edited page instances.");
         double? width = null, height = null;
         if (resize) {
-            VisioMeasurementUnit unit = stencil?.DefaultUnit ?? page.DefaultUnit;
-            width = stencil == null ? master.Shape.WidthInches : stencil.DefaultWidth.ToInches(unit);
-            height = stencil == null ? master.Shape.HeightInches : stencil.DefaultHeight.ToInches(unit);
+            width = stencil == null ? master.Shape.WidthInches : stencil.DefaultWidthInches;
+            height = stencil == null ? master.Shape.HeightInches : stencil.DefaultHeightInches;
         }
         Action applyFrames = VisioShapeResizing.PrepareMasterReplacement(page, roots, definitions, width, height, references, addedChildren);
         var textResolver = new VisioNativeTextStyleResolver(page.OwnerDocument, default);

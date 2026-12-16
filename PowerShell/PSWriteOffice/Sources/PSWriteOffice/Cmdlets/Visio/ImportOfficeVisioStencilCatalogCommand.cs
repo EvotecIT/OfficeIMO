@@ -108,7 +108,7 @@ public sealed class ImportOfficeVisioStencilCatalogCommand : OfficeCmdlet {
         if (catalog == null) {
             var options = VisioStencilCommandUtilities.BuildPackageLoadOptions(CatalogName, Category, IdPrefix, MasterName,
                 IncludeUnsupportedMasters, NoLearnMasterDimensions, NoPreviewImageMetadata, NoConnectionPointMetadata,
-                (DefaultWidth ?? OfficeLength.Inches(1.8)).ToInches(), (DefaultHeight ?? OfficeLength.Inches(0.9)).ToInches());
+                DefaultWidth ?? OfficeLength.Inches(1.8), DefaultHeight ?? OfficeLength.Inches(0.9));
             if (Installed) catalog = VisioStencilPackageCatalog.LoadMany(VisioStencilPackageCatalog.DiscoverInstalledVisioPackages(), options);
             else {
                 var paths = new List<string>();

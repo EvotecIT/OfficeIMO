@@ -96,7 +96,7 @@ public sealed partial class VisioMasterReplacementTests {
         Assert.Throws<NotSupportedException>(() => {
             if (overload == "name") selected.ReplaceMaster("Ellipse");
             else if (overload == "master") selected.ReplaceMaster(replacement);
-            else selected.ReplaceMaster(new VisioStencilShape("oval", "Oval", "Ellipse", "Shapes", 1, 1));
+            else selected.ReplaceMaster(new VisioStencilShape("oval", "Oval", "Ellipse", "Shapes", OfficeLength.Inches(1), OfficeLength.Inches(1)));
         });
         Assert.Equal(before, document.ToVdx().Value);
         Assert.Equal(masters, document.Masters.ToArray()); Assert.False(document.TryGetMaster("Ellipse", out _));

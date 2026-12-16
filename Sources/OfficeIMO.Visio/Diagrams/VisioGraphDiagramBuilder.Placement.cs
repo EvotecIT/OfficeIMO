@@ -22,10 +22,10 @@ namespace OfficeIMO.Visio.Diagrams {
         private void AssignPreservedCoordinates() {
             foreach (NodeItem node in _nodes) {
                 var placement = node.Placement ?? throw new InvalidOperationException("Node '" + node.Id + "' requires explicit bounds when preserving layout.");
-                node.PinX = placement.PinX; node.PinY = placement.PinY;
+                node.PinX = placement.PinXInches; node.PinY = placement.PinYInches;
                 if (_fitPageToGraph) {
-                    _pageWidth = Math.Max(_pageWidth, placement.PinX + placement.Width / 2 + _rightMargin);
-                    _pageHeight = Math.Max(_pageHeight, placement.PinY + placement.Height / 2 + _topMargin);
+                    _pageWidth = Math.Max(_pageWidth, placement.PinXInches + placement.WidthInches / 2 + _rightMargin);
+                    _pageHeight = Math.Max(_pageHeight, placement.PinYInches + placement.HeightInches / 2 + _topMargin);
                 }
             }
             if (_fitPageToGraph) foreach (ZoneItem zone in _zones) {
@@ -38,15 +38,15 @@ namespace OfficeIMO.Visio.Diagrams {
         private void ApplyPreservedRoute(VisioConnector connector, VisioGraphRoute route) {
             connector.RoutingKind = ConnectorKind.Straight;
             connector.RerouteBehavior = VisioConnectorRerouteBehavior.Never;
-            var first = route.Points[0];
-            var last = route.Points[route.Points.Count - 1];
+            var first = route.PointsInches[0];
+            var last = route.PointsInches[route.PointsInches.Count - 1];
             if (connector.From == null || connector.To == null)
                 throw new InvalidOperationException("Graph routes require attached endpoints.");
             connector.FromConnectionPoint = AddRouteEndpoint(connector.From, first.X, first.Y);
             connector.ToConnectionPoint = AddRouteEndpoint(connector.To, last.X, last.Y);
             connector.Waypoints.Clear();
-            for (int i = 1; i < route.Points.Count - 1; i++) {
-                var point = route.Points[i];
+            for (int i = 1; i < route.PointsInches.Count - 1; i++) {
+                var point = route.PointsInches[i];
                 connector.Waypoints.Add(new VisioConnectorWaypoint(point.X.ToInches(_unit), point.Y.ToInches(_unit)));
             }
         }
