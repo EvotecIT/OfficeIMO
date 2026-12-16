@@ -57,7 +57,9 @@ Searches the existing deck, edits the matched text box, and saves the presentati
 
 ### EXAMPLE 3
 ```powershell
-Set-OfficePowerPointShapeText -Type Title -Text 'Quarterly review'
+Open-OfficePowerPoint -Path ./Review.pptx {
+    Set-OfficePowerPointShapeText -Slide 1 -Type Title -Text 'Quarterly review'
+}
 ```
 
 
@@ -71,6 +73,7 @@ Open-OfficePowerPoint -Path ./Review.pptx {
 }
 ```
 
+Use Get-OfficePowerPointPlaceholder -Slide 2 inside the open presentation to check the placeholder types in your template.
 
 ## PARAMETERS
 

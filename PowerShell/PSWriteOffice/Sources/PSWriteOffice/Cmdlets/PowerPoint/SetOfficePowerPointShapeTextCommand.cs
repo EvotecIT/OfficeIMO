@@ -27,17 +27,20 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 ///   <para>Searches the existing deck, edits the matched text box, and saves the presentation.</para>
 /// </example>
 /// <example>
-///   <summary>Fill the current slide's title.</summary>
-///   <code>Set-OfficePowerPointShapeText -Type Title -Text 'Quarterly review'</code>
+///   <summary>Update an existing title placeholder on slide one.</summary>
+///   <code>Open-OfficePowerPoint -Path ./Review.pptx {
+///     Set-OfficePowerPointShapeText -Slide 1 -Type Title -Text 'Quarterly review'
+/// }</code>
 /// </example>
 /// <example>
-///   <summary>Fill a body placeholder with native rich paragraphs.</summary>
+///   <summary>Fill an existing Body placeholder on slide two with rich paragraphs.</summary>
 ///   <code>Open-OfficePowerPoint -Path ./Review.pptx {
 ///     Set-OfficePowerPointShapeText -Slide 2 -Type Body -Content {
 ///         PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
 ///         PowerPointParagraph 'All regions are operational.'
 ///     }
 /// }</code>
+///   <para>Use <c>Get-OfficePowerPointPlaceholder -Slide 2</c> inside the open presentation to check the placeholder types in your template.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePowerPointShapeText", DefaultParameterSetName = ParameterSetText)]
 [OutputType(typeof(PowerPointTextBox))]

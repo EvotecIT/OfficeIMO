@@ -228709,14 +228709,16 @@ its type, index and geometry. Use a New-OfficePowerPoint or Open-OfficePowerPoin
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Fill the current slide's title.</maml:title>
-        <dev:code>Set-OfficePowerPointShapeText -Type Title -Text 'Quarterly review'</dev:code>
+        <maml:title>Update an existing title placeholder on slide one.</maml:title>
+        <dev:code>Open-OfficePowerPoint -Path ./Review.pptx {
+                Set-OfficePowerPointShapeText -Slide 1 -Type Title -Text 'Quarterly review'
+            }</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
       </command:example>
       <command:example>
-        <maml:title>Fill a body placeholder with native rich paragraphs.</maml:title>
+        <maml:title>Fill an existing Body placeholder on slide two with rich paragraphs.</maml:title>
         <dev:code>Open-OfficePowerPoint -Path ./Review.pptx {
                 Set-OfficePowerPointShapeText -Slide 2 -Type Body -Content {
                     PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
@@ -228724,7 +228726,7 @@ its type, index and geometry. Use a New-OfficePowerPoint or Open-OfficePowerPoin
                 }
             }</dev:code>
         <dev:remarks>
-          <maml:para></maml:para>
+          <maml:para>Use Get-OfficePowerPointPlaceholder -Slide 2 inside the open presentation to check the placeholder types in your template.</maml:para>
         </dev:remarks>
       </command:example>
     </command:examples>
