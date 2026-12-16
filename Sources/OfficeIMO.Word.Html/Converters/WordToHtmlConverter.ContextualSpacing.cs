@@ -18,10 +18,11 @@ namespace OfficeIMO.Word.Html {
         }
 
         /// <summary>
-        /// The block Word lays out directly before (or after) <paramref name="node"/>. Block content controls and
-        /// custom XML elements don't change the layout, so they are looked through: the first paragraph in a control
-        /// is next to the block before the control, and a paragraph before a control is next to its first block.
-        /// A table cell's edge is not looked past.
+        /// The block Word lays out directly before (or after) <paramref name="node"/>. Block content controls, custom
+        /// XML elements and compatibility branches don't change the layout, so they are looked through: the first
+        /// paragraph in a control is next to the block before the control, and a paragraph before a control is next
+        /// to its first block. Of a compatibility branch, only the one Word shows counts. A table cell's edge is not
+        /// looked past.
         /// </summary>
         private static OfficeXmlNode AdjacentBlock(OfficeXmlNode node, bool before) {
             OfficeXmlNode current = node;
@@ -37,13 +38,12 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 current = candidate;
-                if (!IsBlockLevel(candidate)) {
+                OfficeXmlNode content = TransparentContent(candidate);
+                if (content.IsNone) {
+                    if (IsBlockLevel(candidate)) return candidate;
                     candidate = Sibling(candidate, before);
                     continue;
                 }
-
-                OfficeXmlNode content = TransparentContent(candidate);
-                if (content.IsNone) return candidate;
 
                 // Into the control: its first block going forwards, its last going back. An empty one is passed over.
                 OfficeXmlNode edge = before ? content.LastChild : content.FirstChild;
@@ -56,17 +56,28 @@ namespace OfficeIMO.Word.Html {
             return node.NextSibling;
         }
 
-        /// <summary>What a block content control or custom XML element holds, or none for any other block.</summary>
-        private static OfficeXmlNode TransparentContent(OfficeXmlNode block) {
-            if (block.IsW("sdt")) return block.WChild("sdtContent");
-            if (block.IsW("customXml")) return block;
+        /// <summary>
+        /// What a block content control or custom XML element holds, or the branch of a compatibility element that Word
+        /// shows; none for any other element.
+        /// </summary>
+        private static OfficeXmlNode TransparentContent(OfficeXmlNode element) {
+            if (!element.IsModelElement()) return OfficeXmlNode.None;
+            if (element.IsW("sdt")) return element.WChild("sdtContent");
+            if (element.IsW("customXml")) return element;
+            if (element.Is(WordXml.Mc, "AlternateContent")) return WordAlternateContentResolver.SelectBranch(element);
             return OfficeXmlNode.None;
         }
 
-        /// <summary>The block content control or custom XML element that <paramref name="parent"/> is the content of, or none.</summary>
+        /// <summary>
+        /// The block content control, custom XML element or compatibility element that <paramref name="parent"/> is the
+        /// content of, or none.
+        /// </summary>
         private static OfficeXmlNode TransparentContainer(OfficeXmlNode parent) {
             if (parent.IsW("sdtContent") && parent.Parent.IsW("sdt")) return parent.Parent;
             if (parent.IsW("customXml")) return parent;
+            if ((parent.Is(WordXml.Mc, "Choice") || parent.Is(WordXml.Mc, "Fallback")) && parent.Parent.Is(WordXml.Mc, "AlternateContent")) {
+                return parent.Parent;
+            }
             return OfficeXmlNode.None;
         }
 
