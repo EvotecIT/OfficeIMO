@@ -24,7 +24,7 @@ internal static class ReaderCommandUtilities
         OfficeDocumentReaderBuilder builder = CreateBuilder(options);
         if (maxConcurrentReads.HasValue)
         {
-            builder.WithMaxConcurrentReads(maxConcurrentReads.Value);
+            builder.MaxConcurrentReads(maxConcurrentReads.Value);
         }
 
         return builder.Build();

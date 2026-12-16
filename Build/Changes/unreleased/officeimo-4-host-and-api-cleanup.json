@@ -7,13 +7,20 @@
     "OfficeIMO.PowerPoint",
     "OfficeIMO.Tool",
     "OfficeIMO.Email",
-    "PSWriteOffice"
+    "PSWriteOffice",
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.GoogleWorkspace"
   ],
-  "description": "Use BodyContentsOnly for HTML input, a single set of PDF canvas methods and shared text search options in PowerPoint. PowerShell text updates return replacement counts. File commands check destinations before writing and respect WhatIf.",
+  "description": "Use BodyContentsOnly for HTML input, a single set of PDF canvas methods and shared text search options in PowerPoint. PowerShell text updates return replacement counts. File commands check destinations before writing and respect WhatIf. Reader builder settings and PDF paragraph direction update the receiver in place. The PDF test matrix, Google Workspace HTTP transport and tool request models are internal.",
   "breaking": [
     "pswriteoffice/host-commands",
     "html/body-contents",
     "pdf/canvas-overloads",
-    "powerpoint/composition-and-text-search"
+    "powerpoint/composition-and-text-search",
+    "pdf/paragraph-direction",
+    "pdf/rewrite-matrix",
+    "reader/reader-settings",
+    "other-formats/google-transport",
+    "other-formats/tool-iwork-options"
   ]
 }

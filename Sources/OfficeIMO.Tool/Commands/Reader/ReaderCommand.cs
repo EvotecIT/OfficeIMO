@@ -55,7 +55,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
                         ? ReaderPdfOptions.CreateIngestionProfile()
                         : new ReaderPdfOptions { IncludeMixedPageOcrCandidates = true }
                 })
-                .WithMaxConcurrentReads(parsed.Concurrency)
+                .MaxConcurrentReads(parsed.Concurrency)
                 .Build();
 
             return parsed.Command switch {

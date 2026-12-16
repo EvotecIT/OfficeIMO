@@ -148,7 +148,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddPdfHandler()
     .AddHtmlHandler()
     .AddEpubHandler()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 OfficeDocumentReadResult result = await reader.ReadDocumentAsync(
@@ -196,7 +196,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddProcessor(new OfficeDocumentBlockNormalizationProcessor())
     .AddProcessor(new OfficeDocumentTableNormalizationProcessor())
     .AddProcessor(new OfficeDocumentLinkNormalizationProcessor())
-    .WithProcessorFailureBehavior(
+    .ProcessorFailureBehavior(
         OfficeDocumentProcessorFailureBehavior.ContinueWithDiagnostic)
     .Build();
 

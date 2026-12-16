@@ -38,7 +38,7 @@ using OfficeIMO.Reader.Word;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddWordHandler()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 foreach (ReaderChunk chunk in reader.Enumerate("Policy.docx", new ReaderOptions {
@@ -67,7 +67,7 @@ using OfficeIMO.Reader.All;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 foreach (ReaderSourceDocument source in reader.EnumerateFolderDocuments(
@@ -378,7 +378,7 @@ the probed prefix. Inspection also stops at `MaxProbeBytes` and `MaxContainerEnt
 ## Reuse an immutable read policy
 
 
-`OfficeDocumentReaderBuilder.WithDefaultOptions(options)` captures common read and folder settings.
+`OfficeDocumentReaderBuilder.DefaultOptions(options)` captures common read and folder settings.
 Registration and `Build()` each snapshot the policy, including nested budgets, encoding and folder
 selection. Changing the original options, the builder or the copy returned by `reader.DefaultOptions`
 does not reconfigure an existing reader.

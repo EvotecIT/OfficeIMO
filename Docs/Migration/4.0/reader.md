@@ -132,3 +132,13 @@ The TOML, XML and YAML reader options follow the `Reader{Format}Options` naming.
 | Before | After |
 | --- | --- |
 | `new ReaderOptions { IncludeImagePayloads = true }` | `new ReaderOptions { IncludeAssetPayloads = true }` |
+
+## Configure the reader builder in place
+
+The builder methods return the same builder. Use the setting name directly when configuring defaults, concurrency and processor failures.
+
+| Before | After |
+| --- | --- |
+| `OfficeDocumentReaderBuilder.WithDefaultOptions` | `OfficeDocumentReaderBuilder.DefaultOptions` |
+| `OfficeDocumentReaderBuilder.WithMaxConcurrentReads` | `OfficeDocumentReaderBuilder.MaxConcurrentReads` |
+| `OfficeDocumentReaderBuilder.WithProcessorFailureBehavior` | `OfficeDocumentReaderBuilder.ProcessorFailureBehavior` |

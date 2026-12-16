@@ -32,7 +32,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddWordHandler()
     .AddPdfHandler()
     .AddMarkdownHandler()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 ReaderIngestResult result = reader.ReadFolderDetailed(

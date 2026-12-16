@@ -36,7 +36,7 @@ public sealed class ReaderDetectionTests {
             DetectionInspectContainers = false
         };
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers()
-            .WithDefaultOptions(options).Build();
+            .DefaultOptions(options).Build();
         options.DetectionInspectContainers = true;
 
         Assert.Equal(ReaderInputKind.Zip, reader.ReadDocument(bytes, "source.blob").Kind);

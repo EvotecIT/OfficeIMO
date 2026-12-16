@@ -26,7 +26,7 @@ public sealed class ReaderDefaultOptionsTests {
         byte[] bytes = Encoding.UTF8.GetBytes(new string('a', 512));
         File.WriteAllBytes(path, bytes);
         try {
-            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithDefaultOptions(new ReaderOptions { MaxInputBytes = 128 }).Build();
+            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().DefaultOptions(new ReaderOptions { MaxInputBytes = 128 }).Build();
             async Task Read(ReaderOptions? options) {
                 using var stream = new MemoryStream(bytes);
                 switch (route) {
@@ -65,7 +65,7 @@ public sealed class ReaderDefaultOptionsTests {
     [Fact]
     public void RegistrationBuildAndReturnedProfilesHaveIndependentNestedSnapshots() {
         var source = new ReaderOptions { ComputeHashes = false, ResourceLimits = new ReaderResourceLimits { MaxChunks = 2 } };
-        var builder = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithDefaultOptions(source);
+        var builder = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().DefaultOptions(source);
         source.ComputeHashes = true; source.ResourceLimits.MaxChunks = 0;
         var first = builder.Build();
         var returned = first.DefaultOptions;
@@ -73,7 +73,7 @@ public sealed class ReaderDefaultOptionsTests {
         Assert.False(first.DefaultOptions.ComputeHashes);
         Assert.Equal(2, first.DefaultOptions.ResourceLimits!.MaxChunks);
         Assert.Null(first.ReadDocument(Encoding.UTF8.GetBytes("evidence"), "source.txt").Source.SourceHash);
-        builder.WithDefaultOptions(new ReaderOptions { MaxInputBytes = 1 });
+        builder.DefaultOptions(new ReaderOptions { MaxInputBytes = 1 });
         var second = builder.Build();
         Assert.ThrowsAny<IOException>(() => second.ReadDocument(Encoding.UTF8.GetBytes("evidence"), "source.txt"));
         Assert.Null(first.ReadDocument(Encoding.UTF8.GetBytes("evidence"), "source.txt").Source.SourceHash);
@@ -87,7 +87,7 @@ public sealed class ReaderDefaultOptionsTests {
             File.WriteAllText(Path.Combine(directory, "first.txt"), "first");
             File.WriteAllText(Path.Combine(directory, "child", "second.txt"), "second");
             var source = new ReaderOptions { FolderOptions = new ReaderFolderOptions { Recurse = false, MaxFiles = 1 } };
-            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithDefaultOptions(source).Build();
+            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().DefaultOptions(source).Build();
             source.FolderOptions.Recurse = true;
             reader.DefaultOptions.FolderOptions!.Recurse = true;
             Assert.Single(reader.EnumerateDocumentPaths(new[] { directory }));
@@ -100,7 +100,7 @@ public sealed class ReaderDefaultOptionsTests {
     public void CapturingDefaultsInsideALeanProcessorDoesNotChangeTheConfiguredProjection() {
         OfficeDocumentReader? captured = null;
         var parent = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddProcessor(new DelegateOfficeDocumentProcessor("configure", (document, _) => {
-            captured = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithDefaultOptions(new ReaderOptions { Projection = ReaderProjection.Full }).Build();
+            captured = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().DefaultOptions(new ReaderOptions { Projection = ReaderProjection.Full }).Build();
             return document;
         })).Build();
         parent.ReadDocument(Encoding.UTF8.GetBytes("evidence"), "source.txt", new ReaderOptions { Projection = ReaderProjection.TextAndMetadata });
@@ -110,7 +110,7 @@ public sealed class ReaderDefaultOptionsTests {
 
     [Fact]
     public void DefaultsDoNotChangeStandaloneExtensionDetectionIntoAFileRead() {
-        var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithDefaultOptions(new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent }).Build();
+        var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().DefaultOptions(new ReaderOptions { DetectionMode = ReaderDetectionMode.PreferContent }).Build();
         Assert.Equal(ReaderInputKind.Word, reader.DetectKind("nonexistent.docx"));
     }
 }

@@ -72,7 +72,6 @@ Methods that configure the receiver drop their `Use` or `With` prefix. Methods t
 | `PdfFormFillerOptions.UseAppearanceFont...(...)` | `PdfFormFillerOptions.AppearanceFont...(...)` |  |
 | `UseProfile(...)` | `Profile(...)` | On the Word, Excel, PowerPoint and Markdown PDF export options. |
 | `UseRenderingProfile(...)` | `RenderingProfile(...)` | On the Word, Excel, PowerPoint and Markdown PDF export options. |
-| `PdfRewritePreservationMatrixScenario.WithSourceFeatures(...)` | `PdfRewritePreservationMatrixScenario.SourceFeatures(...)` |  |
 
 ## PDF content builder names
 
@@ -1189,3 +1188,15 @@ New XPS pages take an `OfficePageSize` (US Letter when omitted) instead of raw 1
 ## Canvas drawing overloads
 
 Use `BlendMode(mode, draw)` for a nested drawing. Pass a table or text box diagnostic callback as `diagnosticHandler: handler` when omitting rotation. Outline state and image flips are optional. Recompile method groups against the full signatures or use a lambda.
+
+## Set paragraph direction on the existing paragraph
+
+Set the BaseDirection property or call the fluent extension. Both validate the direction and update the paragraph in place.
+
+| Before | After |
+| --- | --- |
+| `paragraph.WithBaseDirection(direction)` | `paragraph.BaseDirection(direction)` |
+
+## Use the rewrite preservation report for one source and result
+
+The scenario matrix is internal test infrastructure. Run the rewrite, then compare the source and result with the document proof API. For a batch, collect one report per document.

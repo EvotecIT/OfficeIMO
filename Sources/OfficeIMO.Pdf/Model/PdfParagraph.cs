@@ -28,17 +28,17 @@ public sealed class PdfParagraph {
     /// <summary>Start or End when the alignment follows the paragraph's resolved direction; otherwise null.</summary>
     internal OfficeAlignment? LogicalAlignment { get; }
 
-    /// <summary>Base direction used for bidi ordering and logical Start and End alignment.</summary>
-    public OfficeTextDirection BaseDirection { get; private set; }
+    private OfficeTextDirection _baseDirection;
 
-    /// <summary>Sets the paragraph base direction. Auto resolves the direction from the paragraph text.</summary>
-    public PdfParagraph WithBaseDirection(OfficeTextDirection direction) {
-        if (direction is not (OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight or OfficeTextDirection.RightToLeft)) {
-            throw new ArgumentOutOfRangeException(nameof(direction), direction, "Paragraph base direction must be horizontal.");
+    /// <summary>Base direction for bidi ordering and logical Start and End alignment. Auto resolves it from the text.</summary>
+    public OfficeTextDirection BaseDirection {
+        get => _baseDirection;
+        set {
+            if (value is not (OfficeTextDirection.Auto or OfficeTextDirection.LeftToRight or OfficeTextDirection.RightToLeft)) {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Paragraph base direction must be horizontal.");
+            }
+            _baseDirection = value;
         }
-
-        BaseDirection = direction;
-        return this;
     }
 
     /// <summary>Formatting copied into each run that this paragraph creates afterwards.</summary>

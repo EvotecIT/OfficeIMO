@@ -2035,16 +2035,12 @@
         "OpmlDocument.ToOpml",
         "GoogleDriveClient.DownloadAsync",
         "GoogleDriveClient.ExportAsync",
-        "GoogleWorkspaceHttpTransport.SendJsonAsync",
-        "GoogleWorkspaceHttpTransport.SendAsync",
-        "GoogleWorkspaceHttpTransport.SendBytesAsync",
-        "GoogleWorkspaceHttpTransport.SendRawAsync",
         "GoogleWorkspaceRetryPolicy.SendAsync"
       ],
       "new": [
         "OneNoteSection.LoadAsync"
       ],
-      "replacement": "`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client, transport and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`."
+      "replacement": "`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`."
     },
     {
       "id": "odf-presentation-document-name",
@@ -3447,6 +3443,30 @@
         "GoogleSheetsImportOptions.DefaultMaxInputBytes"
       ],
       "replacement": "The byte limit on the Drive export or native API response is named `MaxInputBytes`, like every other load and import limit. `DefaultMaxInputBytes` is a static property rather than a constant."
+    },
+    {
+      "id": "google-transport",
+      "title": "Use the Google Workspace clients for requests",
+      "action": "remove",
+      "old": [
+        "GoogleWorkspaceHttpTransport",
+        "GoogleWorkspaceHttpResponse"
+      ],
+      "new": [
+        "GoogleDriveClient",
+        "GoogleWorkspaceSession"
+      ],
+      "replacement": "The HTTP transport and its response are internal to the Google Workspace adapters. Pass the session to the client for the service. For example, use the Drive client’s CreateFolderAsync method to create a folder."
+    },
+    {
+      "id": "tool-iwork-options",
+      "title": "Pass iWork options through the tool request",
+      "action": "remove",
+      "old": [
+        "OfficeIMO.Tool.Agent.AgentIWorkOptions"
+      ],
+      "new": [],
+      "replacement": "The request model is internal to the OfficeIMO.Tool executable. The iworkOptions JSON field and its settings are unchanged."
     }
   ]
 }

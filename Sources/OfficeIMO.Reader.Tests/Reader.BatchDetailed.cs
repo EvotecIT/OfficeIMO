@@ -19,7 +19,7 @@ public sealed class ReaderBatchDetailedTests {
 
         try {
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .WithMaxConcurrentReads(2)
+                .MaxConcurrentReads(2)
                 .AddHandler(new ReaderHandlerRegistration {
                     Id = "officeimo.tests.batch.detailed",
                     Kind = ReaderInputKind.Text,
@@ -218,7 +218,7 @@ public sealed class ReaderBatchDetailedTests {
             var concurrentReadsReached = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             var firstOutcomeReported = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-                .WithMaxConcurrentReads(6)
+                .MaxConcurrentReads(6)
                 .AddHandler(new ReaderHandlerRegistration {
                     Id = "officeimo.tests.batch.as-completed",
                     Kind = ReaderInputKind.Text,

@@ -39,18 +39,7 @@ var session = new GoogleWorkspaceSession(new DelegateGoogleWorkspaceCredentialSo
         new GoogleWorkspaceCredentialBinding(options.ExpectedAccount!, scopes)))), options);
 _ = await session.AcquireAccessTokenAsync(new[] { GoogleWorkspaceScopeCatalog.DriveFile });
 using var drive = new GoogleDriveClient(session);
-using (var transport = new GoogleWorkspaceHttpTransport(session)) {
-    _ = await transport.SendJsonAsync<object>(
-        "package-smoke-token",
-        HttpMethod.Post,
-        "https://www.googleapis.com/drive/v3/files",
-        new { name = "package-smoke" },
-        GoogleWorkspaceRequestSafety.NonIdempotent,
-        "Google Drive API",
-        new TranslationReport(),
-        mutationKind: GoogleWorkspaceMutationKind.Create,
-        requiredScopes: new[] { GoogleWorkspaceScopeCatalog.DriveFile });
-}
+_ = await drive.CreateFolderAsync("package-smoke");
 var item = new GoogleWorkspaceSyncItem("item-1", GoogleWorkspaceSyncItemKind.SourceChange,
     "document", "package smoke", "drive:file-1", "version:1", googleFileId: "file-1");
 var policy = new GoogleWorkspaceOperationPolicy(options.ExpectedAccount!,

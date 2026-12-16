@@ -324,6 +324,36 @@
           "new": "new ReaderOptions { IncludeAssetPayloads = true }"
         }
       ]
+    },
+    {
+      "id": "reader-settings",
+      "title": "Configure the reader builder in place",
+      "action": "rename",
+      "old": [
+        "OfficeDocumentReaderBuilder.WithDefaultOptions",
+        "OfficeDocumentReaderBuilder.WithMaxConcurrentReads",
+        "OfficeDocumentReaderBuilder.WithProcessorFailureBehavior"
+      ],
+      "new": [
+        "OfficeDocumentReaderBuilder.DefaultOptions",
+        "OfficeDocumentReaderBuilder.MaxConcurrentReads",
+        "OfficeDocumentReaderBuilder.ProcessorFailureBehavior"
+      ],
+      "replacement": "The builder methods return the same builder. Use the setting name directly when configuring defaults, concurrency and processor failures.",
+      "renames": [
+        {
+          "old": "OfficeDocumentReaderBuilder.WithDefaultOptions",
+          "new": "OfficeDocumentReaderBuilder.DefaultOptions"
+        },
+        {
+          "old": "OfficeDocumentReaderBuilder.WithMaxConcurrentReads",
+          "new": "OfficeDocumentReaderBuilder.MaxConcurrentReads"
+        },
+        {
+          "old": "OfficeDocumentReaderBuilder.WithProcessorFailureBehavior",
+          "new": "OfficeDocumentReaderBuilder.ProcessorFailureBehavior"
+        }
+      ]
     }
   ]
 }

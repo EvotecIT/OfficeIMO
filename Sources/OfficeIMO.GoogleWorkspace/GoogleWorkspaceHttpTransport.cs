@@ -12,7 +12,7 @@ namespace OfficeIMO.GoogleWorkspace {
     /// <summary>
     /// Dependency-light HTTP transport shared by Google Workspace domain packages.
     /// </summary>
-    public sealed class GoogleWorkspaceHttpTransport : IDisposable {
+    internal sealed class GoogleWorkspaceHttpTransport : IDisposable {
         private const long MaximumErrorResponseBytes = 64L * 1024;
         private const int MaximumDeclaredLengthPreallocationBytes = 1024 * 1024;
         private static readonly HashSet<string> OperationDefiningQueryParameters = new HashSet<string>(
@@ -1110,7 +1110,7 @@ namespace OfficeIMO.GoogleWorkspace {
     }
 
     /// <summary>Buffered response data returned by <see cref="GoogleWorkspaceHttpTransport.SendRawAsync"/>.</summary>
-    public sealed class GoogleWorkspaceHttpResponse {
+    internal sealed class GoogleWorkspaceHttpResponse {
         internal GoogleWorkspaceHttpResponse(
             HttpStatusCode statusCode,
             byte[] body,

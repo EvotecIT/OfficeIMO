@@ -360,7 +360,7 @@ public sealed class ReaderProcessorPipelineTests {
                     throw new FormatException("Child rejected");
                 return document;
             }))
-            .WithProcessorFailureBehavior(OfficeDocumentProcessorFailureBehavior.ContinueWithDiagnostic)
+            .ProcessorFailureBehavior(OfficeDocumentProcessorFailureBehavior.ContinueWithDiagnostic)
             .Build();
         static OfficeDocumentReadResult Input() => new() {
             NestedDocuments = [new OfficeDocumentNestedResult {

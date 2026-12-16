@@ -2518,3 +2518,67 @@ static OfficeIMO.Pdf.PdfTextPreflight.AnalyzeWinAnsi(string! text, string! sourc
 *REMOVED*OfficeIMO.Pdf.PdfPageCanvas.WithBlendMode(OfficeIMO.Drawing.OfficeBlendMode blendMode, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.BlendMode(OfficeIMO.Drawing.OfficeBlendMode blendMode, System.Action<OfficeIMO.Pdf.PdfPageCanvas!>! build) -> OfficeIMO.Pdf.PdfPageCanvas!
 OfficeIMO.Pdf.PdfPageCanvas.Outline(string! title, int level, OfficeIMO.OfficeLength y, OfficeIMO.Pdf.PdfOutlineState state = OfficeIMO.Pdf.PdfOutlineState.Default) -> OfficeIMO.Pdf.PdfPageCanvas!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.AssertRewritePreservationMatrix(string! id, string! operation, System.Func<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Pdf.PdfDocument!>! rewrite, OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification expectedClassification, OfficeIMO.Pdf.PdfRewritePreservationOptions? options = null, System.Collections.Generic.IEnumerable<string!>? sourceFeatures = null) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.AssertRewritePreservationMatrix(string! id, string! operation, System.Func<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Pdf.PdfDocument!>! rewrite, OfficeIMO.Pdf.PdfRewritePreservationOptions? options = null) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.AssertRewritePreservationMatrix(string! id, string! operation, System.Func<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Pdf.PdfDocument!>! rewrite, OfficeIMO.Pdf.PdfRewritePreservationOptions? options, System.Collections.Generic.IEnumerable<string!>? sourceFeatures) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.AssessRewritePreservationMatrix(string! id, string! operation, System.Func<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Pdf.PdfDocument!>! rewrite, OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification expectedClassification, OfficeIMO.Pdf.PdfRewritePreservationOptions? options = null, System.Collections.Generic.IEnumerable<string!>? sourceFeatures = null) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.AssessRewritePreservationMatrix(string! id, string! operation, System.Func<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Pdf.PdfDocument!>! rewrite, OfficeIMO.Pdf.PdfRewritePreservationOptions? options = null) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixReport!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentProof.AssessRewritePreservationMatrix(string! id, string! operation, System.Func<OfficeIMO.Pdf.PdfDocument!, OfficeIMO.Pdf.PdfDocument!>! rewrite, OfficeIMO.Pdf.PdfRewritePreservationOptions? options, System.Collections.Generic.IEnumerable<string!>? sourceFeatures) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixReport!
+*REMOVED*OfficeIMO.Pdf.PdfParagraph.WithBaseDirection(OfficeIMO.Drawing.OfficeTextDirection direction) -> OfficeIMO.Pdf.PdfParagraph!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification.Blocked = 2 -> OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification.OperationFailed = 3 -> OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification.PreservationFailed = 1 -> OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification.RewriteSafe = 0 -> OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.ActualClassification.get -> OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.ExpectedClassification.get -> OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.FailureMessage.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.FailureType.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.Id.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.Operation.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.Passed.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.PreservationReport.get -> OfficeIMO.Pdf.PdfRewritePreservationReport?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.SourceFeatures.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry.Summary.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixReport
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRewritePreservationMatrixEntry!>!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixReport.Passed.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixReport.Summary.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixReport.ThrowIfFailed() -> void
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixReport.ToSummary() -> OfficeIMO.Pdf.PdfRewritePreservationMatrixSummary!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.ActualClassification.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.ExpectedClassification.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.FailureMessage.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.FailureType.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.Id.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.Issues.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRewritePreservationIssueSummary!>?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.Operation.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.Passed.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.PreservationSummary.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary.SourceFeatures.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.ExpectedClassification.get -> OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.ExpectedClassification.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.Id.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.Operation.get -> string!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.PdfRewritePreservationMatrixScenario(string! id, string! operation, byte[]! sourcePdf, System.Func<byte[]!, byte[]!>! rewrite) -> void
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.PreservationOptions.get -> OfficeIMO.Pdf.PdfRewritePreservationOptions?
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.PreservationOptions.set -> void
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.Rewrite.get -> System.Func<byte[]!, byte[]!>!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.SourceFeatures.get -> System.Collections.Generic.IList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario.SourcePdf.get -> byte[]!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixSummary
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixSummary.Passed.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixSummary.Rows.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfRewritePreservationMatrixRowSummary!>!
+*REMOVED*OfficeIMO.Pdf.PdfRewritePreservationMatrixSummary.Summary.get -> string!
+*REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.ExpectedClassification(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, OfficeIMO.Pdf.PdfRewritePreservationMatrixClassification value) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
+*REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.PreservationOptions(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, OfficeIMO.Pdf.PdfRewritePreservationOptions? value) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
+*REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.PreservationOptions(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, System.Action<OfficeIMO.Pdf.PdfRewritePreservationOptions!>! configure) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
+*REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.SourceFeature(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, string! item) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
+*REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.SourceFeatures(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, System.Collections.Generic.IEnumerable<string!>! items) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
+*REMOVED*static OfficeIMO.Pdf.PdfRewritePreservationMatrixScenarioFluent.SourceFeatures(this OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario! pdfRewritePreservationMatrixScenario, params string![]! features) -> OfficeIMO.Pdf.PdfRewritePreservationMatrixScenario!
+OfficeIMO.Pdf.PdfParagraph.BaseDirection.set -> void
+static OfficeIMO.Pdf.PdfParagraphFluent.BaseDirection(this OfficeIMO.Pdf.PdfParagraph! pdfParagraph, OfficeIMO.Drawing.OfficeTextDirection value) -> OfficeIMO.Pdf.PdfParagraph!

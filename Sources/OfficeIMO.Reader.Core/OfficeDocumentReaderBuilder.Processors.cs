@@ -35,7 +35,7 @@ public sealed partial class OfficeDocumentReaderBuilder {
     }
 
     /// <summary>Sets processor failure behavior for the built reader.</summary>
-    public OfficeDocumentReaderBuilder WithProcessorFailureBehavior(
+    public OfficeDocumentReaderBuilder ProcessorFailureBehavior(
         OfficeDocumentProcessorFailureBehavior failureBehavior) {
         if (!Enum.IsDefined(typeof(OfficeDocumentProcessorFailureBehavior), failureBehavior)) {
             throw new ArgumentOutOfRangeException(nameof(failureBehavior));

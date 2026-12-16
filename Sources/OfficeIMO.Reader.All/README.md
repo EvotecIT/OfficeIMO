@@ -16,7 +16,7 @@ using OfficeIMO.Reader.All;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddAllOfficeIMOHandlers()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 OfficeDocumentReadResult document = reader.ReadDocument("input.epub");

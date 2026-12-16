@@ -131,7 +131,7 @@ public sealed class ReaderIncrementalTests {
 #if NET8_0_OR_GREATER
     [Fact]
     public async Task AsyncIncrementalEarlyDisposalReleasesTheReaderGate() {
-        var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithMaxConcurrentReads(1).Build();
+        var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().MaxConcurrentReads(1).Build();
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         for (int attempt = 0; attempt < 2; attempt++) {
             using var input = new CountingStream(Encoding.UTF8.GetBytes(new string('a', 10_000)));

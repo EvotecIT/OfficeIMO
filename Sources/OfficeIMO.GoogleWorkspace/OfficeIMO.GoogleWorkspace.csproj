@@ -54,5 +54,8 @@
     <ItemGroup>
         <InternalsVisibleTo Include="OfficeIMO.Excel.GoogleSheets" />
         <InternalsVisibleTo Include="OfficeIMO.Word.GoogleDocs" />
+        <InternalsVisibleTo Include="OfficeIMO.PowerPoint.GoogleSlides" />
+        <InternalsVisibleTo Include="OfficeIMO.GoogleWorkspace.Tests" />
+        <InternalsVisibleTo Include="OfficeIMO.GoogleWorkspace.Benchmarks" />
     </ItemGroup>
 </Project>

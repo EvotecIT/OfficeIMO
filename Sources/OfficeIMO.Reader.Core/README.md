@@ -22,7 +22,7 @@ using OfficeIMO.Reader.Word;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     .AddWordHandler()
-    .WithMaxConcurrentReads(4)
+    .MaxConcurrentReads(4)
     .Build();
 
 OfficeDocumentReadResult document = reader.ReadDocument("Policy.docx");

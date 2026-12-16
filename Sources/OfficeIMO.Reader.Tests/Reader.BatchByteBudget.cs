@@ -14,7 +14,7 @@ public sealed class ReaderBatchByteBudgetTests {
         try {
             string[] paths = { Path.Combine(directory, "large.txt"), Path.Combine(directory, "two.txt"), Path.Combine(directory, "three.txt") };
             File.WriteAllBytes(paths[0], new byte[100]); File.WriteAllBytes(paths[1], new byte[2]); File.WriteAllBytes(paths[2], new byte[3]);
-            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().WithMaxConcurrentReads(4).Build();
+            var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().MaxConcurrentReads(4).Build();
             var batch = new ReaderBatchOptions { MaxTotalBytes = 5, MaxDegreeOfParallelism = 4 };
             if (route == "ordered") {
                 await Assert.ThrowsAsync<IOException>(() => reader.ReadDocumentsAsync(paths, batchOptions: batch));

@@ -776,7 +776,7 @@ Use `ToBytes(options)` for the bytes, with the `OdfSaveReport` delivered through
 
 ## OneNote, TOML, DocBook, OPML and Google Workspace methods take the token last
 
-`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client, transport and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`.
+`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`.
 
 ## `OdpPresentation` is now `OdpDocument`
 
@@ -1259,3 +1259,11 @@ A Parquet file is read through a reader rather than loaded as a document, so the
 ## Google Docs and Sheets import limits are `MaxInputBytes`
 
 The byte limit on the Drive export or native API response is named `MaxInputBytes`, like every other load and import limit. `DefaultMaxInputBytes` is a static property rather than a constant.
+
+## Use the Google Workspace clients for requests
+
+The HTTP transport and its response are internal to the Google Workspace adapters. Pass the session to the client for the service. For example, use the Drive client’s CreateFolderAsync method to create a folder.
+
+## Pass iWork options through the tool request
+
+The request model is internal to the OfficeIMO.Tool executable. The iworkOptions JSON field and its settings are unchanged.

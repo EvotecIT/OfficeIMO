@@ -44,8 +44,8 @@ public sealed class NewOfficeDocumentReaderCommand : AsyncPSCmdlet {
         bool recognize = Ocr || OcrOptions != null;
         if (recognize) OfficeReadOcr.KeepImagePayloads(configuration.Formats);
         var builder = ReaderCommandUtilities.CreateBuilder(configuration.Formats)
-            .WithMaxConcurrentReads(MaxConcurrentReads).WithProcessorFailureBehavior(ProcessorFailureBehavior);
-        if (configuration.HasCommonOptions) builder.WithDefaultOptions(configuration.Common);
+            .MaxConcurrentReads(MaxConcurrentReads).ProcessorFailureBehavior(ProcessorFailureBehavior);
+        if (configuration.HasCommonOptions) builder.DefaultOptions(configuration.Common);
         if (Processor != null) builder.AddProcessors(Processor);
         if (recognize) {
             var settings = OfficeReadOcr.Capture(OcrOptions ?? new OfficeOcrOptions());

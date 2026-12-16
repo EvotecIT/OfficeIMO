@@ -15,7 +15,7 @@ namespace OfficeIMO.Reader;
 ///
 /// OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
 ///     .AddWordHandler()
-///     .WithMaxConcurrentReads(4)
+///     .MaxConcurrentReads(4)
 ///     .Build();
 /// OfficeDocumentReadResult document = reader.ReadDocument("hello.docx");
 /// </code>
@@ -45,7 +45,7 @@ public sealed partial class OfficeDocumentReaderBuilder {
     /// </summary>
     /// <param name="maxConcurrentReads">A value from 1 through 64.</param>
     /// <returns>This builder.</returns>
-    public OfficeDocumentReaderBuilder WithMaxConcurrentReads(int maxConcurrentReads) {
+    public OfficeDocumentReaderBuilder MaxConcurrentReads(int maxConcurrentReads) {
         if (maxConcurrentReads < 1 || maxConcurrentReads > DocumentReaderEngine.MaxConcurrentReads) {
             throw new ArgumentOutOfRangeException(
                 nameof(maxConcurrentReads),
