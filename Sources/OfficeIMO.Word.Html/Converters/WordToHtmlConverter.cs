@@ -2479,8 +2479,9 @@ namespace OfficeIMO.Word.Html {
                             AppendParagraph(sectionParent, unplacedDropCap);
                         }
                         // The letters move only into a paragraph that writes text, and only from a frame
-                        // whose structural bookmark wrapper is not needed as a link target.
-                        if (IsDropCapFrame(paragraph) && !HasStructuralBookmark(paragraph) && nextDistinctIndex < elements.Count &&
+                        // that needs neither a bookmark target nor block-level text box placement.
+                        if (IsDropCapFrame(paragraph) && !HasStructuralBookmark(paragraph) &&
+                            !paragraph.Node().ModelDescendants("txbxContent").Any() && nextDistinctIndex < elements.Count &&
                             elements[nextDistinctIndex] is WordParagraph droppedInto &&
                             !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto) &&
                             !string.IsNullOrWhiteSpace(droppedInto.Text)) {

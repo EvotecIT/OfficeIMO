@@ -107,6 +107,19 @@ public class HtmlWordToHtmlDropCaps {
         Assert.Contains(dropCap.QuerySelectorAll("span"), span => (span.GetAttribute("style") ?? string.Empty).Contains("Arial", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void FrameWithATextBoxKeepsTheBoxOutsideTheFollowingParagraph() {
+        using var document = WordDocument.Create();
+        AddDropCap(document, "drop", "A").AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+        document.AddParagraph("fter the initial.");
+
+        var body = new HtmlParser().ParseDocument(document.ToHtml()).Body!;
+
+        Assert.Equal("Boxed", Assert.Single(body.QuerySelectorAll(".officeimo-textbox")).TextContent.Trim());
+        Assert.Contains(body.QuerySelectorAll("p"), p => p.TextContent == "fter the initial.");
+        Assert.Empty(body.QuerySelectorAll(".word-drop-cap"));
+    }
+
     private static WordParagraph AddDropCap(WordDocument document, string kind, string letter) {
         WordParagraph dropCap = document.AddParagraph(letter);
         dropCap.LineSpacingBefore = OfficeLength.Zero;
