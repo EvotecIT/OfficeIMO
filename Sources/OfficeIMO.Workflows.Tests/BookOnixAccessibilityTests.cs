@@ -25,7 +25,7 @@ public sealed class BookOnixAccessibilityTests {
         Assert.Equal(metadata.PublisherContactEmail, Description(xml, "99"));
         var result = project.ExportOnix(BookOnixTests.Options() with { Accessibility = metadata }, BookOnixTests.TestSchema());
         Assert.Equal(before, project.ToProjectBytes());
-        Assert.Equal(project.ToEpubBytes(), result.PublicationBytes);
+        Assert.Equal(project.ToBytes(), result.PublicationBytes);
     }
 
     [Theory]
@@ -106,7 +106,7 @@ public sealed class BookOnixAccessibilityTests {
         var project = BookOnixTests.Project(); var before = project.ToProjectBytes();
         var result = project.ExportOnix(BookOnixTests.Options() with { Accessibility = metadata }, BookOnixTests.TestSchema());
         Assert.Equal(before, project.ToProjectBytes());
-        Assert.Equal(project.ToEpubBytes(), result.PublicationBytes);
+        Assert.Equal(project.ToBytes(), result.PublicationBytes);
     }
 
     [Fact]

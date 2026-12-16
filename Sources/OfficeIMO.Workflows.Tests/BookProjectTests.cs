@@ -69,14 +69,14 @@ public sealed class BookProjectTests {
         publication.Navigation(new[] { new EpubNavigationEntry("One", "EPUB/one.xhtml"), new EpubNavigationEntry("Two", "EPUB/two.xhtml") }
             .Concat(Enumerable.Range(0, 10_000).Select(index => new EpubNavigationEntry("Section " + index, "EPUB/one.xhtml"))));
         var project = BookProject.FromEpub(publication.Write().Bytes);
-        byte[] before = project.ToEpubBytes();
+        byte[] before = project.ToBytes();
         Assert.Throws<InvalidDataException>(() => {
             if (operation == "rename") project.RenameChapter(0, "Renamed");
             else if (operation == "move") project.MoveChapter(0, 1);
             else if (operation == "batch") project.ApplyEdits(new BookProjectEdits { Title = "Changed", ChapterTitles = new Dictionary<string, string> { ["one"] = "Renamed" } });
             else project.RemoveChapter(1);
         });
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
     }
     [Theory]
     [InlineData(EpubVersion.Epub3)]
@@ -88,9 +88,9 @@ public sealed class BookProjectTests {
         navigation.Root!.Add(new XComment(new string('x', 5 * 1024 * 1024)));
         publication.UpdateResource("navigation", System.Text.Encoding.UTF8.GetBytes(navigation.ToString()));
         var project = BookProject.FromEpub(publication.Write().Bytes);
-        byte[] before = project.ToEpubBytes();
+        byte[] before = project.ToBytes();
         Assert.Throws<InvalidDataException>(() => project.RenameChapter(0, "Changed"));
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
     }
     [Fact]
     public void NavigationBeyondTheReaderDepthIsPreservedWhenRenameIsRejected() {
@@ -100,9 +100,9 @@ public sealed class BookProjectTests {
         for (int depth = 0; depth < 64; depth++) nested = new EpubNavigationEntry("Level " + depth, "EPUB/one.xhtml", [nested]);
         publication.Navigation([nested]);
         var project = BookProject.FromEpub(publication.Write().Bytes);
-        byte[] before = project.ToEpubBytes();
+        byte[] before = project.ToBytes();
         Assert.Throws<InvalidDataException>(() => project.RenameChapter(0, "Changed"));
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
     }
     [Fact]
     public void RemovingAChapterCannotDiscardTruncatedPageListOrLandmarks() {
@@ -113,9 +113,9 @@ public sealed class BookProjectTests {
             Enumerable.Range(1, 10_000).Select(index => new EpubNavigationEntry(index.ToString(), "EPUB/one.xhtml")),
             [new("Start", "EPUB/one.xhtml", semanticType: "bodymatter")]);
         var project = BookProject.FromEpub(publication.Write().Bytes);
-        byte[] before = project.ToEpubBytes();
+        byte[] before = project.ToBytes();
         Assert.Throws<InvalidDataException>(() => project.RemoveChapter(1));
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
     }
     [Fact]
     public void ChapterRenameUpdatesOnlyItsPrimaryNavigationLabelIncludingNestedEntries() {
@@ -150,7 +150,7 @@ public sealed class BookProjectTests {
     public void InvalidProjectReviewRecordsAreRejected(string review, Type expectedException) {
         using var bytes = new MemoryStream();
         using (var zip = new System.IO.Compression.ZipArchive(bytes, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) {
-            using (var publication = zip.CreateEntry("publication.epub").Open()) publication.Write(BookProject.Create("Book").ToEpubBytes());
+            using (var publication = zip.CreateEntry("publication.epub").Open()) publication.Write(BookProject.Create("Book").ToBytes());
             using var record = new StreamWriter(zip.CreateEntry("project.json").Open()); record.Write(review);
         }
         Assert.IsType(expectedException, Record.Exception(() => BookProject.LoadProject(bytes.ToArray())));
@@ -167,12 +167,12 @@ public sealed class BookProjectTests {
         project.Publication.SetContentXml("chapter", content);
         project.Stylesheet("p{color:blue}");
         Assert.Contains("custom%20style.css", project.Publication.GetContentXml("chapter").ToString());
-        project.SaveAsEpub(new MemoryStream()).ThrowIfLoss();
+        project.Save(new MemoryStream()).ThrowIfLoss();
         var foreign = BookProject.Create("Other");
         foreign.Publication.AddResource("book-project-style", "EPUB/data.bin", "application/octet-stream", [1, 2, 3]);
-        byte[] before = foreign.ToEpubBytes();
+        byte[] before = foreign.ToBytes();
         Assert.Throws<InvalidDataException>(() => foreign.Stylesheet("p{color:red}"));
-        Assert.Equal(before, foreign.ToEpubBytes());
+        Assert.Equal(before, foreign.ToBytes());
     }
     [Fact]
     public void ChapterInsertionRemovalAndUndoRetainTheBookAndStyles() {
@@ -193,13 +193,13 @@ public sealed class BookProjectTests {
     [Fact]
     public void EditorBatchIsAtomicAndDeletionCannotBreakRetainedChapterLinks() {
         var project = Source();
-        byte[] before = project.ToEpubBytes();
+        byte[] before = project.ToBytes();
         Assert.Throws<InvalidDataException>(() => project.RemoveChapter(1));
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
         Assert.ThrowsAny<Exception>(() => project.ApplyEdits(new BookProjectEdits {
             Title = "Changed", ChapterBodies = new Dictionary<string, string> { ["chapter-2"] = "<!DOCTYPE body [<!ENTITY x 'Unsafe'>]><body xmlns='http://www.w3.org/1999/xhtml'>&x;</body>" }
         }));
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
         project.ApplyEdits(new BookProjectEdits { Title = "Updated", ChapterTitles = new Dictionary<string, string> { ["chapter-1"] = "First" } });
         Assert.Equal("Updated", project.Publication.Title);
         Assert.Equal("First", project.Publication.Read().TableOfContents[0].Label);
@@ -211,13 +211,13 @@ public sealed class BookProjectTests {
         var imported = HtmlConversionDocument.Parse("<title>Book</title><h1>One</h1><p>Text</p><script>ignored()</script><h1>Two</h1><p>Final</p>").ToEpubResult();
         BookProject project = BookProject.FromImport(imported);
         Assert.False(project.CanExport);
-        Assert.Throws<InvalidOperationException>(() => project.ToEpubBytes());
+        Assert.Throws<InvalidOperationException>(() => project.ToBytes());
         project.AcknowledgeImportLoss();
         BookProject restored = BookProject.LoadProject(project.ToProjectBytes());
         Assert.True(restored.CanExport);
         Assert.True(restored.ImportLossAcknowledged);
         Assert.Contains(restored.ImportDiagnostics, item => item.Code == "EPUB_IMPORT_ACTIVE_CONTENT_OMITTED");
-        Assert.Equal(2, EpubDocument.Load(new MemoryStream(restored.ToEpubBytes())).Chapters.Count);
+        Assert.Equal(2, EpubDocument.Load(new MemoryStream(restored.ToBytes())).Chapters.Count);
     }
 
     [Fact]
@@ -225,14 +225,14 @@ public sealed class BookProjectTests {
         var project = Source();
         project.MoveChapter(1, 0);
         project.RenameChapter(0, "New title");
-        var reopened = EpubDocument.Load(new MemoryStream(project.ToEpubBytes()));
+        var reopened = EpubDocument.Load(new MemoryStream(project.ToBytes()));
         Assert.Equal(new[] { "New title", "One" }, reopened.Chapters.Select(item => item.Title));
         Assert.Equal(new[] { "New title", "One" }, reopened.TableOfContents.Select(item => item.Label));
-        byte[] before = project.ToEpubBytes();
+        byte[] before = project.ToBytes();
         Assert.ThrowsAny<Exception>(() => project.MoveChapter(0, 99));
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
         Assert.Throws<OperationCanceledException>(() => project.RenameChapter(0, "Cancelled", new CancellationToken(true)));
-        Assert.Equal(before, project.ToEpubBytes());
+        Assert.Equal(before, project.ToBytes());
     }
 
     [Fact]
@@ -246,7 +246,7 @@ public sealed class BookProjectTests {
         Assert.Contains(reopened.Resources, item => (item.Properties ?? string.Empty).Split(' ').Contains("cover-image"));
         Assert.Contains(restored.Publication.Manifest, item => item.Id == "book-project-style");
         Assert.All(restored.Publication.Spine, chapter => Assert.Contains("project.css", restored.Publication.GetContentXml(chapter.ManifestId).ToString()));
-        restored.SaveAsEpub(new MemoryStream()).ThrowIfLoss();
+        restored.Save(new MemoryStream()).ThrowIfLoss();
     }
 
     [Fact]
@@ -254,7 +254,7 @@ public sealed class BookProjectTests {
         var project = BookProject.FromImport(HtmlConversionDocument.Parse("<title>Broken</title><h1>One</h1><a href='#missing'>Missing</a>").ToEpubResult());
         Assert.False(project.CanExport);
         Assert.Throws<InvalidOperationException>(project.AcknowledgeImportLoss);
-        Assert.Throws<InvalidOperationException>(() => project.ToEpubBytes());
+        Assert.Throws<InvalidOperationException>(() => project.ToBytes());
     }
     private static BookProject Source() => BookProject.FromImport(HtmlConversionDocument.Parse(
         "<title>Book</title><h1 id='one'>One</h1><p><a href='#two'>Next</a></p><h1 id='two'>Two</h1><p><a href='#one'>Back</a></p>").ToEpubResult());

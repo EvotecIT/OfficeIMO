@@ -99,7 +99,7 @@ Capabilities cover media and their sizes, paper sources, duplex, color, copies, 
 
 ## Print Word, Excel, PowerPoint and other formats
 
-Install `OfficeIMO.Workflows` and pass conversion options. PDF and image files still print without conversion.
+Install `OfficeIMO.Workflows` and call `WithConversion()` on the request. PDF and image files still print without conversion.
 
 ```csharp
 using OfficeIMO;
@@ -107,11 +107,12 @@ using OfficeIMO.Printing;
 using OfficeIMO.Workflows;
 
 var printers = new PrintService();
-PrintResult result = await printers.PrintAsync("proposal.docx", new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail });
+PrintResult result = await printers.PrintAsync(PrintRequest.FromFile("proposal.docx")
+    .WithConversion(new OfficeConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
 foreach (OfficeDiagnostic note in result.Conversion?.Diagnostics ?? []) Console.WriteLine(note.Message);
 ```
 
-Use `WithConversion()` on a request to combine a conversion with layout and printer settings. Name the format for a stream whose contents don't identify it:
+The same request carries layout and printer settings. Name the format for a stream whose contents don't identify it:
 
 ```csharp
 using System.Text;
@@ -121,7 +122,7 @@ using OfficeIMO.Workflows;
 
 var printers = new PrintService();
 using var notes = new MemoryStream(Encoding.UTF8.GetBytes("# Meeting notes"));
-PrintRequest request = PrintRequest.FromStream(notes).WithConversion(OfficeDocumentFormat.Markdown);
+PrintRequest request = PrintRequest.FromStream(notes).WithConversion(sourceFormat: OfficeDocumentFormat.Markdown);
 request.Layout.PagesPerSheet = 2;
 await printers.PrintAsync(request);
 ```
@@ -182,7 +183,7 @@ Sheets are composed as vector PDF, so text and line art keep the printer's full 
 
 - **IPP printers** receive PDF when they accept it. Otherwise they receive PWG raster, Apple raster or PCLm, in that order, streamed while the sheets render.
 - **CUPS queues** on macOS and Linux are reached over IPP at the local scheduler and handled like IPP printers. The job goes through `lp` when the scheduler can't be reached that way.
-- **Windows queues** receive an XPS package when the job uses one paper size, the driver makes the copies and the pages hold supported shapes and text outlines. Other jobs are sent as sheet images at the device resolution, up to `MaximumRasterDpi`.
+- **Windows queues** receive an XPS package when the job uses one paper size, the driver makes the copies and the pages hold supported shapes and text outlines. Other jobs are sent as sheet images at the device resolution, up to `MaxRasterDpi`.
 - **Direct delivery** is optional for Windows queues. With `Delivery.PreferDirectDelivery`, the PDF goes straight to the printer over `ipps://` when the printer answers there, accepts PDF and supports the requested settings. Otherwise the job uses the queue. A job sent directly doesn't appear in the Windows queue, and the receipt names the printer address.
 
 `PrintSubmission.DeliveryFormat` says which format was sent. Windows file printers such as Microsoft Print to PDF need `Delivery.OutputFilePath` with a new local file; no other printer accepts one.

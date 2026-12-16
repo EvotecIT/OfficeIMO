@@ -21,7 +21,7 @@ public sealed class OfficeConverterEpubTests {
         var options = new OfficeConversionOptions {
             OutputProfile = profile,
             CompressPdfOutput = true,
-            Html = new HtmlPdfExportOptions {
+            HtmlPdf = new HtmlPdfExportOptions {
                 PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions(htmlPassword))
             },
             ReaderPdf = new() {
@@ -69,7 +69,7 @@ public sealed class OfficeConverterEpubTests {
         using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
         OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf,
-            new OfficeConversionOptions { Html = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail } });
+            new OfficeConversionOptions { HtmlPdf = new HtmlPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail } });
         using var pdf = PdfDocument.Load(output.ToArray(), new PdfLoadOptions { IncludeArtifactText = true });
 
         Assert.Equal(2, report.ItemsWritten);
@@ -169,7 +169,7 @@ public sealed class OfficeConverterEpubTests {
             .FontFamily("OfficeIMO Baseline Sans", font).PdfUa(PdfComplianceProfile.PdfUa2, "en") };
         using var source = new MemoryStream(book.ToBytes());
         using var output = new MemoryStream();
-        OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { Html = html });
+        OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { HtmlPdf = html });
         using var pdf = PdfDocument.Load(output.ToArray());
         var pdfInfo = pdf.Inspect();
         Assert.Equal(new int?[] { 1, 2 }, pdfInfo.Bookmarks.Select(outline => outline.PageNumber));

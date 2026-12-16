@@ -11,7 +11,7 @@ public sealed partial class OfficeWorkflowRunner {
     /// output reopening and atomic publication match the full runner. NativeAOT applications that use this
     /// runner compile only these converters, not every built-in format.
     /// </remarks>
-    public static OfficeWorkflowRunner ForRegisteredConversions(IEnumerable<OfficeWorkflowConversionRegistration> conversions) {
+    internal static OfficeWorkflowRunner ForRegisteredConversions(IEnumerable<OfficeWorkflowConversionRegistration> conversions) {
         ArgumentNullException.ThrowIfNull(conversions);
         return new OfficeWorkflowRunner(null, null, conversions, ExecuteRegisteredConversion, includeBuiltInOperations: false);
     }

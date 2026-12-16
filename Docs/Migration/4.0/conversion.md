@@ -247,3 +247,53 @@ officeimo pdf split report.pdf --output-directory parts --max-pages 50
 ## Workflow and Access export methods take the token last
 
 `RunOcrSessionAsync(requests, engine, progress, resultsProgress, protectedOutputPaths, protectedInputs, cancellationToken)` takes the token last; name it or move it after the protected lists. `AccessTable.SaveAsCsv` and `SaveAsExcel` gain stream overloads that leave the stream open.
+
+## PDF rendering settings on `OfficeConversionOptions` name their target
+
+The per-format PDF settings name the target like their neighbours `PdfWord`, `PdfHtml`, `WordLoad` and `WordSave`: `Word` is `WordPdf`, `Excel` is `ExcelPdf`, `PowerPoint` is `PowerPointPdf`, `Markdown` is `MarkdownPdf`, `Html` is `HtmlPdf` and `PlainText` is `PlainTextPdf`. Saved batch definitions keep their format.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Word =` | `WordPdf =` | OfficeConversionOptions initializers |
+| `Excel =` | `ExcelPdf =` | OfficeConversionOptions initializers |
+| `PowerPoint =` | `PowerPointPdf =` | OfficeConversionOptions initializers |
+| `Markdown =` | `MarkdownPdf =` | OfficeConversionOptions initializers |
+| `Html =` | `HtmlPdf =` | OfficeConversionOptions initializers |
+| `PlainText =` | `PlainTextPdf =` | OfficeConversionOptions initializers |
+
+```csharp
+// Before
+var options = new OfficeConversionOptions { Word = new WordPdfExportOptions { IncludeComments = true } };
+
+// After
+var options = new OfficeConversionOptions { WordPdf = new WordPdfExportOptions { IncludeComments = true } };
+```
+
+## `OfficeDocument.InspectAccessibility` takes `OfficeAccessibilityOptions`
+
+The profile and the password of an encrypted file move onto `OfficeAccessibilityOptions` (`Profile`, `Password`), so a password is never a positional argument. The first argument is still a path or an open `WordDocument`, `ExcelDocument` or `PowerPointDocument`; `Password` applies only to a path.
+
+```csharp
+// Before
+var report = OfficeDocument.InspectAccessibility(path, OfficeAccessibilityPolicyProfile.Strict, password);
+
+// After
+var report = OfficeDocument.InspectAccessibility(path,
+    new OfficeAccessibilityOptions { Profile = OfficeAccessibilityPolicyProfile.Strict, Password = password });
+```
+
+## Conversion engines register with `OfficeConverter` only
+
+The workflow runner's second registration model is internal. Conversion engines plug in through `OfficeConverter.Register(IOfficeConversionRoute)`; the iWork adapter registers its routes with `IWorkWorkflow.RegisterConversions()`. For a runner with the iWork routes use `IWorkWorkflow.CreateRunner()`; `CreateRunner(includeBuiltInRoutes: false)` replaces `OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations())` for NativeAOT applications that need only the iWork conversions. `OfficeWorkflowConversionEvidence` stays public on `OfficeWorkflowResult.ConversionEvidence`.
+
+```csharp
+// Before
+var runner = OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations());
+
+// After
+var runner = IWorkWorkflow.CreateRunner(includeBuiltInRoutes: false);
+```
+
+## Batch reports and definitions load with a token and save with a conflict policy
+
+`OfficeBatchReport.Save` takes the same `fileConflict` argument as `OfficeBatchOptions.Save`: `Fail`, the default, keeps an existing file and `Replace` replaces it atomically. Both `Load` methods take an optional cancellation token. Existing calls compile unchanged.

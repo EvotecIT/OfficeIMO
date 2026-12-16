@@ -14,7 +14,7 @@ public sealed class BookPublishingBatchTests {
         var runner = new OfficeWorkflowRunner();
         var first = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);
         Assert.Equal(1, first.Completed); Assert.Equal(0, first.Failed);
-        Assert.Equal(project.ToEpubBytes(), File.ReadAllBytes(scope.Output));
+        Assert.Equal(project.ToBytes(), File.ReadAllBytes(scope.Output));
         Assert.Equal("Publication", EpubPublication.Load(new MemoryStream(File.ReadAllBytes(scope.Output))).Title);
         Assert.Equal(source, File.ReadAllBytes(scope.Source));
         var second = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);

@@ -1113,7 +1113,7 @@
             },
             {
               "name": "Kind",
-              "type": "ConnectorKind",
+              "type": "string",
               "mandatory": false
             },
             {
@@ -1148,12 +1148,12 @@
             },
             {
               "name": "BeginArrow",
-              "type": "EndArrow",
+              "type": "OfficeLineMarkerKind",
               "mandatory": false
             },
             {
               "name": "EndArrow",
-              "type": "EndArrow",
+              "type": "OfficeLineMarkerKind",
               "mandatory": false
             },
             {
@@ -1707,7 +1707,7 @@
             },
             {
               "name": "HorizontalAlignment",
-              "type": "VisioHorizontalAlignment",
+              "type": "OfficeAlignment",
               "mandatory": false
             },
             {

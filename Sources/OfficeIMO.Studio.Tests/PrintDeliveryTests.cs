@@ -141,7 +141,7 @@ public sealed class PrintDeliveryTests {
             Assert.Equal(2, printer.Options!.Copies);
             Assert.Equal("tray-2", printer.Options.PaperSourceId);
             Assert.Equal(PrintDuplex.LongEdge, printer.Options.Duplex);
-            Assert.Equal(model.PrintDpiChoices.Min(), printer.Options.MaximumRasterDpi);
+            Assert.Equal(model.PrintDpiChoices.Min(), printer.Options.MaxRasterDpi);
             Assert.Contains("Printer accepted job test-7", model.Status);
             Assert.False(history.Entries[0].HasOutput);
             Assert.False(history.Entries[0].IsActive);

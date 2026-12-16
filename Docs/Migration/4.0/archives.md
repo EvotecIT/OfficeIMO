@@ -101,11 +101,11 @@ ZIP uses the same compression enum as the other formats, and an uncompressed ent
 
 ## Archive writers
 
-`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Finish`. A path writer replaces an existing file unless the options set `FileConflict = OfficeFileConflictPolicy.Fail`.
+`ZipArchiveWriter` and `TarArchiveWriter` are no longer public. Create every archive with `ArchiveWriter.Create(path or stream, format, options)`, add entries with `Add`, then call `Complete`, which returns an `OfficeConversionReport`. A path writer replaces an existing file unless the options set `FileConflict = OfficeFileConflictPolicy.Fail`.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `ZipArchiveWriter.Create(path, entries, options)` | `ArchiveWriter.Create(path, ArchiveFormat.Zip, options)` | Then `writer.Add(entry)` for each entry and `writer.Finish()`. |
+| `ZipArchiveWriter.Create(path, entries, options)` | `ArchiveWriter.Create(path, ArchiveFormat.Zip, options)` | Then `writer.Add(entry)` for each entry and `writer.Complete()`. |
 | `TarArchiveWriter.Create(path, entries, options)` | `ArchiveWriter.Create(path, format, options)` | The same as ZIP, with a TAR format. |
 | `CreateFromDirectory(source, destination, options)` | `ArchiveWriteEntry.FromDirectory(source)` | Add each entry it returns to a writer. |
 | `new ZipArchiveWriter(stream, options, leaveOpen)` | `ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen)` |  |
@@ -126,7 +126,7 @@ writer.AddFile("readme.txt", content);
 // After
 using ArchiveWriter writer = ArchiveWriter.Create(stream, ArchiveFormat.Zip, options, leaveOpen: true);
 writer.Add(ArchiveWriteEntry.File("readme.txt", content));
-writer.Finish();
+writer.Complete();
 ```
 
 ## Archive writer options use the shared output options
@@ -139,7 +139,7 @@ writer.Finish();
 
 ## Archive extraction permissions and links
 
-`ArchiveExtractionOptions.RestoreUnixExecutePermissions = true` → `UnixPermissions = ArchiveExtractionPermissions.Execute`; `All` restores the read and write bits too. Extraction refuses selected symbolic or hard links unless `Links` is `Skip` or `Create`, or `IncludeFile` leaves them out. ZIP symbolic links written by Unix tools were extracted as small text files before; they now need one of those settings.
+`ArchiveExtractionOptions.RestoreUnixExecutePermissions = true` → `UnixPermissions = ArchiveExtractionPermission.Execute`; `All` restores the read and write bits too. Extraction refuses selected symbolic or hard links unless `Links` is `ArchiveExtractionLink.Skip` or `ArchiveExtractionLink.Create`, or `IncludeFile` leaves them out. ZIP symbolic links written by Unix tools were extracted as small text files before; they now need one of those settings.
 
 ## gzip streams
 
@@ -170,7 +170,7 @@ Unfiltered ZIP and TAR extraction restores explicit directories and archived mod
 
 ## Archive extraction conflicts
 
-The property is named `FileConflict`, like the file-conflict setting of every save. It keeps the `ArchiveExtractionOverwrite` values, which add the merge policies `Skip` and `OverwriteIfNewer`.
+The property is named `FileConflict`, like the file-conflict setting of every save, and takes an `ArchiveExtractionConflict`. Extraction writes a folder rather than one file, so its values add the merge policies `Skip` and `OverwriteIfNewer` and have no `Rename`.
 
 | Before | After |
 | --- | --- |
@@ -179,3 +179,23 @@ The property is named `FileConflict`, like the file-conflict setting of every sa
 ## `ArchiveReader.GetPortablePaths` takes the token last
 
 `GetPortablePaths(normalizeContainedZipPaths = false, cancellationToken = default)` takes the flag before the token. Calls that passed the token positionally name it: `archive.GetPortablePaths(cancellationToken: token)`.
+
+## Archive writers finish with `Complete`
+
+Streaming writers finish with `Complete` across OfficeIMO. `Complete(cancellationToken)` and `CompleteAsync(cancellationToken)` return an `OfficeConversionReport` with the format, the number of entries and, for a path writer, the published file or volumes in `OutputFiles`. Disposing an unfinished writer still completes it.
+
+| Before | After |
+| --- | --- |
+| `writer.Finish()` | `writer.Complete()` |
+| `await writer.FinishAsync(token)` | `await writer.CompleteAsync(token)` |
+
+## Archive input parameters are named `path`, `stream` and `bytes`
+
+Only calls that pass these arguments by name change. `ZstandardDictionary.Load` and `LoadRaw` take a `ReadOnlyMemory<byte>`, which a byte array converts to, and a trailing cancellation token.
+
+| Before | After |
+| --- | --- |
+| `ReadMsiMetadata(packagePath: path, ...)` | `ReadMsiMetadata(path: path, ...)` |
+| `ReadMsiMetadata(source: stream, ...)` | `ReadMsiMetadata(stream: stream, ...)` |
+| `ZstandardDictionary.Load(dictionary: bytes, options)` | `ZstandardDictionary.Load(bytes: bytes, options, cancellationToken)` |
+| `ZstandardDictionary.LoadRaw(content: bytes, options)` | `ZstandardDictionary.LoadRaw(bytes: bytes, options, cancellationToken)` |

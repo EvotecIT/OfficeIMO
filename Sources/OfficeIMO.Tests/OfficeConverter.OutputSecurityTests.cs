@@ -96,7 +96,7 @@ public sealed class OfficeConverterOutputSecurityTests {
         await OfficeConverter.ConvertAsync(input, OfficeDocumentFormat.Notebook, output, OfficeDocumentFormat.Pdf,
             new OfficeConversionOptions {
                 CompressPdfOutput = true,
-                Word = new WordPdfExportOptions {
+                WordPdf = new WordPdfExportOptions {
                     PdfOptions = new PdfCreateOptions().Encryption(new PdfStandardEncryptionOptions("different-route-password"))
                 },
                 JupyterPdf = new JupyterPdfExportOptions {

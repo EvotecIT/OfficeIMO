@@ -5,8 +5,8 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         OfficeConversionOptions source = options.Snapshot();
         OfficeWorkflowRenderingOptions copy = (source.RouteOptions as OfficeWorkflowRouteOptions ?? new()).Capture(OfficeLossPolicy.Report);
         copy.SourcePassword = source.SourcePassword;
-        copy.Word = source.Word; copy.Excel = source.Excel; copy.PowerPoint = source.PowerPoint;
-        copy.Html = source.Html ?? copy.Html; copy.Markdown = source.Markdown; copy.PlainText = source.PlainText;
+        copy.Word = source.WordPdf; copy.Excel = source.ExcelPdf; copy.PowerPoint = source.PowerPointPdf;
+        copy.Html = source.HtmlPdf ?? copy.Html; copy.Markdown = source.MarkdownPdf; copy.PlainText = source.PlainTextPdf;
         copy.JupyterPdf = source.JupyterPdf;
         copy.JupyterHtml = source.JupyterHtml;
         copy.JupyterWord = source.JupyterWord;
@@ -17,7 +17,7 @@ internal sealed partial class OfficeWorkflowRenderingOptions {
         copy.PageRanges = source.PdfLoad?.PageSelector?.ToString();
         copy.WordMode = source.PdfWord?.Mode; copy.PowerPointMode = source.PdfPowerPoint?.Mode;
         copy.RasterDpi = (source.PdfWord?.PageImages.Scale ?? source.PdfPowerPoint?.PageImages.Scale) * 96D;
-        copy.WorksheetLayout = source.Excel?.WorksheetLayout; copy.HtmlProfile = source.PdfHtml?.Profile;
+        copy.WorksheetLayout = source.ExcelPdf?.WorksheetLayout; copy.HtmlProfile = source.PdfHtml?.Profile;
         return copy;
     }
 }

@@ -85,8 +85,8 @@ public static partial class OfficeConverter {
     // Fallback pages are drawn with the fonts and resource policy the caller set for Word PDF output.
     // The image options own chart rendering, so it moves off the layout.
     private static WordImageExportOptions WordVisualFallbackOptions(OfficeConversionOptions settings) {
-        if (settings.Word == null) return new WordImageExportOptions { Format = OfficeImageExportFormat.Png };
-        WordPdfExportOptions layout = settings.Word.Clone();
+        if (settings.WordPdf == null) return new WordImageExportOptions { Format = OfficeImageExportFormat.Png };
+        WordPdfExportOptions layout = settings.WordPdf.Clone();
         layout.LossPolicy = OfficeLossPolicy.Report;
         OfficeChartRenderOptions charts = layout.ChartRendering;
         layout.ChartRendering = new OfficeChartRenderOptions();

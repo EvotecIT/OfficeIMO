@@ -67,7 +67,7 @@ public sealed partial class BookWorkbenchViewModel {
             "book.epub", new StudioFileType("EPUB publication", ["epub"], "application/epub+zip"), token);
         if (destination == null) return;
         await ApplyDraftsAsync(token);
-        byte[] bytes = await Task.Run(() => _project!.ToEpubBytes(cancellationToken: token), token);
+        byte[] bytes = await Task.Run(() => _project!.ToBytes(cancellationToken: token), token);
         string? expected = await GetDestinationFingerprintAsync(destination, token);
         await PublishBookOutputAsync(destination, bytes, expected, allowProjectSource: false, token);
         Status = T("Exported", "EPUB exported and verified. Save the book project to retain your editing and review state.");

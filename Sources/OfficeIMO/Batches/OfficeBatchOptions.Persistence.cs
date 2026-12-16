@@ -2,7 +2,12 @@ namespace OfficeIMO;
 
 public sealed partial record OfficeBatchOptions {
     /// <summary>Reads a bounded saved definition. Relative paths resolve against the file's directory; secrets remain unresolved.</summary>
-    public static OfficeBatchOptions Load(string path) => OfficeBatchOptionsSerializer.ReadFile(path);
+    /// <param name="path">The definition file to read.</param>
+    /// <param name="cancellationToken">Cancels before the file is read.</param>
+    public static OfficeBatchOptions Load(string path, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeBatchOptionsSerializer.ReadFile(path);
+    }
     /// <summary>Reads a bounded saved definition using an explicit absolute base directory.</summary>
     public static OfficeBatchOptions Parse(string json, string baseDirectory) => OfficeBatchOptionsSerializer.Deserialize(json, baseDirectory);
     /// <summary>Saves a portable definition atomically. Runtime passwords and advanced settings are rejected.</summary>

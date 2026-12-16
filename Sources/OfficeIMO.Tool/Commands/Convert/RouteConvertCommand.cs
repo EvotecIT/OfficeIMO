@@ -122,7 +122,7 @@ internal static class RouteConvertCommand {
                 PackageSecurity = packageSecurity, PackageOptions = openSettings
             },
             Data = arguments.IsDataRoute ? CreateDataOptions(arguments) : null,
-            PlainText = new PdfTextImportOptions { EncodingName = arguments.TextEncoding, TabSize = arguments.TabSize },
+            PlainTextPdf = new PdfTextImportOptions { EncodingName = arguments.TextEncoding, TabSize = arguments.TabSize },
             RouteOptions = new OfficeWorkflowRouteOptions {
                 ProjectFormat = arguments.ProjectFormat,
                 ProjectCurrencyCode = arguments.ProjectCurrencyCode,

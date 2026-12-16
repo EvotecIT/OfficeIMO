@@ -300,7 +300,7 @@ public sealed class IppPrintClientTests {
             new PrintLayoutOptions { PaperSize = global::OfficeIMO.OfficePageSizes.A6, ColorMode = PrintColorMode.Grayscale });
 
         PrintSubmission raster = await IppPdfPrinter.SubmitAsync(endpoint, client, printer, job,
-            new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, MaximumRasterDpi = 72 }, default);
+            new PrintDeliveryOptions { PrinterName = Printer.AbsoluteUri, MaxRasterDpi = 72 }, default);
         IppSubmission pdf = await client.PrintAsync(new byte[] { 1, 2, 3 }, "application/pdf");
 
         Assert.Equal(("1", 2), (raster.JobId, pdf.Job.Id));

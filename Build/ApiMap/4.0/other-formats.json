@@ -1888,20 +1888,20 @@
         "BookOnixExportResult.Publication"
       ],
       "new": [
-        "BookProject.SaveAsEpub",
-        "BookProject.ToEpubBytes",
+        "BookProject.Save",
+        "BookProject.ToBytes",
         "BookOnixExportResult.PublicationBytes",
         "BookOnixExportResult.PublicationReport"
       ],
-      "replacement": "`BookProject.Export()` returned an `EpubWriteResult`. Use `ToEpubBytes(options)` for the bytes or `SaveAsEpub(path or stream, options)` for the `EpubSaveReport`. `BookOnixExportResult` exposes `PublicationBytes` and `PublicationReport`.",
+      "replacement": "`BookProject.Export()` returned an `EpubWriteResult`, and the 4.0 previews named its replacements `ToEpubBytes` and `SaveAsEpub`. Use `ToBytes(options)` for the EPUB bytes or `Save(path or stream, options)` for the `EpubSaveReport`; the project file itself stays `ToProjectBytes` and `LoadProject`. `BookOnixExportResult` exposes `PublicationBytes` and `PublicationReport`.",
       "renames": [
         {
           "old": "book.Export().Bytes",
-          "new": "book.ToEpubBytes()"
+          "new": "book.ToBytes()"
         },
         {
           "old": "book.Export().Report",
-          "new": "book.SaveAsEpub(stream)"
+          "new": "book.Save(stream)"
         },
         {
           "old": "result.Publication.Bytes",

@@ -7,7 +7,7 @@ using OfficeIMO.Reader.Image;
 using OfficeIMO.Reader.Pdf;
 
 internal static class DocumentInputs {
-    public static async Task<byte[]> ReadFileAsync(string path, int maxBytes, CancellationToken cancellationToken) {
+    public static async Task<byte[]> ReadFileAsync(string path, long maxBytes, CancellationToken cancellationToken) {
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length < 1 || stream.Length > maxBytes) throw new InvalidDataException("File exceeds the input budget or is empty.");
         byte[] bytes = new byte[checked((int)stream.Length)];

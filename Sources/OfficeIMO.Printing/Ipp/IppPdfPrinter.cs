@@ -162,7 +162,7 @@ internal static class IppPdfPrinter {
         } else if (plan.Kind == IppDocumentKind.RasterPdf) {
             byte[] rasterPdf;
             try {
-                rasterPdf = job.RasterizeToPdf(options.MaximumRasterDpi, token);
+                rasterPdf = job.RasterizeToPdf(options.MaxRasterDpi, token);
             } catch (InvalidOperationException error) {
                 throw new PrinterException(PrinterFailureReason.UnsupportedDocument, "The raster PDF could not be prepared for this printer.", error);
             }
@@ -258,7 +258,7 @@ internal static class IppPdfPrinter {
                 return width <= RasterPage.MaxDimension && height <= RasterPage.MaxDimension && width * height <= maximumPixels;
             });
         }
-        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits) is not null;
+        bool Renders(RasterFormat format) => RenderResolution(format.Resolutions, budget, options.MaxRasterDpi, Fits) is not null;
         RasterFormat? raster = rasterFormats.FirstOrDefault(format => (grayscale || format.Rgb) && Renders(format))
             ?? (acceptsPdf ? null : rasterFormats.FirstOrDefault(Renders) ?? rasterFormats.FirstOrDefault());
 
@@ -350,7 +350,7 @@ internal static class IppPdfPrinter {
 
         if (plan.IsRaster) {
             RasterFormat format = raster!;
-            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaximumRasterDpi, Fits)
+            (plan.RasterDpi, plan.RasterScale) = RenderResolution(format.Resolutions, budget, options.MaxRasterDpi, Fits)
                 ?? throw new PrinterException(PrinterFailureReason.UnsupportedDocument, "The printer's raster resolutions cannot be rendered within the job's pixel budget and resolution limit.");
             plan.ColorSpace = (grayscale && format.Gray) || !format.Rgb ? RasterColorSpace.Gray8 : RasterColorSpace.Rgb8;
             plan.SheetBack = format.SheetBack;

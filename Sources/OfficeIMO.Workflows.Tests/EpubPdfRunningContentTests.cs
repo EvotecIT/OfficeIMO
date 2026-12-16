@@ -12,7 +12,7 @@ public sealed class EpubPdfRunningContentTests {
         book.AddChapter("first", "EPUB/first.xhtml", "First chapter", "<h1>First chapter</h1>", ["print"]);
         using var callerPdf = PdfDocument.Create();
         callerPdf.Header(header => header.FirstPageContent(content => content.Paragraph("Caller header"), OfficeLength.Points(12D)));
-        var options = new OfficeConversionOptions { Html = new HtmlPdfExportOptions { PdfOptions = callerPdf.Options } };
+        var options = new OfficeConversionOptions { HtmlPdf = new HtmlPdfExportOptions { PdfOptions = callerPdf.Options } };
         using var source = new MemoryStream(book.Write().Bytes);
         using var output = new MemoryStream();
 

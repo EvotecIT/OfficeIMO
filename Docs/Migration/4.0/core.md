@@ -901,3 +901,7 @@ These types were plumbing for the process-backed OCR engines. Use `ProcessOcrEng
 ## `OfficeVbaProject.Load` takes `ReadOnlyMemory<byte>` and a cancellation token
 
 `OfficeVbaProject.Load(ReadOnlyMemory<byte> bytes, OfficeVbaReadOptions? options = null, CancellationToken cancellationToken = default)` matches the other in-memory loaders. A `byte[]` converts implicitly, so most callers compile unchanged. The input is still copied. `MaxProjectBytes` on `OfficeVbaReadOptions` and `OfficeVbaEditOptions` is now `long`; code that stores it in an `int` needs a cast or a `long` variable.
+
+## `OfficeAiLimits` properties are settable
+
+Like every other options type, `OfficeAiLimits` has settable properties; the engine copies the limits when an operation starts, so later changes don't affect it. `MaxInputBytes` is a `long`, like the other input limits. Object initializers and `with` expressions keep working.

@@ -50,7 +50,7 @@ public sealed partial class PrintPreviewViewModel {
         Duplex = SelectedDuplex?.Value ?? PrintDuplex.PrinterDefault,
         PaperSourceId = SelectedPaperSource?.Id,
         OutputFilePath = printer.RequiresOutputFile ? PrintOutputPath : null,
-        MaximumRasterDpi = PrintDpi
+        MaxRasterDpi = PrintDpi
     };
 
     protected override void OnPropertyChanged(PropertyChangedEventArgs e) {

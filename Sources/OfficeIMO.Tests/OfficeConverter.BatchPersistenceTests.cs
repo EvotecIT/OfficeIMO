@@ -10,16 +10,16 @@ public sealed class OfficeConverterBatchPersistenceTests {
         using var files = new SavedFiles();
         var original = new OfficeConversionOptions {
             WordLoad = new WordLoadOptions { LossPolicy = OfficeLossPolicy.Report },
-            PlainText = new PdfTextImportOptions { TabSize = 4 }
+            PlainTextPdf = new PdfTextImportOptions { TabSize = 4 }
         };
         OfficeConversionOptions cloned = original.Clone();
         var batch = files.Settings() with { ConversionOptions = cloned };
         string json = batch.ToJson(files.Root);
         OfficeBatchOptions loaded = OfficeBatchOptions.Parse(json, files.Root);
-        Assert.Equal(4, loaded.ConversionOptions.PlainText!.TabSize);
+        Assert.Equal(4, loaded.ConversionOptions.PlainTextPdf!.TabSize);
         Assert.Null(cloned.Reader);
-        cloned.PlainText!.TabSize = 6;
-        Assert.Equal(4, original.PlainText.TabSize);
+        cloned.PlainTextPdf!.TabSize = 6;
+        Assert.Equal(4, original.PlainTextPdf.TabSize);
     }
 
     [Fact]

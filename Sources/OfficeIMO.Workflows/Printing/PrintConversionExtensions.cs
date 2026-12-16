@@ -11,61 +11,43 @@ namespace OfficeIMO.Workflows;
 
 /// <summary>Prints Word, Excel, PowerPoint, HTML, Markdown and the other formats OfficeIMO converts to PDF.</summary>
 public static class PrintConversionExtensions {
-    /// <summary>Converts the document to PDF and prints it. PDF and image files print without conversion.</summary>
-    /// <param name="printers">Printer service that delivers the job.</param>
-    /// <param name="path">File to print.</param>
-    /// <param name="conversion">Conversion options, such as <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
-    /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    /// <param name="cancellationToken">Cancels conversion, composition or submission.</param>
-    /// <exception cref="PrinterException">The document could not be printed.</exception>
-    public static Task<PrintResult> PrintAsync(this IPrintService printers, string path, OfficeConversionOptions conversion, string? printerName = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(conversion);
-        return printers.PrintAsync(PrintRequest.FromFile(path, printerName).WithConversion(conversion), cancellationToken);
-    }
-
     /// <summary>Converts the request's document to PDF during preparation when it is not a PDF or image already.</summary>
     /// <param name="request">Request built from a file, or from a file's stream.</param>
     /// <param name="conversion">Conversion options, or null for the defaults. Later changes to them do not affect the request.</param>
+    /// <param name="sourceFormat">The document's format, for streams whose contents do not identify it. Null detects it from the name or contents.</param>
     /// <returns>The same request.</returns>
-    public static PrintRequest WithConversion(this PrintRequest request, OfficeConversionOptions? conversion = null) =>
-        Convert(request, null, conversion);
-
-    /// <summary>Converts the request's document from a named format, for streams whose contents do not identify it.</summary>
-    /// <param name="request">Request built from a file or stream.</param>
-    /// <param name="format">The document's format.</param>
-    /// <param name="conversion">Conversion options, or null for the defaults. Later changes to them do not affect the request.</param>
-    /// <returns>The same request.</returns>
-    public static PrintRequest WithConversion(this PrintRequest request, OfficeDocumentFormat format, OfficeConversionOptions? conversion = null) {
-        if (format == OfficeDocumentFormat.Unknown || !OfficeRuntimeCompatibility.IsDefined(format)) throw new ArgumentOutOfRangeException(nameof(format));
-        return Convert(request, format, conversion);
+    public static PrintRequest WithConversion(this PrintRequest request, OfficeConversionOptions? conversion = null,
+        OfficeDocumentFormat? sourceFormat = null) {
+        if (sourceFormat is { } format && (format == OfficeDocumentFormat.Unknown || !OfficeRuntimeCompatibility.IsDefined(format)))
+            throw new ArgumentOutOfRangeException(nameof(sourceFormat));
+        return Convert(request, sourceFormat, conversion);
     }
 
     /// <summary>Prints an open Word document with its unsaved changes. Keep it open and unchanged until preparation completes.</summary>
     /// <param name="document">Open document; it stays open and editable.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.Word"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
+    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.WordPdf"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
     public static PrintRequest ToPrintRequest(this WordDocument document, string? printerName = null, OfficeConversionOptions? conversion = null) {
         ArgumentNullException.ThrowIfNull(document);
-        return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.Word, token));
+        return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.WordPdf, token));
     }
 
     /// <summary>Prints an open workbook with its unsaved changes. Keep it open and unchanged until preparation completes.</summary>
     /// <param name="document">Open workbook; it stays open and editable.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.Excel"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
+    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.ExcelPdf"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
     public static PrintRequest ToPrintRequest(this ExcelDocument document, string? printerName = null, OfficeConversionOptions? conversion = null) {
         ArgumentNullException.ThrowIfNull(document);
-        return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.Excel, token));
+        return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.ExcelPdf, token));
     }
 
     /// <summary>Prints an open presentation with its unsaved changes. Keep it open and unchanged until preparation completes.</summary>
     /// <param name="document">Open presentation; it stays open and editable.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.PowerPoint"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
+    /// <param name="conversion">Uses <see cref="OfficeConversionOptions.PowerPointPdf"/> and <see cref="OfficeOutputOptions.LossPolicy"/>.</param>
     public static PrintRequest ToPrintRequest(this PowerPointDocument document, string? printerName = null, OfficeConversionOptions? conversion = null) {
         ArgumentNullException.ThrowIfNull(document);
-        return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.PowerPoint, token));
+        return Render(document.FilePath, printerName, conversion, (options, token) => document.ToPdfAsync(options.PowerPointPdf, token));
     }
 
     private static PrintRequest Convert(PrintRequest request, OfficeDocumentFormat? format, OfficeConversionOptions? conversion) {
@@ -92,7 +74,7 @@ public static class PrintConversionExtensions {
             OfficeDocumentFormat source = format ?? options.SourceFormat
                 ?? OfficeConverter.FormatForExtension(OfficeConverter.NormalizeSourceExtension(options.SourceExtension) ?? Path.GetExtension(options.SourceName ?? name));
             if (source == OfficeDocumentFormat.Unknown)
-                throw new PrinterException(PrinterFailureReason.UnsupportedDocument, "The stream's format is not known. Name it with WithConversion(OfficeDocumentFormat).");
+                throw new PrinterException(PrinterFailureReason.UnsupportedDocument, "The stream's format is not known. Name it with WithConversion(sourceFormat: ...).");
             using var input = new MemoryStream(content!, writable: false);
             report = await OfficeConverter.ConvertAsync(input, source, result, OfficeDocumentFormat.Pdf, options, token).ConfigureAwait(false);
         }

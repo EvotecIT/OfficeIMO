@@ -156,8 +156,8 @@ internal static partial class OfficeBatchExecutor {
 
     private static string? GetResourceRoot(OfficeBatchOptions settings, string routeId, string input) {
         string? root = routeId == "html-pdf" ? Path.GetDirectoryName(input) :
-            routeId == "markdown-pdf" && settings.ConversionOptions.Markdown?.PdfOptions.ResourcePolicy.AllowLocalFileAccess == true
-                ? settings.ConversionOptions.Markdown.BaseDirectory ?? Path.GetDirectoryName(input) : null;
+            routeId == "markdown-pdf" && settings.ConversionOptions.MarkdownPdf?.PdfOptions.ResourcePolicy.AllowLocalFileAccess == true
+                ? settings.ConversionOptions.MarkdownPdf.BaseDirectory ?? Path.GetDirectoryName(input) : null;
         return root == null ? null : Path.GetFullPath(root);
     }
 

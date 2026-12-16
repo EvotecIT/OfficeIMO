@@ -18,9 +18,9 @@ public sealed class PrintConversionTests {
             PdfDocument.Create(builder => builder.Page(page => page.Size(OfficePageSizes.A4))).Save(pdf);
             var printers = new RecordingPrinters();
 
-            PrintResult word = await printers.PrintAsync(docx, new OfficeConversionOptions());
-            PrintResult direct = await printers.PrintAsync(pdf, new OfficeConversionOptions());
-            PrintResult text = await printers.PrintAsync(PrintRequest.FromStream(new MemoryStream("From text"u8.ToArray())).WithConversion(OfficeDocumentFormat.Text));
+            PrintResult word = await printers.PrintAsync(PrintRequest.FromFile(docx).WithConversion());
+            PrintResult direct = await printers.PrintAsync(PrintRequest.FromFile(pdf).WithConversion());
+            PrintResult text = await printers.PrintAsync(PrintRequest.FromStream(new MemoryStream("From text"u8.ToArray())).WithConversion(sourceFormat: OfficeDocumentFormat.Text));
 
             Assert.NotNull(word.Conversion);
             Assert.Null(direct.Conversion);
@@ -46,10 +46,10 @@ public sealed class PrintConversionTests {
             await File.WriteAllBytesAsync(Path.Combine(directory, "logo.png"), Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="));
             await File.WriteAllTextAsync(notes, "# Heading\n\n![Logo](logo.png)\n");
             var printers = new RecordingPrinters();
-            var options = new OfficeConversionOptions { Markdown = new() };
-            options.Markdown.PdfOptions.ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true };
+            var options = new OfficeConversionOptions { MarkdownPdf = new() };
+            options.MarkdownPdf.PdfOptions.ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true };
 
-            await printers.PrintAsync(PrintRequest.FromFile(notes).WithConversion(OfficeDocumentFormat.Markdown, options));
+            await printers.PrintAsync(PrintRequest.FromFile(notes).WithConversion(options, OfficeDocumentFormat.Markdown));
             using (FileStream stream = File.OpenRead(notes))
                 await printers.PrintAsync(PrintRequest.FromStream(stream).WithConversion(new OfficeConversionOptions { SourceExtension = ".md" }));
 
@@ -63,7 +63,7 @@ public sealed class PrintConversionTests {
     [Fact]
     public async Task ForwardOnlyConversionStopsAtTheFirstByteOverTheLimit() {
         using var source = new ForwardOnly(new byte[4096]);
-        PrintRequest request = PrintRequest.FromStream(source).WithConversion(OfficeDocumentFormat.Text, new OfficeConversionOptions { MaxInputBytes = 32 });
+        PrintRequest request = PrintRequest.FromStream(source).WithConversion(new OfficeConversionOptions { MaxInputBytes = 32 }, OfficeDocumentFormat.Text);
         Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => new RecordingPrinters().PrepareAsync(request))).Reason);
         Assert.Equal(33, source.Position);
     }

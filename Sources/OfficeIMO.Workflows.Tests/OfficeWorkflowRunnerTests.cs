@@ -302,7 +302,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
             ConversionRouteId = "ebook-fb2-pdf",
             InputPath = source,
             OutputPath = output,
-            ConversionOptions = new OfficeConversionOptions { Html = html }
+            ConversionOptions = new OfficeConversionOptions { HtmlPdf = html }
         });
 
         Assert.True(result.Succeeded, result.Summary);

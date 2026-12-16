@@ -177,7 +177,7 @@ internal static partial class WindowsPdfPrinter {
                     byte[]? package = null, ticket = null;
                     try {
                         ticket = tickets.DevModeToTicket(current);
-                        package = job.ComposeXps(options.MaximumRasterDpi, token);
+                        package = job.ComposeXps(options.MaxRasterDpi, token);
                     } catch (Exception error) when (error is COMException or System.Xml.XmlException or InvalidDataException or NotSupportedException or InvalidOperationException or ArgumentException) {
                         // Only preparation failed. No native job exists yet.
                         package = null;
@@ -208,12 +208,12 @@ internal static partial class WindowsPdfPrinter {
             bool gray = job.Plan.ColorMode == PrintColorMode.Grayscale;
             // Sheets render a few ahead on other cores at the device resolution read now; a paper change that alters it renders again below.
             int deviceDpi = DeviceDpi(dc);
-            double firstDpi = SheetDpi(deviceDpi, job, sheets[0], options.MaximumRasterDpi);
+            double firstDpi = SheetDpi(deviceDpi, job, sheets[0], options.MaxRasterDpi);
             long sheetBytes = (long)PdfPrintRaster.GdiStride((int)Math.Ceiling(sheets[0].PaperSize.Width.ToPoints() / 72 * firstDpi), gray) *
                 (long)Math.Ceiling(sheets[0].PaperSize.Height.ToPoints() / 72 * firstDpi);
             using var ahead = new PrintSheetPrefetcher<SheetPixels>(steps.Count, PrintSheetPrefetcher<SheetPixels>.DepthFor(sheetBytes, job.MaxContentBytes),
                 (index, stop) => steps[index] is { Sheet: PrintSheet sheet, First: true }
-                    ? PrepareSheet(job, sheet, SheetDpi(deviceDpi, job, sheet, options.MaximumRasterDpi), gray, layout[index].QuarterTurns, kept, keep, stop)
+                    ? PrepareSheet(job, sheet, SheetDpi(deviceDpi, job, sheet, options.MaxRasterDpi), gray, layout[index].QuarterTurns, kept, keep, stop)
                     : null, token);
             for (int index = 0; index < steps.Count; index++) {
                 token.ThrowIfCancellationRequested();
@@ -229,7 +229,7 @@ internal static partial class WindowsPdfPrinter {
                     ResetPaper(device);
                     currentPaper = device;
                 }
-                double dpi = SheetDpi(DeviceDpi(dc), job, sheet, options.MaximumRasterDpi);
+                double dpi = SheetDpi(DeviceDpi(dc), job, sheet, options.MaxRasterDpi);
                 SheetPixels pixels = prepared is not null && prepared.Dpi == dpi ? prepared : PrepareSheet(job, sheet, dpi, gray, quarterTurns, kept, keep, token);
                 prepared = null;
                 if (Native.StartPage(dc) <= 0) throw GdiFailure("StartPage");

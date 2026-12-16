@@ -54,7 +54,7 @@ public sealed class BookOnixAlternativeTitleTests {
         Assert.Single(titles[2].Descendants(Ns + "NoPrefix"));
         Assert.Equal("jpn", (string?)titles[2].Descendants(Ns + "TitleWithoutPrefix").Single().Attribute("language"));
         Assert.Equal("Historia", titles[3].Descendants(Ns + "TitleText").Single().Value);
-        Assert.Equal(project.ToEpubBytes(), result.PublicationBytes);
+        Assert.Equal(project.ToBytes(), result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

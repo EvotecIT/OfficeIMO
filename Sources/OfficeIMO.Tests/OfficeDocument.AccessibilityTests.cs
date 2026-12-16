@@ -62,7 +62,7 @@ public sealed class OfficeDocumentAccessibilityTests {
         ExcelSheet sheet = workbook.AddSheet("Q1 Sales");
         sheet.Cell(1, 1).Value("Total").FontColor(OfficeColor.FromRgb(0xDD, 0xDD, 0xDD));
         sheet.Range("A1:B1").Merge();
-        OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook, OfficeAccessibilityPolicyProfile.Strict);
+        OfficeAccessibilityReport report = OfficeDocument.InspectAccessibility(workbook, new OfficeAccessibilityOptions { Profile = OfficeAccessibilityPolicyProfile.Strict });
 
         string sarif = report.ToSarif(indented: false);
 

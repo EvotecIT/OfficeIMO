@@ -163,7 +163,7 @@ internal static partial class CupsPdfPrinter {
         if (options.RequireExactSettings) throw PrinterException.Unsupported(ignored.ToList());
         // The vector content keeps source colors, so grayscale jobs send the same pixels the preview shows.
         using Stream content = job.Plan.ColorMode == PrintColorMode.Grayscale
-            ? new MemoryStream(job.RasterizeToPdf(options.MaximumRasterDpi, token), writable: false)
+            ? new MemoryStream(job.RasterizeToPdf(options.MaxRasterDpi, token), writable: false)
             : job.OpenContent();
         PrintSubmission receipt = await SubmitSpoolAsync(job.Plan, options, CreateArguments(job.Plan, options, capabilities.Media, capabilities.DefaultMedia, ignored),
             content, token, RunAsync).ConfigureAwait(false);

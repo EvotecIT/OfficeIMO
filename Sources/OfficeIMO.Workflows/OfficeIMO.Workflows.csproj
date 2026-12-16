@@ -111,6 +111,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Web.Converter" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows.IWork" />
+    <InternalsVisibleTo Include="OfficeIMO.Workflows.IWork.Tests" />
   </ItemGroup>
 
   <ItemGroup>

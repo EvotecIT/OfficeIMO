@@ -78,13 +78,13 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Maximum rows retained by Excel visual fallback.</summary>
     public int VisualFallbackMaxRows { get; set; } = 1024;
     /// <summary>Word-to-PDF rendering settings, also used to draw the pages of a Word visual fallback.</summary>
-    public WordPdfExportOptions? Word { get; set; }
+    public WordPdfExportOptions? WordPdf { get; set; }
     /// <summary>Excel-to-PDF rendering settings.</summary>
-    public ExcelPdfExportOptions? Excel { get; set; }
+    public ExcelPdfExportOptions? ExcelPdf { get; set; }
     /// <summary>PowerPoint-to-PDF rendering settings.</summary>
-    public PowerPointPdfExportOptions? PowerPoint { get; set; }
+    public PowerPointPdfExportOptions? PowerPointPdf { get; set; }
     /// <summary>Markdown-to-PDF rendering settings.</summary>
-    public MarkdownPdfExportOptions? Markdown { get; set; }
+    public MarkdownPdfExportOptions? MarkdownPdf { get; set; }
     /// <summary>Jupyter Notebook PDF presentation and saved-output settings.</summary>
     public Jupyter.Pdf.JupyterPdfExportOptions? JupyterPdf { get; set; }
     /// <summary>Notebook content selection and presentation for standalone HTML.</summary>
@@ -111,11 +111,11 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Styled email-to-PDF header, body, attachment-list and page settings. The TextOnly output profile uses the Reader projection instead.</summary>
     public OfficeIMO.Email.EmailPdfExportOptions? EmailPdf { get; set; }
     /// <summary>HTML-to-PDF rendering and resource settings.</summary>
-    public HtmlPdfExportOptions? Html { get; set; }
+    public HtmlPdfExportOptions? HtmlPdf { get; set; }
     /// <summary>PDF-to-HTML semantic or positioned review settings.</summary>
     public PdfHtmlExportOptions? PdfHtml { get; set; }
     /// <summary>Literal text-to-PDF settings.</summary>
-    public PdfTextImportOptions? PlainText { get; set; }
+    public PdfTextImportOptions? PlainTextPdf { get; set; }
     /// <summary>PDF source parsing and page selection.</summary>
     public PdfLoadOptions? PdfLoad { get; set; }
     /// <summary>PDF-to-Word reconstruction settings.</summary>
@@ -180,7 +180,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = (OfficeConversionOptions)MemberwiseClone();
-        copy.Word = Word?.Clone(); copy.Excel = Excel?.Clone(); copy.PowerPoint = PowerPoint?.Clone();
+        copy.WordPdf = WordPdf?.Clone(); copy.ExcelPdf = ExcelPdf?.Clone(); copy.PowerPointPdf = PowerPointPdf?.Clone();
         copy.HtmlLoad = HtmlLoad?.Clone();
         copy.Reader = Reader?.Copy();
         copy.ReaderEmail = ReaderEmail == null ? null : EmailArtifactReaderAdapter.Clone(ReaderEmail);
@@ -189,8 +189,8 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
         copy.ReaderPipeline = ReaderPipeline;
         copy.ReaderPdf = ReaderPdf?.Clone();
         copy.EmailPdf = EmailPdf?.Clone();
-        copy.Html = Html?.Clone(); copy.PdfHtml = PdfHtml?.Clone(); copy.PlainText = PlainText?.Clone();
-        copy.Markdown = Markdown?.Clone(); copy.PdfLoad = PdfLoad?.Clone();
+        copy.HtmlPdf = HtmlPdf?.Clone(); copy.PdfHtml = PdfHtml?.Clone(); copy.PlainTextPdf = PlainTextPdf?.Clone();
+        copy.MarkdownPdf = MarkdownPdf?.Clone(); copy.PdfLoad = PdfLoad?.Clone();
         copy.JupyterPdf = JupyterPdf?.Clone();
         copy.JupyterHtml = JupyterHtml?.Clone();
         copy.JupyterWord = JupyterWord?.Clone();

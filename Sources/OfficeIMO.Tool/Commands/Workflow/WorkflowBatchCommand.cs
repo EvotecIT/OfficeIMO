@@ -104,7 +104,7 @@ internal static class WorkflowBatchCommand {
         if (string.IsNullOrWhiteSpace(settings.OutputDirectory)) throw new WorkflowUsageException("Batch conversion requires --output-directory.");
         settings.InputPaths = paths.Count == 0 ? null : paths.ToArray();
         settings.Extensions = extensions.Count == 0 ? null : extensions.ToArray();
-        settings.ConversionOptions.PlainText = text;
+        settings.ConversionOptions.PlainTextPdf = text;
         if (diagram != null) settings.ConversionOptions.RouteOptions = new OfficeWorkflowRouteOptions { Draw = diagram };
         // A route names its own target, so --route json-yaml needs no --target yaml.
         if (!targetSet && settings.ConversionRouteId is { } routeId

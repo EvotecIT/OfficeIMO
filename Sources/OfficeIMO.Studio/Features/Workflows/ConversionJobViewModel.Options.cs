@@ -53,9 +53,9 @@ public sealed partial class ConversionJobViewModel {
 
     internal OfficeConversionOptions CreateConversionOptions() {
         var options = new OfficeConversionOptions {
-            Word = Route.Route.Id is "docx-pdf" or "doc-pdf" ? new WordPdfExportOptions().Profile(PdfProfile) : null,
-            Excel = IsWorksheetExport ? new ExcelPdfExportOptions().Profile(PdfProfile) : null,
-            PowerPoint = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().Profile(PdfProfile) : null,
+            WordPdf = Route.Route.Id is "docx-pdf" or "doc-pdf" ? new WordPdfExportOptions().Profile(PdfProfile) : null,
+            ExcelPdf = IsWorksheetExport ? new ExcelPdfExportOptions().Profile(PdfProfile) : null,
+            PowerPointPdf = Route.Route.Id == "pptx-pdf" ? new PowerPointPdfExportOptions().Profile(PdfProfile) : null,
             PdfLoad = SupportsPageSelection && !string.IsNullOrWhiteSpace(PageRanges)
                 ? new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(PageRanges) } : null,
             PdfWord = IsWordImport ? new PdfWordExportOptions { Mode = WordMode, PageImages = { Scale = (double)RasterDpi / 96D } } : null,
@@ -66,9 +66,9 @@ public sealed partial class ConversionJobViewModel {
             } : null,
             CompressPdfOutput = SupportsPdfCompression && CompressPdfOutput,
             WordLoad = IsLegacyWordExport ? new OfficeIMO.Word.WordLoadOptions { LossPolicy = AllowLegacyImportLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail } : null,
-            PlainText = IsPlainTextExport ? new PdfTextImportOptions { EncodingName = string.IsNullOrWhiteSpace(TextEncoding) ? null : TextEncoding, TabSize = (int)TabSize } : null
+            PlainTextPdf = IsPlainTextExport ? new PdfTextImportOptions { EncodingName = string.IsNullOrWhiteSpace(TextEncoding) ? null : TextEncoding, TabSize = (int)TabSize } : null
         };
-        if (options.Excel != null) options.Excel.WorksheetLayout = WorksheetLayout;
+        if (options.ExcelPdf != null) options.ExcelPdf.WorksheetLayout = WorksheetLayout;
         return options;
     }
 

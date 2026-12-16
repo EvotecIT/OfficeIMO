@@ -85,11 +85,11 @@ public static partial class OfficeWorkflow {
                         "The target does not carry the ebook's page progression direction.", null, "OfficeIMO.Epub",
                         OfficeConversionLossKind.Omission));
                 EpubDocument book = EpubImportedPublication.Open(imported.Value, cancellationToken,
-                    includePresentationResources: target == "pdf" && EpubPdfExport.AllowsPackageResources(options.Html));
+                    includePresentationResources: target == "pdf" && EpubPdfExport.AllowsPackageResources(options.HtmlPdf));
                 if (target == "pdf") {
                     OfficeConversionReport pdf;
                     try {
-                        pdf = EpubPdfExport.Write(book, destination, options.Html, false, cancellationToken,
+                        pdf = EpubPdfExport.Write(book, destination, options.HtmlPdf, false, cancellationToken,
                             importedHtmlNodeLimit: maximumHtmlNodes);
                     } catch (OfficeConversionException error) {
                         diagnostics.AddRange(error.Report.Diagnostics);
@@ -175,7 +175,7 @@ public static partial class OfficeWorkflow {
                 message, null, "OfficeIMO.Epub", OfficeConversionLossKind.Omission));
 
         public PdfCreateOptions? GetOutputCreationOptions(OfficeConversionOptions options) =>
-            target == "pdf" ? options.Html?.PdfOptions : null;
+            target == "pdf" ? options.HtmlPdf?.PdfOptions : null;
 
         public PdfLoadOptions? CreateOutputPdfLoadOptions(OfficeConversionOptions options) =>
             ReadEncryptedOutput(GetOutputCreationOptions(options));

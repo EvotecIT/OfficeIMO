@@ -23,11 +23,11 @@ public sealed class OfficeConversionBatchTests {
         var items = new Items();
         var builder = (((new OfficeBatchOptions { InputDirectory = scope.Input } with { OutputDirectory = scope.Output }) with { ResumeFrom = Path.Combine(scope.State, "plan.json"), RetryFailed = false }) with {
             ConversionOptions = new OfficeConversionOptions {
-                Word = new OfficeIMO.Word.Pdf.WordPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Word" } } },
-                Excel = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
-                PowerPoint = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
-                Html = new OfficeIMO.Html.Pdf.HtmlPdfExportOptions(),
-                Markdown = new OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Markdown" } } },
+                WordPdf = new OfficeIMO.Word.Pdf.WordPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Word" } } },
+                ExcelPdf = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
+                PowerPointPdf = new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12) } },
+                HtmlPdf = new OfficeIMO.Html.Pdf.HtmlPdfExportOptions(),
+                MarkdownPdf = new OfficeIMO.Markdown.Pdf.MarkdownPdfExportOptions { PdfOptions = { Metadata = { Title = "Batch Markdown" } } },
                 RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new OfficeIMO.Rtf.Pdf.RtfPdfExportOptions() }
             }.Clone()
         });
@@ -87,7 +87,7 @@ public sealed class OfficeConversionBatchTests {
             }
         };
         var options = new OfficeConversionOptions {
-            PlainText = text
+            PlainTextPdf = text
         };
         var single = await OfficeWorkflow.RunAsync((new OfficeWorkflowRequest {
             Operation = OfficeWorkflowOperation.Convert,
@@ -148,7 +148,7 @@ public sealed class OfficeConversionBatchTests {
             OutputDirectory = scope.Output,
             ResumeFrom = Path.Combine(scope.State, "plan.json"),
             ConversionOptions = new() {
-                Word = new() { IncludePageNumbers = false, PdfOptions = pdfOptions }
+                WordPdf = new() { IncludePageNumbers = false, PdfOptions = pdfOptions }
             }
         };
         var runner = new OfficeWorkflowRunner();
@@ -221,12 +221,12 @@ public sealed class OfficeConversionBatchTests {
             ResumeFrom = checkpoint ? Path.Combine(scope.State, "plan.json") : null,
             ConversionOptions = new() {
                 PdfLoad = new() { Password = "Unrelated source password" },
-                PlainText = new() { PdfOptions = Encryption() },
-                Word = new() { PdfOptions = Encryption() },
-                Excel = new() { PdfOptions = Encryption() },
-                PowerPoint = new() { PdfOptions = Encryption() },
-                Html = new() { PdfOptions = Encryption() },
-                Markdown = new() { PdfOptions = Encryption() },
+                PlainTextPdf = new() { PdfOptions = Encryption() },
+                WordPdf = new() { PdfOptions = Encryption() },
+                ExcelPdf = new() { PdfOptions = Encryption() },
+                PowerPointPdf = new() { PdfOptions = Encryption() },
+                HtmlPdf = new() { PdfOptions = Encryption() },
+                MarkdownPdf = new() { PdfOptions = Encryption() },
                 CompressPdfOutput = compress,
                 RouteOptions = new OfficeWorkflowRouteOptions { Rtf = new() { PdfOptions = Encryption() } }
             }
@@ -262,7 +262,7 @@ public sealed class OfficeConversionBatchTests {
             OutputDirectory = scope.Output,
             ResumeFrom = Path.Combine(scope.State, "plan.json"),
             ConversionOptions = new() {
-                Markdown = new() {
+                MarkdownPdf = new() {
                     BaseDirectory = scope.Input,
                     PdfOptions = { ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true } }
                 }
@@ -293,7 +293,7 @@ public sealed class OfficeConversionBatchTests {
             InputDirectory = scope.Input,
             OutputDirectory = scope.Output,
             ConversionOptions = new() {
-                Markdown = new() {
+                MarkdownPdf = new() {
                     BaseDirectory = scope.Input,
                     RestrictLocalImagesToBaseDirectory = false,
                     PdfOptions = { ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true } }
@@ -322,7 +322,7 @@ public sealed class OfficeConversionBatchTests {
             ResumeFrom = Path.Combine(scope.State, "plan.json"),
             MaxOutputBytes = 16 * 1024,
             ConversionOptions = new() {
-                Markdown = new() {
+                MarkdownPdf = new() {
                     BaseDirectory = scope.Input,
                     PdfOptions = { ResourcePolicy = new PdfResourcePolicy { AllowLocalFileAccess = true } }
                 }

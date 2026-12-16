@@ -16,7 +16,7 @@ Describe 'Secondary format native binding and authoring' {
             $container = Add-OfficeVisioContainer -Page $page -InputObject $member -Key group -Margin 0.25in -HeadingHeight 0pt -LineWeight 1pt -FillColor rebeccapurple -LineColor '#123456' -Text Group -Font Aptos -Size 12pt -Bold:$false -Italic -Underline Double -Strikethrough -Color Navy -Alignment Center -PassThru
             $container.Width.ToInches() | Should -Be 1.5
             $container.Height.ToInches() | Should -Be 1
-            $container.LineWeight | Should -Be (1 / 72)
+            [Math]::Round($container.StrokeWidth.ToPoints(), 6) | Should -Be 1
             $container.FillColor.ToString() | Should -Be '#663399'
             $container.TextStyle.FontFamily | Should -Be Aptos
             $container.TextStyle.FontSize.ToPoints() | Should -Be 12

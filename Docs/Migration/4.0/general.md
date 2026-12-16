@@ -469,7 +469,7 @@ try {
 
 ## Limits are named `Max…`
 
-Every option, property and constant that sets or reports a limit uses the `Max` prefix: replace `Maximum` with `Max` at the start of the name, for example `OfficeOperationLimits.MaximumOutputBytes` → `MaxOutputBytes`, `OfficeSvgDrawingReaderOptions.MaximumElements` → `MaxElements`, `DefaultMaximumElements` → `DefaultMaxElements` and `MaximumAllowedElements` → `MaxAllowedElements`. `ReaderWebOptions.MaximumResponseBytes`, the ceiling for `MaxResponseBytes`, is `MaxAllowedResponseBytes`. `OfficeBatchOptions` and `OfficeOperationLimits` follow the same rule now. Method and constructor parameters that take a limit follow it too, so named arguments change: `ToBytes(maximumBytes: 1024)` becomes `ToBytes(maxBytes: 1024)` and `WriteAzw3(source, destination, maximumInputBytes: limit)` becomes `WriteAzw3(source, destination, maxInputBytes: limit)`. Parameters keep `maximum` where the matching name does, such as `maximumValue`, `maximumWidth` and `maximumInclusive`. Names that describe data or a measured value keep `Maximum`: `MaximumValue`, `MaximumDate`, `MaximumCrossing`, `MaximumChannelDifference`, `MaximumDigitWidthPixels`, `MaximumOffset`, the HTML form `MaximumLength`, `PrinterCapabilities.MaximumCopies` and `BookOnixDiscount.MaximumQuantity`, as do layout and review thresholds such as `MaximumWidth`, `MaximumCategoryAxisLabels`, `MaximumTinyFontSize`, `MaximumUncertainWordFraction` and the `PowerPointDeckRhythm` streaks.
+Every option, property and constant that sets or reports a limit uses the `Max` prefix: replace `Maximum` with `Max` at the start of the name, for example `OfficeOperationLimits.MaximumOutputBytes` → `MaxOutputBytes`, `OfficeSvgDrawingReaderOptions.MaximumElements` → `MaxElements`, `DefaultMaximumElements` → `DefaultMaxElements` and `MaximumAllowedElements` → `MaxAllowedElements`. `ReaderWebOptions.MaximumResponseBytes`, the ceiling for `MaxResponseBytes`, is `MaxAllowedResponseBytes`. `OfficeBatchOptions`, `OfficeOperationLimits` and `PrintDeliveryOptions.MaxRasterDpi` follow the same rule now. Method and constructor parameters that take a limit follow it too, so named arguments change: `ToBytes(maximumBytes: 1024)` becomes `ToBytes(maxBytes: 1024)` and `WriteAzw3(source, destination, maximumInputBytes: limit)` becomes `WriteAzw3(source, destination, maxInputBytes: limit)`. Parameters keep `maximum` where the matching name does, such as `maximumValue`, `maximumWidth` and `maximumInclusive`. Names that describe data or a measured value keep `Maximum`: `MaximumValue`, `MaximumDate`, `MaximumCrossing`, `MaximumChannelDifference`, `MaximumDigitWidthPixels`, `MaximumOffset`, the HTML form `MaximumLength`, `PrinterCapabilities.MaximumCopies` and `BookOnixDiscount.MaximumQuantity`, as do layout and review thresholds such as `MaximumWidth`, `MaximumCategoryAxisLabels`, `MaximumTinyFontSize`, `MaximumUncertainWordFraction` and the `PowerPointDeckRhythm` streaks.
 
 ```csharp
 // Before
@@ -491,9 +491,8 @@ Only callers that pass these arguments by name need a change. `Load`, `LoadAsync
 | `packagePath:` | `path:` |  |
 | `archivePath:` | `path:` |  |
 | `destinationPath:` | `path:` |  |
-| `reportPath:` | `path:` | On `OfficeReportExport.Load`. |
 | `source:` | `stream:` |  |
-| `destination:` | `stream:` | On stream saves; `OfficeReportExport.SaveAsync` takes `path`. |
+| `destination:` | `stream:` | On stream saves. |
 | `data:` | `bytes:` |  |
 | `pdf:` | `bytes:` | On `PdfDocument.Load` and `LoadAsync`. |
 | `loadOptions:` | `options:` |  |

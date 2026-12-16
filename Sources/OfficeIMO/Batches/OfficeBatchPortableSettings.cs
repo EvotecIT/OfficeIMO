@@ -48,13 +48,13 @@ internal sealed class OfficeBatchPortableSettings {
         SourceFormat = SourceFormat, SourceExtension = SourceExtension,
         EpubSave = EpubReaderProfile == EpubReaderProfile.Standard && !EpubGrayscale ? null
             : new EpubSaveOptions { ReaderProfile = EpubReaderProfile, GrayscaleImages = EpubGrayscale },
-        LossPolicy = LossPolicy, Word = CaptureWord(Word), WordLoad = WordLossPolicy == OfficeLossPolicy.Fail ? new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail } : null, CompressPdfOutput = CompressPdfOutput,
+        LossPolicy = LossPolicy, WordPdf = CaptureWord(Word), WordLoad = WordLossPolicy == OfficeLossPolicy.Fail ? new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail } : null, CompressPdfOutput = CompressPdfOutput,
         PdfLoad = PageRanges == null ? null : new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(PageRanges) },
         PdfWord = WordMode == null ? null : new PdfWordExportOptions { Mode = WordMode.Value, PageImages = PageImages(new PdfWordExportOptions().PageImages, RasterDpi) },
         PdfPowerPoint = PowerPointMode == null ? null : new PdfPowerPointExportOptions { Mode = PowerPointMode.Value, PageImages = PageImages(new PdfPowerPointExportOptions().PageImages, RasterDpi) },
-        Excel = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
+        ExcelPdf = WorksheetLayout == null ? null : new ExcelPdfExportOptions { WorksheetLayout = WorksheetLayout.Value },
         PdfHtml = HtmlProfile == null ? null : new PdfHtmlExportOptions { Profile = HtmlProfile.Value },
-        PlainText = TextEncoding == null && TabSize == 8 ? null : new PdfTextImportOptions { EncodingName = TextEncoding, TabSize = TabSize },
+        PlainTextPdf = TextEncoding == null && TabSize == 8 ? null : new PdfTextImportOptions { EncodingName = TextEncoding, TabSize = TabSize },
         JupyterPdf = JupyterPdf?.CreateOptions(), JupyterHtml = JupyterHtml?.CreateOptions(),
         JupyterWord = JupyterWord?.CreateOptions(), JupyterMarkdown = JupyterMarkdown?.CreateOptions()
     }.Clone();
@@ -67,12 +67,12 @@ internal sealed class OfficeBatchPortableSettings {
         var result = new OfficeBatchPortableSettings {
             EpubReaderProfile = options.EpubProfile, EpubGrayscale = options.EpubSave?.GrayscaleImages == true,
             SourceFormat = options.SourceFormat, SourceExtension = OfficeConverter.NormalizeSourceExtension(options.SourceExtension),
-            Word = CaptureWord(options.Word),
+            Word = CaptureWord(options.WordPdf),
             LossPolicy = options.LossPolicy, WordLossPolicy = options.WordLoad?.LossPolicy ?? OfficeLossPolicy.Report, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelector?.ToString(),
             WordMode = options.PdfWord?.Mode, PowerPointMode = options.PdfPowerPoint?.Mode,
             RasterDpi = Dpi(options.PdfWord?.PageImages) ?? Dpi(options.PdfPowerPoint?.PageImages),
-            WorksheetLayout = options.Excel?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,
-            TextEncoding = options.PlainText?.EncodingName, TabSize = options.PlainText?.TabSize ?? 8,
+            WorksheetLayout = options.ExcelPdf?.WorksheetLayout, HtmlProfile = options.PdfHtml?.Profile,
+            TextEncoding = options.PlainTextPdf?.EncodingName, TabSize = options.PlainTextPdf?.TabSize ?? 8,
             JupyterPdf = CaptureNotebookPdf(options.JupyterPdf), JupyterHtml = PortableJupyterHtmlSettings.Capture(options.JupyterHtml),
             JupyterWord = PortableJupyterWordSettings.Capture(options.JupyterWord), JupyterMarkdown = PortableJupyterMarkdownSettings.Capture(options.JupyterMarkdown)
         };
@@ -81,8 +81,8 @@ internal sealed class OfficeBatchPortableSettings {
         if (options.EpubSave != null && OfficeBatchRendererSettings.DescribeEpub(options.EpubSave) !=
             OfficeBatchRendererSettings.DescribeEpub(baseline.EpubSave ?? new EpubSaveOptions()))
             throw new NotSupportedException("Saved batches keep the EPUB reader profile and grayscale setting. Other EPUB settings remain execution-only.");
-        if (options.Theme != null || options.SourcePassword != null || options.CsvSave != null || options.PowerPoint != null || options.Html != null ||
-            options.Markdown != null || options.ExcelLoad != null || options.PowerPointLoad != null ||
+        if (options.Theme != null || options.SourcePassword != null || options.CsvSave != null || options.PowerPointPdf != null || options.HtmlPdf != null ||
+            options.MarkdownPdf != null || options.ExcelLoad != null || options.PowerPointLoad != null ||
             options.WordSave != null || options.ExcelSave != null || options.PowerPointSave != null || options.RouteOptions != null ||
             options.Reader != null || options.ReaderPdf != null || options.ReaderEmail != null || options.ReaderEpub != null || options.ReaderVisio != null ||
             options.PdfExcel != null || options.WordMarkdown != null || options.MarkdownWord != null || options.WordHtml != null ||
@@ -91,11 +91,11 @@ internal sealed class OfficeBatchPortableSettings {
             options.VisualFallbackMaxColumns != baseline.VisualFallbackMaxColumns || options.VisualFallbackMaxRows != baseline.VisualFallbackMaxRows)
             throw new NotSupportedException("Saved batches support portable scalar settings and secret references. Advanced renderer objects and runtime callbacks remain execution-only.");
         if (!Same(options.WordLoad, baseline.WordLoad, OfficeBatchConfigurationJsonContext.Default.WordLoadOptions) ||
-            !Same(options.Excel, baseline.Excel, OfficeBatchConfigurationJsonContext.Default.ExcelPdfExportOptions) ||
+            !Same(options.ExcelPdf, baseline.ExcelPdf, OfficeBatchConfigurationJsonContext.Default.ExcelPdfExportOptions) ||
             !Same(options.PdfWord, baseline.PdfWord, OfficeBatchConfigurationJsonContext.Default.PdfWordExportOptions) ||
             !Same(options.PdfPowerPoint, baseline.PdfPowerPoint, OfficeBatchConfigurationJsonContext.Default.PdfPowerPointExportOptions) ||
             !Same(options.PdfHtml, baseline.PdfHtml, OfficeBatchConfigurationJsonContext.Default.PdfHtmlExportOptions) ||
-            !Same(options.PlainText, baseline.PlainText, OfficeBatchConfigurationJsonContext.Default.PdfTextImportOptions) ||
+            !Same(options.PlainTextPdf, baseline.PlainTextPdf, OfficeBatchConfigurationJsonContext.Default.PdfTextImportOptions) ||
             !Same(options.PdfLoad, baseline.PdfLoad, OfficeBatchConfigurationJsonContext.Default.PdfLoadOptions))
             throw new NotSupportedException("Advanced native settings cannot be captured by this saved-batch version.");
         return result;

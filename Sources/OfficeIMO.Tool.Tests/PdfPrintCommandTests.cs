@@ -57,7 +57,7 @@ public sealed class PdfPrintCommandTests {
             Assert.Equal(2, service.Options!.Copies);
             Assert.False(service.Options.PreferDirectDelivery);
             Assert.Equal(PrintDuplex.LongEdge, service.Options.Duplex);
-            Assert.Equal(72, service.Options.MaximumRasterDpi);
+            Assert.Equal(72, service.Options.MaxRasterDpi);
             Assert.True(service.Options.RasterizeGrayscale);
             using (JsonDocument receipt = JsonDocument.Parse(output.ToString())) {
                 Assert.Equal("officeimo.workflow.print.v2", receipt.RootElement.GetProperty("schema").GetString());

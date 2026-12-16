@@ -29,7 +29,7 @@ public sealed class BookOnixTests {
         Assert.Equal("20261005", xml.Descendants(ns + "Date").Single().Value);
         Assert.Equal("Studio & Co", xml.Descendants(ns + "CorporateName").Single().Value);
         Assert.Equal("Author", xml.Descendants(ns + "PersonName").Single().Value);
-        Assert.Equal(project.ToEpubBytes(), result.PublicationBytes);
+        Assert.Equal(project.ToBytes(), result.PublicationBytes);
         Assert.Equal(Convert.ToHexString(SHA256.HashData(result.PublicationBytes)), result.PublicationSha256);
         Assert.Equal(before, project.ToProjectBytes());
         Assert.Equal(project.ExportOnix(Options(), TestSchema()).Bytes, project.ExportOnix(Options(), TestSchema()).Bytes);

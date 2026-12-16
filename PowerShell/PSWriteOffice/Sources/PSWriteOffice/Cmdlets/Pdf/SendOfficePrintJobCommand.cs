@@ -171,7 +171,7 @@ public abstract class OfficePrintCommandBase : OfficePrinterCommandBase {
             delivery.Duplex = (PrintDuplex)Enum.Parse(typeof(PrintDuplex), Duplex, true);
             delivery.PaperSourceId = PaperSourceId;
             delivery.OutputFilePath = output;
-            delivery.MaximumRasterDpi = Dpi;
+            delivery.MaxRasterDpi = Dpi;
             delivery.RasterizeGrayscale = RasterizeGrayscale;
             delivery.Finishings = Finishing.Select(item => (PrintFinishing)Enum.Parse(typeof(PrintFinishing), item, true)).ToList();
             delivery.Quality = (PrintQuality)Enum.Parse(typeof(PrintQuality), Quality, true);

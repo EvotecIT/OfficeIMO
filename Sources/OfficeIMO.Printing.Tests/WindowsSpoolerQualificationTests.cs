@@ -48,7 +48,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
             .Content(c => c.Item(i => i.Paragraph(text => text.AddText("Vector test 123"))))));
         var job = PrintJob.Create(document);
         var receipt = await service.SubmitAsync(job, new PrintDeliveryOptions {
-            PrinterName = PdfQueue, DocumentName = "OfficeIMO vector", OutputFilePath = output, MaximumRasterDpi = 72
+            PrinterName = PdfQueue, DocumentName = "OfficeIMO vector", OutputFilePath = output, MaxRasterDpi = 72
         });
         Assert.Equal(PrintDeliveryFormat.Xps, receipt.DeliveryFormat);
         Assert.True(uint.TryParse(receipt.JobId, out _));
@@ -69,7 +69,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         var job = PrintJob.Create(document);
         Assert.Equal(2, job.Plan.Sheets.Count);
         var receipt = await new PrintService().SubmitAsync(job, new PrintDeliveryOptions {
-            PrinterName = PdfQueue, DocumentName = "OfficeIMO mixed", OutputFilePath = output, MaximumRasterDpi = 72
+            PrinterName = PdfQueue, DocumentName = "OfficeIMO mixed", OutputFilePath = output, MaxRasterDpi = 72
         });
         Assert.Equal(PrintDeliveryFormat.Xps, receipt.DeliveryFormat);
         Assert.Equal(2, (await ReadPagesAsync(output)).Count);
@@ -109,7 +109,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         }));
 
         var options = new PrintDeliveryOptions {
-            PrinterName = PdfQueue, DocumentName = "officeimo-windows-qualification", OutputFilePath = output, MaximumRasterDpi = 72
+            PrinterName = PdfQueue, DocumentName = "officeimo-windows-qualification", OutputFilePath = output, MaxRasterDpi = 72
         };
         PrintPreflight check = await service.PreflightAsync(job, options);
         Assert.True(check.CanSubmit);
@@ -138,7 +138,7 @@ public sealed class WindowsSpoolerQualificationTests : IDisposable {
         }), new PrintLayoutOptions { PaperSize = OfficePageSizes.Letter, ColorMode = PrintColorMode.Grayscale });
 
         PrintSubmission receipt = await service.SubmitAsync(job, new PrintDeliveryOptions {
-            PrinterName = PdfQueue, OutputFilePath = output, Copies = 2, MaximumRasterDpi = 72
+            PrinterName = PdfQueue, OutputFilePath = output, Copies = 2, MaxRasterDpi = 72
         });
 
         Assert.Equal((2, 2), (receipt.SheetCount, receipt.Copies));

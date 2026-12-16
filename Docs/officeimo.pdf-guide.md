@@ -698,7 +698,7 @@ using var destination = File.Create("report.pdf");
 OfficeConversionReport report = OfficeConverter.Convert(source, OfficeDocumentFormat.Text,
     destination, OfficeDocumentFormat.Pdf,
     new OfficeConversionOptions {
-        PlainText = new PdfTextImportOptions { TabSize = 4 },
+        PlainTextPdf = new PdfTextImportOptions { TabSize = 4 },
         MaxInputBytes = 64L * 1024 * 1024
     });
 ```

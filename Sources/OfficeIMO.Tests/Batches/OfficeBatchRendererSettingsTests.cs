@@ -20,9 +20,9 @@ public sealed class OfficeBatchRendererSettingsTests {
                     Metadata = new PdfDocumentMetadata { Title = "Saved renderer" }, ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic()
                 }
             };
-            new OfficeBatchOptions { InputPaths = [input], OutputDirectory = output, ConversionOptions = new() { Word = renderer } }.Save(path);
+            new OfficeBatchOptions { InputPaths = [input], OutputDirectory = output, ConversionOptions = new() { WordPdf = renderer } }.Save(path);
             var restored = OfficeBatchOptions.Load(path);
-            var actual = Assert.IsType<WordPdfExportOptions>(restored.ConversionOptions.Word);
+            var actual = Assert.IsType<WordPdfExportOptions>(restored.ConversionOptions.WordPdf);
             Assert.Equal(500, actual.PageSize!.Value.Width.ToPoints());
             Assert.Equal(700, actual.PageSize.Value.Height.ToPoints());
             Assert.Equal(50, actual.Margins!.Value.Right.ToPoints());

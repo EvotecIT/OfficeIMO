@@ -175,7 +175,7 @@ public sealed class IppEvePrinterTests {
                 (rasterOnly, PrintColorMode.Color, false), (colorOnly, PrintColorMode.Grayscale, false), (monochrome, PrintColorMode.Grayscale, true)
             }) {
                 PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(color), new PrintDeliveryOptions {
-                    PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-raster", Duplex = PrintDuplex.LongEdge, MaximumRasterDpi = 150,
+                    PrinterName = printer.Uri.AbsoluteUri, DocumentName = "service-raster", Duplex = PrintDuplex.LongEdge, MaxRasterDpi = 150,
                     RasterizeGrayscale = rasterize
                 });
                 Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
@@ -213,7 +213,7 @@ public sealed class IppEvePrinterTests {
 
         Assert.Contains("image/urf", (await service.GetCapabilitiesAsync(urf.Uri.AbsoluteUri)).DocumentFormats);
         PrintSubmission receipt = await service.SubmitAsync(TwoPageJob(PrintColorMode.Color), new PrintDeliveryOptions {
-            PrinterName = urf.Uri.AbsoluteUri, DocumentName = "service-urf", Duplex = PrintDuplex.LongEdge, MaximumRasterDpi = 150
+            PrinterName = urf.Uri.AbsoluteUri, DocumentName = "service-urf", Duplex = PrintDuplex.LongEdge, MaxRasterDpi = 150
         });
         Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, receipt)).State);
         Assert.Equal("UNIRAST\0", Encoding.ASCII.GetString(File.ReadAllBytes(urf.SpooledDocument(Number(receipt), ".urf")), 0, 8));

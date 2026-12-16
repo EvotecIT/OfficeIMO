@@ -40,14 +40,14 @@ public sealed class OfficeBatchOptionsTests {
         using var scope = new JobDirectory();
         var request = scope.Job() with { ResumeFrom = Path.Combine(scope.State, "plan.json"),
             InputPaths = [Path.Combine(scope.Input, "notes.txt")], MaxParallelism = 3,
-            ConversionOptions = new() { PlainText = new PdfTextImportOptions { EncodingName = "utf-16", TabSize = 4 } } };
+            ConversionOptions = new() { PlainTextPdf = new PdfTextImportOptions { EncodingName = "utf-16", TabSize = 4 } } };
         string json = request.ToJson(scope.Root);
         Assert.DoesNotContain(scope.Root.Replace("\\", "\\\\"), json);
         OfficeBatchOptions restored = OfficeBatchOptions.Parse(json, scope.Root);
         Assert.Equal(scope.Input, restored.InputDirectory); Assert.Equal(scope.Output, restored.OutputDirectory);
         Assert.Equal(request.ResumeFrom, restored.ResumeFrom); Assert.Equal(request.InputPaths, restored.InputPaths);
-        Assert.Equal(3, restored.MaxParallelism); Assert.Equal("utf-16", restored.ConversionOptions.PlainText!.EncodingName);
-        Assert.Equal(4, restored.ConversionOptions.PlainText.TabSize);
+        Assert.Equal(3, restored.MaxParallelism); Assert.Equal("utf-16", restored.ConversionOptions.PlainTextPdf!.EncodingName);
+        Assert.Equal(4, restored.ConversionOptions.PlainTextPdf.TabSize);
     }
 
     [Fact]
@@ -96,10 +96,10 @@ public sealed class OfficeBatchOptionsTests {
         using var scope = new JobDirectory(); var request = scope.Job();
         request.ConversionOptions.PdfLoad = new() { Password = "runtime-value" };
         Assert.Throws<NotSupportedException>(() => request.ToJson(scope.Root)); request.ConversionOptions.PdfLoad = null;
-        request.ConversionOptions.Word = new() { PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(16) } };
-        Assert.Throws<NotSupportedException>(() => request.ToJson(scope.Root)); request.ConversionOptions.Word = null;
-        request.ConversionOptions.PlainText = new() { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(16) } };
-        Assert.Throws<NotSupportedException>(() => request.ToJson(scope.Root)); request.ConversionOptions.PlainText = null;
+        request.ConversionOptions.WordPdf = new() { PdfOptions = new PdfCreateOptions { DefaultFontSize = OfficeLength.Points(16) } };
+        Assert.Throws<NotSupportedException>(() => request.ToJson(scope.Root)); request.ConversionOptions.WordPdf = null;
+        request.ConversionOptions.PlainTextPdf = new() { PdfOptions = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(16) } };
+        Assert.Throws<NotSupportedException>(() => request.ToJson(scope.Root)); request.ConversionOptions.PlainTextPdf = null;
         request.PdfPasswordEnvironmentVariable = "OFFICEIMO_TEST_PASSWORD";
         string json = request.ToJson(scope.Root); Assert.Contains("OFFICEIMO_TEST_PASSWORD", json); Assert.DoesNotContain("runtime-value", json);
         OfficeBatchOptions restored = OfficeBatchOptions.Parse(json, scope.Root);

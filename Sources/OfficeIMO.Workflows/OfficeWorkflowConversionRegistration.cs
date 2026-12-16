@@ -34,13 +34,13 @@ internal sealed class WorkflowConversionCancellationException : OperationCancele
 /// <remarks>The delegate must honor cancellation and leave both streams open. Publication and output reopen validation belong to the runner.
 /// Throw <see cref="OfficeConversionException"/> with the available report to retain evidence when output serialization fails.
 /// An <see cref="OfficeWorkflowConversionEvidence"/> report also retains its compact facts; an inner cancellation exception preserves cancellation classification.</remarks>
-public delegate OfficeWorkflowConversionEvidence OfficeWorkflowConverter(
+internal delegate OfficeWorkflowConversionEvidence OfficeWorkflowConverter(
     Stream input, Stream output, OfficeOperationLimits limits, CancellationToken cancellationToken);
 
 /// <summary>An opt-in implementation of an existing canonical conversion route.</summary>
-public sealed class OfficeWorkflowConversionRegistration {
+internal sealed class OfficeWorkflowConversionRegistration {
     /// <summary>Registers a converter without replacing a built-in route or creating another capability catalog.</summary>
-    public OfficeWorkflowConversionRegistration(string routeId, OfficeWorkflowConverter converter)
+    internal OfficeWorkflowConversionRegistration(string routeId, OfficeWorkflowConverter converter)
         : this(routeId, Adapt(converter), null) { }
 
     private OfficeWorkflowConversionRegistration(string routeId,
@@ -59,13 +59,13 @@ public sealed class OfficeWorkflowConversionRegistration {
     }
 
     /// <summary>Canonical capability identifier.</summary>
-    public string RouteId { get; }
+    internal string RouteId { get; }
     internal Func<Stream, Stream, OfficeOperationLimits, IOfficeConversionRouteOptions?, CancellationToken, OfficeWorkflowConversionEvidence> Converter { get; }
     private readonly Func<IOfficeConversionRouteOptions, bool>? _acceptsSettings;
     internal Func<string, OfficeOperationLimits, IOfficeConversionRouteOptions?, OfficeWorkflowStreamInput>? DirectoryPackageInput { get; }
 
     /// <summary>Registers a canonical route with an explicit adapter-owned settings contract.</summary>
-    public static OfficeWorkflowConversionRegistration Create<TSettings>(string routeId,
+    internal static OfficeWorkflowConversionRegistration Create<TSettings>(string routeId,
         OfficeWorkflowConfiguredConverter<TSettings> converter) where TSettings : class, IOfficeConversionRouteOptions =>
         Create(routeId, converter, null);
 
@@ -73,7 +73,7 @@ public sealed class OfficeWorkflowConversionRegistration {
     /// <param name="routeId">Canonical conversion route.</param>
     /// <param name="converter">Conversion owner.</param>
     /// <param name="directoryPackageInput">Optional local directory-package owner. It must create a bounded, repeatable snapshot stream, verify membership/content on every reopen, and preserve source identity. Called after request settings are validated.</param>
-    public static OfficeWorkflowConversionRegistration Create<TSettings>(string routeId,
+    internal static OfficeWorkflowConversionRegistration Create<TSettings>(string routeId,
         OfficeWorkflowConfiguredConverter<TSettings> converter,
         Func<string, OfficeOperationLimits, TSettings?, OfficeWorkflowStreamInput>? directoryPackageInput) where TSettings : class, IOfficeConversionRouteOptions {
         ArgumentNullException.ThrowIfNull(converter);

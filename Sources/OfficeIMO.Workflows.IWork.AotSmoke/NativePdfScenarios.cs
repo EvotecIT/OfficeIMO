@@ -10,7 +10,7 @@ using static NativePdfAssets;
 
 internal static class NativePdfScenarios {
     // Only the iWork conversions, so the native image doesn't compile every built-in format.
-    private static OfficeWorkflowRunner Runner() => OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations());
+    private static OfficeWorkflowRunner Runner() => IWorkWorkflow.CreateRunner(includeBuiltInRoutes: false);
 
     internal static async Task RunAsync(string root) {
         foreach (Source source in new[] { Body, List, Slides, NativeNumbers, UnpaddedControl }) {

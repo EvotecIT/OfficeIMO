@@ -43,7 +43,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.Equal(0, settings.Clone().ReadOptions.MaxTableRows);
         new OfficeConversionOptions {
             PdfLoad = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPages = 0 } },
-            PlainText = new PdfTextImportOptions { TabSize = 0 },
+            PlainTextPdf = new PdfTextImportOptions { TabSize = 0 },
             RouteOptions = new OfficeWorkflowRouteOptions {
                 WebArticleEpub = new WebArticleEpubOptions { Web = { MaxConcurrentRequests = 0 } },
                 MarkdownPowerPoint = new MarkdownPowerPointExportOptions { TitleHeadingLevel = 0 },

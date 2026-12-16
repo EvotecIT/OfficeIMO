@@ -89,7 +89,7 @@ public sealed partial class BookProject {
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>The writer's preservation and loss report.</returns>
     /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
-    public EpubSaveReport SaveAsEpub(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EpubSaveReport Save(string path, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireExportable();
         return _publication.Save(path, options, cancellationToken);
     }
@@ -100,7 +100,7 @@ public sealed partial class BookProject {
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>The writer's preservation and loss report.</returns>
     /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
-    public EpubSaveReport SaveAsEpub(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public EpubSaveReport Save(Stream stream, EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireExportable();
         return _publication.Save(stream, options, cancellationToken);
     }
@@ -109,7 +109,7 @@ public sealed partial class BookProject {
     /// <param name="options">Writer limits, reader profile and signature policy, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <exception cref="InvalidOperationException">The import report has not been reviewed; see <see cref="CanExport"/>.</exception>
-    public byte[] ToEpubBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public byte[] ToBytes(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         RequireExportable();
         return _publication.ToBytes(options, cancellationToken);
     }

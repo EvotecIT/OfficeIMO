@@ -601,6 +601,123 @@
         "OfficeWorkflowRunner.RunOcrSessionAsync"
       ],
       "replacement": "`RunOcrSessionAsync(requests, engine, progress, resultsProgress, protectedOutputPaths, protectedInputs, cancellationToken)` takes the token last; name it or move it after the protected lists. `AccessTable.SaveAsCsv` and `SaveAsExcel` gain stream overloads that leave the stream open."
+    },
+    {
+      "id": "conversion-options-pdf-settings-names",
+      "title": "PDF rendering settings on `OfficeConversionOptions` name their target",
+      "action": "rename",
+      "old": [
+        "OfficeConversionOptions.Word",
+        "OfficeConversionOptions.Excel",
+        "OfficeConversionOptions.PowerPoint",
+        "OfficeConversionOptions.Markdown",
+        "OfficeConversionOptions.Html",
+        "OfficeConversionOptions.PlainText"
+      ],
+      "new": [
+        "OfficeConversionOptions.WordPdf",
+        "OfficeConversionOptions.ExcelPdf",
+        "OfficeConversionOptions.PowerPointPdf",
+        "OfficeConversionOptions.MarkdownPdf",
+        "OfficeConversionOptions.HtmlPdf",
+        "OfficeConversionOptions.PlainTextPdf"
+      ],
+      "replacement": "The per-format PDF settings name the target like their neighbours `PdfWord`, `PdfHtml`, `WordLoad` and `WordSave`: `Word` is `WordPdf`, `Excel` is `ExcelPdf`, `PowerPoint` is `PowerPointPdf`, `Markdown` is `MarkdownPdf`, `Html` is `HtmlPdf` and `PlainText` is `PlainTextPdf`. Saved batch definitions keep their format.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new OfficeConversionOptions { Word = new WordPdfExportOptions { IncludeComments = true } };",
+        "after": "var options = new OfficeConversionOptions { WordPdf = new WordPdfExportOptions { IncludeComments = true } };"
+      },
+      "renames": [
+        {
+          "old": "Word =",
+          "new": "WordPdf =",
+          "note": "OfficeConversionOptions initializers"
+        },
+        {
+          "old": "Excel =",
+          "new": "ExcelPdf =",
+          "note": "OfficeConversionOptions initializers"
+        },
+        {
+          "old": "PowerPoint =",
+          "new": "PowerPointPdf =",
+          "note": "OfficeConversionOptions initializers"
+        },
+        {
+          "old": "Markdown =",
+          "new": "MarkdownPdf =",
+          "note": "OfficeConversionOptions initializers"
+        },
+        {
+          "old": "Html =",
+          "new": "HtmlPdf =",
+          "note": "OfficeConversionOptions initializers"
+        },
+        {
+          "old": "PlainText =",
+          "new": "PlainTextPdf =",
+          "note": "OfficeConversionOptions initializers"
+        }
+      ]
+    },
+    {
+      "id": "accessibility-inspection-options",
+      "title": "`OfficeDocument.InspectAccessibility` takes `OfficeAccessibilityOptions`",
+      "action": "change",
+      "old": [
+        "OfficeDocument.InspectAccessibility(object, OfficeAccessibilityPolicyProfile, string?, CancellationToken)"
+      ],
+      "new": [
+        "OfficeDocument.InspectAccessibility(object, OfficeAccessibilityOptions?, CancellationToken)",
+        "OfficeAccessibilityOptions"
+      ],
+      "replacement": "The profile and the password of an encrypted file move onto `OfficeAccessibilityOptions` (`Profile`, `Password`), so a password is never a positional argument. The first argument is still a path or an open `WordDocument`, `ExcelDocument` or `PowerPointDocument`; `Password` applies only to a path.",
+      "example": {
+        "language": "csharp",
+        "before": "var report = OfficeDocument.InspectAccessibility(path, OfficeAccessibilityPolicyProfile.Strict, password);",
+        "after": "var report = OfficeDocument.InspectAccessibility(path,\n    new OfficeAccessibilityOptions { Profile = OfficeAccessibilityPolicyProfile.Strict, Password = password });"
+      }
+    },
+    {
+      "id": "workflow-conversion-registration-internal",
+      "title": "Conversion engines register with `OfficeConverter` only",
+      "action": "remove",
+      "old": [
+        "OfficeWorkflowConversionRegistration",
+        "OfficeWorkflowConverter",
+        "OfficeWorkflowConfiguredConverter<TSettings>",
+        "OfficeWorkflowRunner.ForRegisteredConversions",
+        "OfficeWorkflowRunner(IOfficeProvenanceVerifier?, IEnumerable<IOfficeProvenanceSignalDetector>?, IEnumerable<OfficeWorkflowConversionRegistration>?)",
+        "IWorkWorkflow.CreateRegistrations"
+      ],
+      "new": [
+        "OfficeConverter.Register(IOfficeConversionRoute)",
+        "IWorkWorkflow.RegisterConversions",
+        "IWorkWorkflow.CreateRunner(IWorkLoadOptions?, IWorkConversionOptions?, bool)"
+      ],
+      "replacement": "The workflow runner's second registration model is internal. Conversion engines plug in through `OfficeConverter.Register(IOfficeConversionRoute)`; the iWork adapter registers its routes with `IWorkWorkflow.RegisterConversions()`. For a runner with the iWork routes use `IWorkWorkflow.CreateRunner()`; `CreateRunner(includeBuiltInRoutes: false)` replaces `OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations())` for NativeAOT applications that need only the iWork conversions. `OfficeWorkflowConversionEvidence` stays public on `OfficeWorkflowResult.ConversionEvidence`.",
+      "example": {
+        "language": "csharp",
+        "before": "var runner = OfficeWorkflowRunner.ForRegisteredConversions(IWorkWorkflow.CreateRegistrations());",
+        "after": "var runner = IWorkWorkflow.CreateRunner(includeBuiltInRoutes: false);"
+      }
+    },
+    {
+      "id": "batch-report-persistence",
+      "title": "Batch reports and definitions load with a token and save with a conflict policy",
+      "action": "change",
+      "old": [
+        "OfficeBatchReport.Save(string)",
+        "OfficeBatchReport.Load(string)",
+        "OfficeBatchOptions.Load(string)"
+      ],
+      "new": [
+        "OfficeBatchReport.Save(string, OfficeFileConflictPolicy)",
+        "OfficeBatchReport.Load(string, CancellationToken)",
+        "OfficeBatchOptions.Load(string, CancellationToken)"
+      ],
+      "replacement": "`OfficeBatchReport.Save` takes the same `fileConflict` argument as `OfficeBatchOptions.Save`: `Fail`, the default, keeps an existing file and `Replace` replaces it atomically. Both `Load` methods take an optional cancellation token. Existing calls compile unchanged."
     }
   ]
 }

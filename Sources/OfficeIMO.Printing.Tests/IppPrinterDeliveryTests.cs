@@ -59,7 +59,7 @@ public sealed class IppPrinterDeliveryTests {
     [InlineData(PrintContentKind.Vector, PrintColorMode.Grayscale, false, 1)]
     public void RasterizedGrayscaleAndRasterJobsUsePwgRaster(PrintContentKind kind, PrintColorMode color, bool rasterizeGrayscale, int maxCopies) {
         IppDeliveryPlan plan = Plan(Sheets(OfficePageSizes.A4.Width, OfficePageSizes.A4.Height, 3, color), kind,
-            new PrintDeliveryOptions { PrinterName = "p", Copies = 2, MaximumRasterDpi = 400, RasterizeGrayscale = rasterizeGrayscale },
+            new PrintDeliveryOptions { PrinterName = "p", Copies = 2, MaxRasterDpi = 400, RasterizeGrayscale = rasterizeGrayscale },
             new IppPrinterCapabilities {
                 DocumentFormats = PdfAndRaster.DocumentFormats, Media = PdfAndRaster.Media, MediaSizes = PdfAndRaster.MediaSizes, ColorModes = PdfAndRaster.ColorModes,
                 MaxCopies = maxCopies, PwgRasterResolutions = PdfAndRaster.PwgRasterResolutions, PwgRasterTypes = PdfAndRaster.PwgRasterTypes
@@ -171,10 +171,10 @@ public sealed class IppPrinterDeliveryTests {
         PrintPlan card = Sheets(OfficeLength.Points(144), OfficeLength.Points(216), 1, PrintColorMode.Grayscale);
         IppDeliveryPlan scaled = Plan(card, PrintContentKind.Raster, options, fine);
         Assert.Equal((IppDocumentKind.UrfRaster, 1200, 4), (scaled.Kind, scaled.RasterDpi, scaled.RasterScale));
-        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PrintContentKind.Raster, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, fine).Kind);
+        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PrintContentKind.Raster, new PrintDeliveryOptions { PrinterName = "p", MaxRasterDpi = 72 }, fine).Kind);
         // A 600 dpi printer that also takes PDF can expand rows from a 60 dpi render.
         var laser = new IppPrinterCapabilities { DocumentFormats = ["image/urf", "application/pdf"], UrfSupported = ["W8", "RS600"], MaxCopies = 99 };
-        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PrintContentKind.Raster, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, laser).Kind);
+        Assert.Equal(IppDocumentKind.UrfRaster, Plan(card, PrintContentKind.Raster, new PrintDeliveryOptions { PrinterName = "p", MaxRasterDpi = 72 }, laser).Kind);
     }
 
     [Fact]
@@ -365,7 +365,7 @@ public sealed class IppPrinterDeliveryTests {
             PwgRasterResolutions = [new(printerDpi, printerDpi, IppResolutionUnits.DotsPerInch)]
         };
         IppDeliveryPlan plan = Plan(Sheets(OfficePageSizes.A4.Width, OfficePageSizes.A4.Height, 1), PrintContentKind.Vector,
-            new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = maximumDpi }, printer);
+            new PrintDeliveryOptions { PrinterName = "p", MaxRasterDpi = maximumDpi }, printer);
 
         Assert.Equal(printerDpi, plan.RasterDpi);
         Assert.Equal(expectedScale, plan.RasterScale);
@@ -378,7 +378,7 @@ public sealed class IppPrinterDeliveryTests {
             PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
         };
         var sheets = Sheets(OfficeLength.Points(60), OfficeLength.Points(8000), 1, PrintColorMode.Grayscale);
-        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 72 }, printer);
+        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaxRasterDpi = 72 }, printer);
         Assert.Equal(IppDocumentKind.RasterPdf, plan.Kind);
     }
 
@@ -389,7 +389,7 @@ public sealed class IppPrinterDeliveryTests {
             PwgRasterResolutions = [new(600, 600, IppResolutionUnits.DotsPerInch)]
         };
         var sheets = Sheets(OfficeLength.Points(601), OfficeLength.Points(862), 1);
-        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaximumRasterDpi = 150 }, printer);
+        var plan = Plan(sheets, PrintContentKind.Vector, new PrintDeliveryOptions { PrinterName = "p", MaxRasterDpi = 150 }, printer);
         Assert.Equal(5, plan.RasterScale);
     }
 

@@ -41,7 +41,7 @@ public sealed partial class IWorkWorkflowTests {
         var request = new OfficeBatchOptions {
             InputPaths = [files.Input], OutputDirectory = Path.Combine(files.Root, "batch"), TargetExtension = "." + target,
             ConversionRouteId = explicitRoute ? route.ToUpperInvariant() : null,
-            ConversionOptions = new() { PlainText = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 4 },RouteOptions = new IWorkWorkflowOptions { ConversionOptions = new IWorkConversionOptions { KeepPartialEditableContent = true } } }
+            ConversionOptions = new() { PlainTextPdf = new OfficeIMO.Pdf.PdfTextImportOptions { TabSize = 4 },RouteOptions = new IWorkWorkflowOptions { ConversionOptions = new IWorkConversionOptions { KeepPartialEditableContent = true } } }
         };
         var result = (await OfficeConverter.ConvertBatchAsync(request, new BatchProgress(outcomes))).Summary;
         Assert.Equal(1, result.Completed);

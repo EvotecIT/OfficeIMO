@@ -15,15 +15,15 @@ public sealed partial class OfficeConversionOptions {
         }
         copy.RouteId = id;
         if (OfficeConverter.FormatForExtension(route.TargetExtension) != OfficeDocumentFormat.Csv) copy.CsvSave = null;
-        if (id is not ("doc-pdf" or "docx-pdf")) copy.Word = null;
-        if (id is not ("xlsx-pdf" or "xls-pdf" or "xlsb-pdf")) copy.Excel = null;
-        if (id is not ("pptx-pdf" or "ppt-pdf")) copy.PowerPoint = null;
-        if (id != "markdown-pdf") copy.Markdown = null;
+        if (id is not ("doc-pdf" or "docx-pdf")) copy.WordPdf = null;
+        if (id is not ("xlsx-pdf" or "xls-pdf" or "xlsb-pdf")) copy.ExcelPdf = null;
+        if (id is not ("pptx-pdf" or "ppt-pdf")) copy.PowerPointPdf = null;
+        if (id != "markdown-pdf") copy.MarkdownPdf = null;
         if (id is not ("notebook-pdf" or "notebook-source-pdf")) copy.JupyterPdf = null;
         if (id != "notebook-html") copy.JupyterHtml = null;
         if (id != "notebook-docx") copy.JupyterWord = null;
         if (id != "notebook-markdown") copy.JupyterMarkdown = null;
-        if (id != "html-pdf" && (id != "epub-pdf" || copy.OutputProfile == OfficeConversionProfile.TextOnly)) copy.Html = null;
+        if (id != "html-pdf" && (id != "epub-pdf" || copy.OutputProfile == OfficeConversionProfile.TextOnly)) copy.HtmlPdf = null;
         if (id != "docx-html") copy.WordHtml = null;
         if (id != "pptx-html") copy.PowerPointHtml = null;
         if (id != "docx-markdown") copy.WordMarkdown = null;
@@ -35,7 +35,7 @@ public sealed partial class OfficeConversionOptions {
         if (id != "pdf-xlsx") copy.PdfExcel = null;
         if (id != "pdf-pptx") copy.PdfPowerPoint = null;
         if (id != "pdf-html") copy.PdfHtml = null;
-        if (id != "txt-pdf") copy.PlainText = null;
+        if (id != "txt-pdf") copy.PlainTextPdf = null;
         if (!route.SourceExtensions.Any(extension => OfficeConverter.FormatForExtension(extension) == OfficeDocumentFormat.Word)) copy.WordLoad = null;
         if (!route.SourceExtensions.Any(extension => OfficeConverter.FormatForExtension(extension) == OfficeDocumentFormat.Excel)) copy.ExcelLoad = null;
         if (!route.SourceExtensions.Any(extension => OfficeConverter.FormatForExtension(extension) == OfficeDocumentFormat.PowerPoint)) copy.PowerPointLoad = null;

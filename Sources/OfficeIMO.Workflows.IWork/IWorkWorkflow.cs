@@ -14,11 +14,21 @@ namespace OfficeIMO.Workflows.IWork;
 public static partial class IWorkWorkflow {
     /// <summary>Creates a runner with iWork-to-Office and complete-editable-subset PDF routes.</summary>
     /// <remarks>Defaults reject partial editable reconstruction and visual previews without known full-document coverage. Local ZIP files and directory bundles, and provider ZIP streams, use captured inputs and publication-time source verification.</remarks>
+    /// <param name="readOptions">iWork read limits and policies, or null for the defaults.</param>
+    /// <param name="conversionOptions">Acceptance policy for reconstruction and previews, or null for the defaults.</param>
+    /// <param name="includeBuiltInRoutes">
+    /// True runs every built-in workflow route and operation as well. False runs only the iWork conversions, so a NativeAOT
+    /// application compiles these converters and not every built-in format.
+    /// </param>
     public static OfficeWorkflowRunner CreateRunner(IWorkLoadOptions? readOptions = null,
-        IWorkConversionOptions? conversionOptions = null) => new(null, null, conversions: CreateRegistrations(readOptions, conversionOptions));
+        IWorkConversionOptions? conversionOptions = null, bool includeBuiltInRoutes = true) {
+        IReadOnlyList<OfficeWorkflowConversionRegistration> registrations = CreateRegistrations(readOptions, conversionOptions);
+        return includeBuiltInRoutes ? new OfficeWorkflowRunner(null, null, registrations)
+            : OfficeWorkflowRunner.ForRegisteredConversions(registrations);
+    }
 
-    /// <summary>Captures independent read and acceptance options for registration alongside other format adapters.</summary>
-    public static IReadOnlyList<OfficeWorkflowConversionRegistration> CreateRegistrations(IWorkLoadOptions? readOptions = null,
+    // Captures independent read and acceptance options for registration alongside other format adapters.
+    internal static IReadOnlyList<OfficeWorkflowConversionRegistration> CreateRegistrations(IWorkLoadOptions? readOptions = null,
         IWorkConversionOptions? conversionOptions = null) {
         IWorkLoadOptions reading = (readOptions ?? new IWorkLoadOptions { PreserveSourceRecords = false }).Snapshot();
         IWorkConversionOptions conversion = IWorkWorkflowOptions.SnapshotConversion(conversionOptions);

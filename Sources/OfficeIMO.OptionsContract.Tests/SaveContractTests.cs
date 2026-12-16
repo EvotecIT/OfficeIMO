@@ -24,7 +24,10 @@ public sealed class SaveContractTests {
         "OfficeIMO.Drawing.OfficeRasterImage",
         "OfficeIMO.Drawing.OfficeRasterFrames",
         // An editing view over a parsed syntax tree with no source file; it saves to a named path or stream.
-        "OfficeIMO.Rtf.RtfLosslessEditor"
+        "OfficeIMO.Rtf.RtfLosslessEditor",
+        // A book project saves its publication as EPUB through the EPUB writer's own options; the project itself is
+        // stored with ToProjectBytes and has no source file.
+        "OfficeIMO.Workflows.BookProject"
     };
 
     [Fact]
