@@ -100,7 +100,7 @@ namespace OfficeIMO.Word.Html {
                 : options.Style == OfficeIMO.Drawing.OfficeVisualThemeKind.WordLike && options.ExportProfile == WordHtmlExportProfile.SemanticDocument
                     ? WordHtmlResources.DocumentCss
                     : OfficeHtmlDocumentShell.GetThemeCss(options.Style))
-            + "li p{margin:0}" + GetDocumentFontCss(document, options)
+            + "li p{margin:0}" + GetDocumentFontCss(document, options) + GetDocumentTypographyCss(document)
             // The print rules size the page boxes of a whole document; a fragment leaves printing to its host page.
             + (options.IncludeSectionMetadata && options.DocumentOutput.Shell == OfficeHtmlShell.Document ? GetPageRulesCss(document) : string.Empty);
 

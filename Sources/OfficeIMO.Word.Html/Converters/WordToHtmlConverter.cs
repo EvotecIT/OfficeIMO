@@ -968,6 +968,7 @@ namespace OfficeIMO.Word.Html {
                     }
                     if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) runCss.Add(("font-variant:normal", "RunFormatting:caps"));
                     if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) runCss.Add(("text-transform:none", "RunFormatting:caps"));
+                    if (GetRunKerningCss(htmlDoc, run) is { } kerningCss) runCss.Add((kerningCss, "RunFormatting:kerning"));
 
                     List<string> effectStyles = GetTextEffectStyles(htmlDoc, run, options);
                     if (effectStyles.Count > 0) {
@@ -1408,6 +1409,10 @@ namespace OfficeIMO.Word.Html {
                 }
                 // Inline paragraph styles: alignment, shading background, and paragraph borders
                 List<string> pStyles = new();
+                if (DocumentHyphenates(document) && SuppressesHyphenation(para)) {
+                    pStyles.Add("-webkit-hyphens:manual");
+                    pStyles.Add("hyphens:manual");
+                }
                 var alignCss = GetTextAlignCss(para.Alignment);
                 if (!string.IsNullOrEmpty(alignCss)) {
                     pStyles.Add($"text-align:{alignCss}");
@@ -2618,6 +2623,7 @@ namespace OfficeIMO.Word.Html {
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
             AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, cancellationToken);
             ResolveBookmarkIds(htmlDoc, document);
+            ApplyBodyKerning(htmlDoc, body, options);
 
             using var outputWriter = new BoundedHtmlWriter(
                 options.MaxOutputCharacters,
