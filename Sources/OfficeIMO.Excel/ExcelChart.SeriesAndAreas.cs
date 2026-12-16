@@ -160,7 +160,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetChartAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
-            ValidateDataLabelShapeStyle(fillColor, lineColor, lineWidth, noFill, noLine);
+            ValidateAreaStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
             OfficeXmlNode chartSpace = ChartSpaceNode();
             if (chartSpace.IsNone) {
@@ -181,7 +181,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetPlotAreaStyle(OfficeColor? fillColor = null, OfficeColor? lineColor = null,
             OfficeLength? lineWidth = null, bool noFill = false, bool noLine = false) {
-            ValidateDataLabelShapeStyle(fillColor, lineColor, lineWidth, noFill, noLine);
+            ValidateAreaStyle(fillColor, lineColor, lineWidth, noFill, noLine);
 
             OfficeXmlNode plotArea = ChartNode().Child(C, "plotArea");
             if (plotArea.IsNone) {

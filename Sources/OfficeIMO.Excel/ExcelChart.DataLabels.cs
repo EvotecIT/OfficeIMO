@@ -12,8 +12,8 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetDataLabels(OfficeChartDataLabelTemplate template) {
             ArgumentNullException.ThrowIfNull(template);
-            ValidateDataLabelTemplate(template, singlePoint: false);
-            if (!ForEachDataLabelChartGroup(chartGroup => ApplyDataLabelTemplate(EnsureDataLabels(chartGroup), template))) {
+            OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
+            if (!ForEachDataLabelChartGroup(chartGroup => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabels(chartGroup), template))) {
                 return this;
             }
 
@@ -29,8 +29,8 @@ namespace OfficeIMO.Excel {
         public ExcelChart SetSeriesDataLabels(int seriesIndex, OfficeChartDataLabelTemplate template) {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             ArgumentNullException.ThrowIfNull(template);
-            ValidateDataLabelTemplate(template, singlePoint: false);
-            if (!ApplySeriesByIndex(seriesIndex, series => ApplyDataLabelTemplate(EnsureDataLabels(series), template))) {
+            OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
+            if (!ApplySeriesByIndex(seriesIndex, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template))) {
                 throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
             }
 
@@ -47,8 +47,8 @@ namespace OfficeIMO.Excel {
         public ExcelChart SetSeriesDataLabels(string seriesName, OfficeChartDataLabelTemplate template, bool ignoreCase = true) {
             ArgumentNullException.ThrowIfNull(seriesName);
             ArgumentNullException.ThrowIfNull(template);
-            ValidateDataLabelTemplate(template, singlePoint: false);
-            if (!ApplySeriesByName(seriesName, ignoreCase, series => ApplyDataLabelTemplate(EnsureDataLabels(series), template))) {
+            OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
+            if (!ApplySeriesByName(seriesName, ignoreCase, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template))) {
                 throw new InvalidOperationException($"Series '{seriesName}' was not found.");
             }
 
@@ -67,8 +67,8 @@ namespace OfficeIMO.Excel {
             ArgumentOutOfRangeException.ThrowIfNegative(seriesIndex);
             ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
             ArgumentNullException.ThrowIfNull(template);
-            ValidateDataLabelTemplate(template, singlePoint: true);
-            if (!ApplySeriesByIndex(seriesIndex, series => ApplyDataLabelTemplate(EnsureDataLabel(series, pointIndex), template))) {
+            OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: true);
+            if (!ApplySeriesByIndex(seriesIndex, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex), template))) {
                 throw new InvalidOperationException($"Series index {seriesIndex} was not found.");
             }
 
@@ -88,8 +88,8 @@ namespace OfficeIMO.Excel {
             ArgumentNullException.ThrowIfNull(seriesName);
             ArgumentOutOfRangeException.ThrowIfNegative(pointIndex);
             ArgumentNullException.ThrowIfNull(template);
-            ValidateDataLabelTemplate(template, singlePoint: true);
-            if (!ApplySeriesByName(seriesName, ignoreCase, series => ApplyDataLabelTemplate(EnsureDataLabel(series, pointIndex), template))) {
+            OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: true);
+            if (!ApplySeriesByName(seriesName, ignoreCase, series => OfficeOpenXmlChartDataLabels.Apply(OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex), template))) {
                 throw new InvalidOperationException($"Series '{seriesName}' was not found.");
             }
 
@@ -108,28 +108,14 @@ namespace OfficeIMO.Excel {
             }
 
             bool applied = ApplySeriesByIndex(seriesIndex, series => {
-                OfficeXmlNode labels = EnsureDataLabels(series);
-                var labelsByIndex = new Dictionary<uint, OfficeXmlNode>();
-                foreach (OfficeXmlNode existing in labels.Children(C, "dLbl")) {
-                    uint? existingIndex = existing.Child(C, "idx").UInt32Val();
-                    if (existingIndex.HasValue && !labelsByIndex.ContainsKey(existingIndex.Value)) {
-                        labelsByIndex.Add(existingIndex.Value, existing);
-                    }
-                }
-
-                var requested = new HashSet<uint>();
+                var requested = new HashSet<int>();
                 foreach (int pointIndex in pointIndices) {
                     if (pointIndex < 0) {
                         throw new ArgumentOutOfRangeException(nameof(pointIndices), "Point indices cannot be negative.");
                     }
 
-                    uint index = (uint)pointIndex;
-                    if (!requested.Add(index)) continue;
-                    if (!labelsByIndex.TryGetValue(index, out OfficeXmlNode label)) {
-                        label = InsertDataLabel(labels, index);
-                        labelsByIndex.Add(index, label);
-                    }
-
+                    if (!requested.Add(pointIndex)) continue;
+                    OfficeXmlNode label = OfficeOpenXmlChartDataLabels.EnsureLabel(series, pointIndex);
                     ApplyDataLabelOverrides(label, showLegendKey, showValue, showCategoryName, showSeriesName,
                         showPercent, showBubbleSize, position, numberFormat, numberFormat != null ? sourceLinked : (bool?)null);
                 }

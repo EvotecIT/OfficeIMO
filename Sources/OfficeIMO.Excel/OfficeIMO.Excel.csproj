@@ -58,6 +58,7 @@
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartFidelityScope.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartFidelityScope.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartTrendlines.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartTrendlines.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartErrorBars.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartErrorBars.cs" />
+        <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartDataLabels.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartDataLabels.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartCacheReader.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartCacheReader.cs" />
         <Compile Include="..\OfficeIMO.SharedSource\OpenXml\OfficeOpenXmlChartSecondaryAxis.cs" Link="SharedSource\OpenXml\OfficeOpenXmlChartSecondaryAxis.cs" />
     </ItemGroup>

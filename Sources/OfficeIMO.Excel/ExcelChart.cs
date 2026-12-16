@@ -440,7 +440,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
-            ValidateDataLabelTextStyle(fontSize, color, fontFamily);
+            ValidateTextStyle(fontSize, color, fontFamily);
 
             OfficeXmlNode chart = ChartNode();
             OfficeXmlNode title = chart.Child(C, "title");
@@ -514,7 +514,7 @@ namespace OfficeIMO.Excel {
         [PowerForge.Fluent.FluentMutator]
         internal ExcelChart SetLegendTextStyle(OfficeLength? fontSize = null, bool? bold = null, bool? italic = null,
             OfficeColor? color = null, string? fontFamily = null) {
-            ValidateDataLabelTextStyle(fontSize, color, fontFamily);
+            ValidateTextStyle(fontSize, color, fontFamily);
 
             OfficeXmlNode legend = ChartNode().Child(C, "legend");
             if (legend.IsNone) {
