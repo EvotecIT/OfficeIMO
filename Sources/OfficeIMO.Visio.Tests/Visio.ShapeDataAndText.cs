@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             VisioShape shape = new("1", OfficeLength.Inches(2), OfficeLength.Inches(3), OfficeLength.Inches(4), OfficeLength.Inches(5), string.Empty);
             shape.Data["Key"] = "Value";
             shape.Text = "Hello";
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
             document.Save();
 
             VisioDocument roundTrip = VisioDocument.Load(filePath);

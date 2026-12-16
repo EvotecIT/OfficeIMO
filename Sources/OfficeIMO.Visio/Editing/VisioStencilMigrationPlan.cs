@@ -66,27 +66,6 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>
-        /// Saves the stable text report to disk as a reviewable migration-plan artifact.
-        /// The artifact can be loaded later with <see cref="LoadText"/> and applied with the original migration map.
-        /// </summary>
-        /// <param name="path">Destination path.</param>
-        public void SaveText(string path) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-            OfficeFileCommit.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(ToText()));
-        }
-
-        /// <summary>
-        /// Loads a migration-plan artifact previously written by <see cref="SaveText"/>.
-        /// </summary>
-        /// <param name="path">Artifact path.</param>
-        public static VisioStencilMigrationPlan LoadText(string path) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-            return FromText(File.ReadAllText(path, Encoding.UTF8));
-        }
-
-        /// <summary>
         /// Recreates a migration plan from a text artifact produced by <see cref="ToText"/>.
         /// </summary>
         /// <param name="text">Migration-plan text artifact.</param>

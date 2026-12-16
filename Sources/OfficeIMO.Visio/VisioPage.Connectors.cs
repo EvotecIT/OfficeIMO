@@ -12,7 +12,7 @@ namespace OfficeIMO.Visio {
         /// Optional insertion index within the target group's children.
         /// Use <c>-1</c> to append.
         /// </param>
-        public void ReparentShape(VisioShape shape, VisioShape newParent, int childIndex = -1) {
+        internal void ReparentShape(VisioShape shape, VisioShape newParent, int childIndex = -1) {
             ArgumentNullException.ThrowIfNull(shape);
 
             ArgumentNullException.ThrowIfNull(newParent);
@@ -33,7 +33,7 @@ namespace OfficeIMO.Visio {
                 throw new InvalidOperationException("The target parent shape is not part of this page.");
             }
 
-            if (ReferenceEquals(currentCollection, newParent.Children)) {
+            if (ReferenceEquals(currentCollection, newParent.ChildList)) {
                 if (childIndex < 0) {
                     childIndex = currentCollection.Count;
                 }
@@ -63,9 +63,9 @@ namespace OfficeIMO.Visio {
             currentOwnerCollection.RemoveAt(currentIndex);
             try {
                 if (childIndex < 0) {
-                    newParent.Children.Add(shape);
+                    newParent.ChildList.Add(shape);
                 } else {
-                    newParent.Children.Insert(childIndex, shape);
+                    newParent.ChildList.Insert(childIndex, shape);
                 }
             } catch {
                 currentOwnerCollection.Insert(currentIndex, shape);
@@ -78,7 +78,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="group">The group to ungroup.</param>
         /// <returns>The children that were promoted.</returns>
-        public IReadOnlyList<VisioShape> UngroupShape(VisioShape group) {
+        internal IReadOnlyList<VisioShape> UngroupShape(VisioShape group) {
             ArgumentNullException.ThrowIfNull(group);
 
             if (!TryFindShapeCollection(group, out IList<VisioShape>? ownerCollection, out int index)) {
@@ -93,14 +93,30 @@ namespace OfficeIMO.Visio {
             }
 
             List<VisioShape> promotedChildren = new(group.Children);
+            // Children are positioned in the group's local frame; keep them where they appear on the page. A top-level group
+            // maps straight to page coordinates; a nested group maps into its parent group's frame.
+            var pagePins = promotedChildren.Select(child => group.Parent == null
+                ? VisioNativeShapeTransform.Create(child).PagePoint(child.LocPinXInches, child.LocPinYInches)
+                : ToParentFrame(group, child.PinXInches, child.PinYInches)).ToList();
             resolvedOwnerCollection.RemoveAt(index);
-            group.Children.Clear();
+            group.ChildList.Clear();
+            for (int i = 0; i < promotedChildren.Count; i++) {
+                promotedChildren[i].PinXInches = pagePins[i].X;
+                promotedChildren[i].PinYInches = pagePins[i].Y;
+                promotedChildren[i].Angle += group.Angle;
+            }
 
             for (int i = 0; i < promotedChildren.Count; i++) {
                 resolvedOwnerCollection.Insert(index + i, promotedChildren[i]);
             }
 
             return promotedChildren;
+        }
+
+        private static OfficeIMO.Drawing.OfficePoint ToParentFrame(VisioShape group, double x, double y) {
+            double dx = x - group.LocPinXInches, dy = y - group.LocPinYInches;
+            double cos = Math.Cos(group.Angle), sin = Math.Sin(group.Angle);
+            return new OfficeIMO.Drawing.OfficePoint(group.PinXInches + dx * cos - dy * sin, group.PinYInches + dx * sin + dy * cos);
         }
 
         /// <summary>
@@ -246,7 +262,7 @@ namespace OfficeIMO.Visio {
                     return true;
                 }
 
-                if (TryFindShapeCollection(shape.Children, target, out ownerCollection, out index)) {
+                if (TryFindShapeCollection(shape.ChildList, target, out ownerCollection, out index)) {
                     return true;
                 }
             }
@@ -256,17 +272,7 @@ namespace OfficeIMO.Visio {
             return false;
         }
 
-        /// <summary>
-        /// Adds a connector between two shapes.
-        /// </summary>
-        /// <param name="id">Identifier of the connector.</param>
-        /// <param name="from">Shape from which the connector starts.</param>
-        /// <param name="to">Shape to which the connector ends.</param>
-        /// <param name="kind">Type of connector.</param>
-        /// <param name="fromSide">Preferred side on the source shape.</param>
-        /// <param name="toSide">Preferred side on the target shape.</param>
-        /// <returns>The created connector.</returns>
-        public VisioConnector AddConnector(string id, VisioShape from, VisioShape to, ConnectorKind kind, VisioSide fromSide = VisioSide.Auto, VisioSide toSide = VisioSide.Auto) {
+        internal VisioConnector AddConnector(string id, VisioShape from, VisioShape to, ConnectorKind kind, VisioSide fromSide = VisioSide.Auto, VisioSide toSide = VisioSide.Auto) {
             return AddConnectorCore(id, from, to, kind, fromSide, toSide);
         }
     }

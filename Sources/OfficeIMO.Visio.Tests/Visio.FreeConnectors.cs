@@ -61,7 +61,7 @@ public class VisioFreeConnectorTests {
         var connector = page.AddConnector("route", new OfficePoint(2.54, 5.08), new OfficePoint(12.7, 7.62));
         AssertPoint(1, 2, connector.StartPoint); AssertPoint(5, 3, connector.EndPoint);
         Assert.Empty(page.Shapes); Assert.Null(connector.From); Assert.Null(connector.To);
-        var shape = new VisioShape("target", OfficeLength.Inches(5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2), "Target"); page.Shapes.Add(shape);
+        var shape = new VisioShape("target", OfficeLength.Inches(5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2), "Target"); page.ShapeList.Add(shape);
         page.ReconnectConnectorEnd(connector, shape, VisioSide.Left);
         shape.PinY += OfficeLength.Inches(1);
         AssertPoint(1, 2, connector.StartPoint); AssertPoint(4, 4, connector.EndPoint);
@@ -92,16 +92,16 @@ public class VisioFreeConnectorTests {
     [Fact]
     public void DuplicationIncludesFreePageRoutesAndPartialSelectionRoutes() {
         var document = VisioDocument.Create(); var page = document.AddPage("Original");
-        var shape = new VisioShape("box", OfficeLength.Inches(4), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2), "Box"); page.Shapes.Add(shape);
+        var shape = new VisioShape("box", OfficeLength.Inches(4), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(2), "Box"); page.ShapeList.Add(shape);
         var free = page.AddConnector("free", new OfficePoint(1, 1), new OfficePoint(2, 2));
         var partial = page.AddConnector("partial", new OfficePoint(0, 0), new OfficePoint(3, 3));
         page.ReconnectConnectorEnd(partial, shape, VisioSide.Left);
-        var duplicate = document.DuplicatePage(page, "Copy");
+        var duplicate = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         Assert.Equal(2, duplicate.Connectors.Count);
         var copiedPartial = Assert.Single(duplicate.Connectors, c => c.To != null);
         Assert.Same(duplicate.Shapes[0], copiedPartial.To); Assert.Null(copiedPartial.From);
         AssertPoint(0, 0, copiedPartial.StartPoint);
-        page.DuplicateShapes(new[] { shape }, offsetX: 2, offsetY: 1);
+        page.DuplicateShapes(new[] { shape }, new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(2), OffsetY = OfficeLength.Inches(1) });
         var selectedCopy = page.Connectors.Last();
         Assert.Equal(3, page.Connectors.Count); AssertPoint(2, 1, selectedCopy.StartPoint); AssertPoint(5, 4, selectedCopy.EndPoint);
         Assert.NotSame(shape, selectedCopy.To);
@@ -116,7 +116,7 @@ public class VisioFreeConnectorTests {
         Assert.Equal(8, page.Connectors.Count); Assert.Null(curve.From); Assert.Equal("3", curve.To?.Id);
         AssertPoint(1.6832729468599, 8.01419082125604, curve.StartPoint);
         AssertPoint(5.06660611202271, 6.96715886639225, curve.EndPoint);
-        Assert.Equal(ConnectorKind.Curved, curve.Kind);
+        Assert.Equal(ConnectorKind.Curved, curve.RoutingKind);
         Assert.True(CurvePath(page, "34").Count(c => c == 'L') > 10);
         var unedited = RoundTrip(imported.Value, false);
         Assert.Equal(CurvePath(page, "34"), CurvePath(unedited.Pages[0], "34"));
@@ -141,7 +141,7 @@ public class VisioFreeConnectorTests {
     public void AttachedEndpointUsesNestedShapeCoordinates() {
         var document = VisioDocument.Create(); var page = document.AddPage("Group");
         var group = new VisioShape("group", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(4), "") { Angle = Math.PI / 2 };
-        var child = new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), ""); group.Children.Add(child); page.Shapes.Add(group);
+        var child = new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), ""); group.ChildList.Add(child); page.ShapeList.Add(group);
         var connector = page.AddConnector("route", new OfficePoint(1, 1), new OfficePoint(2, 2));
         page.ReconnectConnectorEnd(connector, child, VisioSide.Left);
         AssertPoint(6, 3, connector.EndPoint);
@@ -176,7 +176,7 @@ public class VisioFreeConnectorTests {
         var transform = shape.Element(Legacy + "XForm")!; var text = shape.Element(Legacy + "TextXForm")!;
         double Read(XElement parent, string name) => double.Parse(parent.Element(Legacy + name)!.Value, CultureInfo.InvariantCulture);
         var frame = new VisioShape("frame") { PinXInches = Read(transform, "PinX"), PinYInches = Read(transform, "PinY"), LocPinXInches = Read(transform, "LocPinX"), LocPinYInches = Read(transform, "LocPinY"), Angle = Read(transform, "Angle") };
-        var point = frame.GetAbsolutePoint(Read(text, "TxtPinX"), Read(text, "TxtPinY"));
+        var point = frame.GetAbsolutePointInches(Read(text, "TxtPinX"), Read(text, "TxtPinY"));
         Assert.Equal((1 + endX) / 2, point.X, 8); Assert.Equal((1 + endY) / 2, point.Y, 8);
         Assert.Equal(0, frame.Angle + Read(text, "TxtAngle"), 8);
         foreach (bool package in new[] { false, true }) {
@@ -203,7 +203,7 @@ public class VisioFreeConnectorTests {
         page.AddConnector("route", new OfficePoint(0, 0), new OfficePoint(4, 4)).RouteThrough(new VisioConnectorWaypoint(0, 4));
         document = RoundTrip(document, true); page = document.Pages[0];
         page.Connectors[0].Waypoints[0] = new VisioConnectorWaypoint(2, 5);
-        var duplicate = document.DuplicatePage(page, "Copy");
+        var duplicate = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         Assert.Equal(CurvePath(page, "route"), CurvePath(duplicate, duplicate.Connectors[0].Id));
         var loaded = RoundTrip(document, false);
         Assert.Equal(CurvePath(loaded.Pages[0], "route"), CurvePath(loaded.Pages[1], loaded.Pages[1].Connectors[0].Id));

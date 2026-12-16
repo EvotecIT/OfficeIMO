@@ -15,11 +15,10 @@ public partial class VisioDocument {
     }
 
     /// <summary>Gets an existing named page or creates one with the supplied physical dimensions.</summary>
-    public VisioPage GetOrAddPage(string name, OfficeLength? width = null, OfficeLength? height = null,
-        VisioMeasurementUnit scaleUnit = VisioMeasurementUnit.Inches, int? id = null,
+    public VisioPage GetOrAddPage(string name, OfficeLength? width = null, OfficeLength? height = null, int? id = null,
         StringComparison comparison = StringComparison.OrdinalIgnoreCase) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         return Pages.FirstOrDefault(page => string.Equals(page.Name, name, comparison))
-            ?? AddPage(name, width, height, scaleUnit, id);
+            ?? AddPage(name, width, height, id);
     }
 }

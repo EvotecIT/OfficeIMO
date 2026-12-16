@@ -52,7 +52,7 @@ public sealed class VisioNativeReflectionRenderingTests {
         flip.SetAttributeValue("F", "Sheet.99!FlipX");
         VisioDocument document = Load(xml);
         AssertOutlines(document, "165.6 374.4 21.6 374.4 136.8 302.4");
-        var scene = document.ToDrawings();
+        var scene = document.ToDrawingsResult();
         Assert.Contains(scene.Report.Diagnostics, item => item.Code == "VISIO_SHAPE_CACHED_REFLECTION" && item.LossKind == OfficeConversionLossKind.Approximation);
         Assert.Throws<OfficeConversionException>(() => scene.Report.ThrowIfLoss());
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
@@ -60,7 +60,7 @@ public sealed class VisioNativeReflectionRenderingTests {
             Assert.Contains(result.Diagnostics, item => item.Code == "VISIO_SHAPE_CACHED_REFLECTION");
         }
         flip.Value = "NaN"; document = Load(xml);
-        Assert.Contains(document.ToDrawings().Report.Diagnostics, item => item.Code == "VISIO_SHAPE_TRANSFORM_INVALID" && item.LossKind == OfficeConversionLossKind.Omission);
+        Assert.Contains(document.ToDrawingsResult().Report.Diagnostics, item => item.Code == "VISIO_SHAPE_TRANSFORM_INVALID" && item.LossKind == OfficeConversionLossKind.Omission);
         foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
             var result = document.ToImage(new VisioImageExportOptions { Format = format, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) });
             Assert.Contains(result.Diagnostics, item => item.Code == "VISIO_SHAPE_TRANSFORM_INVALID" && item.LossKind == OfficeConversionLossKind.Omission);
@@ -74,7 +74,7 @@ public sealed class VisioNativeReflectionRenderingTests {
             Scale = 0.75D, Supersampling = 1,
             Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork)
         }).Bytes, "Native reflected PNG");
-        var drawing = VisualBaselineTestSupport.DecodePng(OfficeDrawingRasterRenderer.ToPng(page.ToDrawing().Value,
+        var drawing = VisualBaselineTestSupport.DecodePng(OfficeDrawingRasterRenderer.ToPng(page.ToDrawingResult().Value,
             background: OfficeColor.White), "Drawing reflected PNG");
         foreach (OfficeRasterImage image in new[] { native, drawing }) {
             Assert.Equal(OfficeColor.Red, image.GetPixel(140, 345));
@@ -87,7 +87,7 @@ public sealed class VisioNativeReflectionRenderingTests {
         double[] expected = Numbers(coordinates);
         string[] outputs = {
             document.Pages[0].ToSvgText(new VisioImageExportOptions { Scale = 0.75D, Content = VisioImageContent.All & ~(VisioImageContent.ShapeText | VisioImageContent.StencilArtwork) }),
-            OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ToDrawing().Value, 1, OfficeSvgSizeUnit.Point)
+            OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ToDrawingResult().Value, 1, OfficeSvgSizeUnit.Point)
         };
         foreach (string output in outputs) {
             XElement path = XDocument.Parse(output).Descendants(Svg + "path").First(item =>

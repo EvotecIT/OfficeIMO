@@ -112,7 +112,7 @@ namespace OfficeIMO.Visio {
                     continue;
                 }
 
-                if (relationship.IsExternal || relationship.Data == null || relationship.Data.Length == 0) {
+                if (relationship.IsExternal || relationship.Bytes == null || relationship.Bytes.Length == 0) {
                     masterPart.CreateRelationship(relationship.Type, relationship.Target!, relationship.Id, external: true);
                     continue;
                 }
@@ -127,7 +127,7 @@ namespace OfficeIMO.Visio {
                 if (!package.PartExists(mediaPartName)) {
                     VisioPackagePart mediaPart = package.CreatePart(mediaPartName, string.IsNullOrWhiteSpace(relationship.ContentType) ? "application/octet-stream" : relationship.ContentType);
                     using Stream mediaStream = mediaPart.OpenWrite();
-                    mediaStream.Write(relationship.Data, 0, relationship.Data.Length);
+                    mediaStream.Write(relationship.Bytes, 0, relationship.Bytes.Length);
                 }
 
                 masterPart.CreateRelationship(relationship.Type, "../media/" + mediaName, relationship.Id);

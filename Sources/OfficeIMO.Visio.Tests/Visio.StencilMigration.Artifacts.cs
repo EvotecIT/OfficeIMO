@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument2 = VisioDocument.Create(filePath);
-            nativeDocument2.AddPage("First", page => page.AddStencilShape(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker A=B\\C"));
-            nativeDocument2.AddPage("Second", page => page.AddStencilShape(id: "queue", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Queue\nLine 2"));
+            nativeDocument2.AddPageWith("First", page => page.AddStencilShapeAtPin(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker A=B\\C"));
+            nativeDocument2.AddPageWith("Second", page => page.AddStencilShapeAtPin(id: "queue", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Queue\nLine 2"));
             nativeDocument2.Save();
 
             VisioStencilMigrationMap map = VisioStencilMigrationMap.Create(builder => {
@@ -21,14 +21,14 @@ namespace OfficeIMO.Tests {
             });
 
             VisioStencilMigrationPlan reviewPlan = VisioDocument.Load(filePath).PlanStencilMigration(map);
-            reviewPlan.SaveText(planPath);
+            File.WriteAllText(planPath, reviewPlan.ToText());
             string artifactText = File.ReadAllText(planPath);
             Assert.Contains("migration.artifactVersion=1", artifactText, StringComparison.Ordinal);
             Assert.Contains("migration.replacement[0].text.isNull=false", artifactText, StringComparison.Ordinal);
             Assert.Contains(@"Worker A=B\\C", artifactText, StringComparison.Ordinal);
             Assert.Contains(@"Queue\nLine 2", artifactText, StringComparison.Ordinal);
 
-            VisioStencilMigrationPlan approvedPlan = VisioStencilMigrationPlan.LoadText(planPath);
+            VisioStencilMigrationPlan approvedPlan = VisioStencilMigrationPlan.FromText(File.ReadAllText(planPath));
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioStencilMigrationResult result = loaded.ApplyStencilMigration(approvedPlan, map);
             loaded.Save(updatedPath);
@@ -37,8 +37,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, result.Count);
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
-            Assert.Equal("infra.server", updated.Pages[0].FindShapeById("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("data.stream", updated.Pages[1].FindShapeById("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("infra.server", updated.Pages[0].GetShape("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("data.stream", updated.Pages[1].GetShape("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -48,21 +48,21 @@ namespace OfficeIMO.Tests {
             string planPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".txt");
 
             using var nativeDocument1 = VisioDocument.Create(filePath);
-            nativeDocument1.AddPage("Empty Text", page => page.AddRectangle("empty", OfficeLength.Inches(2), OfficeLength.Inches(5), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), string.Empty));
+            nativeDocument1.AddPageWith("Empty Text", page => page.AddRectangleAtPin("empty", OfficeLength.Inches(2), OfficeLength.Inches(5), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), string.Empty));
             nativeDocument1.Save();
 
             VisioStencilMigrationMap map = VisioStencilMigrationMap.Create(builder => builder.MapMaster("Rectangle", VisioStencils.Flowchart.Get("process"), resizeToStencil: true));
 
             VisioStencilMigrationPlan plan = VisioDocument.Load(filePath).PlanStencilMigration(map);
-            plan.SaveText(planPath);
-            VisioStencilMigrationPlan loadedPlan = VisioStencilMigrationPlan.LoadText(planPath);
+            File.WriteAllText(planPath, plan.ToText());
+            VisioStencilMigrationPlan loadedPlan = VisioStencilMigrationPlan.FromText(File.ReadAllText(planPath));
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioStencilMigrationResult result = loaded.ApplyStencilMigration(loadedPlan, map);
 
             Assert.Single(loadedPlan.Replacements);
             Assert.Null(loadedPlan.Replacements[0].Text);
             Assert.Equal(1, result.Count);
-            Assert.Equal("flow.process", loaded.Pages[0].FindShapeById("empty")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.process", loaded.Pages[0].GetShape("empty")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
         }
 
         [Fact]

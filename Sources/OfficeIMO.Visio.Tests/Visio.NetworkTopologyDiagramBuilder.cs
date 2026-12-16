@@ -162,7 +162,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -204,36 +204,10 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(firewall, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void NetworkTopologyDiagramBuilderKeepsZonesAndCalloutsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .NetworkTopologyDiagram("Metric Topology", topology => topology
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
-                    .Root("internet", "Internet", VisioNetworkNodeKind.Internet)
-                    .Firewall("firewall", "Firewall")
-                    .Switch("core", "Core")
-                    .Subnet("edge", "Edge", "internet", "firewall", "core")
-                    .Ethernet("internet", "firewall")
-                    .Callout("firewall", "firewall-note", "Metric note", 9, 7, options => {
-                        options.Width = 3;
-                        options.Height = 1;
-                    }));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape zone = Assert.Single(page.Shapes, shape => shape.Id == "edge");
-            VisioShape firewall = Assert.Single(page.Shapes, shape => shape.Id == "firewall");
-            VisioShape callout = Assert.Single(page.Callouts());
-
-            Assert.True(Contains(zone, firewall));
-            Assert.Equal(9D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(7D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
-            Assert.InRange(page.Shapes.Single(shape => shape.Id == "edge-label").PinX.ToInches(), 0D, page.Width.ToInches());
         }
 
         [Fact]

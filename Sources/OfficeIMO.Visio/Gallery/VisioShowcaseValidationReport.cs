@@ -4,7 +4,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Summarizes validation of generated Visio showcase packages, previews, and grouped diagram metadata.
     /// </summary>
-    public sealed class VisioShowcaseValidationReport {
+    internal sealed class VisioShowcaseValidationReport {
         /// <summary>
         /// Initializes a new showcase validation report.
         /// </summary>

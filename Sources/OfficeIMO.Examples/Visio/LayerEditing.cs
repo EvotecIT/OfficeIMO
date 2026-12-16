@@ -13,9 +13,9 @@ namespace OfficeIMO.Examples.Visio {
             page.AddLayer("Infrastructure");
             page.AddLayer("Annotations").Print = false;
 
-            VisioShape server = page.AddStencilShape(VisioStencils.Network.Get("server"), "server", OfficeLength.Inches(2), OfficeLength.Inches(5), "Server");
-            VisioShape database = page.AddStencilShape(VisioStencils.Network.Get("database"), "database", OfficeLength.Inches(5), OfficeLength.Inches(5), "Database");
-            VisioShape note = page.AddStencilShape(VisioStencils.BasicShapes.Get("rectangle"), "note", OfficeLength.Inches(8), OfficeLength.Inches(5), "Internal note");
+            VisioShape server = page.AddStencilShapeAtPin(VisioStencils.Network.Get("server"), "server", OfficeLength.Inches(2), OfficeLength.Inches(5), "Server");
+            VisioShape database = page.AddStencilShapeAtPin(VisioStencils.Network.Get("database"), "database", OfficeLength.Inches(5), OfficeLength.Inches(5), "Database");
+            VisioShape note = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "note", OfficeLength.Inches(8), OfficeLength.Inches(5), "Internal note");
             VisioConnector connector = page.AddConnector(server, database, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             connector.Label = "SQL";
 
@@ -24,7 +24,7 @@ namespace OfficeIMO.Examples.Visio {
                 .AddToLayer("Infrastructure", connector)
                 .AddToLayer("Annotations", note);
 
-            page.SelectLayer("Infrastructure").Stroke(Color.DodgerBlue, 0.02);
+            page.SelectLayer("Infrastructure").Stroke(Color.DodgerBlue, OfficeLength.Inches(0.02));
             page.SelectLayer("Annotations").Fill(Color.LightYellow);
 
             document.Save();

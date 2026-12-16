@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using global::ChartForgeX;
 using System.Xml.Linq;
 using ChartForgeX.Topology;
@@ -53,8 +54,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Assert.Equal(1, node.Height.ToInches(), 6);
             var connector = Assert.Single(page.Connectors);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
-            Assert.Equal(2, connector.FromConnectionPoint!.X, 6);
-            Assert.Equal(.75, connector.FromConnectionPoint.Y, 6);
+            Assert.Equal(2, connector.StartConnectionPoint!.X, 6);
+            Assert.Equal(.75, connector.StartConnectionPoint.Y, 6);
             Assert.Contains(connector.Waypoints, point => Math.Abs(point.X - 4) < .000001 && Math.Abs(point.Y - 6.75) < .000001);
         }
         Check(result.Page);
@@ -73,7 +74,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100, RequireLossless = true });
         void Check(VisioPage page) {
             var connector = Assert.Single(page.Connectors);
-            Assert.Equal(ConnectorKind.Straight, connector.Kind);
+            Assert.False(connector.DynamicRouting);
+            Assert.Equal(OfficeConnectorKind.Straight, connector.Kind);
             Assert.Empty(connector.Waypoints);
             XNamespace ns = "http://www.w3.org/2000/svg";
             var svg = XDocument.Parse(System.Text.Encoding.UTF8.GetString(page.ToImage(new VisioImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes));
@@ -338,8 +340,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         edge.Topology!.Waypoints.Clear();
         var result = envelope.ToOfficeVisio(new OfficeVisioVisualOptions { PixelsPerInch = 100 });
         var connector = Assert.Single(result.Page.Connectors);
-        Assert.Equal(.75, connector.FromConnectionPoint!.Y, 6);
-        Assert.Equal(.75, connector.ToConnectionPoint!.Y, 6);
+        Assert.Equal(.75, connector.StartConnectionPoint!.Y, 6);
+        Assert.Equal(.75, connector.EndConnectionPoint!.Y, 6);
         Assert.True(connector.Waypoints.Count >= 3);
         Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(new OfficeVisioVisualOptions { RequireLossless = true }));
     }

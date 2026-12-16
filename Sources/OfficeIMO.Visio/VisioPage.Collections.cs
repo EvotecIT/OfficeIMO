@@ -91,6 +91,8 @@ namespace OfficeIMO.Visio {
 
                     _page.PrepareConnectorForPage(value, existing);
                     _page._connectors[index] = value;
+                    existing.OwnerPage = null;
+                    value.OwnerPage = _page;
                     _page.InvalidatePageObjectIdIndex();
                 }
             }
@@ -102,10 +104,12 @@ namespace OfficeIMO.Visio {
             public void Add(VisioConnector item) {
                 _page.PrepareConnectorForPage(item);
                 _page._connectors.Add(item);
+                item.OwnerPage = _page;
                 _page.RegisterPageObjectId(item.Id);
             }
 
             public void Clear() {
+                foreach (VisioConnector connector in _page._connectors) connector.OwnerPage = null;
                 _page._connectors.Clear();
                 _page.InvalidatePageObjectIdIndex();
             }
@@ -121,18 +125,21 @@ namespace OfficeIMO.Visio {
             public void Insert(int index, VisioConnector item) {
                 _page.PrepareConnectorForPage(item);
                 _page._connectors.Insert(index, item);
+                item.OwnerPage = _page;
                 _page.RegisterPageObjectId(item.Id);
             }
 
             public bool Remove(VisioConnector item) {
                 bool removed = _page._connectors.Remove(item);
                 if (removed) {
+                    item.OwnerPage = null;
                     _page.InvalidatePageObjectIdIndex();
                 }
                 return removed;
             }
 
             public void RemoveAt(int index) {
+                _page._connectors[index].OwnerPage = null;
                 _page._connectors.RemoveAt(index);
                 _page.InvalidatePageObjectIdIndex();
             }

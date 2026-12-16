@@ -25,12 +25,12 @@ public partial class VisioDocument {
             switch (n) {
                 case "BeginArrow":
                     if (TryParseCellIntValue(v, out int beginArrow)) {
-                        connector.BeginArrow = (EndArrow)beginArrow;
+                        connector.BeginArrowCode = beginArrow;
                     }
                     break;
                 case "EndArrow":
                     if (TryParseCellIntValue(v, out int endArrow)) {
-                        connector.EndArrow = (EndArrow)endArrow;
+                        connector.EndArrowCode = endArrow;
                     }
                     break;
                 case "LineWeight":
@@ -172,7 +172,7 @@ public partial class VisioDocument {
                 : FindMasterShapeByNativeId(paintMaster.Shape, masterShapeId) ?? paintMaster.Shape;
         }
         paintStyles?.Apply(connector, connectorElement, inheritedPaint);
-        connector.Kind = DetermineConnectorKind(connectorElement, vNs, masters);
+        connector.RoutingKind = DetermineConnectorKind(connectorElement, vNs, masters);
         ApplyLayerNamesFromIndexes(page, connector);
         XElement? connectorCharSection = connectorElement.Elements(vNs + "Section")
             .FirstOrDefault(section => IsCharacterSection(section.Attribute("N")?.Value));
@@ -199,7 +199,7 @@ public partial class VisioDocument {
         XElement? connectorHyperlinkSection = connectorElement.Elements(vNs + "Section")
             .FirstOrDefault(section => string.Equals(section.Attribute("N")?.Value, "Hyperlink", StringComparison.OrdinalIgnoreCase));
         if (connectorHyperlinkSection != null) {
-            ParseHyperlinks(connectorHyperlinkSection, vNs, connector.Hyperlinks);
+            ParseHyperlinks(connectorHyperlinkSection, vNs, connector.HyperlinkList);
         }
 
         XElement? connectorPropSection = connectorElement.Elements(vNs + "Section")
@@ -220,7 +220,7 @@ public partial class VisioDocument {
             Angle = GetCellValue(connectorElement, vNs, "Angle")
         };
         connector.NativeGeometry = new VisioConnectorNativeGeometry(frame, startPoint ?? connector.StartPoint, endPoint ?? connector.EndPoint,
-            connector.Kind, TryGetTruthyCellValue(connectorElement, "FlipX"), TryGetTruthyCellValue(connectorElement, "FlipY"));
+            connector.RoutingKind, TryGetTruthyCellValue(connectorElement, "FlipX"), TryGetTruthyCellValue(connectorElement, "FlipY"));
         if (connector.LabelPlacement is VisioConnectorLabelPlacement placement && placement.PinX.HasValue && placement.PinY.HasValue) {
             (double x, double y) = connector.NativeGeometry.SourceToPage(placement.PinX.Value, placement.PinY.Value);
             placement.SetAbsolutePin(x, y);

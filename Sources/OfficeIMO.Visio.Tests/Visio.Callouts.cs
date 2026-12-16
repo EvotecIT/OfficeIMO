@@ -13,13 +13,13 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Annotations", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            VisioShape service = page.AddProcess(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "API");
+            VisioShape service = page.AddProcessAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "API");
 
             VisioShape callout = page.AddCallout(service, "api-note", "Check retry policy", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), new VisioCalloutOptions {
                 Width = 2.4,
                 Height = 0.8,
                 ShapeStyle = new VisioShapeStyle(Color.LightYellow, Color.DarkOrange, 0.02),
-                LeaderStyle = new VisioConnectorStyle(Color.DarkOrange, 0.015, 2, EndArrow.None),
+                LeaderStyle = new VisioConnectorStyle(Color.DarkOrange, 0.015, 2, OfficeLineMarkerKind.None),
                 RouteOffset = 0.15
             });
 
@@ -34,8 +34,8 @@ namespace OfficeIMO.Tests {
             Assert.Same(callout, leader.From);
             Assert.Same(service, leader.To);
             Assert.Contains("Annotations", leader.LayerNames);
-            Assert.Equal(ConnectorKind.RightAngle, leader.Kind);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(ConnectorKind.RightAngle, leader.RoutingKind);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Equal(2, leader.Waypoints.Count);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -62,10 +62,10 @@ namespace OfficeIMO.Tests {
         public void CalloutsCanUseAutomaticIdsAndStraightLeadersWithoutDefaultLayer() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("Auto");
-            VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Target");
+            VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Target");
 
             VisioShape callout = page.AddCallout(target, "Plain note", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), new VisioCalloutOptions {
-                LeaderKind = ConnectorKind.Straight,
+                LeaderKind = OfficeConnectorKind.Straight,
                 RouteLeader = false,
                 LayerName = null
             });
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual(target.Id, callout.Id);
             Assert.Empty(callout.LayerNames);
             VisioConnector leader = page.Connectors.Single();
-            Assert.Equal(ConnectorKind.Straight, leader.Kind);
+            Assert.Equal(ConnectorKind.Straight, leader.RoutingKind);
             Assert.Empty(leader.Waypoints);
             Assert.Empty(leader.LayerNames);
         }
@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Placed", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
+            VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
 
             VisioShape right = page.AddCallout(target, "right-note", "Right note", VisioSide.Right, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4D, page.DefaultUnit)), new VisioCalloutOptions {
                 Width = 2.4D,
@@ -118,8 +118,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void CalloutsConvertPinsOptionsAndSidePlacementFromPageUnits() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
-            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(20), OfficeLength.Centimeters(12), scaleUnit: VisioMeasurementUnit.Centimeters);
-            VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
+            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(20), OfficeLength.Centimeters(12)).WithUnit(VisioMeasurementUnit.Centimeters);
+            VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
 
             VisioShape explicitCallout = page.AddCallout(target, "metric-note", "Metric", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), new VisioCalloutOptions {
                 Width = 3,
@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
         public void AutoPlacedCalloutsValidatePlacementInputsBeforeMutatingPage() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("Invalid");
-            VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Target");
+            VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Target");
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 page.AddCallout(target, "bad-gap", "Invalid", VisioSide.Right, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(double.NaN, page.DefaultUnit))));
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage sourcePage = document.AddPage("Source");
             VisioPage calloutPage = document.AddPage("Callouts");
-            VisioShape target = sourcePage.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, sourcePage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, sourcePage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, sourcePage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, sourcePage.DefaultUnit)), "Target");
+            VisioShape target = sourcePage.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, sourcePage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, sourcePage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, sourcePage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, sourcePage.DefaultUnit)), "Target");
 
             Assert.Throws<InvalidOperationException>(() =>
                 calloutPage.AddCallout(target, "Invalid", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, calloutPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, calloutPage.DefaultUnit))));

@@ -13,9 +13,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector(start, end));
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector(start, end));
             document.Save();
 
             using Package package = Package.Open(filePath, FileMode.Open, FileAccess.Read);

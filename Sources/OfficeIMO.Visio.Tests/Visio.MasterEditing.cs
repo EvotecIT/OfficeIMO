@@ -13,9 +13,9 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Replace Master", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-            VisioShape source = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "source", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Source");
-            VisioShape task = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "task", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Review");
-            VisioShape target = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), "target", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Archive");
+            VisioShape source = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "source", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Source");
+            VisioShape task = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "task", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Review");
+            VisioShape target = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "target", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Archive");
             task.FillColor = Color.LightYellow;
             task.LineColor = Color.Orange;
             task.LayerNames.Add("Review");
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
         public void ReplaceMasterCanKeepCurrentShapeSize() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("Keep Size");
-            VisioShape shape = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "shape", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Large step");
+            VisioShape shape = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "shape", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "Large step");
             shape.SetUserCell(VisioSemanticUserCells.StencilPreviewImageTarget, "../media/stale.emf", "STR");
 
             page.ReplaceMaster(shape, "Decision");

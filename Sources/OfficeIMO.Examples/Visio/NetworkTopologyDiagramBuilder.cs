@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Visio {
 
             using var nativeDocument1 = VisioDocument.Create(filePath);
             nativeDocument1.NetworkTopologyDiagram("Branch Topology", topology => topology
-                    .PageSize(12.5, 9)
+                    .PageSize(OfficeLength.Inches(12.5), OfficeLength.Inches(9))
                     .Theme(VisioStyleTheme.Technical())
                     .Spacing(1.35, 1.1)
                     .Root("internet", "Internet", VisioNetworkNodeKind.Internet)

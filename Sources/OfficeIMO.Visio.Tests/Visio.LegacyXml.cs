@@ -90,8 +90,8 @@ public class VisioLegacyXmlTests {
             VisioPage page = document.AddPage("Workflow", OfficeLength.Inches(10), OfficeLength.Inches(7));
             var start = new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
             var end = new VisioShape("2", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start); page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector(start, end));
+            page.ShapeList.Add(start); page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector(start, end));
         }
         var exported = document.ToVdx();
         Assert.DoesNotContain(exported.Report.Diagnostics, diagnostic => diagnostic.Code == "VDX_GEOMETRY" || diagnostic.Code == "VDX_SECTION");

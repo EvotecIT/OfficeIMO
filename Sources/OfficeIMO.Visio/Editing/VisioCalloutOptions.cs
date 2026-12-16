@@ -32,9 +32,9 @@ namespace OfficeIMO.Visio {
         public VisioSide CalloutSide { get; set; } = VisioSide.Auto;
 
         /// <summary>
-        /// Connector kind used for the callout leader.
+        /// Line geometry of the callout leader. Defaults to <see cref="OfficeIMO.Drawing.OfficeConnectorKind.Elbow"/>.
         /// </summary>
-        public ConnectorKind LeaderKind { get; set; } = ConnectorKind.RightAngle;
+        public OfficeIMO.Drawing.OfficeConnectorKind LeaderKind { get; set; } = OfficeIMO.Drawing.OfficeConnectorKind.Elbow;
 
         /// <summary>
         /// Whether to generate explicit orthogonal waypoints for right-angle leaders.
@@ -61,7 +61,7 @@ namespace OfficeIMO.Visio {
         }
 
         internal VisioConnectorStyle GetLeaderStyle() {
-            return LeaderStyle ?? new VisioConnectorStyle(Color.FromRgb(166, 124, 0), 0.012D, 2, EndArrow.None) {
+            return LeaderStyle ?? new VisioConnectorStyle(Color.FromRgb(166, 124, 0), 0.012D, 2, OfficeLineMarkerKind.None) {
                 Kind = LeaderKind
             };
         }

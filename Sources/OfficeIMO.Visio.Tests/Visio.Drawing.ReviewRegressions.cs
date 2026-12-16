@@ -17,17 +17,17 @@ public sealed class VisioDrawingReviewRegressionTests {
         VisioDocument source = VisioDocument.Create(); source.UseMastersByDefault = false;
         VisioPage page = source.AddPage("Edge", OfficeLength.Inches(3), OfficeLength.Inches(2));
         if (kind is "edge" or "rotated") {
-            var shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+            var shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
             shape.FillColor = OfficeColor.Red;
             if (kind == "rotated") shape.Angle = .5;
         } else {
             var connector = page.AddConnector("route", new OfficePoint(kind == "route" ? -.5 : 1, 0), new OfficePoint(2, 0));
             connector.LineWeight = .05;
-            if (kind == "arrow") connector.EndArrow = EndArrow.Triangle;
+            if (kind == "arrow") connector.EndArrow = OfficeLineMarkerKind.Triangle;
         }
         foreach (VisioDocument document in Reopened(source)) {
             byte[] before = document.ToVdx().Value;
-            OfficeDrawing drawing = document.ToDrawings().Value[0];
+            OfficeDrawing drawing = document.ToDrawingsResult().Value[0];
             Assert.Contains("path", OfficeDrawingSvgExporter.ToSvg(drawing, 1, OfficeSvgSizeUnit.Point));
             byte[] png = drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Png, BackgroundColor = OfficeColor.White }).Bytes;
             Assert.True(OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? raster));
@@ -50,7 +50,7 @@ public sealed class VisioDrawingReviewRegressionTests {
         byte[] narrow = ManagedTextShapingTestAssets.CreateFont('A');
         byte[] wide = WithWideAdvances(narrow);
         VisioDocument document = VisioDocument.Create(); document.UseMastersByDefault = false;
-        var shape = document.AddPage("Font override").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.0025, VisioMeasurementUnit.Inches)), "AAAAAAAAAA");
+        var shape = document.AddPage("Font override").AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.5, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.0025, VisioMeasurementUnit.Inches)), "AAAAAAAAAA");
         // Overflow grows the .0025in block at most 64 times, to the .16in that one narrow line needs.
         shape.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(6), FontFamily = "Arial", LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0 };
         var drawingOptions = new VisioDrawingOptions(); drawingOptions.Fonts.Add("Arial", widePdf ? narrow : wide);
@@ -72,7 +72,7 @@ public sealed class VisioDrawingReviewRegressionTests {
         using var cancellation = new CancellationTokenSource();
         var provider = new CancellingProvider(cancellation);
         var document = VisioDocument.Create(); document.UseMastersByDefault = false;
-        document.AddPage("Cancellation").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "A").TextStyle = new VisioTextStyle { FontFamily = "Arial" };
+        document.AddPage("Cancellation").AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "A").TextStyle = new VisioTextStyle { FontFamily = "Arial" };
         var drawingOptions = new VisioDrawingOptions { TextShapingProvider = pdfProvider ? null : provider };
         drawingOptions.Fonts.Add("Arial", ManagedTextShapingTestAssets.CreateFont('A'));
         var options = new VisioPdfExportOptions {

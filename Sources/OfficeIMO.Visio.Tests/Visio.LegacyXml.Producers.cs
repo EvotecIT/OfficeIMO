@@ -92,9 +92,9 @@ public class VisioLegacyProducerTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Instances");
         page.DefaultUnit = VisioMeasurementUnit.Centimeters;
         document.RegisterMaster("Box", new VisioShape("1", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), ""));
-        var plain = page.AddShape("1", "Box", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7.62, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)));
-        var text = page.AddShape("2", "Box", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7.62, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), "label");
-        var explicitUnit = page.AddShape("3", "Box", OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(3), OfficeLength.Inches(1));
+        var plain = page.AddShapeAtPin("1", "Box", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7.62, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)));
+        var text = page.AddShapeAtPin("2", "Box", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.08, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7.62, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.54, page.DefaultUnit)), "label");
+        var explicitUnit = page.AddShapeAtPin("3", "Box", OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(3), OfficeLength.Inches(1));
         Assert.Equal(1, plain.PinX.ToInches(), 8); Assert.Equal(2, plain.PinY.ToInches(), 8); Assert.Equal(3, plain.Width.ToInches(), 8);
         Assert.Equal(plain.Width.ToInches(), text.Width.ToInches()); Assert.Equal(plain.Width.ToInches(), explicitUnit.Width.ToInches());
         Assert.Equal("label", text.Text);
@@ -106,10 +106,10 @@ public class VisioLegacyProducerTests {
         var document = Load(source, VisioPackageType.Template);
         var root = document.Masters.First().Shape;
         root.Width = OfficeLength.Inches(4);
-        root.Children.RemoveAt(0);
+        root.ChildList.RemoveAt(0);
         root.Children[0].Text = "edited child";
         root.Children[0].TextStyle!.FontFamily = "Consolas";
-        root.Children.Insert(0, new VisioShape("4", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "new child"));
+        root.ChildList.Insert(0, new VisioShape("4", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "new child"));
         var saved = document.ToVdx();
         XNamespace ns = Namespace2003;
         var xml = XDocument.Load(new MemoryStream(saved.Value));

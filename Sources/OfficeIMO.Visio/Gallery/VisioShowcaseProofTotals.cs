@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Aggregates structural proof metrics across every generated showcase diagram.
     /// </summary>
-    public sealed class VisioShowcaseProofTotals {
+    internal sealed class VisioShowcaseProofTotals {
         internal VisioShowcaseProofTotals(
             int totalShapeCount,
             int connectorCount,

@@ -143,7 +143,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             var titleBounds = title.GetShapeBounds();
             if (titleBounds.Left.ToInches() < 0 || titleBounds.Bottom.ToInches() < 0 || titleBounds.Right.ToInches() > page.Width.ToInches() || titleBounds.Top.ToInches() > page.Height.ToInches() ||
                 contentTop > titleBounds.Bottom.ToInches() - 0.08) {
-                page.Shapes.Remove(title);
+                page.ShapeList.Remove(title);
                 report.Warn(OfficeVisioVisualDiagnosticCode.TitleNotProjected, OfficeVisioVisualEntityKind.Artifact, envelope.Id, "title",
                     "The measured native title does not fit the preserved page's clear header space. The title remains in the source envelope and document metadata.");
             }

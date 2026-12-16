@@ -183,7 +183,7 @@ namespace OfficeIMO.Visio {
                 connector.LineColor.ToString(),
                 connector.LinePattern,
                 connector.LineWeight,
-                connector.BeginArrow?.ToString(),
+                connector.StartArrow?.ToString(),
                 connector.EndArrow?.ToString(),
                 SortStrings(connector.LayerNames),
                 CreateShapeDataSnapshot(connector.ShapeData, ref remainingShapeDataRows),

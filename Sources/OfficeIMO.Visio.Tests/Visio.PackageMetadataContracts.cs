@@ -17,7 +17,7 @@ public class VisioPackageMetadataContractTests {
         if (family == VisioPackageType.Stencil) {
             document.RegisterMaster("Symbol", new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Label"));
         } else {
-            document.AddPage("First page").Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Label"));
+            document.AddPage("First page").ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Label"));
         }
 
         AssertMetadata(document.ToBytes(), family);

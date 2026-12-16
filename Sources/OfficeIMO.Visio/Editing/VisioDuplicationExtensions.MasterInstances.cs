@@ -58,7 +58,7 @@ public static partial class VisioDuplicationExtensions {
         root.NameU = master.NameU;
         if (text != null) root.Text = text;
         RemapContainerMembership(map);
-        page.Shapes.Add(root);
+        page.ShapeList.Add(root);
         try {
             var ids = VisioDocument.AssignPageElementIdentifiers(page);
             var references = BuildFormulaReferenceMap(map.Select(pair => (masterIds[pair.Key.Id], ids[pair.Value.Id])));
@@ -68,7 +68,7 @@ public static partial class VisioDuplicationExtensions {
             foreach (VisioShape source in map.Keys) source.PersistedId = masterIds[source.Id];
             return root;
         } catch {
-            page.Shapes.Remove(root);
+            page.ShapeList.Remove(root);
             throw;
         }
     }

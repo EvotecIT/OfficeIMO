@@ -58,7 +58,7 @@ namespace OfficeIMO.Visio {
             LineColor = lineColor;
             LinePattern = linePattern;
             LineWeight = lineWeight;
-            BeginArrow = beginArrow;
+            StartArrow = beginArrow;
             EndArrow = endArrow;
             Layers = layers;
             ShapeData = shapeData;
@@ -134,8 +134,8 @@ namespace OfficeIMO.Visio {
         /// <summary>Connector line weight.</summary>
         public double LineWeight { get; }
 
-        /// <summary>Begin arrow value.</summary>
-        public string? BeginArrow { get; }
+        /// <summary>Start arrowhead.</summary>
+        public string? StartArrow { get; }
 
         /// <summary>End arrow value.</summary>
         public string? EndArrow { get; }
@@ -174,7 +174,7 @@ namespace OfficeIMO.Visio {
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineColor", LineColor);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".linePattern", LinePattern);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineWeight", LineWeight);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".beginArrow", BeginArrow);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".startArrow", StartArrow);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".endArrow", EndArrow);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".layers", string.Join(",", Layers));
 

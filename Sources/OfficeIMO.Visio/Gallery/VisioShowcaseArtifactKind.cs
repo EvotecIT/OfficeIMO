@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Describes the role a generated file plays in a Visio showcase proof bundle.
     /// </summary>
-    public enum VisioShowcaseArtifactKind {
+    internal enum VisioShowcaseArtifactKind {
         /// <summary>A generated VSDX package.</summary>
         Package,
 

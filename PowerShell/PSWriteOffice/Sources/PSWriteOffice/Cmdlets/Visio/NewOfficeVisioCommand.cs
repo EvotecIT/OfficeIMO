@@ -64,7 +64,9 @@ public sealed class NewOfficeVisioCommand : OfficeNewLifecycleCmdlet<VisioDocume
             document.Properties.Author = Author;
             document.UseMastersByDefault = UseMastersByDefault.IsPresent;
             if (RequestRecalcOnOpen) document.RequestRecalcOnOpen();
-            document.AddPage(PageName, Width, Height, scaleUnit: DisplayUnit);
+            VisioPage page = document.AddPage(PageName, Width, Height);
+            page.DefaultUnit = DisplayUnit;
+            page.ScaleMeasurementUnit = DisplayUnit;
             return document;
         },
         (document, path, allowLoss) => document.Save(path, new VisioSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));

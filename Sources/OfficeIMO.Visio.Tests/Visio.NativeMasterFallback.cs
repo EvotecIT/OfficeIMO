@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             XElement group = Assert.Single(svg.Descendants(ns + "g"), element =>
                 (string?)element.Attribute("data-visio-shape-id") == "1");
             Assert.Contains(group.Elements(), element => element.Name.LocalName is "rect" or "path");
-            Assert.NotEmpty(page.ToDrawing().Value.Elements);
+            Assert.NotEmpty(page.ToDrawingResult().Value.Elements);
         }
     }
 }

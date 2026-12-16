@@ -22,5 +22,5 @@ public sealed class AddOfficeVisioRectangleCommand : OfficeVisioShapeCmdlet {
 
     /// <inheritdoc />
     protected override VisioShape CreateShape(VisioPage page) =>
-        page.AddRectangle(X, Y, Width, Height, Text);
+        page.AddRectangleAtPin(X, Y, Width, Height, Text);
 }

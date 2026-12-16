@@ -98,16 +98,22 @@ namespace OfficeIMO.Visio {
         public Color FillColor { get; }
 
         /// <summary>Container border color.</summary>
-        public Color LineColor { get; }
+        public Color StrokeColor => LineColor;
 
-        /// <summary>Container border weight in inches.</summary>
-        public double LineWeight { get; }
+        /// <summary>Container border width.</summary>
+        public OfficeLength StrokeWidth => OfficeLength.Inches(LineWeight);
+
+        internal Color LineColor { get; }
+
+        internal double LineWeight { get; }
 
         /// <summary>Container fill pattern.</summary>
         public int FillPattern { get; }
 
-        /// <summary>Container line pattern.</summary>
-        public int LinePattern { get; }
+        /// <summary>Container border dash style, or null when the container has no border.</summary>
+        public OfficeIMO.Drawing.OfficeStrokeDashStyle? StrokeDashStyle => VisioStroke.ToDashStyle(LinePattern);
+
+        internal int LinePattern { get; }
 
         /// <summary>Container heading text style, when modeled.</summary>
         public VisioTextStyle? TextStyle { get; }

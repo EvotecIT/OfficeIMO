@@ -101,7 +101,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             LineWeight = shell.LineWeight
         };
         // The group owns identity and metadata; its first child paints the original background rectangle.
-        shell.Children.Insert(0, surface);
+        shell.ChildList.Insert(0, surface);
     }
 
     private static (OfficeColor Color, int Pattern) NativeGroupPaint(string? authored, OfficeColor fallback, int pattern,

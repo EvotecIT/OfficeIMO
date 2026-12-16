@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
                 LocPinY = OfficeLength.Inches(2.5),
                 Angle = 0.3,
             };
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
             document.Save();
 
             VisioDocument roundTrip = VisioDocument.Load(filePath);
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Page-1");
             VisioShape shape = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(4), string.Empty);
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);

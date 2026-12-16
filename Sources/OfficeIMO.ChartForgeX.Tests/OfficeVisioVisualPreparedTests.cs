@@ -43,16 +43,16 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
                 Assert.Equal(source.Height.Value / ppi, shape.Height.ToInches(), 6);
             }
             var connector = Assert.Single(page.Connectors);
-            Assert.NotNull(connector.From);
-            Assert.NotNull(connector.To);
+            Assert.NotNull(connector.StartShape);
+            Assert.NotNull(connector.EndShape);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
             Assert.Equal(edge.ResolvedRoute.Count - 2, connector.Waypoints.Count);
             var first = edge.ResolvedRoute[0];
-            Assert.Equal(first.X / ppi - connector.From.PinX.ToInches() + connector.From.Width.ToInches() / 2, connector.FromConnectionPoint!.X, 6);
-            Assert.Equal((envelope.Height.Value - first.Y) / ppi - connector.From.PinY.ToInches() + connector.From.Height.ToInches() / 2, connector.FromConnectionPoint.Y, 6);
+            Assert.Equal(first.X / ppi - connector.StartShape.PinX.ToInches() + connector.StartShape.Width.ToInches() / 2, connector.StartConnectionPoint!.X, 6);
+            Assert.Equal((envelope.Height.Value - first.Y) / ppi - connector.StartShape.PinY.ToInches() + connector.StartShape.Height.ToInches() / 2, connector.StartConnectionPoint.Y, 6);
             var last = edge.ResolvedRoute[edge.ResolvedRoute.Count - 1];
-            Assert.Equal(last.X / ppi - connector.To.PinX.ToInches() + connector.To.Width.ToInches() / 2, connector.ToConnectionPoint!.X, 6);
-            Assert.Equal((envelope.Height.Value - last.Y) / ppi - connector.To.PinY.ToInches() + connector.To.Height.ToInches() / 2, connector.ToConnectionPoint.Y, 6);
+            Assert.Equal(last.X / ppi - connector.EndShape.PinX.ToInches() + connector.EndShape.Width.ToInches() / 2, connector.EndConnectionPoint!.X, 6);
+            Assert.Equal((envelope.Height.Value - last.Y) / ppi - connector.EndShape.PinY.ToInches() + connector.EndShape.Height.ToInches() / 2, connector.EndConnectionPoint.Y, 6);
             for (int index = 0; index < connector.Waypoints.Count; index++) {
                 Assert.Equal(edge.ResolvedRoute[index + 1].X / ppi, connector.Waypoints[index].X, 6);
                 Assert.Equal((envelope.Height.Value - edge.ResolvedRoute[index + 1].Y) / ppi, connector.Waypoints[index].Y, 6);

@@ -72,9 +72,9 @@ public sealed class VisioLegacyHyperlinkTests {
     public void CopiesKeepHyperlinkAssignmentIntentAndUntouchedSourceState(bool beforeCopy) {
         var document = Load(); var page = document.Pages[0];
         if (beforeCopy) AssignDescriptions(page);
-        VisioPage copy = document.DuplicatePage(page, "Copy");
+        VisioPage copy = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         if (!beforeCopy) AssignDescriptions(copy);
-        document.DuplicatePage(copy, "Second");
+        document.DuplicatePage(copy, new VisioPageDuplicationOptions { Name = "Second" });
         AssertRoundTrips(document, xml => {
             foreach (XElement exportedPage in xml.Descendants(Legacy + "Page")) {
                 bool assigned = beforeCopy || (string?)exportedPage.Attribute("Name") != "Source";

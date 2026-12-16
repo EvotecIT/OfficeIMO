@@ -123,7 +123,7 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
             WithPackage(source, path => master = destination.ImportStencilMasters(path, new[] { "Multiple roots" }).Single());
         } else master = route == "same" ? source.GetMaster("Multiple roots") : destination.RegisterMaster(source.GetMaster("Multiple roots"));
         // The canonical ID owner must continue reserving all preserved raw root identities.
-        master.Shape.Children.Add(new VisioShape("2", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
+        master.Shape.ChildList.Add(new VisioShape("2", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "inserted"));
         foreach (var candidate in new[] { destination, Reopen(destination) }) {
             XDocument xml = Export(candidate);
             XElement definition = xml.Descendants(Legacy + "Master").Single(m => (string?)m.Attribute("NameU") == "Multiple roots");
@@ -146,7 +146,7 @@ public sealed class VisioNativeCellMetadataImportMergingTests {
     [Fact]
     public void PageCopiesModelEveryNativeRootAndKeepEachRootsMetadata() {
         var document = Load("<Pages><Page ID='0' Name='Source'><Shapes>" + RawRoots + "</Shapes></Page></Pages>");
-        document.DuplicatePage(document.Pages[0], "Copy");
+        document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (var candidate in new[] { document, Reopen(document) }) {
             foreach (XElement page in Export(candidate).Descendants(Legacy + "Page")) {
                 foreach (string name in new[] { "RawRoot", "RawChild", "RawConnector" }) {

@@ -134,7 +134,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 points.Add((waypoint.X, waypoint.Y));
             }
 
-            if (connector.Waypoints.Count == 0 && connector.Kind == ConnectorKind.RightAngle) {
+            if (connector.Waypoints.Count == 0 && connector.RoutingKind == ConnectorKind.RightAngle) {
                 points.Add((start.X, end.Y));
             }
 

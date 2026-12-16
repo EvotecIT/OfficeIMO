@@ -28,7 +28,7 @@ internal sealed class VisioConnectorNativeGeometry {
         copy.CaptureRoute(connector);
         return copy;
     }
-    internal bool AppliesTo(VisioConnector connector) => connector.PreservedGeometrySections.Count > 0 && connector.Kind == _kind &&
+    internal bool AppliesTo(VisioConnector connector) => connector.PreservedGeometrySections.Count > 0 && connector.RoutingKind == _kind &&
         _waypoints.SequenceEqual(connector.Waypoints.Select(p => (p.X, p.Y))) &&
         (_waypoints.Count == 0 || (SamePoint(connector.StartPoint, _start) && SamePoint(connector.EndPoint, _end)));
 
@@ -72,7 +72,7 @@ internal sealed class VisioConnectorNativeGeometry {
     }
 
     internal (double X, double Y) ToPage(VisioShape shape, double x, double y) =>
-        shape.GetAbsolutePoint(_flipX ? shape.WidthInches - x : x, _flipY ? shape.HeightInches - y : y);
+        shape.GetAbsolutePointInches(_flipX ? shape.WidthInches - x : x, _flipY ? shape.HeightInches - y : y);
 
     internal bool TryGetPoints(VisioConnector connector, out List<(double X, double Y)> points) {
         points = new();
@@ -116,7 +116,7 @@ internal static class VisioConnectorGeometry {
         if (connector.NativeGeometry?.TryGetPoints(connector, out var points) == true) return points;
         OfficePoint start = connector.StartPoint, end = connector.EndPoint;
         return OfficeGeometry.BuildConnectorPolyline((start.X, start.Y), (end.X, end.Y),
-            connector.Waypoints.Select(p => (p.X, p.Y)).ToList(), connector.Kind == ConnectorKind.RightAngle);
+            connector.Waypoints.Select(p => (p.X, p.Y)).ToList(), connector.RoutingKind == ConnectorKind.RightAngle);
     }
 
     /// <summary>Resolves outline visibility separately from routes used by labels, routing and inspection.</summary>

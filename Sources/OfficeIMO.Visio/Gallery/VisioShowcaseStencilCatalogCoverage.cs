@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Describes which generated showcase diagrams exercise a stencil catalog.
     /// </summary>
-    public sealed class VisioShowcaseStencilCatalogCoverage {
+    internal sealed class VisioShowcaseStencilCatalogCoverage {
         internal VisioShowcaseStencilCatalogCoverage(string catalog, IReadOnlyList<string> diagramNames) {
             Catalog = catalog;
             DiagramNames = diagramNames;

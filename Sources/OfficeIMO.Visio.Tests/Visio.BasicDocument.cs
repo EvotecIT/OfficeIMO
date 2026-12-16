@@ -10,9 +10,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page1");
             VisioShape shape1 = new("S1");
             VisioShape shape2 = new("S2");
-            page.Shapes.Add(shape1);
-            page.Shapes.Add(shape2);
-            page.Connectors.Add(new VisioConnector(shape1, shape2));
+            page.ShapeList.Add(shape1);
+            page.ShapeList.Add(shape2);
+            page.ConnectorList.Add(new VisioConnector(shape1, shape2));
 
             Assert.Single(document.Pages);
             Assert.Equal(2, page.Shapes.Count);
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Notes");
-            VisioShape textBox = page.AddTextBox("note", OfficeLength.Inches(4), OfficeLength.Inches(7), OfficeLength.Inches(5), OfficeLength.Inches(0.6), "Aligned");
+            VisioShape textBox = page.AddTextBoxAtPin("note", OfficeLength.Inches(4), OfficeLength.Inches(7), OfficeLength.Inches(5), OfficeLength.Inches(0.6), "Aligned");
             textBox.TextStyle = new VisioTextStyle { HorizontalAlignment = OfficeAlignment.End };
 
             document.Save();
@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Notes");
-            VisioShape textBox = page.AddTextBox("title", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Generated diagram title");
+            VisioShape textBox = page.AddTextBoxAtPin("title", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Generated diagram title");
             textBox.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(18),

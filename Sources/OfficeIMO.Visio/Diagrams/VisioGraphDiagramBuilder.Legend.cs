@@ -58,7 +58,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 VisioShape sample = new VisioShape(CreateGeneratedId("legend-" + item.IdSuffix + "-sample"), sampleX.ToInches(_unit), y.ToInches(_unit), 0.34D.ToInches(_unit), 0.18D.ToInches(_unit), string.Empty) { NameU = "Rectangle" };
                 GetNodeStyle(item.NodeKind.Value).ApplyTo(sample);
                 MarkDiagramAdornment(sample);
-                page.Shapes.Add(sample);
+                page.ShapeList.Add(sample);
             } else if (item.ConnectorKind.HasValue) {
                 VisioConnectorStyle style = GetConnectorStyle(item.ConnectorKind.Value, item.Directed);
                 VisioShape sample = new VisioShape(CreateGeneratedId("legend-" + item.IdSuffix + "-sample"), sampleX.ToInches(_unit), y.ToInches(_unit), 0.48D.ToInches(_unit), 0.06D.ToInches(_unit), string.Empty) { NameU = "Rectangle" };
@@ -67,7 +67,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 sample.LinePattern = style.LinePattern;
                 sample.LineWeight = Math.Max(0.016D, style.LineWeight);
                 MarkDiagramAdornment(sample);
-                page.Shapes.Add(sample);
+                page.ShapeList.Add(sample);
             }
 
             double labelLeft = left + 0.72D;

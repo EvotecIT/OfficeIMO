@@ -9,7 +9,7 @@ public partial class VisioConnector {
     internal VisioConnectorAttachment? EndAttachment { get; set; }
 
     /// <summary>Creates a connector between free page points expressed in inches.</summary>
-    public VisioConnector(string id, OfficePoint start, OfficePoint end) {
+    internal VisioConnector(string id, OfficePoint start, OfficePoint end) {
         Data = new VisioShapeDataDictionary(ShapeData);
         Id = id;
         StartPoint = start;
@@ -17,11 +17,11 @@ public partial class VisioConnector {
         LineColor = OfficeColor.Black;
         LineWeight = 0.0138889;
         LinePattern = 1;
-        Kind = ConnectorKind.Straight;
+        RoutingKind = ConnectorKind.Straight;
     }
 
     /// <summary>Resolved start in page inches. Setting this value detaches the source end.</summary>
-    public OfficePoint StartPoint {
+    internal OfficePoint StartPoint {
         get => VisioConnectorEndpoints.Resolve(this, true);
         set {
             ValidatePoint(value);
@@ -31,7 +31,7 @@ public partial class VisioConnector {
     }
 
     /// <summary>Resolved end in page inches. Setting this value detaches the target end.</summary>
-    public OfficePoint EndPoint {
+    internal OfficePoint EndPoint {
         get => VisioConnectorEndpoints.Resolve(this, false);
         set {
             ValidatePoint(value);

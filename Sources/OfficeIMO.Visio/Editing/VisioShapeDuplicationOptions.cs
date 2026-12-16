@@ -5,14 +5,19 @@ namespace OfficeIMO.Visio {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioShapeDuplicationOptions {
         /// <summary>
-        /// Horizontal offset in inches for duplicated top-level shapes and page-coordinate connector points.
+        /// Horizontal offset for duplicated top-level shapes and page-coordinate connector points. Defaults to 0.35 inch to the right.
         /// </summary>
-        public double OffsetX { get; set; } = 0.35D;
+        public OfficeLength OffsetX { get => OfficeLength.Inches(OffsetXInches); set => OffsetXInches = value.ToInches(); }
 
         /// <summary>
-        /// Vertical offset in inches for duplicated top-level shapes and page-coordinate connector points.
+        /// Vertical offset for duplicated top-level shapes and page-coordinate connector points, positive upwards as Visio measures
+        /// the page. Defaults to 0.35 inch downwards.
         /// </summary>
-        public double OffsetY { get; set; } = -0.35D;
+        public OfficeLength OffsetY { get => OfficeLength.Inches(OffsetYInches); set => OffsetYInches = value.ToInches(); }
+
+        internal double OffsetXInches { get; set; } = 0.35D;
+
+        internal double OffsetYInches { get; set; } = -0.35D;
 
         /// <summary>
         /// Whether connectors whose attached shapes are all duplicated should also be copied, including partial connectors.

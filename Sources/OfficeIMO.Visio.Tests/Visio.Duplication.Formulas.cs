@@ -35,20 +35,20 @@ public sealed class VisioDuplicationFormulaTests {
         VisioPage target;
         VisioShape root, other;
         if (pageCopy) {
-            target = document.DuplicatePage(originalPage, "Copy");
+            target = document.DuplicatePage(originalPage, new VisioPageDuplicationOptions { Name = "Copy" });
             root = target.Shapes[0]; other = target.Shapes[1];
         } else {
             target = originalPage;
             var copies = target.DuplicateShapes(target.Shapes.ToArray(), new VisioShapeDuplicationOptions {
-                IdSuffix = namedIds ? "-copy" : null, OffsetX = 0, OffsetY = 0
+                IdSuffix = namedIds ? "-copy" : null, OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0)
             });
             root = copies[0]; other = copies[1];
         }
         root.NameU = "CopiedRoot"; root.Children[0].NameU = "CopiedChild"; other.NameU = "CopiedOther";
         var edge = target.Connectors.Last(); edge.Label = "CopiedEdge";
         // A later insertion/reorder must not reuse a native ID already referenced by copied formulas.
-        target.Shapes.Insert(0, new VisioShape("inserted", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "Inserted"));
-        target.Shapes.Remove(root); target.Shapes.Insert(0, root);
+        target.ShapeList.Insert(0, new VisioShape("inserted", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), "Inserted"));
+        target.ShapeList.Remove(root); target.ShapeList.Insert(0, root);
         var candidate = package ? VisioDocument.Load(new MemoryStream(document.ToBytes())) : document;
         var xml = XDocument.Load(new MemoryStream(candidate.ToVdx().Value));
         var copyPage = xml.Descendants(legacy + "Page").Single(p => (string?)p.Attribute("Name") == target.Name);

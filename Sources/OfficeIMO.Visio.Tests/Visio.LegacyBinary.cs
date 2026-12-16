@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, shape.FillPattern);
                 Assert.Equal(64, shape.FillColor.A);
             }
-            var drawing = imported.Value.Pages[0].ToDrawing();
+            var drawing = imported.Value.Pages[0].ToDrawingResult();
             Assert.DoesNotContain(drawing.Report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_GEOMETRY_FALLBACK");
             Assert.Contains(drawing.Report.Diagnostics, diagnostic => diagnostic.Code == "VISIO_DRAWING_FILL_PATTERN");
             OfficeConversionReport conversionReport = null!;

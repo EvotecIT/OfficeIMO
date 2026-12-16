@@ -137,7 +137,7 @@ public partial class VisioDocument {
         WriteMasterUserSection(writer, ns);
         WriteMasterCharacterSection(writer, ns, shape.TextStyle);
         WriteParaSection(writer, ns, shape.TextStyle);
-        WriteHyperlinkSection(writer, ns, shape.Hyperlinks);
+        WriteHyperlinkSection(writer, ns, shape.HyperlinkList);
         WriteDataSection(writer, ns, shape.Data, shape.PreservedDataRows, shapeDataRows: shape.ShapeData, sectionName: shape.ShapeDataSectionName);
         WriteTextElement(writer, ns, shape.Text, shape.PreservedTextElement, shape.PreservedTextValue);
         writer.WriteEndElement();

@@ -10,23 +10,8 @@ namespace OfficeIMO.Visio {
         [PowerForge.Fluent.FluentMutator]
         internal VisioShape SetShapeSheetSection(VisioShapeSheetSection section) => VisioShapeSheetExtensions.ApplyShapeSheetSection(this, section);
 
-        /// <summary>Sets shape text.</summary>
-        /// <param name="text">Text content.</param>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetText(string text) { Text = text; return this; }
 
-        /// <summary>Sets fill color and optional pattern.</summary>
-        /// <param name="color">Fill color.</param>
-        /// <param name="pattern">Fill pattern index (default 1=Solid).</param>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetFill(Color color, int pattern = 1) { FillColor = color; FillPattern = pattern; return this; }
 
-        /// <summary>Sets stroke color, weight (inches), and optional pattern.</summary>
-        /// <param name="color">Line color.</param>
-        /// <param name="weight">Line weight in inches.</param>
-        /// <param name="pattern">Line pattern index (default 1=Solid).</param>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetStroke(Color color, double weight = 0.0138889, int pattern = 1) { LineColor = color; LineWeight = weight; LinePattern = pattern; return this; }
 
         /// <summary>Sets the whole-shape text color.</summary>
         [PowerForge.Fluent.FluentMutator]
@@ -36,14 +21,15 @@ namespace OfficeIMO.Visio {
         [PowerForge.Fluent.FluentMutator("FontFamily")]
         internal VisioShape SetFont(string fontFamily) { EnsureTextStyle().FontFamily = fontFamily; return this; }
 
-        /// <summary>Sets the whole-shape text size in points.</summary>
+        /// <summary>Sets the whole-shape text size.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetFontSize(double size) {
-            if (double.IsNaN(size) || double.IsInfinity(size) || size <= 0D) {
-                throw new System.ArgumentOutOfRangeException(nameof(size), "Font size must be a finite positive number.");
+        internal VisioShape SetFontSize(OfficeLength size) {
+            double points = size.ToPoints();
+            if (double.IsNaN(points) || double.IsInfinity(points) || points <= 0D) {
+                throw new System.ArgumentOutOfRangeException(nameof(size), "Font size must be a finite positive length.");
             }
 
-            EnsureTextStyle().FontSizePoints = size;
+            EnsureTextStyle().FontSizePoints = points;
             return this;
         }
 
@@ -91,29 +77,11 @@ namespace OfficeIMO.Visio {
         /// <param name="layerName">Layer name.</param>
         public VisioShape AddToLayer(string layerName) { LayerNames.Add(layerName); return this; }
 
-        /// <summary>Sets the shape-level Visio placement style.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetPlacementStyle(VisioPlacementStyle style) { PlacementStyle = style; return this; }
 
-        /// <summary>Sets the shape-level Visio placement flip behavior.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetPlacementFlip(VisioPlacementFlip flip) { PlacementFlip = flip; return this; }
 
-        /// <summary>Sets the shape-level Visio plow behavior.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetPlow(VisioShapePlowCode code) { PlowCode = code; return this; }
 
-        /// <summary>Allows or disallows placing other shapes on top of this shape during layout.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetPlacementOnTop(bool allowed = true) { AllowPlacementOnTop = allowed; return this; }
 
-        /// <summary>Allows or disallows connector routing through this shape.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetConnectorPermeability(bool horizontal = true, bool vertical = true) { AllowHorizontalConnectorRoutingThrough = horizontal; AllowVerticalConnectorRoutingThrough = vertical; return this; }
 
-        /// <summary>Allows or disallows this shape splitting other shapes.</summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetShapeSplitting(bool canSplit = true, bool canBeSplit = true) { CanSplitShapes = canSplit; CanBeSplit = canBeSplit; return this; }
 
         private VisioTextStyle EnsureTextStyle() {
             if (TextStyle == null) {

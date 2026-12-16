@@ -14,7 +14,7 @@ internal static class VisioShapeCommandUtilities
         double? lineWeight,
         int? linePattern,
         int? fillPattern,
-        double? angle)
+        double? angleDegrees)
     {
         if (!string.IsNullOrWhiteSpace(name))
         {
@@ -51,9 +51,10 @@ internal static class VisioShapeCommandUtilities
             shape.FillPattern = fillPattern.Value;
         }
 
-        if (angle.HasValue)
+        if (angleDegrees.HasValue)
         {
-            shape.Angle = angle.Value;
+            // The cmdlet angle turns counterclockwise; Rotation is clockwise.
+            shape.Rotation = -angleDegrees.Value;
         }
     }
 
@@ -62,8 +63,8 @@ internal static class VisioShapeCommandUtilities
         string? lineColor,
         double? lineWeight,
         int? linePattern,
-        EndArrow? beginArrow,
-        EndArrow? endArrow,
+        OfficeLineMarkerKind? beginArrow,
+        OfficeLineMarkerKind? endArrow,
         string? label)
     {
         if (!string.IsNullOrWhiteSpace(lineColor))
@@ -83,7 +84,7 @@ internal static class VisioShapeCommandUtilities
 
         if (beginArrow.HasValue)
         {
-            connector.BeginArrow = beginArrow.Value;
+            connector.StartArrow = beginArrow.Value;
         }
 
         if (endArrow.HasValue)

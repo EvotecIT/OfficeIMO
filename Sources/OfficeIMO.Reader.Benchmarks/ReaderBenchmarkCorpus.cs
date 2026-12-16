@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -186,7 +187,7 @@ internal static class ReaderBenchmarkCorpus {
             double x = 1 + (index % 8) * 1.8;
             double y = 1 + (index / 8) * 1.7;
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(x), OfficeLength.Inches(y), OfficeLength.Inches(1.3), OfficeLength.Inches(0.7), "Step " + (index + 1));
-            if (previous != null) page.AddConnector(previous, shape, ConnectorKind.RightAngle);
+            if (previous != null) page.AddConnector(previous, shape, new VisioConnectorOptions { Kind = OfficeConnectorKind.Elbow });
             previous = shape;
         }
         document.Save();

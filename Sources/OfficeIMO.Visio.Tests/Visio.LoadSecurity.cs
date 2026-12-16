@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Secure Load", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
-            page.Shapes.Add(new VisioShape("shape-1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Shape"));
+            page.ShapeList.Add(new VisioShape("shape-1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Shape"));
             document.Save();
             return filePath;
         }

@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Describes which review artifacts exist for one generated showcase diagram.
     /// </summary>
-    public sealed class VisioShowcaseDiagramEvidence {
+    internal sealed class VisioShowcaseDiagramEvidence {
         private VisioShowcaseDiagramEvidence(
             bool hasNativeSvgPreview,
             bool hasNativePngPreview,

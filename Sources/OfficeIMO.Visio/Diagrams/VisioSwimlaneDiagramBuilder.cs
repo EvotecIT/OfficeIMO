@@ -119,7 +119,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly List<FlowItem> _flows = new();
         private readonly List<CalloutItem> _callouts = new();
         private VisioStyleTheme _theme = VisioStyleTheme.Modern();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 14;
         private double _pageHeight = 8.5;
         private double _leftMargin = 0.6;
@@ -144,13 +144,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Swimlane Diagram" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated swimlane page.</summary>
-        public VisioSwimlaneDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioSwimlaneDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -454,7 +455,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 _theme.Emphasis.ApplyTo(laneHeader);
                 laneHeader.SetUserCell(VisioSemanticUserCells.Kind, VisioSemanticUserCells.SwimlaneLaneHeaderKind, "STR", prompt: "OfficeIMO semantic kind");
                 laneHeader.SetUserCell(VisioSemanticUserCells.SwimlaneLaneId, lane.Id, "STR", prompt: "OfficeIMO swimlane lane id");
-                page.Shapes.Add(laneHeader);
+                page.ShapeList.Add(laneHeader);
 
                 VisioShape laneBody = page.AddStencilShapeInches(VisioStencils.Swimlane, "swim.lane", "lane-" + lane.Id, processCenterX, y, processWidth, _laneHeight, string.Empty);
                 laneBody.NameU = "Rectangle";
@@ -591,8 +592,8 @@ namespace OfficeIMO.Visio.Diagrams {
         private VisioCalloutOptions CreateCalloutOptions() {
             return new VisioCalloutOptions {
                 ShapeStyle = _theme.Container.Clone(),
-                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, EndArrow.None) {
-                    Kind = ConnectorKind.RightAngle,
+                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, OfficeLineMarkerKind.None) {
+                    RoutingKind = ConnectorKind.RightAngle,
                     TextStyle = _theme.Connector.TextStyle?.Clone()
                 },
                 RouteOffset = 0.08D

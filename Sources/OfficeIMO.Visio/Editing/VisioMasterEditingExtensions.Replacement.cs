@@ -94,7 +94,7 @@ public static partial class VisioMasterEditingExtensions {
         if (stencil != null && master.IsPackageBacked) VisioStencilMetadata.Apply(master, stencil, catalogName: null);
         applyFrames();
         foreach (Action apply in applyText) apply();
-        foreach (var item in addedChildren) foreach (VisioShape child in item.Value) item.Key.Children.Add(child);
+        foreach (var item in addedChildren) foreach (VisioShape child in item.Value) item.Key.ChildList.Add(child);
         foreach (var pair in definitions) {
             VisioShape shape = pair.Key, definition = pair.Value;
             shape.Master = master;

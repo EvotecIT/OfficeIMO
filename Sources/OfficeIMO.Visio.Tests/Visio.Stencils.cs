@@ -80,10 +80,10 @@ namespace OfficeIMO.Tests {
             document.UseMastersByDefault = true;
             VisioPage page = document.AddPage("Expanded Stencils", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-            VisioShape idp = page.AddStencilShape(VisioStencils.SecurityIdentity, "idp", "idp", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "Entra ID");
-            VisioShape cluster = page.AddStencilShape(VisioStencils.ContainersKubernetes, "kubernetes", "cluster", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "AKS Cluster");
-            VisioShape lake = page.AddStencilShape(VisioStencils.DataPlatform, "data.lake", "lake", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.9, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "Lake");
-            VisioShape team = page.AddStencilShape(VisioStencils.CollaborationBusiness, "team", "team", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(9.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "Ops Team");
+            VisioShape idp = page.AddStencilShapeAtPin(VisioStencils.SecurityIdentity, "idp", "idp", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "Entra ID");
+            VisioShape cluster = page.AddStencilShapeAtPin(VisioStencils.ContainersKubernetes, "kubernetes", "cluster", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "AKS Cluster");
+            VisioShape lake = page.AddStencilShapeAtPin(VisioStencils.DataPlatform, "data.lake", "lake", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.9, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "Lake");
+            VisioShape team = page.AddStencilShapeAtPin(VisioStencils.CollaborationBusiness, "team", "team", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(9.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.3, page.DefaultUnit)), "Ops Team");
             page.AddConnector(idp, cluster, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left).Label = "tokens";
             page.AddConnector(cluster, lake, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left).Label = "events";
             page.AddConnector(team, cluster, ConnectorKind.Dynamic, VisioSide.Left, VisioSide.Right).Label = "runbook";
@@ -109,10 +109,10 @@ namespace OfficeIMO.Tests {
         public void PageCanPlaceStencilShapeWithGeneratedMaster() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
-            VisioPage page = document.AddPage("Stencil Page", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21), scaleUnit: VisioMeasurementUnit.Centimeters);
+            VisioPage page = document.AddPage("Stencil Page", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21)).WithUnit(VisioMeasurementUnit.Centimeters);
 
-            VisioShape process = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "process-1", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(15, page.DefaultUnit)), "Review request");
-            VisioShape decision = page.AddStencilShape(VisioStencils.Flowchart, "branch", "decision-1", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(13, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(15, page.DefaultUnit)), "Approved?");
+            VisioShape process = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "process-1", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(15, page.DefaultUnit)), "Review request");
+            VisioShape decision = page.AddStencilShapeAtPin(VisioStencils.Flowchart, "branch", "decision-1", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(13, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(15, page.DefaultUnit)), "Approved?");
             page.AddConnector(process, decision, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
 
             Assert.Equal("Process", process.NameU);
@@ -136,10 +136,10 @@ namespace OfficeIMO.Tests {
             document.UseMastersByDefault = true;
             VisioPage page = document.AddPage("Stencil Page");
 
-            VisioShape service = page.AddStencilShape(VisioStencils.Architecture.Get("service"), "service", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Service");
+            VisioShape service = page.AddStencilShapeAtPin(VisioStencils.Architecture.Get("service"), "service", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Service");
             service.FillColor = OfficeColor.FromRgb(31, 119, 180);
             service.LineColor = OfficeColor.FromRgb(10, 70, 120);
-            VisioShape database = page.AddStencilShape(VisioStencils.Architecture.Get("database"), "database", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Database");
+            VisioShape database = page.AddStencilShapeAtPin(VisioStencils.Architecture.Get("database"), "database", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Database");
             database.FillColor = OfficeColor.FromRgb(46, 160, 67);
             database.LineColor = OfficeColor.FromRgb(18, 92, 43);
 
@@ -192,11 +192,11 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             document
-                .AddPage("Stencil Page", page => {
-                    page.AddStencilShape(id: "input", stencil: VisioStencils.BlockDiagram.Get("block.storage"), x: OfficeLength.Inches(3), y: OfficeLength.Inches(4), text: "Storage");
-                    page.AddStencilShape(id: "worker", catalog: VisioStencils.BlockDiagram, stencilIdOrName: "component", x: OfficeLength.Inches(6), y: OfficeLength.Inches(4), text: "Worker");
-                    page.AddStencilShape(id: "router", stencilIdOrName: "net.router", x: OfficeLength.Inches(9), y: OfficeLength.Inches(4), text: "Router");
-                    page.AddConnector("input", "worker", fromSide: VisioSide.Right, toSide: VisioSide.Left);
+                .AddPageWith("Stencil Page", page => {
+                    page.AddStencilShapeAtPin(id: "input", stencil: VisioStencils.BlockDiagram.Get("block.storage"), x: OfficeLength.Inches(3), y: OfficeLength.Inches(4), text: "Storage");
+                    page.AddStencilShapeAtPin(id: "worker", catalog: VisioStencils.BlockDiagram, stencilIdOrName: "component", x: OfficeLength.Inches(6), y: OfficeLength.Inches(4), text: "Worker");
+                    page.AddStencilShapeAtPin(id: "router", stencilIdOrName: "net.router", x: OfficeLength.Inches(9), y: OfficeLength.Inches(4), text: "Router");
+                    page.ConnectIds("input", "worker", fromSide: VisioSide.Right, toSide: VisioSide.Left);
                 });
             document.Save();
 
@@ -213,8 +213,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("All Catalog");
 
-            VisioShape switchShape = page.AddStencilShape("net.switch", "switch", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Switch");
-            VisioShape milestone = page.AddStencilShape("time.milestone", "milestone", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), "M1");
+            VisioShape switchShape = page.AddStencilShapeAtPin("net.switch", "switch", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Switch");
+            VisioShape milestone = page.AddStencilShapeAtPin("time.milestone", "milestone", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), "M1");
             page.AddConnector(switchShape, milestone, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             document.Save();
 
@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioStencilCatalog catalog = VisioStencilCatalog.Create("Metric Gallery Catalog", builder => builder.Add("gallery.api", "API", "Process", "Integration", 1.8, 0.9));
             VisioDocument document = VisioDocument.Create(filePath);
-            VisioPage page = document.AddPage("Metric Gallery", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21), scaleUnit: VisioMeasurementUnit.Centimeters);
+            VisioPage page = document.AddPage("Metric Gallery", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21)).WithUnit(VisioMeasurementUnit.Centimeters);
             VisioStencilGalleryOptions options = new() {
                 IdPrefix = "gallery",
                 Columns = 1,
@@ -295,8 +295,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Gallery", OfficeLength.Inches(5), OfficeLength.Inches(4));
             VisioShape left = new VisioShape("left", OfficeLength.Inches(0.8), OfficeLength.Inches(0.8), OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), "L");
             VisioShape right = new VisioShape("right", OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), OfficeLength.Inches(0.5), OfficeLength.Inches(0.5), "R");
-            page.Shapes.Add(left);
-            page.Shapes.Add(right);
+            page.ShapeList.Add(left);
+            page.ShapeList.Add(right);
             page.AddConnector("gallery-title", left, right, ConnectorKind.Dynamic);
 
             page.AddStencilGallery(catalog, new VisioStencilGalleryOptions {
@@ -443,8 +443,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Custom Stencils");
-            VisioShape cache = page.AddStencilShape(catalog, "redis", "cache", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Cache");
-            VisioShape archive = page.AddStencilShape(catalog, "object-store", "archive", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Archive");
+            VisioShape cache = page.AddStencilShapeAtPin(catalog, "redis", "cache", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Cache");
+            VisioShape archive = page.AddStencilShapeAtPin(catalog, "object-store", "archive", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Archive");
             page.AddConnector(cache, archive, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             document.Save();
 
@@ -532,8 +532,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Reusable Catalog");
-            VisioShape api = page.AddStencilShape(loadedCatalog, "http", "api", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "API");
-            VisioShape queue = page.AddStencilShape(loadedCatalog, "message-queue", "queue", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Queue");
+            VisioShape api = page.AddStencilShapeAtPin(loadedCatalog, "http", "api", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "API");
+            VisioShape queue = page.AddStencilShapeAtPin(loadedCatalog, "message-queue", "queue", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Queue");
             page.AddConnector(api, queue, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             document.Save();
 
@@ -628,7 +628,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Untrusted");
-            VisioShape shape = page.AddStencilShape(stencil, "shape", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
+            VisioShape shape = page.AddStencilShapeAtPin(stencil, "shape", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
 
             Assert.Null(stencil.SourcePackagePath);
             Assert.Null(shape.Master);
@@ -695,8 +695,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Package Catalog");
-            VisioShape source = page.AddStencilShape(catalog, "rectangle", "source", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Source");
-            VisioShape decision = page.AddStencilShape(catalog, "decision", "decision", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Decision");
+            VisioShape source = page.AddStencilShapeAtPin(catalog, "rectangle", "source", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Source");
+            VisioShape decision = page.AddStencilShapeAtPin(catalog, "decision", "decision", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Decision");
             page.AddConnector(source, decision, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             document.Save();
 
@@ -748,11 +748,11 @@ namespace OfficeIMO.Tests {
 
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
-            VisioPage page = document.AddPage("Learned Stencils", OfficeLength.Centimeters(20), OfficeLength.Centimeters(15), scaleUnit: VisioMeasurementUnit.Centimeters);
-            VisioShape shape = page.AddStencilShape(catalog, "wide-box", "wide", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)));
-            VisioShape coordinateUnitShape = page.AddStencilShape(wideBox, "wide-cm", OfficeLength.Centimeters(6), OfficeLength.Centimeters(9), "Wide in cm");
-            VisioShape explicitShape = page.AddStencilShape(catalog, "wide-box", "explicit", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), "Explicit size");
-            VisioShape resized = page.AddRectangle(OfficeLength.Centimeters(14), OfficeLength.Centimeters(8), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), "Resize me");
+            VisioPage page = document.AddPage("Learned Stencils", OfficeLength.Centimeters(20), OfficeLength.Centimeters(15)).WithUnit(VisioMeasurementUnit.Centimeters);
+            VisioShape shape = page.AddStencilShapeAtPin(catalog, "wide-box", "wide", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)));
+            VisioShape coordinateUnitShape = page.AddStencilShapeAtPin(wideBox, "wide-cm", OfficeLength.Centimeters(6), OfficeLength.Centimeters(9), "Wide in cm");
+            VisioShape explicitShape = page.AddStencilShapeAtPin(catalog, "wide-box", "explicit", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), "Explicit size");
+            VisioShape resized = page.AddRectangleAtPin(OfficeLength.Centimeters(14), OfficeLength.Centimeters(8), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), "Resize me");
             page.ReplaceMaster(resized, wideBox, resizeToMaster: true);
             document.Save();
 
@@ -814,8 +814,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Connected Stencils");
-            VisioShape shape = page.AddStencilShape(catalog, "connected-box", "node", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, page.DefaultUnit)), "Connected");
-            VisioShape overriddenDefaultShape = page.AddStencilShape(nativeSizedPoints, "native-sized", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, page.DefaultUnit)), "Native sized");
+            VisioShape shape = page.AddStencilShapeAtPin(catalog, "connected-box", "node", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, page.DefaultUnit)), "Connected");
+            VisioShape overriddenDefaultShape = page.AddStencilShapeAtPin(nativeSizedPoints, "native-sized", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.2, page.DefaultUnit)), "Native sized");
             document.Save();
 
             Assert.Equal(3, shape.ConnectionPoints.Count);
@@ -898,7 +898,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Generic Placeholder");
-            VisioShape cloud = page.AddStencilShape(catalog, "fancycloud", "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Cloud");
+            VisioShape cloud = page.AddStencilShapeAtPin(catalog, "fancycloud", "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Cloud");
             document.Save();
 
             Assert.Equal("FancyCloud", cloud.MasterNameU);
@@ -967,7 +967,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Preview Metadata");
-            page.AddStencilShape(catalog, "fancy-cloud", "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
+            page.AddStencilShapeAtPin(catalog, "fancy-cloud", "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);
@@ -1159,7 +1159,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             IReadOnlyList<VisioMaster> imported = document.ImportStencilMasters(packagePath, new[] { "fancy-cloud" });
             VisioPage page = document.AddPage("External Stencils");
-            VisioShape cloud = page.AddStencilShape(catalog, "fancy-cloud", "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Cloud");
+            VisioShape cloud = page.AddStencilShapeAtPin(catalog, "fancy-cloud", "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Cloud");
             document.Save();
 
             Assert.Single(imported);
@@ -1247,14 +1247,14 @@ namespace OfficeIMO.Tests {
                 VisioDocument document = VisioDocument.Create(
                     Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
                 VisioPage page = document.AddPage("Collision");
-                page.AddStencilShape(firstStencil, "first", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
+                page.AddStencilShapeAtPin(firstStencil, "first", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
                 Assert.True(document.TryGetMaster("SharedMaster",
                     out VisioMaster? registered));
                 Assert.NotNull(registered);
 
                 InvalidOperationException exception =
                     Assert.Throws<InvalidOperationException>(() =>
-                        page.AddStencilShape(secondStencil, "second", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit))));
+                        page.AddStencilShapeAtPin(secondStencil, "second", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit))));
 
                 Assert.Contains("already bound to source package",
                     exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -1295,13 +1295,13 @@ namespace OfficeIMO.Tests {
                     sourceLicense: null, sourceAttribution: null);
                 VisioDocument document = VisioDocument.Create();
                 VisioPage page = document.AddPage("Collision");
-                page.AddStencilShape(packageStencil, "package", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4D, page.DefaultUnit)));
+                page.AddStencilShapeAtPin(packageStencil, "package", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4D, page.DefaultUnit)));
                 Assert.True(document.TryGetMaster("SharedMaster",
                     out VisioMaster? registered));
 
                 InvalidOperationException exception =
                     Assert.Throws<InvalidOperationException>(() =>
-                        page.AddStencilShape(sourceLessStencil, "built-in",
+                        page.AddStencilShapeAtPin(sourceLessStencil, "built-in",
                             OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5D, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4D, page.DefaultUnit))));
 
                 Assert.Contains("source-less stencil metadata",
@@ -1441,7 +1441,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             document.RegisterMaster("Rectangle", new VisioShape("1", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), string.Empty) { NameU = "Rectangle" }, "builtin-rectangle");
             VisioPage page = document.AddPage("Replace");
-            VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Shape");
+            VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Shape");
 
             page.ReplaceMaster(shape, stencil);
 
@@ -1477,8 +1477,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("External Stencils");
-            VisioShape cloud = page.AddStencilShape(cloudStencil, "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
-            VisioShape vault = page.AddStencilShape(vaultStencil, "vault", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
+            VisioShape cloud = page.AddStencilShapeAtPin(cloudStencil, "cloud", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
+            VisioShape vault = page.AddStencilShapeAtPin(vaultStencil, "vault", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)));
             document.Save();
 
             Assert.Equal(Path.GetFullPath(firstPackage), cloudStencil.SourcePackagePath);

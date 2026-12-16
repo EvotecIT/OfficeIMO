@@ -124,7 +124,7 @@ namespace OfficeIMO.Visio.Stencils {
 
         /// <summary>
         /// Loads multiple Visio packages into one catalog. Each shape retains its source package path so
-        /// <see cref="VisioStencilPageExtensions.AddStencilShape(VisioPage, VisioStencilShape, string, OfficeLength, OfficeLength, string?)"/>
+        /// <see cref="VisioStencilPageExtensions.AddStencilShape(VisioPage, VisioStencilShape, OfficeLength, OfficeLength, string?, string?)"/>
         /// can import the real master automatically.
         /// </summary>
         /// <param name="packagePaths">Package paths to load.</param>
@@ -193,7 +193,7 @@ namespace OfficeIMO.Visio.Stencils {
                 }
 
                 VisioAssets.MasterRelationshipContent? relationship = FindPreviewImageRelationship(content);
-                if (relationship?.Data == null || relationship.Data.Length == 0) {
+                if (relationship?.Bytes == null || relationship.Bytes.Length == 0) {
                     continue;
                 }
 
@@ -202,7 +202,7 @@ namespace OfficeIMO.Visio.Stencils {
                     master.NameU,
                     master.Name,
                     CreatePreviewImage(relationship),
-                    relationship.Data));
+                    relationship.Bytes));
             }
 
             return images.AsReadOnly();
@@ -320,7 +320,7 @@ namespace OfficeIMO.Visio.Stencils {
                 relationship.Target,
                 relationship.ContentType,
                 relationship.Extension,
-                relationship.Data?.LongLength,
+                relationship.Bytes?.LongLength,
                 relationship.IsExternal);
         }
 

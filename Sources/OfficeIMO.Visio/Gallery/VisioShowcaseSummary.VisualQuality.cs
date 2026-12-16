@@ -1,7 +1,7 @@
 using System.Globalization;
 
 namespace OfficeIMO.Visio {
-    public sealed partial class VisioShowcaseSummary {
+    internal sealed partial class VisioShowcaseSummary {
         private static VisioShowcaseVisualQualitySummary CreateVisualQualitySummary(string showcasePath, IReadOnlyList<VisioShowcaseArtifact> proofs) {
             VisioShowcaseArtifact? proof = proofs.FirstOrDefault(item => item.Kind == VisioShowcaseArtifactKind.VisualQuality);
             if (proof == null) {

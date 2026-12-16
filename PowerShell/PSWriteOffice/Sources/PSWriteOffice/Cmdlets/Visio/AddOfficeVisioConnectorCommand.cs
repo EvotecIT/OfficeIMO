@@ -1,5 +1,6 @@
 using System.Management.Automation;
 using OfficeIMO;
+using OfficeIMO.Drawing;
 using PSWriteOffice.Foundation;
 using OfficeIMO.Visio;
 using PSWriteOffice.Services.Visio;
@@ -35,7 +36,8 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
 
     /// <summary>Connector kind.</summary>
     [Parameter]
-    public ConnectorKind Kind { get; set; } = ConnectorKind.Dynamic;
+    [ValidateSet("Dynamic", "Straight", "RightAngle", "Curved")]
+    public string Kind { get; set; } = "Dynamic";
 
     /// <summary>Preferred source shape side.</summary>
     [Parameter]
@@ -65,11 +67,11 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
 
     /// <summary>Begin arrow style.</summary>
     [Parameter]
-    public EndArrow? BeginArrow { get; set; }
+    public OfficeLineMarkerKind? BeginArrow { get; set; }
 
     /// <summary>End arrow style.</summary>
     [Parameter]
-    public EndArrow? EndArrow { get; set; }
+    public OfficeLineMarkerKind? EndArrow { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -78,7 +80,7 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
         var fromShape = ResolveShapeInput(context, page, From);
         var toShape = ResolveShapeInput(context, page, To);
 
-        var connector = page.AddConnector(fromShape, toShape, Kind, FromSide, ToSide);
+        var connector = page.AddConnector(fromShape, toShape, ParseKind(Kind), FromSide, ToSide);
         VisioShapeCommandUtilities.ApplyConnectorStyle(connector, LineColor?.Resolve(OfficeTheme.Default).ToString(), LineWeight?.ToInches(), LinePattern, BeginArrow, EndArrow, Label);
         WritePassThru(connector);
     }
@@ -105,4 +107,11 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
 
         return shape ?? throw new PSInvalidOperationException($"Visio shape '{value}' was not found on the target page.");
     }
+
+    private static ConnectorKind ParseKind(string kind) => kind.ToUpperInvariant() switch {
+        "STRAIGHT" => ConnectorKind.Straight,
+        "RIGHTANGLE" => ConnectorKind.RightAngle,
+        "CURVED" => ConnectorKind.Curved,
+        _ => ConnectorKind.Dynamic
+    };
 }

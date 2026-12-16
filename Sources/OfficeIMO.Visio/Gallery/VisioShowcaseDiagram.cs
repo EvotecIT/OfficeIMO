@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Groups one generated VSDX package with preview and structural proof artifacts for the same diagram.
     /// </summary>
-    public sealed class VisioShowcaseDiagram {
+    internal sealed class VisioShowcaseDiagram {
         internal VisioShowcaseDiagram(
             string name,
             VisioShowcaseArtifact package,

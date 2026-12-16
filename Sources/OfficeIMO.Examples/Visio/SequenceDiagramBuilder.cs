@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Visio {
             nativeDocument1.SequenceDiagram("Checkout Sequence", sequence => sequence
                     .Title()
                     .Theme(VisioStyleTheme.Fluent())
-                    .PageSize(8, 5)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(5))
                     .Actor("customer", "Customer")
                     .Participant("web", "Web App")
                     .Control("api", "Orders API")

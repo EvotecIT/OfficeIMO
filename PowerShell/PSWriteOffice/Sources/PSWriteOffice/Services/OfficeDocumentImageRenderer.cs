@@ -79,7 +79,7 @@ internal static class OfficeDocumentImageRenderer {
             case VisioDocument visio:
                 options.Visio.Format = format;
                 if (selector != null) options.Visio.PageSelector = selector;
-                visio.ToImages(results.Add, options.Visio, token);
+                results.AddRange(visio.ToImages(options.Visio, token));
                 break;
             default: throw new PSArgumentException("The document has no native image exporter.");
         }

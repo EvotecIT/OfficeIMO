@@ -133,12 +133,12 @@ public partial class VisioForeignImageRenderingTests {
         instance.Element(Ns + "ForeignData")!.Remove();
         var width = instance.Descendants(Ns + "ImgWidth").Single(); width.SetAttributeValue("F", "Inh"); width.Value = "99";
         var document = Load(xml);
-        document.Pages[0].AddShape("2", document.Masters.Single(), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)));
-        document.Pages[0].AddShape("3", "Picture", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2));
+        document.Pages[0].AddShapeAtPin("2", document.Masters.Single(), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)));
+        document.Pages[0].AddShapeAtPin("3", "Picture", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2));
         foreach (var candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             Assert.Equal(3, XDocument.Parse(candidate.Pages[0].ToSvgText()).Descendants().Count(e => e.Attribute("data-officeimo-foreign-image") != null));
             // Isolate the imported instance for the resize/crop assertions.
-            candidate.Pages[0].Shapes.RemoveAt(2); candidate.Pages[0].Shapes.RemoveAt(1);
+            candidate.Pages[0].ShapeList.RemoveAt(2); candidate.Pages[0].ShapeList.RemoveAt(1);
             var shape = candidate.Pages[0].Shapes[0]; shape.Width = OfficeLength.Inches(1);
             Assert.True(VisioForeignImage.TryGetProjection(shape, candidate.Pages[0], 20, null, null, out var projection));
             Assert.Equal(20, projection.Width); Assert.Equal(0, projection.SourceCrop.Right);

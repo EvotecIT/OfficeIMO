@@ -67,7 +67,7 @@ namespace OfficeIMO.Visio {
                 !string.Equals((string?)cell.Attribute("N"), "LineColorTrans", StringComparison.OrdinalIgnoreCase)));
             WritePreservedConnectorSections(writer, connector.PreservedNonGeometrySections);
             WriteTextStyleSections(writer, ns, connector.TextStyle, connector.CharacterSectionSource, connector.ParagraphSectionSource, connector.PreservedNonGeometrySections);
-            WriteHyperlinkSection(writer, ns, connector.Hyperlinks, VisioHyperlinkRowNames.Inherited(connector, this));
+            WriteHyperlinkSection(writer, ns, connector.HyperlinkList, VisioHyperlinkRowNames.Inherited(connector, this));
             WriteConnectorGeometry(writer, connector, glue);
             WriteDataSection(writer, ns, GetConnectorLabelData(connector), connector.PreservedDataRows, connectorOriginalId, connector.ShapeData, connector.ShapeDataSectionName);
             WriteTextElement(writer, ns, connector.Label, connector.PreservedTextElement, connector.PreservedTextValue);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (string.Equals(token, "Section:Hyperlink", StringComparison.OrdinalIgnoreCase)) {
-                WriteHyperlinkSection(writer, ns, connector.Hyperlinks, VisioHyperlinkRowNames.Inherited(connector, this));
+                WriteHyperlinkSection(writer, ns, connector.HyperlinkList, VisioHyperlinkRowNames.Inherited(connector, this));
                 return true;
             }
 
@@ -164,7 +164,7 @@ namespace OfficeIMO.Visio {
             WriteRemainingModeledConnectorCells(writer, ns, connector, emittedTokens, startX, startY, endX, endY, layerIndexes);
 
             if (emittedTokens.Add("Section:Hyperlink")) {
-                WriteHyperlinkSection(writer, ns, connector.Hyperlinks, VisioHyperlinkRowNames.Inherited(connector, this));
+                WriteHyperlinkSection(writer, ns, connector.HyperlinkList, VisioHyperlinkRowNames.Inherited(connector, this));
             }
 
             if (emittedTokens.Add("Section:Char")) {
@@ -279,13 +279,13 @@ namespace OfficeIMO.Visio {
                     }
                     return true;
                 case "BeginArrow":
-                    if (connector.BeginArrow.HasValue) {
-                        WriteCell(writer, ns, "BeginArrow", (int)connector.BeginArrow.Value);
+                    if (connector.BeginArrowCode.HasValue) {
+                        WriteCell(writer, ns, "BeginArrow", connector.BeginArrowCode.Value);
                     }
                     return true;
                 case "EndArrow":
-                    if (connector.EndArrow.HasValue) {
-                        WriteCell(writer, ns, "EndArrow", (int)connector.EndArrow.Value);
+                    if (connector.EndArrowCode.HasValue) {
+                        WriteCell(writer, ns, "EndArrow", connector.EndArrowCode.Value);
                     }
                     return true;
                 case "LeftMargin":

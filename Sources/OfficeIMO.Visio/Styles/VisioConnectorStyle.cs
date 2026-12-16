@@ -1,73 +1,109 @@
+using OfficeIMO.Drawing;
 using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.Visio {
     /// <summary>
-    /// Reusable visual style for Visio connectors.
+    /// Reusable connector line and text style.
     /// </summary>
     [PowerForge.Fluent.Fluent]
     public sealed class VisioConnectorStyle {
-        /// <summary>
-        /// Initializes a new connector style.
-        /// </summary>
-        /// <param name="lineColor">Line color.</param>
-        /// <param name="lineWeight">Line weight in inches.</param>
-        /// <param name="linePattern">Line pattern index.</param>
-        /// <param name="endArrow">Optional end arrow style.</param>
-        public VisioConnectorStyle(Color lineColor, double lineWeight = VisioShape.DefaultLineWeight, int linePattern = 1, EndArrow? endArrow = OfficeIMO.Visio.EndArrow.Triangle) {
+        /// <summary>Creates a connector style.</summary>
+        /// <param name="strokeColor">Line color.</param>
+        /// <param name="strokeWidth">Line width, or null for Visio's one-point default.</param>
+        /// <param name="strokeDashStyle">Line dash style, or null for no line.</param>
+        /// <param name="endArrow">Arrowhead at the end, or null to leave the connector's arrowhead unchanged.</param>
+        public VisioConnectorStyle(Color strokeColor, OfficeLength? strokeWidth = null, OfficeStrokeDashStyle? strokeDashStyle = OfficeStrokeDashStyle.Solid,
+            OfficeLineMarkerKind? endArrow = OfficeLineMarkerKind.Triangle)
+            : this(strokeColor, strokeWidth.HasValue ? VisioStroke.ToWidthInches(strokeWidth.Value, nameof(strokeWidth)) : VisioShape.DefaultLineWeight,
+                VisioStroke.FromDashStyle(strokeDashStyle, 0), endArrow) {
+        }
+
+        internal VisioConnectorStyle(Color lineColor, double lineWeight, int linePattern, OfficeLineMarkerKind? endArrow) {
             LineColor = lineColor;
             LineWeight = lineWeight;
             LinePattern = linePattern;
             EndArrow = endArrow;
         }
 
+        internal Color LineColor { get; set; }
+
+        internal double LineWeight { get; set; }
+
+        internal int LinePattern { get; set; }
+
+        internal ConnectorKind? RoutingKind { get; set; }
+
         /// <summary>Line color.</summary>
-        public Color LineColor { get; set; }
+        public Color StrokeColor { get => LineColor; set => LineColor = value; }
 
-        /// <summary>Line weight in inches.</summary>
-        public double LineWeight { get; set; }
+        /// <summary>Line width.</summary>
+        public OfficeLength StrokeWidth { get => OfficeLength.Inches(LineWeight); set => LineWeight = VisioStroke.ToWidthInches(value, nameof(StrokeWidth)); }
 
-        /// <summary>Line pattern index.</summary>
-        public int LinePattern { get; set; }
+        /// <summary>Line dash style, or null for no line.</summary>
+        public OfficeStrokeDashStyle? StrokeDashStyle { get => VisioStroke.ToDashStyle(LinePattern); set => LinePattern = VisioStroke.FromDashStyle(value, LinePattern); }
 
-        /// <summary>Optional begin arrow style. Null leaves the current value unchanged.</summary>
-        public EndArrow? BeginArrow { get; set; }
+        /// <summary>Arrowhead at the start, or null to leave the connector's arrowhead unchanged.</summary>
+        public OfficeLineMarkerKind? StartArrow { get; set; }
 
-        /// <summary>Optional end arrow style. Null leaves the current value unchanged.</summary>
-        public EndArrow? EndArrow { get; set; }
+        /// <summary>Arrowhead at the end, or null to leave the connector's arrowhead unchanged.</summary>
+        public OfficeLineMarkerKind? EndArrow { get; set; }
 
-        /// <summary>Optional connector kind. Null leaves the current value unchanged.</summary>
-        public ConnectorKind? Kind { get; set; }
+        /// <summary>Line geometry, or null to leave the connector's geometry unchanged. Setting it turns off <see cref="DynamicRouting"/>.</summary>
+        public OfficeConnectorKind? Kind {
+            get => RoutingKind switch {
+                null => null,
+                ConnectorKind.RightAngle => OfficeConnectorKind.Elbow,
+                ConnectorKind.Curved => OfficeConnectorKind.Curved,
+                _ => OfficeConnectorKind.Straight
+            };
+            set => RoutingKind = value switch {
+                null => null,
+                OfficeConnectorKind.Elbow => ConnectorKind.RightAngle,
+                OfficeConnectorKind.Curved => ConnectorKind.Curved,
+                OfficeConnectorKind.Straight => ConnectorKind.Straight,
+                _ => throw new ArgumentOutOfRangeException(nameof(value))
+            };
+        }
 
-        /// <summary>Optional connector label text style to apply with this connector style.</summary>
+        /// <summary>Whether styled connectors use Visio's dynamic routing.</summary>
+        public bool DynamicRouting {
+            get => RoutingKind == ConnectorKind.Dynamic;
+            set {
+                if (value) RoutingKind = ConnectorKind.Dynamic;
+                else if (RoutingKind == ConnectorKind.Dynamic) RoutingKind = null;
+            }
+        }
+
+        /// <summary>Optional connector label text style.</summary>
         public VisioTextStyle? TextStyle { get; set; }
 
-        /// <summary>Creates a detached copy of this style.</summary>
+        /// <summary>Creates an independent copy of the style.</summary>
         public VisioConnectorStyle Clone() {
             return new VisioConnectorStyle(LineColor, LineWeight, LinePattern, EndArrow) {
-                BeginArrow = BeginArrow,
-                Kind = Kind,
+                StartArrow = StartArrow,
+                RoutingKind = RoutingKind,
                 TextStyle = TextStyle?.Clone()
             };
         }
 
-        /// <summary>Applies this style to a connector.</summary>
-        /// <param name="connector">Connector to update.</param>
+        /// <summary>Applies the style to a connector.</summary>
+        /// <param name="connector">Connector to style.</param>
         public void ApplyTo(VisioConnector connector) {
             ArgumentNullException.ThrowIfNull(connector);
 
             connector.LineColor = LineColor;
             connector.LineWeight = LineWeight;
             connector.LinePattern = LinePattern;
-            if (BeginArrow.HasValue) {
-                connector.BeginArrow = BeginArrow.Value;
+            if (StartArrow.HasValue) {
+                connector.StartArrow = StartArrow.Value;
             }
 
             if (EndArrow.HasValue) {
                 connector.EndArrow = EndArrow.Value;
             }
 
-            if (Kind.HasValue) {
-                connector.Kind = Kind.Value;
+            if (RoutingKind.HasValue) {
+                connector.RoutingKind = RoutingKind.Value;
             }
 
             if (TextStyle != null) {

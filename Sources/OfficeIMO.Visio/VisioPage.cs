@@ -99,7 +99,7 @@ namespace OfficeIMO.Visio {
         /// Initializes a new instance of the <see cref="VisioPage"/> class with default A4 size.
         /// </summary>
         /// <param name="name">Name of the page.</param>
-        public VisioPage(string name) : this(name, 8.26771653543307, 11.69291338582677) {
+        internal VisioPage(string name) : this(name, 8.26771653543307, 11.69291338582677) {
         }
 
         /// <summary>
@@ -507,24 +507,30 @@ namespace OfficeIMO.Visio {
         internal IList<PreservedConnectRowEntry> PreservedConnectRows { get; } = new List<PreservedConnectRowEntry>();
 
         /// <summary>
-        /// Shapes placed on the page.
+        /// Top-level shapes on the page. Add shapes with the <c>Add*</c> methods and remove them with <see cref="VisioShape.Remove"/>.
         /// </summary>
-        public IList<VisioShape> Shapes => _shapeCollection;
+        public IReadOnlyList<VisioShape> Shapes => _shapes.AsReadOnly();
 
         /// <summary>
-        /// Connectors placed on the page.
+        /// Connectors on the page. Add them with <c>AddConnector</c> and remove them with <see cref="VisioConnector.Remove"/>.
         /// </summary>
-        public IList<VisioConnector> Connectors => _connectorCollection;
+        public IReadOnlyList<VisioConnector> Connectors => _connectors.AsReadOnly();
 
         /// <summary>
-        /// Layers defined on this page.
+        /// Layers defined on this page. Add them with <see cref="AddLayer"/> and remove them with <see cref="RemoveLayer"/>.
         /// </summary>
-        public IList<VisioLayer> Layers => _layers;
+        public IReadOnlyList<VisioLayer> Layers => _layers.AsReadOnly();
 
         /// <summary>
-        /// Native Visio comments attached to this page.
+        /// Native Visio comments attached to this page. Add them with <c>AddComment</c> and remove them with <see cref="RemoveComment"/>.
         /// </summary>
-        public IList<VisioComment> Comments => _comments;
+        public IReadOnlyList<VisioComment> Comments => _comments.AsReadOnly();
+
+        // Ownership-tracking views used by the engine while it builds and edits the page.
+        internal IList<VisioShape> ShapeList => _shapeCollection;
+        internal IList<VisioConnector> ConnectorList => _connectorCollection;
+        internal List<VisioLayer> LayerList => _layers;
+        internal List<VisioComment> CommentList => _comments;
 
     }
 }

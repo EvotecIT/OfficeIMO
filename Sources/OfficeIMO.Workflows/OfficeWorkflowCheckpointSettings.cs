@@ -40,7 +40,10 @@ internal static class OfficeWorkflowCheckpointSettings {
             writer.WriteString("LossPolicy", value.LossPolicy.ToString());
             writer.WriteNumber("MaxOutputBytes", value.MaxOutputBytes);
             writer.WritePropertyName("DrawingOptions");
-            JsonSerializer.Serialize(writer, value.DrawingOptions, options.GetTypeInfo(typeof(OfficeIMO.Visio.VisioDrawingOptions)));
+            // The report callback never changes the output, so it stays out of the checkpoint identity.
+            OfficeIMO.Visio.VisioDrawingOptions drawingOptions = value.DrawingOptions.Clone();
+            drawingOptions.OnReport = null;
+            JsonSerializer.Serialize(writer, drawingOptions, options.GetTypeInfo(typeof(OfficeIMO.Visio.VisioDrawingOptions)));
             writer.WritePropertyName("PdfOptions");
             JsonSerializer.Serialize(writer, value.PdfOptions, options.GetTypeInfo(typeof(PdfCreateOptions)));
             writer.WriteEndObject();

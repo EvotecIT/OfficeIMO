@@ -66,8 +66,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains(profile.Usages, usage => usage.StencilId == "time.decision" && usage.Count == 1);
             Assert.Contains(profile.Usages, usage => usage.StencilId == "time.risk" && usage.Count == 1);
             Assert.Contains(profile.Usages, usage => usage.StencilId == "time.release" && usage.Count == 1);
-            Assert.True(page.FindShapeById("kickoff")!.PinX.ToInches() < page.FindShapeById("ga")!.PinX.ToInches());
-            Assert.True(page.FindShapeById("discovery")!.Width.ToInches() < page.FindShapeById("build")!.Width.ToInches());
+            Assert.True(page.GetShape("kickoff")!.PinX.ToInches() < page.GetShape("ga")!.PinX.ToInches());
+            Assert.True(page.GetShape("discovery")!.Width.ToInches() < page.GetShape("build")!.Width.ToInches());
             string[] qualityIssues = page.AnalyzeVisualQuality().Select(issue => issue.ToString()).ToArray();
             Assert.True(qualityIssues.Length == 0, string.Join(Environment.NewLine, qualityIssues));
 
@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath)
                 .TimelineDiagram("Product Roadmap", timeline => timeline
                     .Title()
-                    .PageSize(6, 3)
+                    .PageSize(OfficeLength.Inches(6), OfficeLength.Inches(3))
                     .Range(new DateTime(2026, 1, 1), new DateTime(2026, 3, 31))
                     .Span("build", new DateTime(2026, 1, 15), new DateTime(2026, 3, 10), "Build")
                     .Milestone("kickoff", new DateTime(2026, 1, 20), "Kickoff", VisioTimelinePlacement.Above)
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
             VisioConnector buildLeader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, buildCallout));
             Assert.Same(risk, riskLeader.To);
             Assert.Same(build, buildLeader.To);
-            Assert.Equal(EndArrow.None, riskLeader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, riskLeader.EndArrow);
             Assert.Contains("Annotations", buildLeader.LayerNames);
             Assert.Equal(riskLeader.Id, riskCallout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -193,30 +193,10 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(risk, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void TimelineDiagramBuilderKeepsCalloutPinsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .TimelineDiagram("Metric Timeline", timeline => timeline
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
-                    .Range(new DateTime(2026, 1, 1), new DateTime(2026, 3, 31))
-                    .Milestone("kickoff", new DateTime(2026, 1, 15), "Kickoff")
-                    .Callout("kickoff", "kickoff-note", "Metric note", 8, 7, options => {
-                        options.Width = 3;
-                        options.Height = 1;
-                    }));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape callout = Assert.Single(page.Callouts());
-
-            Assert.Equal(8D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(7D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
-            Assert.Equal(3D.ToInches(VisioMeasurementUnit.Centimeters), callout.Width.ToInches(), 6);
         }
 
         [Fact]

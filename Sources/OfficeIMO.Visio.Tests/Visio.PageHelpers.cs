@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
             VisioMaster master = new("1", "Rectangle", new VisioShape("1"));
 
-            VisioShape shape1 = page.AddShape("1", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Start");
-            VisioShape shape2 = page.AddShape("2", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "End");
+            VisioShape shape1 = page.AddShapeAtPin("1", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Start");
+            VisioShape shape2 = page.AddShapeAtPin("2", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "End");
 
             Assert.Equal(8.5, page.Width.ToInches());
             Assert.Equal(11, page.Height.ToInches());
@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Single(page.Connectors);
             Assert.Contains(connector, page.Connectors);
-            Assert.Equal(ConnectorKind.Straight, connector.Kind);
+            Assert.Equal(ConnectorKind.Straight, connector.RoutingKind);
             document.Save();
         }
 
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
         public void MetricUnitsConvertToInches() {
             VisioDocument document = VisioDocument.Create(Path.Combine(
                 Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
-            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(21), OfficeLength.Centimeters(29.7), scaleUnit: VisioMeasurementUnit.Centimeters);
+            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(21), OfficeLength.Centimeters(29.7)).WithUnit(VisioMeasurementUnit.Centimeters);
             Assert.Equal(21, Math.Round(page.Width.ToCentimeters(), 2));
             Assert.Equal(29.7, Math.Round(page.Height.ToCentimeters(), 2));
             Assert.Equal(8.27, Math.Round(page.Width.ToInches(), 2));

@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Exception thrown when a Visio showcase proof bundle fails artifact validation.
     /// </summary>
-    public sealed class VisioShowcaseValidationException : InvalidOperationException {
+    internal sealed class VisioShowcaseValidationException : InvalidOperationException {
         /// <summary>
         /// Initializes a new showcase validation exception.
         /// </summary>

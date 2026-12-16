@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using global::ChartForgeX.Primitives;
 using global::ChartForgeX.Topology;
 using global::ChartForgeX.VisualArtifacts;
@@ -198,7 +199,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Contains(result.Page.Shapes, shape => shape.Id == "retry-note");
         Assert.Contains(result.Page.Shapes, shape => shape.Id == "alt-block");
         Assert.Contains(result.Page.Connectors, connector => connector.Id == "request");
-        Assert.Contains(result.Page.Connectors, connector => connector.Id == "response" && connector.LinePattern == 2);
+        Assert.Contains(result.Page.Connectors, connector => connector.Id == "response" && connector.NativeLinePattern == 2);
         Assert.Equal(2, result.Report.AnnotationCount);
         VisioShape api = result.Page.Shapes.Single(shape => shape.Id == "api");
         VisioShape retryNote = result.Page.Shapes.Single(shape => shape.Id == "retry-note");
@@ -265,16 +266,16 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         VisioConnector backward = result.Page.Connectors.Single(connector => connector.Id == "backward");
         VisioConnector both = result.Page.Connectors.Single(connector => connector.Id == "both");
         VisioConnector none = result.Page.Connectors.Single(connector => connector.Id == "none");
-        Assert.Equal(EndArrow.None, forward.BeginArrow);
-        Assert.Equal(EndArrow.Triangle, forward.EndArrow);
-        Assert.Equal(EndArrow.None, backward.BeginArrow);
-        Assert.Equal(EndArrow.Arrow, backward.EndArrow);
-        Assert.Equal(EndArrow.None, both.BeginArrow);
-        Assert.Equal(EndArrow.Arrow, both.EndArrow);
-        Assert.Equal(EndArrow.None, none.BeginArrow);
-        Assert.Equal(EndArrow.Arrow, none.EndArrow);
-        Assert.Equal(1, backward.LinePattern);
-        Assert.Equal(2, both.LinePattern);
+        Assert.Equal(OfficeLineMarkerKind.None, forward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, forward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, backward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Arrow, backward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, both.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Arrow, both.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, none.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Arrow, none.EndArrow);
+        Assert.Equal(1, backward.NativeLinePattern);
+        Assert.Equal(2, both.NativeLinePattern);
     }
 
     [Fact]
@@ -492,10 +493,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.NotEqual("api-lifeline", worker.Id);
         Assert.NotEqual("api-lifeline-end", message.Id);
         Assert.NotEqual("message-api-lifeline-end-from", nativeFragment.Id);
-        Assert.NotNull(message.From);
-        Assert.NotNull(message.To);
-        Assert.Equal(message.Id + "-from", message.From.Id);
-        Assert.Equal(message.Id + "-to", message.To.Id);
+        Assert.NotNull(message.StartShape);
+        Assert.NotNull(message.EndShape);
+        Assert.Equal(message.Id + "-from", message.StartShape.Id);
+        Assert.Equal(message.Id + "-to", message.EndShape.Id);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == OfficeVisioVisualDiagnosticCode.IdRemapped &&
             diagnostic.Severity == OfficeDiagnosticSeverity.Information);
@@ -571,12 +572,12 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         VisioConnector forward = result.Page.Connectors.Single(connector => connector.Id == "forward");
         VisioConnector backward = result.Page.Connectors.Single(connector => connector.Id == "backward");
         VisioConnector both = result.Page.Connectors.Single(connector => connector.Id == "both");
-        Assert.Equal(EndArrow.None, forward.BeginArrow);
-        Assert.Equal(EndArrow.Triangle, forward.EndArrow);
-        Assert.Equal(EndArrow.Triangle, backward.BeginArrow);
-        Assert.Equal(EndArrow.None, backward.EndArrow);
-        Assert.Equal(EndArrow.Triangle, both.BeginArrow);
-        Assert.Equal(EndArrow.Triangle, both.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, forward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, forward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, backward.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.None, backward.EndArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, both.StartArrow);
+        Assert.Equal(OfficeLineMarkerKind.Triangle, both.EndArrow);
     }
 
     [Fact]
@@ -599,13 +600,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
 
-        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").LinePattern);
-        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").LinePattern);
-        Assert.Equal(3, result.Page.Connectors.Single(connector => connector.Id == "dotted").LinePattern);
-        Assert.Equal(Color.Parse("#112233"), result.Page.Shapes.Single(shape => shape.Id == "api").LineColor);
+        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").NativeLinePattern);
+        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").NativeLinePattern);
+        Assert.Equal(3, result.Page.Connectors.Single(connector => connector.Id == "dotted").NativeLinePattern);
+        Assert.Equal(Color.Parse("#112233"), result.Page.Shapes.Single(shape => shape.Id == "api").StrokeColor);
         Assert.Equal(Color.Parse("#445566"), result.Page.Shapes.Single(shape => shape.Id == "api").FillColor);
-        Assert.Equal(Color.Parse("#778899"), result.Page.Shapes.Single(shape => shape.Id == "data-zone").LineColor);
-        Assert.Equal(Color.Parse("#AABBCC"), result.Page.Connectors.Single(connector => connector.Id == "solid").LineColor);
+        Assert.Equal(Color.Parse("#778899"), result.Page.Shapes.Single(shape => shape.Id == "data-zone").StrokeColor);
+        Assert.Equal(Color.Parse("#AABBCC"), result.Page.Connectors.Single(connector => connector.Id == "solid").StrokeColor);
         Assert.Equal("API runbook", result.Page.Shapes.Single(shape => shape.Id == "api").GetShapeDataValue("CFX.Tooltip"));
         Assert.Equal("Database owner", result.Page.Shapes.Single(shape => shape.Id == "database").GetShapeDataValue("CFX.Tooltip"));
         Assert.Equal("Data boundary", result.Page.Shapes.Single(shape => shape.Id == "data-zone").GetShapeDataValue("CFX.Tooltip"));
@@ -626,7 +627,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             result.Document.Save(path);
             Assert.Empty(VisioValidator.Validate(path));
             VisioDocument loaded = VisioDocument.Load(path);
-            Assert.Equal(3, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dotted").LinePattern);
+            Assert.Equal(3, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dotted").NativeLinePattern);
             Assert.Equal("Database owner", loaded.Pages[0].Shapes.Single(shape => shape.Id == "database").GetShapeDataValue("CFX.Tooltip"));
             Assert.Equal("Retry path", loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").GetShapeDataValue("CFX.Tooltip"));
         } finally {
@@ -649,10 +650,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
 
-        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").LinePattern);
-        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").LinePattern);
-        Assert.Equal(Color.Parse("#336699"), result.Page.Connectors.Single(connector => connector.Id == "dashed").LineColor);
-        Assert.Equal(Color.Parse("#123456"), result.Page.Shapes.Single(shape => shape.Id == "caller").LineColor);
+        Assert.Equal(1, result.Page.Connectors.Single(connector => connector.Id == "solid").NativeLinePattern);
+        Assert.Equal(2, result.Page.Connectors.Single(connector => connector.Id == "dashed").NativeLinePattern);
+        Assert.Equal(Color.Parse("#336699"), result.Page.Connectors.Single(connector => connector.Id == "dashed").StrokeColor);
+        Assert.Equal(Color.Parse("#123456"), result.Page.Shapes.Single(shape => shape.Id == "caller").StrokeColor);
         Assert.Equal(Color.Parse("#ABCDEF"), result.Page.Shapes.Single(shape => shape.Id == "caller").FillColor);
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -660,9 +661,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             result.Document.Save(path);
             Assert.Empty(VisioValidator.Validate(path));
             VisioDocument loaded = VisioDocument.Load(path);
-            Assert.Equal(2, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").LinePattern);
-            Assert.Equal(Color.Parse("#336699"), loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").LineColor);
-            Assert.Equal(Color.Parse("#123456"), loaded.Pages[0].Shapes.Single(shape => shape.Id == "caller").LineColor);
+            Assert.Equal(2, loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").NativeLinePattern);
+            Assert.Equal(Color.Parse("#336699"), loaded.Pages[0].Connectors.Single(connector => connector.Id == "dashed").StrokeColor);
+            Assert.Equal(Color.Parse("#123456"), loaded.Pages[0].Shapes.Single(shape => shape.Id == "caller").StrokeColor);
             Assert.Equal(Color.Parse("#ABCDEF"), loaded.Pages[0].Shapes.Single(shape => shape.Id == "caller").FillColor);
         } finally {
             if (File.Exists(path)) File.Delete(path);

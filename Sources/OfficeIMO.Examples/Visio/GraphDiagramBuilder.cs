@@ -17,7 +17,7 @@ namespace OfficeIMO.Examples.Visio {
                         .Theme(VisioStyleTheme.Technical())
                         .Layout(VisioGraphLayout.Layered)
                         .Direction(VisioGraphDirection.LeftToRight)
-                        .PageSize(13.5, 5.7)
+                        .PageSize(OfficeLength.Inches(13.5), OfficeLength.Inches(5.7))
                         .Margins(0.8, 0.85, 0.8, 0.7)
                         .NodeSize(1.25, 0.72)
                         .Spacing(0.68, 0.86);

@@ -137,7 +137,7 @@ public sealed class VisioConnectorTextFrameTests {
         original.StartPoint = new(original.StartPoint.X + .25, original.StartPoint.Y - .5);
         original.EndPoint = new(original.EndPoint.X + .25, original.EndPoint.Y - .5);
         var before = ExportFrame(document, source.Name);
-        var copy = document.DuplicatePage(source, "Independent callout");
+        var copy = document.DuplicatePage(source, new VisioPageDuplicationOptions { Name = "Independent callout" });
         var connector = copy.Connectors.Single(c => c.Label?.StartsWith("This implication") == true);
         Assert.NotSame(original.LabelPlacement, connector.LabelPlacement); Assert.NotSame(original.TextStyle, connector.TextStyle);
         connector.StartPoint = new(connector.StartPoint.X + .5, connector.StartPoint.Y + .125);
@@ -245,7 +245,7 @@ public sealed class VisioConnectorTextFrameTests {
 
     private static void AddLabelObstacle(VisioPage page, VisioConnector connector) {
         var bounds = connector.GetLabelBounds();
-        page.AddRectangle(OfficeLength.Inches((bounds.Left.ToInches() + bounds.Right.ToInches()) / 2), OfficeLength.Inches((bounds.Bottom.ToInches() + bounds.Top.ToInches()) / 2), OfficeLength.Inches(.5), OfficeLength.Inches(.5), "Obstacle");
+        page.AddRectangleAtPin(OfficeLength.Inches((bounds.Left.ToInches() + bounds.Right.ToInches()) / 2), OfficeLength.Inches((bounds.Bottom.ToInches() + bounds.Top.ToInches()) / 2), OfficeLength.Inches(.5), OfficeLength.Inches(.5), "Obstacle");
     }
 
     private static VisioDocument Producer() => VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-chocolatebox.vdx")).Value;

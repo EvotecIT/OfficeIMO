@@ -21,7 +21,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly HashSet<string> _zoneIds = new(StringComparer.Ordinal);
         private readonly HashSet<string> _generatedIds = new(StringComparer.Ordinal);
         private VisioStyleTheme _theme = VisioStyleTheme.Technical();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private VisioGraphLayout _layout = VisioGraphLayout.Layered;
         private VisioGraphDirection _direction = VisioGraphDirection.LeftToRight;
         private double _pageWidth = 11;
@@ -56,13 +56,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Graph Diagram" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated graph page.</summary>
-        public VisioGraphDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioGraphDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -519,7 +520,7 @@ namespace OfficeIMO.Visio.Diagrams {
             NodeItem node = GetKnownNode(nodeId, nameof(record.Id));
             node.Placement = record.Placement;
             node.FillColor = record.FillColor;
-            node.LineColor = record.LineColor;
+            node.LineColor = record.StrokeColor;
 
             foreach (KeyValuePair<string, string?> item in record.ShapeData) {
                 NodeShapeData(nodeId, item.Key, item.Value);
@@ -541,12 +542,12 @@ namespace OfficeIMO.Visio.Diagrams {
                 : RequireId(record.Id!, nameof(record.Id), "Edge id");
             Edge(edgeId, record.FromId, record.ToId, record.Kind, record.Label, record.Directed);
             _edges[_edges.Count - 1].Route = record.Route;
-            if (record.BeginArrow.HasValue || record.EndArrow.HasValue || record.LineStyle.HasValue || record.LineColor.HasValue) {
+            if (record.StartArrow.HasValue || record.EndArrow.HasValue || record.StrokeDashStyle.HasValue || record.StrokeColor.HasValue) {
                 EdgeStyle(edgeId, style => {
-                    if (record.BeginArrow.HasValue) style.BeginArrow = record.BeginArrow;
+                    if (record.StartArrow.HasValue) style.StartArrow = record.StartArrow;
                     if (record.EndArrow.HasValue) style.EndArrow = record.EndArrow;
-                    if (record.LineStyle.HasValue) style.LinePattern = OfficeStrokeDashStyleMapper.ToVisioLinePattern(record.LineStyle.Value);
-                    if (record.LineColor.HasValue) style.LineColor = record.LineColor.Value;
+                    if (record.StrokeDashStyle.HasValue) style.LinePattern = OfficeStrokeDashStyleMapper.ToVisioLinePattern(record.StrokeDashStyle.Value);
+                    if (record.StrokeColor.HasValue) style.LineColor = record.StrokeColor.Value;
                 });
             }
             foreach (KeyValuePair<string, string?> item in record.ShapeData) {
@@ -566,7 +567,7 @@ namespace OfficeIMO.Visio.Diagrams {
             ZoneItem zone = GetKnownZone(clusterId, nameof(record.Id));
             zone.Placement = record.Placement;
             zone.FillColor = record.FillColor;
-            zone.LineColor = record.LineColor;
+            zone.LineColor = record.StrokeColor;
             foreach (KeyValuePair<string, string?> item in record.ShapeData) {
                 ZoneShapeData(clusterId, item.Key, item.Value);
             }

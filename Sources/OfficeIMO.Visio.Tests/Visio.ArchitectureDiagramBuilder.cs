@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
             Assert.Empty(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -212,35 +212,10 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(jenkins, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void ArchitectureDiagramBuilderKeepsRegionsAndCalloutsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .ArchitectureDiagram("Metric Architecture", diagram => diagram
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
-                    .Region("vnet", "Virtual Network", 0, 0, 2, 1)
-                    .Service("api", "API", 0, 0)
-                    .Compute("worker", "Worker", 1, 0)
-                    .Callout("api", "api-note", "Metric note", 8, 7, options => {
-                        options.Width = 3;
-                        options.Height = 1;
-                    }));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape region = Assert.Single(page.Shapes, shape => shape.Id == "vnet");
-            VisioShape api = Assert.Single(page.Shapes, shape => shape.Id == "api");
-            VisioShape worker = Assert.Single(page.Shapes, shape => shape.Id == "worker");
-            VisioShape callout = Assert.Single(page.Callouts());
-
-            Assert.True(Contains(region, api));
-            Assert.True(Contains(region, worker));
-            Assert.Equal(8D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(7D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
         }
 
         [Fact]

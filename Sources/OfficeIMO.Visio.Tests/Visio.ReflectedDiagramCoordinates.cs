@@ -20,15 +20,15 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         double originX, double originY, double left, double bottom, double right, double top) {
         VisioDocument document = Create(flipX, flipY, angle, group, groupAngle);
         VisioPage page = document.Pages[0];
-        VisioShape shape = page.FindShapeById("1")!;
+        VisioShape shape = page.GetShape("1")!;
         var point = new VisioConnectionPoint(0, 0, 1, 0);
         shape.ConnectionPoints.Add(point);
-        VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
+        VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
         VisioConnector connector = page.AddConnector(shape, target, ConnectorKind.Straight);
         connector.FromConnectionPoint = point;
         foreach (VisioDocument current in Reopenings(document)) {
-            VisioShape leaf = current.Pages[0].FindShapeById("1")!;
-            var actual = leaf.GetAbsolutePoint(0, 0);
+            VisioShape leaf = current.Pages[0].GetShape("1")!;
+            var actual = leaf.GetAbsolutePointInches(0, 0);
             Assert.Equal(originX, actual.X, 8); Assert.Equal(originY, actual.Y, 8);
             AssertBounds(left, bottom, right, top, leaf.GetShapeBounds());
             AssertBounds(left, bottom, right, top, leaf.GetPageShapeBounds());
@@ -51,8 +51,8 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Coordinates");
         var group = new VisioShape("group", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(4), "") { Angle = Math.PI / 2 };
         var child = new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "");
-        group.Children.Add(child); page.Shapes.Add(group);
-        var point = child.GetAbsolutePoint(0, 1);
+        group.ChildList.Add(child); page.ShapeList.Add(group);
+        var point = child.GetAbsolutePointInches(0, 1);
         Assert.Equal(6, point.X, 8); Assert.Equal(3, point.Y, 8);
         AssertBounds(5, 3, 7, 5, child.GetShapeBounds());
     }
@@ -60,7 +60,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
     [Fact]
     public void CachedPageAttachmentKeepsItsPositionThroughRotationAndBothSaveFormats() {
         VisioDocument document = Create(true, false, connector: true);
-        VisioShape shape = document.Pages[0].FindShapeById("1")!;
+        VisioShape shape = document.Pages[0].GetShape("1")!;
         VisioConnector connector = Assert.Single(document.Pages[0].Connectors);
         Assert.Equal(0.8, connector.StartPoint.X, 8); Assert.Equal(3.3, connector.StartPoint.Y, 8);
         shape.PinX += OfficeLength.Inches(1); shape.Angle = Math.PI / 2;
@@ -76,23 +76,23 @@ public sealed class VisioReflectedDiagramCoordinateTests {
     public void ContainerFittingUsesReflectedBoundsAndTheInverseOfItsContainingGroup() {
         VisioDocument document = Create(true, false, group: true, groupAngle: 90);
         VisioPage page = document.Pages[0];
-        VisioShape member = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Member");
+        VisioShape member = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Member");
         VisioShape container = page.AddContainer("container", "Container", new[] { member },
             new VisioContainerOptions { Margin = 0.2, HeadingHeight = 0 });
-        page.ReparentShape(container, page.FindShapeById("2")!);
+        page.ReparentShape(container, page.GetShape("2")!);
         page.RefitContainer(container, new VisioContainerOptions { Margin = 0.2, HeadingHeight = 0 });
         foreach (VisioDocument current in Reopenings(document))
-            AssertBounds(4.8, 2.3, 7.2, 3.7, current.Pages[0].FindShapeById("container")!.GetPageShapeBounds());
+            AssertBounds(4.8, 2.3, 7.2, 3.7, current.Pages[0].GetShape("container")!.GetPageShapeBounds());
     }
 
     [Fact]
     public void ReflectedSelectionAlignmentAndGridPlacementMovePageBounds() {
         VisioDocument document = Create(true, false, group: true, groupAngle: 90);
-        VisioPage page = document.Pages[0]; VisioShape leaf = page.FindShapeById("1")!;
-        VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
+        VisioPage page = document.Pages[0]; VisioShape leaf = page.GetShape("1")!;
+        VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
         var selection = page.SelectShapes(shape => ReferenceEquals(shape, leaf) || ReferenceEquals(shape, target));
         double expectedLeft = selection.GetShapeBounds().Left.ToInches();
-        selection.Align(VisioHorizontalAlignment.Left);
+        selection.Align(OfficeAlignment.Left);
         Assert.Equal(expectedLeft, leaf.GetPageShapeBounds().Left.ToInches(), 8);
         Assert.Equal(expectedLeft, target.GetPageShapeBounds().Left.ToInches(), 8);
         double expectedTop = selection.GetShapeBounds().Top.ToInches();
@@ -108,9 +108,9 @@ public sealed class VisioReflectedDiagramCoordinateTests {
     [Fact]
     public void NestedDistributionUsesPageCentersAlongBothAxes() {
         VisioDocument document = Create(true, false, group: true, groupAngle: 90);
-        VisioPage page = document.Pages[0]; VisioShape leaf = page.FindShapeById("1")!;
-        VisioShape left = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(-0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Left");
-        VisioShape right = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Right");
+        VisioPage page = document.Pages[0]; VisioShape leaf = page.GetShape("1")!;
+        VisioShape left = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(-0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Left");
+        VisioShape right = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Right");
         var selection = page.SelectShapes(shape => shape.Parent != null || ReferenceEquals(shape, left) || ReferenceEquals(shape, right));
         double originalY = leaf.GetPageShapeBounds().CenterY.ToInches();
         selection.DistributeHorizontally();
@@ -127,7 +127,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         VisioPage page = document.Pages[0];
         var selection = page.SelectShapes(shape => true);
         double expected = selection.GetShapeBounds().Right.ToInches();
-        selection.Align(VisioHorizontalAlignment.Right);
+        selection.Align(OfficeAlignment.Right);
         Assert.All(selection, shape => Assert.Equal(expected, shape.GetPageShapeBounds().Right.ToInches(), 8));
     }
 
@@ -138,7 +138,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
     public void OverlappingSelectionsLayoutEachDistinctShapeOnce(int operation) {
         (VisioShapeSelection Selection, VisioShape[] Shapes) CreateSelection(bool overlap) {
             var document = VisioDocument.Create(); var page = document.AddPage("Selection");
-            VisioShape[] shapes = { page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "A"), page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "B"), page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "C") };
+            VisioShape[] shapes = { page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "A"), page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "B"), page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "C") };
             return (new VisioShapeSelection(overlap ? new[] { shapes[0], shapes[1], shapes[0], shapes[2] } : shapes, page), shapes);
         }
         var control = CreateSelection(false); var overlapping = CreateSelection(true);
@@ -158,20 +158,20 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/visio/2003/core";
         xml.Descendants(ns + "FlipX").Single().SetAttributeValue("F", "IF(PinX>3,1,0)");
         document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
-        VisioPage page = document.Pages[0]; VisioShape leaf = page.FindShapeById("1")!;
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
-        page.SelectShapes(shape => true).Align(VisioHorizontalAlignment.Right);
+        VisioPage page = document.Pages[0]; VisioShape leaf = page.GetShape("1")!;
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
+        page.SelectShapes(shape => true).Align(OfficeAlignment.Right);
         foreach (VisioDocument current in Reopenings(document)) {
-            Assert.Equal(6.5, current.Pages[0].FindShapeById("1")!.GetShapeBounds().Right.ToInches(), 8);
-            Assert.Contains(current.Pages[0].ToDrawing().Report.Diagnostics, finding => finding.Code == "VISIO_SHAPE_CACHED_REFLECTION");
+            Assert.Equal(6.5, current.Pages[0].GetShape("1")!.GetShapeBounds().Right.ToInches(), 8);
+            Assert.Contains(current.Pages[0].ToDrawingResult().Report.Diagnostics, finding => finding.Code == "VISIO_SHAPE_CACHED_REFLECTION");
         }
         document = Create(false, false, group: true);
         xml = System.Xml.Linq.XDocument.Load(new MemoryStream(document.ToVdx().Value));
         xml.Descendants(ns + "Shape").Single(shape => (string?)shape.Attribute("ID") == "2").Element(ns + "XForm")!.Element(ns + "FlipX")!.SetAttributeValue("F", "IF(PinX>3,1,0)");
         document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
-        document.Pages[0].FindShapeById("2")!.PinX = OfficeLength.Inches(2);
+        document.Pages[0].GetShape("2")!.PinX = OfficeLength.Inches(2);
         foreach (VisioDocument current in Reopenings(document)) {
-            var origin = current.Pages[0].FindShapeById("1")!.GetAbsolutePoint(0, 0);
+            var origin = current.Pages[0].GetShape("1")!.GetAbsolutePointInches(0, 0);
             Assert.Equal(0.3, origin.X, 8); Assert.Equal(5.8, origin.Y, 8);
         }
     }
@@ -179,8 +179,8 @@ public sealed class VisioReflectedDiagramCoordinateTests {
     [Fact]
     public void UnusableReflectionCannotProduceMisleadingPublicCoordinates() {
         VisioDocument document = Create(true, false, flipValue: "NaN");
-        VisioShape shape = document.Pages[0].FindShapeById("1")!;
-        Assert.Throws<InvalidDataException>(() => shape.GetAbsolutePoint(0, 0));
+        VisioShape shape = document.Pages[0].GetShape("1")!;
+        Assert.Throws<InvalidDataException>(() => shape.GetAbsolutePointInches(0, 0));
         Assert.Throws<InvalidDataException>(() => shape.GetPageShapeBounds());
     }
 

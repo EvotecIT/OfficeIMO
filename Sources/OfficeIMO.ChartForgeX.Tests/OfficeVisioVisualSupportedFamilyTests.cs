@@ -43,8 +43,8 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
         Assert.Contains(api.Hyperlinks, link => link.Address == "https://example.test/api");
         Assert.Equal("Database", page.Shapes.Single(shape => shape.Id == "db").GetShapeDataValue("CFX.TopologyNodeKind"));
         VisioConnector write = page.Connectors.Single(connector => connector.Id == "write");
-        Assert.Equal("api", write.From!.Id);
-        Assert.Equal("db", write.To!.Id);
+        Assert.Equal("api", write.StartShape!.Id);
+        Assert.Equal("db", write.EndShape!.Id);
         Assert.Equal("Write", write.Label);
     }
 
@@ -70,8 +70,8 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
         Assert.Equal("Decision", review.GetShapeDataValue("CFX.FlowStepKind"));
         Assert.Equal("warning", review.GetShapeDataValue("CFX.Status"));
         VisioConnector approved = page.Connectors.Single(connector => connector.Label == "Approved");
-        Assert.Equal("review", approved.From!.Id);
-        Assert.Equal("deploy", approved.To!.Id);
+        Assert.Equal("review", approved.StartShape!.Id);
+        Assert.Equal("deploy", approved.EndShape!.Id);
         Assert.Equal(2, page.Connectors.Count);
     }
 

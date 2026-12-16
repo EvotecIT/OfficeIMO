@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Aggregates generated showcase evidence completeness across all diagrams.
     /// </summary>
-    public sealed class VisioShowcaseEvidenceTotals {
+    internal sealed class VisioShowcaseEvidenceTotals {
         internal VisioShowcaseEvidenceTotals(
             int diagramCount,
             int nativeSvgPreviewDiagramCount,

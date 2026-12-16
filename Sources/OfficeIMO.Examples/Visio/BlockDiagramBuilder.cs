@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .BlockDiagram("Block Diagram", diagram => diagram
-                    .PageSize(13.5, 9.5)
+                    .PageSize(OfficeLength.Inches(13.5), OfficeLength.Inches(9.5))
                     .Region("processor", "Processor", 1, 2, 2, 2)
                     .Block("input", "Input Device", 0, 2)
                     .EmphasisBlock("memory", "Memory Unit", 1, 2)

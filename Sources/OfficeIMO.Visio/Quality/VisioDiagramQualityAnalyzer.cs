@@ -388,8 +388,8 @@ namespace OfficeIMO.Visio {
 
         private static bool HasDeterministicRoute(VisioConnector connector) {
             return connector.Waypoints.Count > 0 ||
-                   connector.Kind == ConnectorKind.RightAngle ||
-                   connector.Kind == ConnectorKind.Straight;
+                   connector.RoutingKind == ConnectorKind.RightAngle ||
+                   connector.RoutingKind == ConnectorKind.Straight;
         }
 
         private static bool HasDeterministicLabelPlacement(

@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         public void ValidateReturnsNoIssuesForSimpleDocument() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("Page-1");
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start"));
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start"));
 
             Assert.Empty(document.Validate());
         }
@@ -20,11 +20,11 @@ namespace OfficeIMO.Tests {
             VisioPage second = document.AddPage("Page-2", id: 0);
 
             VisioShape shared = new("dup", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Shared");
-            first.Shapes.Add(shared);
+            first.ShapeList.Add(shared);
             AddRawShape(first, new VisioShape("dup", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Duplicate"));
 
             VisioShape external = new("outside", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Outside");
-            second.Shapes.Add(external);
+            second.ShapeList.Add(external);
 
             AddRawConnector(first, new VisioConnector("dup", shared, external));
 
@@ -44,15 +44,15 @@ namespace OfficeIMO.Tests {
             page.Height = OfficeLength.Inches(-2);
 
             VisioShape shape = new("shape", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(-1), OfficeLength.Inches(-3), "Broken");
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
 
             VisioShape target = new("target", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Target");
-            page.Shapes.Add(target);
+            page.ShapeList.Add(target);
 
             VisioConnector connector = new("connector", shape, target) {
                 FromConnectionPoint = new VisioConnectionPoint(0, 0, 0, 0)
             };
-            page.Connectors.Add(connector);
+            page.ConnectorList.Add(connector);
 
             string[] issues = document.Validate().ToArray();
 
@@ -71,8 +71,8 @@ namespace OfficeIMO.Tests {
             VisioPage second = document.AddPage("Page-2", id: 0);
 
             VisioShape shared = new("dup", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Shared");
-            first.Shapes.Add(shared);
-            second.Shapes.Add(new VisioShape("outside", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "Outside"));
+            first.ShapeList.Add(shared);
+            second.ShapeList.Add(new VisioShape("outside", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "Outside"));
             AddRawConnector(first, new VisioConnector("dup", shared, second.Shapes[0]));
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => document.Save());
@@ -104,8 +104,8 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape group = new("1") { Type = "Group" };
             VisioShape child = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            group.Children.Add(child);
-            page.Shapes.Add(group);
+            group.ChildList.Add(child);
+            page.ShapeList.Add(group);
 
             List<VisioShape> rawChildren = Assert.IsType<List<VisioShape>>(typeof(VisioShape)
                 .GetField("_children", BindingFlags.Instance | BindingFlags.NonPublic)!

@@ -3,8 +3,13 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Visio;
 
 /// <summary>Controls the cached Visio page projection into point-sized shared Drawing scenes.</summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.LossPolicy"/> <see cref="OfficeLossPolicy.Fail"/> throws when the report contains an approximation,
+/// omission or unassessed feature; the default returns the drawing. The projection writes no file and reports no progress, so
+/// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class VisioDrawingOptions {
+public sealed class VisioDrawingOptions : OfficeOutputOptions {
     /// <summary>Optional source name recorded in the operation report.</summary>
     public string? SourceName { get; set; }
 
@@ -26,12 +31,6 @@ public sealed class VisioDrawingOptions {
     /// <summary>Maximum PNG payload bytes retained across all projected image instances. Default: 128 MiB.</summary>
     public long MaxTotalImageBytes { get; set; } = 128 * 1024 * 1024;
 
-    /// <summary>
-    /// What happens when the report contains an approximation, omission or unassessed feature.
-    /// <see cref="OfficeLossPolicy.Report"/>, the default, returns the drawing; <see cref="OfficeLossPolicy.Fail"/> throws instead.
-    /// </summary>
-    public OfficeLossPolicy LossPolicy { get; set; }
-
     /// <summary>Caller-supplied font faces used by the returned scenes before platform fallback.</summary>
     public OfficeFontFaceCollection Fonts { get; } = new();
 
@@ -45,29 +44,40 @@ public sealed class VisioDrawingOptions {
     internal OfficeDrawingTextMetrics? LayoutMetrics { get; set; }
 
     /// <summary>Creates independent operation settings and a detached font collection.</summary>
-    public VisioDrawingOptions Clone() {
+    public VisioDrawingOptions Clone() => (VisioDrawingOptions)CloneCore();
+
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
         var copy = new VisioDrawingOptions {
             SourceName = SourceName, LayerMode = LayerMode, MaxPages = MaxPages,
             MaxShapes = MaxShapes, MaxGeometryPoints = MaxGeometryPoints,
             MaxTotalImagePixels = MaxTotalImagePixels, MaxTotalImageBytes = MaxTotalImageBytes,
-            LossPolicy = LossPolicy, TextShapingProvider = TextShapingProvider,
+            TextShapingProvider = TextShapingProvider,
             TextShapingLanguage = TextShapingLanguage, LayoutMetrics = LayoutMetrics
         };
         copy.Fonts.AddRange(Fonts);
         copy.Fonts.FontProgramProvider = Fonts.FontProgramProvider;
         copy.Fonts.FontVariationResolver = Fonts.FontVariationResolver;
+        CopyOutputOptionsTo(copy);
         return copy;
     }
 
-    internal VisioDrawingOptions Snapshot() {
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("Visio drawing projection");
+        if (Progress != null) throw new ArgumentException("Visio drawing projection reports no progress, so Progress must stay null.", nameof(Progress));
         if (SourceName != null && string.IsNullOrWhiteSpace(SourceName)) throw new ArgumentException("Source name cannot be empty.", nameof(SourceName));
         if (!Enum.IsDefined(typeof(VisioLayerRenderMode), LayerMode)) throw new ArgumentOutOfRangeException(nameof(LayerMode));
-        if (!Enum.IsDefined(typeof(OfficeLossPolicy), LossPolicy)) throw new ArgumentOutOfRangeException(nameof(LossPolicy));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxShapes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxGeometryPoints, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalImagePixels, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalImageBytes, 1);
-        return Clone();
+    }
+
+    internal static VisioDrawingOptions Snapshot(VisioDrawingOptions? options) {
+        VisioDrawingOptions copy = options?.Clone() ?? new VisioDrawingOptions();
+        copy.Validate();
+        return copy;
     }
 }

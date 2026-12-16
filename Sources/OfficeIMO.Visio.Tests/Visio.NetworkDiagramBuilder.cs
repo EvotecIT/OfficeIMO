@@ -163,7 +163,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(firewall, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .NetworkDiagram("Imported Network", network => network
-                    .PageSize(8, 5)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(5))
                     .Import(
                         new[] { zone },
                         new[] { internet, firewall, core },
@@ -265,12 +265,12 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void NetworkDiagramBuilderKeepsZonesAndCalloutsInMetricPageUnitsAndReservesExplicitLinkIds() {
+        public void NetworkDiagramBuilderKeepsZonesAndCalloutsAndReservesExplicitLinkIds() {
             VisioNetworkLinkRecord explicitLink = new("1", "app", "core", VisioNetworkLinkKind.Management, "explicit");
 
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .NetworkDiagram("Metric Network", network => network
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
+                    .PageSize(OfficeLength.Inches(11), OfficeLength.Inches(8.5))
                     .Zone("edge", "Edge", 0, 0, 2, 1)
                     .Switch("core", "Core", 0, 0)
                     .Server("app", "App", 1, 0)
@@ -289,8 +289,8 @@ namespace OfficeIMO.Tests {
 
             Assert.True(Contains(zone, core));
             Assert.True(Contains(zone, app));
-            Assert.Equal(9D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(7D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
+            Assert.Equal(9D, callout.PinX.ToInches(), 6);
+            Assert.Equal(7D, callout.PinY.ToInches(), 6);
             Assert.Equal(page.Connectors.Count, page.Connectors.Select(connector => connector.Id).Distinct().Count());
             Assert.Contains(page.Connectors, connector => connector.Id == "1" && connector.Label == "explicit");
             Assert.Contains(page.Connectors, connector => connector.Id == "2" && connector.Label == "generated");

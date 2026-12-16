@@ -132,10 +132,10 @@ public sealed class VisioNativeCellAssignmentTests {
     public void AssignmentIntentSurvivesCopiesAndDoesNotLeakIntoUntouchedSiblings(bool beforeCopy) {
         var document = Load(); var page = document.Pages[0]; var source = page.Shapes[0];
         if (beforeCopy) Assign(source);
-        var copy = page.DuplicateShapes(page.Shapes.ToArray(), new VisioShapeDuplicationOptions { OffsetX = 0, OffsetY = 0 })[0];
+        var copy = page.DuplicateShapes(page.Shapes.ToArray(), new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) })[0];
         copy.NameU = "Copy";
         if (!beforeCopy) Assign(copy);
-        var second = page.DuplicateShapes(new[] { copy }, new VisioShapeDuplicationOptions { OffsetX = 0, OffsetY = 0 })[0];
+        var second = page.DuplicateShapes(new[] { copy }, new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) })[0];
         second.NameU = "Second";
         AssertRoundTrips(document, xml => {
             foreach (string name in new[] { "Copy", "Second" }) {
@@ -156,8 +156,8 @@ public sealed class VisioNativeCellAssignmentTests {
         var document = Load(); var source = document.Pages[0].Shapes[0];
         source.ShapeSheetSection(source.GetShapeSheetSections().Single(s => s.Name == "Paragraph"));
         var master = document.RegisterMaster("Null master", source, "0");
-        var untouched = document.Pages[0].AddShape("untouched", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit))); untouched.NameU = "Untouched";
-        var edited = document.Pages[0].AddShape("edited", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit))); edited.NameU = "Edited";
+        var untouched = document.Pages[0].AddShapeAtPin("untouched", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit))); untouched.NameU = "Untouched";
+        var edited = document.Pages[0].AddShapeAtPin("edited", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, document.Pages[0].DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, document.Pages[0].DefaultUnit))); edited.NameU = "Edited";
         edited.FindUserCell("Nullable")!.Prompt = "";
         AssertRoundTrips(document, xml => {
             foreach (string name in new[] { "Source", "Untouched" }) {

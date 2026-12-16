@@ -30,7 +30,7 @@ public sealed class DrawioStencilOfficeTests {
         var reopened = VisioDocument.Load(new MemoryStream(conversion.Document.ToBytes()));
         var page = Assert.Single(reopened.Pages);
         var station = Assert.Single(page.Shapes, item => item.Text == "Station");
-        Assert.Same(station, Assert.Single(page.Connectors).From);
+        Assert.Same(station, Assert.Single(page.Connectors).StartShape);
         using var package = new ZipArchive(new MemoryStream(reopened.ToBytes()));
         using var stream = package.GetEntry("visio/pages/page1.xml")!.Open();
         var rows = XDocument.Load(stream).Descendants().Where(e => (string?)e.Attribute("T") == "RelCubBezTo");

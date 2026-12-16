@@ -14,11 +14,11 @@ public sealed class VisioHyperlinkRowNameTests {
         var document = VisioDocument.Create();
         document.UseMastersByDefault = false;
         VisioPage page = document.AddPage("Links");
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
-        VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         VisioConnector connector = page.AddConnector(shape, target);
         VisioMaster master = document.RegisterMaster("Links", new VisioShape("10", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Master"));
-        master.Shape.Children.Add(new VisioShape("11", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child"));
+        master.Shape.ChildList.Add(new VisioShape("11", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child"));
         target.Master = master;
         foreach (Func<string, VisioHyperlink> add in new Func<string, VisioHyperlink>[] {
                      address => shape.AddHyperlink(address), address => connector.AddHyperlink(address),
@@ -28,12 +28,12 @@ public sealed class VisioHyperlinkRowNameTests {
             for (int i = 0; i < names.Length; i++) add("https://example.org/" + i).RowName = names[i];
         }
 
-        VisioPage copy = document.DuplicatePage(page, "Copy");
+        VisioPage copy = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         string?[] expected = { "Row_2", "Row_4", "Row_3", "Row_5", "Manual", "Row_6", "Row_1" };
         AssertNames(document, expected, 5);
         AssertNames(document, expected, 5);
         foreach (IList<VisioHyperlink> rows in new[] {
-                     shape.Hyperlinks, connector.Hyperlinks, master.Shape.Hyperlinks
+                     shape.HyperlinkList, connector.HyperlinkList, master.Shape.HyperlinkList
                  }) {
             Assert.Null(rows[1].RowName);
             Assert.Null(rows[3].RowName);
@@ -49,7 +49,7 @@ public sealed class VisioHyperlinkRowNameTests {
     public void CollisionFreeDefaultNamesAndDeliberateExplicitDuplicatesStayUnchanged() {
         var document = VisioDocument.Create();
         document.UseMastersByDefault = false;
-        VisioShape shape = document.AddPage("Defaults").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
+        VisioShape shape = document.AddPage("Defaults").AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
         shape.AddHyperlink("https://example.org/one");
         shape.AddHyperlink("https://example.org/two");
         AssertNames(document, new[] { "Row_1", "Row_2" }, 1);
@@ -80,13 +80,13 @@ public sealed class VisioHyperlinkRowNameTests {
             + "<Connect FromSheet='3' FromCell='EndX' ToSheet='2' ToCell='PinX'/></Connects></Page></Pages></VisioDocument>";
         VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml))).Value;
         foreach (IList<VisioHyperlink> links in new[] {
-                     document.Pages[0].Shapes[0].Hyperlinks, document.Pages[0].Connectors.Single().Hyperlinks,
-                     document.Masters.Single().Shape.Hyperlinks
+                     document.Pages[0].Shapes[0].HyperlinkList, document.Pages[0].Connectors.Single().HyperlinkList,
+                     document.Masters.Single().Shape.HyperlinkList
                  }) {
             links.RemoveAt(1);
             links.Insert(0, new VisioHyperlink("https://example.org/new"));
         }
-        document.DuplicatePage(document.Pages[0], "Copy");
+        document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
 
         foreach (VisioDocument saved in new[] {
                      document, VisioDocument.Load(new MemoryStream(document.ToBytes())),
@@ -178,10 +178,10 @@ public sealed class VisioHyperlinkRowNameTests {
         blueprint.AddHyperlink("https://example.org/master");
         VisioMaster master = document.RegisterMaster("Links", blueprint);
         VisioPage page = document.AddPage("Instance");
-        VisioShape instance = page.AddShape("10", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        VisioShape instance = page.AddShapeAtPin("10", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         Assert.Empty(instance.Hyperlinks);
         instance.AddHyperlink("https://example.org/instance");
-        VisioShape copy = document.DuplicatePage(page, "Copy").Shapes[0];
+        VisioShape copy = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" }).Shapes[0];
         Assert.Equal("Row_2", Assert.Single(copy.Hyperlinks).RowName);
         foreach (VisioDocument saved in new[] {
                      document, VisioDocument.Load(new MemoryStream(document.ToBytes())),
@@ -211,18 +211,18 @@ public sealed class VisioHyperlinkRowNameTests {
         var document = VisioDocument.Create();
         var blueprint = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "");
         blueprint.AddHyperlink("https://example.org/master");
-        blueprint.Children.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child"));
+        blueprint.ChildList.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child"));
         VisioMaster master = document.RegisterMaster("Links", blueprint);
         VisioPage page = document.AddPage("Instance");
-        VisioShape instance = page.AddShape("10", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        VisioShape instance = page.AddShapeAtPin("10", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         Assert.Equal("Row_1", Assert.Single(instance.Hyperlinks).RowName);
         instance.AddHyperlink("https://example.org/instance");
-        VisioShape copy = document.DuplicatePage(page, "Copy").Shapes[0];
+        VisioShape copy = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" }).Shapes[0];
         Assert.Equal(new[] { "Row_1", "Row_2" }, copy.Hyperlinks.Select(row => row.RowName));
         VisioHyperlink copiedNewLink = copy.Hyperlinks[1];
-        copy.Hyperlinks.RemoveAt(1);
-        copy.Hyperlinks.Insert(0, copiedNewLink);
-        copy.Hyperlinks.RemoveAt(1);
+        copy.HyperlinkList.RemoveAt(1);
+        copy.HyperlinkList.Insert(0, copiedNewLink);
+        copy.HyperlinkList.RemoveAt(1);
         foreach (VisioDocument saved in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
             List<XElement[]> sections = PackageRows(saved);
             Assert.Equal(3, sections.Count);

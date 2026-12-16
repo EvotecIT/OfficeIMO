@@ -204,7 +204,7 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             if (!directed) {
-                style.EndArrow = EndArrow.None;
+                style.EndArrow = OfficeLineMarkerKind.None;
             }
 
             return style;

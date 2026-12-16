@@ -17,7 +17,7 @@ public sealed class VisioDrawingGeometryTests {
         VisioDocument source = Load(ShapeXml(flag));
         foreach (VisioDocument document in Reopened(source)) {
             byte[] before = document.ToVdx().Value;
-            OfficeDrawing scene = document.ToDrawings().Value[0];
+            OfficeDrawing scene = document.ToDrawingsResult().Value[0];
             Assert.Equal(fill, scene.Shapes.Any(item => item.Shape.FillColor?.R == 255));
             Assert.Equal(stroke, scene.Shapes.Any(item => item.Shape.StrokeColor?.B == 255));
             Assert.Equal(before, document.ToVdx().Value);
@@ -29,7 +29,7 @@ public sealed class VisioDrawingGeometryTests {
         VisioDocument source = Load(ConnectorXml());
         foreach (VisioDocument document in Reopened(source)) {
             byte[] before = document.ToVdx().Value;
-            var result = document.ToDrawings();
+            var result = document.ToDrawingsResult();
             Assert.Equal(2, result.Value[0].Shapes.Count(item => item.Shape.StrokeColor?.B == 255));
             Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_FILL" && item.LossKind == OfficeConversionLossKind.Omission);
             Assert.Contains(result.Report.Diagnostics, item => item.Code == "VISIO_DRAWING_CONNECTOR_CONTENT" && item.LossKind == OfficeConversionLossKind.Omission);

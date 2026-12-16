@@ -54,6 +54,7 @@
     <Using Include="System.Text" />
     <Using Include="System.Collections" />
     <Using Include="OfficeIMO.TestSupport" />
+    <Using Include="OfficeIMO.Drawing" />
   </ItemGroup>
 
   <PropertyGroup Condition=" '$([MSBuild]::IsOsPlatform(`Windows`))' == 'false' ">

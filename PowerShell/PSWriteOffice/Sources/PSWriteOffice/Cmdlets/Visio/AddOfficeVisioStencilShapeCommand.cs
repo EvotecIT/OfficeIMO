@@ -109,7 +109,7 @@ public sealed class AddOfficeVisioStencilShapeCommand : OfficeVisioTextCmdlet {
         var x = X;
         var y = Y;
         var shape = Width.HasValue || Height.HasValue
-            ? page.AddStencilShape(
+            ? page.AddStencilShapeAtPin(
                 catalog,
                 Stencil,
                 id,
@@ -118,9 +118,9 @@ public sealed class AddOfficeVisioStencilShapeCommand : OfficeVisioTextCmdlet {
                 Width.HasValue ? Width.Value : ToLength(stencil.DefaultWidth, stencil.DefaultUnit ?? page.DefaultUnit),
                 Height.HasValue ? Height.Value : ToLength(stencil.DefaultHeight, stencil.DefaultUnit ?? page.DefaultUnit),
                 Text)
-            : page.AddStencilShape(catalog, Stencil, id, x, y, Text);
+            : page.AddStencilShapeAtPin(catalog, Stencil, id, x, y, Text);
 
-        VisioShapeCommandUtilities.ApplyShapeStyle(shape, Name ?? Key, NameU, FillColor?.Resolve(OfficeTheme.Default).ToString(), LineColor?.Resolve(OfficeTheme.Default).ToString(), LineWeight?.ToInches(), LinePattern, FillPattern, Angle.HasValue ? Angle.Value * Math.PI / 180D : null);
+        VisioShapeCommandUtilities.ApplyShapeStyle(shape, Name ?? Key, NameU, FillColor?.Resolve(OfficeTheme.Default).ToString(), LineColor?.Resolve(OfficeTheme.Default).ToString(), LineWeight?.ToInches(), LinePattern, FillPattern, Angle);
         ApplyTextStyle(shape);
         context?.RegisterShape(page, Key, shape);
         WritePassThru(shape);

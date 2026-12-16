@@ -12,11 +12,11 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Migration", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            VisioShape intake = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Intake");
-            VisioShape review = page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "review", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Review");
-            VisioShape archive = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), "archive", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Archive");
+            VisioShape intake = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "intake", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Intake");
+            VisioShape review = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "review", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Review");
+            VisioShape archive = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "archive", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), "Archive");
             VisioShape custom = new("custom", OfficeLength.Inches(5), OfficeLength.Inches(3), OfficeLength.Inches(2.5), OfficeLength.Inches(1), "Custom") { NameU = "LegacyCustom" };
-            page.Shapes.Add(custom);
+            page.ShapeList.Add(custom);
             review.FillColor = Color.LightYellow;
             review.SetShapeData("Owner", "Ops");
             review.SetUserCell("Stage", "Review", "STR");
@@ -48,9 +48,9 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage updatedPage = Assert.Single(updated.Pages);
-            VisioShape migratedReview = updatedPage.FindShapeById("review")!;
-            VisioShape migratedCustom = updatedPage.FindShapeById("custom")!;
-            VisioShape migratedArchive = updatedPage.FindShapeById("archive")!;
+            VisioShape migratedReview = updatedPage.GetShape("review")!;
+            VisioShape migratedCustom = updatedPage.GetShape("custom")!;
+            VisioShape migratedArchive = updatedPage.GetShape("archive")!;
 
             Assert.Equal("Preparation", migratedReview.MasterNameU);
             Assert.Equal("flow.preparation", migratedReview.GetUserCellValue(VisioSemanticUserCells.StencilId));
@@ -74,11 +74,11 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument15 = VisioDocument.Create(filePath);
-            nativeDocument15.AddPage("Fluent Migration", page => {
-                page.AddStencilShape(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker");
-                page.AddStencilShape(id: "queue", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Queue");
-                page.AddRectangle("legacy", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(1), "Legacy");
-                page.GetShape("legacy", shape => shape.SetUserCell("Family", "Legacy"));
+            nativeDocument15.AddPageWith("Fluent Migration", page => {
+                page.AddStencilShapeAtPin(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker");
+                page.AddStencilShapeAtPin(id: "queue", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Queue");
+                page.AddRectangleAtPin("legacy", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(1), "Legacy");
+                page.GetShapeWith("legacy", shape => shape.SetUserCell("Family", "Legacy"));
             });
             nativeDocument15.Save();
 
@@ -89,14 +89,14 @@ namespace OfficeIMO.Tests {
                     resizeToStencil: true); });
 
             using var nativeDocument14 = VisioDocument.Load(filePath);
-            nativeDocument14.GetPage("Fluent Migration", page => page.ApplyStencilMigration(map));
+            nativeDocument14.GetPageWith("Fluent Migration", page => page.ApplyStencilMigration(map));
             nativeDocument14.Save(updatedPath);
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            VisioShape worker = page.FindShapeById("worker")!;
-            VisioShape legacy = page.FindShapeById("legacy")!;
-            VisioShape queue = page.FindShapeById("queue")!;
+            VisioShape worker = page.GetShape("worker")!;
+            VisioShape legacy = page.GetShape("legacy")!;
+            VisioShape queue = page.GetShape("queue")!;
 
             Assert.Equal("Process", worker.MasterNameU);
             Assert.Equal("infra.server", worker.GetUserCellValue(VisioSemanticUserCells.StencilId));
@@ -115,12 +115,12 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Catalog Queries", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "worker", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Worker");
+            page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "worker", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Worker");
             VisioShape custom = new("legacy-system", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(2.2), OfficeLength.Inches(1), "Legacy System") { NameU = "LegacySystem" };
-            page.Shapes.Add(custom);
+            page.ShapeList.Add(custom);
             VisioShape database = new("legacy-db", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(2.2), OfficeLength.Inches(1), "Legacy DB") { NameU = "LegacyDataStore" };
             database.SetUserCell("Family", "DataStore");
-            page.Shapes.Add(database);
+            page.ShapeList.Add(database);
             document.Save();
 
             VisioStencilMigrationMap map = VisioStencilMigrationMap.Create(builder => {
@@ -141,9 +141,9 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage updatedPage = Assert.Single(updated.Pages);
-            Assert.Equal("infra.server", updatedPage.FindShapeById("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("collab.system", updatedPage.FindShapeById("legacy-system")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("data.database", updatedPage.FindShapeById("legacy-db")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("infra.server", updatedPage.GetShape("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("collab.system", updatedPage.GetShape("legacy-system")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("data.database", updatedPage.GetShape("legacy-db")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -153,13 +153,13 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument13 = VisioDocument.Create(filePath);
-            nativeDocument13.AddPage("Legacy Flow", page => {
-                page.AddEllipse("start", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Start");
-                page.AddRectangle("task", OfficeLength.Inches(4), OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(0.9), "Task");
-                page.AddDiamond("choice", OfficeLength.Inches(6.5), OfficeLength.Inches(6), OfficeLength.Inches(1.6), OfficeLength.Inches(1.1), "Choice?");
-                page.AddParallelogram("input", OfficeLength.Inches(8.7), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Input");
-                page.AddHexagon("setup", OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Setup");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(7), y: OfficeLength.Inches(4), text: "Already stenciled");
+            nativeDocument13.AddPageWith("Legacy Flow", page => {
+                page.AddEllipseAtPin("start", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Start");
+                page.AddRectangleAtPin("task", OfficeLength.Inches(4), OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(0.9), "Task");
+                page.AddDiamondAtPin("choice", OfficeLength.Inches(6.5), OfficeLength.Inches(6), OfficeLength.Inches(1.6), OfficeLength.Inches(1.1), "Choice?");
+                page.AddParallelogramAtPin("input", OfficeLength.Inches(8.7), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Input");
+                page.AddHexagonAtPin("setup", OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Setup");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(7), y: OfficeLength.Inches(4), text: "Already stenciled");
             });
             nativeDocument13.Save();
 
@@ -174,12 +174,12 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("flow.start-end", page.FindShapeById("start")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("flow.process", page.FindShapeById("task")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("flow.decision", page.FindShapeById("choice")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("flow.data", page.FindShapeById("input")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("flow.preparation", page.FindShapeById("setup")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("flow.process", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.start-end", page.GetShape("start")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.process", page.GetShape("task")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.decision", page.GetShape("choice")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.data", page.GetShape("input")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.preparation", page.GetShape("setup")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.process", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -188,9 +188,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument12 = VisioDocument.Create(filePath);
-            nativeDocument12.AddPage("Plan", page => {
-                page.AddStencilShape(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker");
-                page.AddStencilShape(id: "queue", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Queue");
+            nativeDocument12.AddPageWith("Plan", page => {
+                page.AddStencilShapeAtPin(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker");
+                page.AddStencilShapeAtPin(id: "queue", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Queue");
             });
             nativeDocument12.Save();
 
@@ -228,10 +228,10 @@ namespace OfficeIMO.Tests {
             Assert.Contains("migration.replacement[0].newStencilId=infra.server", report, StringComparison.Ordinal);
             Assert.Contains("migration.replacement[0].resizeToStencil=true", report, StringComparison.Ordinal);
 
-            VisioShape worker = page.FindShapeById("worker")!;
+            VisioShape worker = page.GetShape("worker")!;
             Assert.Equal("flow.process", worker.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Equal("Process", worker.MasterNameU);
-            Assert.Equal("flow.data", page.FindShapeById("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.data", page.GetShape("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
         }
 
         [Fact]
@@ -240,10 +240,10 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage background = document.AddBackgroundPage("Watermark", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            background.AddStencilShape(VisioStencils.Flowchart.Get("process"), "background-process", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, background.DefaultUnit)), "Background process");
+            background.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "background-process", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, background.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, background.DefaultUnit)), "Background process");
             VisioPage page = document.AddPage("Foreground", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             page.BackgroundPage(background);
-            page.AddStencilShape(VisioStencils.Flowchart.Get("process"), "foreground-process", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Foreground process");
+            page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "foreground-process", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Foreground process");
             document.Save();
 
             VisioStencilMigrationMap map = VisioStencilMigrationMap.Create(builder => builder.MapStencilId("flow.process", VisioStencils.Infrastructure.Get("server"), resizeToStencil: true));
@@ -255,8 +255,8 @@ namespace OfficeIMO.Tests {
             Assert.Single(plan.Replacements);
             Assert.Single(result.Replacements);
             Assert.Equal("foreground-process", plan.Replacements.Single().ShapeId);
-            Assert.Equal("flow.process", loaded.Pages.Single(current => current.IsBackground).FindShapeById("background-process")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("infra.server", loaded.Pages.Single(current => !current.IsBackground).FindShapeById("foreground-process")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.process", loaded.Pages.Single(current => current.IsBackground).GetShape("background-process")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("infra.server", loaded.Pages.Single(current => !current.IsBackground).GetShape("foreground-process")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
         }
 
         [Fact]
@@ -265,8 +265,8 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument11 = VisioDocument.Create(filePath);
-            nativeDocument11.AddPage("First", page => page.AddStencilShape(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "First worker"));
-            nativeDocument11.AddPage("Second", page => page.AddStencilShape(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Second worker"));
+            nativeDocument11.AddPageWith("First", page => page.AddStencilShapeAtPin(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "First worker"));
+            nativeDocument11.AddPageWith("Second", page => page.AddStencilShapeAtPin(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Second worker"));
             nativeDocument11.Save();
 
             VisioStencilMigrationMap map = VisioStencilMigrationMap.Create(builder => builder.MapStencilId("flow.process", VisioStencils.Infrastructure.Get("server"), resizeToStencil: true));
@@ -286,8 +286,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("migration.replacement[1].pageNameU=Second", report, StringComparison.Ordinal);
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
-            Assert.Equal("infra.server", updated.Pages[0].FindShapeById("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("infra.server", updated.Pages[1].FindShapeById("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("infra.server", updated.Pages[0].GetShape("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("infra.server", updated.Pages[1].GetShape("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -296,19 +296,19 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument10 = VisioDocument.Create(filePath);
-            nativeDocument10.AddPage("Drift", page => page.AddStencilShape(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker"));
+            nativeDocument10.AddPageWith("Drift", page => page.AddStencilShapeAtPin(id: "worker", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Worker"));
             nativeDocument10.Save();
 
             VisioStencilMigrationMap map = VisioStencilMigrationMap.Create(builder => builder.MapStencilId("flow.process", VisioStencils.Infrastructure.Get("server"), resizeToStencil: true));
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioStencilMigrationPlan plan = loaded.PlanStencilMigration(map);
-            loaded.Pages[0].FindShapeById("worker")!.Text = "Worker changed after review";
+            loaded.Pages[0].GetShape("worker")!.Text = "Worker changed after review";
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => loaded.ApplyStencilMigration(plan, map));
 
             Assert.Contains("text changed", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal("flow.process", loaded.Pages[0].FindShapeById("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.process", loaded.Pages[0].GetShape("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
         }
 
         [Fact]
@@ -316,9 +316,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument9 = VisioDocument.Create(filePath);
-            nativeDocument9.AddPage("Atomic", page => {
-                page.AddStencilShape(id: "first", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "First");
-                page.AddStencilShape(id: "second", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Second");
+            nativeDocument9.AddPageWith("Atomic", page => {
+                page.AddStencilShapeAtPin(id: "first", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "First");
+                page.AddStencilShapeAtPin(id: "second", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Second");
             });
             nativeDocument9.Save();
 
@@ -326,13 +326,13 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioStencilMigrationPlan plan = loaded.PlanStencilMigration(map);
-            loaded.Pages[0].FindShapeById("second")!.Text = "Second changed after review";
+            loaded.Pages[0].GetShape("second")!.Text = "Second changed after review";
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => loaded.ApplyStencilMigration(plan, map));
 
             Assert.Contains("text changed", exception.Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Equal("flow.process", loaded.Pages[0].FindShapeById("first")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("flow.process", loaded.Pages[0].FindShapeById("second")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.process", loaded.Pages[0].GetShape("first")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("flow.process", loaded.Pages[0].GetShape("second")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
         }
 
         [Fact]
@@ -341,13 +341,13 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument8 = VisioDocument.Create(filePath);
-            nativeDocument8.AddPage("Legacy Network", page => {
-                page.AddRectangle("server", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Web Server");
-                page.AddData("database", OfficeLength.Inches(4.5), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "SQL Database");
-                page.AddDiamond("firewall", OfficeLength.Inches(7), OfficeLength.Inches(6), OfficeLength.Inches(1.3), OfficeLength.Inches(1.0), "Firewall");
-                page.AddRectangle("switch", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.8), OfficeLength.Inches(0.7), "Core Switch");
-                page.AddEllipse("internet", OfficeLength.Inches(4.5), OfficeLength.Inches(4), OfficeLength.Inches(1.0), OfficeLength.Inches(1.0), "Internet");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.Network.Get("server"), x: OfficeLength.Inches(7), y: OfficeLength.Inches(4), text: "Already stenciled");
+            nativeDocument8.AddPageWith("Legacy Network", page => {
+                page.AddRectangleAtPin("server", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Web Server");
+                page.AddDataAtPin("database", OfficeLength.Inches(4.5), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "SQL Database");
+                page.AddDiamondAtPin("firewall", OfficeLength.Inches(7), OfficeLength.Inches(6), OfficeLength.Inches(1.3), OfficeLength.Inches(1.0), "Firewall");
+                page.AddRectangleAtPin("switch", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.8), OfficeLength.Inches(0.7), "Core Switch");
+                page.AddEllipseAtPin("internet", OfficeLength.Inches(4.5), OfficeLength.Inches(4), OfficeLength.Inches(1.0), OfficeLength.Inches(1.0), "Internet");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.Network.Get("server"), x: OfficeLength.Inches(7), y: OfficeLength.Inches(4), text: "Already stenciled");
             });
             nativeDocument8.Save();
 
@@ -364,12 +364,12 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("net.server", page.FindShapeById("server")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("net.database", page.FindShapeById("database")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("net.firewall", page.FindShapeById("firewall")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("net.switch", page.FindShapeById("switch")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("net.internet", page.FindShapeById("internet")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("net.server", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("net.server", page.GetShape("server")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("net.database", page.GetShape("database")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("net.firewall", page.GetShape("firewall")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("net.switch", page.GetShape("switch")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("net.internet", page.GetShape("internet")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("net.server", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -379,14 +379,14 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument7 = VisioDocument.Create(filePath);
-            nativeDocument7.AddPage("Legacy Architecture", page => {
-                page.AddRectangle("api", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "API Service");
-                page.AddRectangle("worker", OfficeLength.Inches(4.2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Worker VM");
-                page.AddData("database", OfficeLength.Inches(6.4), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "SQL Database");
-                page.AddData("queue", OfficeLength.Inches(8.6), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Message Queue");
-                page.AddDiamond("gateway", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(1.0), "API Gateway");
-                page.AddRectangle("region", OfficeLength.Inches(5.5), OfficeLength.Inches(3.7), OfficeLength.Inches(3.2), OfficeLength.Inches(1.4), "Region Boundary");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.Architecture.Get("service"), x: OfficeLength.Inches(9), y: OfficeLength.Inches(4), text: "Already stenciled");
+            nativeDocument7.AddPageWith("Legacy Architecture", page => {
+                page.AddRectangleAtPin("api", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "API Service");
+                page.AddRectangleAtPin("worker", OfficeLength.Inches(4.2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Worker VM");
+                page.AddDataAtPin("database", OfficeLength.Inches(6.4), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "SQL Database");
+                page.AddDataAtPin("queue", OfficeLength.Inches(8.6), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Message Queue");
+                page.AddDiamondAtPin("gateway", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(1.0), "API Gateway");
+                page.AddRectangleAtPin("region", OfficeLength.Inches(5.5), OfficeLength.Inches(3.7), OfficeLength.Inches(3.2), OfficeLength.Inches(1.4), "Region Boundary");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.Architecture.Get("service"), x: OfficeLength.Inches(9), y: OfficeLength.Inches(4), text: "Already stenciled");
             });
             nativeDocument7.Save();
 
@@ -403,13 +403,13 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("arch.service", page.FindShapeById("api")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("arch.compute", page.FindShapeById("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("arch.database", page.FindShapeById("database")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("arch.queue", page.FindShapeById("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("arch.gateway", page.FindShapeById("gateway")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("arch.region", page.FindShapeById("region")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("arch.service", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("arch.service", page.GetShape("api")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("arch.compute", page.GetShape("worker")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("arch.database", page.GetShape("database")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("arch.queue", page.GetShape("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("arch.gateway", page.GetShape("gateway")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("arch.region", page.GetShape("region")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("arch.service", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -419,15 +419,15 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument6 = VisioDocument.Create(filePath);
-            nativeDocument6.AddPage("Legacy Org", page => {
-                page.AddRectangle("ceo", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "CEO Executive");
-                page.AddRectangle("manager", OfficeLength.Inches(4.2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Engineering Manager");
-                page.AddRectangle("employee", OfficeLength.Inches(6.4), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Platform Engineer");
-                page.AddRectangle("assistant", OfficeLength.Inches(2), OfficeLength.Inches(4.5), OfficeLength.Inches(1.6), OfficeLength.Inches(0.65), "Executive Assistant");
-                page.AddRectangle("vacancy", OfficeLength.Inches(4.2), OfficeLength.Inches(4.5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Open Position");
-                page.AddRectangle("external", OfficeLength.Inches(6.4), OfficeLength.Inches(4.5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "External Advisor");
-                page.AddRectangle("band", OfficeLength.Inches(4.2), OfficeLength.Inches(3.2), OfficeLength.Inches(3.2), OfficeLength.Inches(1.2), "Platform Team Band");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.OrgChart.Get("position"), x: OfficeLength.Inches(8.6), y: OfficeLength.Inches(6), text: "Already stenciled");
+            nativeDocument6.AddPageWith("Legacy Org", page => {
+                page.AddRectangleAtPin("ceo", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "CEO Executive");
+                page.AddRectangleAtPin("manager", OfficeLength.Inches(4.2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Engineering Manager");
+                page.AddRectangleAtPin("employee", OfficeLength.Inches(6.4), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Platform Engineer");
+                page.AddRectangleAtPin("assistant", OfficeLength.Inches(2), OfficeLength.Inches(4.5), OfficeLength.Inches(1.6), OfficeLength.Inches(0.65), "Executive Assistant");
+                page.AddRectangleAtPin("vacancy", OfficeLength.Inches(4.2), OfficeLength.Inches(4.5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Open Position");
+                page.AddRectangleAtPin("external", OfficeLength.Inches(6.4), OfficeLength.Inches(4.5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "External Advisor");
+                page.AddRectangleAtPin("band", OfficeLength.Inches(4.2), OfficeLength.Inches(3.2), OfficeLength.Inches(3.2), OfficeLength.Inches(1.2), "Platform Team Band");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.OrgChart.Get("position"), x: OfficeLength.Inches(8.6), y: OfficeLength.Inches(6), text: "Already stenciled");
             });
             nativeDocument6.Save();
 
@@ -444,14 +444,14 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("org.executive", page.FindShapeById("ceo")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("org.manager", page.FindShapeById("manager")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("org.position", page.FindShapeById("employee")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("org.assistant", page.FindShapeById("assistant")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("org.vacancy", page.FindShapeById("vacancy")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("org.external", page.FindShapeById("external")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("org.team-band", page.FindShapeById("band")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("org.position", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.executive", page.GetShape("ceo")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.manager", page.GetShape("manager")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.position", page.GetShape("employee")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.assistant", page.GetShape("assistant")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.vacancy", page.GetShape("vacancy")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.external", page.GetShape("external")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.team-band", page.GetShape("band")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("org.position", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -461,15 +461,15 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument5 = VisioDocument.Create(filePath);
-            nativeDocument5.AddPage("Legacy Timeline", page => {
-                page.AddRectangle("axis", OfficeLength.Inches(5), OfficeLength.Inches(6), OfficeLength.Inches(7.0), OfficeLength.Inches(0.08), "Timeline Axis");
-                page.AddDiamond("milestone", OfficeLength.Inches(2), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Milestone");
-                page.AddEllipse("release", OfficeLength.Inches(3.5), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Release Launch");
-                page.AddEllipse("decision", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Approval Gate");
-                page.AddEllipse("risk", OfficeLength.Inches(6.5), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Risk Issue");
-                page.AddRectangle("span", OfficeLength.Inches(4.2), OfficeLength.Inches(4), OfficeLength.Inches(2.6), OfficeLength.Inches(0.4), "Phase Duration");
-                page.AddRectangle("label", OfficeLength.Inches(7.6), OfficeLength.Inches(4.2), OfficeLength.Inches(1.4), OfficeLength.Inches(0.5), "Callout Label");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.Timeline.Get("milestone"), x: OfficeLength.Inches(8.5), y: OfficeLength.Inches(5), text: "Already stenciled");
+            nativeDocument5.AddPageWith("Legacy Timeline", page => {
+                page.AddRectangleAtPin("axis", OfficeLength.Inches(5), OfficeLength.Inches(6), OfficeLength.Inches(7.0), OfficeLength.Inches(0.08), "Timeline Axis");
+                page.AddDiamondAtPin("milestone", OfficeLength.Inches(2), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Milestone");
+                page.AddEllipseAtPin("release", OfficeLength.Inches(3.5), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Release Launch");
+                page.AddEllipseAtPin("decision", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Approval Gate");
+                page.AddEllipseAtPin("risk", OfficeLength.Inches(6.5), OfficeLength.Inches(5), OfficeLength.Inches(0.4), OfficeLength.Inches(0.4), "Risk Issue");
+                page.AddRectangleAtPin("span", OfficeLength.Inches(4.2), OfficeLength.Inches(4), OfficeLength.Inches(2.6), OfficeLength.Inches(0.4), "Phase Duration");
+                page.AddRectangleAtPin("label", OfficeLength.Inches(7.6), OfficeLength.Inches(4.2), OfficeLength.Inches(1.4), OfficeLength.Inches(0.5), "Callout Label");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.Timeline.Get("milestone"), x: OfficeLength.Inches(8.5), y: OfficeLength.Inches(5), text: "Already stenciled");
             });
             nativeDocument5.Save();
 
@@ -486,14 +486,14 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("time.axis", page.FindShapeById("axis")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("time.milestone", page.FindShapeById("milestone")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("time.release", page.FindShapeById("release")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("time.decision", page.FindShapeById("decision")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("time.risk", page.FindShapeById("risk")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("time.span", page.FindShapeById("span")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("time.label", page.FindShapeById("label")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("time.milestone", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.axis", page.GetShape("axis")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.milestone", page.GetShape("milestone")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.release", page.GetShape("release")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.decision", page.GetShape("decision")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.risk", page.GetShape("risk")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.span", page.GetShape("span")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.label", page.GetShape("label")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("time.milestone", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -503,17 +503,17 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument4 = VisioDocument.Create(filePath);
-            nativeDocument4.AddPage("Legacy Sequence", page => {
-                page.AddEllipse("actor", OfficeLength.Inches(1.5), OfficeLength.Inches(6), OfficeLength.Inches(0.8), OfficeLength.Inches(0.8), "Client Actor");
-                page.AddRectangle("participant", OfficeLength.Inches(3), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Payment Service");
-                page.AddRectangle("boundary", OfficeLength.Inches(4.8), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "API Boundary");
-                page.AddRectangle("control", OfficeLength.Inches(6.6), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Retry Controller");
-                page.AddRectangle("entity", OfficeLength.Inches(8.4), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Domain Object");
-                page.AddData("database", OfficeLength.Inches(3), OfficeLength.Inches(4.6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Order Store");
-                page.AddRectangle("activation", OfficeLength.Inches(4.8), OfficeLength.Inches(4.6), OfficeLength.Inches(0.3), OfficeLength.Inches(1.1), "Activation");
-                page.AddRectangle("fragment", OfficeLength.Inches(6.6), OfficeLength.Inches(4.4), OfficeLength.Inches(2.2), OfficeLength.Inches(1.2), "alt retry fragment");
-                page.AddRectangle("note", OfficeLength.Inches(8.8), OfficeLength.Inches(4.4), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Sequence Note");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.Sequence.Get("participant"), x: OfficeLength.Inches(1.5), y: OfficeLength.Inches(4.4), text: "Already stenciled");
+            nativeDocument4.AddPageWith("Legacy Sequence", page => {
+                page.AddEllipseAtPin("actor", OfficeLength.Inches(1.5), OfficeLength.Inches(6), OfficeLength.Inches(0.8), OfficeLength.Inches(0.8), "Client Actor");
+                page.AddRectangleAtPin("participant", OfficeLength.Inches(3), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Payment Service");
+                page.AddRectangleAtPin("boundary", OfficeLength.Inches(4.8), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "API Boundary");
+                page.AddRectangleAtPin("control", OfficeLength.Inches(6.6), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Retry Controller");
+                page.AddRectangleAtPin("entity", OfficeLength.Inches(8.4), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Domain Object");
+                page.AddDataAtPin("database", OfficeLength.Inches(3), OfficeLength.Inches(4.6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Order Store");
+                page.AddRectangleAtPin("activation", OfficeLength.Inches(4.8), OfficeLength.Inches(4.6), OfficeLength.Inches(0.3), OfficeLength.Inches(1.1), "Activation");
+                page.AddRectangleAtPin("fragment", OfficeLength.Inches(6.6), OfficeLength.Inches(4.4), OfficeLength.Inches(2.2), OfficeLength.Inches(1.2), "alt retry fragment");
+                page.AddRectangleAtPin("note", OfficeLength.Inches(8.8), OfficeLength.Inches(4.4), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Sequence Note");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.Sequence.Get("participant"), x: OfficeLength.Inches(1.5), y: OfficeLength.Inches(4.4), text: "Already stenciled");
             });
             nativeDocument4.Save();
 
@@ -530,16 +530,16 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("seq.actor", page.FindShapeById("actor")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.participant", page.FindShapeById("participant")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.boundary", page.FindShapeById("boundary")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.control", page.FindShapeById("control")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.entity", page.FindShapeById("entity")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.database", page.FindShapeById("database")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.activation", page.FindShapeById("activation")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.fragment", page.FindShapeById("fragment")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.note", page.FindShapeById("note")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("seq.participant", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.actor", page.GetShape("actor")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.participant", page.GetShape("participant")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.boundary", page.GetShape("boundary")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.control", page.GetShape("control")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.entity", page.GetShape("entity")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.database", page.GetShape("database")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.activation", page.GetShape("activation")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.fragment", page.GetShape("fragment")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.note", page.GetShape("note")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("seq.participant", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -549,14 +549,14 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument3 = VisioDocument.Create(filePath);
-            nativeDocument3.AddPage("Legacy Swimlane", page => {
-                page.AddRectangle("lane", OfficeLength.Inches(4.5), OfficeLength.Inches(6), OfficeLength.Inches(6.0), OfficeLength.Inches(1.1), "Responsibility Lane");
-                page.AddRectangle("phase", OfficeLength.Inches(2), OfficeLength.Inches(7.2), OfficeLength.Inches(2.0), OfficeLength.Inches(0.5), "Phase Stage");
-                page.AddRectangle("activity", OfficeLength.Inches(2), OfficeLength.Inches(5.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Review Task");
-                page.AddDiamond("decision", OfficeLength.Inches(4), OfficeLength.Inches(5.8), OfficeLength.Inches(1.2), OfficeLength.Inches(0.9), "Decision Choice");
-                page.AddData("data", OfficeLength.Inches(6), OfficeLength.Inches(5.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Input Document");
-                page.AddEllipse("start", OfficeLength.Inches(8), OfficeLength.Inches(5.8), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Start");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.Swimlane.Get("activity"), x: OfficeLength.Inches(8), y: OfficeLength.Inches(7.1), text: "Already stenciled");
+            nativeDocument3.AddPageWith("Legacy Swimlane", page => {
+                page.AddRectangleAtPin("lane", OfficeLength.Inches(4.5), OfficeLength.Inches(6), OfficeLength.Inches(6.0), OfficeLength.Inches(1.1), "Responsibility Lane");
+                page.AddRectangleAtPin("phase", OfficeLength.Inches(2), OfficeLength.Inches(7.2), OfficeLength.Inches(2.0), OfficeLength.Inches(0.5), "Phase Stage");
+                page.AddRectangleAtPin("activity", OfficeLength.Inches(2), OfficeLength.Inches(5.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Review Task");
+                page.AddDiamondAtPin("decision", OfficeLength.Inches(4), OfficeLength.Inches(5.8), OfficeLength.Inches(1.2), OfficeLength.Inches(0.9), "Decision Choice");
+                page.AddDataAtPin("data", OfficeLength.Inches(6), OfficeLength.Inches(5.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Input Document");
+                page.AddEllipseAtPin("start", OfficeLength.Inches(8), OfficeLength.Inches(5.8), OfficeLength.Inches(1.4), OfficeLength.Inches(0.7), "Start");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.Swimlane.Get("activity"), x: OfficeLength.Inches(8), y: OfficeLength.Inches(7.1), text: "Already stenciled");
             });
             nativeDocument3.Save();
 
@@ -573,13 +573,13 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("swim.lane", page.FindShapeById("lane")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("swim.phase", page.FindShapeById("phase")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("swim.activity", page.FindShapeById("activity")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("swim.decision", page.FindShapeById("decision")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("swim.data", page.FindShapeById("data")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("swim.start-end", page.FindShapeById("start")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("swim.activity", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("swim.lane", page.GetShape("lane")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("swim.phase", page.GetShape("phase")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("swim.activity", page.GetShape("activity")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("swim.decision", page.GetShape("decision")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("swim.data", page.GetShape("data")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("swim.start-end", page.GetShape("start")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("swim.activity", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -589,16 +589,16 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument2 = VisioDocument.Create(filePath);
-            nativeDocument2.AddPage("Legacy Cloud", page => {
-                page.AddRectangle("subscription", OfficeLength.Inches(4.5), OfficeLength.Inches(6.4), OfficeLength.Inches(6.0), OfficeLength.Inches(1.1), "Subscription Boundary");
-                page.AddRectangle("region", OfficeLength.Inches(2), OfficeLength.Inches(5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Region Zone");
-                page.AddRectangle("service", OfficeLength.Inches(4), OfficeLength.Inches(5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Cloud Service");
-                page.AddHexagon("function", OfficeLength.Inches(6), OfficeLength.Inches(5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Serverless Function");
-                page.AddDiamond("gateway", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(1.2), OfficeLength.Inches(0.9), "API Gateway");
-                page.AddData("queue", OfficeLength.Inches(2), OfficeLength.Inches(3.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Message Queue");
-                page.AddData("secret", OfficeLength.Inches(4), OfficeLength.Inches(3.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Secret Store");
-                page.AddEllipse("monitoring", OfficeLength.Inches(6), OfficeLength.Inches(3.8), OfficeLength.Inches(0.9), OfficeLength.Inches(0.9), "Monitoring Logs");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.Cloud.Get("service"), x: OfficeLength.Inches(8), y: OfficeLength.Inches(3.8), text: "Already stenciled");
+            nativeDocument2.AddPageWith("Legacy Cloud", page => {
+                page.AddRectangleAtPin("subscription", OfficeLength.Inches(4.5), OfficeLength.Inches(6.4), OfficeLength.Inches(6.0), OfficeLength.Inches(1.1), "Subscription Boundary");
+                page.AddRectangleAtPin("region", OfficeLength.Inches(2), OfficeLength.Inches(5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Region Zone");
+                page.AddRectangleAtPin("service", OfficeLength.Inches(4), OfficeLength.Inches(5), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Cloud Service");
+                page.AddHexagonAtPin("function", OfficeLength.Inches(6), OfficeLength.Inches(5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Serverless Function");
+                page.AddDiamondAtPin("gateway", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(1.2), OfficeLength.Inches(0.9), "API Gateway");
+                page.AddDataAtPin("queue", OfficeLength.Inches(2), OfficeLength.Inches(3.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Message Queue");
+                page.AddDataAtPin("secret", OfficeLength.Inches(4), OfficeLength.Inches(3.8), OfficeLength.Inches(1.6), OfficeLength.Inches(0.7), "Secret Store");
+                page.AddEllipseAtPin("monitoring", OfficeLength.Inches(6), OfficeLength.Inches(3.8), OfficeLength.Inches(0.9), OfficeLength.Inches(0.9), "Monitoring Logs");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.Cloud.Get("service"), x: OfficeLength.Inches(8), y: OfficeLength.Inches(3.8), text: "Already stenciled");
             });
             nativeDocument2.Save();
 
@@ -615,15 +615,15 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("cloud.subscription", page.FindShapeById("subscription")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.region", page.FindShapeById("region")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.service", page.FindShapeById("service")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.function", page.FindShapeById("function")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.gateway", page.FindShapeById("gateway")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.queue", page.FindShapeById("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.secret-store", page.FindShapeById("secret")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.monitoring", page.FindShapeById("monitoring")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("cloud.service", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.subscription", page.GetShape("subscription")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.region", page.GetShape("region")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.service", page.GetShape("service")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.function", page.GetShape("function")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.gateway", page.GetShape("gateway")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.queue", page.GetShape("queue")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.secret-store", page.GetShape("secret")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.monitoring", page.GetShape("monitoring")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("cloud.service", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
 
@@ -633,17 +633,17 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument1 = VisioDocument.Create(filePath);
-            nativeDocument1.AddPage("Legacy Security", page => {
-                page.AddRectangle("idp", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Identity Provider");
-                page.AddEllipse("user", OfficeLength.Inches(4), OfficeLength.Inches(6), OfficeLength.Inches(0.8), OfficeLength.Inches(0.8), "User Principal");
-                page.AddRectangle("group", OfficeLength.Inches(6), OfficeLength.Inches(6), OfficeLength.Inches(1.5), OfficeLength.Inches(0.8), "Security Group");
-                page.AddDiamond("policy", OfficeLength.Inches(8), OfficeLength.Inches(6), OfficeLength.Inches(1.3), OfficeLength.Inches(0.9), "Conditional Access Policy");
-                page.AddDiamond("key", OfficeLength.Inches(2), OfficeLength.Inches(4.5), OfficeLength.Inches(0.9), OfficeLength.Inches(0.75), "Certificate Secret");
-                page.AddDiamond("firewall", OfficeLength.Inches(4), OfficeLength.Inches(4.5), OfficeLength.Inches(1.3), OfficeLength.Inches(0.9), "Firewall Policy");
-                page.AddData("audit", OfficeLength.Inches(6), OfficeLength.Inches(4.5), OfficeLength.Inches(1.6), OfficeLength.Inches(0.8), "Audit Log");
-                page.AddRectangle("boundary", OfficeLength.Inches(8), OfficeLength.Inches(4.5), OfficeLength.Inches(2.0), OfficeLength.Inches(1.0), "Trust Boundary");
-                page.AddTriangle("alert", OfficeLength.Inches(2), OfficeLength.Inches(3.2), OfficeLength.Inches(0.9), OfficeLength.Inches(0.8), "Security Alert");
-                page.AddStencilShape(id: "already", stencil: VisioStencils.SecurityIdentity.Get("user"), x: OfficeLength.Inches(4), y: OfficeLength.Inches(3.2), text: "Already stenciled");
+            nativeDocument1.AddPageWith("Legacy Security", page => {
+                page.AddRectangleAtPin("idp", OfficeLength.Inches(2), OfficeLength.Inches(6), OfficeLength.Inches(1.8), OfficeLength.Inches(0.8), "Identity Provider");
+                page.AddEllipseAtPin("user", OfficeLength.Inches(4), OfficeLength.Inches(6), OfficeLength.Inches(0.8), OfficeLength.Inches(0.8), "User Principal");
+                page.AddRectangleAtPin("group", OfficeLength.Inches(6), OfficeLength.Inches(6), OfficeLength.Inches(1.5), OfficeLength.Inches(0.8), "Security Group");
+                page.AddDiamondAtPin("policy", OfficeLength.Inches(8), OfficeLength.Inches(6), OfficeLength.Inches(1.3), OfficeLength.Inches(0.9), "Conditional Access Policy");
+                page.AddDiamondAtPin("key", OfficeLength.Inches(2), OfficeLength.Inches(4.5), OfficeLength.Inches(0.9), OfficeLength.Inches(0.75), "Certificate Secret");
+                page.AddDiamondAtPin("firewall", OfficeLength.Inches(4), OfficeLength.Inches(4.5), OfficeLength.Inches(1.3), OfficeLength.Inches(0.9), "Firewall Policy");
+                page.AddDataAtPin("audit", OfficeLength.Inches(6), OfficeLength.Inches(4.5), OfficeLength.Inches(1.6), OfficeLength.Inches(0.8), "Audit Log");
+                page.AddRectangleAtPin("boundary", OfficeLength.Inches(8), OfficeLength.Inches(4.5), OfficeLength.Inches(2.0), OfficeLength.Inches(1.0), "Trust Boundary");
+                page.AddTriangleAtPin("alert", OfficeLength.Inches(2), OfficeLength.Inches(3.2), OfficeLength.Inches(0.9), OfficeLength.Inches(0.8), "Security Alert");
+                page.AddStencilShapeAtPin(id: "already", stencil: VisioStencils.SecurityIdentity.Get("user"), x: OfficeLength.Inches(4), y: OfficeLength.Inches(3.2), text: "Already stenciled");
             });
             nativeDocument1.Save();
 
@@ -660,16 +660,16 @@ namespace OfficeIMO.Tests {
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            Assert.Equal("sec.identity-provider", page.FindShapeById("idp")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.user", page.FindShapeById("user")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.group", page.FindShapeById("group")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.policy", page.FindShapeById("policy")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.key", page.FindShapeById("key")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.firewall", page.FindShapeById("firewall")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.audit", page.FindShapeById("audit")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.trust-boundary", page.FindShapeById("boundary")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.alert", page.FindShapeById("alert")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
-            Assert.Equal("sec.user", page.FindShapeById("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.identity-provider", page.GetShape("idp")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.user", page.GetShape("user")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.group", page.GetShape("group")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.policy", page.GetShape("policy")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.key", page.GetShape("key")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.firewall", page.GetShape("firewall")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.audit", page.GetShape("audit")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.trust-boundary", page.GetShape("boundary")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.alert", page.GetShape("alert")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
+            Assert.Equal("sec.user", page.GetShape("already")!.GetUserCellValue(VisioSemanticUserCells.StencilId));
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
     }

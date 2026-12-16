@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Page-1");
             page.NameU = "FlowPage";
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle"));
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle"));
 
             document.Save();
 
@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Page-1");
             page.Grid(true, false);
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle"));
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle"));
 
             document.Save();
 
@@ -51,10 +51,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DirectMasterOverloadUsesPageDefaultUnit() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
-            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(21), OfficeLength.Centimeters(29.7), scaleUnit: VisioMeasurementUnit.Centimeters);
+            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(21), OfficeLength.Centimeters(29.7)).WithUnit(VisioMeasurementUnit.Centimeters);
             VisioMaster master = new("1", "MetricRect", new VisioShape("1", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), string.Empty) { NameU = "MetricRect" });
 
-            VisioShape shape = page.AddShape("shape-1", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Metric");
+            VisioShape shape = page.AddShapeAtPin("shape-1", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Metric");
 
             Assert.Equal(2d.ToInches(VisioMeasurementUnit.Centimeters), shape.PinX.ToInches(), 6);
             Assert.Equal(3d.ToInches(VisioMeasurementUnit.Centimeters), shape.PinY.ToInches(), 6);
@@ -68,11 +68,11 @@ namespace OfficeIMO.Tests {
             VisioPage page = new("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape end = new("3", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector("4", start, end));
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector("4", start, end));
 
-            VisioShape autoShape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Auto");
+            VisioShape autoShape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Auto");
             VisioConnector autoConnector = page.AddConnector(start, autoShape);
 
             Assert.Equal("2", autoShape.Id);
@@ -85,19 +85,19 @@ namespace OfficeIMO.Tests {
             VisioPage firstPage = firstDocument.AddPage("Page-1");
             VisioShape firstStart = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape firstEnd = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            firstPage.Shapes.Add(firstStart);
-            firstPage.Shapes.Add(firstEnd);
+            firstPage.ShapeList.Add(firstStart);
+            firstPage.ShapeList.Add(firstEnd);
             VisioConnector firstConnector = new(firstStart, firstEnd);
-            firstPage.Connectors.Add(firstConnector);
+            firstPage.ConnectorList.Add(firstConnector);
 
             VisioDocument secondDocument = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage secondPage = secondDocument.AddPage("Page-1");
             VisioShape secondStart = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape secondEnd = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            secondPage.Shapes.Add(secondStart);
-            secondPage.Shapes.Add(secondEnd);
+            secondPage.ShapeList.Add(secondStart);
+            secondPage.ShapeList.Add(secondEnd);
             VisioConnector secondConnector = new(secondStart, secondEnd);
-            secondPage.Connectors.Add(secondConnector);
+            secondPage.ConnectorList.Add(secondConnector);
 
             Assert.Equal("3", firstConnector.Id);
             Assert.Equal("3", secondConnector.Id);
@@ -108,12 +108,12 @@ namespace OfficeIMO.Tests {
             VisioPage page = new("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector("3", start, end));
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector("3", start, end));
 
             VisioConnector autoConnector = new(start, end);
-            page.Connectors.Add(autoConnector);
+            page.ConnectorList.Add(autoConnector);
 
             Assert.Equal("4", autoConnector.Id);
         }
@@ -123,22 +123,22 @@ namespace OfficeIMO.Tests {
             VisioPage page = new("Page-1");
             VisioShape group = new("1") { Type = "Group" };
             VisioShape topLevel = new("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Top level");
-            page.Shapes.Add(group);
-            page.Shapes.Add(topLevel);
+            page.ShapeList.Add(group);
+            page.ShapeList.Add(topLevel);
 
             VisioShape duplicateChild = new("2", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Duplicate");
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => group.Children.Add(duplicateChild));
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => group.ChildList.Add(duplicateChild));
             Assert.Contains("already used", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Null(duplicateChild.Parent);
 
             VisioShape child = new("3", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Child");
-            group.Children.Add(child);
-            page.Shapes.Remove(topLevel);
-            VisioShape reusedTopLevelSlot = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Reused top-level slot");
+            group.ChildList.Add(child);
+            page.ShapeList.Remove(topLevel);
+            VisioShape reusedTopLevelSlot = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Reused top-level slot");
             Assert.Equal("2", reusedTopLevelSlot.Id);
 
-            group.Children.Remove(child);
-            VisioShape reusedNestedSlot = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Reused nested slot");
+            group.ChildList.Remove(child);
+            VisioShape reusedNestedSlot = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Reused nested slot");
             Assert.Equal("3", reusedNestedSlot.Id);
         }
 
@@ -148,15 +148,15 @@ namespace OfficeIMO.Tests {
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape middle = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Middle");
             VisioShape end = new("3", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(middle);
-            page.Shapes.Add(end);
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(middle);
+            page.ShapeList.Add(end);
             VisioConnector first = page.AddConnector(start, middle);
             VisioConnector second = page.AddConnector(middle, end);
 
-            page.Connectors[0] = first;
+            page.ConnectorList[0] = first;
 
-            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => page.Connectors[0] = second);
+            InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => page.ConnectorList[0] = second);
 
             Assert.Contains("already part of this page", exception.Message, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(new[] { first, second }, page.Connectors.ToArray());
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             document.UseMastersByDefault = true;
             VisioPage page = document.AddPage("Page-1");
-            page.Shapes.Add(new VisioShape("1") {
+            page.ShapeList.Add(new VisioShape("1") {
                 NameU = "Rectangle",
                 PinX = OfficeLength.Inches(2),
                 PinY = OfficeLength.Inches(2
@@ -203,9 +203,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector("3", start, end) { Kind = ConnectorKind.Straight });
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector("3", start, end) { RoutingKind = ConnectorKind.Straight });
 
             document.Save();
 
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Page-1");
-            page.Shapes.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle"));
+            page.ShapeList.Add(new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Rectangle"));
 
             document.Save();
 
@@ -262,12 +262,12 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector("3", start, end) {
-                Kind = ConnectorKind.Straight,
-                BeginArrow = EndArrow.Arrow,
-                EndArrow = EndArrow.Triangle
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector("3", start, end) {
+                RoutingKind = ConnectorKind.Straight,
+                StartArrow = OfficeLineMarkerKind.Arrow,
+                EndArrow = OfficeLineMarkerKind.Triangle
             });
 
             document.Save();
@@ -288,8 +288,8 @@ namespace OfficeIMO.Tests {
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioConnector connector = Assert.Single(loaded.Pages[0].Connectors);
 
-            Assert.Equal(EndArrow.Arrow, connector.BeginArrow);
-            Assert.Equal(EndArrow.Triangle, connector.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.Arrow, connector.StartArrow);
+            Assert.Equal(OfficeLineMarkerKind.Triangle, connector.EndArrow);
         }
 
         [Fact]
@@ -300,9 +300,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector("3", start, end) { Kind = ConnectorKind.Straight });
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector("3", start, end) { RoutingKind = ConnectorKind.Straight });
 
             document.Save();
 
@@ -336,9 +336,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector("3", start, end) { Kind = ConnectorKind.Straight });
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector("3", start, end) { RoutingKind = ConnectorKind.Straight });
 
             document.Save();
 
@@ -372,9 +372,9 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Page-1");
             VisioShape start = new("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
             VisioShape end = new("2", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
-            page.Connectors.Add(new VisioConnector("3", start, end) { Kind = ConnectorKind.Straight });
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
+            page.ConnectorList.Add(new VisioConnector("3", start, end) { RoutingKind = ConnectorKind.Straight });
 
             document.Save();
 

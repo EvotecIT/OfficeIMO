@@ -14,13 +14,13 @@ public sealed class VisioDrawingProjectionTests {
         VisioPage first = source.AddPage("Scaled", OfficeLength.Inches(12), OfficeLength.Inches(8));
         first.PageScale = new VisioScaleSetting(0.25, VisioMeasurementUnit.Inches);
         first.DrawingScale = new VisioScaleSetting(1, VisioMeasurementUnit.Inches);
-        VisioShape shape = first.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), "Searchable label");
+        VisioShape shape = first.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, first.DefaultUnit)), "Searchable label");
         shape.TextStyle = new VisioTextStyle { FontFamily = "Arial", FontSize = OfficeLength.Points(10) };
         source.AddPage("Tiny", OfficeLength.Inches(0.001), OfficeLength.Inches(0.002));
         source.AddPage("Blank", OfficeLength.Inches(2), OfficeLength.Inches(3));
         foreach (VisioDocument candidate in Reopened(source)) {
             byte[] before = candidate.ToVdx().Value;
-            var projected = candidate.ToDrawings();
+            var projected = candidate.ToDrawingsResult();
             Assert.Equal(3, projected.Value.Count);
             Assert.Equal((216D, 144D), (projected.Value[0].Width, projected.Value[0].Height));
             Assert.Equal(OfficeLength.Inches(0.001).ToPoints(), projected.Value[1].Width, 9);
@@ -47,8 +47,8 @@ public sealed class VisioDrawingProjectionTests {
         var group = new VisioShape("group") { Type = "Group", PinX = OfficeLength.Inches(0), PinY = OfficeLength.Inches(0), LocPinX = OfficeLength.Inches(0), LocPinY = OfficeLength.Inches(0 )};
         group.LayerNames.Add(hidden.Name);
         var child = new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Visible child");
-        group.Children.Add(child); page.Shapes.Add(group);
-        VisioShape printOnly = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Print only"); printOnly.LayerNames.Add(print.Name);
+        group.ChildList.Add(child); page.ShapeList.Add(group);
+        VisioShape printOnly = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Print only"); printOnly.LayerNames.Add(print.Name);
         VisioConnector connector = page.AddConnector("route", child, printOnly, ConnectorKind.Straight);
         connector.Label = "Independent route";
         string PrintText(VisioLayerRenderMode mode) => PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf(new VisioPdfExportOptions {
@@ -65,11 +65,11 @@ public sealed class VisioDrawingProjectionTests {
         VisioDocument document = VisioDocument.Create();
         VisioPage first = document.AddPage("First");
         VisioLayer hidden = first.AddLayer("Hidden"); hidden.Print = false;
-        first.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), "Hidden").LayerNames.Add(hidden.Name);
-        document.AddPage("Second").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Second");
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxPages = 1 }));
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxShapes = 1 }));
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxGeometryPoints = 1 }));
+        first.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, first.DefaultUnit)), "Hidden").LayerNames.Add(hidden.Name);
+        document.AddPage("Second").AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Second");
+        Assert.Throws<InvalidDataException>(() => document.ToDrawingsResult(new VisioDrawingOptions { MaxPages = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToDrawingsResult(new VisioDrawingOptions { MaxShapes = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToDrawingsResult(new VisioDrawingOptions { MaxGeometryPoints = 1 }));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.ToDrawings(cancellationToken: cancellation.Token));
     }
@@ -78,7 +78,7 @@ public sealed class VisioDrawingProjectionTests {
     public void StencilProjectionRequiresExplicitInstantiationAndUndefinedModesAreRejected() {
         VisioDocument stencil = VisioDocument.Create(new VisioCreateOptions { PackageType = VisioPackageType.Stencil });
         stencil.RegisterMaster("Box", new VisioShape("master", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Reusable"));
-        Assert.Throws<InvalidOperationException>(() => stencil.ToDrawings());
+        Assert.Throws<InvalidOperationException>(() => stencil.ToDrawingsResult());
         Assert.Throws<InvalidOperationException>(() => stencil.ToPdf(DiagramOptions()).ToBytes());
         VisioDocument drawing = VisioDocument.Create(); drawing.AddPage("Page");
         Assert.Throws<ArgumentOutOfRangeException>(() => drawing.ToPdf(new VisioPdfExportOptions { Mode = (VisioPdfProjectionMode)100 }));
@@ -87,7 +87,7 @@ public sealed class VisioDrawingProjectionTests {
     [Fact]
     public void LocatedSourceLossSurvivesPdfResultsAndStrictSavingLeavesDestinationsUntouched() {
         VisioDocument document = VisioDocument.Create();
-        document.AddPage("Page").AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Label").SetShapeData("Owner", "Operations");
+        document.AddPage("Page").AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), "Label").SetShapeData("Owner", "Operations");
         var options = new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages, SourceName = "source.vdx" };
         OfficeConversionReport resultReport = null!;
         options.OnReport = r => resultReport = r;
@@ -136,19 +136,19 @@ public sealed class VisioDrawingProjectionTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(image.Bytes, out OfficeRasterImage? raster));
         Assert.Equal((113, 155), (raster!.Width, raster.Height));
         Assert.Contains(conversionReport.Diagnostics, diagnostic => diagnostic.Code == "VISIO_BITMAP_SIZE_NORMALIZED" && diagnostic.LossKind == OfficeConversionLossKind.None);
-        Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxTotalImageBytes = 1 }));
+        Assert.Throws<InvalidDataException>(() => document.ToDrawingsResult(new VisioDrawingOptions { MaxTotalImageBytes = 1 }));
         Assert.Equal(before, document.ToVdx().Value);
         VisioDocument repeated = VisioLegacyRoutes.LoadXml(new MemoryStream(before)).Value;
-        repeated.DuplicatePage(repeated.Pages[0], "Repeated image");
-        Assert.Throws<InvalidDataException>(() => repeated.ToDrawings(new VisioDrawingOptions { MaxTotalImagePixels = 113 * 155 }));
+        repeated.DuplicatePage(repeated.Pages[0], new VisioPageDuplicationOptions { Name = "Repeated image" });
+        Assert.Throws<InvalidDataException>(() => repeated.ToDrawingsResult(new VisioDrawingOptions { MaxTotalImagePixels = 113 * 155 }));
     }
 
     [Fact]
     public void JustifiedParagraphsReachTheSharedParagraphLayout() {
         VisioPage page = VisioDocument.Create().AddPage("Justified");
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), "One two three\nfour five six");
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), "One two three\nfour five six");
         shape.TextStyle = new VisioTextStyle { HorizontalAlignment = OfficeAlignment.Justify };
-        OfficeDrawing scene = page.ToDrawing().Value;
+        OfficeDrawing scene = page.ToDrawingResult().Value;
         OfficeDrawingEffectGroup group = Assert.Single(scene.Elements.OfType<OfficeDrawingEffectGroup>());
         OfficeDrawingRichText text = Assert.Single(group.Drawing.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(OfficeAlignment.Justify, Assert.Single(text.Paragraphs!).Alignment);
@@ -158,12 +158,12 @@ public sealed class VisioDrawingProjectionTests {
     public void FittedAndOverflowingTextRemainSearchableAndImpossibleFramesReportLocatedOmission() {
         VisioDocument source = VisioDocument.Create(); source.UseMastersByDefault = false;
         VisioPage page = source.AddPage("Fitting");
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.3, page.DefaultUnit)), "Fit me fully").TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(24) };
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.001, page.DefaultUnit)), "Cannot fit").TextStyle = new VisioTextStyle {
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.3, page.DefaultUnit)), "Fit me fully").TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(24) };
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.001, page.DefaultUnit)), "Cannot fit").TextStyle = new VisioTextStyle {
             FontSize = OfficeLength.Points(24), TopMargin = 0, BottomMargin = 0
         };
         // Like Visio, text taller than its block overflows it instead of disappearing.
-        page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.1, page.DefaultUnit)), "Overflows the block").TextStyle = new VisioTextStyle {
+        page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(.1, page.DefaultUnit)), "Overflows the block").TextStyle = new VisioTextStyle {
             FontSize = OfficeLength.Points(24), TopMargin = 0, BottomMargin = 0
         };
         foreach (VisioDocument document in Reopened(source)) {

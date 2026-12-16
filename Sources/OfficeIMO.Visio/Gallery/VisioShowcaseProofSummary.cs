@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Summarizes structural proof details that are useful when reviewing a generated showcase diagram.
     /// </summary>
-    public sealed class VisioShowcaseProofSummary {
+    internal sealed class VisioShowcaseProofSummary {
         internal static readonly VisioShowcaseProofSummary Empty = new(
             Array.Empty<string>(),
             Array.Empty<string>(),

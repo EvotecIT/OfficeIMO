@@ -85,7 +85,7 @@ namespace OfficeIMO.Visio {
             };
             item.GetBadgeStyle().ApplyTo(badge);
             MarkDataGraphic(badge, target, item, value, "Badge");
-            page.Shapes.Add(badge);
+            page.ShapeList.Add(badge);
             if (!string.IsNullOrWhiteSpace(dataGraphic.LayerName)) {
                 page.AddToLayer(dataGraphic.LayerName!, badge);
             }
@@ -109,7 +109,7 @@ namespace OfficeIMO.Visio {
             };
             item.GetBarBackgroundStyle().ApplyTo(background);
             MarkDataGraphic(background, target, item, value, "BarBackground");
-            page.Shapes.Add(background);
+            page.ShapeList.Add(background);
 
             OfficeIMO.Drawing.OfficeDataBarGeometry bar = OfficeIMO.Drawing.OfficeDataBarRenderer.Resolve(
                 x - (width / 2D),
@@ -129,7 +129,7 @@ namespace OfficeIMO.Visio {
             item.GetBarFillStyle().ApplyTo(fill);
             MarkDataGraphic(fill, target, item, value, "BarFill");
             fill.SetShapeData("Percent", percent.ToString("0.###", CultureInfo.InvariantCulture), "Percent", VisioShapeDataType.Number);
-            page.Shapes.Add(fill);
+            page.ShapeList.Add(fill);
 
             double labelGap = 0.12D.ToInches(unit);
             double labelHeight = 0.22D.ToInches(unit);
@@ -143,7 +143,7 @@ namespace OfficeIMO.Visio {
             };
             label.TextStyle = item.GetLabelTextStyle().Clone();
             MarkDataGraphic(label, target, item, value, "BarLabel");
-            page.Shapes.Add(label);
+            page.ShapeList.Add(label);
 
             if (!string.IsNullOrWhiteSpace(dataGraphic.LayerName)) {
                 page.AddToLayer(dataGraphic.LayerName!, background);
@@ -231,7 +231,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static (double X, double Y) GetPagePoint(VisioShape shape, double x, double y) {
-            return shape.GetAbsolutePoint(x, y);
+            return shape.GetAbsolutePointInches(x, y);
         }
 
         private static double ResolvePercent(string value, VisioDataGraphicItem item) {
@@ -252,7 +252,7 @@ namespace OfficeIMO.Visio {
         private static string UniqueId(VisioPage page, string requestedId) {
             string id = requestedId;
             int index = 2;
-            while (page.FindShapeById(id) != null || page.Connectors.Any(connector => string.Equals(connector.Id, id, StringComparison.OrdinalIgnoreCase))) {
+            while (page.GetShape(id) != null || page.Connectors.Any(connector => string.Equals(connector.Id, id, StringComparison.OrdinalIgnoreCase))) {
                 id = requestedId + "-" + index.ToString(CultureInfo.InvariantCulture);
                 index++;
             }

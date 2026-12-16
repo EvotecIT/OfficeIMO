@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
         public void EllipseShapeEmitsANativeEllipseRow() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             var doc = VisioDocument.Create(filePath);
-            doc.AddPage("Page-1", p => p.AddEllipse("E1", x:OfficeLength.Inches( 2), y:OfficeLength.Inches( 2), width:OfficeLength.Inches( 2), height:OfficeLength.Inches( 1)));
+            doc.AddPageWith("Page-1", p => p.AddEllipseAtPin("E1", pinX:OfficeLength.Inches( 2), pinY:OfficeLength.Inches( 2), width:OfficeLength.Inches( 2), height:OfficeLength.Inches( 1)));
             doc.Save();
 
             using Package package = Package.Open(filePath, FileMode.Open, FileAccess.Read);
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
         public void DiamondShapeEmitsLineGeometry() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             var doc = VisioDocument.Create(filePath);
-            doc.AddPage("Page-1", p => p.AddDiamond("D1", x:OfficeLength.Inches( 4), y:OfficeLength.Inches( 4), width:OfficeLength.Inches( 2), height:OfficeLength.Inches( 2)));
+            doc.AddPageWith("Page-1", p => p.AddDiamondAtPin("D1", pinX:OfficeLength.Inches( 4), pinY:OfficeLength.Inches( 4), width:OfficeLength.Inches( 2), height:OfficeLength.Inches( 2)));
             doc.Save();
 
             using Package package = Package.Open(filePath, FileMode.Open, FileAccess.Read);

@@ -26,7 +26,9 @@ namespace OfficeIMO.Examples.Visio {
             doc.RequestRecalcOnOpen();
 
             // A4 landscape (29.7 x 21.0 cm) — aligns with templates; page.DefaultUnit=Centimeters
-            var page = doc.AddPage("All Shapes", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0), scaleUnit: VisioMeasurementUnit.Centimeters);
+            var page = doc.AddPage("All Shapes", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0));
+            page.DefaultUnit = VisioMeasurementUnit.Centimeters;
+            page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
 
             // Row 1: Basic shapes (values in centimeters)
             double y1 = 15; // upper row
@@ -51,7 +53,9 @@ namespace OfficeIMO.Examples.Visio {
             page.AddConnector(diamond, endShape, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left).LineColor = Color.DarkRed;
 
             // Page 2: rotations and angled connectors
-            var page2 = doc.AddPage("Rotations", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0), scaleUnit: VisioMeasurementUnit.Centimeters);
+            var page2 = doc.AddPage("Rotations", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0));
+            page2.DefaultUnit = VisioMeasurementUnit.Centimeters;
+            page2.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
             double y3 = 12;
             var r2 = page2.AddRectangle(OfficeLength.Centimeters(5), OfficeLength.Centimeters(y3), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2), "Rect 30deg"); r2.NameU = "Rectangle"; r2.Angle = Math.PI / 6;
             var d2 = page2.AddDiamond(OfficeLength.Centimeters(12), OfficeLength.Centimeters(y3), OfficeLength.Centimeters(3.5), OfficeLength.Centimeters(3.0), "Diamond -45deg"); d2.Angle = -Math.PI / 4;
@@ -63,7 +67,9 @@ namespace OfficeIMO.Examples.Visio {
 
             // Save
             // Page 3: connector variants (straight, right-angle, curved, dynamic)
-            var page3 = doc.AddPage("Connectors", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0), scaleUnit: VisioMeasurementUnit.Centimeters);
+            var page3 = doc.AddPage("Connectors", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0));
+            page3.DefaultUnit = VisioMeasurementUnit.Centimeters;
+            page3.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
             // Add a labeled rectangle box quickly
             VisioShape MakeBox(double x, double y, double w, double h, string text, Color fill, Color line) {
                 var s = page3.AddRectangle(OfficeLength.Centimeters(x), OfficeLength.Centimeters(y), OfficeLength.Centimeters(w), OfficeLength.Centimeters(h), text);

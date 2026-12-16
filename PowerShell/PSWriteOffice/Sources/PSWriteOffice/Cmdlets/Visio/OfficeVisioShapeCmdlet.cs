@@ -75,7 +75,7 @@ public abstract class OfficeVisioShapeCmdlet : OfficeVisioTextCmdlet {
         ApplyTextStyle(shape);
         VisioShapeCommandUtilities.ApplyShapeStyle(shape, Name ?? Key, NameU,
             FillColor?.Resolve(OfficeTheme.Default).ToString(), LineColor?.Resolve(OfficeTheme.Default).ToString(),
-            LineWeight?.ToInches(), LinePattern, FillPattern, Angle.HasValue ? Angle.Value * Math.PI / 180D : null);
+            LineWeight?.ToInches(), LinePattern, FillPattern, Angle);
         context?.RegisterShape(page, Key, shape);
         WritePassThru(shape);
     }

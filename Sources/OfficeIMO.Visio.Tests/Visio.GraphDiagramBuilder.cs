@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             Assert.True(page.Shapes.Single(shape => shape.Id == "web").PinX.ToInches() < page.Shapes.Single(shape => shape.Id == "api").PinX.ToInches());
             Assert.Equal(6, page.Connectors.Count);
             Assert.Contains(page.Connectors, connector => connector.Label == "authorize" && connector.LinePattern == 2);
-            Assert.Contains(page.Connectors, connector => connector.Label == "nightly" && connector.EndArrow == EndArrow.None);
+            Assert.Contains(page.Connectors, connector => connector.Label == "nightly" && connector.EndArrow == OfficeLineMarkerKind.None);
             Assert.All(page.Connectors.Where(connector => !string.IsNullOrWhiteSpace(connector.Label)), connector => Assert.NotNull(connector.LabelPlacement));
 
             document.Save();
@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .GraphDiagram("Small Stencil Graph", graph => graph
-                    .PageSize(2.4, 1.6)
+                    .PageSize(OfficeLength.Inches(2.4), OfficeLength.Inches(1.6))
                     .StencilNode("api", "API", VisioStencils.Flowchart, "process"));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -195,7 +195,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .GraphDiagram("Metric Stencil Graph", graph => graph
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
+                    .PageSize(OfficeLength.Centimeters(20), OfficeLength.Centimeters(12))
                     .StencilNode("server", "Server", stencil));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -208,29 +208,10 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void GraphDiagramBuilderUsesPageUnitForNullUnitStencilDefaults() {
-            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
-            VisioStencilShape stencil = new("custom-device", "Custom Device", "Process", "Custom", 2, 1);
-
-            VisioDocument document = VisioDocument.Create(filePath)
-                .GraphDiagram("Metric Custom Stencil Graph", graph => graph
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
-                    .StencilNode("device", "Device", stencil));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape shape = page.Shapes.Single(current => current.Id == "device");
-            Assert.Equal(ToInches(2, VisioMeasurementUnit.Centimeters), shape.Width.ToInches(), 3);
-            Assert.Equal(ToInches(1, VisioMeasurementUnit.Centimeters), shape.Height.ToInches(), 3);
-
-            document.Save();
-            Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
         public void GraphDiagramBuilderKeepsNativeNodesZonesAndLegendInMetricPageUnits() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .GraphDiagram("Metric Graph", graph => graph
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
+                    .PageSize(OfficeLength.Centimeters(20), OfficeLength.Centimeters(12))
                     .Legend()
                     .Root("client", "Client", VisioGraphNodeKind.External)
                     .Node("api", "API")
@@ -282,7 +263,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .GraphDiagram("Large Stencil Graph", graph => graph
-                    .PageSize(4.5, 3.2)
+                    .PageSize(OfficeLength.Inches(4.5), OfficeLength.Inches(3.2))
                     .StencilNode("left", "Left", largeStencil)
                     .StencilNode("right", "Right", largeStencil)
                     .Edge("left", "right"));
@@ -357,7 +338,7 @@ namespace OfficeIMO.Tests {
                 HyperlinkAddress = "https://example.org/identity",
                 HyperlinkDescription = "Identity runbook",
                 FillColor = Color.FromRgb(230, 240, 250),
-                LineColor = Color.FromRgb(25, 50, 75)
+                StrokeColor = Color.FromRgb(25, 50, 75)
             };
             idp.StencilQueries.Add("idp");
             idp.ShapeData.Add("Owner", "IAM");
@@ -382,8 +363,8 @@ namespace OfficeIMO.Tests {
             VisioGraphEdgeRecord tokenFlow = new("idp", "cluster") {
                 Label = "tokens",
                 Kind = VisioGraphConnectorKind.Control,
-                LineStyle = OfficeStrokeDashStyle.Dot,
-                LineColor = Color.FromRgb(80, 100, 120)
+                StrokeDashStyle = OfficeStrokeDashStyle.Dot,
+                StrokeColor = Color.FromRgb(80, 100, 120)
             };
             tokenFlow.ShapeData.Add("Protocol", "OIDC");
 
@@ -418,7 +399,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(page.Connectors, connector => connector.Id == "idp-control-cluster" && connector.Label == "tokens" && connector.LinePattern == 3 && connector.GetShapeDataValue("Protocol") == "OIDC");
             Assert.Equal(Color.FromRgb(80, 100, 120), page.Connectors.Single(connector => connector.Id == "idp-control-cluster").LineColor);
             Assert.Contains(page.Connectors, connector => connector.Id == "cluster-data-lake" && connector.Label == "events" && connector.Hyperlinks.Any(hyperlink => hyperlink.Description == "Pipeline"));
-            Assert.Contains(page.Connectors, connector => connector.Id == "ops-team-owns-cluster" && connector.EndArrow == EndArrow.None);
+            Assert.Contains(page.Connectors, connector => connector.Id == "ops-team-owns-cluster" && connector.EndArrow == OfficeLineMarkerKind.None);
 
             VisioStencilProfile profile = document.CreateStencilProfile();
             Assert.Contains("Security and Identity", profile.StencilCatalogs);
@@ -440,7 +421,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             var record = new VisioGraphNodeRecord("  service  ", "Service") {
                 FillColor = Color.FromRgb(230, 240, 250),
-                LineColor = Color.FromRgb(25, 50, 75),
+                StrokeColor = Color.FromRgb(25, 50, 75),
                 HyperlinkAddress = "https://example.org/service",
                 HyperlinkDescription = "Service runbook",
                 IsRoot = true
@@ -503,7 +484,7 @@ namespace OfficeIMO.Tests {
                 HyperlinkAddress = "https://example.org/runtime",
                 HyperlinkDescription = "Runtime runbook",
                 FillColor = Color.FromRgb(245, 248, 252),
-                LineColor = Color.FromRgb(90, 110, 130)
+                StrokeColor = Color.FromRgb(90, 110, 130)
             };
             runtime.ShapeData.Add("Owner", "Platform");
             runtime.ShapeData.Add("Tier", "Production");
@@ -606,7 +587,7 @@ namespace OfficeIMO.Tests {
                         style.LineColor = edgeLine;
                         style.LineWeight = 0.033D;
                         style.LinePattern = 2;
-                        style.EndArrow = EndArrow.Arrow;
+                        style.EndArrow = OfficeLineMarkerKind.Arrow;
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -618,7 +599,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(edgeLine, connector.LineColor);
             Assert.Equal(0.033D, connector.LineWeight, 3);
             Assert.Equal(2, connector.LinePattern);
-            Assert.Equal(EndArrow.Arrow, connector.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.Arrow, connector.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

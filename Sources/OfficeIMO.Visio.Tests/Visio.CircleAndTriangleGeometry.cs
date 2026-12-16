@@ -9,9 +9,9 @@ namespace OfficeIMO.Tests {
         public void CircleAndTriangleEmitExpectedGeometry() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             var doc = VisioDocument.Create(filePath);
-            doc.AddPage("Page-1", p => {
-                p.AddCircle("C1", x:OfficeLength.Inches( 2), y:OfficeLength.Inches( 2), diameter:OfficeLength.Inches( 1));
-                p.AddTriangle("T1", x:OfficeLength.Inches( 4), y:OfficeLength.Inches( 4), width:OfficeLength.Inches( 2), height:OfficeLength.Inches( 1));
+            doc.AddPageWith("Page-1", p => {
+                p.AddCircleAtPin("C1", pinX:OfficeLength.Inches( 2), pinY:OfficeLength.Inches( 2), diameter:OfficeLength.Inches( 1));
+                p.AddTriangleAtPin("T1", pinX:OfficeLength.Inches( 4), pinY:OfficeLength.Inches( 4), width:OfficeLength.Inches( 2), height:OfficeLength.Inches( 1));
             });
             doc.Save();
 

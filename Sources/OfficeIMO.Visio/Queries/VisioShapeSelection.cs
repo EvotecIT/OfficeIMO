@@ -90,57 +90,22 @@ namespace OfficeIMO.Visio {
             return this.ApplyStyle(style);
         }
 
-        /// <summary>
-        /// Sets stroke color, weight, and pattern on every selected shape.
-        /// </summary>
-        /// <param name="color">Line color.</param>
-        /// <param name="weight">Line weight in inches.</param>
-        /// <param name="pattern">Line pattern index.</param>
-        public VisioShapeSelection Stroke(Color color, double weight = VisioShape.DefaultLineWeight, int pattern = 1) {
-            foreach (VisioShape shape in _shapes) {
-                shape.LineColor = color;
-                shape.LineWeight = weight;
-                shape.LinePattern = pattern;
+        /// <summary>Sets the outline of every selected shape.</summary>
+        /// <param name="color">Outline color.</param>
+        /// <param name="width">Outline width, or null to keep each shape's width.</param>
+        /// <param name="dashStyle">Dash style, or null for no outline.</param>
+        public VisioShapeSelection Stroke(Color color, OfficeLength? width = null, OfficeIMO.Drawing.OfficeStrokeDashStyle? dashStyle = OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) {
+            foreach (var shape in _shapes) {
+                shape.StrokeColor = color;
+                if (width.HasValue) shape.StrokeWidth = width.Value;
+                shape.StrokeDashStyle = dashStyle;
             }
 
             return this;
         }
 
-        /// <summary>
-        /// Sets line color on every selected shape.
-        /// </summary>
-        /// <param name="color">Line color.</param>
-        public VisioShapeSelection LineColor(Color color) {
-            foreach (VisioShape shape in _shapes) {
-                shape.LineColor = color;
-            }
 
-            return this;
-        }
 
-        /// <summary>
-        /// Sets line weight on every selected shape.
-        /// </summary>
-        /// <param name="weight">Line weight in inches.</param>
-        public VisioShapeSelection LineWeight(double weight) {
-            foreach (VisioShape shape in _shapes) {
-                shape.LineWeight = weight;
-            }
-
-            return this;
-        }
-
-        /// <summary>
-        /// Sets line pattern on every selected shape.
-        /// </summary>
-        /// <param name="pattern">Line pattern index.</param>
-        public VisioShapeSelection LinePattern(int pattern) {
-            foreach (VisioShape shape in _shapes) {
-                shape.LinePattern = pattern;
-            }
-
-            return this;
-        }
 
         /// <summary>
         /// Sets or replaces a data value on every selected shape.
