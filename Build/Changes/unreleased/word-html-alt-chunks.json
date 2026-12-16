@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Html"],
+  "pr": 4563,
   "description": "Word to HTML writes embedded documents (`altChunk`), which it used to leave out without a report: HTML chunks without their scripts, event handlers, unsafe URLs or style sheets, plain-text chunks as paragraphs and Word chunks converted with the document. Chunks in other formats, such as RTF, are reported as `word-alt-chunk-not-converted`."
 }
