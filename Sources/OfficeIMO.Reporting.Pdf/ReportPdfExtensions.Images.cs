@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Drawing;
@@ -9,33 +10,47 @@ namespace OfficeIMO.Reporting.Pdf;
 public static partial class ReportPdfExtensions {
     /// <summary>Renders the report pages as images, in page order.</summary>
     /// <remarks>
-    /// Differences known from the layout, such as links an image cannot hold, are listed by
-    /// <see cref="SaveAsImages(ReportDocument, string, ReportData?, ReportImageExportOptions?, CancellationToken)"/>;
-    /// <see cref="OfficeLossPolicy.Fail"/> stops this method on them too.
+    /// Differences known from the layout, such as links an image cannot hold, go to <see cref="OfficeOutputOptions.OnReport"/>
+    /// with the images' own; <see cref="OfficeLossPolicy.Fail"/> stops this method on them.
     /// </remarks>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(this ReportDocument report, ReportData? data = null,
+    public static IReadOnlyList<OfficeImageExportResult> ToImages(this ReportDocument report,
         ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
-        var effective = ReportImageExportOptions.CreateEffective(options);
-        var result = ReportExporter.Evaluate(report, data, effective, ReportOutputs.Images, "Images", cancellationToken);
-        return RenderPages(result, effective, (pdf, pdfOptions) => pdf.ToImages(pdfOptions, cancellationToken), out _, cancellationToken);
+        return OfficeReportDelivery.Run(options, (out OfficeConversionReport conversion) => ToImages(report, options, out conversion, cancellationToken));
     }
 
-    /// <summary>Asynchronously renders the report pages as images, in page order.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this ReportDocument report, ReportData? data = null,
-        ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        Task.Run(() => report.ToImages(data, options, cancellationToken), cancellationToken);
+    /// <summary>Asynchronously renders the report pages as images, in page order, and returns them with the report.</summary>
+    /// <remarks>The report is returned rather than passed to <see cref="OfficeOutputOptions.OnReport"/>.</remarks>
+    public static Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this ReportDocument report,
+        ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(report);
+        return Task.Run(() => {
+            IReadOnlyList<OfficeImageExportResult> images = ToImages(report, options, out OfficeConversionReport conversion, cancellationToken);
+            return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images, conversion);
+        }, cancellationToken);
+    }
+
+    private static IReadOnlyList<OfficeImageExportResult> ToImages(ReportDocument report, ReportImageExportOptions? options,
+        out OfficeConversionReport conversion, CancellationToken cancellationToken) {
+        var effective = ReportImageExportOptions.CreateEffective(options);
+        var timer = Stopwatch.StartNew();
+        var result = ReportExporter.Evaluate(report, effective, ReportOutputs.Images, "Images", cancellationToken);
+        var images = RenderPages(result, effective, (pdf, pdfOptions) => pdf.ToImages(pdfOptions, cancellationToken), out var fitted, cancellationToken);
+        conversion = new OfficeConversionReport("Report", effective.Format.ToString().ToUpperInvariant(), null, images.Count, timer.Elapsed,
+            ReportExporter.Merge(result, ReportOutputs.Images, fitted.Concat(images.SelectMany(image => image.Diagnostics))));
+        return images;
+    }
 
     /// <summary>Saves one image per page in a folder, which is created when missing.</summary>
     /// <returns>The folder, the number of images and every difference from the report's layout.</returns>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
-    public static OfficeConversionReport SaveAsImages(this ReportDocument report, string folderPath, ReportData? data = null,
+    public static OfficeConversionReport SaveAsImages(this ReportDocument report, string folderPath,
         ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
         var effective = ReportImageExportOptions.CreateEffective(options);
         var timer = Stopwatch.StartNew();
-        var result = ReportExporter.Evaluate(report, data, effective, ReportOutputs.Images, "Images", cancellationToken);
+        var result = ReportExporter.Evaluate(report, effective, ReportOutputs.Images, "Images", cancellationToken);
         var saved = RenderPages(result, effective, (pdf, pdfOptions) => pdf.SaveAsImages(folderPath, pdfOptions, cancellationToken),
             out var fitted, cancellationToken);
         return new OfficeConversionReport("Report", effective.Format.ToString().ToUpperInvariant(), Path.GetFullPath(folderPath), saved.ItemsWritten,
@@ -44,9 +59,9 @@ public static partial class ReportPdfExtensions {
 
     /// <summary>Asynchronously saves one image per page in a folder, which is created when missing.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
-    public static Task<OfficeConversionReport> SaveAsImagesAsync(this ReportDocument report, string folderPath, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsImagesAsync(this ReportDocument report, string folderPath,
         ReportImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        Task.Run(() => report.SaveAsImages(folderPath, data, options, cancellationToken), cancellationToken);
+        Task.Run(() => report.SaveAsImages(folderPath, options, cancellationToken), cancellationToken);
 
     internal static T RenderPages<T>(ReportResult report, ReportImageExportOptions source, Func<PdfDocument, PdfImageExportOptions, T> render,
         out List<OfficeDiagnostic> fitted, CancellationToken token) {

@@ -3,3 +3,9 @@
 *REMOVED*static OfficeIMO.Reporting.Rdl.RdlExportExtensions.SaveAsRdlAsync(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! destination, OfficeIMO.Reporting.Rdl.RdlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.Reporting.Rdl.RdlExportExtensions.SaveAsRdl(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! stream, OfficeIMO.Reporting.Rdl.RdlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.Reporting.Rdl.RdlExportExtensions.SaveAsRdlAsync(this OfficeIMO.Reporting.ReportDocument! report, System.IO.Stream! stream, OfficeIMO.Reporting.Rdl.RdlExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputCharacters.get -> int
+*REMOVED*OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputCharacters.set -> void
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxXmlCharacters.get -> long
+OfficeIMO.Reporting.Rdl.RdlReportLoadOptions.MaxXmlCharacters.set -> void

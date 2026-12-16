@@ -9,45 +9,45 @@ internal readonly record struct ReportWritten(long Items, IEnumerable<OfficeDiag
 
 /// <summary>The steps every report output shares: evaluate, write into a bounded buffer, apply the loss policy, then commit.</summary>
 internal static class ReportExporter {
-    internal static OfficeConversionReport Save(ReportDocument report, string path, ReportData? data, OfficeOutputOptions options,
+    internal static OfficeConversionReport Save(ReportDocument report, string path, OfficeOutputOptions options,
         ReportOutputs output, string target, Func<ReportResult, Stream, CancellationToken, ReportWritten> write, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string destination = Path.GetFullPath(path);
-        var (bytes, conversion) = Build(report, data, options, output, target, write, token);
+        var (bytes, conversion) = Build(report, options, output, target, write, token);
         Saving(options, destination);
         token.ThrowIfCancellationRequested();
         string written = OfficeImageExportPath.CommitAllBytes(destination, bytes, options.FileConflict);
         return Complete(options, conversion.WithOutputPath(written), bytes);
     }
 
-    internal static async Task<OfficeConversionReport> SaveAsync(ReportDocument report, string path, ReportData? data, OfficeOutputOptions options,
+    internal static async Task<OfficeConversionReport> SaveAsync(ReportDocument report, string path, OfficeOutputOptions options,
         ReportOutputs output, string target, Func<ReportResult, Stream, CancellationToken, ReportWritten> write, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string destination = Path.GetFullPath(path);
         // Layout and rendering are processor work. An asynchronous save must not hold the calling thread, such as a user interface.
-        var (bytes, conversion) = await Task.Run(() => Build(report, data, options, output, target, write, token), token).ConfigureAwait(false);
+        var (bytes, conversion) = await Task.Run(() => Build(report, options, output, target, write, token), token).ConfigureAwait(false);
         Saving(options, destination);
         string written = await OfficeImageExportPath.CommitAllBytesAsync(destination, bytes, options.FileConflict, token).ConfigureAwait(false);
         return Complete(options, conversion.WithOutputPath(written), bytes);
     }
 
-    internal static OfficeConversionReport Save(ReportDocument report, Stream destination, ReportData? data, OfficeOutputOptions options,
+    internal static OfficeConversionReport Save(ReportDocument report, Stream destination, OfficeOutputOptions options,
         ReportOutputs output, string target, Func<ReportResult, Stream, CancellationToken, ReportWritten> write, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
-        var (bytes, conversion) = Build(report, data, options, output, target, write, token);
+        var (bytes, conversion) = Build(report, options, output, target, write, token);
         Saving(options, null);
         OfficeStreamWriter.WriteAllBytes(destination, bytes, token);
         return Complete(options, conversion, bytes);
     }
 
-    internal static async Task<OfficeConversionReport> SaveAsync(ReportDocument report, Stream destination, ReportData? data, OfficeOutputOptions options,
+    internal static async Task<OfficeConversionReport> SaveAsync(ReportDocument report, Stream destination, OfficeOutputOptions options,
         ReportOutputs output, string target, Func<ReportResult, Stream, CancellationToken, ReportWritten> write, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(destination);
-        var (bytes, conversion) = await Task.Run(() => Build(report, data, options, output, target, write, token), token).ConfigureAwait(false);
+        var (bytes, conversion) = await Task.Run(() => Build(report, options, output, target, write, token), token).ConfigureAwait(false);
         Saving(options, null);
         await OfficeStreamWriter.WriteAllBytesAsync(destination, bytes, token).ConfigureAwait(false);
         return Complete(options, conversion, bytes);
@@ -64,20 +64,20 @@ internal static class ReportExporter {
     }
 
     /// <summary>Evaluates the report for one output and stops early when the layout alone already breaks the loss policy.</summary>
-    internal static ReportResult Evaluate(ReportDocument report, ReportData? data, OfficeOutputOptions options, ReportOutputs output,
+    internal static ReportResult Evaluate(ReportDocument report, OfficeOutputOptions options, ReportOutputs output,
         string target, CancellationToken token) {
         options.Progress?.Report(new OfficeProgress(OfficeProgressStage.Rendering, 0));
-        var result = report.Evaluate(output, data, options.Culture, token);
+        var result = report.Evaluate(output, options.Culture, token);
         if (options.LossPolicy == OfficeLossPolicy.Fail) {
             new OfficeConversionReport("Report", target, diagnostics: Merge(result, output, null)).ThrowIfLoss();
         }
         return result;
     }
 
-    private static (byte[] Bytes, OfficeConversionReport Report) Build(ReportDocument report, ReportData? data, OfficeOutputOptions options,
+    private static (byte[] Bytes, OfficeConversionReport Report) Build(ReportDocument report, OfficeOutputOptions options,
         ReportOutputs output, string target, Func<ReportResult, Stream, CancellationToken, ReportWritten> write, CancellationToken token) {
         var timer = Stopwatch.StartNew();
-        var result = Evaluate(report, data, options, output, target, token);
+        var result = Evaluate(report, options, output, target, token);
         using var buffer = new OfficeBoundedMemoryStream(Math.Min(options.MaxOutputBytes, int.MaxValue));
         var written = write(result, buffer, token);
         token.ThrowIfCancellationRequested();

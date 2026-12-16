@@ -9,8 +9,8 @@ public sealed class CrystalReportLoadOptions {
 
     /// <summary>New settings with lower limits for files from outside sources. Change them freely.</summary>
     public static CrystalReportLoadOptions UntrustedDefaults => new() {
+        MaxInputBytes = 16 * 1024 * 1024,
         Limits = new LegacyImportLimits {
-            MaxInputBytes = 16 * 1024 * 1024,
             MaxTextCharacters = 1024 * 1024,
             MaxRecords = 250_000,
             MaxItems = 50_000,

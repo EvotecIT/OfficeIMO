@@ -10,7 +10,7 @@ public static partial class CrystalReport {
     /// <param name="path">The .rpt file.</param>
     /// <param name="options">Load settings, such as the format key and whether to use the saved data. Null uses the defaults.</param>
     /// <param name="cancellationToken">Cancels loading.</param>
-    /// <remarks>No database connection is opened. Supply the rows when saving, or set <see cref="CrystalReportLoadOptions.UseSavedData"/>.</remarks>
+    /// <remarks>No database connection is opened. Attach the rows with <see cref="ReportDocument.WithData"/>, or set <see cref="CrystalReportLoadOptions.UseSavedData"/>.</remarks>
     /// <exception cref="ReportException">The file is not a supported report, or it is encrypted and no format key was supplied.</exception>
     public static ReportDocument Load(string path, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);

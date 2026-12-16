@@ -38,7 +38,7 @@ sales.Rows.Add("North", 10m);
 sales.Rows.Add("South", 7.5m);
 
 var report = RdlReport.Load("RegionalSales.rdlc");
-report.SaveAsPdf("RegionalSales.pdf", new ReportData(sales));
+report.WithData(new ReportData(sales)).SaveAsPdf("RegionalSales.pdf");
 ```
 
 The other output packages add `SaveAsExcel`, `SaveAsWord`, `SaveAsHtml`, `SaveAsRtf` and `SaveAsCsv` in the same shape. Each returns a report of the differences from the original layout.

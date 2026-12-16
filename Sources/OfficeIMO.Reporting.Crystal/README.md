@@ -55,7 +55,7 @@ byte[] key = File.ReadAllBytes("crystal-format.key");
 var live = CrystalReport.Load("Orders.rpt", new CrystalReportLoadOptions { FormatKey = key });
 using var orders = live.CreateDataTable(live.DatasetNames[0]);
 // Fill the table from your own source.
-live.SaveAsPdf("Orders.pdf", new ReportData(orders));
+live.WithData(new ReportData(orders)).SaveAsPdf("Orders.pdf");
 ```
 
 OfficeIMO never connects to the report's database or runs its commands. `DefaultPaperSize` fills in a paper size the report leaves to the printer, and `SubstitutePrinterFonts` accepts replacement fonts for printer fonts. `CrystalReportLoadOptions.UntrustedDefaults` lowers the limits for files you don't control.

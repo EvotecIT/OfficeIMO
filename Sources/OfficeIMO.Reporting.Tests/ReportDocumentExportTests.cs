@@ -22,7 +22,7 @@ public sealed class ReportDocumentExportTests {
         string path = folder.File("sales.pdf");
         using var rows = Sales();
 
-        var written = RdlReport.Load(ReportPath).SaveAsPdf(path, new ReportData(rows));
+        var written = RdlReport.Load(ReportPath).WithData(new ReportData(rows)).SaveAsPdf(path);
 
         Assert.Equal(path, written.OutputPath);
         Assert.Equal(1, written.ItemsWritten);
@@ -30,7 +30,7 @@ public sealed class ReportDocumentExportTests {
         Assert.Contains("North", pdf.ExtractText());
         var report = await RdlReport.LoadAsync(ReportPath);
         using var stream = new MemoryStream();
-        await report.SaveAsPdfAsync(stream, new ReportData(rows));
+        await report.WithData(new ReportData(rows)).SaveAsPdfAsync(stream);
         Assert.Equal("%PDF"u8.ToArray(), stream.ToArray().Take(4));
     }
 
@@ -42,7 +42,7 @@ public sealed class ReportDocumentExportTests {
 
         Assert.Equal(1, report.CountPages());
         Assert.Equal(3, report.ToDataTable().Rows.Count);
-        Assert.Same(report.Evaluate(ReportOutputs.Pdf, null, null, default), report.Evaluate(ReportOutputs.Images, null, null, default));
+        Assert.Same(report.Evaluate(ReportOutputs.Pdf, null, default), report.Evaluate(ReportOutputs.Images, null, default));
         using var workbookStream = new MemoryStream();
         report.SaveAsExcel(workbookStream);
         using var workbook = ExcelDocument.Load(workbookStream);
@@ -67,8 +67,10 @@ public sealed class ReportDocumentExportTests {
         Assert.DoesNotContain("report-page", Html(ReportHtmlLayout.Responsive));
         Assert.Contains("7,5", Html(ReportHtmlLayout.Pages, culture));
         Assert.DoesNotContain("7,5", Html(ReportHtmlLayout.Pages, CultureInfo.GetCultureInfo("en-US")));
-        var image = Assert.Single(report.ToImages(options: new ReportImageExportOptions { Scale = 2, Culture = culture }));
+        var reports = new List<OfficeConversionReport>();
+        var image = Assert.Single(report.ToImages(new ReportImageExportOptions { Scale = 2, Culture = culture, OnReport = reports.Add }));
         Assert.Equal(OfficeImageExportFormat.Png, image.Format);
+        Assert.Equal(1, Assert.Single(reports).ItemsWritten);
     }
 
     [Fact]
@@ -79,13 +81,13 @@ public sealed class ReportDocumentExportTests {
         using var rows = Sales();
         var report = RdlReport.Load(ReportPath);
 
-        Assert.Throws<IOException>(() => report.SaveAsWord(path, new ReportData(rows),
+        Assert.Throws<IOException>(() => report.WithData(new ReportData(rows)).SaveAsWord(path,
             new ReportWordExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
         Assert.Throws<ReportException>(() => report.SaveAsWord(path));
-        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => report.SaveAsWord(path, new ReportData(rows), new ReportWordExportOptions { MaxOutputBytes = 10 })).LimitName);
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => report.WithData(new ReportData(rows)).SaveAsWord(path, new ReportWordExportOptions { MaxOutputBytes = 10 })).LimitName);
         Assert.Equal("existing", File.ReadAllText(path));
 
-        var renamed = report.SaveAsWord(path, new ReportData(rows), new ReportWordExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });
+        var renamed = report.WithData(new ReportData(rows)).SaveAsWord(path, new ReportWordExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });
         Assert.NotEqual(path, renamed.OutputPath);
         Assert.True(File.Exists(renamed.OutputPath));
         Assert.Equal("existing", File.ReadAllText(path));
@@ -97,16 +99,16 @@ public sealed class ReportDocumentExportTests {
         using var source = new MemoryStream(Encoding.UTF8.GetBytes(File.ReadAllText(ReportPath).Replace("</DataSets>", second)));
         var report = RdlReport.Load(source);
         using var rows = Sales();
-        Assert.Equal("Sales", Assert.Throws<ReportException>(() => report.CountPages(new ReportData(rows))).Location);
+        Assert.Equal("Sales", Assert.Throws<ReportException>(() => report.WithData(new ReportData(rows)).CountPages()).Location);
 
         using var tables = new DataSet();
         rows.TableName = "Sales";
         tables.Tables.Add(rows);
         tables.Tables.Add("Costs").Columns.Add("Value", typeof(int));
-        Assert.Equal(1, report.CountPages(new ReportData(tables)));
+        Assert.Equal(1, report.WithData(new ReportData(tables)).CountPages());
         using var output = new MemoryStream();
-        Assert.Equal("REPORT_DATASET_REQUIRED", Assert.Throws<ReportException>(() => report.SaveAsCsv(output, new ReportData(tables))).Code);
-        Assert.Equal(3, report.SaveAsCsv(output, new ReportData(tables), new ReportCsvExportOptions { DatasetName = "Sales" }).ItemsWritten);
+        Assert.Equal("REPORT_DATASET_REQUIRED", Assert.Throws<ReportException>(() => report.WithData(new ReportData(tables)).SaveAsCsv(output)).Code);
+        Assert.Equal(3, report.WithData(new ReportData(tables)).SaveAsCsv(output, new ReportCsvExportOptions { DatasetName = "Sales" }).ItemsWritten);
     }
 
     private static DataTable Sales() {

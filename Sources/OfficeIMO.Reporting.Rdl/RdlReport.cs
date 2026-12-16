@@ -26,7 +26,7 @@ public static partial class RdlReport {
     /// <param name="path">The .rdl or .rdlc file.</param>
     /// <param name="options">Load settings. Null uses the defaults.</param>
     /// <param name="cancellationToken">Cancels loading.</param>
-    /// <remarks>No query runs and no data connection is opened. Supply the rows when saving.</remarks>
+    /// <remarks>No query runs and no data connection is opened. Attach the rows with <see cref="ReportDocument.WithData"/>.</remarks>
     /// <exception cref="ReportException">The file is not well-formed, or it uses a report feature the engine does not support.</exception>
     public static ReportDocument Load(string path, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -38,9 +38,12 @@ public static partial class RdlReport {
     /// <summary>Loads an RDL or RDLC report from the current stream position and leaves the stream open.</summary>
     /// <exception cref="ReportException">The stream is not well-formed, or it uses a report feature the engine does not support.</exception>
     public static ReportDocument Load(Stream stream, RdlReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
         options ??= new RdlReportLoadOptions();
         options.Validate();
-        XDocument document = ReadDocument(stream, cancellationToken, options.MaxInputCharacters);
+        byte[] bytes = OfficeStreamReader.ReadRemainingBytes(stream, cancellationToken, options.ReadLimit);
+        using var buffer = new MemoryStream(bytes, writable: false);
+        XDocument document = ReadDocument(buffer, cancellationToken, options.MaxXmlCharacters);
         cancellationToken.ThrowIfCancellationRequested();
         return new RdlReader(document, cancellationToken).Read();
     }
@@ -60,13 +63,12 @@ public static partial class RdlReport {
         ArgumentNullException.ThrowIfNull(stream);
         options ??= new RdlReportLoadOptions();
         options.Validate();
-        // No supported encoding needs more than four bytes per character, and none has a longer byte order mark.
-        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, 4L * options.MaxInputCharacters + 4).ConfigureAwait(false);
+        byte[] bytes = await OfficeStreamReader.ReadRemainingBytesAsync(stream, cancellationToken, options.ReadLimit).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }
 
-    private static XDocument ReadDocument(Stream source, CancellationToken token = default, int maxCharacters = MaxXmlCharacters) {
+    private static XDocument ReadDocument(Stream source, CancellationToken token = default, long maxCharacters = MaxXmlCharacters) {
         ArgumentNullException.ThrowIfNull(source);
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,

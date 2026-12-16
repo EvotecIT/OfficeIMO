@@ -10,7 +10,6 @@ public static partial class ReportExcelExtensions {
     /// <summary>Saves the report as an Excel workbook.</summary>
     /// <param name="report">The loaded report.</param>
     /// <param name="path">The file to write. An existing file stays untouched when the export fails.</param>
-    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="ReportDocument.WithData"/> or saved in the report.</param>
     /// <param name="options">Output settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the export.</param>
     /// <returns>What was written and every difference from the report's layout.</returns>
@@ -19,10 +18,10 @@ public static partial class ReportExcelExtensions {
     /// worksheets may need small changes to box and font sizes so every value gets its own cell; the returned report lists them,
     /// and <see cref="OfficeLossPolicy.Fail"/> stops the export instead.
     /// </remarks>
-    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, string path, ReportData? data = null,
+    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, string path,
         ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportExcelExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, path, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+        return ReportExporter.Save(report, path, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
     }
 
     /// <summary>Writes the report as an Excel workbook to a stream and leaves the stream open.</summary>
@@ -31,24 +30,24 @@ public static partial class ReportExcelExtensions {
     /// worksheets may need small changes to box and font sizes so every value gets its own cell; the returned report lists them,
     /// and <see cref="OfficeLossPolicy.Fail"/> stops the export instead.
     /// </remarks>
-    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, Stream stream, ReportData? data = null,
+    public static OfficeConversionReport SaveAsExcel(this ReportDocument report, Stream stream,
         ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportExcelExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, stream, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+        return ReportExporter.Save(report, stream, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report as an Excel workbook.</summary>
-    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, string path, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, string path,
         ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportExcelExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, path, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+        return ReportExporter.SaveAsync(report, path, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
     }
 
     /// <summary>Asynchronously writes the report as an Excel workbook to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, Stream stream, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsExcelAsync(this ReportDocument report, Stream stream,
         ReportExcelExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportExcelExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, stream, data, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
+        return ReportExporter.SaveAsync(report, stream, effective, OutputFor(effective), "Excel", WriterFor(effective), cancellationToken);
     }
 
     private static ReportOutputs OutputFor(ReportExcelExportOptions options) =>

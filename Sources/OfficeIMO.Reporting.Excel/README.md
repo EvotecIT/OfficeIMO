@@ -19,9 +19,9 @@ sales.Columns.Add("Amount", typeof(decimal));
 sales.Rows.Add("North", 10m);
 
 var report = RdlReport.Load("RegionalSales.rdlc");
-var data = new ReportData(sales);
-report.SaveAsExcel("Rows.xlsx", data);
-report.SaveAsExcel("Pages.xlsx", data, new ReportExcelExportOptions { Layout = ReportExcelLayout.Pages });
+var filled = report.WithData(new ReportData(sales));
+filled.SaveAsExcel("Rows.xlsx");
+filled.SaveAsExcel("Pages.xlsx", new ReportExcelExportOptions { Layout = ReportExcelLayout.Pages });
 ```
 
 `Data`, the default, writes the rows as typed tables. `Pages` writes one worksheet per report page with the printed layout.

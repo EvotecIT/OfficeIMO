@@ -19,8 +19,8 @@ sales.Columns.Add("Amount", typeof(decimal));
 sales.Rows.Add("North", 10m);
 
 var report = RdlReport.Load("RegionalSales.rdlc");
-var data = new ReportData(sales);
-report.SaveAsCsv("Sales.csv", data);
+var filled = report.WithData(new ReportData(sales));
+filled.SaveAsCsv("Sales.csv");
 ```
 
 The file holds the rows after the report has filtered and sorted them. Set `ReportCsvExportOptions.DatasetName` when the report has several datasets.

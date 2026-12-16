@@ -35,14 +35,14 @@ public static partial class CrystalReport {
         return ReadFormulas(source, options, cancellationToken);
     }
 
-    /// <summary>Reads the formulas of the main report, including ones the engine cannot run. Leaves the source open.</summary>
-    public static IReadOnlyList<CrystalFormula> ReadFormulas(Stream source, CrystalReportLoadOptions? options = null,
+    /// <summary>Reads the formulas of the main report, including ones the engine cannot run. Leaves the stream open.</summary>
+    public static IReadOnlyList<CrystalFormula> ReadFormulas(Stream stream, CrystalReportLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
         return ReadNative(() => CrystalReportProgram.ReadFormulas(
-            ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
+            ReadDefinitionPayload(stream, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
     }
 
     /// <summary>Reads the parameters of the main report without running formulas or reading saved values.</summary>
@@ -54,15 +54,15 @@ public static partial class CrystalReport {
         return ReadParameters(source, options, cancellationToken);
     }
 
-    /// <summary>Reads the parameters of the main report and leaves the source open.</summary>
+    /// <summary>Reads the parameters of the main report and leaves the stream open.</summary>
     /// <remarks>Throws for an unsupported declaration instead of returning a partial list. Does not check prompt values or bindings.</remarks>
-    public static IReadOnlyList<ReportParameter> ReadParameters(Stream source, CrystalReportLoadOptions? options = null,
+    public static IReadOnlyList<ReportParameter> ReadParameters(Stream stream, CrystalReportLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
         var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
         return ReadNative(() => CrystalParameterReader.ReadRootDeclarations(
-            ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
+            ReadDefinitionPayload(stream, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
     }
 
     /// <summary>Reads the rows saved in the report, before any report filter, sorting or formula.</summary>
@@ -78,13 +78,13 @@ public static partial class CrystalReport {
         return ReadSavedRecords(source, options, cancellationToken);
     }
 
-    /// <summary>Reads the rows saved in the report, before any report filter, sorting or formula. Leaves the source open.</summary>
+    /// <summary>Reads the rows saved in the report, before any report filter, sorting or formula. Leaves the stream open.</summary>
     /// <remarks>The result can contain rows that the report itself hides.</remarks>
     /// <exception cref="ReportException">The file has no readable saved rows, or they are encrypted and no format key was supplied.</exception>
-    public static DataTable ReadSavedRecords(Stream source, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(source);
+    public static DataTable ReadSavedRecords(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
         cancellationToken.ThrowIfCancellationRequested();
-        return ReadNative(() => ReadSavedData(source, options?.FormatKey, (options ?? new CrystalReportLoadOptions()).EffectiveLimits(), cancellationToken));
+        return ReadNative(() => ReadSavedData(stream, options?.FormatKey, (options ?? new CrystalReportLoadOptions()).EffectiveLimits(), cancellationToken));
     }
 
     private static T ReadNative<T>(Func<T> read) {

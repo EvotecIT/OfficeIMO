@@ -19,8 +19,8 @@ sales.Columns.Add("Amount", typeof(decimal));
 sales.Rows.Add("North", 10m);
 
 var report = RdlReport.Load("RegionalSales.rdlc");
-var data = new ReportData(sales);
-report.SaveAsRtf("Sales.rtf", data);
+var filled = report.WithData(new ReportData(sales));
+filled.SaveAsRtf("Sales.rtf");
 ```
 
 The text is laid out again by the program that opens it, so page breaks can move. The returned report lists anything left out, such as page numbers.

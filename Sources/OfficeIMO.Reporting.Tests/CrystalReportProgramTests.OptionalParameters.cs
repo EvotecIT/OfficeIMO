@@ -59,6 +59,12 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void UntrustedDefaultsLowerTheFileSizeTheReadersCheck() {
+        long untrusted = CrystalReportLoadOptions.UntrustedDefaults.EffectiveLimits().MaxInputBytes;
+        Assert.True(untrusted < new CrystalReportLoadOptions().EffectiveLimits().MaxInputBytes);
+    }
+
+    [Fact]
     public void CrystalOptionalMembershipFiltersPreserveTypedValuesAndPreparedSelections() {
         using var source = OptionalParameterReport();
         var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 200);

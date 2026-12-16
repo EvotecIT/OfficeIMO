@@ -15,11 +15,11 @@ public sealed partial class ReportDocument {
         _bound = bound;
     }
 
-    /// <summary>Returns this report with its data attached, so several saves share one evaluation.</summary>
+    /// <summary>Returns this report with its data attached. Every save, page count and dataset read uses the attached data.</summary>
     /// <remarks>
-    /// The rows and settings are copied now; later changes to <paramref name="data"/> have no effect. The subreport resolver
-    /// runs once for all saves that use the same culture. Use this to preview a report and then save it, or to write several
-    /// formats from the same rows. A single save can take the data directly.
+    /// The rows and settings are copied now; later changes to <paramref name="data"/> have no effect, and the report this is called
+    /// on keeps its own data. Saves of the returned report share one evaluation: the subreport resolver runs once for all saves that
+    /// use the same culture. Without attached data, a report uses the rows saved in it, if any.
     /// </remarks>
     /// <exception cref="ReportException">The rows exceed the limits in <paramref name="data"/>.</exception>
     public ReportDocument WithData(ReportData data) {
@@ -28,17 +28,17 @@ public sealed partial class ReportDocument {
     }
 
     /// <summary>Lays the report out and returns its number of pages.</summary>
-    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="WithData"/> or saved in the report.</param>
     /// <param name="cancellationToken">Cancels the evaluation.</param>
-    public int CountPages(ReportData? data = null, CancellationToken cancellationToken = default) =>
-        Evaluate(ReportOutputs.Pdf, data, null, cancellationToken).PageCount;
+    /// <remarks>The report uses the data attached by <see cref="WithData"/> or, without it, the rows saved in the report.</remarks>
+    public int CountPages(CancellationToken cancellationToken = default) =>
+        Evaluate(ReportOutputs.Pdf, null, cancellationToken).PageCount;
 
     /// <summary>Evaluates a dataset, including the report's filters, sorting and formulas, and returns its rows as a new table.</summary>
     /// <param name="datasetName">The dataset to return, or null when the report has only one.</param>
-    /// <param name="data">The rows and parameter values, or null to use the ones attached by <see cref="WithData"/> or saved in the report.</param>
     /// <param name="cancellationToken">Cancels the evaluation.</param>
-    public DataTable ToDataTable(string? datasetName = null, ReportData? data = null, CancellationToken cancellationToken = default) {
-        var result = Evaluate(ReportOutputs.Csv, data, null, cancellationToken);
+    /// <remarks>The report uses the data attached by <see cref="WithData"/> or, without it, the rows saved in the report.</remarks>
+    public DataTable ToDataTable(string? datasetName = null, CancellationToken cancellationToken = default) {
+        var result = Evaluate(ReportOutputs.Csv, null, cancellationToken);
         return result.GetDataset(datasetName ?? OnlyDataset()).Copy();
     }
 
@@ -48,10 +48,9 @@ public sealed partial class ReportDocument {
             "The report has " + DatasetNames.Count.ToString(CultureInfo.InvariantCulture) + " datasets. Name the one to write.");
 
     /// <summary>Evaluates what one output needs. Presentation differences are recorded as losses instead of stopping here.</summary>
-    internal ReportResult Evaluate(ReportOutputs output, ReportData? data, CultureInfo? culture, CancellationToken token) {
+    internal ReportResult Evaluate(ReportOutputs output, CultureInfo? culture, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (data is null && _bound is { } bound) return bound.Evaluate(this, output, culture, token);
-        var input = data ?? new ReportData();
-        return Compile(output, OfficeLossPolicy.Report).Prepare(input, culture, token).Run(token);
+        if (_bound is { } bound) return bound.Evaluate(this, output, culture, token);
+        return Compile(output, OfficeLossPolicy.Report).Prepare(new ReportData(), culture, token).Run(token);
     }
 }

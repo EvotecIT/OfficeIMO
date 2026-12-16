@@ -176,9 +176,9 @@ public sealed class RdlPageAndParameterTests {
         using var html = new MemoryStream();
         using var word = new MemoryStream();
 
-        report.SaveAsPdf(pdf, rows);
-        report.SaveAsHtml(html, rows);
-        report.SaveAsWord(word, rows);
+        report.WithData(rows).SaveAsPdf(pdf);
+        report.WithData(rows).SaveAsHtml(html);
+        report.WithData(rows).SaveAsWord(word);
 
         using var document = PdfDocument.Load(pdf.ToArray());
         string text = document.ExtractText();
