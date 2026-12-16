@@ -3,6 +3,36 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
+        /// <summary>The labels Word shows for the notes of one conversion, by note id.</summary>
+        private sealed class NoteMarks {
+            private readonly Dictionary<(bool Endnote, long Id), (string Label, WordNoteLabels Section)> marks = new();
+
+            internal NoteMarks(WordDocument document) => Labels = new WordNoteLabels(document);
+
+            internal WordNoteLabels Labels { get; set; }
+
+            /// <summary>
+            /// The label of a note, numbered at its first reference. A custom mark replaces the number and
+            /// takes none; an empty one keeps a number so the reference stays a usable link.
+            /// </summary>
+            internal string Assign(bool endnote, long id, OfficeXmlNode reference, Func<OfficeXmlNode, bool>? visible,
+                WordNoteLabels? section = null) {
+                if (marks.TryGetValue((endnote, id), out var existing)) return existing.Label;
+                section ??= Labels;
+                string? custom = reference.Exists && WordNoteLabels.HasCustomMark(reference) ? WordNoteLabels.CustomMarkText(reference, visible) : null;
+                string label = string.IsNullOrEmpty(custom) ? section.Next(endnote) : custom!;
+                marks[(endnote, id)] = (label, section);
+                return label;
+            }
+
+            internal WordNoteLabels SectionFor(bool endnote, long id) => marks[(endnote, id)].Section;
+
+            internal string Label(bool endnote, long id, int number) =>
+                marks.TryGetValue((endnote, id), out var mark)
+                    ? mark.Label
+                    : number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         private static bool TryAppendNoteReference(
             IDocument htmlDoc,
             WordParagraph run,
@@ -13,7 +43,8 @@ namespace OfficeIMO.Word.Html {
             Dictionary<long, int> footnoteMap,
             List<(int Number, WordEndNote Note)> endnotes,
             Dictionary<long, int> endnoteMap,
-            OfficeXmlNode artifactElement = default) {
+            NoteMarks noteMarks,
+            OfficeXmlNode artifactElement, Func<OfficeXmlNode, bool>? visible) {
             if (!processNotes) {
                 return false;
             }
@@ -29,6 +60,8 @@ namespace OfficeIMO.Word.Html {
                 var note = footnote;
                 if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs?.Skip(1).Select(r => r.Text))) {
                     long id = note.ReferenceId ?? 0;
+                    OfficeXmlNode reference = artifactElement.IsW("footnoteReference") ? artifactElement : run.RunNode().WChild("footnoteReference");
+                    string label = noteMarks.Assign(false, id, reference, visible);
                     if (!footnoteMap.TryGetValue(id, out int number)) {
                         number = footnotes.Count + 1;
                         footnoteMap[id] = number;
@@ -39,7 +72,7 @@ namespace OfficeIMO.Word.Html {
                     string numberText = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     SetOutputAttribute(htmlDoc, a, "href", "#fn" + numberText, "FootnoteReference:href");
                     SetOutputAttribute(htmlDoc, a, "id", "fnref" + numberText, "FootnoteReference:id");
-                    SetOutputText(htmlDoc, a, numberText, "FootnoteReference:text");
+                    SetOutputText(htmlDoc, a, label, "FootnoteReference:text");
                     sup.AppendChild(a);
                     nodes.Add(sup);
                 }
@@ -58,6 +91,8 @@ namespace OfficeIMO.Word.Html {
                 var note = endnote;
                 if (!TryReplaceLastNodeWithAbbreviation(run.CharacterStyleId, htmlDoc, nodes, note.Paragraphs?.Skip(1).Select(r => r.Text))) {
                     long id = note.ReferenceId ?? 0;
+                    OfficeXmlNode reference = artifactElement.IsW("endnoteReference") ? artifactElement : run.RunNode().WChild("endnoteReference");
+                    string label = noteMarks.Assign(true, id, reference, visible);
                     if (!endnoteMap.TryGetValue(id, out int number)) {
                         number = endnotes.Count + 1;
                         endnoteMap[id] = number;
@@ -68,7 +103,7 @@ namespace OfficeIMO.Word.Html {
                     string numberText = number.ToString(System.Globalization.CultureInfo.InvariantCulture);
                     SetOutputAttribute(htmlDoc, a, "href", "#en" + numberText, "EndnoteReference:href");
                     SetOutputAttribute(htmlDoc, a, "id", "enref" + numberText, "EndnoteReference:id");
-                    SetOutputText(htmlDoc, a, numberText, "EndnoteReference:text");
+                    SetOutputText(htmlDoc, a, label, "EndnoteReference:text");
                     sup.AppendChild(a);
                     nodes.Add(sup);
                 }
@@ -164,24 +199,30 @@ namespace OfficeIMO.Word.Html {
         private static void DiscoverTransitiveNotes(
             List<(int Number, WordFootNote Note)> footnotes, Dictionary<long, int> footnoteMap,
             List<(int Number, WordEndNote Note)> endnotes, Dictionary<long, int> endnoteMap,
-            WordHtmlExportOptions options, CancellationToken cancellationToken) {
+            NoteMarks noteMarks, WordHtmlExportOptions options, CancellationToken cancellationToken) {
             int footIndex = 0, endIndex = 0;
             while (footIndex < footnotes.Count || endIndex < endnotes.Count) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (footIndex < footnotes.Count)
-                    Scan(footnotes[footIndex++].Note.Paragraphs?.Skip(1));
-                if (endIndex < endnotes.Count)
-                    Scan(endnotes[endIndex++].Note.Paragraphs?.Skip(1));
+                if (footIndex < footnotes.Count) {
+                    var note = footnotes[footIndex++].Note;
+                    Scan(note.Paragraphs?.Skip(1), noteMarks.SectionFor(false, note.ReferenceId ?? 0));
+                }
+                if (endIndex < endnotes.Count) {
+                    var note = endnotes[endIndex++].Note;
+                    Scan(note.Paragraphs?.Skip(1), noteMarks.SectionFor(true, note.ReferenceId ?? 0));
+                }
             }
 
-            void Scan(IEnumerable<WordParagraph>? paragraphs) {
+            void Scan(IEnumerable<WordParagraph>? paragraphs, WordNoteLabels section) {
                 foreach (WordParagraph paragraph in (paragraphs ?? Enumerable.Empty<WordParagraph>())
                     .Distinct(ParagraphElementComparer.Instance)) {
                     foreach (WordParagraph run in paragraph.GetRuns()) {
                         if (IsBlockquoteCiteReference(run.CharacterStyleId) ||
                             string.Equals(run.CharacterStyleId, "HtmlAbbr", StringComparison.Ordinal))
                             continue;
-                        IEnumerable<OfficeXmlNode> children = run.VisibleRunSourceChildNodes() ?? run.RunNode().Elements();
+                        var selected = run.VisibleRunSourceChildNodes();
+                        IEnumerable<OfficeXmlNode> children = selected ?? run.RunNode().Elements();
+                        Func<OfficeXmlNode, bool>? visible = selected == null ? null : new HashSet<OfficeXmlNode>(selected).Contains;
                         foreach (OfficeXmlNode child in children) {
                             foreach (OfficeXmlNode reference in child.IsW("footnoteReference") && child.IsModelElement()
                                 ? new[] { child } : child.ModelDescendants("footnoteReference")) {
@@ -189,6 +230,7 @@ namespace OfficeIMO.Word.Html {
                                 var note = run.FootNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (footnoteMap.ContainsKey(id)) continue;
+                                noteMarks.Assign(false, id, reference, visible, section);
                                 int number = footnotes.Count + 1;
                                 footnoteMap.Add(id, number);
                                 footnotes.Add((number, note));
@@ -199,6 +241,7 @@ namespace OfficeIMO.Word.Html {
                                 var note = run.EndNoteForReference(reference);
                                 long id = note.ReferenceId ?? 0;
                                 if (endnoteMap.ContainsKey(id)) continue;
+                                noteMarks.Assign(true, id, reference, visible, section);
                                 int number = endnotes.Count + 1;
                                 endnoteMap.Add(id, number);
                                 endnotes.Add((number, note));
@@ -227,6 +270,7 @@ namespace OfficeIMO.Word.Html {
             IDocument htmlDoc,
             IElement body,
             List<(int Number, WordFootNote Note)> footnotes,
+            NoteMarks noteMarks,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
             if (!options.IncludeFootnotes || footnotes.Count == 0) {
@@ -250,8 +294,10 @@ namespace OfficeIMO.Word.Html {
                 cancellationToken.ThrowIfCancellationRequested();
                 var li = CreateOutputElement(htmlDoc, "li");
                 SetOutputAttribute(htmlDoc, li, "id", "fn" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), "Footnote:id");
+                string label = noteMarks.Label(false, note.ReferenceId ?? 0, number);
+                SetNoteListMark(htmlDoc, li, label, number, "Footnote");
                 AppendNoteParagraphs(htmlDoc, li, note.Paragraphs?.Skip(1), appendParagraph, resetParagraphFlow);
-                AppendNoteBackLink(htmlDoc, li, "fnref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), number, "Footnote");
+                AppendNoteBackLink(htmlDoc, li, "fnref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), label, "Footnote");
                 ol.AppendChild(li);
             }
             footSection.AppendChild(ol);
@@ -262,6 +308,7 @@ namespace OfficeIMO.Word.Html {
             IDocument htmlDoc,
             IElement body,
             List<(int Number, WordEndNote Note)> endnotes,
+            NoteMarks noteMarks,
             WordHtmlExportOptions options,
             CancellationToken cancellationToken, AppendWordParagraphHtml appendParagraph, Action resetParagraphFlow) {
             if (!options.IncludeEndnotes || endnotes.Count == 0) {
@@ -285,8 +332,10 @@ namespace OfficeIMO.Word.Html {
                 cancellationToken.ThrowIfCancellationRequested();
                 var li = CreateOutputElement(htmlDoc, "li");
                 SetOutputAttribute(htmlDoc, li, "id", "en" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), "Endnote:id");
+                string label = noteMarks.Label(true, note.ReferenceId ?? 0, number);
+                SetNoteListMark(htmlDoc, li, label, number, "Endnote");
                 AppendNoteParagraphs(htmlDoc, li, note.Paragraphs?.Skip(1), appendParagraph, resetParagraphFlow);
-                AppendNoteBackLink(htmlDoc, li, "enref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), number, "Endnote");
+                AppendNoteBackLink(htmlDoc, li, "enref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), label, "Endnote");
                 ol.AppendChild(li);
             }
             endSection.AppendChild(ol);
@@ -294,14 +343,25 @@ namespace OfficeIMO.Word.Html {
         }
 
         /// <summary>
+        /// A note list numbers its items 1, 2, 3. A note whose Word label is anything else (another
+        /// format, another start, a custom mark) shows that label as its own list marker.
+        /// </summary>
+        private static void SetNoteListMark(IDocument htmlDoc, IElement li, string label, int number, string kind) {
+            if (label == number.ToString(System.Globalization.CultureInfo.InvariantCulture)) return;
+            // Numbers and letters end with a period like the list's own marks; symbols stand alone.
+            string suffix = label.Length > 0 && char.IsLetterOrDigit(label[label.Length - 1]) ? ". " : " ";
+            SetOutputAttribute(htmlDoc, li, "style", "list-style-type:" + global::OfficeIMO.Html.OfficeHtmlText.QuoteCssString(label + suffix), kind + ":mark");
+        }
+
+        /// <summary>
         /// Ends a note with a link back to its reference, inside its last paragraph so it reads as part of the note.
         /// </summary>
-        private static void AppendNoteBackLink(IDocument htmlDoc, IElement li, string referenceId, int number, string kind) {
+        private static void AppendNoteBackLink(IDocument htmlDoc, IElement li, string referenceId, string label, string kind) {
             IElement backLink = CreateOutputElement(htmlDoc, "a");
             SetOutputAttribute(htmlDoc, backLink, "href", "#" + referenceId, kind + "BackLink:href");
             SetOutputAttribute(htmlDoc, backLink, "class", HtmlWordRoundTripMarkers.NoteBackLinkClass, kind + "BackLink:class");
             SetOutputAttribute(htmlDoc, backLink, "role", "doc-backlink", kind + "BackLink:role");
-            SetOutputAttribute(htmlDoc, backLink, "aria-label", "Back to reference " + number.ToString(System.Globalization.CultureInfo.InvariantCulture), kind + "BackLink:label");
+            SetOutputAttribute(htmlDoc, backLink, "aria-label", "Back to reference " + label, kind + "BackLink:label");
             SetOutputText(htmlDoc, backLink, "↩", kind + "BackLink:text");
             IElement target = li.LastElementChild is { } last && last.LocalName == "p" ? last : li;
             ReserveOutputCharacters(htmlDoc, 1, "Generated HTML text exceeds the configured output-character limit before DOM construction.", kind + "BackLink:space");
