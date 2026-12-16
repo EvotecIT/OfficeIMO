@@ -17,6 +17,7 @@ namespace OfficeIMO.Word.Html {
             HashSet<string> paragraphStyles,
             HashSet<string> runStyles,
             bool fragment,
+            bool nested,
             CancellationToken cancellationToken) {
             if (paragraphStyles.Count == 0 && runStyles.Count == 0) {
                 return;
@@ -124,8 +125,10 @@ namespace OfficeIMO.Word.Html {
                 // declarations only to this fragment, before its higher-priority direct formatting.
                 foreach (IElement element in htmlDoc.Body!.QuerySelectorAll("[class]")) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    foreach (string name in element.ClassList) {
-                        if (localStyles.TryGetValue(name, out string? css) && css.Length != 0)
+                    foreach (string name in element.ClassList.ToArray()) {
+                        if (!localStyles.TryGetValue(name, out string? css)) continue;
+                        if (nested) element.ClassList.Remove(name);
+                        if (css.Length != 0)
                             SetOutputAttribute(htmlDoc, element, "style", css + element.GetAttribute("style"), "Fragment:style");
                     }
                 }

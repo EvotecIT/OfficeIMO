@@ -5,7 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word.Html {
     internal partial class WordToHtmlConverter {
         private static ExportInspection InspectExport(WordDocument document, WordHtmlExportOptions options) {
-            long elements = 0;
+            long elements = options.ChunkBudget.Elements;
             bool hasFields = false;
             bool hasRevisions = false;
             bool hasComments = false;
@@ -56,6 +56,7 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
             }
+            options.ChunkBudget.Elements = elements;
             return new ExportInspection(
                 hasFields,
                 hasRevisions,

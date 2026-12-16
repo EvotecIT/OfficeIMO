@@ -12,6 +12,8 @@ namespace OfficeIMO.Word {
             PackageOptions = openSettings;
         }
 
+        // Carry only the input policy into embedded packages, never the outer file's password or callbacks.
+        internal WordLoadOptions? EmbeddedDocumentOptions { get; init; }
         internal bool ReadOnly { get; }
         internal OfficeOpenXmlPackageOptions? PackageOptions { get; }
     }
@@ -102,7 +104,14 @@ namespace OfficeIMO.Word {
                 OriginalStream = originalStream,
                 _persistenceMode = options.PersistenceMode,
                 _ownedModel = model,
-                _loadState = new WordLoadState(readOnly, options.PackageOptions),
+                _loadState = new WordLoadState(readOnly, options.PackageOptions) {
+                    EmbeddedDocumentOptions = new WordLoadOptions {
+                        PackageOptions = options.PackageOptions?.Snapshot(),
+                        PackageSecurity = options.PackageSecurity?.Snapshot(),
+                        MaxInputBytes = options.MaxInputBytes,
+                        AllowLegacyProjection = options.AllowLegacyProjection
+                    }
+                },
                 _openXmlOriginalPackageBytes = originalPackageBytes,
             };
             try {

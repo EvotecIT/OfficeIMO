@@ -14,12 +14,15 @@ public static partial class HtmlResourcePipeline {
     private const string CssCustomPropertyNamePattern = "--(?:\\\\[0-9A-Fa-f]{1,6}\\s?|\\\\[^\\r\\n\\f]|[\\p{L}\\p{N}_-]|[^\\x00-\\x7F])+";
     // Compiled regexes are emitted and jitted on first use, which every fresh process pays for;
     // the source generator builds the same matcher at compile time.
+    // A bare CSS URL ends at an unescaped parenthesis. Commit to its contents once so an
+    // incomplete function cannot cause repeated scans of the remainder of the declaration.
+    private const string CssUrlPattern = "(?<name>(?:[uU]|\\\\0{0,4}(?:75|55)\\s?|\\\\[uU])(?:[rR]|\\\\0{0,4}(?:72|52)\\s?|\\\\[rR])(?:[lL]|\\\\0{0,4}(?:6[cC]|4[cC])\\s?|\\\\[lL]))\\((?>\\s*)(?:\"(?<url>(?:\\\\[\\s\\S]|[^\"\\\\])*)\"|'(?<url>(?:\\\\[\\s\\S]|[^'\\\\])*)'|(?<url>(?>(?:\\\\[\\s\\S]|[^()'\"\\\\])+)))\\s*\\)";
 #if NET7_0_OR_GREATER
-    [GeneratedRegex("(?<name>(?:[uU]|\\\\0{0,4}(?:75|55)\\s?|\\\\[uU])(?:[rR]|\\\\0{0,4}(?:72|52)\\s?|\\\\[rR])(?:[lL]|\\\\0{0,4}(?:6[cC]|4[cC])\\s?|\\\\[lL]))\\(\\s*(?:\"(?<url>(?:\\\\[\\s\\S]|[^\"\\\\])+)\"|'(?<url>(?:\\\\[\\s\\S]|[^'\\\\])+)'|(?<url>[^)]+))\\s*\\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(CssUrlPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CssUrlExpressionGenerated();
-    private static Regex CssUrlExpression => CssUrlExpressionGenerated();
+    internal static Regex CssUrlExpression => CssUrlExpressionGenerated();
 #else
-    private static readonly Regex CssUrlExpression = new Regex("(?<name>(?:[uU]|\\\\0{0,4}(?:75|55)\\s?|\\\\[uU])(?:[rR]|\\\\0{0,4}(?:72|52)\\s?|\\\\[rR])(?:[lL]|\\\\0{0,4}(?:6[cC]|4[cC])\\s?|\\\\[lL]))\\(\\s*(?:\"(?<url>(?:\\\\[\\s\\S]|[^\"\\\\])+)\"|'(?<url>(?:\\\\[\\s\\S]|[^'\\\\])+)'|(?<url>[^)]+))\\s*\\)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
+    internal static readonly Regex CssUrlExpression = new Regex(CssUrlPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 #endif
     // Compiled regexes are emitted and jitted on first use, which every fresh process pays for;
     // the source generator builds the same matcher at compile time.

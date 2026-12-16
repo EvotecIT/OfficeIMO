@@ -42,6 +42,11 @@ namespace OfficeIMO.Word.Html {
             lock (document) {
                 // A caller can cancel while waiting for the lock; finding the table of contents below can edit the document.
                 cancellationToken.ThrowIfCancellationRequested();
+                if (options.AltChunkDepth == 0) {
+                    options.ChunkBudget = new WordHtmlExportOptions.EmbeddedDocumentBudget {
+                        LoadOptions = document._loadState?.EmbeddedDocumentOptions
+                    };
+                }
                 ExportInspection exportInspection = InspectExport(document, options);
                 // Finding an imported table of contents can split the paragraph before its field, so it runs
                 // before the list markers are resolved. With revisions, the projection finds it after the
@@ -77,7 +82,7 @@ namespace OfficeIMO.Word.Html {
             cancellationToken.ThrowIfCancellationRequested();
             var htmlDoc = new HtmlParser(new HtmlParserOptions(), BrowsingContext.New(OutputConfiguration))
                 .ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
-            long embeddedImageBytes = 0;
+            long embeddedImageBytes = options.EmbeddedImageBytes;
             var reportedTableBorderLosses = new HashSet<string>(StringComparer.Ordinal);
             // Each read resolves the styles part again; paragraphs and runs ask for these many times.
             string? documentFontFamily = document.Settings.FontFamily;
@@ -2286,7 +2291,7 @@ namespace OfficeIMO.Word.Html {
                         SetOutputAttribute(listEl, "style", $"list-style-type:{listStyle}", "List:style");
                     }
                     if (options.IncludeListDefinitions) {
-                        ApplyListDefinition(listEl, listInfo, listStyle, listDefinitions);
+                        ApplyListDefinition(listEl, listInfo, listStyle, listDefinitions, options.AltChunkDepth > 0);
                     }
                     if (items.Count > 0) {
                         items.Peek().AppendChild(listEl);
@@ -2732,6 +2737,12 @@ namespace OfficeIMO.Word.Html {
                         CloseLists();
                         activeDefinitionList = null;
                         AppendTableOfContents(sectionParent, tableOfContent);
+                    } else if (element is WordEmbeddedDocument embeddedDocument) {
+                        CloseLists();
+                        activeDefinitionList = null;
+                        if (CreateAltChunkElement(htmlDoc, embeddedDocument, options, ref embeddedImageBytes, cancellationToken) is { } chunkElement) {
+                            sectionParent.AppendChild(chunkElement);
+                        }
                     } else if (element is WordTable table) {
                         CloseLists();
                         activeDefinitionList = null;
@@ -2786,7 +2797,10 @@ namespace OfficeIMO.Word.Html {
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
-            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, options.DocumentOutput.Shell == OfficeHtmlShell.Fragment && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None, cancellationToken);
+            bool fragmentStyles = options.DocumentOutput.Shell == OfficeHtmlShell.Fragment &&
+                options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None;
+            bool nestedChunk = options.AltChunkDepth > 0;
+            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, fragmentStyles || nestedChunk, nestedChunk, cancellationToken);
             ResolveBookmarkIds(htmlDoc, document);
             ApplyBodyKerning(htmlDoc, body, options);
 
@@ -2813,6 +2827,7 @@ namespace OfficeIMO.Word.Html {
                 }
             }
             OutputConstructionBudgets.Remove(htmlDoc);
+            options.EmbeddedImageBytes = embeddedImageBytes;
             return outputWriter.ToString();
         }
 
