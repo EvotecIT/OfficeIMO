@@ -28,6 +28,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelConnection", DefaultParameterSetName = "PowerQuery")]
 [Alias("ExcelConnection")]
+[OutputType(typeof(ExcelPowerQueryMetadataResult), typeof(ExcelPackagePartInfo))]
 public sealed class AddOfficeExcelConnectionCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

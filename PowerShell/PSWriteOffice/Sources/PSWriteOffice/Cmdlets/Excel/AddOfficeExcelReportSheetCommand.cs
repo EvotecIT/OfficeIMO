@@ -44,6 +44,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelReportSheet", DefaultParameterSetName = "Default")]
 [Alias("ExcelReportSheet")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelReportSheetCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

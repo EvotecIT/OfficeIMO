@@ -11,6 +11,7 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <code>$database | Close-OfficeAccess</code>
 /// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeAccess", DefaultParameterSetName = "Document")]
+[OutputType(typeof(void))]
 public sealed class CloseOfficeAccessCommand : PSCmdlet {
     /// <summary>Live database document.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]

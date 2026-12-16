@@ -29,7 +29,7 @@ New-OfficeWord -Path '.\Service-Status.docx' {
 New-OfficeExcel -Path '.\Service-Status.xlsx' {
     ExcelSheet 'Services' {
         # Keep the chart's category and one numeric measure adjacent; owners and percentages remain in the table.
-        ExcelTable -InputObject ($services | Select-Object Service,Incidents,Owner,Availability,Status) -Name 'ServiceStatus' -Address A1 -TableStyle 'TableStyleMedium9'
+        ExcelTable -InputObject ($services | Select-Object Service,Incidents,Owner,Availability,Status) -Name 'ServiceStatus' -Address A1 -Style 'TableStyleMedium9'
         Set-OfficeExcelSheetView -FreezeRows 1
         ExcelValidation -Type List -Table 'ServiceStatus' -Header Status -Values Healthy,Watch,Action
         ExcelConditionalFormat -Range 'D2:D4' -StartColor '#FEE2E2' -EndColor '#DCFCE7'

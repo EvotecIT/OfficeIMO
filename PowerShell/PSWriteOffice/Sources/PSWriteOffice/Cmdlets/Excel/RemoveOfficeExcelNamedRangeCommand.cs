@@ -29,6 +29,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Removes every defined name that points to #REF! and saves the workbook.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeExcelNamedRange", DefaultParameterSetName = "Default")]
+[OutputType(typeof(bool))]
 public sealed class RemoveOfficeExcelNamedRangeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

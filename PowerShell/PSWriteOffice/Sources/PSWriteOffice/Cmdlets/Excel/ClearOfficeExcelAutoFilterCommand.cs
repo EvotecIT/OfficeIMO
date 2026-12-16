@@ -25,6 +25,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Removes the filters left on the working sheets so recipients see every row.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Clear, "OfficeExcelAutoFilter", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class ClearOfficeExcelAutoFilterCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
 
     /// <summary>Workbook to operate on outside the DSL context.</summary>

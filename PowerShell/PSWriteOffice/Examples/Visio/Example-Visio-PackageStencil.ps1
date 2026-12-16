@@ -37,18 +37,18 @@ if ($sampleStencils.Count -eq 0) {
 
 New-OfficeVisio -Path $path -Title 'Package-backed stencils' -Author 'PSWriteOffice' -Width 10in -Height 6.5in -UseMastersByDefault -RequestRecalcOnOpen {
     Import-OfficeVisioStencilCatalog -Catalog $catalog -Name Package -Default
-    VisioTextBox 'Package-backed stencil import' -X 5in -Y 5.8in -Width 4.6in -Height 0.38in -FillColor '#FFFFFF' -LineColor '#FFFFFF'
-    VisioTextBox "Loaded from $([System.IO.Path]::GetFileName($StencilPackagePath))" -X 5in -Y 5.42in -Width 5.2in -Height 0.26in -FillColor '#FFFFFF' -LineColor '#FFFFFF'
+    VisioTextBox 'Package-backed stencil import' -Left 2.7in -Top 0.51in -Width 4.6in -Height 0.38in -FillColor '#FFFFFF' -StrokeColor '#FFFFFF'
+    VisioTextBox "Loaded from $([System.IO.Path]::GetFileName($StencilPackagePath))" -Left 2.4in -Top 0.95in -Width 5.2in -Height 0.26in -FillColor '#FFFFFF' -StrokeColor '#FFFFFF'
 
     $first = $sampleStencils[0].Id
     $second = if ($sampleStencils.Count -gt 1) { $sampleStencils[1].Id } else { $sampleStencils[0].Id }
     $third = if ($sampleStencils.Count -gt 2) { $sampleStencils[2].Id } else { $sampleStencils[0].Id }
 
-    VisioStencil -Stencil $first -Key importedA -Text 'Package master A' -X 2 -Y 3.4 -FillColor '#E0F2FE' -LineColor '#0284C7'
-    VisioStencil -Stencil $second -Key importedB -Text 'Package master B' -X 5 -Y 3.4 -FillColor '#FEF3C7' -LineColor '#D97706'
-    VisioStencil -Stencil $third -Key importedC -Text 'Package master C' -X 8 -Y 3.4 -FillColor '#DCFCE7' -LineColor '#16A34A'
-    VisioConnector -From importedA -To importedB -Kind Straight -FromSide Right -ToSide Left -EndArrow Triangle -Label 'loaded' -LineColor '#0284C7'
-    VisioConnector -From importedB -To importedC -Kind Straight -FromSide Right -ToSide Left -EndArrow Triangle -Label 'reused' -LineColor '#16A34A'
+    VisioStencilShape -Stencil $first -Key importedA -Text 'Package master A' -Left 1.213in -Top 2.509in -FillColor '#E0F2FE' -StrokeColor '#0284C7'
+    VisioStencilShape -Stencil $second -Key importedB -Text 'Package master B' -Left 4.213in -Top 2.313in -FillColor '#FEF3C7' -StrokeColor '#D97706'
+    VisioStencilShape -Stencil $third -Key importedC -Text 'Package master C' -Left 7.213in -Top 2.313in -FillColor '#DCFCE7' -StrokeColor '#16A34A'
+    VisioConnector -From importedA -To importedB -Kind Straight -FromSide Right -ToSide Left -EndArrow Triangle -Label 'loaded' -StrokeColor '#0284C7'
+    VisioConnector -From importedB -To importedC -Kind Straight -FromSide Right -ToSide Left -EndArrow Triangle -Label 'reused' -StrokeColor '#16A34A'
 }
 
 Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgPath | Out-Null

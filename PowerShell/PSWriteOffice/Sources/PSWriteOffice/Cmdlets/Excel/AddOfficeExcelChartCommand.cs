@@ -170,7 +170,7 @@ public sealed partial class AddOfficeExcelChartCommand : PSCmdlet {
 
         // All mapping, source, dimensions and family validation precede worksheet writes.
         if (plan.InputTable != null) {
-            sheet.InsertDataTableAsTable(plan.InputTable, startRow: plan.StartRow, startColumn: 1, includeHeaders: true);
+            sheet.AddTable(plan.InputTable, new ExcelTableOptions { AutoFit = false }, plan.StartRow, 1);
         }
 
         ExcelChart chart;

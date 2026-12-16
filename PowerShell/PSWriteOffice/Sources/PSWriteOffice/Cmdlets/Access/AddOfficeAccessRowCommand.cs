@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Appends PowerShell objects or dictionaries using the declared field types.</summary>
 ///   <code>$rows | Add-OfficeAccessRow -Table $table</code>
 /// </example>
-[Cmdlet(VerbsCommon.Add, "OfficeAccessRow", DefaultParameterSetName = "Table", SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Add, "OfficeAccessRow", DefaultParameterSetName = "Table")]
 [OutputType(typeof(AccessTable))]
 [Alias("AccessRow") ]
 public sealed class AddOfficeAccessRowCommand : OfficeCmdlet {
@@ -35,7 +35,6 @@ public sealed class AddOfficeAccessRowCommand : OfficeCmdlet {
     protected override void ProcessRecord() {
         var table = ResolveDocument(Table);
         if (Key.HasValue && InputObject.Length != 1) throw new PSArgumentException("Choose one row for each key.");
-        if (!ShouldProcess(table.Name, "Add Access row data")) return;
         foreach (var input in InputObject) {
             var values = AccessPowerShellInput.ToRow(table, input);
             if (Key.HasValue) table.EditRows(new[] { AccessRowEdit.Insert(Key.Value, values) });

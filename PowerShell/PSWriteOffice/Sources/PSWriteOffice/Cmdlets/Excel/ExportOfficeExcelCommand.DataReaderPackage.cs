@@ -62,7 +62,7 @@ public sealed partial class ExportOfficeExcelCommand
             StartColumn == 1 &&
             (!NoHeader.IsPresent || NoTable.IsPresent) &&
             string.IsNullOrWhiteSpace(Title) &&
-            ExcludeProperty is not { Length: > 0 } &&
+            !SelectsColumns &&
             columnFormatPlan == null &&
             !AutoFit.IsPresent &&
             !AutoFitFormattedColumn.IsPresent &&

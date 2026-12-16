@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Read one table without allowing changes.</summary>
-///   <code>Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -TableName Contacts | Get-OfficeAccessRow -TableName Contacts</code>
+///   <code>Open-OfficeAccess -Path ./contacts.accdb -ReadOnly -Table Contacts | Get-OfficeAccessRow -Table Contacts</code>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeAccess", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(AccessDocument), typeof(FileInfo))]
@@ -51,21 +51,20 @@ public sealed class OpenOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocume
 
     /// <summary>Names of the user tables to read. Requires ReadOnly, because editing needs the complete database.</summary>
     [Parameter]
-    public string[]? TableName { get; set; }
+    public string[]? Table { get; set; }
 
-    /// <summary>Maximum source size in bytes.</summary>
-    [Parameter]
-    [ValidateRange(1L, int.MaxValue)]
-    public long MaxInputBytes { get; set; } = 67108864;
+    /// <summary>Native load options or a hashtable of their properties, such as MaxInputBytes, MaxRows and MaxPages.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(AccessLoadOptions)), ValidateNotNull]
+    public AccessLoadOptions? LoadOptions { get; set; }
 
-    /// <summary>Maximum rows traversed by each native reader.</summary>
+    /// <summary>Loads with the engine's limits for databases from outside. These open read-only. Use -LoadOptions instead to set the limits yourself.</summary>
     [Parameter]
-    [ValidateRange(1L, long.MaxValue)]
-    public long MaxRows { get; set; } = 1000000;
+    public SwitchParameter Untrusted { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (TableName != null && !ReadOnly) throw new PSArgumentException("TableName reads part of the database. Add ReadOnly.");
+        if (Table != null && !ReadOnly) throw new PSArgumentException("Table reads part of the database. Add ReadOnly.");
+        if (Untrusted.IsPresent && LoadOptions != null) throw new PSArgumentException("Use either -Untrusted or -LoadOptions.");
         if (Content != null && ReadOnly) throw new PSArgumentException("A content block saves its changes. Omit ReadOnly.");
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) {
             if (Content == null) {
@@ -83,8 +82,11 @@ public sealed class OpenOfficeAccessCommand : OfficeLifecycleCmdlet<AccessDocume
         }
     }
 
-    private AccessDocument Load(string path) => AccessDocument.Load(path, new AccessLoadOptions {
-        AccessMode = ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit,
-        TableNames = TableName, MaxInputBytes = MaxInputBytes, MaxRows = MaxRows
-    });
+    private AccessDocument Load(string path) {
+        AccessLoadOptions options = Untrusted.IsPresent ? AccessLoadOptions.UntrustedDefaults : LoadOptions?.Clone() ?? new AccessLoadOptions();
+        if (ReadOnly.IsPresent) options.AccessMode = DocumentAccessMode.ReadOnly;
+        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        if (Table != null) options.TableNames = Table;
+        return AccessDocument.Load(path, options);
+    }
 }

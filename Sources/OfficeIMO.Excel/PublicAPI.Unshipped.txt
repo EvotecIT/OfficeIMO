@@ -3006,3 +3006,9 @@ OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.MaxInputBytes.get -> long
 OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.MaxInputBytes.set -> void
 static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.MaxInputBytes(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, long value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
 OfficeIMO.Excel.ExcelLoadOptions.Clone() -> OfficeIMO.Excel.ExcelLoadOptions!
+OfficeIMO.Excel.ExcelChart.SetDataPointStyle(string! seriesName, int pointIndex, OfficeIMO.OfficeChartPointStyle? style, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelDocument.HasWorksheets.get -> bool
+OfficeIMO.Excel.ExcelTableStyleCatalog
+static OfficeIMO.Excel.ExcelTableStyleCatalog.Analyze(OfficeIMO.Excel.ExcelTableStyle style, OfficeIMO.Excel.ExcelTableStyleCompatibilityProfile profile = OfficeIMO.Excel.ExcelTableStyleCompatibilityProfile.CrossHost) -> OfficeIMO.Excel.ExcelTableStyleCompatibilityInfo!
+OfficeIMO.Excel.ExcelDocument.GetOrAddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode = OfficeIMO.Excel.ExcelSheetNameValidationMode.Sanitize) -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelSheet.LinkCells(string! range, OfficeIMO.Excel.ExcelLinkTarget! target, System.Func<string!, string!>? display = null, bool style = true) -> int

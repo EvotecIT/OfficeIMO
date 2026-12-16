@@ -14,7 +14,7 @@ New-OfficeExcel -Path .\cash-flow-forecast.xlsx -Theme Modern -SaveOptions @{ Ev
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'January to June 2027, amounts in EUR. Closing cash rolls into the next month.'
 
-        ExcelTable $months -Address A4 -Name CashFlow -TableStyle TableStyleMedium2 -NoAutoFilter -ColumnFormat @{
+        ExcelTable $months -Address A4 -Name CashFlow -Style TableStyleMedium2 -NoAutoFilter -ColumnFormat @{
             Opening = '#,##0'
             Receipts = '#,##0'
             Payments = '#,##0'

@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
         /// Whether the workbook has a worksheet. Unlike <see cref="Sheets"/>, it leaves rows waiting for the direct writer
         /// out of the worksheets, so a save that follows keeps them on that writer.
         /// </summary>
-        internal bool HasWorksheets => ExecuteReadWithoutMaterializing(() =>
+        public bool HasWorksheets => ExecuteReadWithoutMaterializing(() =>
             _deferredWorkbook is { } deferred ? deferred.Sheets.Any(sheet => sheet.IsWorksheet)
             : _directDataSetSaveCandidate?.Model.Sheets.Count > 0
             || _materializedDirectDataSetFastSaveModel?.Sheets.Count > 0

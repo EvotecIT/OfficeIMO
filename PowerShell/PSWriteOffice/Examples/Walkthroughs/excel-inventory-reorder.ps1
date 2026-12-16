@@ -13,7 +13,7 @@ New-OfficeExcel -Path .\inventory-reorder.xlsx -Theme Modern -SaveOptions @{ Eva
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Stock count of 14 September 2026, costs in EUR. Order quantity is the gap to target.'
 
-        ExcelTable $stock -Address A4 -Name Stock -TableStyle TableStyleMedium2 -ColumnFormat @{
+        ExcelTable $stock -Address A4 -Name Stock -Style TableStyleMedium2 -ColumnFormat @{
             'Unit cost' = '#,##0.00'
             'Order cost' = '#,##0.00'
         } -CalculatedColumn @{

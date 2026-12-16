@@ -23,6 +23,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Compares last month's and this month's price list, ignoring styles and comments, and saves the comparison report.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeExcelCompareOptions", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelWorkbookDiffOptions))]
 public sealed class NewOfficeExcelCompareOptionsCommand : PSCmdlet {
     /// <summary>Worksheet names or wildcard patterns omitted from the navigation list.</summary>
     [Parameter(ParameterSetName = "Default")]

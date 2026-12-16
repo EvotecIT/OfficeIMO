@@ -33,6 +33,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Labels each slice of a pie chart with its category and percentage outside the slice.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartDataLabel", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartDataLabelCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]

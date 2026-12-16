@@ -15,7 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example><summary>Pin a reusable visual to the report header.</summary>
 /// <code>$visual | ExcelImage -Document $book -Sheet Summary -Address B2:G12 -Name Health</code></example>
 /// <example><summary>Download and resize a status badge.</summary>
-/// <code>ExcelImage -Url https://status.example.com/badge.png -Address H1 -Width 4cm</code></example>
+/// <code>ExcelImage -Uri https://status.example.com/badge.png -Address H1 -Width 4cm</code></example>
 /// <example>
 /// <summary>Add a logo</summary>
 /// <code>New-OfficeExcel -Path .\Reports\Q3-Sales.xlsx {
@@ -38,7 +38,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Add an image from a URL</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Status.xlsx {
 ///     ExcelSheet 'Summary' {
-///         ExcelImage -Url https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'
+///         ExcelImage -Uri https://status.example.com/badge/production.png -Address H1 -Width 4cm -AltText 'Production status'
 ///     }
 /// }</code>
 /// <para>Downloads a published status badge and places it at a fixed width on the summary sheet.</para>
@@ -53,9 +53,9 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
     public string? Path { get; set; }
 
     /// <summary>HTTP or HTTPS image URI; local files use Path.</summary>
-    [Parameter(ParameterSetName = "Url", Mandatory = true)]
+    [Parameter(ParameterSetName = "Uri", Mandatory = true)]
     [ValidateNotNull]
-    public Uri? Url { get; set; }
+    public System.Uri? Uri { get; set; }
 
     /// <summary>ChartForgeX artifact, OfficeVisualSource, prepared visual or SVG path.</summary>
     [Parameter(ParameterSetName = "Visual", Mandatory = true, ValueFromPipeline = true)]
@@ -141,7 +141,7 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
         // All PowerShell binding/context work finishes before native asynchronous I/O.
         ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
         string? path = Path == null ? null : OfficePath.ResolveInput(SessionState, Path, literal: true)[0];
-        Uri? url = Url;
+        System.Uri? url = Uri;
         if (url != null) ExcelImageUrlPolicy.RequireWebUrl(url.ToString());
         OfficeVisualConversionResult? visual = ParameterSetName == "Visual" ? ResolveVisual(InputObject!, nativePlacement: true) : null;
         var options = new ExcelImageOptions {

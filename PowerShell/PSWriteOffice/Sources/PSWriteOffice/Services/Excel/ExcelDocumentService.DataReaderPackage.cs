@@ -1,4 +1,3 @@
-using OfficeIMO.Core.Internal;
 using System.Data;
 using OfficeIMO.Excel;
 
@@ -18,53 +17,21 @@ internal static partial class ExcelDocumentService
         }
 
         ArgumentNullException.ThrowIfNull(reader);
-
         ArgumentNullException.ThrowIfNull(options);
 
-        var targetPath = Path.GetFullPath(filePath);
-        if (!overwrite && File.Exists(targetPath))
+        // Refuse an existing file before the caller's reader is consumed; the commit re-checks it.
+        string fullPath = Path.GetFullPath(filePath);
+        if (!overwrite && (File.Exists(fullPath) || Directory.Exists(fullPath)))
         {
-            throw new IOException($"File '{targetPath}' already exists.");
+            throw new IOException($"The file '{fullPath}' already exists.");
         }
 
-        var directory = Path.GetDirectoryName(targetPath);
-        if (!string.IsNullOrEmpty(directory))
+        ExcelDataSetImportResult? result = null;
+        OfficeFile.Write(fullPath, stream =>
         {
-            Directory.CreateDirectory(directory);
-        }
-
-        var temporaryPath = OfficeFileOutput.CreateTemporaryPath(
-            directory ?? Directory.GetCurrentDirectory(),
-            Path.GetFileName(targetPath));
-        try
-        {
-            ExcelDataSetImportResult result;
-            using (var stream = new FileStream(
-                temporaryPath,
-                FileMode.CreateNew,
-                FileAccess.ReadWrite,
-                FileShare.None,
-                81920,
-                FileOptions.SequentialScan))
-            {
-                using (var writer = ExcelDocument.CreateWriter(stream, options, leaveOpen: true))
-                {
-                    result = writer.WriteTable(string.IsNullOrWhiteSpace(options.SheetName) ? "Sheet1" : options.SheetName, reader);
-                }
-                stream.Flush();
-            }
-
-            OfficeFileCommit.CommitTemporaryFileAtomically(temporaryPath, targetPath,
-                overwrite ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
-            temporaryPath = string.Empty;
-            return result;
-        }
-        finally
-        {
-            if (!string.IsNullOrEmpty(temporaryPath) && File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-        }
+            using var writer = ExcelDocument.CreateWriter(stream, options, leaveOpen: true);
+            result = writer.WriteTable(string.IsNullOrWhiteSpace(options.SheetName) ? "Sheet1" : options.SheetName, reader);
+        }, overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
+        return result!;
     }
 }

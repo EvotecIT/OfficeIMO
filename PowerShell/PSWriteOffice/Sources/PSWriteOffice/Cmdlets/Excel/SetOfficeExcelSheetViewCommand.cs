@@ -39,51 +39,51 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// }</code>
 /// <para>Adds split bars 150 points from the left and 60 points from the top edge of the window, so each pane scrolls on its own.</para>
 /// </example>
-[Cmdlet(VerbsCommon.Set, "OfficeExcelSheetView", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.Set, "OfficeExcelSheetView", DefaultParameterSetName = "Freeze")]
 [OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelSheetViewCommand : OfficeDocumentCmdlet<ExcelDocument> {
     /// <summary>Gets or sets a worksheet name, one-based position or native worksheet.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     [OfficeSheetTransformation]
     public OfficeSheetSelector? Sheet { get; set; }
     /// <summary>Gets or sets the number of frozen top rows; omission preserves the current row count.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter(ParameterSetName = "Freeze")]
     [ValidateRange(0, 1048575)]
     public int? FreezeRows { get; set; }
     /// <summary>Gets or sets the number of frozen left columns; omission preserves the current column count.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter(ParameterSetName = "Freeze")]
     [ValidateRange(0, 16383)]
     public int? FreezeColumns { get; set; }
     /// <summary>Gets or sets the width of the left pane of a split window, row headings included, for example 150pt; zero removes the vertical split bar.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter(ParameterSetName = "Split")]
     [OfficeLengthTransformation]
     public OfficeLength? SplitLeft { get; set; }
     /// <summary>Gets or sets the height of the top pane of a split window, column headings included, for example 60pt; zero removes the horizontal split bar.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter(ParameterSetName = "Split")]
     [OfficeLengthTransformation]
     public OfficeLength? SplitTop { get; set; }
     /// <summary>Gets or sets the A1 address of the first visible cell in the bottom-right pane of a split window.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter(ParameterSetName = "Split")]
     public string? SplitTopLeftCell { get; set; }
     /// <summary>Gets or sets whether gridlines are hidden; explicitly false shows them.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter NoGridlines { get; set; }
     /// <summary>Gets or sets right-to-left layout; explicitly false restores left-to-right.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter RightToLeft { get; set; }
     /// <summary>Gets or sets the current zoom percentage from 10 to 400.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     [ValidateRange(10, 400)]
     public uint? Zoom { get; set; }
     /// <summary>Gets or sets the normal-view zoom percentage from 10 to 400.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     [ValidateRange(10, 400)]
     public uint? ZoomNormal { get; set; }
     /// <summary>Gets or sets the worksheet view mode.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public ExcelWorksheetViewKind? View { get; set; }
     /// <summary>Gets or sets whether to emit the edited native worksheet.</summary>
-    [Parameter(ParameterSetName = "Default")]
+    [Parameter]
     public SwitchParameter PassThru { get; set; }
 
     /// <inheritdoc />
@@ -92,7 +92,6 @@ public sealed class SetOfficeExcelSheetViewCommand : OfficeDocumentCmdlet<ExcelD
             if (View.HasValue && !Enum.IsDefined(typeof(ExcelWorksheetViewKind), View.Value))
                 throw new ArgumentOutOfRangeException(nameof(View));
             bool split = SplitLeft.HasValue || SplitTop.HasValue || SplitTopLeftCell != null;
-            if (split && (FreezeRows.HasValue || FreezeColumns.HasValue)) throw new ArgumentException("Use either frozen or split panes.");
             ExcelSheet sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
             bool? hidden = BoundSwitch(nameof(NoGridlines));
             bool? rightToLeft = BoundSwitch(nameof(RightToLeft));

@@ -26,6 +26,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Takes the colours and fonts from the company template so an older workbook matches current branding.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelTheme", DefaultParameterSetName = "Name")]
+[OutputType(typeof(ExcelWorkbookThemeInfo))]
 public sealed class SetOfficeExcelThemeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

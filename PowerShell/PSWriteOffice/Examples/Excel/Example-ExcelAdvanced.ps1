@@ -17,7 +17,7 @@ $imagePath = Join-Path $PSScriptRoot '..\Word\Example-WordTableCells.fixture.png
 
 New-OfficeExcel -Path $path {
     ExcelSheet 'Data' {
-        ExcelTable -InputObject $data -Name 'SalesData'  -TableStyle 'TableStyleMedium9'
+        ExcelTable -InputObject $data -Name 'SalesData'  -Style 'TableStyleMedium9'
         ExcelValidation -Type List -Range 'D2:D20' -Values 'New','In Progress','Done'
         Set-OfficeExcelAutoFilter -Range 'A1:D20'
         Set-OfficeExcelSheetView -FreezeRows 1
@@ -25,7 +25,7 @@ New-OfficeExcel -Path $path {
         ExcelSparkline -DataRange 'C2:C7' -LocationRange 'E2:E7' -Type Line -ShowMarkers
         ExcelPivotTable -Range 'A1:D7' -Address 'G2' -RowField 'Region' -DataField 'Sales'
         ExcelChart -Table 'SalesData' -Category Region -Value Sales -Type ColumnClustered -Title 'Sales by Region' -Address I1
-        Set-OfficeExcelHyperlink -Address 'A10' -Url 'https://evotec.xyz' -Display 'Evotec'
+        Set-OfficeExcelHyperlink -Address 'A10' -Uri 'https://evotec.xyz' -Display 'Evotec'
         ExcelComment -Address 'C2' -Text 'Review this value'
 
         if (Test-Path $imagePath) {

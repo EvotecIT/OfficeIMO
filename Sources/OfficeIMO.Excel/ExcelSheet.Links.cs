@@ -44,32 +44,47 @@ namespace OfficeIMO.Excel {
         /// </example>
 
         /// <summary>
-        /// Converts each non-empty cell in the A1 range into an internal hyperlink.
-        /// The destination sheet name is computed from the cell's text using <paramref name="destinationSheetForCellText"/>.
+        /// Turns each non-empty cell of a range into a link to a worksheet or URL built from the cell text.
         /// </summary>
-        /// <param name="a1">A1 range to process (e.g., a column of names).</param>
-        /// <param name="destinationSheetForCellText">Maps the cell text to a destination sheet name.</param>
-        /// <param name="targetA1">Destination cell on the target sheet (default "A1").</param>
-        /// <param name="display">Optional display text selector. Defaults to the cell text.</param>
-        /// <param name="styled">When true, applies hyperlink styling (blue + underline).</param>
-        internal void LinkCellsToInternalSheets(string a1, Func<string, string> destinationSheetForCellText, string targetA1 = "A1", Func<string, string>? display = null, bool styled = true) {
-            ArgumentNullException.ThrowIfNull(destinationSheetForCellText);
-            var (r1, c1, r2, c2) = ExcelA1.ParseRange(a1);
+        /// <param name="range">A1 range whose cells are linked.</param>
+        /// <param name="target">Where each cell points: <see cref="ExcelLinkTarget.Sheet"/> or <see cref="ExcelLinkTarget.Url"/>.</param>
+        /// <param name="display">Maps the cell text to the link text. Without it, sheet links keep the cell text and URL
+        /// links show an RFC label (such as "RFC 7208") or the URL host.</param>
+        /// <param name="style">When true, applies hyperlink styling (blue + underline).</param>
+        /// <returns>The number of cells linked. Cells whose target maps to blank text are left as they are.</returns>
+        /// <example>
+        /// // Column A of a summary holds sheet names; link each name to its sheet.
+        /// sheet.LinkCells("A2:A51", ExcelLinkTarget.Sheet());
+        /// </example>
+        public int LinkCells(string range, ExcelLinkTarget target, Func<string, string>? display = null, bool style = true) {
+            if (string.IsNullOrWhiteSpace(range)) throw new ArgumentNullException(nameof(range));
+            ArgumentNullException.ThrowIfNull(target);
+            if (!ExcelA1.TryParseRange(range, out int r1, out int c1, out int r2, out int c2)) {
+                throw new ArgumentException($"Range '{range}' is not a valid A1 range.", nameof(range));
+            }
+
+            int linked = 0;
             for (int r = r1; r <= r2; r++) {
                 for (int c = c1; c <= c2; c++) {
                     if (!TryGetCellText(r, c, out var text) || string.IsNullOrWhiteSpace(text)) continue;
-                    string sheetName = destinationSheetForCellText(text);
-                    if (string.IsNullOrWhiteSpace(sheetName)) continue;
-                    string location = ResolveInternalSheetLinkLocation(sheetName, targetA1);
-                    string disp = display?.Invoke(text) ?? text;
-                    SetInternalLink(r, c, location, disp, styled);
+                    if (LinkCell(r, c, text, target, display, style)) linked++;
                 }
             }
+            return linked;
         }
-        /// <example>
-        /// // Given a summary table where column A contains sheet names, link each cell to its sheet
-        /// sheet.LinkCellsToInternalSheets("A2:A51", text => text, targetA1: "A1", styled: true);
-        /// </example>
+
+        private bool LinkCell(int row, int column, string text, ExcelLinkTarget target, Func<string, string>? display, bool style) {
+            string destination = (target.Map ?? (cellText => cellText))(text);
+            if (string.IsNullOrWhiteSpace(destination)) return false;
+            if (target.IsUrl) {
+                if (display != null) SetHyperlink(row, column, destination, display(text), style);
+                else SetHyperlinkSmart(row, column, destination, null, style);
+            } else {
+                string location = ResolveInternalSheetLinkLocation(destination, target.TargetCell);
+                SetInternalLink(row, column, location, display?.Invoke(text) ?? text, style);
+            }
+            return true;
+        }
 
         /// <summary>
         /// Creates an external hyperlink using a smart display strategy: prefer <paramref name="title"/>,
@@ -209,24 +224,10 @@ namespace OfficeIMO.Excel {
 
             int linked = 0;
             List<string>? skipped = null;
-            Func<string, string> map = target.Map ?? (text => text);
             for (int row = firstRow; row <= lastRow; row++) {
                 if (!TryGetCellText(row, column, out var text) || string.IsNullOrWhiteSpace(text)) continue;
-                string destination = map(text);
-                if (string.IsNullOrWhiteSpace(destination)) {
-                    (skipped ??= new List<string>()).Add(ExcelA1.CellReference(row, column));
-                    continue;
-                }
-
-                if (target.IsUrl) {
-                    if (opts.Display != null) SetHyperlink(row, column, destination, opts.Display(text), opts.Styled);
-                    else SetHyperlinkSmart(row, column, destination, null, opts.Styled);
-                } else {
-                    string location = ResolveInternalSheetLinkLocation(destination, target.TargetCell);
-                    SetInternalLink(row, column, location, opts.Display?.Invoke(text) ?? text, opts.Styled);
-                }
-
-                linked++;
+                if (LinkCell(row, column, text, target, opts.Display, opts.Styled)) linked++;
+                else (skipped ??= new List<string>()).Add(ExcelA1.CellReference(row, column));
             }
 
             return new ExcelLinkByHeaderResult(null, column, linked, (IReadOnlyList<string>?)skipped ?? Array.Empty<string>());

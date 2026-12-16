@@ -99,6 +99,17 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "LiteralPath")]
     public SwitchParameter AllowLoss { get; set; }
 
+    /// <summary>Native load options or a hashtable for a local workbook, for example package limits. Access mode, persistence and password come from the other parameters.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [OfficeOptionsTransformation(typeof(ExcelLoadOptions)), ValidateNotNull]
+    public ExcelLoadOptions? LoadOptions { get; set; }
+
+    /// <summary>Loads a local workbook with the engine's limits for files from outside. Use -LoadOptions instead to set the limits yourself.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    public SwitchParameter Untrusted { get; set; }
+
     /// <summary>Maximum parallel workers; omission preserves the native execution policy.</summary>
     [Parameter()]
     [ValidateRange(1, int.MaxValue)]
@@ -121,6 +132,9 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
         if (Content == null && (SaveOptions != null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) || PassThru || Show))
             throw new PSArgumentException("SaveOptions, AllowLoss, PassThru and Show require a local content block; use Save-OfficeExcel for a live workbook.");
 
+        if (Untrusted.IsPresent && LoadOptions != null)
+            throw new PSArgumentException("Use either -Untrusted or -LoadOptions.", nameof(Untrusted));
+        ExcelLoadOptions? loadOptions = Untrusted.IsPresent ? ExcelLoadOptions.UntrustedDefaults : LoadOptions;
         string? password = Password.ToPlainText();
         if (ParameterSetName == "Uri") {
             ExcelDocument remote = await ExcelDocumentService.LoadDocumentAsync(Uri, ReadOnly.IsPresent,
@@ -133,7 +147,7 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
         bool literal = ParameterSetName == "LiteralPath";
         foreach (string source in OfficePath.ResolveInput(SessionState, literal ? LiteralPath : Path, literal)) {
             if (Content == null) {
-                ReturnLive(ExcelDocumentService.LoadDocument(source, ReadOnly.IsPresent, autoSave: false, password));
+                ReturnLive(ExcelDocumentService.LoadDocument(source, ReadOnly.IsPresent, autoSave: false, password, loadOptions));
                 continue;
             }
             if (!ShouldProcess(source, "Save Excel workbook")) continue;
@@ -141,7 +155,7 @@ public sealed class OpenOfficeExcelCommand : AsyncPSCmdlet {
                 MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)) ? AllowLoss.IsPresent : (bool?)null,
                 password: null, passwordBound: false);
             OfficeContentSave saved = OfficeContentLifecycle.Run(source, isNew: false, options.FileConflict, options.LossPolicy == OfficeLossPolicy.Report,
-                path => ApplyExecution(ExcelDocumentService.LoadDocument(path, readOnly: false, autoSave: false, password)),
+                path => ApplyExecution(ExcelDocumentService.LoadDocument(path, readOnly: false, autoSave: false, password, loadOptions)),
                 document => { using (ExcelDslContext.Enter(document)) Content!.InvokeReturnAsIs(); },
                 (document, path, _) => OfficeContentLifecycle.SaveStage(options, () => document.Save(path, options)), CancelToken,
                 error => ThrowTerminatingError(OfficeError.NativeSave(error, source)));

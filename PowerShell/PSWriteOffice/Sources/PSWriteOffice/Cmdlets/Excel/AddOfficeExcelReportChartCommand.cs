@@ -36,6 +36,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelReportChart", DefaultParameterSetName = "Default")]
 [Alias("ExcelReportChart")]
+[OutputType(typeof(ExcelChart))]
 public sealed class AddOfficeExcelReportChartCommand : PSCmdlet {
     /// <summary>Native Excel table used to resolve the source range or header.</summary>
     [Parameter(ParameterSetName = "Default")]

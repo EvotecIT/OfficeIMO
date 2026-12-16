@@ -8,13 +8,13 @@ $tasks = @(
 
 New-OfficeExcel -Path $path {
     ExcelSheet 'Tracker' {
-        ExcelTable -InputObject $tasks -Name 'ProjectTasks' -Address A1 -TableStyle 'TableStyleMedium9'
+        ExcelTable -InputObject $tasks -Name 'ProjectTasks' -Address A1 -Style 'TableStyleMedium9'
         Set-OfficeExcelSheetView -FreezeRows 1
         ExcelValidation -Type List -Table 'ProjectTasks' -Header 'Status' `
             -Values 'Not started', 'In progress', 'Blocked', 'Done'
         ExcelConditionalFormat -Range 'D2:D20' -StartColor '#FEE2E2' -EndColor '#DCFCE7'
         ExcelConditionalFormat -Table 'ProjectTasks' -Header 'Status' -Rule ContainsText -Text 'Blocked'
-        ExcelChart -Range 'A1:D5' -Address A7 -Type BarClustered -Title 'Task progress' -Width 720px -Height 320px
+        ExcelChart -Table 'ProjectTasks' -Category Task -Value Progress -Address A7 -Type BarClustered -Title 'Task progress' -Width 720px -Height 320px
         Set-OfficeExcelHeader -Center 'Project tracker'
         Set-OfficeExcelFooter -Right 'Page &P of &N'
         Set-OfficeExcelPageSetup -Orientation Landscape

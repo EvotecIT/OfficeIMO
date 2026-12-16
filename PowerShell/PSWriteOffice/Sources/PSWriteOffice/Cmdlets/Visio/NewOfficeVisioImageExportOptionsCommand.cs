@@ -7,11 +7,11 @@ namespace PSWriteOffice.Cmdlets.Visio;
 
 /// <summary>Creates discoverable page and rendering settings for Export-OfficeDocumentImage when it renders Visio diagrams.</summary>
 /// <example><summary>Render a Visio page with a supplied font and no connector labels.</summary>
-/// <code>$options = New-OfficeVisioImageOptions -FontPath ./Fonts/Inter.ttf -Font Inter -Content ShapeText, StencilArtwork
+/// <code>$options = New-OfficeVisioImageExportOptions -FontPath ./Fonts/Inter.ttf -Font Inter -Content ShapeText, StencilArtwork
 /// Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirectory ./Preview -Options $options</code></example>
-[Cmdlet(VerbsCommon.New, "OfficeVisioImageOptions", DefaultParameterSetName = "Options")]
+[Cmdlet(VerbsCommon.New, "OfficeVisioImageExportOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(VisioImageExportOptions))]
-public sealed class NewOfficeVisioImageOptionsCommand : OfficeImageOptionsCommandBase<VisioImageExportOptions> {
+public sealed class NewOfficeVisioImageExportOptionsCommand : OfficeImageOptionsCommandBase<VisioImageExportOptions> {
     /// <summary>Diagram parts to draw: ShapeText, ConnectorLabels and StencilArtwork. Defaults to All.</summary>
     [Parameter(ParameterSetName = "Options")] public VisioImageContent Content { get; set; }
     /// <summary>Resolve connector-label overlaps.</summary>

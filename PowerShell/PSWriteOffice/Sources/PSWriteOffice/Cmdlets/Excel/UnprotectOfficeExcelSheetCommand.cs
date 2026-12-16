@@ -31,6 +31,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Unprotects the price sheet, writes the new rates and restores protection with sorting allowed.</para>
 /// </example>
 [Cmdlet(VerbsSecurity.Unprotect, "OfficeExcelSheet", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class UnprotectOfficeExcelSheetCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

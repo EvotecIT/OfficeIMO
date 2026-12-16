@@ -35,6 +35,17 @@ public sealed partial class ExcelChart {
         return this;
     }
 
+    /// <summary>Replaces a point's fill/outline overrides in the first series with this name. Null restores series/theme inheritance.</summary>
+    /// <param name="seriesName">The series name.</param>
+    /// <param name="pointIndex">Zero-based point index in the series.</param>
+    /// <param name="style">The fill and outline, or null to inherit them.</param>
+    /// <param name="ignoreCase">Whether the series name match ignores case.</param>
+    public ExcelChart SetDataPointStyle(string seriesName, int pointIndex, OfficeChartPointStyle? style, bool ignoreCase = true) {
+        int seriesIndex = FindSeriesIndex(seriesName, ignoreCase);
+        if (seriesIndex < 0) throw new InvalidOperationException($"Series '{seriesName}' was not found.");
+        return SetDataPointStyle(seriesIndex, pointIndex, style);
+    }
+
     /// <summary>Sets one pie or doughnut slice's outward offset as a percentage of its radius. Null restores the series offset; zero explicitly removes the slice offset.</summary>
     /// <param name="seriesIndex">Zero-based series position in plot order.</param>
     /// <param name="pointIndex">Zero-based point index in the series.</param>

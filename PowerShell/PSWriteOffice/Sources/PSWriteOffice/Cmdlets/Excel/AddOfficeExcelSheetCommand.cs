@@ -59,7 +59,7 @@ public sealed class AddOfficeExcelSheetCommand : PSCmdlet
         if (Document == null)
         {
             var context = ExcelDslContext.Require(this);
-            var sheet = context.Document.GetOrCreateSheet(Name, ValidationMode);
+            var sheet = ExcelHostHelpers.GetOrAddSheet(context.Document, Name, ValidationMode);
 
             using (context.Push(sheet))
             {
@@ -80,7 +80,7 @@ public sealed class AddOfficeExcelSheetCommand : PSCmdlet
                 "The explicit workbook target does not match the active Excel composition scope.");
         }
 
-        var createdSheet = Document.GetOrCreateSheet(Name, ValidationMode);
+        var createdSheet = ExcelHostHelpers.GetOrAddSheet(Document, Name, ValidationMode);
         if (Content != null)
         {
             if (currentContext != null)

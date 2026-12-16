@@ -20,7 +20,6 @@ public sealed class ExportOfficeVisioStencilPreviewGalleryCommand : PSCmdlet
 {
     /// <summary>Visio package path, such as .vsdx, .vssx, or .vstx.</summary>
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path")]
-    [Alias("FilePath")]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Literal Visio package path.</summary>

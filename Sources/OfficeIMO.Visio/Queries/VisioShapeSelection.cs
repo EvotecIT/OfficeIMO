@@ -14,7 +14,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="shapes">Shapes included in the selection.</param>
         /// <param name="ownerPage">Optional page that owns the selection.</param>
-        internal VisioShapeSelection(IEnumerable<VisioShape> shapes, VisioPage? ownerPage = null) {
+        public VisioShapeSelection(IEnumerable<VisioShape> shapes, VisioPage? ownerPage = null) {
             ArgumentNullException.ThrowIfNull(shapes);
 
             _shapes = shapes.ToList();

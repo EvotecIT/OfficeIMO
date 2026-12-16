@@ -94,10 +94,10 @@ public sealed partial class ConversionCmdletWorkflowTests {
             runspace.SessionStateProxy.SetVariable("outputPath", outputPath); runspace.SessionStateProxy.SetVariable("invalidPath", invalidPath);
             using var shell = PowerShell.Create(); shell.Runspace = runspace;
             shell.AddScript("""
-                $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options (New-OfficeExcelImageOptions -ShowGridlines:$false) -ErrorAction Stop
+                $book | ConvertTo-OfficeDocumentImage -Sheet $sheet -Range A1:B3 -Format Svg -Options (New-OfficeExcelImageExportOptions -ShowGridlines:$false) -ErrorAction Stop
                 $book | Export-OfficeDocumentImage -Sheet Dashboard -Chart Revenue -OutputPath $outputPath -Dpi 144 -ErrorAction Stop
                 # A sheet selector in the options limits the chart search like -Sheet; Other has no Revenue chart.
-                $selected = New-OfficeExcelImageOptions
+                $selected = New-OfficeExcelImageExportOptions
                 $selected.PageSelector = [OfficeIMO.OfficePageSelector]::Parse('Dashboard')
                 $book | ConvertTo-OfficeDocumentImage -Chart Revenue -Format Svg -Options $selected -ErrorAction Stop
                 $refused = $false

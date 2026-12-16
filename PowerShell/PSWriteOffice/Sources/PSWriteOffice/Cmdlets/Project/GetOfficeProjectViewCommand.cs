@@ -15,29 +15,30 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <summary>Show an MPP file with the dates Microsoft Project saved in it.</summary>
 ///   <code>Open-OfficeProject ./delivery.mpp -ReadOnly | Get-OfficeProjectView -StoredDates | Export-OfficeProjectReport -Path ./delivery.pdf</code>
 /// </example>
-[Cmdlet(VerbsCommon.Get, "OfficeProjectView", DefaultParameterSetName = "Document")]
+[Cmdlet(VerbsCommon.Get, "OfficeProjectView", DefaultParameterSetName = "Calculated")]
 [OutputType(typeof(ProjectView))]
 public sealed class GetOfficeProjectViewCommand : PSCmdlet {
     /// <summary>Project document.</summary>
     [Parameter(ValueFromPipeline = true)]
     public ProjectDocument Document { get; set; } = null!;
     /// <summary>Schedule to show, from Invoke-OfficeProjectSchedule. Omit it to calculate one for this view.</summary>
-    [Parameter]
+    [Parameter(ParameterSetName = "Calculated")]
     public ProjectScheduleResult? Schedule { get; set; }
     /// <summary>Show the dates stored in the project instead of calculating them. Usage views and histograms need a calculated schedule.</summary>
-    [Parameter]
+    [Parameter(Mandatory = true, ParameterSetName = "StoredDates")]
     public SwitchParameter StoredDates { get; set; }
-    /// <summary>Layout of the view.</summary>
-    [Parameter(ParameterSetName = "Document")]
+    /// <summary>Layout of the view. Use -Options instead for selection, timescale and page settings.</summary>
+    [Parameter]
     public ProjectViewKind Kind { get; set; } = ProjectViewKind.Gantt;
     /// <summary>Selection, timescale and page settings from New-OfficeProjectViewOptions.</summary>
-    [Parameter(Mandatory = true, ParameterSetName = "Options")]
+    [Parameter]
     public ProjectViewOptions? Options { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        if (Options != null && MyInvocation.BoundParameters.ContainsKey(nameof(Kind)))
+            throw new PSArgumentException("Use either -Kind or -Options; set the layout with New-OfficeProjectViewOptions -Kind.", nameof(Kind));
         Document ??= OfficeDocumentContext.Find<ProjectDocument>() ?? throw new PSInvalidOperationException("Provide -Document or use a Project content block.");
-        if (StoredDates.IsPresent && Schedule != null) throw new PSArgumentException("Use either -Schedule or -StoredDates.", nameof(StoredDates));
         var schedule = StoredDates.IsPresent ? null : Schedule ?? Document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         WriteObject(Document.CreateView(Options ?? new ProjectViewOptions { Kind = Kind }, schedule));
     }

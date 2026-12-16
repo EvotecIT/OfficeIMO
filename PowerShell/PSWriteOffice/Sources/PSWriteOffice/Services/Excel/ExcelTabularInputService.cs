@@ -81,8 +81,8 @@ internal static class ExcelTabularInputService
             return projectedTable;
         }
 
-        var normalized = PowerShellObjectNormalizer.NormalizeItems(items, normalizerOptions);
-        return ExcelObjectDataTableBuilder.FromObjects(normalized, tableName ?? string.Empty);
+        if (items.Any(item => item == null)) throw new ArgumentException("Data rows cannot contain null entries.", nameof(input));
+        throw new InvalidOperationException("Unable to infer column names. Use objects with properties or dictionaries.");
     }
 
     private static bool TryProjectToDataTable(

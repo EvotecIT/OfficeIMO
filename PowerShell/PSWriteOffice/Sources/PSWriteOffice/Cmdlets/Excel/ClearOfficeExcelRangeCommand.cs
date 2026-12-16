@@ -32,6 +32,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Clears the supported data and rule categories on Data, retains table headers and reports the selected cell count.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Clear, "OfficeExcelRange", DefaultParameterSetName = "Range")]
+[OutputType(typeof(int))]
 public sealed class ClearOfficeExcelRangeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

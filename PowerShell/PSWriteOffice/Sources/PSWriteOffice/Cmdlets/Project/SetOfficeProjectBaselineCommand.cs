@@ -11,7 +11,7 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <code>$project | Invoke-OfficeProjectSchedule -CalculateAssignments -Apply | Out-Null
 /// $project | Set-OfficeProjectBaseline</code>
 /// </example>
-[Cmdlet(VerbsCommon.Set, "OfficeProjectBaseline", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
+[Cmdlet(VerbsCommon.Set, "OfficeProjectBaseline", DefaultParameterSetName = "Document")]
 [OutputType(typeof(ProjectDocument))]
 public sealed class SetOfficeProjectBaselineCommand : PSCmdlet {
     /// <summary>Project to change.</summary>
@@ -38,7 +38,6 @@ public sealed class SetOfficeProjectBaselineCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         Document ??= OfficeDocumentContext.Find<ProjectDocument>() ?? throw new PSInvalidOperationException("Provide -Document or use a Project content block.");
-        if (!ShouldProcess(Document.Name ?? "Project", "Store baseline " + Number)) return;
         var schedule = Schedule ?? Document.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true });
         Document.CaptureBaseline(schedule, Number, Force.IsPresent);
         if (PassThru.IsPresent) WriteObject(Document);

@@ -36,6 +36,7 @@ public sealed class SaveOfficeEmailMailboxCommand : OfficeSaveCmdlet {
         string output = ResolveOutputPath(Path);
         EmailMailboxSaveOptions options = SaveOptions?.Clone() ?? new EmailMailboxSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        if (NoClobber.IsPresent) options.FileConflict = FileConflict;
         SaveDocument(output, "Save mbox mailbox", () => Document.Save(output, options));
     }
 

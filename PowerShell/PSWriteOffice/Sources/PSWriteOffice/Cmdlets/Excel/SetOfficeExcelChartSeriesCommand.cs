@@ -32,6 +32,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Colours the bar of the region that missed its target in the danger colour and leaves the others on the theme palette.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartSeries", DefaultParameterSetName = "Index")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -104,9 +105,10 @@ public sealed class SetOfficeExcelChartSeriesCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         if (Point.HasValue) {
-            int series = Name != null ? Chart.FindSeriesIndex(Name, !CaseSensitive) : Index - 1;
-            if (series < 0) throw new PSArgumentException($"Series '{Name}' was not found.");
-            Chart.SetDataPointStyle(series, checked((int)Point.Value) - 1, new OfficeChartPointStyle(FillColor, outlineColor: LineColor, outlineWidth: LineWidth));
+            var style = new OfficeChartPointStyle(FillColor, outlineColor: LineColor, outlineWidth: LineWidth);
+            int point = checked((int)Point.Value) - 1;
+            if (Name != null) Chart.SetDataPointStyle(Name, point, style, !CaseSensitive);
+            else Chart.SetDataPointStyle(Index - 1, point, style);
         } else {
             if (FillColor.HasValue) {
                 if (Name != null) Chart.SetSeriesFillColor(Name, FillColor.Value, !CaseSensitive);

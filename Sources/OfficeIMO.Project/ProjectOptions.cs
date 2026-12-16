@@ -25,6 +25,9 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
         MaxDiagnostics = 250
     };
 
+    /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
+    public ProjectLoadOptions Clone() => (ProjectLoadOptions)MemberwiseClone();
+
     /// <summary>Optional original name for a stream. Applies the Global.mpt exclusion without opening the named path.</summary>
     public string? SourceName { get; set; }
     /// <summary>Maximum input bytes, including buffering of non-seekable sources.</summary>

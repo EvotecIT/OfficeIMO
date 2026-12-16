@@ -12,9 +12,9 @@ namespace PSWriteOffice.Cmdlets.Visio;
 ///   <summary>Connect two keyed shapes.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Flow.vsdx {
-///     VisioRectangle -Key source -Text 'Source' -X 1 -Y 4
-///     VisioRectangle -Key target -Text 'Target' -X 4 -Y 4
-///     VisioConnector -From source -To target -Kind RightAngle -EndArrow Triangle -Label 'sync'
+///     VisioShape -Key source -Text 'Source' -Left 1in -Top 1in
+///     VisioShape -Key target -Text 'Target' -Left 4in -Top 1in
+///     VisioConnector -From source -To target -Kind Elbow -EndArrow Triangle -Label 'sync'
 /// }</code>
 ///   <para>Adds a routed connector between shapes registered in the current DSL scope.</para>
 /// </example>
@@ -34,10 +34,9 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
     [Parameter(Mandatory = true, ParameterSetName = "Page")]
     public object To { get; set; } = null!;
 
-    /// <summary>Connector kind.</summary>
+    /// <summary>Line geometry: Straight, Elbow or Curved. Omit to let Visio route the connector dynamically.</summary>
     [Parameter]
-    [ValidateSet("Dynamic", "Straight", "RightAngle", "Curved")]
-    public string Kind { get; set; } = "Dynamic";
+    public OfficeConnectorKind? Kind { get; set; }
 
     /// <summary>Preferred source shape side.</summary>
     [Parameter]
@@ -51,25 +50,24 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
     [Parameter]
     public string? Label { get; set; }
 
-    /// <summary>Line color name or hex value.</summary>
+    /// <summary>Line color or semantic role resolved through the default Office theme.</summary>
     [Parameter]
     [OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? LineColor { get; set; }
+    public OfficeColor? StrokeColor { get; set; }
 
-    /// <summary>Line weight.</summary>
+    /// <summary>Line width. A number means points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? LineWeight { get; set; }
+    public OfficeLength? StrokeWidth { get; set; }
 
-    /// <summary>Native Visio line-pattern index: 0 hides the line, 1 is solid, and 2 through 23 select built-in patterns.</summary>
+    /// <summary>Line dash style.</summary>
     [Parameter]
-    [ValidateRange(0, 23)]
-    public int? LinePattern { get; set; }
+    public OfficeStrokeDashStyle? StrokeDashStyle { get; set; }
 
-    /// <summary>Begin arrow style.</summary>
+    /// <summary>Arrowhead at the start of the connector.</summary>
     [Parameter]
-    public OfficeLineMarkerKind? BeginArrow { get; set; }
+    public OfficeLineMarkerKind? StartArrow { get; set; }
 
-    /// <summary>End arrow style.</summary>
+    /// <summary>Arrowhead at the end of the connector.</summary>
     [Parameter]
     public OfficeLineMarkerKind? EndArrow { get; set; }
 
@@ -80,8 +78,17 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
         var fromShape = ResolveShapeInput(context, page, From);
         var toShape = ResolveShapeInput(context, page, To);
 
-        var connector = page.AddConnector(fromShape, toShape, ParseKind(Kind), FromSide, ToSide);
-        VisioShapeCommandUtilities.ApplyConnectorStyle(connector, LineColor?.Resolve(OfficeTheme.Default).ToString(), LineWeight?.ToInches(), LinePattern, BeginArrow, EndArrow, Label);
+        var connector = page.AddConnector(fromShape, toShape, new VisioConnectorOptions {
+            Kind = Kind,
+            StartSide = FromSide,
+            EndSide = ToSide,
+            StartArrow = StartArrow,
+            EndArrow = EndArrow,
+            StrokeColor = StrokeColor?.Resolve(OfficeTheme.Default),
+            StrokeWidth = StrokeWidth,
+            StrokeDashStyle = StrokeDashStyle,
+            Label = string.IsNullOrWhiteSpace(Label) ? null : Label
+        });
         WritePassThru(connector);
     }
 
@@ -107,11 +114,4 @@ public sealed class AddOfficeVisioConnectorCommand : PSWriteOffice.Cmdlets.Offic
 
         return shape ?? throw new PSInvalidOperationException($"Visio shape '{value}' was not found on the target page.");
     }
-
-    private static ConnectorKind ParseKind(string kind) => kind.ToUpperInvariant() switch {
-        "STRAIGHT" => ConnectorKind.Straight,
-        "RIGHTANGLE" => ConnectorKind.RightAngle,
-        "CURVED" => ConnectorKind.Curved,
-        _ => ConnectorKind.Dynamic
-    };
 }

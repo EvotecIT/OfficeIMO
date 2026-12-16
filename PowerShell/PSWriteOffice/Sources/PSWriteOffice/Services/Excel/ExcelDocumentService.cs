@@ -74,12 +74,23 @@ internal static partial class ExcelDocumentService
         OfficeFile.Save(destinationPath, temporaryPath => document.SaveCopy(temporaryPath), overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
     }
 
-    public static ExcelDocument LoadDocument(string filePath, bool readOnly, bool autoSave, string? password = null)
+    public static ExcelDocument LoadDocument(string filePath, bool readOnly, bool autoSave, string? password = null, ExcelLoadOptions? loadOptions = null)
     {
         var resolvedPath = Path.GetFullPath(filePath);
         if (!File.Exists(resolvedPath))
         {
             throw new FileNotFoundException($"File '{resolvedPath}' was not found.", resolvedPath);
+        }
+
+        if (loadOptions != null)
+        {
+            if (autoSave && !string.IsNullOrEmpty(password))
+                throw new NotSupportedException("Encrypted Excel workbooks require explicit Save-OfficeExcel before Close-OfficeExcel. SaveOnDispose is unavailable for this operation.");
+            ExcelLoadOptions options = loadOptions.Clone();
+            options.AccessMode = readOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite;
+            options.PersistenceMode = autoSave ? DocumentPersistenceMode.SaveOnDispose : DocumentPersistenceMode.Explicit;
+            if (!string.IsNullOrEmpty(password)) options.Password = password;
+            return ExcelDocument.Load(resolvedPath, options);
         }
 
         if (!string.IsNullOrEmpty(password))

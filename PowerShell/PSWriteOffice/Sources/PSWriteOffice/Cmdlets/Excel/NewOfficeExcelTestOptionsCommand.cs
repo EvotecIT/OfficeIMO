@@ -24,6 +24,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Checks each template for template binding and PDF export and includes repair hints for anything that fails.</para>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeExcelTestOptions", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelTestOptions))]
 public sealed class NewOfficeExcelTestOptionsCommand : PSCmdlet {
     /// <summary>Capabilities to evaluate or enforce. Defaults to all capabilities.</summary>
     [Parameter(ParameterSetName = "Default")]

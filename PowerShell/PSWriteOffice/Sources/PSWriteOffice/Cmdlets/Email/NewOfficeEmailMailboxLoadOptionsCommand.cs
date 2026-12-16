@@ -9,7 +9,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>$messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
 /// $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
-/// Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult</code>
+/// Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariable report</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailMailboxLoadOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailMailboxLoadOptions))]
@@ -21,11 +21,11 @@ public sealed class NewOfficeEmailMailboxLoadOptionsCommand : PSCmdlet {
     /// <summary>Maximum messages in one mailbox.</summary>
     [Parameter] [ValidateRange(1, int.MaxValue)] public int MaxMessageCount { get; set; } = 100000;
     /// <summary>Maximum aggregate source bytes consumed from one mailbox.</summary>
-    [Parameter] [ValidateRange(1, long.MaxValue)] public long MaxMailboxBytes { get; set; } = 512L * 1024L * 1024L;
+    [Parameter] [ValidateRange(1, long.MaxValue)] public long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
 
     /// <inheritdoc />
     protected override void ProcessRecord() => WriteObject(new EmailMailboxLoadOptions {
-        MaxInputBytes = MaxMailboxBytes,
+        MaxInputBytes = MaxInputBytes,
         MessageOptions = MessageOptions ?? new EmailLoadOptions(),
         Variant = Variant,
         MaxMessageCount = MaxMessageCount

@@ -25,9 +25,13 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
     [Parameter]
     public ProjectFileFormat Format { get; set; } = ProjectFileFormat.Automatic;
 
-    /// <summary>Permit reported conversion loss. Unsupported codecs still fail.</summary>
+    /// <summary>Permit reported conversion loss. Unsupported codecs still fail. Overrides SaveOptions.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
+
+    /// <summary>Native save options or a hashtable of their properties. Format, when given, overrides its Format.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(ProjectSaveOptions)), ValidateNotNull]
+    public ProjectSaveOptions? SaveOptions { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
@@ -37,11 +41,11 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        var options = new ProjectSaveOptions {
-            Format = Format,
-            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-            FileConflict = FileConflict
-        };
+        ProjectSaveOptions options = SaveOptions?.Clone() ?? new ProjectSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+        if (SaveOptions == null || MyInvocation.BoundParameters.ContainsKey(nameof(Format))) options.Format = Format;
+        if (SaveOptions == null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)))
+            options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        options.FileConflict = FileConflict;
         SaveDocument(destination, "Save project", () => {
             try {
                 return Document.Save(destination, options);

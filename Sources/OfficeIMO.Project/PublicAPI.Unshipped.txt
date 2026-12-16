@@ -644,3 +644,4 @@ static OfficeIMO.Project.ProjectViewOptionsFluent.PageWidth(this OfficeIMO.Proje
 OfficeIMO.Project.ProjectLoadOptions.MaxXmlCharacters.get -> long
 OfficeIMO.Project.ProjectLoadOptions.MaxXmlCharacters.set -> void
 static OfficeIMO.Project.ProjectLoadOptionsFluent.MaxXmlCharacters(this OfficeIMO.Project.ProjectLoadOptions! projectLoadOptions, long value) -> OfficeIMO.Project.ProjectLoadOptions!
+OfficeIMO.Project.ProjectLoadOptions.Clone() -> OfficeIMO.Project.ProjectLoadOptions!

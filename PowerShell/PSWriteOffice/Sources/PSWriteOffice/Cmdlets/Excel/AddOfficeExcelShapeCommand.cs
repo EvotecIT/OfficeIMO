@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example><summary>Add a status badge.</summary>
 /// <code>ExcelSheet 'Summary' { ExcelShape -Address B2 -Type RoundRectangle -Text 'On track' -FillColor Gold -Width 4cm -Height 1cm }</code></example>
 /// <example><summary>Add a note box over a range.</summary>
-/// <code>ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -OutlineColor Navy</code></example>
+/// <code>ExcelShape -Document $book -Sheet Summary -Address E2:H6 -TextBox -Text 'Revenue grew 12%' -FillColor White -StrokeColor Navy</code></example>
 /// <example><summary>Add a banner with a top-to-bottom gradient.</summary>
 /// <code>ExcelShape -Address B8:F10 -Text 'Q3' -GradientColor White, SteelBlue -GradientAngle 90</code></example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelShape", DefaultParameterSetName = "Default")]
@@ -67,11 +67,19 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
 
     /// <summary>Outline color or theme role.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? OutlineColor { get; set; }
+    public OfficeColor? StrokeColor { get; set; }
 
     /// <summary>Outline thickness; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
-    public OfficeLength? OutlineWidth { get; set; }
+    public OfficeLength? StrokeWidth { get; set; }
+
+    /// <summary>Outline dash pattern; defaults to a solid line.</summary>
+    [Parameter()]
+    public OfficeStrokeDashStyle StrokeDashStyle { get; set; } = OfficeStrokeDashStyle.Solid;
+
+    /// <summary>Clockwise rotation in degrees.</summary>
+    [Parameter()]
+    public double Rotation { get; set; }
 
     /// <summary>Width for a cell address; numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation]
@@ -106,10 +114,10 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
                 Fill = GradientColor is { Length: > 0 }
                     ? OfficeShapeFill.LinearGradient(GradientAngle, GradientColor)
                     : FillColor.HasValue ? OfficeShapeFill.Solid(FillColor.Value) : null,
-                StrokeColor = OutlineColor, Width = Width, Height = Height,
+                StrokeColor = StrokeColor, StrokeDashStyle = StrokeDashStyle, Rotation = Rotation, Width = Width, Height = Height,
                 TextAlignment = TextAlignment, TextVerticalAlignment = TextVerticalAlignment, Placement = Placement
             };
-            if (OutlineWidth.HasValue) options.StrokeWidth = OutlineWidth.Value;
+            if (StrokeWidth.HasValue) options.StrokeWidth = StrokeWidth.Value;
             ExcelShape shape = sheet.AddShape(Address, options);
             if (PassThru) WriteObject(shape);
         } catch (Exception error) when (error is ArgumentException) {

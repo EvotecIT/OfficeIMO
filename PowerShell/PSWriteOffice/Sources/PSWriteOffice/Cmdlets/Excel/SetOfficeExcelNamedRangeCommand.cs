@@ -39,6 +39,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Writes the model inputs and names each one, so the calculation sheets read like the business rules they implement.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelNamedRange", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelNamedRangeInfo))]
 public sealed class SetOfficeExcelNamedRangeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

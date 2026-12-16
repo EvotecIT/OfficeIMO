@@ -32,6 +32,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Removes the legend where the chart title already names the only series.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartLegend", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartLegendCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]

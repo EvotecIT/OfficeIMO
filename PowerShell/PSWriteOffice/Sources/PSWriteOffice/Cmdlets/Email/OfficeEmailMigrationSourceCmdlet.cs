@@ -26,15 +26,15 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
     [ValidateNotNullOrEmpty]
     public string OutputDirectory { get; set; } = string.Empty;
 
-    /// <summary>Fail blocks known loss and is the default. Report publishes the messages with their losses. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</summary>
+    /// <summary>Publish the messages with their losses. Without it, known loss blocks the migration. The result lists up to 256 warnings; the manifest in the output directory holds the loss codes of every message.</summary>
     [Parameter]
-    public OfficeLossPolicy LossPolicy { get; set; } = OfficeLossPolicy.Fail;
+    public SwitchParameter AllowLoss { get; set; }
 
     /// <summary>
     /// Maximum number of source items to inspect during migration. The default is 1,000,000.
     /// The plan's CanMigrate result covers folder and destination checks. Conversion enforces this limit.
-    /// If additional items remain, migration reports loss. <c>Fail</c> prevents publication.
-    /// <c>Report</c> can publish a verified bundle of messages written within the limit.
+    /// If additional items remain, migration reports loss, which blocks publication.
+    /// With -AllowLoss a verified bundle of the messages written within the limit is published.
     /// </summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
@@ -63,7 +63,7 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
         }
 
         string destination = ResolveOutputDirectory(OutputDirectory);
-        var options = new EmailStoreMailboxMigrationOptions { LossPolicy = LossPolicy, MaxItems = MaxItems, Resume = Resume.IsPresent, CheckpointInterval = CheckpointInterval };
+        var options = new EmailStoreMailboxMigrationOptions { LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail, MaxItems = MaxItems, Resume = Resume.IsPresent, CheckpointInterval = CheckpointInterval };
         ProcessSource(sources[0], destination, options, _stop.Token);
     }
 

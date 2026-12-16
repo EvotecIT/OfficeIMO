@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
     /// <summary>
     /// Provides built-in Excel table style names and compatibility recommendations.
     /// </summary>
-    internal static class ExcelTableStyleCatalog {
+    public static class ExcelTableStyleCatalog {
         private static readonly HashSet<ExcelTableStyle> CrossHostRecommendedStyles = new HashSet<ExcelTableStyle> {
             ExcelTableStyle.None,
             ExcelTableStyle.TableStyleLight1,
@@ -72,14 +72,14 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Returns all built-in Excel table style names.
         /// </summary>
-        public static IReadOnlyList<string> GetNames() {
+        internal static IReadOnlyList<string> GetNames() {
             return Enum.GetNames(typeof(ExcelTableStyle));
         }
 
         /// <summary>
         /// Returns table style names recommended for the given compatibility profile.
         /// </summary>
-        public static IReadOnlyList<string> GetRecommendedNames(ExcelTableStyleCompatibilityProfile profile = ExcelTableStyleCompatibilityProfile.CrossHost) {
+        internal static IReadOnlyList<string> GetRecommendedNames(ExcelTableStyleCompatibilityProfile profile = ExcelTableStyleCompatibilityProfile.CrossHost) {
             if (profile == ExcelTableStyleCompatibilityProfile.Desktop) {
                 return GetNames();
             }
@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Tries to parse a built-in table style name.
         /// </summary>
-        public static bool TryParse(string? name, out ExcelTableStyle style) {
+        internal static bool TryParse(string? name, out ExcelTableStyle style) {
             return Enum.TryParse(name, ignoreCase: true, out style)
                 && Enum.IsDefined(typeof(ExcelTableStyle), style);
         }
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Gets compatibility information for a table style name.
         /// </summary>
-        public static ExcelTableStyleCompatibilityInfo Analyze(
+        internal static ExcelTableStyleCompatibilityInfo Analyze(
             string name,
             ExcelTableStyleCompatibilityProfile profile = ExcelTableStyleCompatibilityProfile.CrossHost) {
             if (!TryParse(name, out ExcelTableStyle style)) {

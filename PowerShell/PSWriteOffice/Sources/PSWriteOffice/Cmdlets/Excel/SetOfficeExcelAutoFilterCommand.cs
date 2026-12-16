@@ -40,6 +40,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Adds filter buttons and immediately shows only open EMEA tickets.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelAutoFilter", DefaultParameterSetName = "Range")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelAutoFilterCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

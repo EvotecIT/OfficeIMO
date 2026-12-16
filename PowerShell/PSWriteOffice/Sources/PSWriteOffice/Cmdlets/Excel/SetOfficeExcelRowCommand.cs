@@ -37,6 +37,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Adds a totals row whose cells are formulas; without -Formula the same strings would be stored as text.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelRow", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelRowCommand : PSWriteOffice.Cmdlets.OfficeMutationCmdlet {
     /// <summary>Workbook to modify. Accepts pipeline input; select its worksheet with Sheet.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
