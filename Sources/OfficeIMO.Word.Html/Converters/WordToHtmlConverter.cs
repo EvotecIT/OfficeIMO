@@ -1317,8 +1317,8 @@ namespace OfficeIMO.Word.Html {
                     (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
                     return false;
                 }
-                // So can suppressed hyphenation.
-                if (KeepsManualHyphens(para)) {
+                // Hyphenation and kerning can also come from the style cascade.
+                if (KeepsManualHyphens(para) || GetRunKerningCss(htmlDoc, para) != null) {
                     return false;
                 }
 
@@ -2194,7 +2194,13 @@ namespace OfficeIMO.Word.Html {
 
                 var li = CreateOutputElement(htmlDoc, "li");
                 ApplyBookmarkId(li, paragraph);
-                ApplyManualHyphens(htmlDoc, li, paragraph);
+                // A nested list inherits its parent item's suppression unless we restore the document rule.
+                if (items.Count > 0 && options.DocumentOutput.Shell == OfficeHtmlShell.Document &&
+                    DocumentHyphenates(document) && !SuppressesHyphenation(paragraph)) {
+                    SetOutputAttribute(htmlDoc, li, "style", "-webkit-hyphens:auto;hyphens:auto", "List:hyphenation");
+                } else {
+                    ApplyManualHyphens(htmlDoc, li, paragraph);
+                }
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 AppendRuns(li, paragraph);

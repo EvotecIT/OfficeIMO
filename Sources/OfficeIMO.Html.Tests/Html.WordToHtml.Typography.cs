@@ -71,11 +71,36 @@ public class HtmlWordToHtmlTypography {
         document.AddParagraph("Inherited suppression");
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("Listed suppression");
+        list.AddItem("Nested automatic", level: 1).SuppressAutoHyphens = false;
 
         var html = new HtmlParser().ParseDocument(document.ToHtml());
 
         Assert.Equal("-webkit-hyphens:manual;hyphens:manual", html.QuerySelector("p")!.GetAttribute("style"));
         Assert.Contains("hyphens:manual", html.QuerySelector("li")!.GetAttribute("style") ?? string.Empty, StringComparison.Ordinal);
+        Assert.Contains("hyphens:auto", html.QuerySelector("li li")!.GetAttribute("style") ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TableStyleCanTurnOffInheritedKerningForPlainText() {
+        using var source = WordDocument.Create();
+        source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0].Text = "AV";
+        using var document = WordPackageFixture.Edit(source, package => {
+            var styles = WordPackageFixture.Styles(package);
+            styles.RemoveAllChildren<DocDefaults>();
+            styles.PrependChild(new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
+                new Kern { Val = 28U }, new FontSize { Val = "40" }))));
+            styles.Append(new Style(new StyleRunProperties(new Kern { Val = 0U })) {
+                Type = StyleValues.Table, StyleId = "Unkerned"
+            });
+            var cell = WordPackageFixture.Body(package).Descendants<TableCell>().Single();
+            cell.Descendants<Paragraph>().Single().RemoveAllChildren<ParagraphProperties>();
+            cell.Descendants<Run>().Single().RemoveAllChildren<RunProperties>();
+        });
+        document.Tables[0].StyleId("Unkerned");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+
+        Assert.Equal("AV", Assert.Single(html.QuerySelectorAll("td span[style*='font-kerning:none']")).TextContent);
     }
 
     [Fact]
