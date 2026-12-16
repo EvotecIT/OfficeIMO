@@ -1,6 +1,7 @@
 {
   "$schema": "../changes.schema.json",
   "kind": "fixed",
+  "pr": 4564,
   "packages": [
     "OfficeIMO.Word.Html"
   ],
