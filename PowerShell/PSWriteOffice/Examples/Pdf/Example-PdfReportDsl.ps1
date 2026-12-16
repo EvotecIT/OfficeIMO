@@ -15,7 +15,7 @@ $services = @(
 )
 
 New-OfficePdf -Path $path -Theme Modern {
-    Set-OfficePdfMetadata -Title 'PDF Service Review' -Author 'PSWriteOffice' -Subject 'Generated PDF report'
+    Set-OfficePdfDocumentProperty -Title 'PDF Service Review' -Author 'PSWriteOffice' -Subject 'Generated PDF report'
     Set-OfficePdfPageSetup -PageSize A4 -Margin 42
     Set-OfficePdfBackground -Color '#FFFFFF'
     PdfBackgroundShape -Shape TopBand -Height 92 -FillColor '#DBEAFE' -FillOpacity 0.8

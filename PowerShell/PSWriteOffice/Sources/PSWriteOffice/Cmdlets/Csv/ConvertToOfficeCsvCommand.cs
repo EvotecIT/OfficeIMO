@@ -45,9 +45,8 @@ public sealed class ConvertToOfficeCsvCommand : PSCmdlet
 
     // InputObject belongs to every parameter set, as in ConvertTo-Csv. Declaring it per set made PowerShell resolve the
     // candidate sets again for every pipeline record, which allocated more per row than writing the row.
-    /// <summary>Objects to convert into CSV rows, or a CsvDocument to serialize (alias Document).</summary>
+    /// <summary>Objects to convert into CSV rows, or a CsvDocument to serialize.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true)]
-    [Alias("Document")]
     [AllowNull, AllowEmptyString, AllowEmptyCollection]
     public object? InputObject { get; set; }
 

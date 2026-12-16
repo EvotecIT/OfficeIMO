@@ -6,7 +6,7 @@ $findings = @(
 )
 
 New-OfficePdf -Path $path -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Quarterly access audit' -Author 'Internal Audit' -Subject 'Synthetic access review example'
+    Set-OfficePdfDocumentProperty -Title 'Quarterly access audit' -Author 'Internal Audit' -Subject 'Synthetic access review example'
     Set-OfficePdfPageSetup -PageSize A4 -Margin 40
     Set-OfficePdfHeader 'Quarterly Access Audit'
     Set-OfficePdfFooter 'Internal | Page {page}/{pages}'

@@ -23,6 +23,10 @@ public sealed class SaveOfficeLatexCommand : OfficeSaveCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string Path { get; set; } = string.Empty;
 
+    /// <summary>Save options, or a hashtable of their properties. Parameters given explicitly override them.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(LatexSaveOptions)), ValidateNotNull]
+    public LatexSaveOptions? SaveOptions { get; set; }
+
     /// <summary>Writer mode. Preserve retains unchanged source; Canonical normalizes output.</summary>
     [Parameter]
     public LatexWriterMode? Mode { get; set; }
@@ -44,11 +48,8 @@ public sealed class SaveOfficeLatexCommand : OfficeSaveCmdlet
     protected override void SaveFailed(Exception error, string destination) => Rethrow(error);
 
     private LatexSaveOptions BuildOptions() {
-        var options = new LatexSaveOptions {
-            Mode = LatexWriterMode.Preserve,
-            NewLine = null,
-            LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail
-        };
+        var options = SaveOptions?.Clone() ?? new LatexSaveOptions { Mode = LatexWriterMode.Preserve, NewLine = null };
+        if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (Mode.HasValue) options.Mode = Mode.Value;
         if (LineEnding.HasValue) options.NewLine = OfficeLineEndingUtilities.ToText(LineEnding.Value);
         return options;

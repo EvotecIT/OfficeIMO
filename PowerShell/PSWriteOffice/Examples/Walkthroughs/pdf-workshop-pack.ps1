@@ -6,7 +6,7 @@
 )
 
 New-OfficePdf -Path .\workshop-pack.pdf -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Service design workshop pack'
+    Set-OfficePdfDocumentProperty -Title 'Service design workshop pack'
     Set-OfficePdfHeader 'Northwind · Service design' -Alignment Left
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Right
 

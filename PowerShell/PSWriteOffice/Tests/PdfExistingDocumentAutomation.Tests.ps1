@@ -116,7 +116,7 @@ Describe 'Authenticated PDF automation' {
             PdfParagraph 'Restricted page three'
         } | Out-Null
 
-        Move-OfficePdfPage -Path $source -Page 1 -BeforePage 4 -OutputPath $moved `
+        Move-OfficePdfPage -Path $source -Page 1 -Position 3 -OutputPath $moved `
             -Password 'open' -IgnorePermissionRestrictions -PassThru | Should -BeOfType System.IO.FileInfo
         Remove-OfficePdfPage -Path $source -Page 2 -OutputPath $removed `
             -Password 'open' -IgnorePermissionRestrictions -PassThru | Should -BeOfType System.IO.FileInfo
@@ -182,7 +182,7 @@ Describe 'Authenticated PDF automation' {
             PdfParagraph 'Restricted rewrite source'
         } | Out-Null
 
-        Set-OfficePdfMetadata -Path $source -OutputPath $metadata -Title 'Authenticated metadata' `
+        Set-OfficePdfDocumentProperty -Path $source -OutputPath $metadata -Title 'Authenticated metadata' `
             -Password 'open' -IgnorePermissionRestrictions -PassThru | Should -BeOfType System.IO.FileInfo
         Optimize-OfficePdf -Sanitize -PassThru -Path $source -OutputPath $sanitized `
             -Password 'open' -IgnorePermissionRestrictions | Should -BeOfType OfficeIMO.OfficeHiddenDataResult

@@ -125,7 +125,6 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "PathSanitizeDirectory")]
     [Parameter(ParameterSetName = "LiteralPathSanitize")]
     [Parameter(ParameterSetName = "LiteralPathSanitizeDirectory")]
-    [Alias("SanitizationOptions")]
     [OfficeOptionsTransformation(typeof(OfficeHiddenDataOptions))]
     public OfficeHiddenDataOptions? HiddenDataOptions { get; set; }
     /// <summary>LiteralPath for this operation.</summary>

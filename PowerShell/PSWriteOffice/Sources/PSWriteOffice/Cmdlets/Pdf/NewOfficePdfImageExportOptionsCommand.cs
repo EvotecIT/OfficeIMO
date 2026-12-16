@@ -9,19 +9,19 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example>
 ///   <summary>Create compact PDF thumbnails with bounded output dimensions.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficePdfImageOptions -MaxOutputWidth 320 -MaxOutputHeight 320
+///   <code>$options = New-OfficePdfImageExportOptions -MaxOutputWidth 320 -MaxOutputHeight 320
 /// Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Thumbnails -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Render pages as they print.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficePdfImageOptions -Target Print
+///   <code>$options = New-OfficePdfImageExportOptions -Target Print
 /// Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Print -Options $options</code>
 ///   <para>Uses the print settings: 150 DPI, only annotations marked for printing, and the document's printing permission.</para>
 /// </example>
-[Cmdlet(VerbsCommon.New, "OfficePdfImageOptions", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.New, "OfficePdfImageExportOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(PdfImageExportOptions))]
-public sealed class NewOfficePdfImageOptionsCommand : OfficeImageOptionsCommandBase<PdfImageExportOptions> {
+public sealed class NewOfficePdfImageExportOptionsCommand : OfficeImageOptionsCommandBase<PdfImageExportOptions> {
     /// <summary>Display (default) renders pages for on-screen viewing; Print uses the print settings and checks the printing permission.</summary>
     [Parameter(ParameterSetName = "Default")] public PdfImageTarget? Target { get; set; }
 

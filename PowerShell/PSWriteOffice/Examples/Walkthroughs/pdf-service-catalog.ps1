@@ -8,7 +8,7 @@
 )
 
 New-OfficePdf -Path .\service-catalog.pdf -Theme Modern -Size 10 {
-    Set-OfficePdfMetadata -Title 'Northwind service catalog'
+    Set-OfficePdfDocumentProperty -Title 'Northwind service catalog'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'Choose the support you need'

@@ -25,12 +25,12 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
     [Parameter(ParameterSetName = "DocumentPath")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public OfficeAlignment? Alignment { get; set; }
-    /// <summary>AlternativeText for this content.</summary>
+    /// <summary>Alternative text for screen readers and tagged PDF output.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentPath")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
-    public string? AlternativeText { get; set; }
+    public string? AltText { get; set; }
     /// <summary>Link for this content.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "InputObject")]
@@ -67,7 +67,7 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
     public SwitchParameter PassThru { get; set; }
 
     /// <inheritdoc />
-    protected override string? VisualAlternativeText => AlternativeText;
+    protected override string? VisualAlternativeText => AltText;
     /// <summary>SvgPolicy for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
@@ -109,13 +109,13 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
                 if (visual.PlacementFormat == OfficeImageFormat.Svg)
                     throw new PSNotSupportedException("Native PDF table-cell images require a raster placement; this vector visual needs a native drawing cell.");
                 cell.Images.Add(new PdfTableCellImage(visual.PlacementBytes, visual.Width, visual.Height,
-                    new PdfImageStyle { AltText = AlternativeText ?? visual.AltText }, Link, LinkContents));
+                    new PdfImageStyle { AltText = AltText ?? visual.AltText }, Link, LinkContents));
                 return;
             }
             var target = ParameterSetName == "DocumentInputObject" ? "DocumentInputObject" : "DocumentPath";
             var result = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, target,
                 content => content.VisualArtifact(visual, Alignment, SpacingBefore, SpacingAfter,
-                    AlternativeText == null ? null : new PdfDrawingStyle { AltText = AlternativeText }, Link, LinkContents));
+                    AltText == null ? null : new PdfDrawingStyle { AltText = AltText }, Link, LinkContents));
             if (PassThru && result != null) WriteObject(result);
             return;
         }
@@ -126,11 +126,11 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
         var widthLength = Width ?? (Height.HasValue ? OfficeLength.Points(Height.Value.ToPoints() * info.Width / info.Height) : OfficeLength.Inches(info.Width / info.DpiX));
         var heightLength = Height ?? OfficeLength.Points(widthLength.ToPoints() * info.Height / info.Width);
         if (cell != null) {
-            cell.Images.Add(new PdfTableCellImage(bytes, widthLength, heightLength, new PdfImageStyle { AltText = AlternativeText }, Link, LinkContents));
+            cell.Images.Add(new PdfTableCellImage(bytes, widthLength, heightLength, new PdfImageStyle { AltText = AltText }, Link, LinkContents));
             return;
         }
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "DocumentPath",
-            content => content.Image(bytes, widthLength, heightLength, new PdfImageStyle { Alignment = Alignment ?? OfficeAlignment.Left, AltText = AlternativeText }, Link, LinkContents));
+            content => content.Image(bytes, widthLength, heightLength, new PdfImageStyle { Alignment = Alignment ?? OfficeAlignment.Left, AltText = AltText }, Link, LinkContents));
         if (PassThru && document != null) WriteObject(document);
     }
 }

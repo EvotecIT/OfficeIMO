@@ -6,7 +6,7 @@
 $muted = '#667085'
 
 New-OfficePdf -Path .\dispatch-note.pdf -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Dispatch note DN-2026-0418'
+    Set-OfficePdfDocumentProperty -Title 'Dispatch note DN-2026-0418'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'Dispatch note'

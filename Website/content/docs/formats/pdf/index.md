@@ -117,7 +117,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Edit and organize | [`Set-OfficePdfFooter`](/api/powershell/set-officepdffooter/) | Composes running PDF Footer text, child runs or the native builder inside New-OfficePdf. |
 | Edit and organize | [`Set-OfficePdfFormField`](/api/powershell/set-officepdfformfield/) | Fills existing AcroForm fields from a hashtable, optionally flattening the result. |
 | Edit and organize | [`Set-OfficePdfHeader`](/api/powershell/set-officepdfheader/) | Composes running PDF Header text, child runs or the native builder inside New-OfficePdf. |
-| Edit and organize | [`Set-OfficePdfMetadata`](/api/powershell/set-officepdfmetadata/) | Updates metadata on a generated PDF, an open editing block, or file copies. |
+| Edit and organize | [`Set-OfficePdfDocumentProperty`](/api/powershell/set-officepdfmetadata/) | Updates metadata on a generated PDF, an open editing block, or file copies. |
 | Edit and organize | [`Set-OfficePdfPage`](/api/powershell/set-officepdfpage/) | Rotates pages, sets boundary boxes or resizes pages through the native PDF engine. |
 | Edit and organize | [`Set-OfficePdfPageBorder`](/api/powershell/set-officepdfpageborder/) | Sets or clears the generated PDF page border decoration. |
 | Edit and organize | [`Set-OfficePdfPageSetup`](/api/powershell/set-officepdfpagesetup/) | Sets physical dimensions, orientation and margins in the enclosing PDF composition. |
@@ -129,7 +129,7 @@ Start with these types: [`PdfDocument`](/api/pdf/officeimo-pdf-pdfdocument/), [`
 | Settings for other commands | [`New-OfficePdfExcelOptions`](/api/powershell/new-officepdfexceloptions/) | Creates discoverable PDF-table-to-Excel reconstruction settings. |
 | Settings for other commands | [`New-OfficePdfFormFillOptions`](/api/powershell/new-officepdfformfilloptions/) | Creates native XFDF field/value limits and appearance behavior for Import-OfficePdfXfdf. |
 | Settings for other commands | [`New-OfficePdfHtmlOptions`](/api/powershell/new-officepdfhtmloptions/) | Creates native semantic or positioned PDF-to-HTML export settings. |
-| Settings for other commands | [`New-OfficePdfImageOptions`](/api/powershell/new-officepdfimageoptions/) | Creates discoverable page rendering settings for Export-OfficeDocumentImage. |
+| Settings for other commands | [`New-OfficePdfImageExportOptions`](/api/powershell/new-officepdfimageoptions/) | Creates discoverable page rendering settings for Export-OfficeDocumentImage. |
 | Settings for other commands | [`New-OfficePdfInteractionOptions`](/api/powershell/new-officepdfinteractionoptions/) | Creates native region limits and invisible-text policy for Get-OfficePdfInteractionMap. |
 | Settings for other commands | [`New-OfficePdfLayoutOverlayOptions`](/api/powershell/new-officepdflayoutoverlayoptions/) | Creates native PDF layout-overlay layers, colors and resource limits. |
 | Settings for other commands | [`New-OfficePdfLoadOptions`](/api/powershell/new-officepdfloadoptions/) | Creates settings for opening and reading PDF files. |

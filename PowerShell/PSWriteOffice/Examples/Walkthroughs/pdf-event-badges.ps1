@@ -4,7 +4,7 @@
 )
 
 New-OfficePdf -Path .\event-badges.pdf -Theme Modern -Size 10 {
-    Set-OfficePdfMetadata -Title 'Workshop event badges'
+    Set-OfficePdfDocumentProperty -Title 'Workshop event badges'
     Set-OfficePdfPageSetup -Width 340 -Height 255 -Margin 24
 
     foreach ($person in $people) {

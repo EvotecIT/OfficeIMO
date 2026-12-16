@@ -22,6 +22,10 @@ public sealed class SaveOfficeJupyterCommand : OfficeSaveCmdlet {
     [Parameter(Position = 0), ValidateNotNullOrEmpty]
     public string? Path { get; set; }
 
+    /// <summary>Save options, or a hashtable of their properties. Parameters given explicitly override them.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(JupyterSaveOptions)), ValidateNotNull]
+    public JupyterSaveOptions? SaveOptions { get; set; }
+
     /// <summary>Accept loss reported when normalizing the source to Jupyter notebook format. Structure validation still applies. Repair invalid fields such as malformed root metadata before saving, or use -PreserveMalformedSource to keep them in an archival copy.</summary>
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
@@ -41,11 +45,11 @@ public sealed class SaveOfficeJupyterCommand : OfficeSaveCmdlet {
         JupyterCmdletPaths.RequireJupyterDestination(destination);
         SaveDocument(destination, "Save Jupyter notebook", () => {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
-            return Document.Save(destination, new JupyterSaveOptions {
-                LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-                FileConflict = FileConflict,
-                PreserveMalformedSource = PreserveMalformedSource.IsPresent
-            });
+            JupyterSaveOptions options = SaveOptions?.Clone() ?? new JupyterSaveOptions();
+            if (SaveOptions == null || AllowLoss.IsPresent) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+            if (PreserveMalformedSource.IsPresent) options.PreserveMalformedSource = true;
+            options.FileConflict = FileConflict;
+            return Document.Save(destination, options);
         });
     }
 

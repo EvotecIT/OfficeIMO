@@ -14,7 +14,7 @@ cmdlets:
   - New-OfficeEpub
   - Add-OfficeEpubChapter
   - Add-OfficeEpubResource
-  - Set-OfficeEpubMetadata
+  - Set-OfficeEpubDocumentProperty
   - Open-OfficeEpub
   - Save-OfficeEpub
 limits: Preflight runs targeted native checks only; full EPUB schema conformance and accessibility review still need an independent validator and reading-system testing.
@@ -152,7 +152,7 @@ publication.Save("handbook-2nd.epub").ThrowIfLoss();
 
 ```powershell
 Open-OfficeEpub -Path .\Guide.epub {
-    Set-OfficeEpubMetadata -Title 'Operations handbook, 2nd edition'
+    Set-OfficeEpubDocumentProperty -Title 'Operations handbook, 2nd edition'
     Add-OfficeEpubChapter -Title 'Review' -Text 'Reviewed and approved.'
 }
 ```

@@ -25,7 +25,7 @@ Describe 'PSWriteOffice public API consistency' {
         New-Item -ItemType Directory -Path $assetsPath | Out-Null
 
         foreach ($options in @(
-            New-OfficeHtmlConversionOptions -BaseUri $assetsPath
+            New-OfficeHtmlLoadOptions -BaseUri $assetsPath
             New-OfficeHtmlRenderOptions -BaseUri $assetsPath
         )) {
             $options.BaseUri.IsAbsoluteUri | Should -BeTrue
@@ -33,7 +33,7 @@ Describe 'PSWriteOffice public API consistency' {
             $options.BaseUri.AbsoluteUri | Should -Match '/$'
         }
 
-        (New-OfficeHtmlConversionOptions -BaseUri 'https://example.test/assets/').BaseUri.AbsoluteUri |
+        (New-OfficeHtmlLoadOptions -BaseUri 'https://example.test/assets/').BaseUri.AbsoluteUri |
             Should -Be 'https://example.test/assets/'
     }
 

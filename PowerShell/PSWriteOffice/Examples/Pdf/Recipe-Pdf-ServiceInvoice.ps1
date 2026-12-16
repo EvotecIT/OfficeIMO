@@ -21,7 +21,7 @@ $tax = [decimal]::Round($subtotal * $taxRate, 2, [MidpointRounding]::AwayFromZer
 $total = $subtotal + $tax
 
 New-OfficePdf -Path $path -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Service invoice INV-2026-0818' -Author 'Northwind Automation'
+    Set-OfficePdfDocumentProperty -Title 'Service invoice INV-2026-0818' -Author 'Northwind Automation'
     Set-OfficePdfPageSetup -PageSize A4 -Margin 42
     Set-OfficePdfHeader 'NORTHWIND AUTOMATION'
     Set-OfficePdfFooter 'Invoice INV-2026-0818 | Page {page}/{pages}'

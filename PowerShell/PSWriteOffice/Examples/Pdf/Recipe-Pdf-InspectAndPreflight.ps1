@@ -1,6 +1,6 @@
 $path = '.\Pdf-Inspection-Source.pdf'
 New-OfficePdf -Path $path -CreateOutlineFromHeadings {
-    Set-OfficePdfMetadata -Title 'Inspection source' -Author 'PSWriteOffice'
+    Set-OfficePdfDocumentProperty -Title 'Inspection source' -Author 'PSWriteOffice'
     PdfHeading 'Summary'
     PdfParagraph 'The service is ready for review.'
     PdfPageBreak

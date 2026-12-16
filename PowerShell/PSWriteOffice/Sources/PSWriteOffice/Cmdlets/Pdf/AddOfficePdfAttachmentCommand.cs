@@ -30,7 +30,6 @@ public sealed class AddOfficePdfAttachmentCommand : PSCmdlet
 
     /// <summary>File path to embed in the generated PDF.</summary>
     [Parameter(Mandatory = true, Position = 0)]
-    [Alias("FilePath")]
     public string Path { get; set; } = string.Empty;
 
     /// <summary>Optional embedded file name. The source file name is used when omitted.</summary>

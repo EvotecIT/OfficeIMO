@@ -57,7 +57,7 @@ New-OfficePowerPoint -Path '.\Service-Status.pptx' {
 }
 
 New-OfficePdf -Path '.\Service-Status.pdf' -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Weekly service status' -Author 'Operations'
+    Set-OfficePdfDocumentProperty -Title 'Weekly service status' -Author 'Operations'
     Set-OfficePdfPageSetup -PageSize A4 -Margin 42
     Set-OfficePdfHeader 'Weekly service status'
     Set-OfficePdfFooter 'Page {page}/{pages}'

@@ -215,7 +215,7 @@ Console.WriteLine(document.ToMarkdown());
 
 ```powershell
 New-OfficeMarkdown -Path .\Report.md {
-    Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -Alt 'Architecture diagram' -Width 640px
+    Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -AltText 'Architecture diagram' -Width 640px
     Add-OfficeMarkdownHorizontalRule
     Add-OfficeMarkdownDetails -Summary 'Implementation notes' { Add-OfficeMarkdownParagraph -Text 'Hidden by default.' }
 }

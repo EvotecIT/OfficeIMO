@@ -6,7 +6,7 @@ $resources = @(
 )
 
 New-OfficePdf -Path .\reading-list.pdf -Theme Modern {
-    Set-OfficePdfMetadata -Title 'Document automation reading list'
+    Set-OfficePdfDocumentProperty -Title 'Document automation reading list'
     Set-OfficePdfFooter 'Page {page} of {pages}' -Alignment Center
 
     PdfHeading 'Document automation reading list'

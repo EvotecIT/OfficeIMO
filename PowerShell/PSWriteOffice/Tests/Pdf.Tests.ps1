@@ -181,7 +181,7 @@ Describe 'PDF cmdlets' {
         )
 
         $file = New-OfficePdf -Path $path {
-            Set-OfficePdfMetadata -Title 'Operations Report' -Author 'PSWriteOffice'
+            Set-OfficePdfDocumentProperty -Title 'Operations Report' -Author 'PSWriteOffice'
             Set-OfficePdfPageSetup -PageSize A4 -Margin 54
             Set-OfficePdfHeader 'Operations Report'
             Set-OfficePdfFooter 'Page {page}/{pages}'
@@ -881,7 +881,7 @@ Describe 'PDF cmdlets' {
     It 'exposes diagnostics, optimization hints, structured text, catalog settings, and redaction planning' {
         $path = Join-Path $TestDrive 'diagnostic-source.pdf'
         New-OfficePdf -Path $path -CreateOutlineFromHeadings -IncludePageLabels -PageLabelPrefix 'P-' -DisplayDocTitle -FitWindow -OpenActionPage 1 -OpenActionMode Fit -PageMode UseOutlines {
-            Set-OfficePdfMetadata -Title 'Diagnostic Report'
+            Set-OfficePdfDocumentProperty -Title 'Diagnostic Report'
             PdfHeading 'Diagnostic Report'
             PdfParagraph 'This paragraph should appear in structured text and redaction planning.'
         } | Out-Null
@@ -924,11 +924,11 @@ Describe 'PDF cmdlets' {
         $path = Join-Path $TestDrive 'incremental-source.pdf'
         $incrementalPath = Join-Path $TestDrive 'incremental-output.pdf'
         New-OfficePdf -Path $path {
-            Set-OfficePdfMetadata -Title 'Original title' -Author 'Original author'
+            Set-OfficePdfDocumentProperty -Title 'Original title' -Author 'Original author'
             PdfParagraph 'Incremental body text'
         } | Out-Null
 
-        Set-OfficePdfMetadata -Path $path -OutputPath $incrementalPath -Title 'Updated title' -Incremental -PassThru |
+        Set-OfficePdfDocumentProperty -Path $path -OutputPath $incrementalPath -Title 'Updated title' -Incremental -PassThru |
             Should -BeOfType System.IO.FileInfo
 
         (Get-Item $incrementalPath).Length | Should -BeGreaterThan (Get-Item $path).Length

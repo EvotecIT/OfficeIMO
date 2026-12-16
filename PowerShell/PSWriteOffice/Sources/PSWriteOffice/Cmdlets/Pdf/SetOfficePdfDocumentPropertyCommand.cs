@@ -5,15 +5,15 @@ using PSWriteOffice.Services.Pdf;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
-/// <summary>Updates metadata on a generated PDF, an open editing block, or file copies.</summary>
+/// <summary>Sets the title, author, subject and keywords of a generated PDF, an open editing block, or file copies.</summary>
 /// <para>Omitted values retain existing metadata; an empty string clears a value. Incremental appends a native metadata revision. File outputs are atomic; document edits return the updated native document with PassThru.</para>
 /// <example><summary>Set metadata while generating a report.</summary>
-/// <code>New-OfficePdf -Path ./Report.pdf { Set-OfficePdfMetadata -Title 'Service review'; PdfHeading 'Service review' }</code></example>
-/// <example><summary>Update a loaded document and save a copy.</summary>
-/// <code>Open-OfficePdf ./Report.pdf -OutputPath ./Reviewed.pdf { Set-OfficePdfMetadata -Title 'Reviewed report' }</code></example>
-[Cmdlet(VerbsCommon.Set, "OfficePdfMetadata", DefaultParameterSetName = "Context", SupportsShouldProcess = true)]
+/// <code>New-OfficePdf -Path ./Report.pdf { Set-OfficePdfDocumentProperty -Title 'Service review'; PdfHeading 'Service review' }</code></example>
+/// <example><summary>Update a file in an editing block.</summary>
+/// <code>Open-OfficePdf ./Reviewed.pdf { Set-OfficePdfDocumentProperty -Title 'Reviewed report' }</code></example>
+[Cmdlet(VerbsCommon.Set, "OfficePdfDocumentProperty", DefaultParameterSetName = "Context", SupportsShouldProcess = true)]
 [OutputType(typeof(PdfDocument), typeof(FileInfo))]
-public sealed class SetOfficePdfMetadataCommand : PdfMutationCmdlet {
+public sealed class SetOfficePdfDocumentPropertyCommand : PdfMutationCmdlet {
     /// <summary>Explicit caller-owned document for inspection or editing.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document"), ValidateNotNull]
     public new PdfDocument? Document { get => base.Document; set => base.Document = value; }
