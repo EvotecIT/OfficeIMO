@@ -19,7 +19,7 @@ namespace OfficeIMO.Word.Html {
             return input;
         }
 
-        IElement CreateDropDownListSelect(IDocument htmlDoc, WordDropDownList dropDownList) {
+        IElement CreateDropDownListSelect(IDocument htmlDoc, WordDropDownList dropDownList, string displayText) {
             ReleaseReplacedContentControlContent(htmlDoc, dropDownList.SdtRunNode());
             var select = CreateOutputElement(htmlDoc, "select");
             SetOutputAttribute(select, "disabled", string.Empty, "DropDown:disabled");
@@ -35,7 +35,7 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
             } else {
-                string? selectedDisplayText = dropDownList.SelectedValue;
+                string selectedDisplayText = displayText;
                 for (int index = 0; index < items.Count; index++) {
                     if (string.Equals(items[index].DisplayText, selectedDisplayText, StringComparison.OrdinalIgnoreCase)) {
                         selectedIndex = index;
@@ -60,11 +60,12 @@ namespace OfficeIMO.Word.Html {
             return select;
         }
 
-        IEnumerable<INode> CreateComboBoxNodes(IDocument htmlDoc, WordComboBox comboBox, int formListIndex) {
+        IEnumerable<INode> CreateComboBoxNodes(IDocument htmlDoc, WordComboBox comboBox, int formListIndex, string displayText) {
             ReleaseReplacedContentControlContent(htmlDoc, comboBox.SdtRunNode());
             string listId = "word-combo-" + formListIndex.ToString(CultureInfo.InvariantCulture);
             IReadOnlyList<(string Value, string DisplayText)> items = comboBox.ExportItems;
-            string? selectedValue = comboBox.SelectedValue;
+            string? selectedValue = comboBox.SdtRunNode().WChild("sdtPr").WChild("comboBox").WAttr("lastValue");
+            if (string.IsNullOrEmpty(selectedValue)) selectedValue = displayText;
             (string Value, string DisplayText) selectedItem = items
                 .FirstOrDefault(item =>
                     string.Equals(item.Value, selectedValue, StringComparison.OrdinalIgnoreCase) ||

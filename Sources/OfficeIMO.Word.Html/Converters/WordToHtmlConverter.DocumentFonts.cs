@@ -92,11 +92,11 @@ namespace OfficeIMO.Word.Html {
             return string.IsNullOrWhiteSpace(typeface) ? null : typeface!.Trim();
         }
 
-        private static string? GetFirstHeadingText(WordDocument document) {
+        private static string? GetFirstHeadingText(AngleSharp.Dom.IDocument htmlDoc, WordDocument document, WordHtmlExportOptions options) {
             foreach (WordParagraph paragraph in document.Paragraphs.Take(200)) {
                 if (string.Equals(paragraph.BuiltInStyleId, "Title", StringComparison.Ordinal) ||
                     (paragraph.Style.HasValue && WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value) == 1)) {
-                    string text = paragraph.Text.Trim();
+                    string text = VisibleText(htmlDoc, paragraph.GetRuns(WordContentControlExpansion.AllButPictures), options).Trim();
                     if (text.Length > 0) {
                         return text.Length > 200 ? text.Substring(0, 200) : text;
                     }

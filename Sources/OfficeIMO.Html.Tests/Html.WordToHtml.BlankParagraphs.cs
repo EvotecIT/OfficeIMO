@@ -90,7 +90,7 @@ public class HtmlWordToHtmlBlankParagraphs {
     }
 
     [Fact]
-    public void BlankParagraphWithAHiddenMarkStaysEmpty() {
+    public void BlankParagraphWithAHiddenMarkIsLeftOut() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         paragraph.Alignment = OfficeAlignment.Center;
@@ -98,8 +98,6 @@ public class HtmlWordToHtmlBlankParagraphs {
         var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
         markProperties.Append(markProperties.CreateElement(WordXml.W, "vanish"));
 
-        var blank = Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("p"));
-
-        Assert.Equal(string.Empty, blank.InnerHtml);
+        Assert.Empty(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("p"));
     }
 }

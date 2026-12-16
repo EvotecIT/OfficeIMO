@@ -178,7 +178,7 @@ namespace OfficeIMO.Word.Html {
             var ol = CreateOutputElement(htmlDoc, "ol");
             foreach (var (number, comment) in comments) {
                 cancellationToken.ThrowIfCancellationRequested();
-                AppendCommentListItem(htmlDoc, ol, $"comment{number.ToString(CultureInfo.InvariantCulture)}", comment, repliesByParent, cancellationToken);
+                AppendCommentListItem(htmlDoc, ol, $"comment{number.ToString(CultureInfo.InvariantCulture)}", comment, repliesByParent, options, cancellationToken);
             }
             commentSection.AppendChild(ol);
             body.AppendChild(commentSection);
@@ -190,6 +190,7 @@ namespace OfficeIMO.Word.Html {
             string id,
             WordComment comment,
             Dictionary<string, List<WordComment>> repliesByParent,
+            WordHtmlExportOptions options,
             CancellationToken cancellationToken) {
             var li = CreateOutputElement(htmlDoc, "li");
             SetOutputAttribute(li, "id", id, "Comment:id");
@@ -201,7 +202,10 @@ namespace OfficeIMO.Word.Html {
             }
 
             var paragraph = CreateOutputElement(htmlDoc, "p");
-            SetOutputText(htmlDoc, paragraph, comment.Text ?? string.Empty, "Comment:text");
+            // The comment exposes both paragraph and inline views. Enumerate each paragraph
+            // once so field results and text controls are filtered run by run.
+            var runs = ExpandedStoryRuns(comment.Paragraphs);
+            SetOutputText(htmlDoc, paragraph, VisibleText(htmlDoc, runs, options), "Comment:text");
             li.AppendChild(paragraph);
 
             string? paraId = comment.ParaId;
@@ -210,7 +214,7 @@ namespace OfficeIMO.Word.Html {
                 SetOutputAttribute(replyList, "class", "comment-replies", "CommentReplies:class");
                 for (int i = 0; i < replies.Count; i++) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    AppendCommentListItem(htmlDoc, replyList, $"{id}-reply{(i + 1).ToString(CultureInfo.InvariantCulture)}", replies[i], repliesByParent, cancellationToken);
+                    AppendCommentListItem(htmlDoc, replyList, $"{id}-reply{(i + 1).ToString(CultureInfo.InvariantCulture)}", replies[i], repliesByParent, options, cancellationToken);
                 }
                 li.AppendChild(replyList);
             }
