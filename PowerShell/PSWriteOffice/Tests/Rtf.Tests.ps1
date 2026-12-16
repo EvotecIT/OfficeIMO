@@ -96,19 +96,27 @@ Describe 'RTF cmdlets' {
         $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Ready for review'
     }
 
-    It 'updates RTF text losslessly and can append paragraphs and metadata' {
-        $sourcePath = Join-Path $TestDrive 'Draft.rtf'
-        $outputPath = Join-Path $TestDrive 'Final.rtf'
-        New-OfficeRtf -Path $sourcePath -Text 'Draft summary' | Out-Null
+    It 'replaces text in place and returns the number of replacements' {
+        $path = Join-Path $TestDrive 'Tickets.rtf'
+        New-OfficeRtf -Path $path -Text 'Draft: TICKET-12 and ticket-7' | Out-Null
 
-        $file = Update-OfficeRtfText -Path $sourcePath -OutputPath $outputPath -OldText Draft -NewText Final -AppendParagraph 'Reviewed' -DocumentProperty @{ Title = 'Final report' } -UserProperty @{ Client = 'Contoso' } -DocumentVariable @{ Stage = 'Final' } -PassThru
+        Update-OfficeRtfText -Path $path -Pattern 'TICKET-(\d+)' -Replacement '#$1' -CaseSensitive | Should -Be 1
+        Update-OfficeRtfText -LiteralPath $path -Pattern 'draft' -Replacement 'Final' -SimpleMatch | Should -Be 1
+        Update-OfficeRtfText -Path $path -Pattern 'missing' -Replacement 'x' -SimpleMatch -WhatIf | Should -BeNullOrEmpty
 
-        $file | Should -BeOfType System.IO.FileInfo
-        $rtf = Open-OfficeRtf -Path $outputPath
-        ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Final summary'
-        ($rtf.Paragraphs | ForEach-Object ToPlainText) -join "`n" | Should -Match 'Reviewed'
-        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Final report'
-        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Contoso'
-        $rtf.ToRtf(@{ PreserveSource = $true }) | Should -Match 'Stage'
+        $rtf = Open-OfficeRtf -Path $path
+        $rtf.Paragraphs[0].ToPlainText() | Should -Be 'Final: #12 and ticket-7'
+    }
+
+    It 'replaces text in the document of an editing block' {
+        $path = Join-Path $TestDrive 'Block.rtf'
+        New-OfficeRtf -Path $path -Text 'Status: Draft' | Out-Null
+
+        Open-OfficeRtf -Path $path {
+            $script:counts = @(Update-OfficeRtfText -Pattern 'Draft' -Replacement 'Approved')
+        }
+
+        $script:counts | Should -Be @(1)
+        (Open-OfficeRtf -Path $path).Paragraphs[0].ToPlainText() | Should -Be 'Status: Approved'
     }
 }

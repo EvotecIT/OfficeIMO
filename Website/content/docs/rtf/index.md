@@ -102,7 +102,7 @@ editor.Save("output.rtf");
 ### PowerShell
 
 ```powershell
-Update-OfficeRtfText -Path .\Input.rtf -OutputPath .\Output.rtf -OldText Draft -NewText Final -PassThru
+Update-OfficeRtfText -Path .\Input.rtf -Pattern Draft -Replacement Final -SimpleMatch
 ```
 
 ## Merge RTF documents

@@ -7,18 +7,19 @@ public sealed partial class RtfParagraph {
     /// Replaces text across adjacent runs. Replacement text inherits formatting from the run where each match begins;
     /// unaffected prefix and suffix runs keep their existing formatting. Returns how many matches were replaced.
     /// </summary>
-    /// <param name="text">The text to find.</param>
-    /// <param name="replacement">The text that replaces each match.</param>
-    /// <param name="options">Case and whole-word settings, or null for ordinal case-insensitive matching. Regular expressions are not supported.</param>
+    /// <param name="text">The text to find, or a regular expression when <paramref name="options"/> selects one.</param>
+    /// <param name="replacement">The text that replaces each match. A regular-expression replacement may refer to captured groups, such as <c>$1</c>.</param>
+    /// <param name="options">Case, whole-word and match-mode settings, or null for literal ordinal case-insensitive matching.</param>
     public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(replacement);
         if (text.Length == 0) throw new ArgumentException("Text to replace cannot be empty.", nameof(text));
-        OfficeTextSearch.RequireLiteral(options, "RtfParagraph.ReplaceAll");
         StringComparison comparison = OfficeTextSearch.GetComparison(options);
         bool wholeWords = options?.WholeWords == true;
+        System.Text.RegularExpressions.Regex? expression = OfficeTextSearch.IsRegularExpression(options)
+            ? OfficeTextSearch.CreateRegex(text, options, wholeWords)
+            : null;
         string oldText = text;
-        string newText = replacement;
 
         int replacements = 0;
         int inlineIndex = 0;
@@ -39,23 +40,31 @@ public sealed partial class RtfParagraph {
                 inlineIndex++;
             }
 
-            var matches = new List<int>();
-            int searchIndex = 0;
+            var matches = new List<(int Start, int Length, string Text)>();
             string segmentText = segment.ToString();
-            while (searchIndex <= segmentText.Length - oldText.Length) {
-                int match = segmentText.IndexOf(oldText, searchIndex, comparison);
-                if (match < 0) break;
-                if (wholeWords && !OfficeTextSearch.HasWordBoundaries(segmentText, match, oldText.Length)) {
-                    searchIndex = match + 1;
-                    continue;
+            if (expression != null) {
+                foreach (System.Text.RegularExpressions.Match found in expression.Matches(segmentText)) {
+                    if (found.Length == 0 || (wholeWords && !OfficeTextSearch.HasWordBoundaries(segmentText, found.Index, found.Length))) continue;
+                    matches.Add((found.Index, found.Length, found.Result(replacement)));
                 }
-                matches.Add(match);
-                searchIndex = match + oldText.Length;
+            } else {
+                int searchIndex = 0;
+                while (searchIndex <= segmentText.Length - oldText.Length) {
+                    int found = segmentText.IndexOf(oldText, searchIndex, comparison);
+                    if (found < 0) break;
+                    if (wholeWords && !OfficeTextSearch.HasWordBoundaries(segmentText, found, oldText.Length)) {
+                        searchIndex = found + 1;
+                        continue;
+                    }
+                    matches.Add((found, oldText.Length, replacement));
+                    searchIndex = found + oldText.Length;
+                }
             }
 
             for (int matchIndex = matches.Count - 1; matchIndex >= 0; matchIndex--) {
-                int match = matches[matchIndex];
-                int endOffset = match + oldText.Length;
+                int match = matches[matchIndex].Start;
+                string newText = matches[matchIndex].Text;
+                int endOffset = match + matches[matchIndex].Length;
                 int startRunIndex = FindRunIndex(starts, runs, match);
                 int endRunIndex = FindRunIndex(starts, runs, endOffset - 1);
                 RtfRun startRun = runs[startRunIndex];

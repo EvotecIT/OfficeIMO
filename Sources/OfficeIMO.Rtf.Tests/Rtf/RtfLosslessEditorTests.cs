@@ -36,6 +36,20 @@ public class RtfLosslessEditorTests {
     }
 
     [Fact]
+    public void ReplaceText_Matches_Regular_Expressions_With_Group_References() {
+        const string rtf = @"{\rtf1\ansi{\fonttbl{\f0 Ticket-1;}}\pard Ticket-12 and {\b ticket-7}\par}";
+
+        RtfLosslessEditor editor = RtfDocument.Parse(rtf).EditLossless();
+        int replacements = editor.ReplaceAll(@"Ticket-(\d+)", "#$1", new OfficeIMO.OfficeTextSearchOptions {
+            MatchMode = OfficeIMO.OfficeTextMatchMode.RegularExpression,
+            MatchCase = true
+        });
+
+        Assert.Equal(1, replacements);
+        Assert.Equal(@"{\rtf1\ansi{\fonttbl{\f0 Ticket-1;}}\pard #12 and {\b ticket-7}\par}", editor.ToRtf());
+    }
+
+    [Fact]
     public void SetGenerator_Replaces_Duplicates_And_Preserves_Body() {
         const string rtf = @"{\rtf1\ansi{\*\generator Old;}{\*\generator Duplicate;}{\info{\title Keep}}\pard Body \'80\par}";
 

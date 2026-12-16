@@ -139,6 +139,22 @@ public class RtfEditingWorkflowTests {
     }
 
     [Fact]
+    public void Semantic_ReplaceText_Matches_A_Regular_Expression_Across_Runs() {
+        RtfDocument document = RtfDocument.Create();
+        RtfParagraph paragraph = document.AddParagraph("Order 2026-");
+        paragraph.AddText("0042").Bold = true;
+        paragraph.AddText(" shipped");
+
+        int replacements = document.ReplaceAll(@"(\d{4})-(\d+)", "$2/$1", new OfficeIMO.OfficeTextSearchOptions {
+            MatchMode = OfficeIMO.OfficeTextMatchMode.RegularExpression
+        });
+
+        Assert.Equal(1, replacements);
+        Assert.Equal("Order 0042/2026 shipped", paragraph.ToPlainText());
+        Assert.False(paragraph.Runs[0].Bold);
+    }
+
+    [Fact]
     public void Semantic_Document_Append_Remaps_Resources_And_Preserves_Style_And_List_Bindings() {
         RtfDocument destination = RtfDocument.Create();
         destination.AddColor(255, 0, 0);
