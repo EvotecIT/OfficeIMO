@@ -56,40 +56,40 @@ $pdf = Join-Path $OutputDirectory 'ProjectDeliveryPack.pdf'
 #region Excerpt:pswriteoffice-project-delivery
 New-OfficeExcel -Path $xlsx -SaveOptions @{ EvaluateFormulas = $true } {
     ExcelSheet 'Review' {
-        ExcelSheetView -NoGridlines
-        ExcelColumn -Column A -Width 44
-        ExcelColumn -Column B -Width 24
-        ExcelCell -Address A1 -Value "$reviewContext | delivery review"
-        ExcelRow -Row 1 -Bold $true -Height 32
-        ExcelCell -Address A2 -Value 'Snapshot date'
-        ExcelCell -Address B2 -Value $snapshotDate.ToOADate() -NumberFormat 'yyyy-mm-dd'
-        ExcelCell -Address A3 -Value 'Completed milestones'
-        ExcelCell -Address B3 -Formula "COUNTIF(Milestones!E2:E$lastRow,`"Done`")"
-        ExcelCell -Address A4 -Value 'Overdue milestones'
-        ExcelCell -Address B4 -Formula "COUNTIF(Milestones!E2:E$lastRow,`"Overdue`")"
-        ExcelCell -Address A6 -Value 'Update the snapshot date, due dates and progress to review another scenario.'
-        ExcelRow -Row 6 -WrapText $true -Height 42
-        ExcelCell -Address A7 -Value 'Regenerate the Word/PDF review from the revised CSV for distribution.'
-        ExcelRow -Row 7 -WrapText $true -Height 34
-        ExcelPageSetup -FitToWidth 1 -FitToHeight 0 -PrintArea 'A1:B7'
+        Set-OfficeExcelSheetView -NoGridlines
+        Set-OfficeExcelColumn -Column A -Width 44
+        Set-OfficeExcelColumn -Column B -Width 24
+        Set-OfficeExcelCell -Address A1 -Value "$reviewContext | delivery review"
+        Set-OfficeExcelRow -Row 1 -Bold $true -Height 32
+        Set-OfficeExcelCell -Address A2 -Value 'Snapshot date'
+        Set-OfficeExcelCell -Address B2 -Value $snapshotDate.ToOADate() -NumberFormat 'yyyy-mm-dd'
+        Set-OfficeExcelCell -Address A3 -Value 'Completed milestones'
+        Set-OfficeExcelCell -Address B3 -Formula "COUNTIF(Milestones!E2:E$lastRow,`"Done`")"
+        Set-OfficeExcelCell -Address A4 -Value 'Overdue milestones'
+        Set-OfficeExcelCell -Address B4 -Formula "COUNTIF(Milestones!E2:E$lastRow,`"Overdue`")"
+        Set-OfficeExcelCell -Address A6 -Value 'Update the snapshot date, due dates and progress to review another scenario.'
+        Set-OfficeExcelRow -Row 6 -WrapText $true -Height 42
+        Set-OfficeExcelCell -Address A7 -Value 'Regenerate the Word/PDF review from the revised CSV for distribution.'
+        Set-OfficeExcelRow -Row 7 -WrapText $true -Height 34
+        Set-OfficeExcelPageSetup -FitToWidth 1 -FitToHeight 0 -PrintArea 'A1:B7'
     }
     ExcelSheet 'Milestones' {
-        ExcelTable -InputObject $rows -Name 'DeliveryMilestones' -TableStyle TableStyleMedium4
-        ExcelSheetView -FreezeRows 1
-        ExcelColumn -Column A -Width 36
-        ExcelColumn -Column B -Width 24
-        ExcelColumn -Column C -Width 18
-        ExcelColumn -Column D -Width 15
-        ExcelColumn -Column E -Width 18
-        ExcelColumn -Column F -Width 62
+        ExcelTable -InputObject $rows -Name 'DeliveryMilestones' -Style TableStyleMedium4
+        Set-OfficeExcelSheetView -FreezeRows 1
+        Set-OfficeExcelColumn -Column A -Width 36
+        Set-OfficeExcelColumn -Column B -Width 24
+        Set-OfficeExcelColumn -Column C -Width 18
+        Set-OfficeExcelColumn -Column D -Width 15
+        Set-OfficeExcelColumn -Column E -Width 18
+        Set-OfficeExcelColumn -Column F -Width 62
         for ($row = 2; $row -le $lastRow; $row++) {
-            ExcelCell -Address "C$row" -Value $rows[$row-2].DueDate.ToOADate() -NumberFormat 'yyyy-mm-dd'
-            ExcelCell -Address "D$row" -Value ($rows[$row-2].Progress / 100.0) -NumberFormat '0%'
-            ExcelCell -Address "E$row" -Formula "IF(D$row=1,`"Done`",IF(C$row<Review!`$B`$2,`"Overdue`",`"On track`"))"
-            ExcelRow -Row $row -WrapText $true
+            Set-OfficeExcelCell -Address "C$row" -Value $rows[$row-2].DueDate.ToOADate() -NumberFormat 'yyyy-mm-dd'
+            Set-OfficeExcelCell -Address "D$row" -Value ($rows[$row-2].Progress / 100.0) -NumberFormat '0%'
+            Set-OfficeExcelCell -Address "E$row" -Formula "IF(D$row=1,`"Done`",IF(C$row<Review!`$B`$2,`"Overdue`",`"On track`"))"
+            Set-OfficeExcelRow -Row $row -WrapText $true
         }
         ExcelValidation -Type Decimal -Range "D2:D$lastRow" -Operator Between -Value 0 -SecondValue 1 -NoBlank -ErrorTitle 'Progress from 0% to 100%' -ErrorMessage 'Enter a percentage from 0% to 100%.'
-        ExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0 -RepeatRows '1:1' -PrintArea "A1:F$lastRow"
+        Set-OfficeExcelPageSetup -Orientation Landscape -FitToWidth 1 -FitToHeight 0 -RepeatRows '1:1' -PrintArea "A1:F$lastRow"
     }
 }
 
@@ -117,8 +117,8 @@ New-OfficeWord -Path $docx {
     $table.RepeatHeaderRow = $true
     foreach ($tableRow in $table.Rows) { $tableRow.AllowRowBreakAcrossPages = $false }
     $table | Get-OfficeWordTableCell | ForEach-Object {
-        $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.12); $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
-        $_.MarginLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.MarginRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
+        $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.12); $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
+        $_.PaddingLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.PaddingRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)
     }
     WordParagraph -Text "${sampleNotice}Due today is on track; overdue means an incomplete milestone due before the snapshot date. Update the CSV and regenerate this review after changes. Record the review decision in the editable Word copy."
 }

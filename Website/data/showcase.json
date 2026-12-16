@@ -273,7 +273,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-budget-scenarios.ps1",
-        "source_sha256": "1181d0f56c317fc2e6adf1128ecd8cae2330258ec68bb8c1db61b2ff7d94e968",
         "file_name": "budget-scenarios.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-budget-scenarios/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -281,7 +280,8 @@
         "image_width": 1080,
         "image_height": 698,
         "image_alt": "Budget scenario comparison, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "c6594e39475b332f89d5e39af01cabfe1bec3de75154393ebc20c5ea96b6d9e5"
       },
       "languages": [
         "csharp",
@@ -485,7 +485,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-workshop-pack.ps1",
-        "source_sha256": "ba32ff1258d1b04a5f65723515bfa9cfa8fce1ad47a98893c971c5f4364c2567",
         "file_name": "workshop-pack.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-workshop-pack/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -493,7 +492,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "A two-page workshop pack, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "13db9f9091c154a35d4bb73c7c4d30379a690a5a6910a8fe755fa77b5407d2b2"
       },
       "languages": [
         "csharp",
@@ -1206,7 +1206,7 @@
         "image_height": 728,
         "image_alt": "A project workbook with a summary, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/excel/",
-        "source_sha256": "d49d939a444de33d1616b333e926cbe7cc2175eae0bc214e7fe06f5393f8fa52"
+        "source_sha256": "72be9d3ace75253f681ac8c7537ab909526eb05dfbc818f9eee25ac83b526aee"
       },
       "languages": [
         "csharp",
@@ -1297,7 +1297,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-expense-register.ps1",
-        "source_sha256": "f9ed8130ee6da3b74134ec44c0a7c40ced4f66653e889b132da3f8b773e6d1f2",
         "file_name": "expense-register.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-expense-register/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -1305,7 +1304,8 @@
         "image_width": 1080,
         "image_height": 368,
         "image_alt": "A structured expense register, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "d75f668601d50f9ae410af4816f8eefae5287a7e656204c23fdd4c80c171d1bc"
       },
       "languages": [
         "csharp",
@@ -1396,7 +1396,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-object-export.ps1",
-        "source_sha256": "147265d3dc5c7e5a79bdcd92626eb48750d91bc2f312caac77af0eb3f75cb69b",
         "file_name": "object-export.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-object-export/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -1404,7 +1403,8 @@
         "image_width": 1224,
         "image_height": 330,
         "image_alt": "Export application records to Excel, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "652e0c402548256fc47d41b5ebd8bfebd18157d5bca0707a680a180ff015c143"
       },
       "languages": [
         "csharp",
@@ -1590,7 +1590,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-dispatch-note.ps1",
-        "source_sha256": "233b68062bfbf54ea67927e9a732c2c2ef2b60d4dac43071a2d58a8a7f8671e1",
         "file_name": "dispatch-note.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-dispatch-note/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -1598,7 +1597,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "A PDF dispatch note, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "ee1379335954acb026b95184bafee0d5912d117f60ce97ee5cccc7900cfaee72"
       },
       "languages": [
         "csharp",
@@ -1687,7 +1687,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-service-catalog.ps1",
-        "source_sha256": "e05bd4f839f533269dfa86fe641df3b4ca3a0ef0f7e4c30ba7fb296007747b0a",
         "file_name": "service-catalog.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-service-catalog/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -1695,7 +1694,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "A three-column service catalog, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "57be70db1a1c345974bf419f3c037d106a30f991b2147aea1f9ee7f7601bc8e5"
       },
       "languages": [
         "csharp",
@@ -1784,7 +1784,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-weekly-brief.ps1",
-        "source_sha256": "5629fa810f4f0c1f9c323429fbd44aedd46d76215035a29eb0e7da788323babf",
         "file_name": "weekly-brief.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-weekly-brief/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -1792,7 +1791,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "A decision-focused weekly PDF brief, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "0f35f339fbfffdd2640420ffc1b423bed741e93f025b4bdff08dd4f4109fc2f1"
       },
       "languages": [
         "csharp",
@@ -5103,7 +5103,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-inventory-reorder.ps1",
-        "source_sha256": "4608b4a9b86b0e0a2d12b728c83ad437d0ad0f99a658be5cc593d4e3af4ec5de",
         "file_name": "inventory-reorder.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-inventory-reorder/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -5111,7 +5110,8 @@
         "image_width": 1008,
         "image_height": 368,
         "image_alt": "Inventory replenishment plan, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "3ae440ce2476db2bb3e836f25b9f893b2134962fcf450ef8bc85258f849a80c0"
       },
       "languages": [
         "csharp",
@@ -5201,7 +5201,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-training-matrix.ps1",
-        "source_sha256": "cd7689b8a9c05b1a5867a471fa854cb6fbd3880393e01fd4c981e3e8bc136c95",
         "file_name": "training-matrix.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-training-matrix/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -5209,7 +5208,8 @@
         "image_width": 1008,
         "image_height": 368,
         "image_alt": "Training coverage matrix, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "3855aeee92064844abeb60b4ee0cb95a2124f4b40b7b21c05d22fa93c974a878"
       },
       "languages": [
         "csharp",
@@ -5307,7 +5307,7 @@
         "image_height": 818,
         "image_alt": "Six-week workload trend, written by the PowerShell version of the example",
         "guide_url": "/docs/pswriteoffice/excel/",
-        "source_sha256": "6514baad0c9deab8a04cae12d49833ba34019ce14df274e93c69130f9513354f"
+        "source_sha256": "d3ce64680aa88fc46d77377e5d7e0731d59af7d3b49aaed4c76bb3273e072de3"
       },
       "languages": [
         "csharp",
@@ -5395,7 +5395,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-equipment-inspection.ps1",
-        "source_sha256": "33751f4194bfd1ffbdf466425919b2541f63108c28772bc52dbd366595e5c127",
         "file_name": "equipment-inspection.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-equipment-inspection/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -5403,7 +5402,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "Fillable equipment inspection, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "a21b068f3c2e0144c0ae62c23a7ec99076e8392468f574e59e43a99e615e2e18"
       },
       "languages": [
         "csharp",
@@ -5491,7 +5491,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-linked-resource-guide.ps1",
-        "source_sha256": "960260818c587b56a6fcb6c219d9e9382fcfbb60b984338574292e2ba9d661e2",
         "file_name": "reading-list.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-linked-resource-guide/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -5499,7 +5498,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "PDF reading list with clickable resources, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "2ff39722c83917064c767ccacdbe62a2e5bd810f6a6d7711f75b8919a2fbe241"
       },
       "languages": [
         "csharp",
@@ -5593,7 +5593,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-navigable-handbook.ps1",
-        "source_sha256": "6aa4d8e9dc56106527ad7cdf9a1a09a16eeb5340e7af16e5251c7c44c2b895c4",
         "file_name": "workshop-handbook.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-navigable-handbook/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -5601,7 +5600,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "Handbook with a linked contents page, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "11f39806f92f3f31378291d43948fef47860504d07097162dacc2593a35ef40a"
       },
       "languages": [
         "csharp",
@@ -6705,7 +6705,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/visio-team-organisation.ps1",
-        "source_sha256": "2ff5ea593b8fe7f280ba96b09454ce1916d458d5a1ccd0d7449b3e5fdaf8dddc",
         "file_name": "service-team.vsdx",
         "artifact_url": "/downloads/showcase/workflows/visio-team-organisation/powershell.vsdx",
         "artifact_label": "Download Visio",
@@ -6713,7 +6712,8 @@
         "image_width": 1056,
         "image_height": 596,
         "image_alt": "Organisation chart with team vacancies, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/visio/"
+        "guide_url": "/docs/pswriteoffice/visio/",
+        "source_sha256": "d45232fb18445c0e23b9f5f030cf4bae56a2f6813ac1abd14c0d9b2dd1220048"
       },
       "languages": [
         "csharp",
@@ -7667,7 +7667,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-cash-flow-forecast.ps1",
-        "source_sha256": "09a8e37c3a4b286bb1aa30f318dad54be8ce2ff30b0f3763746a08333865076e",
         "file_name": "cash-flow-forecast.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-cash-flow-forecast/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7675,7 +7674,8 @@
         "image_width": 1032,
         "image_height": 788,
         "image_alt": "Rolling cash-flow forecast, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "737c4ab575186ed542a478f5c448d07ef447dcea5bcab359be3416c89d1b1aef"
       },
       "languages": [
         "csharp",
@@ -7765,7 +7765,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-asset-depreciation.ps1",
-        "source_sha256": "41f4ed7fb7b2082863a9af544799e15416b6ebe40c4cfa2e490b07af7b1aa34c",
         "file_name": "asset-depreciation.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-asset-depreciation/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7773,7 +7772,8 @@
         "image_width": 1176,
         "image_height": 338,
         "image_alt": "Asset depreciation schedule, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "66cd0a684111d8701d9a9205c2320bb980b9579476fa4fb4cd1b4f2df02f8359"
       },
       "languages": [
         "csharp",
@@ -7863,7 +7863,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-vendor-comparison.ps1",
-        "source_sha256": "26c56b30713c1690c608c3586cf16c4d214bc37e57ca809b806e67747a3ee693",
         "file_name": "vendor-comparison.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-vendor-comparison/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7871,7 +7870,8 @@
         "image_width": 1056,
         "image_height": 308,
         "image_alt": "Weighted vendor scorecard, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "69e3c4e9c82369165b59c9fc0541368759ae72f06c8901ba07e4d8c913bf3d5e"
       },
       "languages": [
         "csharp",
@@ -7961,7 +7961,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/excel-workforce-rota.ps1",
-        "source_sha256": "9239545839e0dbdd28f135d64c119dd3369edcba2a90199aa11d2327c30ca226",
         "file_name": "workforce-rota.xlsx",
         "artifact_url": "/downloads/showcase/workflows/excel-workforce-rota/powershell.xlsx",
         "artifact_label": "Download Excel",
@@ -7969,7 +7968,8 @@
         "image_width": 912,
         "image_height": 338,
         "image_alt": "Weekly support rota and coverage, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/excel/"
+        "guide_url": "/docs/pswriteoffice/excel/",
+        "source_sha256": "f8c606c8a3dfd2eec52e69b99a84641ae33f48fe08c575b3da477ecbde8278bb"
       },
       "languages": [
         "csharp",
@@ -8057,7 +8057,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-travel-itinerary.ps1",
-        "source_sha256": "63cf40b3c13742869d9b2e2e0c9da98c842c09dd273ac35afb004eed21f89a60",
         "file_name": "travel-itinerary.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-travel-itinerary/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -8065,7 +8064,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "Travel itinerary and arrival brief, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "dcb9425a7046fd2f6c99af2446dc47764433f7a3e4c9e4286697e1f6b6b92dfb"
       },
       "languages": [
         "csharp",
@@ -8163,7 +8163,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-event-badges.ps1",
-        "source_sha256": "c6344a94e222c8a58bef71e99fcfb20e1890116a510ca6f7f2b40eecaba4efdd",
         "file_name": "event-badges.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-event-badges/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -8171,7 +8170,8 @@
         "image_width": 454,
         "image_height": 340,
         "image_alt": "Small-format workshop badges, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "8004694a84ea085ed03a10aef9be9687a97b24910385eb048a206ab876bd110f"
       },
       "languages": [
         "csharp",
@@ -8259,7 +8259,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-maintenance-job-card.ps1",
-        "source_sha256": "39e8464e9cbbcc2b88b60d287e2db26fdce0064ab8fe8b03c8db40a76212974e",
         "file_name": "maintenance-job-card.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-maintenance-job-card/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -8267,7 +8266,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "Fillable maintenance job card, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "6d4a0d8e6b99a5c396e336d3e18b72ef4a0bc2bb6dd7cfa071dc252279939360"
       },
       "languages": [
         "csharp",
@@ -8355,7 +8355,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/pdf-risk-assessment.ps1",
-        "source_sha256": "57d451213569e40d7dba33d46c1d73fdcf280b4a0d72252f58e37786e481c8f8",
         "file_name": "risk-review.pdf",
         "artifact_url": "/downloads/showcase/workflows/pdf-risk-assessment/powershell.pdf",
         "artifact_label": "Download PDF",
@@ -8363,7 +8362,8 @@
         "image_width": 816,
         "image_height": 1056,
         "image_alt": "Pilot delivery risk review, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/pdf/"
+        "guide_url": "/docs/pswriteoffice/pdf/",
+        "source_sha256": "f33c5f17f4a0df1a967bae56b8f42c07ad40cdbe3d1fedd8e33b26ee3df0e16c"
       },
       "languages": [
         "csharp",
@@ -8793,7 +8793,6 @@
       "source_language": "csharp",
       "powershell": {
         "source_path": "PowerShell/PSWriteOffice/Examples/Walkthroughs/visio-triage-flow.ps1",
-        "source_sha256": "383d2910ceb52207d2c872e21e675512007de2b456ca2370bd1f4f8dd6750c2e",
         "file_name": "support-triage.vsdx",
         "artifact_url": "/downloads/showcase/workflows/visio-triage-flow/powershell.vsdx",
         "artifact_label": "Download Visio",
@@ -8801,7 +8800,8 @@
         "image_width": 634,
         "image_height": 960,
         "image_alt": "Support triage flow, written by the PowerShell version of the example",
-        "guide_url": "/docs/pswriteoffice/visio/"
+        "guide_url": "/docs/pswriteoffice/visio/",
+        "source_sha256": "d315b7a896436a8bf3fd30d84b962d2d6fb8f9d395a4076549bbb8127506d69d"
       },
       "languages": [
         "csharp",
@@ -9378,7 +9378,7 @@
         "image_height": 180,
         "image_alt": "Products read back from the Access table, listed in Excel by the PowerShell version of the example",
         "guide_url": "/docs/access/",
-        "source_sha256": "74c1e56591825d645c3814be4766b65c6dfc0a46b38da9e3789848ee25fa3f3c"
+        "source_sha256": "0c873b90285dca93c2dc12c423e922122e8088691a7f7e5afc7ec850189cc7a9"
       },
       "languages": [
         "csharp",

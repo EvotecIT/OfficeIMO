@@ -62,7 +62,7 @@ try {
         $target = (New-Item -ItemType Directory -Path (Join-Path $OutputRoot $card.id) -Force).FullName
         $picture = @{ Path = $pages; OutputPath = Join-Path $target 'powershell.webp' }
         switch ([IO.Path]::GetExtension($pages)) {
-            '.xlsx' { $picture.Sheet = 1; $picture.Scale = 1.5; $picture.Options = New-OfficeExcelImageOptions -ShowGridlines:$false }
+            '.xlsx' { $picture.Sheet = 1; $picture.Scale = 1.5; $picture.Options = New-OfficeExcelImageExportOptions -ShowGridlines:$false }
             '.vsdx' { }
             default { $picture.Page = 1 }
         }

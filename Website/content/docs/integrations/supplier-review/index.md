@@ -119,8 +119,8 @@ New-OfficeWord -Path $docx {
     $table = WordTable -InputObject $reviewRows -Style GridTable4Accent1 `
         -Layout AutoFitToWindow -PassThru
     $table | Get-OfficeWordTableCell | ForEach-Object {
-        $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.14)
-        $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+        $_.PaddingTop = [OfficeIMO.OfficeLength]::Centimeters(0.14)
+        $_.PaddingBottom = [OfficeIMO.OfficeLength]::Centimeters(0.14)
     }
     WordParagraph {
         Set-OfficeWordParagraph -SpacingBefore 16 -SpacingAfter 8 -KeepWithNext:$true
