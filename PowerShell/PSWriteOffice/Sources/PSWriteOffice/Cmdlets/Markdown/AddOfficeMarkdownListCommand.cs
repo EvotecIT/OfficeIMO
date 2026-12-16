@@ -18,7 +18,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends bullet and ordered lists to the current Markdown document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownList", DefaultParameterSetName = "Items")]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownList") ]
 public sealed class AddOfficeMarkdownListCommand : PSCmdlet
 {
@@ -48,7 +48,7 @@ public sealed class AddOfficeMarkdownListCommand : PSCmdlet
     [Parameter]
     public int Start { get; set; } = 1;
 
-    /// <summary>Emit the Markdown document after appending the list.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -56,6 +56,7 @@ public sealed class AddOfficeMarkdownListCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         var items = new List<ListItem>();
         if (Content != null) {
             using (OfficeDocumentContext.Push(items)) Content.InvokeReturnAsIs();
@@ -69,7 +70,7 @@ public sealed class AddOfficeMarkdownListCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

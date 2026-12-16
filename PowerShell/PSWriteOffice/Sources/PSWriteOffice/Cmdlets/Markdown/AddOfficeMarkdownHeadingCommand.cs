@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends headings that can be included in a generated table of contents.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownHeading", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownHeading") ]
 public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
 {
@@ -36,7 +36,7 @@ public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the heading.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -44,6 +44,7 @@ public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         if (Level < 1 || Level > 6)
         {
             throw new PSArgumentOutOfRangeException(nameof(Level), Level, "Heading level must be between 1 and 6.");
@@ -53,7 +54,7 @@ public sealed class AddOfficeMarkdownHeadingCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

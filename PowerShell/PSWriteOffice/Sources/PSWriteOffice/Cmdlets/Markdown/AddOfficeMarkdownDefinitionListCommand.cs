@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends a definition list built from the provided pairs.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownDefinitionList", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownDefinitionList") ]
 public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
 {
@@ -28,7 +28,7 @@ public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public IDictionary Definition { get; set; } = new Hashtable();
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -36,6 +36,7 @@ public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         var pairs = NormalizePairs(Definition);
         if (pairs.Count == 0)
         {
@@ -52,7 +53,7 @@ public sealed class AddOfficeMarkdownDefinitionListCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

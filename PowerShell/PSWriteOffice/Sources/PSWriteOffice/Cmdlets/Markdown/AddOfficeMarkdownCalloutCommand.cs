@@ -16,7 +16,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends callout blocks while composing a Markdown report.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownCallout", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownCallout") ]
 public sealed class AddOfficeMarkdownCalloutCommand : PSCmdlet
 {
@@ -40,7 +40,7 @@ public sealed class AddOfficeMarkdownCalloutCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 2)]
     public string Text { get; set; } = string.Empty;
 
-    /// <summary>Emit the Markdown document after appending the callout.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -48,11 +48,12 @@ public sealed class AddOfficeMarkdownCalloutCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         doc.AddCallout(Kind, Title, Text);
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

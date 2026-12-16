@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends a horizontal rule between sections of the current Markdown document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownHorizontalRule", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownHorizontalRule") ]
 public sealed class AddOfficeMarkdownHorizontalRuleCommand : PSCmdlet
 {
@@ -28,7 +28,7 @@ public sealed class AddOfficeMarkdownHorizontalRuleCommand : PSCmdlet
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
     public MarkdownDocument Document { get; set; } = null!;
 
-    /// <summary>Emit the Markdown document after appending the rule.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -36,11 +36,12 @@ public sealed class AddOfficeMarkdownHorizontalRuleCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         doc.AddHorizontalRule();
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

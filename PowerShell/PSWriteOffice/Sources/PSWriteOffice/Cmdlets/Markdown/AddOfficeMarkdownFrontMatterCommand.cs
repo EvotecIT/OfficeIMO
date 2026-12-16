@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Sets the document header using the supplied key/value pairs.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownFrontMatter", DefaultParameterSetName = ParameterSetContext)]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(FrontMatterBlock))]
 [Alias("MarkdownFrontMatter") ]
 public sealed class AddOfficeMarkdownFrontMatterCommand : PSCmdlet
 {
@@ -28,7 +28,7 @@ public sealed class AddOfficeMarkdownFrontMatterCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0)]
     public object InputObject { get; set; } = null!;
 
-    /// <summary>Emit the updated Markdown document.</summary>
+    /// <summary>Return the front matter block this command set.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -40,7 +40,7 @@ public sealed class AddOfficeMarkdownFrontMatterCommand : PSCmdlet
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            WriteObject(doc.DocumentHeader);
         }
     }
 

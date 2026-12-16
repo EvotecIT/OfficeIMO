@@ -7,6 +7,8 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds styled Markdown text to a paragraph or list item content block.</summary>
 /// <example><summary>Write mixed emphasis.</summary>
 /// <code>MarkdownParagraph { MarkdownText 'Status: '; MarkdownText 'Healthy' -Bold -Italic }</code></example>
+/// <example><summary>Link to a heading in the same document.</summary>
+/// <code>MarkdownParagraph { MarkdownText 'See '; MarkdownText 'the summary' -LinkBookmark summary }</code></example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownText", DefaultParameterSetName = "Default")]
 [OutputType(typeof(void))]
 [Alias("MarkdownText") ]
@@ -21,14 +23,18 @@ public sealed class AddOfficeMarkdownTextCommand : PSCmdlet {
     [Parameter] public SwitchParameter Strikethrough { get; set; }
     /// <summary>Render literal inline code.</summary>
     [Parameter] public SwitchParameter Code { get; set; }
-    /// <summary>Optional hyperlink URL.</summary>
-    [Parameter] public string? Link { get; set; }
+    /// <summary>URL or relative path the text links to.</summary>
+    [Parameter, ValidateNotNullOrEmpty] public string? Link { get; set; }
+    /// <summary>Heading anchor in this document the text links to, written as #anchor.</summary>
+    [Parameter, ValidateNotNullOrEmpty] public string? LinkBookmark { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var target = OfficeDocumentContext.Find<InlineSequence>()
             ?? throw new PSInvalidOperationException("Use MarkdownText inside MarkdownParagraph or MarkdownListItem content.");
+        if (Link != null && LinkBookmark != null) throw new PSArgumentException("Specify either -Link or -LinkBookmark, not both.");
+        string? link = LinkBookmark == null ? Link : "#" + LinkBookmark.TrimStart('#');
         var content = new InlineSequence();
-        if (Link != null) content.Link(Text, Link);
+        if (link != null) content.Link(Text, link);
         else if (Code) content.Code(Text);
         else content.Text(Text);
         if (Bold && Italic) content.ReplaceItems(new[] { new BoldItalicSequenceInline(Copy(content)) });

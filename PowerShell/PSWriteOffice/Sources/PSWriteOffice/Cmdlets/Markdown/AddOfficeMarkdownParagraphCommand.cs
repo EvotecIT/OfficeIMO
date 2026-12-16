@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 ///   <para>Appends paragraph text to the current Markdown document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeMarkdownParagraph", DefaultParameterSetName = "Text")]
-[OutputType(typeof(MarkdownDocument))]
+[OutputType(typeof(IMarkdownBlock))]
 [Alias("MarkdownParagraph") ]
 public sealed class AddOfficeMarkdownParagraphCommand : PSCmdlet
 {
@@ -39,7 +39,7 @@ public sealed class AddOfficeMarkdownParagraphCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = "DocumentContent")]
     public ScriptBlock? Content { get; set; }
 
-    /// <summary>Emit the Markdown document after appending the paragraph.</summary>
+    /// <summary>Return the block this command added.</summary>
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
@@ -47,12 +47,13 @@ public sealed class AddOfficeMarkdownParagraphCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         var doc = ResolveDocument();
+        var created = MarkdownCreatedBlocks.Track(doc, PassThru.IsPresent);
         if (Content == null) doc.AddParagraph(Text);
         else doc.AddParagraph(inline => { using (OfficeDocumentContext.Push(inline)) Content.InvokeReturnAsIs(); });
 
         if (PassThru.IsPresent)
         {
-            WriteObject(doc);
+            created!.Write(this, doc);
         }
     }
 

@@ -23,7 +23,7 @@ internal interface IMarkdownReaderOptionSource
 internal interface IMarkdownWriteOptionSource
 {
     MarkdownSaveOptions? SaveOptions { get; }
-    OfficeMarkdownWriteProfile? WriteProfile { get; }
+    MarkdownOutputProfile? WriteProfile { get; }
     MarkdownImageRenderingMode? ImageRenderingMode { get; }
     string? LineEnding { get; }
     string? UnorderedListMarker { get; }
@@ -137,15 +137,8 @@ internal static class MarkdownOptionUtilities
         return options;
     }
 
-    private static MarkdownSaveOptions CreateWriteProfile(OfficeMarkdownWriteProfile? profile)
-    {
-        return profile switch
-        {
-            OfficeMarkdownWriteProfile.Portable => MarkdownSaveOptions.CreatePortableProfile(),
-            OfficeMarkdownWriteProfile.HtmlImage => MarkdownSaveOptions.CreateHtmlImageProfile(),
-            _ => MarkdownSaveOptions.CreateOfficeIMOProfile()
-        };
-    }
+    private static MarkdownSaveOptions CreateWriteProfile(MarkdownOutputProfile? profile) =>
+        MarkdownSaveOptions.CreateProfile(profile ?? MarkdownOutputProfile.OfficeIMO);
 
     private static bool HasReaderOverrides(IMarkdownReaderOptionSource source) =>
         !string.IsNullOrWhiteSpace(source.BaseUri)

@@ -28,7 +28,9 @@ Describe 'Positions count from 1' {
         $sheet | Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value 'B1'
         $sheet.Cell(0, 1).Text | Should -Be 'B1'
 
-        $text = New-OfficeMarkdown | Add-OfficeMarkdownTaskList -Items 'First', 'Second' -Completed 1 -PassThru
+        $text = New-OfficeMarkdown
+
+        $text | Add-OfficeMarkdownTaskList -Items 'First', 'Second' -Completed 1
         $text.ToMarkdown() | Should -Match '\[x\] First'
         { $text | Add-OfficeMarkdownTaskList -Items 'First' -Completed 0 } | Should -Throw '*start at 1*'
     }
