@@ -321,7 +321,7 @@ namespace OfficeIMO.Visio {
 
             XElement? hyperlinkSection = sectionElements.FirstOrDefault(e => e.Attribute("N")?.Value == "Hyperlink");
             if (hyperlinkSection != null) {
-                ParseHyperlinks(hyperlinkSection, ns, shape.Hyperlinks);
+                ParseHyperlinks(hyperlinkSection, ns, shape.HyperlinkList);
             }
 
             XElement? userSection = sectionElements.FirstOrDefault(e => e.Attribute("N")?.Value == "User");
@@ -395,7 +395,7 @@ namespace OfficeIMO.Visio {
             List<XElement> childElements = childShapes.Elements(ns + "Shape").ToList();
             foreach (XElement childElement in childElements) {
                 VisioShape childShape = ParseShapeCore(childElement, ns, faceNamesById, shape, depth + 1, textBackgroundColors, paintStyles, cancellationToken);
-                shape.Children.Add(childShape);
+                shape.ChildList.Add(childShape);
             }
         }
     }

@@ -14,17 +14,17 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioShape left = new("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "Left");
             left.ConnectionPoints.Add(new VisioConnectionPoint(2, 1, 1, 0));
-            page.Shapes.Add(left);
+            page.ShapeList.Add(left);
 
             VisioShape right = new("2", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), "Right");
             right.ConnectionPoints.Add(new VisioConnectionPoint(0, 1, -1, 0));
-            page.Shapes.Add(right);
+            page.ShapeList.Add(right);
 
             VisioConnector connector = new(left, right) {
                 FromConnectionPoint = left.ConnectionPoints[0],
                 ToConnectionPoint = right.ConnectionPoints[0]
             };
-            page.Connectors.Add(connector);
+            page.ConnectorList.Add(connector);
 
             document.Save();
 

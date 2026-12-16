@@ -42,7 +42,7 @@ public sealed class SetOfficeVisioShapeLayoutCommand : PSCmdlet
 
     /// <summary>Horizontal alignment inside the selected shapes' bounds.</summary>
     [Parameter(ParameterSetName = "Alignment")]
-    public VisioHorizontalAlignment? HorizontalAlignment { get; set; }
+    public OfficeAlignment? HorizontalAlignment { get; set; }
 
     /// <summary>Vertical alignment inside the selected shapes' bounds.</summary>
     [Parameter(ParameterSetName = "Alignment")]

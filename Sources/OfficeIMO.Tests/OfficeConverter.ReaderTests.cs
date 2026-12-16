@@ -56,7 +56,7 @@ public sealed class OfficeConverterReaderTests {
     public void VisioConversion_ProducesSearchableSemanticFallbackWithEvidence() {
         VisioDocument source = VisioDocument.Create();
         VisioPage page = source.AddPage("Topology", OfficeLength.Inches(8), OfficeLength.Inches(5));
-        page.Shapes.Add(new VisioShape("gateway") { Text = "Gateway service" });
+        page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Gateway service", "gateway");
         using var stream = new MemoryStream(source.ToBytes());
 
         using var output = new MemoryStream();

@@ -11,9 +11,9 @@ namespace OfficeIMO.Examples.Visio {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Application Containers", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
 
-            VisioShape api = page.AddStencilShape(VisioStencils.Network.Get("server"), "api", OfficeLength.Inches(3), OfficeLength.Inches(5.5), "API");
-            VisioShape worker = page.AddStencilShape(VisioStencils.Network.Get("server"), "worker", OfficeLength.Inches(6), OfficeLength.Inches(5.5), "Worker");
-            VisioShape queue = page.AddStencilShape(VisioStencils.Flowchart.Get("data"), "queue", OfficeLength.Inches(4.5), OfficeLength.Inches(3.6), "Queue");
+            VisioShape api = page.AddStencilShapeAtPin(VisioStencils.Network.Get("server"), "api", OfficeLength.Inches(3), OfficeLength.Inches(5.5), "API");
+            VisioShape worker = page.AddStencilShapeAtPin(VisioStencils.Network.Get("server"), "worker", OfficeLength.Inches(6), OfficeLength.Inches(5.5), "Worker");
+            VisioShape queue = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("data"), "queue", OfficeLength.Inches(4.5), OfficeLength.Inches(3.6), "Queue");
 
             page.AddConnector(api, queue, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top).Label = "publish";
             page.AddConnector(queue, worker, ConnectorKind.Dynamic, VisioSide.Top, VisioSide.Bottom).Label = "consume";
@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Visio {
             });
             container.SetUserCell("OfficeIMO.Role", "Tier", "STR", prompt: "Semantic role");
 
-            page.SelectContainers().Stroke(Color.DodgerBlue, 0.02);
+            page.SelectContainers().Stroke(Color.DodgerBlue, OfficeLength.Inches(0.02));
             page.SelectWithUserCell("OfficeIMO.Role", "Tier").UserCell("OfficeIMO.Reviewed", "Yes", "STR");
 
             document.Save();

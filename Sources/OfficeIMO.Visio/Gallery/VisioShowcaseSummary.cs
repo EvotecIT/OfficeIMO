@@ -7,7 +7,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Machine-readable and Markdown summary of generated Visio showcase packages and preview artifacts.
     /// </summary>
-    public sealed partial class VisioShowcaseSummary {
+    internal sealed partial class VisioShowcaseSummary {
         /// <summary>Default Markdown summary file name.</summary>
         public const string MarkdownFileName = "showcase-summary.md";
 

@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             VisioStyleTheme theme = VisioStyleTheme.Minimal();
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("Styles");
-            VisioShape first = page.AddStencilShape(VisioStencils.BasicShapes.Get("rectangle"), "first", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "First");
-            VisioShape second = page.AddStencilShape(VisioStencils.BasicShapes.Get("rectangle"), "second", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Second");
+            VisioShape first = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "first", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "First");
+            VisioShape second = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "second", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), "Second");
             first.Data["Style"] = "Primary";
             second.Data["Style"] = "Primary";
             VisioConnector connector = page.AddConnector(first, second, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
@@ -32,11 +32,11 @@ namespace OfficeIMO.Tests {
 
             VisioDocument fluentDocument = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             fluentDocument
-                .AddPage("Fluent", pageBuilder => {
-                    pageBuilder.AddRectangle("a", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "A");
-                    pageBuilder.GetShape("a", shape => shape.ApplyStyle(theme.Success));
-                    pageBuilder.AddRectangle("b", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "B");
-                    pageBuilder.AddConnector("a", "b", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connection => connection.ApplyStyle(theme.DataConnector));
+                .AddPageWith("Fluent", pageBuilder => {
+                    pageBuilder.AddRectangleAtPin("a", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "A");
+                    pageBuilder.GetShapeWith("a", shape => shape.ApplyStyle(theme.Success));
+                    pageBuilder.AddRectangleAtPin("b", OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "B");
+                    pageBuilder.ConnectIds("a", "b", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connection => connection.ApplyStyle(theme.DataConnector));
                 });
 
             Assert.Equal(theme.Success.FillColor, fluentDocument.Pages[0].Shapes[0].FillColor);

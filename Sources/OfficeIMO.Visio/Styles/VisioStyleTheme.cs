@@ -264,8 +264,8 @@ namespace OfficeIMO.Visio {
         }
 
         private static VisioConnectorStyle CreateConnector(Color line, double weight, int pattern, Color text) {
-            return new VisioConnectorStyle(line, weight, pattern, EndArrow.Triangle) {
-                Kind = ConnectorKind.RightAngle,
+            return new VisioConnectorStyle(line, weight, pattern, OfficeLineMarkerKind.Triangle) {
+                RoutingKind = ConnectorKind.RightAngle,
                 TextStyle = ConnectorText(text)
             };
         }

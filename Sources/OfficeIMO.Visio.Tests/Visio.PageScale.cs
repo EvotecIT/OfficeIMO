@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void CustomScalesPersistAcrossSaveAndLoad() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
-            VisioPage page = document.AddPage("Page-1", OfficeLength.Inches(8.5), OfficeLength.Inches(11), scaleUnit: VisioMeasurementUnit.Inches);
+            VisioPage page = document.AddPage("Page-1", OfficeLength.Inches(8.5), OfficeLength.Inches(11)).WithUnit(VisioMeasurementUnit.Inches);
             page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
             page.PageScale = new VisioScaleSetting(2.5, VisioMeasurementUnit.Centimeters);
             page.DrawingScale = new VisioScaleSetting(5, VisioMeasurementUnit.Inches);
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
         public void MetricPagesWithoutExplicitScaleUnitsReloadCorrectly() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
-            VisioPage page = document.AddPage("Metric", OfficeLength.Millimeters(20), OfficeLength.Millimeters(30), scaleUnit: VisioMeasurementUnit.Millimeters);
+            VisioPage page = document.AddPage("Metric", OfficeLength.Millimeters(20), OfficeLength.Millimeters(30)).WithUnit(VisioMeasurementUnit.Millimeters);
             page.ScaleMeasurementUnit = VisioMeasurementUnit.Millimeters;
             page.PageScale = VisioScaleSetting.FromUnit(VisioMeasurementUnit.Millimeters);
             page.DrawingScale = VisioScaleSetting.FromUnit(VisioMeasurementUnit.Millimeters);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
         public void CustomPageSizeAndDefaultUnitPersistAcrossSaveAndLoad() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
-            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(10), OfficeLength.Centimeters(15), scaleUnit: VisioMeasurementUnit.Centimeters);
+            VisioPage page = document.AddPage("Metric", OfficeLength.Centimeters(10), OfficeLength.Centimeters(15)).WithUnit(VisioMeasurementUnit.Centimeters);
             document.Save();
 
             VisioDocument reloaded = VisioDocument.Load(filePath);

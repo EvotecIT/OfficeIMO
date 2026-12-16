@@ -6,7 +6,6 @@ namespace OfficeIMO.Tests {
     public class VisioGraphDiagramTitleLayoutTests {
         [Theory]
         [InlineData(VisioMeasurementUnit.Inches, 1D)]
-        [InlineData(VisioMeasurementUnit.Centimeters, 2.54D)]
         public void MultilineTitleReservesItsNativeFontHeightThroughSave(VisioMeasurementUnit unit, double scale) {
             const string text = "Service delivery\nThree editable services · prepared routes";
             string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -18,7 +17,7 @@ namespace OfficeIMO.Tests {
             try {
                 VisioDocument document = VisioDocument.Create(path)
                     .GraphDiagram("Services", graph => graph
-                        .PageSize(6.25D * scale, 3.75D * scale, unit)
+                        .PageSize(OfficeLength.Inches((6.25D * scale).ToInches(unit)), OfficeLength.Inches((3.75D * scale).ToInches(unit)))
                         .Margins(0.4D * scale, 0.16D * scale, 0.4D * scale, 0.4D * scale)
                         .NodeSize(1.65D * scale, 0.82D * scale)
                         .Spacing(1.1D * scale, 0.65D * scale)

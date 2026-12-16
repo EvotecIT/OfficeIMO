@@ -22,7 +22,7 @@ public sealed class VisioGeometrySectionContractTests {
         VisioPage page = document.AddPage("Generated").Size(OfficeLength.Inches(4), OfficeLength.Inches(3));
         foreach (string kind in kinds) {
             if (masters) document.RegisterMaster(kind, new VisioShape("blueprint", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), string.Empty));
-            page.Shapes.Add(new VisioShape(kind, OfficeLength.Inches(2), OfficeLength.Inches(1.5), OfficeLength.Inches(2), OfficeLength.Inches(1), string.Empty) { NameU = kind });
+            page.ShapeList.Add(new VisioShape(kind, OfficeLength.Inches(2), OfficeLength.Inches(1.5), OfficeLength.Inches(2), OfficeLength.Inches(1), string.Empty) { NameU = kind });
         }
 
         XElement[] sections = GetGeometry(document.ToBytes(), masters ? "visio/masters/" : "visio/pages/");
@@ -65,7 +65,7 @@ public sealed class VisioGeometrySectionContractTests {
         foreach (VisioDocument document in routes) {
             AssertShapeRendering(document, document.Pages[0], flag);
             byte[] before = document.ToVdx().Value;
-            document.DuplicatePage(document.Pages[0], "Copy");
+            document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
             AssertShapeRendering(document, document.Pages[1], flag);
             XDocument saved = XDocument.Load(new MemoryStream(document.ToVdx().Value));
             XElement[] geometries = saved.Descendants(Legacy + "Geom").ToArray();
@@ -90,7 +90,7 @@ public sealed class VisioGeometrySectionContractTests {
         VisioDocument source = LoadXml(xml.ToString());
         foreach (VisioDocument document in new[] { source, LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             AssertShapeRendering(document, document.Pages[0], "NoShow");
-            document.DuplicatePage(document.Pages[0], "Copy");
+            document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
             AssertShapeRendering(document, document.Pages[1], "NoShow");
         }
     }
@@ -112,14 +112,14 @@ public sealed class VisioGeometrySectionContractTests {
         foreach (VisioDocument document in new[] { source, LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             VisioConnector connector = Assert.Single(document.Pages[0].Connectors);
             connector.PlaceLabel(.5, width: .4, height: .2);
-            connector.EndArrow = EndArrow.Triangle;
+            connector.EndArrow = OfficeLineMarkerKind.Triangle;
             var snapshot = Assert.Single(document.Inspect().Pages[0].Connectors);
             Assert.Equal(expected.LabelResolvedPinX!.Value, snapshot.LabelResolvedPinX!.Value, 8);
             Assert.Equal(expected.LabelResolvedPinY!.Value, snapshot.LabelResolvedPinY!.Value, 8);
             byte[] before = document.ToVdx().Value;
             AssertHiddenConnectorRendering(document.Pages[0]);
             Assert.Equal(before, document.ToVdx().Value);
-            document.DuplicatePage(document.Pages[0], "Copy");
+            document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
             AssertHiddenConnectorRendering(document.Pages[1]);
             var copied = Assert.Single(document.Inspect().Pages[1].Connectors);
             Assert.Equal(snapshot.LabelResolvedPinY!.Value, copied.LabelResolvedPinY!.Value, 8);
@@ -168,7 +168,7 @@ public sealed class VisioGeometrySectionContractTests {
     public void HiddenAuxiliaryGeometryDoesNotReplaceTheSingleVisibleNativeConnectorRoute(string flag) {
         VisioDocument control = LoadXml(ConnectorXml("control"));
         control.Pages[0].Connectors[0].PlaceLabel(.5, width: .4, height: .2);
-        control.Pages[0].Connectors[0].EndArrow = EndArrow.Triangle;
+        control.Pages[0].Connectors[0].EndArrow = OfficeLineMarkerKind.Triangle;
         double expectedY = control.Inspect().Pages[0].Connectors[0].LabelResolvedPinY!.Value;
         VisioImageExportOptions svgOptions = new() { Scale = 0.5D, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork };
         VisioImageExportOptions pngOptions = new() { Scale = 0.5D, Supersampling = 1, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork };
@@ -181,8 +181,8 @@ public sealed class VisioGeometrySectionContractTests {
         VisioDocument source = LoadXml(xml.ToString());
         foreach (VisioDocument document in new[] { source, WithHistoricalHeader(source), LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             document.Pages[0].Connectors[0].PlaceLabel(.5, width: .4, height: .2);
-            document.Pages[0].Connectors[0].EndArrow = EndArrow.Triangle;
-            document.DuplicatePage(document.Pages[0], "Copy");
+            document.Pages[0].Connectors[0].EndArrow = OfficeLineMarkerKind.Triangle;
+            document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
             byte[] before = document.ToVdx().Value;
             foreach (var page in document.Inspect().Pages)
                 Assert.Equal(expectedY, Assert.Single(page.Connectors).LabelResolvedPinY!.Value, 8);

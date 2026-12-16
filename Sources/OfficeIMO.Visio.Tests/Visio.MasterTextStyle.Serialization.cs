@@ -28,7 +28,7 @@ public sealed class VisioMasterTextStyleSerializationTests {
         var blueprint = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), profile == 3 ? "Blueprint text" : "") { LinePattern = 0, FillPattern = 0, TextStyle = style };
         VisioMaster master = document.RegisterMaster("Default frame", blueprint);
         VisioPage seed = document.AddPage("Seed").Size(OfficeLength.Inches(8), OfficeLength.Inches(8));
-        VisioShape blank = seed.AddShape("blank", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, seed.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, seed.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, seed.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, seed.DefaultUnit)));
+        VisioShape blank = seed.AddShapeAtPin("blank", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, seed.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, seed.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, seed.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, seed.DefaultUnit)));
         Assert.Equal("", blank.Text);
         AssertResolvedFrame(blank.TextStyle, profile, resized: false);
         blank.Text = "MMMMMM";
@@ -48,9 +48,9 @@ public sealed class VisioMasterTextStyleSerializationTests {
             lane++;
             VisioMaster available = candidate.GetMaster("Default frame");
             VisioPage ordinary = candidate.AddPage("Object overload " + lane).Size(OfficeLength.Inches(8), OfficeLength.Inches(8));
-            VisioShape normal = ordinary.AddShape("normal", available, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, ordinary.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, ordinary.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, ordinary.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, ordinary.DefaultUnit)), text: "MMMMMM");
+            VisioShape normal = ordinary.AddShapeAtPin("normal", available, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, ordinary.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, ordinary.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, ordinary.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, ordinary.DefaultUnit)), text: "MMMMMM");
             VisioPage resized = candidate.AddPage("Name overload " + lane).Size(OfficeLength.Inches(8), OfficeLength.Inches(8));
-            VisioShape enlarged = resized.AddShape("enlarged", "Default frame", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(3), text: "MMMMMM");
+            VisioShape enlarged = resized.AddShapeAtPin("enlarged", "Default frame", OfficeLength.Inches(5), OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(3), text: "MMMMMM");
             AssertResolvedFrame(normal.TextStyle, profile, resized: false);
             AssertResolvedFrame(enlarged.TextStyle, profile, resized: true);
             Assert.NotSame(available.Shape.TextStyle, normal.TextStyle);
@@ -85,12 +85,12 @@ public sealed class VisioMasterTextStyleSerializationTests {
         foreach (string name in names) {
             string? sourceName = namedBlueprint ? "Authored blueprint" : null;
             VisioMaster controlMaster = control.RegisterMaster(name, Blueprint(sourceName));
-            controlPage.AddShape(name, controlMaster, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, controlPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, controlPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, controlPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, controlPage.DefaultUnit)));
+            controlPage.AddShapeAtPin(name, controlMaster, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, controlPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, controlPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, controlPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, controlPage.DefaultUnit)));
             VisioShape blueprint = Blueprint(sourceName);
             blueprint.TextStyle = FrameStyle();
             VisioMaster master = styled.RegisterMaster(name, blueprint);
-            VisioShape byMaster = page.AddShape(name + " object", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
-            VisioShape byName = page.AddShape(name + " name", name, OfficeLength.Inches(4), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), text: "Name overload");
+            VisioShape byMaster = page.AddShapeAtPin(name + " object", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+            VisioShape byName = page.AddShapeAtPin(name + " name", name, OfficeLength.Inches(4), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), text: "Name overload");
             AssertFrameStyle(byMaster.TextStyle);
             AssertFrameStyle(byName.TextStyle);
             Assert.NotSame(blueprint.TextStyle, byMaster.TextStyle);
@@ -128,8 +128,8 @@ public sealed class VisioMasterTextStyleSerializationTests {
         VisioDocument document = VisioDocument.Create();
         document.UseMastersByDefault = true;
         VisioPage page = document.AddPage("Connected");
-        VisioShape first = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "First");
-        VisioShape second = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Second");
+        VisioShape first = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "First");
+        VisioShape second = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Second");
         page.AddConnector(first, second, ConnectorKind.Dynamic);
         XElement before = MasterShapes(document.ToBytes())["Dynamic connector"];
         VisioMaster master = document.GetMaster("Dynamic connector");
@@ -144,7 +144,7 @@ public sealed class VisioMasterTextStyleSerializationTests {
             Assert.Equal(Section(before, "Control").ToString(), Section(after, "Control").ToString());
             Assert.Equal("Dynamic connector", (string?)after.Attribute("NameU"));
             VisioConnector connector = Assert.Single(candidate.Pages[0].Connectors);
-            Assert.Equal(ConnectorKind.Dynamic, connector.Kind);
+            Assert.Equal(ConnectorKind.Dynamic, connector.RoutingKind);
             Assert.NotNull(connector.From);
             Assert.NotNull(connector.To);
             if (frame) {
@@ -247,7 +247,7 @@ public sealed class VisioMasterTextStyleSerializationTests {
         Assert.True(right >= left && bottom >= top, "Expected a visible text frame background.");
         Assert.InRange((left + right + 1) / 2D, centerX * scale - 1, centerX * scale + 1);
         Assert.InRange((top + bottom + 1) / 2D, (page.Height.ToInches() - centerY) * scale - 1, (page.Height.ToInches() - centerY) * scale + 1);
-        Assert.Equal(before, page.OwnerDocument.ToVdx().Value);
+        Assert.Equal(before, page.OwnerDocument!.ToVdx().Value);
     }
 
     private static string? Formula(XElement shape, string name) => shape.Elements(Native + "Cell").Single(cell => (string?)cell.Attribute("N") == name).Attribute("F")?.Value;

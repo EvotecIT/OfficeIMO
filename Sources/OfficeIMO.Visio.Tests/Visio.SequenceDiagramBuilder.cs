@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
                 .SequenceDiagram("Checkout Sequence", sequence => sequence
                     .Title()
                     .Theme(VisioStyleTheme.Fluent())
-                    .PageSize(6, 4)
+                    .PageSize(OfficeLength.Inches(6), OfficeLength.Inches(4))
                     .Actor("customer", "Customer")
                     .Participant("web", "Web App")
                     .Control("api", "Orders API")
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 .ToArray();
             Assert.Equal(5, messageConnectors.Length);
             Assert.Contains(messageConnectors, connector => connector.Id == "created" && connector.LinePattern == 2);
-            Assert.Contains(messageConnectors, connector => connector.Id == "persist" && connector.EndArrow == EndArrow.Arrow);
+            Assert.Contains(messageConnectors, connector => connector.Id == "persist" && connector.EndArrow == OfficeLineMarkerKind.Arrow);
             VisioConnector selfMessage = Assert.Single(messageConnectors, connector => connector.Id == "render");
             Assert.Equal(2, selfMessage.Waypoints.Count);
             Assert.NotNull(selfMessage.LabelPlacement);
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Self Message Placement", sequence => sequence
-                    .PageSize(5, 4)
+                    .PageSize(OfficeLength.Inches(5), OfficeLength.Inches(4))
                     .Margins(0.65, 0.65, 0.65, 0.65)
                     .ParticipantSize(1, 0.5)
                     .Spacing(0.8, 0.62, 0.5)
@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Lifeline Label Placement", sequence => sequence
-                    .PageSize(8, 4.8)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(4.8))
                     .Margins(0.65, 0.65, 0.65, 0.65)
                     .ParticipantSize(1.0, 0.5)
                     .Spacing(1.5, 0.72, 0.5)
@@ -186,7 +186,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Fragment Label Placement", sequence => sequence
-                    .PageSize(8, 4.8)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(4.8))
                     .Margins(0.65, 0.65, 0.65, 0.65)
                     .ParticipantSize(1.0, 0.5)
                     .Spacing(1.5, 0.72, 0.5)
@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Crowded Notes", sequence => sequence
-                    .PageSize(9, 5)
+                    .PageSize(OfficeLength.Inches(9), OfficeLength.Inches(5))
                     .Margins(0.65, 0.65, 0.65, 0.65)
                     .ParticipantSize(1, 0.5)
                     .Spacing(2.0, 0.82, 0.5)
@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Partitioned Fragment", sequence => sequence
-                    .PageSize(8, 5)
+                    .PageSize(OfficeLength.Inches(8), OfficeLength.Inches(5))
                     .Margins(0.65, 0.65, 0.65, 0.65)
                     .ParticipantSize(1, 0.5)
                     .Spacing(1.4, 0.72, 0.5)
@@ -282,7 +282,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("3", partitionLabel.GetUserCellValue("OfficeIMO.SequenceFragmentOperandRowIndex"));
             Assert.Equal("true", partitionLabel.GetUserCellValue("OfficeIMO.SequenceFragmentOperandDivider"));
             Assert.Equal(2, partitionDivider.LinePattern);
-            Assert.Equal(EndArrow.None, partitionDivider.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, partitionDivider.EndArrow);
             Assert.NotNull(partitionDivider.From);
             Assert.True(partitionDivider.From.PinY.ToInches() > partitionLabel.PinY.ToInches());
             Assert.Contains("Sequence Fragments", guardLabel.LayerNames);
@@ -304,7 +304,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Nested Fragments", sequence => sequence
-                    .PageSize(9.5, 6)
+                    .PageSize(OfficeLength.Inches(9.5), OfficeLength.Inches(6))
                     .Margins(0.75, 0.65, 0.75, 0.65)
                     .ParticipantSize(1, 0.5)
                     .Spacing(1.35, 0.7, 0.5)
@@ -383,7 +383,7 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .SequenceDiagram("Imported Incident", sequence => sequence
-                    .PageSize(7, 4.8)
+                    .PageSize(OfficeLength.Inches(7), OfficeLength.Inches(4.8))
                     .Import(participants, messages, activations, fragments, operands, notes));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -397,31 +397,6 @@ namespace OfficeIMO.Tests {
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void SequenceDiagramBuilderKeepsGeneratedAnchorsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .SequenceDiagram("Metric Sequence", sequence => sequence
-                    .PageSize(16, 10, VisioMeasurementUnit.Centimeters)
-                    .Margins(1, 1, 1, 1)
-                    .ParticipantSize(2, 1)
-                    .Spacing(3, 1.2, 1)
-                    .Participant("client", "Client")
-                    .Participant("api", "API")
-                    .Call("client", "api", "Request", "request"));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape client = Assert.Single(page.Shapes, shape => shape.Id == "client");
-            VisioShape requestFrom = Assert.Single(page.Shapes, shape => shape.Id == "request-from");
-            VisioShape requestTo = Assert.Single(page.Shapes, shape => shape.Id == "request-to");
-            VisioConnector request = Assert.Single(page.Connectors, connector => connector.Id == "request");
-
-            Assert.Equal(client.PinX.ToInches(), requestFrom.PinX.ToInches(), 6);
-            Assert.Equal(0.04D.ToInches(VisioMeasurementUnit.Centimeters), requestFrom.Width.ToInches(), 6);
-            Assert.InRange(requestTo.PinX.ToInches(), 0D, page.Width.ToInches());
-            Assert.Same(requestFrom, request.From);
-            Assert.Same(requestTo, request.To);
         }
 
         [Fact]
@@ -646,7 +621,7 @@ namespace OfficeIMO.Tests {
         public void SequenceRowZeroFragmentsStayBelowParticipantHeaders() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .SequenceDiagram("Header Clearance", sequence => sequence
-                    .PageSize(7, 4.5)
+                    .PageSize(OfficeLength.Inches(7), OfficeLength.Inches(4.5))
                     .Participant("web", "Web")
                     .Participant("api", "API")
                     .Call("web", "api", "Request", "request")
@@ -663,7 +638,7 @@ namespace OfficeIMO.Tests {
         public void SequenceSideNotesAreIncludedInPageFit() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .SequenceDiagram("Note Fit", sequence => sequence
-                    .PageSize(4, 3)
+                    .PageSize(OfficeLength.Inches(4), OfficeLength.Inches(3))
                     .Margins(0.35, 0.35, 0.35, 0.35)
                     .Participant("web", "Web")
                     .Participant("api", "API")

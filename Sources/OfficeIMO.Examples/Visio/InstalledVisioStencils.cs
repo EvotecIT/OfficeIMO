@@ -36,17 +36,17 @@ namespace OfficeIMO.Examples.Visio {
             VisioStencilShape worker = Pick(catalog, "Virtual Machine", "Virtual Machines", "Server");
             VisioStencilShape data = Pick(catalog, "Azure SQL Database", "SQL databases", "Database server");
 
-            VisioShape client = page.AddStencilShape(userDevice, "client", OfficeLength.Inches(1.75), OfficeLength.Inches(4.9), string.Empty);
+            VisioShape client = page.AddStencilShapeAtPin(userDevice, "client", OfficeLength.Inches(1.75), OfficeLength.Inches(4.9), string.Empty);
             Label(page, "client-label", 1.75, 4.05, "Client");
-            VisioShape vpn = page.AddStencilShape(gateway, "gateway", OfficeLength.Inches(4.25), OfficeLength.Inches(5.25), string.Empty);
+            VisioShape vpn = page.AddStencilShapeAtPin(gateway, "gateway", OfficeLength.Inches(4.25), OfficeLength.Inches(5.25), string.Empty);
             Label(page, "gateway-label", 4.25, 4.42, gateway.Name);
-            VisioShape nsg = page.AddStencilShape(networkSecurity, "security", OfficeLength.Inches(5.8), OfficeLength.Inches(3.8), string.Empty);
+            VisioShape nsg = page.AddStencilShapeAtPin(networkSecurity, "security", OfficeLength.Inches(5.8), OfficeLength.Inches(3.8), string.Empty);
             Label(page, "security-label", 5.8, 2.95, networkSecurity.Name);
-            VisioShape function = page.AddStencilShape(app, "app", OfficeLength.Inches(8.0), OfficeLength.Inches(5.25), string.Empty);
+            VisioShape function = page.AddStencilShapeAtPin(app, "app", OfficeLength.Inches(8.0), OfficeLength.Inches(5.25), string.Empty);
             Label(page, "app-label", 8.0, 4.42, app.Name);
-            VisioShape vm = page.AddStencilShape(worker, "worker", OfficeLength.Inches(9.55), OfficeLength.Inches(3.8), string.Empty);
+            VisioShape vm = page.AddStencilShapeAtPin(worker, "worker", OfficeLength.Inches(9.55), OfficeLength.Inches(3.8), string.Empty);
             Label(page, "worker-label", 9.55, 2.95, worker.Name);
-            VisioShape database = page.AddStencilShape(data, "database", OfficeLength.Inches(12.05), OfficeLength.Inches(4.6), string.Empty);
+            VisioShape database = page.AddStencilShapeAtPin(data, "database", OfficeLength.Inches(12.05), OfficeLength.Inches(4.6), string.Empty);
             Label(page, "database-label", 12.05, 3.75, data.Name);
 
             Connect(page, client, vpn, "HTTPS");
@@ -65,7 +65,7 @@ namespace OfficeIMO.Examples.Visio {
                 ConnectorLabelOptimizationPasses = 2
             });
 
-            VisioShape note = page.AddTextBox("source-note", OfficeLength.Inches(7), OfficeLength.Inches(0.75), OfficeLength.Inches(11.5), OfficeLength.Inches(0.42), "Catalog composed from installed Microsoft Visio stencil packages: " + string.Join(", ", selectedPackages.Select(Path.GetFileName)));
+            VisioShape note = page.AddTextBoxAtPin("source-note", OfficeLength.Inches(7), OfficeLength.Inches(0.75), OfficeLength.Inches(11.5), OfficeLength.Inches(0.42), "Catalog composed from installed Microsoft Visio stencil packages: " + string.Join(", ", selectedPackages.Select(Path.GetFileName)));
             note.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(9.5),
@@ -91,7 +91,7 @@ namespace OfficeIMO.Examples.Visio {
         }
 
         private static void AddHeader(VisioPage page) {
-            page.AddTextBox("title", OfficeLength.Inches(7), OfficeLength.Inches(8.0), OfficeLength.Inches(12.5), OfficeLength.Inches(0.48), "Installed Visio stencil packages: hybrid network graph").TextStyle = new VisioTextStyle {
+            page.AddTextBoxAtPin("title", OfficeLength.Inches(7), OfficeLength.Inches(8.0), OfficeLength.Inches(12.5), OfficeLength.Inches(0.48), "Installed Visio stencil packages: hybrid network graph").TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos Display",
                 FontSize = OfficeLength.Points(21),
                 Bold = true,
@@ -99,7 +99,7 @@ namespace OfficeIMO.Examples.Visio {
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
-            page.AddTextBox("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.48), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Dependency-free .vssx/.vstx catalog discovery, source-aware auto-import, and graph-style placement").TextStyle = new VisioTextStyle {
+            page.AddTextBoxAtPin("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.48), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Dependency-free .vssx/.vstx catalog discovery, source-aware auto-import, and graph-style placement").TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(10.5),
                 Color = Color.FromRgb(85, 99, 113),
@@ -114,7 +114,7 @@ namespace OfficeIMO.Examples.Visio {
             zone.LineColor = stroke;
             zone.LineWeight = 0.012;
             zone.MarkAsBackgroundSurface();
-            VisioShape label = page.AddTextBox("zone-" + title.Replace(" ", "-", StringComparison.OrdinalIgnoreCase), OfficeLength.Inches(x), OfficeLength.Inches(y + (height / 2) - 0.25), OfficeLength.Inches(width - 0.25), OfficeLength.Inches(0.3), title);
+            VisioShape label = page.AddTextBoxAtPin("zone-" + title.Replace(" ", "-", StringComparison.OrdinalIgnoreCase), OfficeLength.Inches(x), OfficeLength.Inches(y + (height / 2) - 0.25), OfficeLength.Inches(width - 0.25), OfficeLength.Inches(0.3), title);
             label.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(10),
@@ -127,7 +127,7 @@ namespace OfficeIMO.Examples.Visio {
         }
 
         private static void Label(VisioPage page, string id, double x, double y, string text) {
-            VisioShape label = page.AddTextBox(id, OfficeLength.Inches(x), OfficeLength.Inches(y), OfficeLength.Inches(1.7), OfficeLength.Inches(0.36), text);
+            VisioShape label = page.AddTextBoxAtPin(id, OfficeLength.Inches(x), OfficeLength.Inches(y), OfficeLength.Inches(1.7), OfficeLength.Inches(0.36), text);
             label.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(9.5),
@@ -142,7 +142,7 @@ namespace OfficeIMO.Examples.Visio {
             VisioConnector connector = page.AddConnector(from, to, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.LineColor = Color.FromRgb(0, 120, 212);
             connector.LineWeight = 0.02;
-            connector.EndArrow = EndArrow.Triangle;
+            connector.EndArrow = OfficeLineMarkerKind.Triangle;
             connector.Label = label;
             connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.16, 1.05, 0.28);
             connector.TextStyle = new VisioTextStyle {

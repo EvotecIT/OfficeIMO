@@ -282,11 +282,11 @@ namespace OfficeIMO.Visio {
             double weight = Math.Max(connector.LineWeight * canvas.Projection.PhysicalDensity, canvas.Supersampling);
             canvas.StrokePolyline(points, visibleLine ? connector.LineColor : Color.Transparent, weight, OfficeStrokeDashStyleMapper.FromVisioLinePattern(connector.LinePattern));
 
-            if (visibleLine && connector.BeginArrow.HasValue && connector.BeginArrow.Value != EndArrow.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: true, out (double X, double Y) beginTip, out (double X, double Y) beginFrom)) {
+            if (visibleLine && connector.StartArrow.HasValue && connector.StartArrow.Value != OfficeLineMarkerKind.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: true, out (double X, double Y) beginTip, out (double X, double Y) beginFrom)) {
                 DrawArrow(canvas, beginTip, beginFrom, connector.LineColor, weight);
             }
 
-            if (visibleLine && connector.EndArrow.HasValue && connector.EndArrow.Value != EndArrow.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: false, out (double X, double Y) endTip, out (double X, double Y) endFrom)) {
+            if (visibleLine && connector.EndArrow.HasValue && connector.EndArrow.Value != OfficeLineMarkerKind.None && OfficeGeometry.TryGetArrowheadSegment(points, fromStart: false, out (double X, double Y) endTip, out (double X, double Y) endFrom)) {
                 DrawArrow(canvas, endTip, endFrom, connector.LineColor, weight);
             }
 

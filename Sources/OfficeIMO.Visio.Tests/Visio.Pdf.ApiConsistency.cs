@@ -119,7 +119,7 @@ public sealed class VisioPdfApiConsistencyTests {
     private static VisioDocument CreateDiagram() {
         VisioDocument diagram = VisioDocument.Create();
         VisioPage page = diagram.AddPage("Topology", OfficeLength.Inches(8), OfficeLength.Inches(5));
-        page.AddRectangle(OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Gateway service");
+        page.AddRectangleAtPin(OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Gateway service");
         return diagram;
     }
 

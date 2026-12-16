@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Summarizes deterministic visual-quality proof details for a generated showcase diagram.
     /// </summary>
-    public sealed class VisioShowcaseVisualQualitySummary {
+    internal sealed class VisioShowcaseVisualQualitySummary {
         internal static readonly VisioShowcaseVisualQualitySummary Empty = new(
             false,
             false,

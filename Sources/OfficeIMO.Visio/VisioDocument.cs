@@ -145,7 +145,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets the masters currently registered on the document.
         /// </summary>
-        public IReadOnlyCollection<VisioMaster> Masters => _registeredMasters.ToList().AsReadOnly();
+        public IReadOnlyList<VisioMaster> Masters => _registeredMasters.ToList().AsReadOnly();
 
         /// <summary>
         /// Gets or sets package-level theme metadata preserved in the document.

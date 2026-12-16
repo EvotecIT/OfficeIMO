@@ -108,7 +108,7 @@ namespace OfficeIMO.Visio {
                 }
 
                 layer.ResetValueAssignments();
-                page.Layers.Add(layer);
+                page.LayerList.Add(layer);
             }
         }
 

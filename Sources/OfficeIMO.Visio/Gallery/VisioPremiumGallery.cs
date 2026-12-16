@@ -96,7 +96,7 @@ namespace OfficeIMO.Visio {
                     .Title("Customer Portal - Production Architecture")
                     .Legend()
                     .Theme(VisioStyleTheme.Cloud())
-                    .PageSize(18, 8.5)
+                    .PageSize(OfficeLength.Inches(18), OfficeLength.Inches(8.5))
                     .Margins(0.85, 0.85)
                     .Spacing(0.95, 0.9)
                     .ComponentSize(1.55, 0.86)
@@ -128,7 +128,7 @@ namespace OfficeIMO.Visio {
                 .NetworkDiagram("Premium Network Segmentation", network => network
                     .Title("Branch Network - Segmented Access")
                     .Theme(VisioStyleTheme.Enterprise())
-                    .PageSize(18, 10.5)
+                    .PageSize(OfficeLength.Inches(18), OfficeLength.Inches(10.5))
                     .Margins(0.85, 0.85)
                     .Spacing(1.2, 0.95)
                     .NodeSize(1.35, 0.78)
@@ -168,7 +168,7 @@ namespace OfficeIMO.Visio {
                     .Theme(VisioStyleTheme.Enterprise())
                     .Layout(VisioGraphLayout.Layered)
                     .Direction(VisioGraphDirection.LeftToRight)
-                    .PageSize(16.5, 6.8)
+                    .PageSize(OfficeLength.Inches(16.5), OfficeLength.Inches(6.8))
                     .Margins(0.8, 0.85, 0.8, 0.9)
                     .NodeSize(1.35, 0.78)
                     .Spacing(0.72, 0.9)
@@ -218,7 +218,7 @@ namespace OfficeIMO.Visio {
                 .BlockDiagram("Premium Technical Topology", diagram => diagram
                     .Title("Zero Trust Runtime - Technical Topology")
                     .Theme(VisioStyleTheme.Technical())
-                    .PageSize(17.4, 9.2)
+                    .PageSize(OfficeLength.Inches(17.4), OfficeLength.Inches(9.2))
                     .Margins(0.75, 0.75)
                     .Region("edge-zone", "Edge", 0, 0, 2, 3)
                     .Region("runtime-zone", "Runtime Mesh", 2, 0, 2, 3)
@@ -245,7 +245,7 @@ namespace OfficeIMO.Visio {
                 .Flowchart("Premium Print Audit Trail", flow => flow
                     .Title("Quarter-End Access Review - Print Audit Trail")
                     .Theme(VisioStyleTheme.Print())
-                    .PageSize(8.5, 13.5)
+                    .PageSize(OfficeLength.Inches(8.5), OfficeLength.Inches(13.5))
                     .Spacing(0.36)
                     .Start("start", "Review window opens")
                     .Data("snapshot", "Export access snapshot")
@@ -261,7 +261,7 @@ namespace OfficeIMO.Visio {
                 .SequenceDiagram("Premium Incident Sequence", sequence => sequence
                     .Title("Payment Timeout - Detection and Recovery")
                     .Theme(VisioStyleTheme.DarkSafe())
-                    .PageSize(14, 6.8)
+                    .PageSize(OfficeLength.Inches(14), OfficeLength.Inches(6.8))
                     .Margins(0.8, 0.75, 0.8, 0.75)
                     .ParticipantSize(1.25, 0.62)
                     .Spacing(1.7, 0.74, 0.68)
@@ -292,7 +292,7 @@ namespace OfficeIMO.Visio {
                 .TimelineDiagram("Premium Release Timeline", timeline => timeline
                     .Title("Visio Premium Gallery Roadmap")
                     .Theme(VisioStyleTheme.Process())
-                    .PageSize(13.5, 5.8)
+                    .PageSize(OfficeLength.Inches(13.5), OfficeLength.Inches(5.8))
                     .Margins(0.65, 0.55, 0.65, 0.55)
                     .AxisY(2.35)
                     .MilestoneSize(0.22, 1.45, 0.48)
@@ -313,7 +313,7 @@ namespace OfficeIMO.Visio {
                 .SwimlaneDiagram("Premium Governed Process", swim => swim
                     .Title("Access Request - Governed Fulfillment")
                     .Theme(VisioStyleTheme.Process())
-                    .PageSize(14, 8.5)
+                    .PageSize(OfficeLength.Inches(14), OfficeLength.Inches(8.5))
                     .Margins(0.7, 0.7, 0.7, 0.7)
                     .GridSize(2.65, 1.55, 1.45, 0.55)
                     .ActivitySize(1.72, 0.74)

@@ -54,16 +54,20 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Border color used for the generated container background.
         /// </summary>
-        public Color LineColor { get; set; } = Color.FromRgb(91, 155, 213);
+        public Color StrokeColor { get => LineColor; set => LineColor = value; }
 
         /// <summary>
-        /// Border weight in inches.
+        /// Border width. Defaults to 0.014 inch.
         /// </summary>
-        public double LineWeight { get; set; } = 0.014D;
+        public OfficeLength StrokeWidth { get => OfficeLength.Inches(LineWeight); set => LineWeight = VisioStroke.ToWidthInches(value, nameof(StrokeWidth)); }
+
+        internal Color LineColor { get; set; } = Color.FromRgb(91, 155, 213);
+
+        internal double LineWeight { get; set; } = 0.014D;
 
         /// <summary>
         /// Optional reusable visual style to apply to the container shape.
-        /// When set, this overrides <see cref="FillColor"/>, <see cref="LineColor"/>, and related line/fill settings.
+        /// When set, this overrides <see cref="FillColor"/>, <see cref="StrokeColor"/>, and related line/fill settings.
         /// </summary>
         public VisioShapeStyle? ShapeStyle { get; set; }
 

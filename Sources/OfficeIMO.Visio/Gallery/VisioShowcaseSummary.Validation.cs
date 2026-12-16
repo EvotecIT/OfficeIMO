@@ -1,7 +1,7 @@
 using System.Globalization;
 
 namespace OfficeIMO.Visio {
-    public sealed partial class VisioShowcaseSummary {
+    internal sealed partial class VisioShowcaseSummary {
         /// <summary>
         /// Validates that showcase package and preview artifacts still match the summary metadata.
         /// </summary>

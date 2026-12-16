@@ -122,7 +122,7 @@ public sealed class VisioRichTextRenderingTests {
     [Fact]
     public void DuplicatingAPageRetainsMixedRunsWithIndependentSectionEdits() {
         VisioDocument document = Producer("clickhouse-distributed-insert.vdx");
-        VisioPage copy = document.DuplicatePage(document.Pages[0], "Copy");
+        VisioPage copy = document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
         VisioShape copiedLabel = copy.Shapes.Single(shape => shape.Text == "INSERT INTO distributed_table");
         VisioShape original = document.Pages[0].Shapes.Single(shape => shape.Text == copiedLabel.Text);
         var section = copiedLabel.GetShapeSheetSections().Single(value => value.Name is "Character" or "Char");

@@ -110,7 +110,7 @@ namespace OfficeIMO.Visio {
                     .Layout(VisioGraphLayout.Layered)
                     .Direction(VisioGraphDirection.LeftToRight)
                     .Legend()
-                    .PageSize(18.5, 9.6)
+                    .PageSize(OfficeLength.Inches(18.5), OfficeLength.Inches(9.6))
                     .Margins(0.8, 0.95, 0.8, 0.85)
                     .NodeSize(1.38, 0.76)
                     .Spacing(0.78, 1.5)

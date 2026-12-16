@@ -7,10 +7,7 @@ namespace OfficeIMO.Visio.Stencils {
     public sealed class VisioStencilPreviewImageData {
         private readonly byte[] _data;
 
-        /// <summary>
-        /// Initializes extracted preview image payload data.
-        /// </summary>
-        public VisioStencilPreviewImageData(string masterId, string masterNameU, string? masterName, VisioStencilPreviewImage previewImage, byte[] data) {
+        internal VisioStencilPreviewImageData(string masterId, string masterNameU, string? masterName, VisioStencilPreviewImage previewImage, byte[] data) {
             ArgumentException.ThrowIfNullOrWhiteSpace(masterId);
             ArgumentException.ThrowIfNullOrWhiteSpace(masterNameU);
             ArgumentNullException.ThrowIfNull(previewImage);
@@ -36,8 +33,8 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>Preview image metadata associated with the extracted payload.</summary>
         public VisioStencilPreviewImage PreviewImage { get; }
 
-        /// <summary>Embedded preview image byte length.</summary>
-        public int ByteLength => _data.Length;
+        /// <summary>Embedded preview image length in bytes.</summary>
+        public long Length => _data.Length;
 
         /// <summary>Returns a copy of the embedded preview image bytes.</summary>
         public byte[] ToBytes() => _data.ToArray();
@@ -52,51 +49,47 @@ namespace OfficeIMO.Visio.Stencils {
             }
         }
 
-        /// <summary>
-        /// Saves the preview payload to a file.
-        /// </summary>
-        public void Save(string path) {
+        /// <summary>Saves the preview payload to a file and returns the save report.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public OfficeConversionReport Save(string path, VisioStencilPreviewSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            OfficeFileCommit.WriteAllBytes(path, _data);
+            options = VisioStencilPreviewSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToPath(ReportFormat, path, options, 1, _ => _data, cancellationToken);
         }
 
-        /// <summary>Saves the preview payload to a caller-owned stream.</summary>
-        public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, _data);
+        /// <summary>Writes the preview payload to a caller-owned stream, which stays open, and returns the save report.</summary>
+        /// <param name="stream">Writable destination stream.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public OfficeConversionReport Save(Stream stream, VisioStencilPreviewSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(stream);
+            options = VisioStencilPreviewSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToStream(ReportFormat, stream, options, 1, _ => _data, cancellationToken);
+        }
 
-        /// <summary>Saves the preview payload to a file asynchronously.</summary>
-        public Task SaveAsync(string path, CancellationToken cancellationToken = default) {
+        /// <summary>Saves the preview payload to a file asynchronously and returns the save report.</summary>
+        /// <param name="path">Destination path.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public Task<OfficeConversionReport> SaveAsync(string path, VisioStencilPreviewSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
-            return OfficeFileCommit.WriteAllBytesAsync(path, _data, cancellationToken: cancellationToken);
+            options = VisioStencilPreviewSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToPathAsync(ReportFormat, path, options, 1, _ => _data, cancellationToken);
         }
 
-        /// <summary>Saves the preview payload to a caller-owned stream asynchronously.</summary>
-        public Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) =>
-            OfficeStreamWriter.WriteAllBytesAsync(stream, _data, cancellationToken);
-
-        /// <summary>
-        /// Saves the preview payload to a directory using <see cref="SuggestedFileName"/>.
-        /// </summary>
-        public string SaveToDirectory(string directoryPath) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
-
-            Directory.CreateDirectory(directoryPath);
-            string path = Path.Combine(directoryPath, SuggestedFileName);
-            Save(path);
-            return path;
+        /// <summary>Writes the preview payload to a caller-owned stream asynchronously; the stream stays open.</summary>
+        /// <param name="stream">Writable destination stream.</param>
+        /// <param name="options">Save settings, or null for the defaults.</param>
+        /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+        public Task<OfficeConversionReport> SaveAsync(Stream stream, VisioStencilPreviewSaveOptions? options = null, CancellationToken cancellationToken = default) {
+            ArgumentNullException.ThrowIfNull(stream);
+            options = VisioStencilPreviewSaveOptions.Snapshot(options);
+            return OfficeOutputBytes.SaveToStreamAsync(ReportFormat, stream, options, 1, _ => _data, cancellationToken);
         }
 
-        /// <summary>Saves the preview payload to a directory using <see cref="SuggestedFileName"/> asynchronously.</summary>
-        public async Task<string> SaveToDirectoryAsync(
-            string directoryPath,
-            CancellationToken cancellationToken = default) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
-
-            cancellationToken.ThrowIfCancellationRequested();
-            Directory.CreateDirectory(directoryPath);
-            string path = Path.Combine(directoryPath, SuggestedFileName);
-            await SaveAsync(path, cancellationToken).ConfigureAwait(false);
-            return path;
-        }
+        private const string ReportFormat = "VisioStencilPreviewImage";
 
         private static string Sanitize(string value) {
             char[] invalid = Path.GetInvalidFileNameChars();

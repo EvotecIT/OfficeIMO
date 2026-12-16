@@ -101,7 +101,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly Dictionary<string, TeamBandItem> _bandsById = new(StringComparer.Ordinal);
         private readonly List<CalloutItem> _callouts = new();
         private VisioStyleTheme _theme = VisioStyleTheme.Modern();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 14;
         private double _pageHeight = 8.5;
         private double _leftMargin = 0.7;
@@ -125,13 +125,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Org Chart" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated org chart page.</summary>
-        public VisioOrgChartDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioOrgChartDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -512,7 +513,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 };
                 _theme.Container.ApplyTo(shape);
                 shape.SetUserCell(VisioSemanticUserCells.Kind, VisioSemanticUserCells.BackgroundSurfaceKind, "STR", prompt: "OfficeIMO semantic kind");
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
             }
         }
 
@@ -537,7 +538,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 };
                 GetNodeStyle(node.Kind).ApplyTo(shape);
                 node.Shape = shape;
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
             }
         }
 
@@ -607,8 +608,8 @@ namespace OfficeIMO.Visio.Diagrams {
         private VisioCalloutOptions CreateCalloutOptions() {
             return new VisioCalloutOptions {
                 ShapeStyle = _theme.Container.Clone(),
-                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, EndArrow.None) {
-                    Kind = ConnectorKind.RightAngle,
+                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, OfficeLineMarkerKind.None) {
+                    RoutingKind = ConnectorKind.RightAngle,
                     TextStyle = _theme.Connector.TextStyle?.Clone()
                 },
                 RouteOffset = 0.08D

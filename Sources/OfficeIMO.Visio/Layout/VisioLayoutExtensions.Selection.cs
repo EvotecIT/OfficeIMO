@@ -18,7 +18,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Selection to align.</param>
         /// <param name="alignment">Horizontal alignment.</param>
-        public static VisioShapeSelection Align(this VisioShapeSelection selection, VisioHorizontalAlignment alignment) {
+        public static VisioShapeSelection Align(this VisioShapeSelection selection, OfficeAlignment alignment) {
             ArgumentNullException.ThrowIfNull(selection);
 
             VisioShapeBounds bounds = selection.GetShapeBounds();
@@ -29,9 +29,9 @@ namespace OfficeIMO.Visio {
             foreach (VisioShape shape in selection.Distinct().OrderBy(GetShapeDepth)) {
                 VisioShapeBounds current = shape.GetShapeBounds();
                 double delta = alignment switch {
-                    VisioHorizontalAlignment.Left => bounds.LeftInches - current.LeftInches,
-                    VisioHorizontalAlignment.Center => bounds.CenterXInches - current.CenterXInches,
-                    VisioHorizontalAlignment.Right => bounds.RightInches - current.RightInches,
+                    OfficeAlignment.Left => bounds.LeftInches - current.LeftInches,
+                    OfficeAlignment.Center => bounds.CenterXInches - current.CenterXInches,
+                    OfficeAlignment.Right => bounds.RightInches - current.RightInches,
                     _ => throw new ArgumentOutOfRangeException(nameof(alignment))
                 };
                 VisioNativeShapeTransform.MoveInPage(shape, delta, 0);

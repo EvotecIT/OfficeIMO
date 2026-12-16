@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(cto, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

@@ -18,16 +18,16 @@ public sealed class VisioNativeCellMetadataCloningTests {
     public void CopiedGraphsKeepGuardedNativeStateAndRebindFormulas(bool pageCopy, bool namedIds) {
         var document = LoadGraph();
         var source = document.Pages[0];
-        var target = pageCopy ? document.DuplicatePage(source, "Copy") : source;
+        var target = pageCopy ? document.DuplicatePage(source, new VisioPageDuplicationOptions { Name = "Copy" }) : source;
         var copies = pageCopy ? target.Shapes.ToArray() : target.DuplicateShapes(source.Shapes.ToArray(),
-            new VisioShapeDuplicationOptions { IdSuffix = namedIds ? "-copy" : null, OffsetX = 0, OffsetY = 0 }).ToArray();
+            new VisioShapeDuplicationOptions { IdSuffix = namedIds ? "-copy" : null, OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) }).ToArray();
         var root = copies[0];
         root.NameU = "CopiedRoot"; root.Children[0].NameU = "CopiedChild";
         var edge = target.Connectors.Last(); edge.Label = "CopiedEdge";
-        target.Shapes.Insert(0, new VisioShape("inserted", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), ""));
-        target.Shapes.Remove(root); target.Shapes.Insert(0, root);
+        target.ShapeList.Insert(0, new VisioShape("inserted", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), ""));
+        target.ShapeList.Remove(root); target.ShapeList.Insert(0, root);
         // The copied state must survive a second graph copy and newly assigned identities.
-        var second = target.DuplicateShapes(copies, new VisioShapeDuplicationOptions { IdSuffix = "-again", OffsetX = 0, OffsetY = 0 });
+        var second = target.DuplicateShapes(copies, new VisioShapeDuplicationOptions { IdSuffix = "-again", OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) });
         second[0].NameU = "RepeatedRoot"; second[0].Children[0].NameU = "RepeatedChild";
         target.Connectors.Last().Label = "RepeatedEdge";
         foreach (var candidate in new[] { document, Reopen(document) }) {
@@ -61,7 +61,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         var page = document.Pages[0];
         var original = page.Shapes[0];
         if (!afterCopy) Edit(original);
-        var clone = page.DuplicateShapes(page.Shapes.ToArray(), new VisioShapeDuplicationOptions { OffsetX = 0, OffsetY = 0 })[0];
+        var clone = page.DuplicateShapes(page.Shapes.ToArray(), new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) })[0];
         clone.NameU = "EditedCopy";
         if (afterCopy) Edit(clone);
         foreach (var candidate in new[] { document, Reopen(document) }) {
@@ -93,11 +93,11 @@ public sealed class VisioNativeCellMetadataCloningTests {
         var source = VisioLegacyRoutes.LoadXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "LegacyXml", "nxbre-ie3.vsx")).Value;
         var (document, master) = Transfer(source, "Atom", route);
         var page = document.AddPage("Instances");
-        var instance = page.AddShape("named-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(master.Shape.Width.ToInches(), page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(master.Shape.Height.ToInches(), page.DefaultUnit)));
+        var instance = page.AddShapeAtPin("named-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(master.Shape.Width.ToInches(), page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(master.Shape.Height.ToInches(), page.DefaultUnit)));
         instance.NameU = "Instance";
-        var selected = page.DuplicateShapes(new[] { instance }, new VisioShapeDuplicationOptions { IdSuffix = "-copy", OffsetX = 0, OffsetY = 0 })[0];
+        var selected = page.DuplicateShapes(new[] { instance }, new VisioShapeDuplicationOptions { IdSuffix = "-copy", OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) })[0];
         selected.NameU = "Selected";
-        var duplicatedPage = document.DuplicatePage(page, "Duplicated");
+        var duplicatedPage = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Duplicated" });
         foreach (var candidate in new[] { document, Reopen(document) }) {
             var xml = Export(candidate);
             var exportedMaster = xml.Descendants(Legacy + "Master").Single(m => (string?)m.Attribute("NameU") == "Atom");
@@ -114,11 +114,11 @@ public sealed class VisioNativeCellMetadataCloningTests {
     public void RegisteredSingleShapeBlueprintKeepsItsOwnNativeState() {
         var source = LoadGraph();
         var blueprint = source.Pages[0].Shapes[0];
-        blueprint.Children.Clear(); blueprint.Type = "Shape";
+        blueprint.ChildList.Clear(); blueprint.Type = "Shape";
         var document = VisioDocument.Create();
         var master = document.RegisterMaster("Single blueprint", blueprint, "0");
         var page = document.AddPage("Single");
-        var instance = page.AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit))); instance.NameU = "SingleInstance";
+        var instance = page.AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit))); instance.NameU = "SingleInstance";
         foreach (var candidate in new[] { document, Reopen(document) }) {
             var xml = Export(candidate);
             AssertState(UserValue(Shape(xml, "SingleInstance")), "null", "Sheet.002!Width", "STR", "#VALUE!");
@@ -136,7 +136,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
     public void ConnectorSectionEditsSuppressStaleNativeState(string edit, bool afterCopy) {
         var document = LoadGraph(); var page = document.Pages[0];
         if (!afterCopy) Edit(page.Connectors[0]);
-        page.DuplicateShapes(page.Shapes.ToArray(), new VisioShapeDuplicationOptions { OffsetX = 0, OffsetY = 0 });
+        page.DuplicateShapes(page.Shapes.ToArray(), new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) });
         var clone = page.Connectors.Last(); clone.Label = "EditedEdge";
         if (afterCopy) Edit(clone);
         foreach (var candidate in new[] { document, Reopen(document) }) {
@@ -156,7 +156,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
     [Fact]
     public void CopiedPageSheetUsesItsNewPageIdentity() {
         var document = LoadSheets();
-        document.DuplicatePage(document.Pages[0], "Copied sheet");
+        document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copied sheet" });
         foreach (var candidate in new[] { document, Reopen(document) }) {
             var xml = Export(candidate);
             foreach (var page in xml.Descendants(Legacy + "Page"))
@@ -170,7 +170,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         source.Descendants(Legacy + "Page").Single().AddFirst(new XElement(Legacy + "PageSheet",
             new XElement(Legacy + "Misc", new XElement(Legacy + "Comment", new XAttribute("V", "null"), new XAttribute("F", "Sheet.002!Width"), new XAttribute("Unit", "STR"), new XAttribute("Err", "producer sheet error")))));
         var document = Load(source.ToString(SaveOptions.DisableFormatting));
-        document.DuplicatePage(document.Pages[0], "Copy");
+        document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (var candidate in new[] { document, Reopen(document) }) {
             var xml = Export(candidate);
             var copied = xml.Descendants(Legacy + "Page").Single(p => (string?)p.Attribute("Name") == "Copy");
@@ -185,7 +185,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
     [InlineData("stencil")]
     public void MasterPageSheetsCarryOnlyTheirScopedNativeState(string route) {
         var (document, master) = Transfer(LoadSheets(), "Sheet master", route);
-        document.AddPage("Use master").AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
+        document.AddPage("Use master").AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
         foreach (var candidate in new[] { document, Reopen(document) }) {
             var xml = Export(candidate);
             var exported = xml.Descendants(Legacy + "Master").Single(m => (string?)m.Attribute("NameU") == master.NameU);
@@ -207,7 +207,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         }
         blueprint = Reopen(source).Pages[0].Shapes[0];
         var document = VisioDocument.Create(); var master = document.RegisterMaster("Literal blueprint", blueprint, "0");
-        var instance = document.AddPage("Instance").AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches))); instance.NameU = "LiteralInstance";
+        var instance = document.AddPage("Instance").AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches))); instance.NameU = "LiteralInstance";
         foreach (var candidate in new[] { document, Reopen(document) }) {
             var xml = Export(candidate);
             var shape = Shape(xml, "LiteralInstance");
@@ -232,7 +232,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         var source = LoadGraph(withMaster: true);
         var (document, master) = Transfer(source, "Null master", route);
         var page = document.AddPage("Master instances");
-        var instance = page.AddShape("named-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        var instance = page.AddShapeAtPin("named-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         instance.NameU = "Instance"; instance.Children[0].NameU = "InstanceChild";
         foreach (var candidate in new[] { document, Reopen(document) }) {
             var xml = Export(candidate);
@@ -274,7 +274,7 @@ public sealed class VisioNativeCellMetadataCloningTests {
         try {
             File.WriteAllBytes(path, source.ToBytes());
             var master = destination.ImportStencilMasters(path, new[] { "Font master" }).Single();
-            destination.AddPage("Font instance").AddShape("font-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
+            destination.AddPage("Font instance").AddShapeAtPin("font-instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, VisioMeasurementUnit.Inches)));
             foreach (var candidate in new[] { destination, Reopen(destination) }) {
                 var xml = Export(candidate);
                 string mapped = (string)xml.Descendants(Legacy + "FaceName").Single(f => (string?)f.Attribute("Name") == "Source family").Attribute("ID")!;

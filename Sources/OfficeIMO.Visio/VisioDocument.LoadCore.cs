@@ -568,7 +568,7 @@ namespace OfficeIMO.Visio {
                     ApplyLayerNamesFromIndexes(page, shape);
 
                     try {
-                        page.Shapes.Add(shape);
+                        page.ShapeList.Add(shape);
                     } catch (InvalidOperationException exception) {
                         // Adding a shape checks that every ID in its tree is present and unique on the page.
                         throw new InvalidDataException("The Visio page '" + page.Name + "' has shapes with missing or duplicate IDs.", exception);
@@ -658,7 +658,7 @@ namespace OfficeIMO.Visio {
                     CaptureConnectorShapeChildOrder(connector, connectorElement);
                     var foreignIds = ForeignRelationshipIds(new[] { connectorElement });
                     connector.ForeignResources.AddRange(page.ForeignResources.Where(resource => foreignIds.Contains(resource.RelationshipId)));
-                    page.Connectors.Add(connector);
+                    page.ConnectorList.Add(connector);
                     loadedConnectorsByPersistedId[persistedId] = connector;
                     loadedConnectorsByElement[connectorElement] = connector;
                 }

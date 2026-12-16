@@ -135,7 +135,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyDictionary<VisioShape, VisioShapeBounds> boundsByShape,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double minimumRatio = Math.Max(0D, options.MinimumShapeOverlapRatio);
+            double minimumRatio = Math.Max(0D, options.MinShapeOverlapRatio);
             for (int i = 0; i < shapes.Count; i++) {
                 VisioShape first = shapes[i];
                 VisioShapeBounds firstBounds = boundsByShape[first];
@@ -295,7 +295,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyList<ConnectorLabelBounds> connectorLabelBounds,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double minimumRatio = Math.Max(0D, options.MinimumConnectorLabelOverlapRatio);
+            double minimumRatio = Math.Max(0D, options.MinConnectorLabelOverlapRatio);
             foreach (ConnectorLabelBounds label in connectorLabelBounds) {
                 foreach (VisioShape shape in shapes) {
                     if (ReferenceEquals(shape, label.Connector.From) || ReferenceEquals(shape, label.Connector.To)) {
@@ -339,7 +339,7 @@ namespace OfficeIMO.Visio {
             IReadOnlyList<ConnectorLabelBounds> connectorLabelBounds,
             VisioDiagramQualityOptions options,
             List<VisioDiagramQualityIssue> issues) {
-            double minimumRatio = Math.Max(0D, options.MinimumConnectorLabelOverlapRatio);
+            double minimumRatio = Math.Max(0D, options.MinConnectorLabelOverlapRatio);
             for (int i = 0; i < connectorLabelBounds.Count; i++) {
                 ConnectorLabelBounds first = connectorLabelBounds[i];
                 for (int j = i + 1; j < connectorLabelBounds.Count; j++) {
@@ -388,8 +388,8 @@ namespace OfficeIMO.Visio {
 
         private static bool HasDeterministicRoute(VisioConnector connector) {
             return connector.Waypoints.Count > 0 ||
-                   connector.Kind == ConnectorKind.RightAngle ||
-                   connector.Kind == ConnectorKind.Straight;
+                   connector.RoutingKind == ConnectorKind.RightAngle ||
+                   connector.RoutingKind == ConnectorKind.Straight;
         }
 
         private static bool HasDeterministicLabelPlacement(

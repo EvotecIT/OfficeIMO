@@ -50,9 +50,9 @@ namespace OfficeIMO.Examples.Visio {
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
-            page.AddTextBox("title", OfficeLength.Inches(7), OfficeLength.Inches(8.0), OfficeLength.Inches(12.5), OfficeLength.Inches(0.5), "External VSSX stencil pack: real imported masters").TextStyle = titleStyle;
+            page.AddTextBoxAtPin("title", OfficeLength.Inches(7), OfficeLength.Inches(8.0), OfficeLength.Inches(12.5), OfficeLength.Inches(0.5), "External VSSX stencil pack: real imported masters").TextStyle = titleStyle;
 
-            page.AddTextBox("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.45), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Microsoft Integration and Azure stencil artwork imported from a .vssx package").TextStyle = new VisioTextStyle {
+            page.AddTextBoxAtPin("subtitle", OfficeLength.Inches(7), OfficeLength.Inches(7.45), OfficeLength.Inches(10.8), OfficeLength.Inches(0.34), "Microsoft Integration and Azure stencil artwork imported from a .vssx package").TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(11),
                 Color = Color.FromRgb(85, 99, 113),
@@ -66,10 +66,10 @@ namespace OfficeIMO.Examples.Visio {
             for (int i = 0; i < selected.Count && i < x.Length; i++) {
                 VisioStencilShape stencil = selected[i];
                 string id = "ext-" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                VisioShape shape = page.AddStencilShape(stencil, id, OfficeLength.Inches(x[i]), OfficeLength.Inches(y[i]), string.Empty);
+                VisioShape shape = page.AddStencilShapeAtPin(stencil, id, OfficeLength.Inches(x[i]), OfficeLength.Inches(y[i]), string.Empty);
                 shapes.Add(shape);
 
-                VisioShape label = page.AddTextBox(id + "-label", OfficeLength.Inches(x[i]), OfficeLength.Inches(y[i] - Math.Max(0.7, shape.Height.ToInches() / 2D + 0.28)), OfficeLength.Inches(1.7), OfficeLength.Inches(0.42), stencil.Name);
+                VisioShape label = page.AddTextBoxAtPin(id + "-label", OfficeLength.Inches(x[i]), OfficeLength.Inches(y[i] - Math.Max(0.7, shape.Height.ToInches() / 2D + 0.28)), OfficeLength.Inches(1.7), OfficeLength.Inches(0.42), stencil.Name);
                 label.TextStyle = new VisioTextStyle {
                     FontFamily = "Aptos",
                     FontSize = OfficeLength.Points(11),
@@ -83,7 +83,7 @@ namespace OfficeIMO.Examples.Visio {
                 VisioConnector connector = page.AddConnector(shapes[i], shapes[i + 1], ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
                 connector.LineColor = Color.FromRgb(0, 120, 212);
                 connector.LineWeight = 0.025;
-                connector.EndArrow = EndArrow.Triangle;
+                connector.EndArrow = OfficeLineMarkerKind.Triangle;
             }
 
             if (shapes.Count > 5) {
@@ -91,7 +91,7 @@ namespace OfficeIMO.Examples.Visio {
                 connector.LineColor = Color.FromRgb(111, 66, 193);
                 connector.LinePattern = 2;
                 connector.LineWeight = 0.025;
-                connector.EndArrow = EndArrow.Triangle;
+                connector.EndArrow = OfficeLineMarkerKind.Triangle;
             }
 
             document.Save();

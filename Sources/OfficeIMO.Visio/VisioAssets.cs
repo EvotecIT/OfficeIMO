@@ -82,7 +82,7 @@ namespace OfficeIMO.Visio {
             /// <summary>File extension for the copied internal target part.</summary>
             public string Extension { get; set; } = string.Empty;
             /// <summary>Raw internal target part bytes.</summary>
-            public byte[]? Data { get; set; }
+            public byte[]? Bytes { get; set; }
         }
 
         /// <summary>
@@ -313,7 +313,7 @@ namespace OfficeIMO.Visio {
                         continue;
                     }
 
-                    relationship.Data = ReadMasterRelationshipBytes(targetEntry, ref totalRelationshipBytes);
+                    relationship.Bytes = ReadMasterRelationshipBytes(targetEntry, ref totalRelationshipBytes);
                     relationship.Extension = Path.GetExtension(targetPath);
                     relationship.ContentType = ResolveImageContentTypeFromExtension(relationship.Extension);
                 }

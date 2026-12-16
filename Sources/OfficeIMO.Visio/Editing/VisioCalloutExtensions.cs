@@ -62,7 +62,7 @@ namespace OfficeIMO.Visio {
 
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
 
-            if (page.FindShapeById(id) != null || page.Connectors.Any(connector => string.Equals(connector.Id, id, StringComparison.OrdinalIgnoreCase))) {
+            if (page.GetShape(id) != null || page.Connectors.Any(connector => string.Equals(connector.Id, id, StringComparison.OrdinalIgnoreCase))) {
                 throw new InvalidOperationException("A shape or connector with the callout id already exists on the page.");
             }
 
@@ -73,7 +73,7 @@ namespace OfficeIMO.Visio {
                 Name = "Callout",
                 NameU = "Rectangle"
             };
-            page.Shapes.Add(callout);
+            page.ShapeList.Add(callout);
             ConfigureCallout(page, target, callout, pageOptions);
             return callout;
         }
@@ -108,7 +108,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static VisioShape AddCalloutInPageCoordinates(VisioPage page, VisioShape target, string id, string text, double pinX, double pinY, VisioCalloutOptions options) {
-            if (page.FindShapeById(id) != null || page.Connectors.Any(connector => string.Equals(connector.Id, id, StringComparison.OrdinalIgnoreCase))) {
+            if (page.GetShape(id) != null || page.Connectors.Any(connector => string.Equals(connector.Id, id, StringComparison.OrdinalIgnoreCase))) {
                 throw new InvalidOperationException("A shape or connector with the callout id already exists on the page.");
             }
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.Visio {
                 Name = "Callout",
                 NameU = "Rectangle"
             };
-            page.Shapes.Add(callout);
+            page.ShapeList.Add(callout);
             ConfigureCallout(page, target, callout, options);
             return callout;
         }
@@ -132,10 +132,11 @@ namespace OfficeIMO.Visio {
 
             VisioSide targetSide = options.TargetSide == VisioSide.Auto ? ChooseSide(target, callout) : options.TargetSide;
             VisioSide calloutSide = options.CalloutSide == VisioSide.Auto ? Opposite(targetSide) : options.CalloutSide;
-            VisioConnector leader = page.AddConnector(callout, target, options.LeaderKind, calloutSide, targetSide);
+            VisioConnector leader = page.AddConnector(callout, target, ConnectorKind.Straight, calloutSide, targetSide);
+            leader.Kind = options.LeaderKind;
             options.GetLeaderStyle().ApplyTo(leader);
 
-            if (options.RouteLeader && leader.Kind == ConnectorKind.RightAngle) {
+            if (options.RouteLeader && leader.RoutingKind == ConnectorKind.RightAngle) {
                 leader.RouteOrthogonal(offset: options.RouteOffset);
             }
 

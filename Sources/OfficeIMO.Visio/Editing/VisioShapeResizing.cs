@@ -73,7 +73,7 @@ internal static partial class VisioShapeResizing {
         } else VisioForeignImage.ScalePlacement(source, target, x, y);
         foreach (VisioShape child in source.Children) {
             (double childX, double childY) = FrameScale(child.Angle, x, y);
-            target.Children.Add(Prepare(child, childX, childY, child.PinXInches * x, child.PinYInches * y, nodes, artwork, geometryReferences));
+            target.ChildList.Add(Prepare(child, childX, childY, child.PinXInches * x, child.PinYInches * y, nodes, artwork, geometryReferences));
         }
         return target;
     }

@@ -15,7 +15,7 @@ internal static class VisioDiagramPageBackground {
         background.MarkAsBackgroundSurface();
         background.Protect(protection => protection.Size().Position().Selection());
         // Shapes are saved and drawn in list order. The fill precedes every editable object.
-        page.Shapes.Remove(background);
-        page.Shapes.Insert(0, background);
+        page.ShapeList.Remove(background);
+        page.ShapeList.Insert(0, background);
     }
 }

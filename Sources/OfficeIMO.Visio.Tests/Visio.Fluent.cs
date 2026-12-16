@@ -12,8 +12,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
 
-            VisioPage result = document
-                .AddPage("Page1", OfficeLength.Inches(8.5), OfficeLength.Inches(11), VisioMeasurementUnit.Inches, configure: p => { });
+            VisioPage result = document.AddPage("Page1", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
 
             Assert.Same(document.Pages[0], result);
             Assert.Single(document.Pages);
@@ -26,8 +25,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
 
-            document
-                .AddPage("Metric", OfficeLength.Centimeters(10), OfficeLength.Centimeters(10), VisioMeasurementUnit.Centimeters, configure: p => p.AddRectangle("box", OfficeLength.Centimeters(2.54), OfficeLength.Centimeters(2.54), OfficeLength.Centimeters(2.54), OfficeLength.Centimeters(2.54), "Box"));
+            document.AddPage("Metric", OfficeLength.Centimeters(10), OfficeLength.Centimeters(10)).WithUnit(VisioMeasurementUnit.Centimeters)
+                .AddRectangleAtPin("box", OfficeLength.Centimeters(2.54), OfficeLength.Centimeters(2.54), OfficeLength.Centimeters(2.54), OfficeLength.Centimeters(2.54), "Box");
             Assert.Equal("box", document.Pages[0].Shapes[0].Id);
             document.Save();
 
@@ -49,24 +48,26 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
 
             document
-                .AddPage("Page1", p => {
-                    p.AddRectangle("left", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Left");
-                    p.AddRectangle("right", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Right");
-                    p.AddConnector("left", "right", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: c => {
-                        c.Kind(ConnectorKind.RightAngle);
-                        c.LineColor(Color.DarkBlue);
-                        c.ArrowEnd(EndArrow.Triangle);
+                .AddPageWith("Page1", p => {
+                    p.AddRectangleAtPin("left", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Left");
+                    p.AddRectangleAtPin("right", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Right");
+                    p.AddConnector(p.GetShape("left")!, p.GetShape("right")!, new VisioConnectorOptions {
+                        StartSide = VisioSide.Right,
+                        EndSide = VisioSide.Left,
+                        Kind = OfficeConnectorKind.Elbow,
+                        StrokeColor = Color.DarkBlue,
+                        EndArrow = OfficeLineMarkerKind.Triangle
                     });
                 });
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioConnector connector = Assert.Single(loaded.Pages[0].Connectors);
-            Assert.Equal(ConnectorKind.RightAngle, connector.Kind);
+            Assert.Equal(ConnectorKind.RightAngle, connector.RoutingKind);
             Assert.NotNull(connector.FromConnectionPoint);
             Assert.NotNull(connector.ToConnectionPoint);
-            Assert.Equal(Color.DarkBlue, connector.LineColor);
-            Assert.Equal(EndArrow.Triangle, connector.EndArrow);
+            Assert.Equal(Color.DarkBlue, connector.StrokeColor);
+            Assert.Equal(OfficeLineMarkerKind.Triangle, connector.EndArrow);
         }
 
         [Fact]
@@ -74,10 +75,10 @@ namespace OfficeIMO.Tests {
             static VisioDocument CreateDocument(string filePath) {
                 VisioDocument document = VisioDocument.Create(filePath);
                 document
-                    .AddPage("Page1", p => {
-                        p.AddRectangle("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Left");
-                        p.AddRectangle("2", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Right");
-                        p.AddConnector("1", "2");
+                    .AddPageWith("Page1", p => {
+                        p.AddRectangleAtPin("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Left");
+                        p.AddRectangleAtPin("2", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Right");
+                        p.ConnectIds("1", "2");
                     });
                 return document;
             }
@@ -95,10 +96,10 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
 
             document
-                .AddPage("Page1", p => {
-                    p.AddRectangle("first", OfficeLength.Inches(2), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "First");
-                    p.AddRectangle("second", OfficeLength.Inches(2.2), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "Second");
-                    p.AddRectangle("third", OfficeLength.Inches(2.4), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "Third");
+                .AddPageWith("Page1", p => {
+                    p.AddRectangleAtPin("first", OfficeLength.Inches(2), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "First");
+                    p.AddRectangleAtPin("second", OfficeLength.Inches(2.2), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "Second");
+                    p.AddRectangleAtPin("third", OfficeLength.Inches(2.4), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "Third");
                     p.ResolveShapeOverlaps(step: 0.25, maxAttempts: 12);
                 });
 
@@ -119,12 +120,11 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
 
             document
-                .AddPage("Overview", p => {
+                .AddPageWith("Overview", p => {
                     p.AddTitle("System Overview");
-                    p.AddTextBox("caption", OfficeLength.Inches(4.25), OfficeLength.Inches(9.8), OfficeLength.Inches(5.5), OfficeLength.Inches(0.35), "Generated by OfficeIMO", shape => {
-                        shape.TextColor(Color.DarkBlue);
-                        shape.FontSize(11);
-                    });
+                    p.AddTextBoxAtPin("caption", OfficeLength.Inches(4.25), OfficeLength.Inches(9.8), OfficeLength.Inches(5.5), OfficeLength.Inches(0.35), "Generated by OfficeIMO")
+                        .TextColor(Color.DarkBlue)
+                        .FontSize(OfficeLength.Points(11));
                 });
 
             VisioPage page = Assert.Single(document.Pages);
@@ -151,9 +151,9 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
 
             document
-                .AddPage("Page1", p => {
-                    p.AddRectangle("left", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Left");
-                    p.AddRectangle("right", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Right");
+                .AddPageWith("Page1", p => {
+                    p.AddRectangleAtPin("left", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Left");
+                    p.AddRectangleAtPin("right", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "Right");
                 });
 
             VisioShape left = document.Pages[0].Shapes[0];
@@ -174,32 +174,28 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             VisioDocument document = VisioDocument.Create(filePath);
-            document.AddPage("Operations", p => {
-                p.AddRectangle("api", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Legacy API");
-                p.AddRectangle("db", OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Database");
-                p.GetShape("api", shape => shape.SetShapeData("Owner", "Ops"));
-                p.GetShape("db", shape => shape.SetShapeData("Owner", "Data"));
-                p.AddConnector("api", "db", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("SQL"));
+            document.AddPageWith("Operations", p => {
+                p.AddRectangleAtPin("api", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Legacy API");
+                p.AddRectangleAtPin("db", OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Database");
+                p.GetShapeWith("api", shape => shape.SetShapeData("Owner", "Ops"));
+                p.GetShapeWith("db", shape => shape.SetShapeData("Owner", "Data"));
+                p.ConnectIds("api", "db", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("SQL"));
             });
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);
-            loaded.GetPage("Operations", page => {
-                page.ShapesWithData("Owner", "Ops", selection => {
-                    selection.Fill(Color.LightBlue);
-                    selection.ShapeData("Reviewed", "Yes", "Reviewed", VisioShapeDataType.Boolean);
-                });
-                page.ShapesContainingText("Legacy", selection => selection.Text(shape => shape.Text!.Replace("Legacy", "Production")));
-                page.AddRectangle("monitor", OfficeLength.Inches(7), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Monitor");
-                page.AddConnector("api", "monitor", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
-                    connector.Kind(ConnectorKind.RightAngle);
-                    connector.ArrowEnd(EndArrow.Triangle);
+            loaded.GetPageWith("Operations", page => {
+                page.SelectWithData("Owner", "Ops")
+                    .Fill(Color.LightBlue)
+                    .ShapeData("Reviewed", "Yes", "Reviewed", VisioShapeDataType.Boolean);
+                page.SelectContainingText("Legacy").Text(shape => shape.Text!.Replace("Legacy", "Production"));
+                page.AddRectangleAtPin("monitor", OfficeLength.Inches(7), OfficeLength.Inches(4), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Monitor");
+                page.ConnectIds("api", "monitor", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
+                    connector.Kind(OfficeConnectorKind.Elbow);
+                    connector.EndArrow(OfficeLineMarkerKind.Triangle);
                     connector.Label("metrics");
                 });
-                page.ConfigureConnectors(selection => {
-                    selection.LineColor(Color.DarkBlue);
-                    selection.LabelPosition();
-                });
+                page.SelectConnectors(_ => true).Stroke(Color.DarkBlue).LabelPosition();
             });
             loaded.Save(updatedPath);
 
@@ -208,14 +204,14 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Operations", page.Name);
             Assert.Contains(page.Shapes, shape => shape.Id == "monitor" && shape.Text == "Monitor");
 
-            VisioShape api = page.FindShapeById("api")!;
+            VisioShape api = page.GetShape("api")!;
             Assert.NotNull(api);
             Assert.Equal("Production API", api.Text);
             Assert.Equal("Yes", api.GetShapeDataValue("Reviewed"));
             Assert.Equal(Color.LightBlue, api.FillColor);
             Assert.Equal(2, page.Connectors.Count);
-            Assert.All(page.Connectors, connector => Assert.Equal(Color.DarkBlue, connector.LineColor));
-            Assert.Contains(page.Connectors, connector => connector.Label == "metrics" && connector.EndArrow == EndArrow.Triangle);
+            Assert.All(page.Connectors, connector => Assert.Equal(Color.DarkBlue, connector.StrokeColor));
+            Assert.Contains(page.Connectors, connector => connector.Label == "metrics" && connector.EndArrow == OfficeLineMarkerKind.Triangle);
 
             Assert.Empty(VisioValidator.Validate(updatedPath));
         }
@@ -224,9 +220,9 @@ namespace OfficeIMO.Tests {
         public void NativePageOrAddIsIdempotentForCreateOrEditWorkflows() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
 
-            document.GetOrAddPage("Inventory", page => page.AddRectangle("server", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Server"));
-            document.GetOrAddPage("Inventory", page => {
-                page.GetShape("server", shape => shape.SetShapeData("Owner", "Ops"));
+            document.GetOrAddPageWith("Inventory", page => page.AddRectangleAtPin("server", OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Server"));
+            document.GetOrAddPageWith("Inventory", page => {
+                page.GetShapeWith("server", shape => shape.SetShapeData("Owner", "Ops"));
             });
 
             VisioPage page = Assert.Single(document.Pages);
@@ -241,26 +237,26 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument6 = VisioDocument.Create(filePath);
-            nativeDocument6.AddPage("Network", page => {
-                page.AddRectangle("zone", OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(6), OfficeLength.Inches(4), "Runtime Zone");
-                page.AddRectangle("ingress", OfficeLength.Inches(2.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Ingress");
-                page.AddRectangle("api", OfficeLength.Inches(4.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "API");
-                page.AddRectangle("db", OfficeLength.Inches(6.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Database");
-                page.AddRectangle("outside", OfficeLength.Inches(9.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Outside");
-                page.GetShape("api", shape => {
+            nativeDocument6.AddPageWith("Network", page => {
+                page.AddRectangleAtPin("zone", OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(6), OfficeLength.Inches(4), "Runtime Zone");
+                page.AddRectangleAtPin("ingress", OfficeLength.Inches(2.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Ingress");
+                page.AddRectangleAtPin("api", OfficeLength.Inches(4.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "API");
+                page.AddRectangleAtPin("db", OfficeLength.Inches(6.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Database");
+                page.AddRectangleAtPin("outside", OfficeLength.Inches(9.5), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1), "Outside");
+                page.GetShapeWith("api", shape => {
                     shape.SetUserCell("Tier", "App");
                     shape.AddHyperlink("https://example.org/api");
                     shape.Protect(protection => protection.Position());
                 });
-                page.GetShape("db", shape => shape.AddToLayer("Data"));
-                page.AddConnector("ingress", "api", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
-                    connector.Kind(ConnectorKind.RightAngle);
+                page.GetShapeWith("db", shape => shape.AddToLayer("Data"));
+                page.ConnectIds("ingress", "api", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
+                    connector.Kind(OfficeConnectorKind.Elbow);
                     connector.AddToLayer("traffic");
                     connector.AddHyperlink("https://example.org/flow");
                     connector.Label("https");
                 });
-                page.AddConnector("api", "db", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
-                    connector.Kind(ConnectorKind.RightAngle);
+                page.ConnectIds("api", "db", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
+                    connector.Kind(OfficeConnectorKind.Elbow);
                     connector.AddToLayer("traffic");
                     connector.Protect(protection => protection.Endpoints());
                     connector.Label("sql");
@@ -269,36 +265,31 @@ namespace OfficeIMO.Tests {
             nativeDocument6.Save();
 
             using var nativeDocument5 = VisioDocument.Load(filePath);
-            nativeDocument5.GetPage("Network", page => {
-                page.ShapesContainedIn("zone", selection => {
-                    selection.ShapeData("Zone", "Core");
-                    selection.Fill(Color.LightGreen);
-                });
-                page.PathBetween("ingress", "db", selection => {
-                    selection.ShapeData("CriticalPath", "Yes");
-                    selection.Stroke(Color.Red, 0.03);
-                });
-                page.ConnectedComponent("ingress", selection => selection.ShapeData("Component", "Runtime"));
-                page.ShapesWithUserCell("Tier", "App", selection => selection.ShapeData("TierReviewed", "Yes"));
-                page.ShapesWithHyperlink("https://example.org/api", selection => selection.Fill(Color.LightBlue));
-                page.ShapesWithProtection(protection => protection.LockMoveX == true, selection => selection.ShapeData("Locked", "Position"));
-                page.ConnectedConnectors("api", selection => {
-                    selection.LineColor(Color.DarkBlue);
-                    selection.LabelPosition();
-                });
-                page.OutgoingConnectors("api", selection => selection.EndArrow(EndArrow.Triangle));
-                page.ConnectorsInLayer("traffic", selection => selection.LineWeight(0.04));
-                page.ConnectorsWithHyperlink("https://example.org/flow", selection => selection.Label("observed"));
-                page.ConnectorsWithProtection(protection => protection.LockBegin == true, selection => selection.LinePattern(2));
+            nativeDocument5.GetPageWith("Network", page => {
+                page.SelectContainedIn(page.GetShape("zone")!)
+                    .ShapeData("Zone", "Core")
+                    .Fill(Color.LightGreen);
+                page.SelectPathBetween(page.GetShape("ingress")!, page.GetShape("db")!)
+                    .ShapeData("CriticalPath", "Yes")
+                    .Stroke(Color.Red, OfficeLength.Inches(0.03));
+                page.SelectConnectedComponent(page.GetShape("ingress")!).ShapeData("Component", "Runtime");
+                page.SelectWithUserCell("Tier", "App").ShapeData("TierReviewed", "Yes");
+                page.SelectWithHyperlink("https://example.org/api").Fill(Color.LightBlue);
+                page.SelectWithProtection(protection => protection.LockMoveX == true).ShapeData("Locked", "Position");
+                page.SelectConnectedConnectors(page.GetShape("api")!).Stroke(Color.DarkBlue).LabelPosition();
+                page.SelectOutgoingConnectors(page.GetShape("api")!).Arrows(null, OfficeLineMarkerKind.Triangle);
+                foreach (VisioConnector connector in page.SelectConnectorsInLayer("traffic")) connector.StrokeWidth = OfficeLength.Inches(0.04);
+                page.SelectConnectorsWithHyperlink("https://example.org/flow").Label("observed");
+                foreach (VisioConnector connector in page.SelectConnectorsWithProtection(protection => protection.LockBegin == true)) connector.NativeLinePattern = 2;
             });
             nativeDocument5.Save(updatedPath);
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            VisioShape ingress = page.FindShapeById("ingress")!;
-            VisioShape api = page.FindShapeById("api")!;
-            VisioShape database = page.FindShapeById("db")!;
-            VisioShape outside = page.FindShapeById("outside")!;
+            VisioShape ingress = page.GetShape("ingress")!;
+            VisioShape api = page.GetShape("api")!;
+            VisioShape database = page.GetShape("db")!;
+            VisioShape outside = page.GetShape("outside")!;
 
             Assert.Equal("Core", ingress.GetShapeDataValue("Zone"));
             Assert.Equal("Core", database.GetShapeDataValue("Zone"));
@@ -320,7 +311,7 @@ namespace OfficeIMO.Tests {
             VisioConnector ingressToApi = page.Connectors.Single(connector => connector.From?.Id == "ingress" && connector.To?.Id == "api");
             VisioConnector apiToDatabase = page.Connectors.Single(connector => connector.From?.Id == "api" && connector.To?.Id == "db");
             Assert.Equal("observed", ingressToApi.Label);
-            Assert.Equal(EndArrow.Triangle, apiToDatabase.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.Triangle, apiToDatabase.EndArrow);
             Assert.Equal(2, apiToDatabase.LinePattern);
 
             Assert.Empty(VisioValidator.Validate(updatedPath));
@@ -332,35 +323,35 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument4 = VisioDocument.Create(filePath);
-            nativeDocument4.AddPage("Standardize", page => {
-                page.AddStencilShape(id: "source", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Source");
-                page.AddStencilShape(id: "task", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Review");
-                page.AddStencilShape(id: "archive", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(8), y: OfficeLength.Inches(5), text: "Archive");
-                page.GetShape("task", shape => {
-                    shape.Fill(Color.LightYellow);
-                    shape.Stroke(Color.Orange, 0.02);
+            nativeDocument4.AddPageWith("Standardize", page => {
+                page.AddStencilShapeAtPin(id: "source", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(2), y: OfficeLength.Inches(5), text: "Source");
+                page.AddStencilShapeAtPin(id: "task", stencil: VisioStencils.Flowchart.Get("process"), x: OfficeLength.Inches(5), y: OfficeLength.Inches(5), text: "Review");
+                page.AddStencilShapeAtPin(id: "archive", stencil: VisioStencils.Flowchart.Get("data"), x: OfficeLength.Inches(8), y: OfficeLength.Inches(5), text: "Archive");
+                page.GetShapeWith("task", shape => {
+                    shape.FillColor(Color.LightYellow);
+                    shape.StrokeColor(Color.Orange).StrokeWidth(OfficeLength.Inches(0.02));
                     shape.AddToLayer("Review");
                     shape.SetShapeData("Owner", "Operations", "Owner", VisioShapeDataType.String, "Owning team");
                     shape.SetUserCell("Stage", "Review", "STR");
                     shape.AddHyperlink("https://example.org/review", "Review docs");
                 });
-                page.AddConnector("source", "task", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("submit"));
-                page.AddConnector("task", "archive", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("store"));
+                page.ConnectIds("source", "task", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("submit"));
+                page.ConnectIds("task", "archive", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("store"));
             });
             nativeDocument4.Save();
 
             using var nativeDocument3 = VisioDocument.Load(filePath);
-            nativeDocument3.GetPage("Standardize", page => {
-                page.ReplaceMaster("task", VisioStencils.Flowchart.Get("decision"), resizeToMaster: true);
-                page.ReplaceMastersByMaster("Process", VisioStencils.Flowchart.Get("preparation"), resizeToMaster: true);
+            nativeDocument3.GetPageWith("Standardize", page => {
+                page.ReplaceMaster(page.GetShape("task")!, VisioStencils.Flowchart.Get("decision"), resizeToMaster: true);
+                page.SelectByMaster("Process").ReplaceMaster(VisioStencils.Flowchart.Get("preparation"), resizeToMaster: true);
             });
             nativeDocument3.Save(updatedPath);
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            VisioShape source = page.FindShapeById("source")!;
-            VisioShape task = page.FindShapeById("task")!;
-            VisioShape archive = page.FindShapeById("archive")!;
+            VisioShape source = page.GetShape("source")!;
+            VisioShape task = page.GetShape("task")!;
+            VisioShape archive = page.GetShape("archive")!;
 
             Assert.Equal("Preparation", source.MasterNameU);
             Assert.Equal("flow.preparation", source.GetUserCellValue(VisioSemanticUserCells.StencilId));
@@ -393,39 +384,38 @@ namespace OfficeIMO.Tests {
             string updatedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             using var nativeDocument2 = VisioDocument.Create(filePath);
-            nativeDocument2.AddPage("Operations", page => {
-                page.AddRectangle("ingress", OfficeLength.Inches(7), OfficeLength.Inches(2), OfficeLength.Inches(1.2), OfficeLength.Inches(0.7), "Ingress");
-                page.AddRectangle("api", OfficeLength.Inches(3), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "API");
-                page.AddRectangle("worker", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Worker");
-                page.AddRectangle("audit", OfficeLength.Inches(6), OfficeLength.Inches(1), OfficeLength.Inches(1.2), OfficeLength.Inches(0.7), "Audit");
-                page.AddContainer("runtime", "Runtime", new[] {
-                    "ingress", "api", "worker"
-                }, options => {
-                        options.Margin = 0.2D;
-                        options.HeadingHeight = 0.3D;
-                    });
-                    page.AddConnector("ingress", "api", fromSide: VisioSide.Top, toSide: VisioSide.Bottom, configure: connector => connector.Label("https"));
-                    page.AddConnector("api", "worker", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("queue"));
-                    page.AddConnector("worker", "audit", fromSide: VisioSide.Bottom, toSide: VisioSide.Top, configure: connector => connector.Label("events"));
+            nativeDocument2.AddPageWith("Operations", page => {
+                page.AddRectangleAtPin("ingress", OfficeLength.Inches(7), OfficeLength.Inches(2), OfficeLength.Inches(1.2), OfficeLength.Inches(0.7), "Ingress");
+                page.AddRectangleAtPin("api", OfficeLength.Inches(3), OfficeLength.Inches(6), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "API");
+                page.AddRectangleAtPin("worker", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Worker");
+                page.AddRectangleAtPin("audit", OfficeLength.Inches(6), OfficeLength.Inches(1), OfficeLength.Inches(1.2), OfficeLength.Inches(0.7), "Audit");
+                page.AddContainer("runtime", "Runtime", new[] { page.GetShape("ingress")!, page.GetShape("api")!, page.GetShape("worker")! },
+                    new VisioContainerOptions { Margin = 0.2D, HeadingHeight = 0.3D });
+                    page.ConnectIds("ingress", "api", fromSide: VisioSide.Top, toSide: VisioSide.Bottom, configure: connector => connector.Label("https"));
+                    page.ConnectIds("api", "worker", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("queue"));
+                    page.ConnectIds("worker", "audit", fromSide: VisioSide.Bottom, toSide: VisioSide.Top, configure: connector => connector.Label("events"));
                     });
             nativeDocument2.Save();
 
             using var nativeDocument1 = VisioDocument.Load(filePath);
-            nativeDocument1.GetPage("Operations", page => { page.RelayoutContainerMembers("runtime", options => {
-                        options.Columns = 1;
-                        options.HorizontalSpacing = 0D;
-                        options.VerticalSpacing = 0.25D;
-                        options.Order = VisioSelectionLayoutOrder.TopLeftToBottomRight;
-                    }); page.AlignShapes(VisioHorizontalAlignment.Center, new[] { "ingress", "api", "worker" }); });
+            nativeDocument1.GetPageWith("Operations", page => {
+                page.RelayoutContainerMembers(page.GetShape("runtime")!, new VisioSelectionLayoutOptions {
+                    Columns = 1,
+                    HorizontalSpacing = 0D,
+                    VerticalSpacing = 0.25D,
+                    Order = VisioSelectionLayoutOrder.TopLeftToBottomRight
+                });
+                page.SelectShapes(shape => shape.Id is "ingress" or "api" or "worker").Align(OfficeAlignment.Center);
+            });
             nativeDocument1.Save(updatedPath);
 
             VisioDocument updated = VisioDocument.Load(updatedPath);
             VisioPage page = Assert.Single(updated.Pages);
-            VisioShape ingress = page.FindShapeById("ingress")!;
-            VisioShape api = page.FindShapeById("api")!;
-            VisioShape worker = page.FindShapeById("worker")!;
-            VisioShape audit = page.FindShapeById("audit")!;
-            VisioShape runtime = page.FindShapeById("runtime")!;
+            VisioShape ingress = page.GetShape("ingress")!;
+            VisioShape api = page.GetShape("api")!;
+            VisioShape worker = page.GetShape("worker")!;
+            VisioShape audit = page.GetShape("audit")!;
+            VisioShape runtime = page.GetShape("runtime")!;
 
             Assert.Equal(api.PinX.ToInches(), ingress.PinX.ToInches(), 6);
             Assert.Equal(api.PinX.ToInches(), worker.PinX.ToInches(), 6);

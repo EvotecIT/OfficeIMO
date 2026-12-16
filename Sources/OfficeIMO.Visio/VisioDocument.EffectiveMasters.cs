@@ -11,6 +11,6 @@ public partial class VisioDocument {
 
     /// <summary>Includes the dynamic-master identity preserved when a connector was loaded.</summary>
     internal VisioMaster? ResolveEffectiveMaster(VisioConnector connector) =>
-        connector.Kind == ConnectorKind.Dynamic && (UseMastersByDefault || connector.PreserveDynamicConnectorMaster)
+        connector.RoutingKind == ConnectorKind.Dynamic && (UseMastersByDefault || connector.PreserveDynamicConnectorMaster)
             ? EnsureBuiltinMaster("Dynamic connector") : null;
 }

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 Name = "Process",
                 NameU = "Process"
             };
-            page.Shapes.Add(api);
+            page.ShapeList.Add(api);
 
             VisioComment comment = page.AddComment(api, "Review security controls", "Przemyslaw", "PK", new VisioCommentOptions {
                 CreatedAt = created,
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Equal("api", comment.ShapeId);
-            Assert.Single(page.CommentsForShape(api));
+            Assert.Single(page.GetComments(api.Id));
 
             document.Save();
 
@@ -56,15 +56,15 @@ namespace OfficeIMO.Tests {
             string editedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
 
             VisioDocument document = VisioDocument.Create(filePath);
-            document.AddPage("Existing", page => page.AddRectangle("api", OfficeLength.Inches(3), OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(1), "API")); document.Save();
+            document.AddPageWith("Existing", page => page.AddRectangleAtPin("api", OfficeLength.Inches(3), OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(1), "API")); document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);
-            loaded.GetPage(0, page => { page.AddCommentToShape("api", "Needs owner", "Operations", "OP"); page.AddComment("Page review complete", "Operations", "OP"); }); loaded.Save(editedPath);
+            loaded.GetPageWith(0, page => { page.AddComment(page.GetShape("api")!, "Needs owner", "Operations", "OP"); page.AddComment("Page review complete", "Operations", "OP"); }); loaded.Save(editedPath);
 
             VisioDocument roundTrip = VisioDocument.Load(editedPath);
             VisioPage pageAfterRoundTrip = Assert.Single(roundTrip.Pages);
             Assert.Equal(2, pageAfterRoundTrip.Comments.Count);
-            Assert.Equal("Needs owner", Assert.Single(pageAfterRoundTrip.CommentsForShape("api")).Text);
+            Assert.Equal("Needs owner", Assert.Single(pageAfterRoundTrip.GetComments("api")).Text);
             Assert.Contains(pageAfterRoundTrip.Comments, comment => comment.ShapeId == null && comment.Text == "Page review complete");
             AssertNativeCommentPackage(editedPath, "Needs owner", "Operations", "OP", "api", null, null, done: false);
         }
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
                 AuthorName = "Operations",
                 AuthorInitials = "OP"
             };
-            page.Comments.Add(manual);
+            page.CommentList.Add(manual);
 
             document.Save();
 
@@ -109,40 +109,40 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(filePath);
             document
-                .AddPage("Review", page => page.AddRectangle("api", OfficeLength.Inches(3), OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(1), "API"));
+                .AddPageWith("Review", page => page.AddRectangleAtPin("api", OfficeLength.Inches(3), OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(1), "API"));
             VisioPage page = document.Pages.Single();
-            VisioComment owner = page.AddCommentToShape("api", "Who owns this?", "Operations", "OP", new VisioCommentOptions { CreatedAt = created });
-            VisioComment followUp = page.AddCommentToShape("api", "Check again later", "Operations", "OP", new VisioCommentOptions { CreatedAt = created });
+            VisioComment owner = page.AddComment(page.GetShape("api")!, "Who owns this?", "Operations", "OP", new VisioCommentOptions { CreatedAt = created });
+            VisioComment followUp = page.AddComment(page.GetShape("api")!, "Check again later", "Operations", "OP", new VisioCommentOptions { CreatedAt = created });
             VisioComment temporary = page.AddComment("Remove after review", "Operations", "OP", new VisioCommentOptions { CreatedAt = created });
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioPage loadedPage = loaded.Pages.Single();
-            loadedPage.UpdateCommentText(owner.Id, "Owner confirmed", resolvedAt);
-            loadedPage.ResolveComment(owner.Id, resolvedAt);
-            loadedPage.ResolveComment(followUp.Id, resolvedAt);
-            loadedPage.ReopenComment(followUp.Id, reopenedAt);
-            Assert.True(loadedPage.RemoveComment(temporary.Id));
+            loadedPage.GetComment(owner.Id)!.UpdateText("Owner confirmed", resolvedAt);
+            loadedPage.GetComment(owner.Id)!.Resolve(resolvedAt);
+            loadedPage.GetComment(followUp.Id)!.Resolve(resolvedAt);
+            loadedPage.GetComment(followUp.Id)!.Reopen(reopenedAt);
+            Assert.True(loadedPage.RemoveComment(loadedPage.GetComment(temporary.Id)!));
             loaded.Save(reviewedPath);
 
             VisioDocument reviewed = VisioDocument.Load(reviewedPath);
             VisioPage reviewedPage = reviewed.Pages.Single();
             Assert.Equal(2, reviewedPage.Comments.Count);
-            Assert.Equal("Owner confirmed", reviewedPage.FindComment(owner.Id)!.Text);
-            Assert.True(reviewedPage.FindComment(owner.Id)!.Done);
-            Assert.False(reviewedPage.FindComment(followUp.Id)!.Done);
-            Assert.Single(reviewedPage.ResolvedComments());
-            Assert.Single(reviewedPage.UnresolvedComments());
+            Assert.Equal("Owner confirmed", reviewedPage.GetComment(owner.Id)!.Text);
+            Assert.True(reviewedPage.GetComment(owner.Id)!.Done);
+            Assert.False(reviewedPage.GetComment(followUp.Id)!.Done);
+            Assert.Single(reviewedPage.Comments, comment => comment.Done);
+            Assert.Single(reviewedPage.Comments, comment => !comment.Done);
             Assert.DoesNotContain(reviewedPage.Comments, comment => comment.Text == "Remove after review");
             AssertCommentXml(reviewedPath, "Owner confirmed", done: true, expectedEdited: resolvedAt);
             AssertCommentXml(reviewedPath, "Check again later", done: false, expectedEdited: reopenedAt);
             AssertCommentTextAbsent(reviewedPath, "Remove after review");
 
-            reviewed.GetPage(0, pageBuilder => {
-                Assert.Equal(2, pageBuilder.CommentsForShape("api").Count);
-                pageBuilder.RemoveComment(owner.Id);
-                pageBuilder.UpdateCommentText(followUp.Id, "Follow-up resolved", finalResolvedAt);
-                pageBuilder.ResolveComment(followUp.Id, finalResolvedAt);
+            reviewed.GetPageWith(0, pageBuilder => {
+                Assert.Equal(2, pageBuilder.GetComments("api").Count);
+                pageBuilder.RemoveComment(pageBuilder.GetComment(owner.Id)!);
+                pageBuilder.GetComment(followUp.Id)!.UpdateText("Follow-up resolved", finalResolvedAt);
+                pageBuilder.GetComment(followUp.Id)!.Resolve(finalResolvedAt);
             });
             reviewed.Save(fluentPath);
 
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Review", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
             for (int index = 0; index <= VisioDocument.MaxLoadedComments; index++) {
-                page.Comments.Add(new VisioComment("Comment " + index.ToString()) {
+                page.CommentList.Add(new VisioComment("Comment " + index.ToString()) {
                     AuthorName = "Operations",
                     AuthorInitials = "OP"
                 });
@@ -235,13 +235,13 @@ namespace OfficeIMO.Tests {
         public void SaveRejectsDuplicatePageIdsWithoutTruncatingExistingTarget() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument valid = VisioDocument.Create(filePath);
-            valid.AddPage("Original", OfficeLength.Inches(11), OfficeLength.Inches(8.5)).Shapes.Add(new VisioShape("original", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Original"));
+            valid.AddPage("Original", OfficeLength.Inches(11), OfficeLength.Inches(8.5)).ShapeList.Add(new VisioShape("original", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Original"));
             valid.Save();
             byte[] originalBytes = File.ReadAllBytes(filePath);
 
             VisioDocument invalid = VisioDocument.Create(filePath);
             VisioPage page = invalid.AddPage("Broken", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.Shapes.Add(new VisioShape("duplicate", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "One"));
+            page.ShapeList.Add(new VisioShape("duplicate", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "One"));
             AddRawShape(page, new VisioShape("duplicate", OfficeLength.Inches(3), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Two"));
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => invalid.Save());

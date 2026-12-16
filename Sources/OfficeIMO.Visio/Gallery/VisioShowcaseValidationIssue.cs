@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Describes a problem found while validating a generated Visio showcase proof bundle.
     /// </summary>
-    public sealed class VisioShowcaseValidationIssue {
+    internal sealed class VisioShowcaseValidationIssue {
         /// <summary>
         /// Initializes a new showcase validation issue.
         /// </summary>

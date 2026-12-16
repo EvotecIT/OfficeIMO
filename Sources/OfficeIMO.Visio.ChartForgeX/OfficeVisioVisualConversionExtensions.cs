@@ -145,7 +145,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         document.GraphDiagram(options.PageName, builder => {
             builder.Theme(ResolveNativeTheme(envelope, options, report));
             if (preserve) {
-                builder.PageSize(envelope.Width!.Value / options.Dpi, envelope.Height!.Value / options.Dpi).PreserveLayout().FitPageToGraph(false);
+                builder.PageSize(OfficeLength.Inches(envelope.Width!.Value / options.Dpi), OfficeLength.Inches(envelope.Height!.Value / options.Dpi)).PreserveLayout().FitPageToGraph(false);
                 ConfigurePreservedTitle(builder, envelope, options, edges, groups, report);
             } else ConfigureGraph(builder, envelope, options, report, flow);
             builder.Import(nodes, edges, groups);
@@ -171,7 +171,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         OfficeVisioVisualConversionReport report,
         bool flow) {
         (double width, double height) = ResolvePageSize(envelope, options);
-        builder.PageSize(width, height).FitPageToGraph();
+        builder.PageSize(OfficeLength.Inches(width), OfficeLength.Inches(height)).FitPageToGraph();
         builder.Layout(MapLayout(envelope, flow, report));
         builder.Direction(MapDirection(envelope, flow, report));
         if (envelope.Nodes.Any(node => node.X.HasValue || node.Y.HasValue || node.Width.HasValue || node.Height.HasValue) ||
@@ -193,7 +193,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             Kind = MapNodeKind(node, flow, report),
             HyperlinkAddress = options.IncludeHyperlinks ? node.Href : null,
             HyperlinkDescription = options.IncludeHyperlinks ? node.Tooltip : null,
-            LineColor = MapNativeColor(node.Color, "Node", node.Id, report),
+            StrokeColor = MapNativeColor(node.Color, "Node", node.Id, report),
             FillColor = MapNativeColor(node.BackgroundColor, "Node background", node.Id, report)
         };
         if (options.IncludeShapeData) {
@@ -228,8 +228,8 @@ public static partial class OfficeVisioVisualConversionExtensions {
             Label = CombineEdgeLabel(edge),
             HyperlinkAddress = options.IncludeHyperlinks ? edge.Href : null,
             HyperlinkDescription = options.IncludeHyperlinks ? edge.Tooltip : null,
-            LineStyle = MapGraphLineStyle(edge.Topology?.LineStyle),
-            LineColor = MapNativeColor(edge.Color, "Edge", edge.Id, report)
+            StrokeDashStyle = MapGraphLineStyle(edge.Topology?.LineStyle),
+            StrokeColor = MapNativeColor(edge.Color, "Edge", edge.Id, report)
         };
         ApplyGraphEdgeDirection(record, flow ? edge.Flow!.Direction : edge.Topology!.Direction);
         bool hasExplicitPortAttachment = !string.IsNullOrWhiteSpace(edge.SourcePortId) ||
@@ -295,7 +295,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             var record = new VisioGraphClusterRecord(group.Id, CombineLabel(group.Label, group.Subtitle), nodeIds) {
                 HyperlinkAddress = options.IncludeHyperlinks ? group.Href : null,
                 HyperlinkDescription = options.IncludeHyperlinks ? group.Tooltip : null,
-                LineColor = MapNativeColor(group.Color, "Group", group.Id, report)
+                StrokeColor = MapNativeColor(group.Color, "Group", group.Id, report)
             };
             if (options.IncludeShapeData) {
                 AddCommonShapeData(record.ShapeData, group.Kind, group.Status, null, group.Extensions, report, "group '" + group.Id + "'");
@@ -330,7 +330,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
         ReportSequenceIdMappings(participants, messages, envelope.Annotations, ids, report);
 
         document.SequenceDiagram(options.PageName, builder => {
-            builder.PageSize(width, height);
+            builder.PageSize(OfficeLength.Inches(width), OfficeLength.Inches(height));
             if (ids.TitleId != null) {
                 builder.Title(CombineLabel(envelope.Title, envelope.Subtitle), ids.TitleId);
             }
@@ -618,8 +618,8 @@ public static partial class OfficeVisioVisualConversionExtensions {
 
     private static void ApplyGraphEdgeDirection(VisioGraphEdgeRecord record, VisualLinkDirection direction) {
         record.Directed = direction != VisualLinkDirection.None;
-        record.BeginArrow = direction is VisualLinkDirection.Backward or VisualLinkDirection.Bidirectional ? EndArrow.Triangle : EndArrow.None;
-        record.EndArrow = direction is VisualLinkDirection.Forward or VisualLinkDirection.Bidirectional ? EndArrow.Triangle : EndArrow.None;
+        record.StartArrow = direction is VisualLinkDirection.Backward or VisualLinkDirection.Bidirectional ? OfficeLineMarkerKind.Triangle : OfficeLineMarkerKind.None;
+        record.EndArrow = direction is VisualLinkDirection.Forward or VisualLinkDirection.Bidirectional ? OfficeLineMarkerKind.Triangle : OfficeLineMarkerKind.None;
     }
 
     private static string UniqueTitleId(VisualArtifactInterchangeEnvelope envelope) {

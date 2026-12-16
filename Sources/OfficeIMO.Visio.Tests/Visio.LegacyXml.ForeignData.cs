@@ -68,7 +68,7 @@ public class VisioLegacyForeignDataTests {
             Assert.Equal(Pixel, Convert.FromBase64String(savedChild.Element(Ns + "ForeignData")!.Value));
         }
         // Membership edits use the same native merge, and orphaned bytes must not reappear.
-        root.Children.Clear();
+        root.ChildList.Clear();
         using var package = new ZipArchive(new MemoryStream(document.ToBytes()));
         Assert.DoesNotContain(package.Entries, entry => entry.FullName.StartsWith("visio/media/foreign") || entry.FullName.StartsWith("visio/embeddings/foreign"));
         Assert.Empty(XDocument.Load(new MemoryStream(document.ToVdx().Value)).Descendants(Ns + "ForeignData"));
@@ -140,18 +140,18 @@ public class VisioLegacyForeignDataTests {
         foreach (VisioPage page in source.Pages) page.AutoResizeDrawing = false; // Auto-size is a separate unsupported legacy setting.
         var destination = crossDocument ? VisioDocument.Load(new MemoryStream(source.ToBytes())) : source;
         var moved = source.Pages[0].Shapes[0];
-        source.Pages[0].Shapes.Remove(moved); destination.Pages[1].Shapes.Add(moved);
-        if (crossDocument) destination.Pages[0].Shapes.Clear();
+        source.Pages[0].ShapeList.Remove(moved); destination.Pages[1].ShapeList.Add(moved);
+        if (crossDocument) destination.Pages[0].ShapeList.Clear();
         XDocument saved = XDocument.Load(new MemoryStream(destination.ToVdx().Value));
         var payloads = saved.Descendants(Ns + "Page").Last().Descendants(Ns + "ForeignData").Select(foreign => Convert.FromBase64String(foreign.Value)).ToList();
         Assert.Contains(payloads, bytes => bytes.SequenceEqual(Pixel));
         Assert.Equal(occupied ? 2 : 1, payloads.Count);
         if (occupied) Assert.Contains(payloads, bytes => bytes.SequenceEqual(otherBytes));
         // Moving a child out of the group exercises the same payload ownership contract.
-        var child = moved.Children[0]; moved.Children.Remove(child); destination.Pages[1].Shapes.Add(child);
-        destination.Pages[1].Shapes.Remove(moved);
+        var child = moved.Children[0]; moved.ChildList.Remove(child); destination.Pages[1].ShapeList.Add(child);
+        destination.Pages[1].ShapeList.Remove(moved);
         Assert.Contains(XDocument.Load(new MemoryStream(destination.ToVdx().Value)).Descendants(Ns + "ForeignData"), foreign => Convert.FromBase64String(foreign.Value).SequenceEqual(Pixel));
-        destination.Pages[1].Shapes.Clear();
+        destination.Pages[1].ShapeList.Clear();
         using var deletedPackage = new ZipArchive(new MemoryStream(destination.ToBytes()));
         Assert.DoesNotContain(deletedPackage.Entries, entry => entry.FullName.StartsWith("visio/media/foreign") || entry.FullName.StartsWith("visio/embeddings/foreign"));
         var deletionResult = destination.ToVdx();
@@ -166,13 +166,13 @@ public class VisioLegacyForeignDataTests {
         var document = VisioLegacyRoutes.LoadXml(input).Value;
         var page = document.Pages[0];
         page.DuplicateShapes(new[] { page.Shapes[0] });
-        page.Shapes.RemoveAt(0);
+        page.ShapeList.RemoveAt(0);
         var duplicate = document.DuplicatePage(page);
-        page.Shapes.Clear();
+        page.ShapeList.Clear();
         XDocument xml = XDocument.Load(new MemoryStream(document.ToVdx().Value));
         Assert.Equal(Pixel, Convert.FromBase64String(Assert.Single(xml.Descendants(Ns + "ForeignData")).Value));
         Assert.Equal("0.25", Assert.Single(xml.Descendants(Ns + "Foreign")).Element(Ns + "ImgOffsetX")!.Value);
-        duplicate.Shapes.Clear();
+        duplicate.ShapeList.Clear();
         using var archive = new ZipArchive(new MemoryStream(document.ToBytes()));
         Assert.DoesNotContain(archive.Entries, entry => entry.FullName.StartsWith("visio/media/foreign"));
     }

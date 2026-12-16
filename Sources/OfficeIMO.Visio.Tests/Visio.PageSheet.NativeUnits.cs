@@ -22,7 +22,7 @@ public sealed class VisioPageSheetNativeUnitsTests {
         XDocument source;
         using (var archive = ZipFile.OpenRead(path)) source = ReadPages(archive);
         VisioDocument document = VisioDocument.Load(path);
-        var drawings = document.ToDrawings().Value;
+        var drawings = document.ToDrawingsResult().Value;
         Assert.Equal(10, document.Pages.Count);
         Assert.Equal(document.Pages.Count, drawings.Count);
         for (int index = 0; index < document.Pages.Count; index++) {
@@ -93,7 +93,7 @@ public sealed class VisioPageSheetNativeUnitsTests {
         VisioDocument document = LoadNativeLengths(Legacy.NamespaceName);
         if (reopenPackage) document = Reopen(document);
         VisioPage original = document.Pages[0];
-        VisioPage copy = document.DuplicatePage(original, "Copy");
+        VisioPage copy = document.DuplicatePage(original, new VisioPageDuplicationOptions { Name = "Copy" });
         XElement copiedSheet = LegacySheet(document, "Copy");
         XDocument copiedXml = Export(document);
         string copiedId = copiedXml.Descendants(Legacy + "Page").Single(page => (string?)page.Attribute("Name") == "Copy")

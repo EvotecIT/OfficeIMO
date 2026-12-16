@@ -59,6 +59,7 @@
         <Using Include="System.Text" />
         <Using Include="System.Collections" />
         <Using Include="OfficeIMO.Core.Internal.OpenXml" />
+        <Using Include="OfficeIMO.Drawing" />
     </ItemGroup>
 
     <ItemGroup>
@@ -66,6 +67,8 @@
         <InternalsVisibleTo Include="OfficeIMO.Visio.ChartForgeX" />
         <InternalsVisibleTo Include="PSWriteOffice" />
         <InternalsVisibleTo Include="OfficeIMO.Visio.Pdf" />
+        <!-- The showcase evidence types are internal tooling that the examples project drives. -->
+        <InternalsVisibleTo Include="OfficeIMO.Examples" />
     </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">

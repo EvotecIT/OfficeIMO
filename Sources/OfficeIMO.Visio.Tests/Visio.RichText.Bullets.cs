@@ -89,7 +89,7 @@ public sealed partial class VisioRichTextBulletTests {
     public void EditingBulletRowsChangesBothRenderersAndLeavesCopiedRowsIndependent(bool connector) {
         var document = Synthetic(connector, "<Bullet>1</Bullet><BulletStr>*</BulletStr>");
         var page = document.Pages[0];
-        var copy = document.DuplicatePage(page, "Copy");
+        var copy = document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         byte[] old = page.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
         var section = (connector ? page.Connectors[0].GetShapeSheetSections() : page.Shapes[0].GetShapeSheetSections()).Single(s => s.Name is "Para" or "Paragraph");
         section.Rows.Single(r => r.Index == 9).SetCell("BulletStr", "++");

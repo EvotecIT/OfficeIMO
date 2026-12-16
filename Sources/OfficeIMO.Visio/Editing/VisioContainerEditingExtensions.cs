@@ -88,7 +88,7 @@ namespace OfficeIMO.Visio {
 
             List<VisioShape> members = new();
             foreach (string memberId in container.ContainerMemberIds.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(StringComparer.OrdinalIgnoreCase)) {
-                VisioShape? member = page.FindShapeById(memberId);
+                VisioShape? member = page.GetShape(memberId);
                 if (member != null) {
                     members.Add(member);
                 }
@@ -316,7 +316,7 @@ namespace OfficeIMO.Visio {
             foreach (string memberId in candidate.ContainerMemberIds) {
                 if (string.Equals(memberId, targetId,
                         StringComparison.OrdinalIgnoreCase)) return true;
-                VisioShape? member = page.FindShapeById(memberId);
+                VisioShape? member = page.GetShape(memberId);
                 if (member?.IsContainer == true && ContainsContainer(page,
                         member, targetId, visited)) return true;
             }
@@ -364,7 +364,7 @@ namespace OfficeIMO.Visio {
 
         private static (double X, double Y) GetPagePoint(VisioShape shape,
             double x, double y) {
-            return shape.GetAbsolutePoint(x, y);
+            return shape.GetAbsolutePointInches(x, y);
         }
 
         private static (double X, double Y) ConvertPagePointToLocal(

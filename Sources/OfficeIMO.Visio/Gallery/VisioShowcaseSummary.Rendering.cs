@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 
 namespace OfficeIMO.Visio {
-    public sealed partial class VisioShowcaseSummary {
+    internal sealed partial class VisioShowcaseSummary {
         /// <summary>
         /// Renders the summary as Markdown.
         /// </summary>

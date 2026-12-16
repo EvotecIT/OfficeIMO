@@ -36,11 +36,11 @@ public sealed class VisioLifecycleWorkflowTests {
         Assert.Equal(1, shape.PinY.ToInches(), 6);
         Assert.Equal(width, shape.Width.ToInches(), 6);
         Assert.Equal(height, shape.Height.ToInches(), 6);
-        Assert.Equal(2D / 72D, shape.LineWeight, 6);
-        Assert.Equal(Math.PI / 2D, shape.Angle, 6);
+        Assert.Equal(2D / 72D, shape.StrokeWidth.ToInches(), 6);
+        Assert.Equal(-90, shape.Rotation, 6);
         Assert.Equal("service", shape.NameU);
         Assert.Equal(OfficeIMO.OfficeColor.FromRgb(0x12, 0x34, 0x56), shape.FillColor);
-        Assert.Equal(2, shape.LinePattern);
+        Assert.Equal(2, shape.NativeLinePattern);
         Assert.Equal(3, shape.FillPattern);
     }
 

@@ -49,10 +49,10 @@ public class VisioLegacyLayerTests {
     [Fact]
     public void DuplicatedAndReorderedLayersKeepRowIdentityAndOrdinalMembership() {
         VisioDocument document = Load();
-        VisioPage copy = document.DuplicatePage(document.Pages[0], "Copy");
+        VisioPage copy = document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
         VisioLayer hidden = copy.Layers[1];
-        copy.Layers.RemoveAt(1);
-        copy.Layers.Insert(0, hidden);
+        copy.LayerList.RemoveAt(1);
+        copy.LayerList.Insert(0, hidden);
         copy.AddLayer("New");
         copy.AddLayer("Another");
         copy.AddLayer("Fifth row");
@@ -86,9 +86,9 @@ public class VisioLegacyLayerTests {
             page.Shapes[0].Children[0].LayerNames.Clear();
             page.Connectors[0].LayerNames.Clear();
         } else if (edit == "reorder") {
-            VisioLayer second = page.Layers[1]; page.Layers.RemoveAt(1); page.Layers.Insert(0, second);
+            VisioLayer second = page.Layers[1]; page.LayerList.RemoveAt(1); page.LayerList.Insert(0, second);
         }
-        document.DuplicatePage(page, "Copy");
+        document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (VisioDocument candidate in new[] { document, Reopen(document) }) {
             XElement[] members = Export(candidate).Descendants(Legacy + "LayerMember").ToArray();
             Assert.Equal(4, members.Length);
@@ -119,7 +119,7 @@ public class VisioLegacyLayerTests {
         Assert.All(Export(document).Descendants(Legacy + "LayerMember"), cell => Assert.Empty(cell.Value));
         foreach (VisioShape shape in page.AllShapes()) shape.LayerNames.Add("Review");
         page.Connectors[0].LayerNames.Add("Review");
-        document.DuplicatePage(page, "Restored copy");
+        document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Restored copy" });
         foreach (VisioDocument candidate in new[] { document, Reopen(document) }) {
             XElement[] members = Export(candidate).Descendants(Legacy + "LayerMember").ToArray();
             Assert.Equal(6, members.Length);
@@ -140,8 +140,8 @@ public class VisioLegacyLayerTests {
             + "<XForm><Width>2</Width><Height>1</Height></XForm><User ID='1' NameU='Shown'><Value>1</Value></User>"
             + "<User ID='2' NameU='Transparency'><Value>0</Value></User><Text>Source</Text></Shape></Shapes></Page></Pages></VisioDocument>";
         VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(source))).Value;
-        VisioPage first = document.DuplicatePage(document.Pages[0], "Copy");
-        document.DuplicatePage(first, "Second");
+        VisioPage first = document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
+        document.DuplicatePage(first, new VisioPageDuplicationOptions { Name = "Second" });
         foreach (VisioDocument candidate in new[] { document, Reopen(document) }) {
             foreach (XElement page in Export(candidate).Descendants(Legacy + "Page")) {
                 string? shapeId = (string?)page.Descendants(Legacy + "Shape").Single().Attribute("ID");

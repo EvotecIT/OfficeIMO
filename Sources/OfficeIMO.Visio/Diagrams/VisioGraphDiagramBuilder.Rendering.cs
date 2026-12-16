@@ -21,7 +21,7 @@ namespace OfficeIMO.Visio.Diagrams {
                     _unit);
                 if (zone.FillColor.HasValue) shape.FillColor = zone.FillColor.Value;
                 if (zone.LineColor.HasValue) shape.LineColor = zone.LineColor.Value;
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
                 ApplyZoneMetadata(shape, zone);
                 VisioShape? caption = VisioNetworkDiagramVisuals.AddBackgroundZoneCaption(
                     page,
@@ -53,7 +53,7 @@ namespace OfficeIMO.Visio.Diagrams {
                         NameU = masterNameU,
                     };
                     (node.StyleOverride ?? GetNodeStyle(node.Kind)).ApplyTo(shape);
-                    page.Shapes.Add(shape);
+                    page.ShapeList.Add(shape);
                 }
 
                 if (node.FillColor.HasValue) shape.FillColor = node.FillColor.Value;

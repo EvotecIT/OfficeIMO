@@ -3,7 +3,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.Visio {
     public partial class VisioPage {
 
-        private string NextId(VisioConnector? ignoredConnector = null) {
+        internal string NextId(VisioConnector? ignoredConnector = null) {
             if (ignoredConnector == null) {
                 EnsurePageObjectIdIndex();
                 return _nextAutomaticObjectId.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -264,7 +264,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddRectangleInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Rectangle" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -292,7 +292,7 @@ namespace OfficeIMO.Visio {
         /// <returns>The created text box shape.</returns>
         internal VisioShape AddTextBoxInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
             VisioShape shape = AddTextBoxCore(NextId(), x, y, width, height, text, unit);
-            Shapes.Add(shape);
+            ShapeList.Add(shape);
             return shape;
         }
 
@@ -311,7 +311,7 @@ namespace OfficeIMO.Visio {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
 
             VisioShape shape = AddTextBoxCore(id, x, y, width, height, text, unit);
-            Shapes.Add(shape);
+            ShapeList.Add(shape);
             return shape;
         }
 
@@ -420,7 +420,7 @@ namespace OfficeIMO.Visio {
             double w = diameter, h = diameter;
             ApplyUnits(ref x, ref y, ref w, ref h, unit);
             var s = new VisioShape(id ?? NextId(), x, y, w, h, text ?? string.Empty) { NameU = "Circle" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -449,7 +449,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddEllipseInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Ellipse" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -479,7 +479,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddDiamondInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Diamond" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -532,7 +532,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddDataInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Data" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -556,7 +556,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddPreparationInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Preparation" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -580,7 +580,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddParallelogramInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Parallelogram" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -604,7 +604,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddHexagonInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Hexagon" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -628,7 +628,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddTrapezoidInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Trapezoid" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -652,7 +652,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddPentagonInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Pentagon" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -676,7 +676,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddManualOperationInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Manual operation" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -700,7 +700,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddOffPageReferenceInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Off-page reference" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -724,7 +724,7 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddTriangleInches(double x, double y, double width, double height, string? text = null, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches, string? id = null) {
             ApplyUnits(ref x, ref y, ref width, ref height, unit);
             var s = new VisioShape(id ?? NextId(), x, y, width, height, text ?? string.Empty) { NameU = "Triangle" };
-            Shapes.Add(s);
+            ShapeList.Add(s);
             return s;
         }
 
@@ -740,24 +740,29 @@ namespace OfficeIMO.Visio {
         internal VisioShape AddTriangleInches(double x, double y, double width, double height, string? text = null) =>
             AddTriangleInches(x, y, width, height, text, DefaultUnit);
 
-        /// <summary>
-        /// Adds a connector between two shapes, optionally specifying side connection points.
-        /// </summary>
-        /// <param name="from">Source shape.</param>
-        /// <param name="to">Target shape.</param>
-        /// <param name="kind">Connector kind (straight, curved, etc.).</param>
-        /// <param name="fromSide">Preferred side on the source shape.</param>
-        /// <param name="toSide">Preferred side on the target shape.</param>
+        /// <summary>Adds a connector between two shapes on this page.</summary>
+        /// <param name="start">Shape the connector starts at.</param>
+        /// <param name="end">Shape the connector ends at.</param>
+        /// <param name="options">Optional connector settings; by default the connector uses Visio's dynamic routing.</param>
         /// <returns>The created connector.</returns>
-        public VisioConnector AddConnector(VisioShape from, VisioShape to, ConnectorKind kind = ConnectorKind.Dynamic, VisioSide fromSide = VisioSide.Auto, VisioSide toSide = VisioSide.Auto) {
-            return AddConnectorCore(NextId(), from, to, kind, fromSide, toSide);
+        public VisioConnector AddConnector(VisioShape start, VisioShape end, VisioConnectorOptions? options = null) {
+            ArgumentNullException.ThrowIfNull(start);
+            ArgumentNullException.ThrowIfNull(end);
+            options ??= new VisioConnectorOptions();
+            VisioConnector connector = AddConnectorCore(options.Id ?? NextId(), start, end, ConnectorKind.Dynamic, options.StartSide, options.EndSide);
+            options.ApplyTo(connector, attached: true);
+            return connector;
         }
 
+        // Native-kind form used by the diagram builders and tests.
+        internal VisioConnector AddConnector(VisioShape from, VisioShape to, ConnectorKind kind, VisioSide fromSide = VisioSide.Auto, VisioSide toSide = VisioSide.Auto) =>
+            AddConnectorCore(NextId(), from, to, kind, fromSide, toSide);
+
         private VisioConnector AddConnectorCore(string id, VisioShape from, VisioShape to, ConnectorKind kind, VisioSide fromSide, VisioSide toSide) {
-            var conn = new VisioConnector(id, from, to) { Kind = kind };
+            var conn = new VisioConnector(id, from, to) { RoutingKind = kind };
             if (fromSide != VisioSide.Auto) conn.FromConnectionPoint = from.EnsureSideConnectionPoint(fromSide);
             if (toSide != VisioSide.Auto) conn.ToConnectionPoint = to.EnsureSideConnectionPoint(toSide);
-            Connectors.Add(conn);
+            ConnectorList.Add(conn);
             return conn;
         }
 

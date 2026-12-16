@@ -30,7 +30,7 @@ namespace OfficeIMO.Visio {
                 NameU = master.NameU,
                 TextStyle = VisioDocument.CreateSimpleMasterTextFrameStyle(master, w, h)
             };
-            Shapes.Add(shape);
+            ShapeList.Add(shape);
             return shape;
         }
 
@@ -65,7 +65,7 @@ namespace OfficeIMO.Visio {
                 NameU = master.NameU,
                 TextStyle = VisioDocument.CreateSimpleMasterTextFrameStyle(master, w, h)
             };
-            Shapes.Add(shape);
+            ShapeList.Add(shape);
             return shape;
         }
 

@@ -25,5 +25,5 @@ public sealed class AddOfficeVisioTextBoxCommand : OfficeVisioShapeCmdlet {
 
     /// <inheritdoc />
     protected override VisioShape CreateShape(VisioPage page) =>
-        page.AddTextBox(X, Y, Width, Height, Text);
+        page.AddTextBoxAtPin(X, Y, Width, Height, Text);
 }

@@ -26,13 +26,13 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var connector = Assert.Single(page.Connectors);
-        Assert.Same(page.GetShape("api-container"), connector.From);
-        Assert.Same(page.GetShape("database-container"), connector.To);
+        Assert.Same(page.GetShape("api-container"), connector.StartShape);
+        Assert.Same(page.GetShape("database-container"), connector.EndShape);
         Assert.DoesNotContain(page.Shapes, item => item.Id.StartsWith("group-endpoint-", StringComparison.Ordinal));
         Assert.Equal(2, connector.Waypoints.Count);
         if (resolved) {
-            Assert.Equal(2.4, connector.FromConnectionPoint!.X, 6);
-            Assert.Equal(.95, connector.FromConnectionPoint.Y, 6);
+            Assert.Equal(2.4, connector.StartConnectionPoint!.X, 6);
+            Assert.Equal(.95, connector.StartConnectionPoint.Y, 6);
         }
         if (reflow) {
             var saved = connector.Waypoints.Select(point => (point.X, point.Y)).ToArray();
@@ -42,7 +42,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
                 Assert.Equal(connector.Waypoints[index].Y, saved[index].Y, 6);
             }
         }
-        if (!includeGroups) Assert.Equal(0, connector.From!.LinePattern);
+        if (!includeGroups) Assert.Equal(0, connector.StartShape!.NativeLinePattern);
     }
 
     [Fact]
@@ -53,14 +53,14 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         edge.Topology!.Waypoints.Clear();
         var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
-        var group = page.GetShape("api-container");
+        var group = page.GetShape("api-container")!;
         var loop = Assert.Single(page.Connectors);
-        Assert.Same(group, loop.From);
-        Assert.Same(group, loop.To);
-        Assert.Equal(group.Width.ToInches(), loop.FromConnectionPoint!.X, 6);
-        Assert.Equal(group.Height.ToInches() / 2, loop.FromConnectionPoint.Y, 6);
-        Assert.Equal(group.Width.ToInches() / 2, loop.ToConnectionPoint!.X, 6);
-        Assert.Equal(group.Height.ToInches(), loop.ToConnectionPoint.Y, 6);
+        Assert.Same(group, loop.StartShape);
+        Assert.Same(group, loop.EndShape);
+        Assert.Equal(group.Width.ToInches(), loop.StartConnectionPoint!.X, 6);
+        Assert.Equal(group.Height.ToInches() / 2, loop.StartConnectionPoint.Y, 6);
+        Assert.Equal(group.Width.ToInches() / 2, loop.EndConnectionPoint!.X, 6);
+        Assert.Equal(group.Height.ToInches(), loop.EndConnectionPoint.Y, 6);
         Assert.Equal(3, loop.Waypoints.Count);
         Assert.Equal(group.PinY.ToInches(), loop.Waypoints[0].Y, 6);
         Assert.Equal(group.PinX.ToInches(), loop.Waypoints[2].X, 6);
@@ -101,8 +101,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         envelope.Nodes[0].GroupId = "inner";
         var options = new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve, Dpi = 100D };
         var defaultResult = envelope.ToVisio(options);
-        Assert.Empty(defaultResult.Page.GetShape("inner").Children);
-        Assert.Null(defaultResult.Page.GetShape("api").Parent);
+        Assert.Empty(defaultResult.Page.GetShape("inner")!.Children);
+        Assert.Null(defaultResult.Page.GetShape("api")!.Parent);
 
         options.UseNativeShapeGroups = true;
         var result = envelope.ToVisio(options);
@@ -123,7 +123,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Contains(outer.Children, item => item.Text == "Outer caption");
         Assert.Contains(inner.Children, item => item.Text == "Inner caption");
         Assert.Equal(OfficeColor.FromRgb(224, 242, 254), inner.Children[0].FillColor);
-        Assert.Equal(OfficeColor.FromRgb(3, 105, 161), inner.Children[0].LineColor);
+        Assert.Equal(OfficeColor.FromRgb(3, 105, 161), inner.Children[0].StrokeColor);
         Assert.Equal("Rectangle", inner.Children[0].MasterNameU);
         Assert.DoesNotContain(page.Shapes, item => item.Id == "inner" || item.Id == "api");
 
@@ -139,8 +139,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             inner.Height.ToInches() / 2 + member.PinY.ToInches(), 6);
 
         var connector = Assert.Single(page.Connectors);
-        Assert.Same(member, connector.From);
-        Assert.Same(page.GetShape("database"), connector.To);
+        Assert.Same(member, connector.StartShape);
+        Assert.Same(page.GetShape("database"), connector.EndShape);
         Assert.Collection(connector.Waypoints,
             point => { Assert.Equal(4D, point.X, 6); Assert.Equal(6.75D, point.Y, 6); },
             point => { Assert.Equal(4D, point.X, 6); Assert.Equal(3.5D, point.Y, 6); });
@@ -162,7 +162,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         };
 
         var result = envelope.ToVisio(options);
-        Assert.Null(result.Page.GetShape("api").Parent);
+        Assert.Null(result.Page.GetShape("api")!.Parent);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == OfficeDiagnosticCodes.GroupNotProjected &&
             item.Feature() == feature && item.Severity == OfficeDiagnosticSeverity.Warning);
         options.LossPolicy = OfficeLossPolicy.Fail;

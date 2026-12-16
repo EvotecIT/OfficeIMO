@@ -37,7 +37,7 @@ public partial class VisioDocument {
         foreach (VisioPage page in _pages) {
             foreach (VisioComment comment in page.Comments.ToList()) {
                 collector.Add(OfficeHiddenDataKind.Comments, PageLocation(page), "Comment by " + (comment.AuthorName ?? "unknown author"),
-                    comment.Text, () => page.Comments.Remove(comment));
+                    comment.Text, () => page.CommentList.Remove(comment));
             }
         }
     }

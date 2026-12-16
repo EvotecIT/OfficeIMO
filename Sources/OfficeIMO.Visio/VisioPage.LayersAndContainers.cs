@@ -125,7 +125,7 @@ namespace OfficeIMO.Visio {
                 NameU = "Container"
             };
             ApplyContainerSemantics(container, effectiveOptions, DefaultUnit);
-            Shapes.Insert(0, container);
+            ShapeList.Insert(0, container);
             return container;
         }
 

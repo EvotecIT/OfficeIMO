@@ -115,7 +115,7 @@ namespace OfficeIMO.Visio.Stencils {
                     NameU = registeredMaster.NameU
                 };
                 VisioStencilMetadata.Apply(created, stencil, catalogName);
-                page.Shapes.Add(created);
+                page.ShapeList.Add(created);
                 return created;
             }
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Visio.Stencils {
                     NameU = master.NameU
                 };
                 VisioStencilMetadata.Apply(created, stencil, catalogName);
-                page.Shapes.Add(created);
+                page.ShapeList.Add(created);
                 return created;
             }
 
@@ -144,7 +144,7 @@ namespace OfficeIMO.Visio.Stencils {
                 NameU = stencil.MasterNameU
             };
             VisioStencilMetadata.Apply(shape, stencil, catalogName);
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
             return shape;
         }
 

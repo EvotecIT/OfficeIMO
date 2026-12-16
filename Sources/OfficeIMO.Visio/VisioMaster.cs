@@ -125,7 +125,7 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets the source preview image byte length, when known.
         /// </summary>
-        public long? StencilPreviewImageByteLength { get; internal set; }
+        public long? StencilPreviewImageLength { get; internal set; }
 
         internal IList<XAttribute> PreservedMasterAttributes { get; } = new List<XAttribute>();
 

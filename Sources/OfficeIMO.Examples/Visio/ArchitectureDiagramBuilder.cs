@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Visio {
             using var nativeDocument1 = VisioDocument.Create(filePath);
             nativeDocument1.ArchitectureDiagram("Jenkins on Azure", diagram => diagram
                     .Theme(VisioStyleTheme.Technical())
-                    .PageSize(14, 8.5)
+                    .PageSize(OfficeLength.Inches(14), OfficeLength.Inches(8.5))
                     .Region("vnet", "Virtual Network", 1, 0, 4, 3)
                     .Region("subnet", "Build Subnet", 1, 1, 4, 2)
                     .Actor("users", "Users", 0, 1)

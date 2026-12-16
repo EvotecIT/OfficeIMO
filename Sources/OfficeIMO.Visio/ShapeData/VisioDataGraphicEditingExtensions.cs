@@ -39,7 +39,7 @@ namespace OfficeIMO.Visio {
         public static int RemoveDataGraphics(this VisioPage page,
             VisioShape target) {
             VisioDataGraphicInstance instance = page.GetDataGraphic(target);
-            foreach (VisioShape shape in instance.Shapes) page.Shapes.Remove(shape);
+            foreach (VisioShape shape in instance.Shapes) page.ShapeList.Remove(shape);
             return instance.Shapes.Count;
         }
 
@@ -51,19 +51,19 @@ namespace OfficeIMO.Visio {
             ArgumentNullException.ThrowIfNull(definition);
             VisioDataGraphicExtensions.ValidateDataGraphic(definition);
             List<(VisioShape Shape, int Index)> previous = page.GetDataGraphic(target)
-                .Shapes.Select(shape => (shape, page.Shapes.IndexOf(shape)))
+                .Shapes.Select(shape => (shape, page.ShapeList.IndexOf(shape)))
                 .ToList();
             var before = new HashSet<VisioShape>(page.Shapes);
-            foreach ((VisioShape shape, _) in previous) page.Shapes.Remove(shape);
+            foreach ((VisioShape shape, _) in previous) page.ShapeList.Remove(shape);
             try {
                 return page.AddDataGraphics(target, definition);
             } catch {
                 for (int index = page.Shapes.Count - 1; index >= 0; index--) {
-                    if (!before.Contains(page.Shapes[index])) page.Shapes.RemoveAt(index);
+                    if (!before.Contains(page.Shapes[index])) page.ShapeList.RemoveAt(index);
                 }
                 foreach ((VisioShape shape, int index) in previous
                              .OrderBy(item => item.Index)) {
-                    page.Shapes.Insert(Math.Min(index, page.Shapes.Count), shape);
+                    page.ShapeList.Insert(Math.Min(index, page.Shapes.Count), shape);
                 }
                 throw;
             }
@@ -94,7 +94,7 @@ namespace OfficeIMO.Visio {
             };
             frame.SetUserCell(VisioSemanticUserCells.Kind,
                 VisioSemanticUserCells.DataGraphicLegendKind, "STR");
-            page.Shapes.Add(frame);
+            page.ShapeList.Add(frame);
             shapes.Add(frame);
 
             var heading = new VisioShape(id + "-title", pinX,
@@ -109,7 +109,7 @@ namespace OfficeIMO.Visio {
                 VisioSemanticUserCells.DataGraphicLegendKind, "STR");
             heading.SetUserCell(VisioSemanticUserCells.DataGraphicRole,
                 VisioSemanticUserCells.DataGraphicLegendTitleRole, "STR");
-            page.Shapes.Add(heading);
+            page.ShapeList.Add(heading);
             shapes.Add(heading);
 
             for (int index = 0; index < definition.Items.Count; index++) {
@@ -133,7 +133,7 @@ namespace OfficeIMO.Visio {
                     VisioSemanticUserCells.DataGraphicLegendItemRole, "STR");
                 row.SetUserCell(VisioSemanticUserCells.DataGraphicField,
                     item.FieldName, "STR");
-                page.Shapes.Add(row);
+                page.ShapeList.Add(row);
                 shapes.Add(row);
             }
 

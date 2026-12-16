@@ -20,11 +20,11 @@ public sealed class VisioDrawingScaleRenderingTests {
         VisioDocument document = VisioDocument.Create();
         VisioPage page = document.AddPage("Drawing").Size(OfficeLength.Inches(12), OfficeLength.Inches(8));
         SetScale(page, ratio, mixedUnits);
-        VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), string.Empty);
+        VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), string.Empty);
         shape.FillColor = OfficeColor.Red;
         shape.LineColor = OfficeColor.Blue;
         shape.LineWeight = 0.1;
-        document.DuplicatePage(page, "Copy");
+        document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (VisioDocument candidate in Reopened(document)) {
             foreach (VisioPage current in candidate.Pages) {
                 byte[] before = candidate.ToVdx().Value;
@@ -100,7 +100,7 @@ public sealed class VisioDrawingScaleRenderingTests {
             new XElement(Legacy + "Line", new XElement(Legacy + "LinePattern", "0")),
             new XElement(Legacy + "Shapes", child)));
         VisioDocument document = VisioLegacyRoutes.LoadXml(new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()))).Value;
-        document.DuplicatePage(document.Pages[0], "Copy");
+        document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
         foreach (VisioDocument candidate in Reopened(document)) {
             foreach (VisioPage page in candidate.Pages) {
                 byte[] before = candidate.ToVdx().Value;
@@ -127,7 +127,7 @@ public sealed class VisioDrawingScaleRenderingTests {
             connector.LineWeight = 0.08;
             connector.LineColor = OfficeColor.Blue;
             connector.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12), BackgroundColor = OfficeColor.Red };
-            page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5 / ratio, page.DefaultUnit)), string.Empty);
+            page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5 / ratio, page.DefaultUnit)), string.Empty);
             VisioConnector fallback = page.AddConnector("fallback", new OfficePoint(1 / ratio, 1 / ratio), new OfficePoint(7 / ratio, 1 / ratio));
             fallback.Label = "Fallback";
             fallback.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12) };
@@ -165,7 +165,7 @@ public sealed class VisioDrawingScaleRenderingTests {
         VisioPage Create(double ratio) {
             VisioPage page = VisioDocument.Create().AddPage("Artwork").Size(OfficeLength.Inches(4 / ratio), OfficeLength.Inches(3 / ratio));
             SetScale(page, ratio);
-            VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1 / ratio, page.DefaultUnit)), string.Empty);
+            VisioShape shape = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1 / ratio, page.DefaultUnit)), string.Empty);
             shape.SetUserCell("OfficeIMO.StencilId", "event.bus", "STR");
             shape.FillPattern = 0; shape.LinePattern = 0;
             return page;

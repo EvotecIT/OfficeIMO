@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioDocument document = VisioDocument.Create(filePath)
                 .Flowchart("Property buying Flowchart", flow => flow
-                    .PageSize(9.5, 15.5)
+                    .PageSize(OfficeLength.Inches(9.5), OfficeLength.Inches(15.5))
                     .Layout(VisioFlowchartLayout.TwoColumnContinuation)
                     .RouteBranches(laneSpacing: 0.5)
                     .Start("start", "Start with an agent\nyou trust")

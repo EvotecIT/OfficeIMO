@@ -16,10 +16,10 @@ namespace OfficeIMO.Tests {
                 Angle = Math.PI / 2,
             };
             VisioShape end = new("2", OfficeLength.Inches(5), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "End");
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
             VisioConnector connector = new(start, end);
-            page.Connectors.Add(connector);
+            page.ConnectorList.Add(connector);
 
             var bounds = start.GetBounds();
             double left = bounds.Left.ToInches(), bottom = bounds.Bottom.ToInches(), right = bounds.Right.ToInches(), top = bounds.Top.ToInches();

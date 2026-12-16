@@ -122,7 +122,7 @@ namespace OfficeIMO.Visio {
             VisioStencilMigrationPlannedReplacement planned,
             VisioStencilMigrationMap map,
             IReadOnlyList<VisioShape> allowedShapes) {
-            VisioShape? shape = page.FindShapeById(planned.ShapeId);
+            VisioShape? shape = page.GetShape(planned.ShapeId);
             if (shape == null || !allowedShapes.Contains(shape)) {
                 throw new InvalidOperationException($"Planned shape '{planned.ShapeId}' was not found on page '{page.Name}' in the requested migration scope.");
             }

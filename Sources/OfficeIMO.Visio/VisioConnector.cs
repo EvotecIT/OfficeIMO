@@ -22,22 +22,11 @@ namespace OfficeIMO.Visio {
             public string? Token { get; }
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="VisioConnector"/> class connecting two shapes.
-        /// </summary>
-        /// <param name="from">Shape from which the connector starts.</param>
-        /// <param name="to">Shape at which the connector ends.</param>
-        public VisioConnector(VisioShape from, VisioShape to) : this(GetNextId(from, to), from, to) {
+        internal VisioConnector(VisioShape from, VisioShape to) : this(GetNextId(from, to), from, to) {
             HasAutomaticId = true;
         }
 
-        /// <summary>
-        /// Initializes a new instance of the <see cref="VisioConnector"/> class with an explicit identifier.
-        /// </summary>
-        /// <param name="id">Identifier of the connector.</param>
-        /// <param name="from">Shape from which the connector starts.</param>
-        /// <param name="to">Shape at which the connector ends.</param>
-        public VisioConnector(string id, VisioShape from, VisioShape to) {
+        internal VisioConnector(string id, VisioShape from, VisioShape to) {
             Data = new VisioShapeDataDictionary(ShapeData);
             Id = id;
             From = from ?? throw new ArgumentNullException(nameof(from));
@@ -75,23 +64,23 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Attached source shape, or null when the start is a free page point.
         /// </summary>
-        public VisioShape? From { get; internal set; }
+        internal VisioShape? From { get; set; }
 
         /// <summary>
         /// Attached target shape, or null when the end is a free page point.
         /// </summary>
-        public VisioShape? To { get; internal set; }
+        internal VisioShape? To { get; set; }
 
         private VisioConnectionPoint? _fromConnectionPoint;
         /// <summary>Connection point on the starting shape. Setting null selects automatic attachment.</summary>
-        public VisioConnectionPoint? FromConnectionPoint {
+        internal VisioConnectionPoint? FromConnectionPoint {
             get => _fromConnectionPoint;
             set { ClearEndpointPreservation(true); _fromConnectionPoint = value; }
         }
 
         private VisioConnectionPoint? _toConnectionPoint;
         /// <summary>Connection point on the ending shape. Setting null selects automatic attachment.</summary>
-        public VisioConnectionPoint? ToConnectionPoint {
+        internal VisioConnectionPoint? ToConnectionPoint {
             get => _toConnectionPoint;
             set { ClearEndpointPreservation(false); _toConnectionPoint = value; }
         }
@@ -99,17 +88,17 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets or sets the kind of connector.
         /// </summary>
-        public ConnectorKind Kind { get; set; } = ConnectorKind.Dynamic;
+        internal ConnectorKind RoutingKind { get; set; } = ConnectorKind.Dynamic;
 
         /// <summary>
         /// Gets or sets the arrow style at the beginning of the connector.
         /// </summary>
-        public EndArrow? BeginArrow { get; set; }
+        internal int? BeginArrowCode { get; set; }
 
         /// <summary>
         /// Gets or sets the arrow style at the end of the connector.
         /// </summary>
-        public EndArrow? EndArrow { get; set; }
+        internal int? EndArrowCode { get; set; }
 
         /// <summary>
         /// Optional label displayed alongside the connector.
@@ -145,7 +134,9 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Hyperlinks attached to this connector.
         /// </summary>
-        public IList<VisioHyperlink> Hyperlinks { get; } = new List<VisioHyperlink>();
+        public IReadOnlyList<VisioHyperlink> Hyperlinks => HyperlinkList.AsReadOnly();
+
+        internal List<VisioHyperlink> HyperlinkList { get; } = new List<VisioHyperlink>();
 
         /// <summary>
         /// Visio Shape Data rows attached to this connector.
@@ -204,17 +195,17 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Line color of the connector.
         /// </summary>
-        public Color LineColor { get; set; }
+        internal Color LineColor { get; set; }
         
         /// <summary>
         /// Line weight (thickness) of the connector.
         /// </summary>
-        public double LineWeight { get; set; }
+        internal double LineWeight { get; set; }
         
         /// <summary>
         /// Line pattern (0=None, 1=Solid, 2=Dashed, etc.).
         /// </summary>
-        public int LinePattern { get; set; }
+        internal int LinePattern { get; set; }
 
         /// <summary>
         /// Geometry sections captured from a loaded package so custom connector paths can be preserved on save.
@@ -271,7 +262,7 @@ namespace OfficeIMO.Visio {
             ArgumentException.ThrowIfNullOrWhiteSpace(address);
 
             VisioHyperlink hyperlink = new(address, description, subAddress);
-            Hyperlinks.Add(hyperlink);
+            HyperlinkList.Add(hyperlink);
             return hyperlink;
         }
 
@@ -298,7 +289,7 @@ namespace OfficeIMO.Visio {
             ArgumentException.ThrowIfNullOrWhiteSpace(pageName);
 
             VisioHyperlink hyperlink = new(null, description, pageName);
-            Hyperlinks.Add(hyperlink);
+            HyperlinkList.Add(hyperlink);
             return hyperlink;
         }
 

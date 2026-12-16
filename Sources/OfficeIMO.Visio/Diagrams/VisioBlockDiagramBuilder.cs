@@ -120,7 +120,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly List<CalloutItem> _callouts = new List<CalloutItem>();
         private VisioStyleTheme _theme = VisioStyleTheme.Technical();
         private VisioBlockDiagramLayoutOptions _layoutOptions = new VisioBlockDiagramLayoutOptions();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 11;
         private double _pageHeight = 8.5;
         private double _leftMargin = 0.8;
@@ -139,13 +139,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Block Diagram" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated block diagram page.</summary>
-        public VisioBlockDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioBlockDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -345,7 +346,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 VisioShape shape = new VisioShape(region.Id, x.ToInches(_unit), y.ToInches(_unit), width.ToInches(_unit), height.ToInches(_unit), string.Empty) { NameU = "Rectangle" };
                 _theme.Container.ApplyTo(shape);
                 shape.SetUserCell(VisioSemanticUserCells.Kind, VisioSemanticUserCells.BackgroundSurfaceKind, "STR", prompt: "OfficeIMO semantic kind");
-                page.Shapes.Add(shape);
+                page.ShapeList.Add(shape);
                 VisioNetworkDiagramVisuals.AddBackgroundZoneCaption(
                     page,
                     CreateGeneratedAdornmentId(VisioNetworkDiagramVisuals.CreateBackgroundZoneCaptionId(region.Id), page),
@@ -421,7 +422,7 @@ namespace OfficeIMO.Visio.Diagrams {
                     ? _theme.ControlConnector
                     : _theme.DataConnector;
                 style.ApplyTo(connector);
-                connector.EndArrow = EndArrow.Triangle;
+                connector.EndArrow = OfficeLineMarkerKind.Triangle;
 
                 if (!string.IsNullOrWhiteSpace(link.Label)) {
                     double labelWidth = Math.Max(1.25D, Math.Min(2.2D, link.Label!.Length * 0.14D));
@@ -452,8 +453,8 @@ namespace OfficeIMO.Visio.Diagrams {
             VisioConnectorStyle leaderStyle = _theme.DataConnector.Clone();
             leaderStyle.LineWeight = Math.Max(0.012D, leaderStyle.LineWeight);
             leaderStyle.LinePattern = 2;
-            leaderStyle.EndArrow = EndArrow.None;
-            leaderStyle.Kind = ConnectorKind.RightAngle;
+            leaderStyle.EndArrow = OfficeLineMarkerKind.None;
+            leaderStyle.RoutingKind = ConnectorKind.RightAngle;
             return new VisioCalloutOptions {
                 ShapeStyle = shapeStyle,
                 LeaderStyle = leaderStyle,

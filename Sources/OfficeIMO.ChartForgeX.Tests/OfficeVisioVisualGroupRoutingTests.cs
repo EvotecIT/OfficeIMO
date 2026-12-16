@@ -26,11 +26,11 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Reflow });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var link = Assert.Single(page.Connectors);
-        var node = page.GetShape("node-3");
-        var group = page.GetShape("group");
+        var node = page.GetShape("node-3")!;
+        var group = page.GetShape("group")!;
         Assert.True(group.PinY.ToInches() > node.PinY.ToInches());
-        Assert.Equal(node.PinY.ToInches() + node.Height.ToInches() / 2, (reverse ? link.StartPoint : link.EndPoint).Y, 6);
-        Assert.Equal(group.PinY.ToInches() - group.Height.ToInches() / 2, (reverse ? link.EndPoint : link.StartPoint).Y, 6);
+        Assert.Equal(node.PinY.ToInches() + node.Height.ToInches() / 2, (reverse ? link.StartY : link.EndY).ToInches(), 6);
+        Assert.Equal(group.PinY.ToInches() - group.Height.ToInches() / 2, (reverse ? link.EndY : link.StartY).ToInches(), 6);
     }
 
     [Fact]
@@ -46,11 +46,11 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
             var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
             var loop = Assert.Single(page.Connectors);
-            var group = page.GetShape("api-container");
+            var group = page.GetShape("api-container")!;
             double x = group.PinX.ToInches(), y = group.PinY.ToInches();
             double w = group.Width.ToInches() / 2, h = group.Height.ToInches() / 2;
-            var points = loop.Waypoints.Select(point => (point.X, point.Y)).Prepend((loop.StartPoint.X, loop.StartPoint.Y))
-                .Append((loop.EndPoint.X, loop.EndPoint.Y)).ToArray();
+            var points = loop.Waypoints.Select(point => (point.X, point.Y)).Prepend((X: loop.StartX.ToInches(), Y: loop.StartY.ToInches()))
+                .Append((X: loop.EndX.ToInches(), Y: loop.EndY.ToInches())).ToArray();
             Assert.True(points.Length >= 4);
             for (int i = 1; i < points.Length; i++) {
                 var a = points[i - 1];

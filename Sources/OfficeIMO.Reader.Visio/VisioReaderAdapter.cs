@@ -79,9 +79,9 @@ internal static partial class VisioReaderAdapter {
             readerOptions.OpenXmlMaxTotalUncompressedBytes.HasValue;
         if (!readerOptions.MaxInputBytes.HasValue && !hasExpansionLimit) return null;
         var options = new VisioLoadOptions();
-        if (readerOptions.MaxInputBytes is long maxInputBytes) options.Limits.MaxInputBytes = maxInputBytes;
+        if (readerOptions.MaxInputBytes is long maxInputBytes) options.MaxInputBytes = maxInputBytes;
         if (hasExpansionLimit)
-            options.PackageSecurity = OpenXmlReaderAdmission.Policy(readerOptions, options.Limits.MaxInputBytes ?? VisioLoadLimits.DefaultMaxInputBytes);
+            options.PackageSecurity = OpenXmlReaderAdmission.Policy(readerOptions, options.MaxInputBytes);
         return options;
     }
 

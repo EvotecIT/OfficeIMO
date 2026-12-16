@@ -25,5 +25,5 @@ public sealed class AddOfficeVisioDiamondCommand : OfficeVisioShapeCmdlet {
 
     /// <inheritdoc />
     protected override VisioShape CreateShape(VisioPage page) =>
-        page.AddDiamond(X, Y, Width, Height, Text);
+        page.AddDiamondAtPin(X, Y, Width, Height, Text);
 }

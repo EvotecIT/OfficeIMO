@@ -96,7 +96,7 @@ namespace OfficeIMO.Visio {
                 AppendLine(builder, prefix + ".stencilPreviewImageTarget", master.StencilPreviewImageTarget);
                 AppendLine(builder, prefix + ".stencilPreviewImageContentType", master.StencilPreviewImageContentType);
                 AppendLine(builder, prefix + ".stencilPreviewImageExtension", master.StencilPreviewImageExtension);
-                AppendLine(builder, prefix + ".stencilPreviewImageByteLength", master.StencilPreviewImageByteLength);
+                AppendLine(builder, prefix + ".stencilPreviewImageByteLength", master.StencilPreviewImageLength);
             }
 
             foreach (VisioInspectionPageSnapshot page in Pages) {

@@ -19,7 +19,8 @@ internal static partial class VisioPdfConversionEngine {
             textShapingLanguage: drawingOptions.TextShapingLanguage);
         pdfOptions.RenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
         drawingOptions.LayoutMetrics = PdfWriter.CreateDrawingTextMetrics(pdfOptions, token);
-        OfficeConversionResult<IReadOnlyList<OfficeDrawing>, VisioDrawingConversionReport> projected = source.ToDrawings(drawingOptions, token);
+        OfficeConversionResult<IReadOnlyList<OfficeDrawing>, VisioDrawingConversionReport> projected =
+            VisioDrawingExtensions.ConvertToDrawings(source, VisioDrawingOptions.Snapshot(drawingOptions), token);
         PdfDocument pdf = PdfDocument.CreateForImportedLayout(pdfOptions);
         for (int index = 0; index < projected.Value.Count; index++) {
             token.ThrowIfCancellationRequested();

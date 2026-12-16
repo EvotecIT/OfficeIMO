@@ -1,8 +1,7 @@
 namespace OfficeIMO.Visio;
 
 public partial class VisioShape {
-    /// <summary>Creates geometry from explicit physical lengths.</summary>
-    public VisioShape(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string text) : this(id, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text) { }
+    internal VisioShape(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string text) : this(id, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text) { }
 
     /// <summary>Gets or sets the physical Width.</summary>
     public OfficeLength Width { get => OfficeLength.Inches(WidthInches); set => WidthInches = value.ToInches(); }

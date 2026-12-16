@@ -46,10 +46,10 @@ namespace OfficeIMO.Visio {
         public double ShapeVerticalPadding { get; set; } = 0.14D;
 
         /// <summary>Minimum shape width used when resizing shape text boxes, in inches.</summary>
-        public double MinimumShapeWidth { get; set; } = 0.5D;
+        public double MinShapeWidth { get; set; } = 0.5D;
 
         /// <summary>Minimum shape height used when resizing shape text boxes, in inches.</summary>
-        public double MinimumShapeHeight { get; set; } = 0.3D;
+        public double MinShapeHeight { get; set; } = 0.3D;
 
         /// <summary>Optional font used when resizing connector label boxes.</summary>
         public OfficeFontInfo? ConnectorLabelFontInfo { get; set; }
@@ -61,13 +61,13 @@ namespace OfficeIMO.Visio {
         public double ConnectorLabelVerticalPadding { get; set; } = 0.06D;
 
         /// <summary>Minimum connector label width, in inches.</summary>
-        public double MinimumConnectorLabelWidth { get; set; } = 0.45D;
+        public double MinConnectorLabelWidth { get; set; } = 0.45D;
 
         /// <summary>Minimum connector label height, in inches.</summary>
-        public double MinimumConnectorLabelHeight { get; set; } = 0.22D;
+        public double MinConnectorLabelHeight { get; set; } = 0.22D;
 
         /// <summary>Maximum connector label width used for word wrapping, in inches.</summary>
-        public double? MaximumConnectorLabelWidth { get; set; } = 1.6D;
+        public double? MaxConnectorLabelWidth { get; set; } = 1.6D;
 
         /// <summary>Search step used when moving connector labels, in inches.</summary>
         public double ConnectorLabelStep { get; set; } = 0.18D;

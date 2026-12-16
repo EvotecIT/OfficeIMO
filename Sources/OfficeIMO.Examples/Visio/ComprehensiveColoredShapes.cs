@@ -12,7 +12,9 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioDocument document = VisioDocument.Create(filePath);
             document.RequestRecalcOnOpen();
-            VisioPage page = document.AddPage("Colored Shapes", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21), scaleUnit: VisioMeasurementUnit.Centimeters);
+            VisioPage page = document.AddPage("Colored Shapes", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21));
+            page.DefaultUnit = VisioMeasurementUnit.Centimeters;
+            page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
 
             // Row 1: Basic colored rectangles
             var blueRect = new VisioShape("1", OfficeLength.Inches(1.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Blue") {
@@ -22,7 +24,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(blueRect);
+            page.ShapeList.Add(blueRect);
 
             var greenRect = new VisioShape("2", OfficeLength.Inches(3.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Green") {
                 FillColor = Color.LightGreen,
@@ -31,7 +33,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(greenRect);
+            page.ShapeList.Add(greenRect);
 
             var redRect = new VisioShape("3", OfficeLength.Inches(5.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Red") {
                 FillColor = Color.LightPink,
@@ -40,7 +42,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(redRect);
+            page.ShapeList.Add(redRect);
 
             var yellowRect = new VisioShape("4", OfficeLength.Inches(7.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Yellow") {
                 FillColor = Color.LightYellow,
@@ -49,7 +51,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(yellowRect);
+            page.ShapeList.Add(yellowRect);
 
             var purpleRect = new VisioShape("5", OfficeLength.Inches(9.5), OfficeLength.Inches(7), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Purple") {
                 FillColor = Color.Lavender,
@@ -58,7 +60,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(purpleRect);
+            page.ShapeList.Add(purpleRect);
 
             // Row 2: Different line patterns
             var dashedRect = new VisioShape("6", OfficeLength.Inches(1.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Dashed") {
@@ -68,7 +70,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 2, // Dashed
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(dashedRect);
+            page.ShapeList.Add(dashedRect);
 
             var thickBorderRect = new VisioShape("7", OfficeLength.Inches(3.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Thick") {
                 FillColor = Color.Beige,
@@ -77,7 +79,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(thickBorderRect);
+            page.ShapeList.Add(thickBorderRect);
 
             var noFillRect = new VisioShape("8", OfficeLength.Inches(5.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "No Fill") {
                 FillColor = Color.Transparent,
@@ -86,7 +88,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 0  // No fill
             };
-            page.Shapes.Add(noFillRect);
+            page.ShapeList.Add(noFillRect);
 
             var gradientSimRect = new VisioShape("9", OfficeLength.Inches(7.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Gradient") {
                 FillColor = Color.FromRgb(200, 220, 255), // Light blue gradient simulation
@@ -95,7 +97,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(gradientSimRect);
+            page.ShapeList.Add(gradientSimRect);
 
             var grayRect = new VisioShape("10", OfficeLength.Inches(9.5), OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Gray") {
                 FillColor = Color.LightGray,
@@ -104,7 +106,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(grayRect);
+            page.ShapeList.Add(grayRect);
 
             // Row 3: Larger shapes with data
             var dataShape1 = new VisioShape("11", OfficeLength.Inches(2.5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1.5), "Data Box 1") {
@@ -117,7 +119,7 @@ namespace OfficeIMO.Examples.Visio {
             dataShape1.Data["Type"] = "Process";
             dataShape1.Data["Status"] = "Active";
             dataShape1.Data["Owner"] = "Team A";
-            page.Shapes.Add(dataShape1);
+            page.ShapeList.Add(dataShape1);
 
             var dataShape2 = new VisioShape("12", OfficeLength.Inches(5.5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1.5), "Data Box 2") {
                 FillColor = Color.FromRgb(240, 255, 240), // Honeydew
@@ -129,7 +131,7 @@ namespace OfficeIMO.Examples.Visio {
             dataShape2.Data["Type"] = "Database";
             dataShape2.Data["Status"] = "Online";
             dataShape2.Data["Size"] = "Large";
-            page.Shapes.Add(dataShape2);
+            page.ShapeList.Add(dataShape2);
 
             var dataShape3 = new VisioShape("13", OfficeLength.Inches(8.5), OfficeLength.Inches(3), OfficeLength.Inches(2), OfficeLength.Inches(1.5), "Data Box 3") {
                 FillColor = Color.FromRgb(255, 240, 245), // Lavender blush
@@ -141,24 +143,24 @@ namespace OfficeIMO.Examples.Visio {
             dataShape3.Data["Type"] = "Output";
             dataShape3.Data["Status"] = "Complete";
             dataShape3.Data["Format"] = "PDF";
-            page.Shapes.Add(dataShape3);
+            page.ShapeList.Add(dataShape3);
 
             // Add connectors between data shapes
             var connector1 = new VisioConnector(dataShape1, dataShape2) {
                 LineColor = Color.Blue,
                 LineWeight = 0.02,
                 LinePattern = 1,
-                EndArrow = EndArrow.Arrow
+                EndArrow = OfficeLineMarkerKind.Arrow
             };
-            page.Connectors.Add(connector1);
+            page.ConnectorList.Add(connector1);
 
             var connector2 = new VisioConnector(dataShape2, dataShape3) {
                 LineColor = Color.Green,
                 LineWeight = 0.02,
                 LinePattern = 1,
-                EndArrow = EndArrow.Arrow
+                EndArrow = OfficeLineMarkerKind.Arrow
             };
-            page.Connectors.Add(connector2);
+            page.ConnectorList.Add(connector2);
 
             // Row 4: Special effects
             var shadowShape = new VisioShape("14", OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "Shadow") {
@@ -168,7 +170,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(shadowShape);
+            page.ShapeList.Add(shadowShape);
 
             var roundedShape = new VisioShape("15", OfficeLength.Inches(4.5), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "Rounded") {
                 FillColor = Color.SkyBlue,
@@ -177,7 +179,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(roundedShape);
+            page.ShapeList.Add(roundedShape);
 
             var doubleLineShape = new VisioShape("16", OfficeLength.Inches(7), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "Double") {
                 FillColor = Color.Wheat,
@@ -186,7 +188,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 3, // Double line pattern if supported
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(doubleLineShape);
+            page.ShapeList.Add(doubleLineShape);
 
             var transparentShape = new VisioShape("17", OfficeLength.Inches(9.5), OfficeLength.Inches(1), OfficeLength.Inches(1.8), OfficeLength.Inches(1.2), "50% Trans") {
                 FillColor = Color.FromRgba(0, 0, 255, 128), // Semi-transparent blue
@@ -195,7 +197,7 @@ namespace OfficeIMO.Examples.Visio {
                 LinePattern = 1, // Solid
                 FillPattern = 1  // Solid
             };
-            page.Shapes.Add(transparentShape);
+            page.ShapeList.Add(transparentShape);
 
             document.Save();
 

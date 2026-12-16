@@ -17,7 +17,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly List<FragmentOperandItem> _fragmentOperands = new();
         private readonly List<NoteItem> _notes = new();
         private VisioStyleTheme _theme = VisioStyleTheme.Technical();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 11;
         private double _pageHeight = 8.5;
         private double _leftMargin = 0.85;
@@ -63,13 +63,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Sequence Diagram" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated sequence diagram page.</summary>
-        public VisioSequenceDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioSequenceDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 

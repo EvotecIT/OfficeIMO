@@ -1,8 +1,6 @@
 namespace OfficeIMO.Visio;
 
 public partial class VisioPage {
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddContainer(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, VisioContainerOptions? options = null) => AddContainerInches(id, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, options);
 
     /// <summary>Applies physical lengths to the native Visio geometry.</summary>
     [PowerForge.Fluent.FluentMutator]
@@ -20,71 +18,31 @@ public partial class VisioPage {
         return this;
     }
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddShape(string id, VisioMaster master, OfficeLength x, OfficeLength y, OfficeLength w, OfficeLength h, string? text = null) => AddShapeInches(id, master, x.ToInches(), y.ToInches(), w.ToInches(), h.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddShape(string id, string masterNameU, OfficeLength x, OfficeLength y, OfficeLength w, OfficeLength h, string? text = null) => AddShapeInches(id, masterNameU, x.ToInches(), y.ToInches(), w.ToInches(), h.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddRectangle(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddRectangleInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddTextBox(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null, Action<VisioShape>? configure = null) { var shape = AddTextBoxInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches); configure?.Invoke(shape); return shape; }
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddTextBox(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null, Action<VisioShape>? configure = null) { var shape = AddTextBoxInches(id, x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches); configure?.Invoke(shape); return shape; }
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddProcess(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddProcessInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddSquare(OfficeLength x, OfficeLength y, OfficeLength size, string? text = null) => AddSquareInches(x.ToInches(), y.ToInches(), size.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddCircle(OfficeLength x, OfficeLength y, OfficeLength diameter, string? text = null) => AddCircleInches(x.ToInches(), y.ToInches(), diameter.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddEllipse(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddEllipseInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddDiamond(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddDiamondInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddDecision(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddDecisionInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddData(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddDataInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddPreparation(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddPreparationInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddParallelogram(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddParallelogramInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddHexagon(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddHexagonInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddTrapezoid(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddTrapezoidInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddPentagon(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddPentagonInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddManualOperation(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddManualOperationInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddOffPageReference(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddOffPageReferenceInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
-    /// <summary>Applies physical lengths to the native Visio geometry.</summary>
-    public VisioShape AddTriangle(OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddTriangleInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
 
     /// <summary>Applies physical lengths to the native Visio geometry.</summary>
     public VisioPage Size(OfficeLength w, OfficeLength h) => SizeInches(w.ToInches(), h.ToInches(), VisioMeasurementUnit.Inches);
 
     /// <summary>Creates geometry from explicit physical lengths.</summary>
-    public VisioPage(string name, OfficeLength width, OfficeLength height) : this(name, width.ToInches(), height.ToInches()) { }
+    internal VisioPage(string name, OfficeLength width, OfficeLength height) : this(name, width.ToInches(), height.ToInches()) { }
 
     /// <summary>Gets or sets the physical Width.</summary>
     public OfficeLength Width { get => OfficeLength.Inches(WidthInches); set => WidthInches = value.ToInches(); }
@@ -104,51 +62,337 @@ public partial class VisioPage {
     /// <summary>Gets the physical BottomMargin.</summary>
     public OfficeLength BottomMargin { get => OfficeLength.Inches(BottomMarginInches); }
 
-    /// <summary>Adds a rectangle with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddRectangle(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddRectangleInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a process with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddProcess(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddProcessInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a square with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddSquare(string id, OfficeLength x, OfficeLength y, OfficeLength size, string? text = null) => AddSquareInches(x.ToInches(), y.ToInches(), size.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a circle with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddCircle(string id, OfficeLength x, OfficeLength y, OfficeLength diameter, string? text = null) => AddCircleInches(x.ToInches(), y.ToInches(), diameter.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a ellipse with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddEllipse(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddEllipseInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a diamond with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddDiamond(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddDiamondInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a decision with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddDecision(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddDecisionInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a data with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddData(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddDataInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a preparation with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddPreparation(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddPreparationInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a parallelogram with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddParallelogram(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddParallelogramInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a hexagon with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddHexagon(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddHexagonInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a trapezoid with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddTrapezoid(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddTrapezoidInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a pentagon with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddPentagon(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddPentagonInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a manualoperation with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddManualOperation(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddManualOperationInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a offpagereference with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddOffPageReference(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddOffPageReferenceInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
 
-    /// <summary>Adds a triangle with an explicit identifier and physical bounds.</summary>
-    public VisioShape AddTriangle(string id, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height, string? text = null) => AddTriangleInches(x.ToInches(), y.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    // Visio pins are measured from the page's lower-left corner; the public Add methods take the shape's top-left corner.
+    private double PinXFromLeft(OfficeLength left, double widthInches) => left.ToInches() + widthInches / 2D;
+    private double PinYFromTop(OfficeLength top, double heightInches) => HeightInches - top.ToInches() - heightInches / 2D;
+
+    /// <summary>Adds a rectangle. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddRectangle(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddRectangleInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddRectangleAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddRectangleInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddRectangleAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddRectangleAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a flowchart process. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddProcess(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddProcessInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddProcessAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddProcessInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddProcessAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddProcessAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds an ellipse. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddEllipse(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddEllipseInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddEllipseAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddEllipseInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddEllipseAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddEllipseAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a diamond. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddDiamond(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddDiamondInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddDiamondAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddDiamondInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddDiamondAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddDiamondAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a flowchart decision. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddDecision(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddDecisionInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddDecisionAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddDecisionInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddDecisionAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddDecisionAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a flowchart data shape. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddData(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddDataInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddDataAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddDataInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddDataAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddDataAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a flowchart preparation. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddPreparation(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddPreparationInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddPreparationAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddPreparationInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddPreparationAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddPreparationAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a parallelogram. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddParallelogram(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddParallelogramInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddParallelogramAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddParallelogramInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddParallelogramAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddParallelogramAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a hexagon. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddHexagon(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddHexagonInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddHexagonAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddHexagonInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddHexagonAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddHexagonAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a trapezoid. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddTrapezoid(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddTrapezoidInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddTrapezoidAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddTrapezoidInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddTrapezoidAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddTrapezoidAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a pentagon. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddPentagon(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddPentagonInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddPentagonAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddPentagonInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddPentagonAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddPentagonAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a flowchart manual operation. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddManualOperation(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddManualOperationInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddManualOperationAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddManualOperationInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddManualOperationAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddManualOperationAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds an off-page reference. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddOffPageReference(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddOffPageReferenceInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddOffPageReferenceAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddOffPageReferenceInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddOffPageReferenceAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddOffPageReferenceAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a triangle. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddTriangle(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddTriangleInches(PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddTriangleAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddTriangleInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddTriangleAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddTriangleAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a square. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="size">Side length.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddSquare(OfficeLength left, OfficeLength top, OfficeLength size, string? text = null, string? id = null) =>
+        AddSquareInches(PinXFromLeft(left, size.ToInches()), PinYFromTop(top, size.ToInches()), size.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddSquareAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength size, string? text = null, string? id = null) =>
+        AddSquareInches(pinX.ToInches(), pinY.ToInches(), size.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddSquareAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength size, string? text = null) =>
+        AddSquareAtPin(pinX, pinY, size, text, id);
+
+    /// <summary>Adds a circle. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="diameter">Circle diameter.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddCircle(OfficeLength left, OfficeLength top, OfficeLength diameter, string? text = null, string? id = null) =>
+        AddCircleInches(PinXFromLeft(left, diameter.ToInches()), PinYFromTop(top, diameter.ToInches()), diameter.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddCircleAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength diameter, string? text = null, string? id = null) =>
+        AddCircleInches(pinX.ToInches(), pinY.ToInches(), diameter.ToInches(), text, VisioMeasurementUnit.Inches, id);
+
+    internal VisioShape AddCircleAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength diameter, string? text = null) =>
+        AddCircleAtPin(pinX, pinY, diameter, text, id);
+
+    /// <summary>Adds a text box. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Text box width.</param>
+    /// <param name="height">Text box height.</param>
+    /// <param name="text">Optional text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddTextBox(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddTextBoxAtPin(OfficeLength.Inches(PinXFromLeft(left, width.ToInches())), OfficeLength.Inches(PinYFromTop(top, height.ToInches())), width, height, text, id);
+
+    internal VisioShape AddTextBoxAtPin(OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        id == null
+            ? AddTextBoxInches(pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches)
+            : AddTextBoxInches(id, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
+
+    internal VisioShape AddTextBoxAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddTextBoxAtPin(pinX, pinY, width, height, text, id);
+
+    /// <summary>Adds a shape that uses a document master. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="master">Master the shape instantiates.</param>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddShape(VisioMaster master, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddShapeInches(id ?? NextId(), master, PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
+
+    /// <summary>Adds a shape that uses a built-in or imported master by universal name. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="masterNameU">Universal name of the master.</param>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Shape width.</param>
+    /// <param name="height">Shape height.</param>
+    /// <param name="text">Optional shape text.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddShape(string masterNameU, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, string? id = null) =>
+        AddShapeInches(id ?? NextId(), masterNameU, PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
+
+    internal VisioShape AddShapeAtPin(string id, VisioMaster master, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddShapeInches(id, master, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
+
+    internal VisioShape AddShapeAtPin(string id, string masterNameU, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null) =>
+        AddShapeInches(id, masterNameU, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, VisioMeasurementUnit.Inches);
+
+    /// <summary>Adds an empty container. To place it by its centre instead, set <see cref="VisioShape.PinX"/> and <see cref="VisioShape.PinY"/> on the result.</summary>
+    /// <param name="left">Distance from the page's left edge to the shape's left edge.</param>
+    /// <param name="top">Distance from the page's top edge to the shape's top edge.</param>
+    /// <param name="width">Container width.</param>
+    /// <param name="height">Container height.</param>
+    /// <param name="text">Optional heading text.</param>
+    /// <param name="options">Optional container settings.</param>
+    /// <param name="id">Optional shape id; null assigns the next free id.</param>
+    public VisioShape AddContainer(OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height, string? text = null, VisioContainerOptions? options = null, string? id = null) =>
+        AddContainerInches(id ?? NextId(), PinXFromLeft(left, width.ToInches()), PinYFromTop(top, height.ToInches()), width.ToInches(), height.ToInches(), text, options);
+
+    internal VisioShape AddContainerAtPin(string id, OfficeLength pinX, OfficeLength pinY, OfficeLength width, OfficeLength height, string? text = null, VisioContainerOptions? options = null) =>
+        AddContainerInches(id, pinX.ToInches(), pinY.ToInches(), width.ToInches(), height.ToInches(), text, options);
 }

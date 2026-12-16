@@ -368,7 +368,7 @@ public sealed class HostConversionRouteTests {
             string pdf = Path.Combine(directory, "diagram.pdf");
             VisioDocument diagram = VisioDocument.Create();
             VisioPage page = diagram.AddPage("Topology", OfficeLength.Inches(8), OfficeLength.Inches(5));
-            page.Shapes.Add(new VisioShape("gateway") { Text = Marker });
+            page.AddRectangle(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), Marker, "gateway");
             await File.WriteAllBytesAsync(source, diagram.ToBytes());
 
             await ConvertAsync(source, pdf);

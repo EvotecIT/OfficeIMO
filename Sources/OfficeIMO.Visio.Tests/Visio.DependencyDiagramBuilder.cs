@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath)
                 .DependencyDiagram("Service Dependencies", diagram => diagram
                     .Theme(VisioStyleTheme.Fluent())
-                    .PageSize(4, 3)
+                    .PageSize(OfficeLength.Inches(4), OfficeLength.Inches(3))
                     .External("user", "Users")
                     .Component("web", "Web App")
                     .Component("api", "API")
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             Assert.True(page.Shapes.Single(shape => shape.Id == "api").PinX.ToInches() < page.Shapes.Single(shape => shape.Id == "db").PinX.ToInches());
             Assert.Equal(4, page.Connectors.Count);
             Assert.Contains(page.Connectors, connector => connector.Label == "Authorize" && connector.LinePattern == 2);
-            Assert.All(page.Connectors, connector => Assert.Equal(EndArrow.Triangle, connector.EndArrow));
+            Assert.All(page.Connectors, connector => Assert.Equal(OfficeLineMarkerKind.Triangle, connector.EndArrow));
 
             document.EnsureVisualQuality(new VisioDiagramQualityOptions {
                 CheckConnectorShapeIntersections = false,
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -198,7 +198,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(policy, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

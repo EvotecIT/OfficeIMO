@@ -93,7 +93,7 @@ namespace OfficeIMO.Visio.Stencils {
                 cell.FillColor = effectiveOptions.CellFillColor;
                 cell.LineColor = effectiveOptions.CellBorderColor;
                 cell.LineWeight = 0.01D;
-                page.Shapes.Add(cell);
+                page.ShapeList.Add(cell);
 
                 FitStencil(stencil, effectiveOptions, out double iconWidth, out double iconHeight);
                 double iconY = cellTop - 0.44D;

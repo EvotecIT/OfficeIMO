@@ -38,7 +38,7 @@ public sealed class VisioGeometryResizeValidationTests {
             if (creation) page = document.AddPage("Destination");
             string before = NativeParts(document);
             Assert.Throws<NotSupportedException>(() => {
-                if (creation) page.AddShape("instance", master!, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
+                if (creation) page.AddShapeAtPin("instance", master!, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
                 else page.ResizeShape(shape, OfficeLength.Inches(2), OfficeLength.Inches(2));
             });
             Assert.Equal(before, NativeParts(document));
@@ -86,7 +86,7 @@ public sealed class VisioGeometryResizeValidationTests {
             if (creation) page = document.AddPage("Destination");
             string before = NativeParts(document);
             Assert.Throws<NotSupportedException>(() => {
-                if (creation) page.AddShape("instance", master!, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
+                if (creation) page.AddShapeAtPin("instance", master!, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)));
                 else page.ResizeShape(shape, OfficeLength.Inches(2), OfficeLength.Inches(2));
             });
             Assert.Equal(before, NativeParts(document));
@@ -114,7 +114,7 @@ public sealed class VisioGeometryResizeValidationTests {
     }
 
     private static VisioDocument Load(string type, string cellName, bool missing = false, string? cache = null, string? controlFormula = null) {
-        var document = VisioDocument.Create(); var page = document.AddPage("Source"); page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        var document = VisioDocument.Create(); var page = document.AddPage("Source"); page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         using var bytes = new MemoryStream();
         byte[] packageBytes = document.ToBytes();
         bytes.Write(packageBytes, 0, packageBytes.Length);

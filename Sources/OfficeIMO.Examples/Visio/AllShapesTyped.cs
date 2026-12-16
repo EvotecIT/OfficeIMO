@@ -27,7 +27,9 @@ namespace OfficeIMO.Examples.Visio {
                 foreach (var c in candidates) if (File.Exists(c)) doc.ImportMasters(c);
             } catch { /* optional */ }
 
-            var page = doc.AddPage("All Shapes (Typed)", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0), scaleUnit: VisioMeasurementUnit.Centimeters);
+            var page = doc.AddPage("All Shapes (Typed)", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0));
+            page.DefaultUnit = VisioMeasurementUnit.Centimeters;
+            page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
 
             double y1 = 15;
             double y2 = 9;
@@ -56,7 +58,9 @@ namespace OfficeIMO.Examples.Visio {
             page.AddConnector(diamond, endShape, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left).LineColor = Color.DarkRed;
 
             // Page 3: connector variants (straight, right-angle, curved, dynamic)
-            var page3 = doc.AddPage("Connectors", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0), scaleUnit: VisioMeasurementUnit.Centimeters);
+            var page3 = doc.AddPage("Connectors", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21.0));
+            page3.DefaultUnit = VisioMeasurementUnit.Centimeters;
+            page3.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
             VisioShape MakeBox(double x, double y, double w, double h, string text, Color fill, Color line) {
                 var s = page3.AddRectangle(OfficeLength.Centimeters(x), OfficeLength.Centimeters(y), OfficeLength.Centimeters(w), OfficeLength.Centimeters(h), text);
                 s.FillColor = fill; s.LineColor = line; s.LineWeight = 0.02;

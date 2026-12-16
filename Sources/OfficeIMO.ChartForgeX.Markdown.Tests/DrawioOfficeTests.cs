@@ -196,8 +196,8 @@ public sealed class DrawioOfficeTests {
             Assert.True(from.PinX.ToInches() < to.PinX.ToInches());
             Assert.True(from.PinY.ToInches() > to.PinY.ToInches());
             var connector = Assert.Single(page.Connectors);
-            Assert.Same(from, connector.From);
-            Assert.Same(to, connector.To);
+            Assert.Same(from, connector.StartShape);
+            Assert.Same(to, connector.EndShape);
             Assert.Equal("Complete", connector.Label);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
             // The interior samples include each bend, including any rounded corners.

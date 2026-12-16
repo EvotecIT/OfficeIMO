@@ -18,8 +18,8 @@ internal sealed partial class VisioDrawingProjection {
                 AddPath(drawing, commands, default, connector.LineColor, weight,
                     OfficeStrokeDashStyleMapper.FromVisioLinePattern(connector.LinePattern), rounded: true);
             }
-            ProjectArrow(drawing, points, connector.BeginArrow, ArrowSize(connector, "BeginArrowSize"), true, connector.LineColor, weight, location);
-            ProjectArrow(drawing, points, connector.EndArrow, ArrowSize(connector, "EndArrowSize"), false, connector.LineColor, weight, location);
+            ProjectArrow(drawing, points, connector.BeginArrowCode, ArrowSize(connector, "BeginArrowSize"), true, connector.LineColor, weight, location);
+            ProjectArrow(drawing, points, connector.EndArrowCode, ArrowSize(connector, "EndArrowSize"), false, connector.LineColor, weight, location);
         }
         if (!string.IsNullOrEmpty(connector.Label)) {
             VisioRenderConnectorLabelPlacement label = VisioRenderLabelLayout.ResolveUnadjusted(connector, cached, projection);
@@ -37,7 +37,7 @@ internal sealed partial class VisioDrawingProjection {
             ambiguousNativeRoute ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None, location);
         // Padded pieces along the route are the link target; a thin line alone would be hard to activate.
         double reach = Math.Max(weight * 2D, 3D);
-        if (connector.Hyperlinks.Count > 0) ProjectLinks(drawing, connector.Hyperlinks, RouteLinkAreas(points, reach), location);
+        if (connector.HyperlinkList.Count > 0) ProjectLinks(drawing, connector.HyperlinkList, RouteLinkAreas(points, reach), location);
         ReportShapeData(connector.ShapeData.Count + connector.Data.Count, location);
         if (connector.PreservedShapeChildren.Any(entry => entry.RawElement != null))
             _report.Add("VISIO_DRAWING_CONNECTOR_CONTENT", "Opaque connector children are retained in the source but are not projected.", OfficeConversionLossKind.Omission, location);
@@ -89,12 +89,12 @@ internal sealed partial class VisioDrawingProjection {
         return marker != OfficeLineMarkerKind.None;
     }
 
-    private void ProjectArrow(OfficeDrawing drawing, List<OfficePoint> points, EndArrow? arrow, double size, bool start,
+    private void ProjectArrow(OfficeDrawing drawing, List<OfficePoint> points, int? arrow, double size, bool start,
         OfficeColor color, double weight, string location) {
-        if (!arrow.HasValue || arrow.Value == EndArrow.None) return;
+        if (!arrow.HasValue || arrow.Value == 0) return;
         var tuples = points.Select(point => (point.X, point.Y)).ToList();
         if (!OfficeGeometry.TryGetArrowheadSegment(tuples, start, out var tip, out var from)) return;
-        int kind = (int)arrow.Value;
+        int kind = arrow.Value;
         bool mapped = TryMapArrow(kind, out OfficeLineMarkerKind markerKind, out double widthRatio);
         if (!mapped) { markerKind = OfficeLineMarkerKind.Triangle; widthRatio = 0.75D; }
         double length = Math.Max(weight * 4D, 6D) * size;

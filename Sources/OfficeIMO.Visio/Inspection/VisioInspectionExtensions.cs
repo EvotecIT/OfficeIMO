@@ -48,7 +48,7 @@ namespace OfficeIMO.Visio {
                     master.StencilPreviewImageTarget,
                     master.StencilPreviewImageContentType,
                     master.StencilPreviewImageExtension,
-                    master.StencilPreviewImageByteLength))
+                    master.StencilPreviewImageLength))
                 .ToList()
                 .AsReadOnly();
 
@@ -183,7 +183,7 @@ namespace OfficeIMO.Visio {
                 connector.LineColor.ToString(),
                 connector.LinePattern,
                 connector.LineWeight,
-                connector.BeginArrow?.ToString(),
+                connector.StartArrow?.ToString(),
                 connector.EndArrow?.ToString(),
                 SortStrings(connector.LayerNames),
                 CreateShapeDataSnapshot(connector.ShapeData, ref remainingShapeDataRows),

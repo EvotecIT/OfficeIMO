@@ -88,7 +88,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private VisioStyleTheme _theme = VisioStyleTheme.Modern();
         private VisioFlowchartLayoutOptions _layoutOptions = new VisioFlowchartLayoutOptions();
         private VisioFlowchartLayout _layout = VisioFlowchartLayout.Vertical;
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private double _pageWidth = 8.5;
         private double _pageHeight = 11;
         private double _topMargin = 0.75;
@@ -107,13 +107,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _pageName = string.IsNullOrWhiteSpace(pageName) ? "Flowchart" : pageName;
         }
 
-        /// <summary>Sets the page size used by the generated flowchart page.</summary>
-        public VisioFlowchartBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioFlowchartBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -433,7 +434,7 @@ namespace OfficeIMO.Visio.Diagrams {
             VisioConnector connector = page.AddConnector(from, to, ConnectorKind.RightAngle, fromSide, toSide);
             connector.Label = edge.Label;
             _theme.Connector.ApplyTo(connector);
-            connector.EndArrow = EndArrow.Triangle;
+            connector.EndArrow = OfficeLineMarkerKind.Triangle;
 
             if (routeBranch) {
                 RouteBranchConnector(page, connector, branchRouteIndex);
@@ -463,8 +464,8 @@ namespace OfficeIMO.Visio.Diagrams {
 
         private VisioCalloutOptions CreateCalloutOptions() {
             VisioConnectorStyle leaderStyle = _theme.Connector.Clone();
-            leaderStyle.Kind = ConnectorKind.RightAngle;
-            leaderStyle.EndArrow = EndArrow.None;
+            leaderStyle.RoutingKind = ConnectorKind.RightAngle;
+            leaderStyle.EndArrow = OfficeLineMarkerKind.None;
             leaderStyle.LineWeight = Math.Max(0.012D, leaderStyle.LineWeight);
             VisioShapeStyle shapeStyle = _theme.Marker.Clone();
             shapeStyle.LineWeight = Math.Max(0.012D, shapeStyle.LineWeight);

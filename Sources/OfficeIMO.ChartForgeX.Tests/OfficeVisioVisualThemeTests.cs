@@ -51,7 +51,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Assert.Equal(page.Height.ToInches(), fill.Height.ToInches(), 6);
             Assert.Equal(page.Width.ToInches() / 2, fill.PinX.ToInches(), 6);
             Assert.Equal(page.Height.ToInches() / 2, fill.PinY.ToInches(), 6);
-            Assert.Equal(0, fill.LinePattern);
+            Assert.Equal(0, fill.NativeLinePattern);
             Assert.True(fill.Protection.LockSelect);
             foreach (var source in envelope.Nodes) {
                 var shape = page.Shapes.Single(item => item.Id == source.Id);

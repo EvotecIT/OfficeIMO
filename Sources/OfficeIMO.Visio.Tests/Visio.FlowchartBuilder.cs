@@ -29,8 +29,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains(profile.Usages, usage => usage.StencilId == "flow.decision" && usage.Count == 1);
             Assert.Equal(4, page.Connectors.Count);
             Assert.Contains(page.Connectors, connector => connector.Label == "No");
-            Assert.All(page.Connectors, connector => Assert.Equal(EndArrow.Triangle, connector.EndArrow));
-            Assert.All(page.Connectors, connector => Assert.Equal(ConnectorKind.RightAngle, connector.Kind));
+            Assert.All(page.Connectors, connector => Assert.Equal(OfficeLineMarkerKind.Triangle, connector.EndArrow));
+            Assert.All(page.Connectors, connector => Assert.Equal(ConnectorKind.RightAngle, connector.RoutingKind));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -150,7 +150,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -183,34 +183,14 @@ namespace OfficeIMO.Tests {
             Assert.Equal(target.PinY.ToInches(), explicitCallout.PinY.ToInches(), 6);
             Assert.Equal(target.Id, explicitCallout.CalloutTargetId);
             Assert.Equal(2.35, explicitCallout.Width.ToInches());
-            Assert.True(generatedCallout.PinX.ToInches() < page.FindShapeById("review")!.PinX.ToInches());
+            Assert.True(generatedCallout.PinX.ToInches() < page.GetShape("review")!.PinX.ToInches());
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void FlowchartBuilderKeepsCalloutPinsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .Flowchart("Metric Flow", flow => flow
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
-                    .Start("start", "Start")
-                    .Step("review", "Review")
-                    .Callout("review", "review-note", "Metric note", 8, 7, options => {
-                        options.Width = 3;
-                        options.Height = 1;
-                    }));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape callout = Assert.Single(page.Callouts());
-
-            Assert.Equal(8D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(7D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
-            Assert.Equal(3D.ToInches(VisioMeasurementUnit.Centimeters), callout.Width.ToInches(), 6);
         }
 
         [Fact]

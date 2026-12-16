@@ -106,7 +106,7 @@ public sealed class VisioSourceProducerCorpusTests {
 
             VisioComment root = page.AddComment(target,
                 "Review imported step", "Owner", "OW");
-            page.ReplyToComment(root.Id, "Reviewed",
+            page.ReplyToComment(root, "Reviewed",
                 new VisioCommentAuthor("Reviewer", "RV",
                     "reviewer@example.test"));
             Assert.Equal(2,

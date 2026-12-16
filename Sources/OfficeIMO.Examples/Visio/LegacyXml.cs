@@ -9,9 +9,9 @@ public static class LegacyXml {
         VisioPage page = document.AddPage("Workflow", OfficeLength.Inches(10), OfficeLength.Inches(7));
         var start = new VisioShape("1", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Start");
         var end = new VisioShape("2", OfficeLength.Inches(6), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "Finish");
-        page.Shapes.Add(start);
-        page.Shapes.Add(end);
-        page.Connectors.Add(new VisioConnector(start, end));
+        page.ShapeList.Add(start);
+        page.ShapeList.Add(end);
+        page.ConnectorList.Add(new VisioConnector(start, end));
 
         // Visio 2003 XML can't carry everything a modern drawing holds; this example accepts the reported loss.
         var accept = new VisioSaveOptions { LossPolicy = OfficeLossPolicy.Report };

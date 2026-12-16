@@ -22,8 +22,10 @@ namespace OfficeIMO.Visio.Stencils {
         /// </summary>
         /// <param name="path">Path to a Visio package.</param>
         /// <param name="options">Load options.</param>
-        public static VisioStencilCatalog Load(string path, VisioStencilPackageLoadOptions? options = null) {
+        /// <param name="cancellationToken">Cancels the load between masters.</param>
+        public static VisioStencilCatalog Load(string path, VisioStencilPackageLoadOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            cancellationToken.ThrowIfCancellationRequested();
             if (!File.Exists(path)) throw new FileNotFoundException("Visio package was not found.", path);
 
             options ??= new VisioStencilPackageLoadOptions();
@@ -49,6 +51,7 @@ namespace OfficeIMO.Visio.Stencils {
             VisioStencilCatalogBuilder builder = new(catalogName);
             HashSet<string> usedIds = new(StringComparer.OrdinalIgnoreCase);
             foreach (VisioAssets.MasterInfo master in VisioAssets.ListMasters(path)) {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!VisioMasterIdentity.MatchesAny(master, filter)) {
                     continue;
                 }
@@ -121,19 +124,20 @@ namespace OfficeIMO.Visio.Stencils {
 
         /// <summary>
         /// Loads multiple Visio packages into one catalog. Each shape retains its source package path so
-        /// <see cref="VisioStencilPageExtensions.AddStencilShape(VisioPage, VisioStencilShape, string, OfficeLength, OfficeLength, string?)"/>
+        /// <see cref="VisioStencilPageExtensions.AddStencilShape(VisioPage, VisioStencilShape, OfficeLength, OfficeLength, string?, string?)"/>
         /// can import the real master automatically.
         /// </summary>
         /// <param name="packagePaths">Package paths to load.</param>
         /// <param name="options">Load options applied to every package.</param>
-        public static VisioStencilCatalog LoadMany(IEnumerable<string> packagePaths, VisioStencilPackageLoadOptions? options = null) {
+        /// <param name="cancellationToken">Cancels the load between packages and masters.</param>
+        public static VisioStencilCatalog LoadMany(IEnumerable<string> packagePaths, VisioStencilPackageLoadOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(packagePaths);
 
             options ??= new VisioStencilPackageLoadOptions();
             VisioStencilCatalogBuilder builder = new(string.IsNullOrWhiteSpace(options.CatalogName) ? "Visio Packages" : options.CatalogName!);
             foreach (string packagePath in packagePaths.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase)) {
                 VisioStencilPackageLoadOptions packageOptions = CloneOptionsForPackage(options, packagePath);
-                VisioStencilCatalog catalog = Load(packagePath, packageOptions);
+                VisioStencilCatalog catalog = Load(packagePath, packageOptions, cancellationToken);
                 foreach (VisioStencilShape shape in catalog.Shapes) {
                     builder.Add(shape);
                 }
@@ -148,8 +152,10 @@ namespace OfficeIMO.Visio.Stencils {
         /// <param name="directoryPath">Directory containing `.vssx`, `.vstx`, or `.vsdx` packages.</param>
         /// <param name="options">Load options applied to every package.</param>
         /// <param name="recursive">Whether to search subdirectories.</param>
-        public static VisioStencilCatalog LoadDirectory(string directoryPath, VisioStencilPackageLoadOptions? options = null, bool recursive = false) {
-            return LoadMany(EnumeratePackageFiles(directoryPath, recursive), options);
+        /// <param name="cancellationToken">Cancels the load between packages and masters.</param>
+        public static VisioStencilCatalog LoadDirectory(string directoryPath, VisioStencilPackageLoadOptions? options = null, bool recursive = false,
+            CancellationToken cancellationToken = default) {
+            return LoadMany(EnumeratePackageFiles(directoryPath, recursive), options, cancellationToken);
         }
 
         /// <summary>
@@ -157,8 +163,11 @@ namespace OfficeIMO.Visio.Stencils {
         /// </summary>
         /// <param name="packagePath">Path to a Visio package.</param>
         /// <param name="options">Load options used for master filtering and unsupported-master inclusion.</param>
-        public static IReadOnlyList<VisioStencilPreviewImageData> ExtractPreviewImages(string packagePath, VisioStencilPackageLoadOptions? options = null) {
+        /// <param name="cancellationToken">Cancels the extraction between masters.</param>
+        public static IReadOnlyList<VisioStencilPreviewImageData> ExtractPreviewImages(string packagePath, VisioStencilPackageLoadOptions? options = null,
+            CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(packagePath);
+            cancellationToken.ThrowIfCancellationRequested();
             if (!File.Exists(packagePath)) throw new FileNotFoundException("Visio package was not found.", packagePath);
 
             options ??= new VisioStencilPackageLoadOptions();
@@ -178,12 +187,13 @@ namespace OfficeIMO.Visio.Stencils {
                 .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
             List<VisioStencilPreviewImageData> images = new();
             foreach (VisioAssets.MasterInfo master in masters) {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!masterContents.TryGetValue(master.Id, out VisioAssets.MasterContent? content)) {
                     continue;
                 }
 
                 VisioAssets.MasterRelationshipContent? relationship = FindPreviewImageRelationship(content);
-                if (relationship?.Data == null || relationship.Data.Length == 0) {
+                if (relationship?.Bytes == null || relationship.Bytes.Length == 0) {
                     continue;
                 }
 
@@ -192,25 +202,10 @@ namespace OfficeIMO.Visio.Stencils {
                     master.NameU,
                     master.Name,
                     CreatePreviewImage(relationship),
-                    relationship.Data));
+                    relationship.Bytes));
             }
 
             return images.AsReadOnly();
-        }
-
-        /// <summary>
-        /// Extracts embedded preview/icon image payloads from package-backed masters and saves them to a directory.
-        /// </summary>
-        /// <param name="packagePath">Path to a Visio package.</param>
-        /// <param name="outputDirectory">Directory that receives extracted preview/icon files.</param>
-        /// <param name="options">Load options used for master filtering and unsupported-master inclusion.</param>
-        public static IReadOnlyList<string> ExtractPreviewImagesToDirectory(string packagePath, string outputDirectory, VisioStencilPackageLoadOptions? options = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
-
-            return ExtractPreviewImages(packagePath, options)
-                .Select(image => image.SaveToDirectory(outputDirectory))
-                .ToList()
-                .AsReadOnly();
         }
 
         /// <summary>
@@ -325,7 +320,7 @@ namespace OfficeIMO.Visio.Stencils {
                 relationship.Target,
                 relationship.ContentType,
                 relationship.Extension,
-                relationship.Data?.LongLength,
+                relationship.Bytes?.LongLength,
                 relationship.IsExternal);
         }
 

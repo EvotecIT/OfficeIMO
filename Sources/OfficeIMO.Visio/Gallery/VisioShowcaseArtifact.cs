@@ -2,7 +2,7 @@ namespace OfficeIMO.Visio {
     /// <summary>
     /// Describes one generated Visio showcase artifact using a stable path relative to the showcase root.
     /// </summary>
-    public sealed class VisioShowcaseArtifact {
+    internal sealed class VisioShowcaseArtifact {
         internal VisioShowcaseArtifact(
             VisioShowcaseArtifactKind kind,
             string relativePath,

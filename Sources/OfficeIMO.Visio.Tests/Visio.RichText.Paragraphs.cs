@@ -51,7 +51,7 @@ public sealed class VisioRichTextParagraphTests {
     [InlineData(true)]
     public void ParagraphSectionChangesReachBothRenderersAndCopiesRemainIndependent(bool connector) {
         VisioDocument document = Synthetic(connector);
-        VisioPage copy = document.DuplicatePage(document.Pages[0], "Paragraph copy");
+        VisioPage copy = document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Paragraph copy" });
         byte[] originalRaster = copy.ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
         VisioShapeSheetSection section = Sections(document.Pages[0], connector).Single(section => section.Name is "Paragraph" or "Para");
         section.Rows.Single(row => row.Index == 9).SetCell("IndLeft", "0.75");

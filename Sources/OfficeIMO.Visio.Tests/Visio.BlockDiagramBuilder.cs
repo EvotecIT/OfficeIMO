@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, page.Connectors.Count(connector => connector.LinePattern == 1));
             Assert.Single(page.Connectors, connector => connector.LinePattern == 2);
             Assert.Contains(page.Connectors, connector => connector.Label == "Control");
-            Assert.All(page.Connectors, connector => Assert.Equal(EndArrow.Triangle, connector.EndArrow));
+            Assert.All(page.Connectors, connector => Assert.Equal(OfficeLineMarkerKind.Triangle, connector.EndArrow));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -154,36 +154,12 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void BlockDiagramBuilderKeepsRegionsAndCalloutsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .BlockDiagram("Metric Blocks", diagram => diagram
-                    .PageSize(20, 12, VisioMeasurementUnit.Centimeters)
-                    .Region("compute", "Compute", 0, 0, 2, 1)
-                    .Block("input", "Input", 0, 0)
-                    .Block("processor", "Processor", 1, 0)
-                    .Callout("processor", "processor-note", "Metric note", 9, 8, options => {
-                        options.Width = 3;
-                        options.Height = 1;
-                    }));
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape region = Assert.Single(page.Shapes, shape => shape.Id == "compute");
-            VisioShape processor = Assert.Single(page.Shapes, shape => shape.Id == "processor");
-            VisioShape callout = Assert.Single(page.Callouts());
-
-            Assert.True(Contains(region, processor));
-            Assert.Equal(9D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(8D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
-            Assert.Equal(3D.ToInches(VisioMeasurementUnit.Centimeters), callout.Width.ToInches(), 6);
         }
 
         [Fact]
@@ -212,11 +188,11 @@ namespace OfficeIMO.Tests {
             Assert.Equal(processor.PinY.ToInches(), explicitCallout.PinY.ToInches(), 6);
             Assert.Equal(processor.Id, explicitCallout.CalloutTargetId);
             Assert.Equal(2.4, explicitCallout.Width.ToInches());
-            Assert.True(generatedCallout.PinX.ToInches() < page.FindShapeById("input")!.PinX.ToInches());
+            Assert.True(generatedCallout.PinX.ToInches() < page.GetShape("input")!.PinX.ToInches());
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(processor, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

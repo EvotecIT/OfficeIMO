@@ -21,8 +21,8 @@ namespace OfficeIMO.Tests {
             shape1.Master = master1;
             shape2.Master = master2;
 
-            page.Shapes.Add(shape1);
-            page.Shapes.Add(shape2);
+            page.ShapeList.Add(shape1);
+            page.ShapeList.Add(shape2);
             document.Save();
 
             VisioDocument loaded = VisioDocument.Load(filePath);

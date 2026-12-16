@@ -35,7 +35,7 @@ namespace OfficeIMO.Examples.Visio {
                 IconMaxHeight = 0.66D
             });
 
-            VisioShape note = page.AddTextBox("source-packages", OfficeLength.Inches(page.Width.ToInches() / 2D), OfficeLength.Inches(0.36D), OfficeLength.Inches(page.Width.ToInches() - 1.2D), OfficeLength.Inches(0.28D), "Source packages: " + string.Join(", ", packagePaths.Select(Path.GetFileName)));
+            VisioShape note = page.AddTextBoxAtPin("source-packages", OfficeLength.Inches(page.Width.ToInches() / 2D), OfficeLength.Inches(0.36D), OfficeLength.Inches(page.Width.ToInches() - 1.2D), OfficeLength.Inches(0.28D), "Source packages: " + string.Join(", ", packagePaths.Select(Path.GetFileName)));
             note.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(8.2D),

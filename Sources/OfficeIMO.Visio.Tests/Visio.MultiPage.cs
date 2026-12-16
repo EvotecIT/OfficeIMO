@@ -20,14 +20,14 @@ namespace OfficeIMO.Tests {
                 firstShape.Name = "FirstShape";
                 VisioShape secondShape = new("2", OfficeLength.Inches(4), OfficeLength.Inches(3), OfficeLength.Inches(1.5), OfficeLength.Inches(1), "Second");
                 secondShape.Name = "SecondShape";
-                firstPage.Shapes.Add(firstShape);
-                firstPage.Shapes.Add(secondShape);
+                firstPage.ShapeList.Add(firstShape);
+                firstPage.ShapeList.Add(secondShape);
 
                 VisioConnector connector = new("C1", firstShape, secondShape) {
-                    Kind = ConnectorKind.RightAngle,
+                    RoutingKind = ConnectorKind.RightAngle,
                     Label = "Connector 1"
                 };
-                firstPage.Connectors.Add(connector);
+                firstPage.ConnectorList.Add(connector);
 
                 VisioPage secondPage = document.AddPage("Page2");
                 secondPage.ViewScale = 0.75;
@@ -36,8 +36,8 @@ namespace OfficeIMO.Tests {
 
                 VisioShape thirdShape = new("3", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "Third");
                 VisioShape fourthShape = new("4", OfficeLength.Inches(5), OfficeLength.Inches(1.5), OfficeLength.Inches(1.25), OfficeLength.Inches(1.25), "Fourth");
-                secondPage.Shapes.Add(thirdShape);
-                secondPage.Shapes.Add(fourthShape);
+                secondPage.ShapeList.Add(thirdShape);
+                secondPage.ShapeList.Add(fourthShape);
 
                 document.Save();
 
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(reloadedFirstPage.Connectors);
                 VisioConnector reloadedConnector = reloadedFirstPage.Connectors.Single();
                 Assert.Equal("C1", reloadedConnector.Id);
-                Assert.Equal(ConnectorKind.RightAngle, reloadedConnector.Kind);
+                Assert.Equal(ConnectorKind.RightAngle, reloadedConnector.RoutingKind);
                 Assert.Equal("Connector 1", reloadedConnector.Label);
                 Assert.Equal("1", reloadedConnector.From?.Id);
                 Assert.Equal("2", reloadedConnector.To?.Id);

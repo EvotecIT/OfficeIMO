@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Links", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
 
-            VisioShape start = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Start");
-            VisioShape finish = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Finish");
+            VisioShape start = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Start");
+            VisioShape finish = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Finish");
             VisioConnector connector = page.AddConnector(start, finish, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             connector.Label = "details";
 
@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             connector.AddHyperlink("https://example.org/connector", "Connector details");
 
             page.SelectWithHyperlink("https://github.com/EvotecIT/OfficeIMO").Fill(Color.LightYellow);
-            page.SelectConnectorsWithHyperlinks().EndArrow(EndArrow.Triangle);
+            page.SelectConnectorsWithHyperlinks().Arrows(null, OfficeLineMarkerKind.Triangle);
 
             Assert.Single(page.ShapesWithHyperlinks());
             Assert.Single(page.ShapesWithHyperlink("https://github.com/EvotecIT/OfficeIMO"));
@@ -60,8 +60,8 @@ namespace OfficeIMO.Tests {
                 VisioDocument document = VisioDocument.Create(filePath);
                 VisioPage source = document.AddPage("Overview", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
                 document.AddPage("Detail 2", OfficeLength.Inches(8.5), OfficeLength.Inches(6));
-                VisioShape start = source.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, source.DefaultUnit)), "Start");
-                VisioShape finish = source.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, source.DefaultUnit)), "Finish");
+                VisioShape start = source.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, source.DefaultUnit)), "Start");
+                VisioShape finish = source.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, source.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, source.DefaultUnit)), "Finish");
                 VisioConnector connector = source.AddConnector(start, finish, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
 
                 start.AddPageHyperlink("Detail 2", "Open detail");

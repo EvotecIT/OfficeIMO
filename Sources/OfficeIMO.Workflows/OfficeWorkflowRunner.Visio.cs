@@ -11,8 +11,8 @@ public sealed partial class OfficeWorkflowRunner {
         token.ThrowIfCancellationRequested();
         using var stream = new MemoryStream(input, writable: false);
         var loadOptions = new VisioLoadOptions {
+            MaxInputBytes = request.Limits.MaxInputBytes,
             Limits = {
-                MaxInputBytes = request.Limits.MaxInputBytes,
                 MaxLegacyXmlCharacters = request.Limits.MaxXmlCharactersInPart,
                 MaxPackageXmlCharacters = request.Limits.MaxXmlCharactersInPart
             },

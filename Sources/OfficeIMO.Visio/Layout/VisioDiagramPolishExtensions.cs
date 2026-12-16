@@ -44,8 +44,8 @@ namespace OfficeIMO.Visio {
                         resolvedOptions.ShapeFontInfo,
                         resolvedOptions.ShapeHorizontalPadding,
                         resolvedOptions.ShapeVerticalPadding,
-                        resolvedOptions.MinimumShapeWidth,
-                        resolvedOptions.MinimumShapeHeight);
+                        resolvedOptions.MinShapeWidth,
+                        resolvedOptions.MinShapeHeight);
                 }
             }
 
@@ -59,9 +59,9 @@ namespace OfficeIMO.Visio {
                         resolvedOptions.ConnectorLabelFontInfo,
                         resolvedOptions.ConnectorLabelHorizontalPadding,
                         resolvedOptions.ConnectorLabelVerticalPadding,
-                        resolvedOptions.MinimumConnectorLabelWidth,
-                        resolvedOptions.MinimumConnectorLabelHeight,
-                        resolvedOptions.MaximumConnectorLabelWidth);
+                        resolvedOptions.MinConnectorLabelWidth,
+                        resolvedOptions.MinConnectorLabelHeight,
+                        resolvedOptions.MaxConnectorLabelWidth);
                 }
             }
 

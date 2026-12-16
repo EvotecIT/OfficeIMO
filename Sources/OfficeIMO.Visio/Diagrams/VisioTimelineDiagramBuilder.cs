@@ -107,7 +107,7 @@ namespace OfficeIMO.Visio.Diagrams {
         private readonly HashSet<string> _shapeIds = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _nextCalloutIndexByTarget = new(StringComparer.Ordinal);
         private VisioStyleTheme _theme = VisioStyleTheme.Modern();
-        private VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
+        private readonly VisioMeasurementUnit _unit = VisioMeasurementUnit.Inches;
         private DateTime? _startDate;
         private DateTime? _endDate;
         private double _pageWidth = 14;
@@ -138,13 +138,14 @@ namespace OfficeIMO.Visio.Diagrams {
             _shapeIds.Add("timeline-end-label");
         }
 
-        /// <summary>Sets the page size used by the generated timeline page.</summary>
-        public VisioTimelineDiagramBuilder PageSize(double width, double height, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            ValidatePositive(width, nameof(width));
-            ValidatePositive(height, nameof(height));
-            _pageWidth = width;
-            _pageHeight = height;
-            _unit = unit;
+        /// <summary>Sets the size of the generated page.</summary>
+        /// <param name="width">Page width.</param>
+        /// <param name="height">Page height.</param>
+        public VisioTimelineDiagramBuilder PageSize(OfficeLength width, OfficeLength height) {
+            ValidatePositive(width.ToInches(), nameof(width));
+            ValidatePositive(height.ToInches(), nameof(height));
+            _pageWidth = width.ToInches();
+            _pageHeight = height.ToInches();
             return this;
         }
 
@@ -228,9 +229,10 @@ namespace OfficeIMO.Visio.Diagrams {
             return this;
         }
 
-        /// <summary>Adds a standard milestone.</summary>
-        public VisioTimelineDiagramBuilder Milestone(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
-            AddMilestone(id, date, text, VisioTimelineMilestoneKind.Milestone, placement);
+        /// <summary>Adds a milestone, a standard one unless <paramref name="kind"/> names another semantic kind.</summary>
+        public VisioTimelineDiagramBuilder Milestone(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto,
+            VisioTimelineMilestoneKind kind = VisioTimelineMilestoneKind.Milestone) =>
+            AddMilestone(id, date, text, kind, placement);
 
         /// <summary>Adds a release/delivery milestone.</summary>
         public VisioTimelineDiagramBuilder Release(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
@@ -244,8 +246,7 @@ namespace OfficeIMO.Visio.Diagrams {
         public VisioTimelineDiagramBuilder Risk(string id, DateTime date, string text, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) =>
             AddMilestone(id, date, text, VisioTimelineMilestoneKind.Risk, placement);
 
-        /// <summary>Adds a milestone with an explicit semantic kind.</summary>
-        public VisioTimelineDiagramBuilder AddMilestone(string id, DateTime date, string text, VisioTimelineMilestoneKind kind, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) {
+        private VisioTimelineDiagramBuilder AddMilestone(string id, DateTime date, string text, VisioTimelineMilestoneKind kind, VisioTimelinePlacement placement = VisioTimelinePlacement.Auto) {
             string normalizedId = RequireId(id, nameof(id), "Milestone id");
             if (IsTimelineItemIdInUse(normalizedId) || IsShapeIdInUse(normalizedId) || IsShapeIdInUse(GetMilestoneLabelId(normalizedId))) {
                 throw new ArgumentException($"A timeline item with shape id '{normalizedId}' already exists.", nameof(id));
@@ -538,8 +539,8 @@ namespace OfficeIMO.Visio.Diagrams {
         private VisioCalloutOptions CreateCalloutOptions() {
             return new VisioCalloutOptions {
                 ShapeStyle = _theme.Container.Clone(),
-                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, EndArrow.None) {
-                    Kind = ConnectorKind.RightAngle,
+                LeaderStyle = new VisioConnectorStyle(_theme.Connector.LineColor, Math.Max(0.012D, _theme.Connector.LineWeight), 2, OfficeLineMarkerKind.None) {
+                    RoutingKind = ConnectorKind.RightAngle,
                     TextStyle = _theme.Connector.TextStyle?.Clone()
                 },
                 RouteOffset = 0.08D

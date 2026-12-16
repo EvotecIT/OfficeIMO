@@ -22,7 +22,7 @@ internal static partial class VisioShapeResizing {
                 double x = w / master.WidthInches, y = h / master.HeightInches;
                 foreach (VisioShape child in children) {
                     (double cx, double cy) = FrameScale(child.Angle, x, y);
-                    candidate.Children.Add(Prepare(child, cx, cy, child.PinXInches * x, child.PinYInches * y, nodes, artwork, references[shape]));
+                    candidate.ChildList.Add(Prepare(child, cx, cy, child.PinXInches * x, child.PinYInches * y, nodes, artwork, references[shape]));
                 }
             }
         }

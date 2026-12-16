@@ -105,7 +105,7 @@ namespace OfficeIMO.Visio.Diagrams {
                 lifeline.LineColor = _theme.Connector.LineColor;
                 lifeline.LineWeight = Math.Max(0.006D, _theme.Connector.LineWeight * 0.75D);
                 lifeline.LinePattern = 2;
-                lifeline.EndArrow = EndArrow.None;
+                lifeline.EndArrow = OfficeLineMarkerKind.None;
                 page.AddToLayer(LifelineLayer, lifeline);
             }
         }

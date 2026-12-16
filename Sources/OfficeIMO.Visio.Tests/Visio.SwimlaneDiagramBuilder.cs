@@ -125,10 +125,8 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             loaded
-                .GetPage("Fulfillment", page => { page.MoveSwimlaneActivity("pick", "sales", "review", options => {
-                        options.AvoidShapes = false;
-                        options.ActivityGap = 0.18D;
-                    }); });
+                .GetPageWith("Fulfillment", page => page.MoveSwimlaneActivity("pick", "sales", "review",
+                    new VisioSwimlaneRelayoutOptions { AvoidShapes = false, ActivityGap = 0.18D }));
 
             VisioPage page = loaded.Pages[0];
             VisioShape pick = page.Shapes.Single(shape => shape.Id == "pick");
@@ -177,8 +175,8 @@ namespace OfficeIMO.Tests {
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(6, page.Shapes.Count);
-            Assert.True(page.FindShapeById("start")!.PinY.ToInches() > page.FindShapeById("work")!.PinY.ToInches());
-            Assert.True(page.FindShapeById("work")!.PinY.ToInches() > page.FindShapeById("done")!.PinY.ToInches());
+            Assert.True(page.GetShape("start")!.PinY.ToInches() > page.GetShape("work")!.PinY.ToInches());
+            Assert.True(page.GetShape("work")!.PinY.ToInches() > page.GetShape("done")!.PinY.ToInches());
             Assert.Empty(page.AnalyzeVisualQuality().Select(issue => issue.ToString()));
         }
 
@@ -245,7 +243,7 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, callout));
             Assert.Same(target, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
             Assert.Contains("Annotations", leader.LayerNames);
             Assert.Equal(leader.Id, callout.GetUserCellValue("OfficeIMO.CalloutLeaderId"));
 
@@ -289,36 +287,10 @@ namespace OfficeIMO.Tests {
 
             VisioConnector leader = Assert.Single(page.Connectors, connector => ReferenceEquals(connector.From, explicitCallout));
             Assert.Same(approved, leader.To);
-            Assert.Equal(EndArrow.None, leader.EndArrow);
+            Assert.Equal(OfficeLineMarkerKind.None, leader.EndArrow);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
-        }
-
-        [Fact]
-        public void SwimlaneDiagramBuilderKeepsBandsAndCalloutsInMetricPageUnits() {
-            VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
-                .SwimlaneDiagram("Metric Swimlane", swim => {
-                    swim.PageSize(20, 12, VisioMeasurementUnit.Centimeters);
-                    swim.GridSize(4, 2, 2, 1);
-                    swim.Lane("sales", "Sales");
-                    swim.Phase("review", "Review");
-                    swim.Step("qualify", "Qualify", "sales", "review");
-                    swim.Callout("qualify", "qualify-note", "Metric note", 9, 7, options => {
-                        options.Width = 3;
-                        options.Height = 1;
-                    }); });
-
-            VisioPage page = Assert.Single(document.Pages);
-            VisioShape laneHeader = Assert.Single(page.Shapes, shape => shape.Id == "lane-header-sales");
-            VisioShape activity = Assert.Single(page.Shapes, shape => shape.Id == "qualify");
-            VisioShape callout = Assert.Single(page.Callouts());
-
-            Assert.Equal(2D.ToInches(VisioMeasurementUnit.Centimeters), laneHeader.Width.ToInches(), 6);
-            Assert.Equal(2D.ToInches(VisioMeasurementUnit.Centimeters), laneHeader.Height.ToInches(), 6);
-            Assert.InRange(activity.PinX.ToInches(), 0D, page.Width.ToInches());
-            Assert.Equal(9D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinX.ToInches(), 6);
-            Assert.Equal(7D.ToInches(VisioMeasurementUnit.Centimeters), callout.PinY.ToInches(), 6);
         }
 
         [Fact]

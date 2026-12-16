@@ -20,13 +20,14 @@ public static partial class VisioImageExportExtensions {
         return result;
     }
 
-    /// <summary>Renders the page asynchronously. The result carries the diagnostics the report is built from.</summary>
-    public static Task<OfficeImageExportResult> ToImageAsync(this VisioPage page,
-        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImageAsync(options, "Visio", () => {
-            cancellationToken.ThrowIfCancellationRequested();
-            return CreateImageExportOperation(page, options).ExportAsync(cancellationToken);
-        });
+    /// <summary>Renders the page asynchronously and returns the encoded image with its fidelity report.</summary>
+    public static async Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync(this VisioPage page,
+        VisioImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        OfficeImageExportResult image = await CreateImageExportOperation(page, options).ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<OfficeImageExportResult>(image, OfficeImageExportEvidence.CreateReport("Visio", image, timer.Elapsed));
+    }
 
     /// <summary>Writes the page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this VisioPage page, string path, VisioImageExportOptions? options = null,

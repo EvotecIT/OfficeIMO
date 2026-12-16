@@ -163,7 +163,7 @@ namespace OfficeIMO.Visio.Stencils {
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
-            page.Shapes.Add(shape);
+            page.ShapeList.Add(shape);
         }
 
         private static void AddCatalogFooter(VisioPage page, VisioStencilCatalog catalog, GalleryPageGroup group, VisioStencilGalleryDocumentOptions options, int pageIndex, int pageCount) {

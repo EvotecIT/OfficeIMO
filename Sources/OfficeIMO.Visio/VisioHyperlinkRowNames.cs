@@ -10,10 +10,10 @@ internal static class VisioHyperlinkRowNames {
 
     /// <summary>Uses the writer's resolved master while retaining the corresponding nested master shape.</summary>
     internal static IList<VisioHyperlink>? FromMaster(VisioShape shape, VisioMaster? master) =>
-        (shape.MasterShape ?? master?.Shape ?? shape.Master?.Shape)?.Hyperlinks;
+        (shape.MasterShape ?? master?.Shape ?? shape.Master?.Shape)?.HyperlinkList;
 
     internal static IList<VisioHyperlink>? Inherited(VisioConnector connector, VisioDocument? document) =>
-        document?.ResolveEffectiveMaster(connector)?.Shape.Hyperlinks;
+        document?.ResolveEffectiveMaster(connector)?.Shape.HyperlinkList;
 
     /// <summary>
     /// Keeps explicit names and indexed unnamed source rows; generated names avoid all local

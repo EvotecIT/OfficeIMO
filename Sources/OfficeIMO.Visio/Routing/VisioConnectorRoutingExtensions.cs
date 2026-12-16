@@ -42,7 +42,7 @@ namespace OfficeIMO.Visio {
 
             connector.Waypoints.Clear();
             foreach (VisioConnectorWaypoint waypoint in replacement) connector.Waypoints.Add(waypoint);
-            connector.Kind = ConnectorKind.RightAngle;
+            connector.RoutingKind = ConnectorKind.RightAngle;
             connector.PreservedGeometrySections.Clear();
             return connector;
         }
@@ -235,7 +235,7 @@ namespace OfficeIMO.Visio {
             ArgumentNullException.ThrowIfNull(connector);
 
             connector.Waypoints.Clear();
-            connector.Kind = ConnectorKind.Dynamic;
+            connector.RoutingKind = ConnectorKind.Dynamic;
             connector.PreservedGeometrySections.Clear();
             return connector;
         }

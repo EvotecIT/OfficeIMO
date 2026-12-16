@@ -28,18 +28,18 @@ namespace OfficeIMO.Examples.Visio {
                 LineWeight = 0.025
             };
             
-            page.Shapes.Add(start);
-            page.Shapes.Add(end);
+            page.ShapeList.Add(start);
+            page.ShapeList.Add(end);
             
             var connector = new VisioConnector(start, end) {
                 LineColor = Color.Blue,
                 LineWeight = 0.02,
-                Kind = ConnectorKind.RightAngle,
-                BeginArrow = EndArrow.Arrow,
-                EndArrow = EndArrow.Triangle,
+                Kind = OfficeConnectorKind.Elbow,
+                StartArrow = OfficeLineMarkerKind.Arrow,
+                EndArrow = OfficeLineMarkerKind.Triangle,
                 Label = "Start to End"
             };
-            page.Connectors.Add(connector);
+            page.ConnectorList.Add(connector);
             
             document.Save();
 

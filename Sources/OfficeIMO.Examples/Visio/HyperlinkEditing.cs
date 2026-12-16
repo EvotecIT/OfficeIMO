@@ -27,8 +27,8 @@ namespace OfficeIMO.Examples.Visio {
             apiToRunbook.PlaceLabel(0.5, 0, 0.25);
             apiToRunbook.AddHyperlink("https://example.org/runbook", "Runbook");
 
-            page.SelectWithHyperlinks().Stroke(Color.DodgerBlue, 0.02);
-            page.SelectConnectorsWithHyperlinks().EndArrow(EndArrow.Triangle);
+            page.SelectWithHyperlinks().Stroke(Color.DodgerBlue, OfficeLength.Inches(0.02));
+            page.SelectConnectorsWithHyperlinks().Arrows(null, OfficeLineMarkerKind.Triangle);
 
             document.Save();
 

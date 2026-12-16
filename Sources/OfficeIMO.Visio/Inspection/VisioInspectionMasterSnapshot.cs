@@ -51,7 +51,7 @@ namespace OfficeIMO.Visio {
             StencilPreviewImageTarget = stencilPreviewImageTarget;
             StencilPreviewImageContentType = stencilPreviewImageContentType;
             StencilPreviewImageExtension = stencilPreviewImageExtension;
-            StencilPreviewImageByteLength = stencilPreviewImageByteLength;
+            StencilPreviewImageLength = stencilPreviewImageByteLength;
         }
 
         /// <summary>Master identifier.</summary>
@@ -124,6 +124,6 @@ namespace OfficeIMO.Visio {
         public string? StencilPreviewImageExtension { get; }
 
         /// <summary>Preview image byte length, when known.</summary>
-        public long? StencilPreviewImageByteLength { get; }
+        public long? StencilPreviewImageLength { get; }
     }
 }

@@ -15,18 +15,18 @@ namespace OfficeIMO.Visio {
 
             string contentType = ResolveContentType(relationship);
             if (IsBrowserRenderable(contentType, relationship.Extension)) {
-                image = new VisioPreviewImage(contentType, relationship.Data!);
+                image = new VisioPreviewImage(contentType, relationship.Bytes!);
                 return true;
             }
 
-            if (OfficeRasterImageDecoder.TryDecode(relationship.Data, out OfficeRasterImage? builtInRaster) &&
+            if (OfficeRasterImageDecoder.TryDecode(relationship.Bytes, out OfficeRasterImage? builtInRaster) &&
                 builtInRaster != null) {
                 image = new VisioPreviewImage("image/png", OfficePngWriter.Encode(builtInRaster));
                 return true;
             }
 
             if (TryDecodeCaller(
-                    relationship.Data!,
+                    relationship.Bytes!,
                     relationship.ContentType,
                     imageCodec,
                     diagnostics,
@@ -57,14 +57,14 @@ namespace OfficeIMO.Visio {
                 return false;
             }
 
-            if (OfficeRasterImageDecoder.TryDecode(relationship.Data, out OfficeRasterImage? raster) && raster != null) {
+            if (OfficeRasterImageDecoder.TryDecode(relationship.Bytes, out OfficeRasterImage? raster) && raster != null) {
                 image = raster;
                 return true;
             }
 
             if (IsSvgRelationship(relationship) &&
                 VisioSvgPreviewRasterizer.TryRasterize(
-                    relationship.Data,
+                    relationship.Bytes,
                     href => TryResolveRelatedImage(shape, relationship, href),
                     outlineFont,
                     fonts,
@@ -80,7 +80,7 @@ namespace OfficeIMO.Visio {
             }
 
             if (TryDecodeCaller(
-                    relationship.Data!,
+                    relationship.Bytes!,
                     relationship.ContentType,
                     imageCodec,
                     diagnostics,
@@ -120,7 +120,7 @@ namespace OfficeIMO.Visio {
             string? normalizedTarget = hasTarget ? NormalizePath(target!) : null;
 
             relationship = shape.Master.RawMasterRelationships
-                .Where(item => !item.IsExternal && item.Data != null && item.Data.Length > 0)
+                .Where(item => !item.IsExternal && item.Bytes != null && item.Bytes.Length > 0)
                 .Where(item => !hasRelationshipId || string.Equals(item.Id, relationshipId, StringComparison.OrdinalIgnoreCase))
                 .Where(item => !hasTarget || string.Equals(NormalizePath(item.Target), normalizedTarget, StringComparison.OrdinalIgnoreCase))
                 .OrderBy(item => item.Id, StringComparer.OrdinalIgnoreCase)
@@ -133,13 +133,13 @@ namespace OfficeIMO.Visio {
             return relationship.Type.EndsWith("/image", StringComparison.OrdinalIgnoreCase) ||
                    OfficeSvgImageRenderer.TryResolveEmbeddableContentType(
                        relationship.ContentType,
-                       relationship.Data,
+                       relationship.Bytes,
                        GetRelationshipImageName(relationship),
                        out _) ||
                    (!string.IsNullOrWhiteSpace(relationship.ContentType) &&
                     relationship.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) ||
                    OfficeImageInfo.IsBrowserPreviewSafeExtension(Path.GetExtension(relationship.Target)) ||
-                   OfficeRasterImageDecoder.TryDecode(relationship.Data, out _);
+                   OfficeRasterImageDecoder.TryDecode(relationship.Bytes, out _);
         }
 
         private static bool TryDecodeCaller(
@@ -191,7 +191,7 @@ namespace OfficeIMO.Visio {
         private static string ResolveContentType(VisioAssets.MasterRelationshipContent relationship) {
             return OfficeSvgImageRenderer.TryResolveEmbeddableContentType(
                 relationship.ContentType,
-                relationship.Data,
+                relationship.Bytes,
                 GetRelationshipImageName(relationship),
                 out string contentType)
                 ? contentType
@@ -223,11 +223,11 @@ namespace OfficeIMO.Visio {
             string hrefFileName = Path.GetFileName(normalizedHref);
 
             VisioAssets.MasterRelationshipContent? match = shape.Master.RawMasterRelationships
-                .Where(item => !item.IsExternal && item.Data != null && item.Data.Length > 0 && !ReferenceEquals(item, svgRelationship))
+                .Where(item => !item.IsExternal && item.Bytes != null && item.Bytes.Length > 0 && !ReferenceEquals(item, svgRelationship))
                 .Where(IsImageRelationship)
                 .FirstOrDefault(item => MatchesImageHref(item, normalizedHref, relativeToSvg, hrefFileName));
 
-            return match?.Data;
+            return match?.Bytes;
         }
 
         private static bool MatchesImageHref(VisioAssets.MasterRelationshipContent relationship, string normalizedHref, string relativeToSvg, string hrefFileName) {

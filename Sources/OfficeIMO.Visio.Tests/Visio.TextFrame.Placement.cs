@@ -76,7 +76,7 @@ public sealed class VisioTextFramePlacementTests {
             Frame(0.5, 0.5, 1.5, 0.5, 1.5, 0.25, -Math.PI / 2, inherited: true) + Text(rich: false), master: "1");
         VisioDocument document = Load(master, instance);
         VisioPage scaledPage = document.AddPage("Scaled").Size(OfficeLength.Inches(8), OfficeLength.Inches(8));
-        VisioShape scaled = scaledPage.AddShape("scaled", document.Masters.Single(), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, scaledPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, scaledPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, scaledPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, scaledPage.DefaultUnit)));
+        VisioShape scaled = scaledPage.AddShapeAtPin("scaled", document.Masters.Single(), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, scaledPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, scaledPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, scaledPage.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, scaledPage.DefaultUnit)));
         Assert.Equal(3, scaled.TextStyle!.TextPinX);
         Assert.Equal(1.5, scaled.TextStyle.TextPinY);
         Assert.Equal(2, scaled.TextStyle.TextWidth);
@@ -84,8 +84,8 @@ public sealed class VisioTextFramePlacementTests {
         Assert.Equal(2, scaled.TextStyle.TextLocPinX);
         Assert.Equal(0.375, scaled.TextStyle.TextLocPinY);
         foreach (VisioPage page in document.Pages.ToArray()) {
-            page.SelectShapes(_ => true).Duplicate(new VisioShapeDuplicationOptions { OffsetX = 0, OffsetY = 0 });
-            document.DuplicatePage(page, page.Name + " copy");
+            page.SelectShapes(_ => true).Duplicate(new VisioShapeDuplicationOptions { OffsetX = OfficeLength.Inches(0), OffsetY = OfficeLength.Inches(0) });
+            document.DuplicatePage(page, new VisioPageDuplicationOptions { Name = page.Name + " copy" });
         }
         foreach (VisioDocument candidate in Reopened(document)) {
             foreach (VisioPage page in candidate.Pages)
@@ -115,7 +115,7 @@ public sealed class VisioTextFramePlacementTests {
         };
         VisioMaster master = document.RegisterMaster("Authored frame", blueprint);
         VisioPage page = document.AddPage("Authored").Size(OfficeLength.Inches(8), OfficeLength.Inches(8));
-        VisioShape instance = page.AddShape("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
+        VisioShape instance = page.AddShapeAtPin("instance", master, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
         Assert.NotNull(instance.TextStyle);
         Assert.NotSame(blueprint.TextStyle, instance.TextStyle);
         foreach (VisioDocument candidate in Reopened(document)) {
@@ -214,6 +214,6 @@ public sealed class VisioTextFramePlacementTests {
             Assert.True(Math.Abs(degrees) == 90 ? bottom - top > right - left : right - left > bottom - top,
                 "Text background orientation does not match the page text frame.");
         });
-        Assert.Equal(before, page.OwnerDocument.ToVdx().Value);
+        Assert.Equal(before, page.OwnerDocument!.ToVdx().Value);
     }
 }

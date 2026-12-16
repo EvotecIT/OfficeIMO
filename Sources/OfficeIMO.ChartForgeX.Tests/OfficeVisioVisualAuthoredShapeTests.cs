@@ -86,7 +86,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal(OfficeAlignment.Right, text?.HorizontalAlignment);
         Assert.Equal(OfficeTextVerticalAlignment.Bottom, text?.VerticalAlignment);
         var connector = Assert.Single(page.Connectors);
-        Assert.Equal(4d / 120, connector.LineWeight, 6);
+        Assert.Equal(4d / 120, connector.StrokeWidth.ToInches(), 6);
         Assert.Equal(textOverride ? OfficeColor.FromRgb(204, 0, 51) : OfficeColor.FromRgb(18, 52, 86), connector.TextStyle?.Color);
     }
 
@@ -105,10 +105,10 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var point = Assert.Single(page.Shapes, item => item.Id == "api");
-        Assert.Same(point, Assert.Single(page.Connectors).From);
+        Assert.Same(point, Assert.Single(page.Connectors).StartShape);
         Assert.True(string.IsNullOrEmpty(point.Text));
         Assert.Equal(0, point.FillPattern);
-        Assert.Equal(0, point.LinePattern);
+        Assert.Equal(0, point.NativeLinePattern);
     }
 
     [Fact]
@@ -118,9 +118,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var result = envelope.ToVisio(new OfficeVisioVisualOptions { LayoutMode = OfficeVisioVisualLayoutMode.Preserve });
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var link = Assert.Single(page.Connectors);
-        Assert.Equal("api", link.From!.Id);
-        Assert.Equal("database", link.To!.Id);
-        Assert.Equal(0, link.LinePattern);
+        Assert.Equal("api", link.StartShape!.Id);
+        Assert.Equal("database", link.EndShape!.Id);
+        Assert.Equal(0, link.NativeLinePattern);
         Assert.True(string.IsNullOrEmpty(link.Label));
     }
 
@@ -138,8 +138,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var page = Assert.Single(copy.Pages);
         Assert.Contains(page.Shapes, shape => shape.Id == "api" && shape.MasterNameU == "Ellipse" && shape.Text == "API");
         Assert.Contains(page.Shapes, shape => shape.Id == "database" && shape.MasterNameU == "Diamond");
-        Assert.Equal("api", Assert.Single(page.Connectors).From!.Id);
-        Assert.Equal("database", Assert.Single(page.Connectors).To!.Id);
+        Assert.Equal("api", Assert.Single(page.Connectors).StartShape!.Id);
+        Assert.Equal("database", Assert.Single(page.Connectors).EndShape!.Id);
 
         using var package = Package.Open(new MemoryStream(bytes), FileMode.Open, FileAccess.Read);
         using var part = package.GetPart(new Uri("/visio/pages/page1.xml", UriKind.Relative)).GetStream();
@@ -190,7 +190,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var shape = Assert.Single(page.Shapes, item => item.Id == "api");
         Assert.Equal(0, shape.FillPattern);
-        Assert.Equal(0, shape.LinePattern);
+        Assert.Equal(0, shape.NativeLinePattern);
         Assert.Equal(text, shape.Text ?? string.Empty);
         using var package = new System.IO.Compression.ZipArchive(new MemoryStream(result.Document.ToBytes()));
         using var stream = package.GetEntry("visio/pages/page1.xml")!.Open();
@@ -216,7 +216,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var reopened = VisioDocument.Load(new MemoryStream(result.Document.ToBytes()));
         var page = Assert.Single(reopened.Pages);
         Assert.Contains(page.Shapes, shape => shape.Id == "api" && shape.MasterNameU == "Process" && shape.Text == "API");
-        Assert.Equal("api", Assert.Single(page.Connectors).From!.Id);
+        Assert.Equal("api", Assert.Single(page.Connectors).StartShape!.Id);
     }
 
     [Theory]

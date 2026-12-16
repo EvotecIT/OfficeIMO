@@ -20,7 +20,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             if (!edges.TryGetValue(connector.Id, out var edge)) continue;
             if (edge.Topology!.Opacity == 0) {
                 connector.LinePattern = 0;
-                connector.BeginArrow = connector.EndArrow = EndArrow.None;
+                connector.BeginArrowCode = connector.EndArrowCode = 0;
                 connector.Label = string.Empty;
                 continue;
             }

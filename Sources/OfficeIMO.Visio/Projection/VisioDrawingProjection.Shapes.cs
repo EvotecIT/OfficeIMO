@@ -33,7 +33,7 @@ internal sealed partial class VisioDrawingProjection {
                     x, y, frame.ContentWidth * projection.GeometryDensity, frame.ContentHeight * projection.GeometryDensity,
                     frame.Angle, 10D, location);
             }
-            ProjectLinks(drawing, shape.Hyperlinks, ShapeCorners(shape, projection, transform), location);
+            ProjectLinks(drawing, shape.HyperlinkList, ShapeCorners(shape, projection, transform), location);
             ReportShapeData(shape.ShapeData.Count + shape.Data.Count, location);
             if (shape.PreservedShapeChildren.Any(entry => entry.RawElement != null && entry.RawElement.Name.LocalName != "ForeignData"
                 && !IsProjectedSection(entry.RawElement)))

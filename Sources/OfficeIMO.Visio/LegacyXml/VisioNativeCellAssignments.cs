@@ -12,7 +12,7 @@ internal static class VisioNativeCellAssignments {
         }
         AddTextBackgroundAssignments(addresses, shape.TextStyle);
         AddFontAssignments(addresses, shape.TextStyle, shape.CharacterSectionSource?.Source);
-        AddHyperlinkAssignments(addresses, shape.Hyperlinks, VisioHyperlinkRowNames.Inherited(shape, document));
+        AddHyperlinkAssignments(addresses, shape.HyperlinkList, VisioHyperlinkRowNames.Inherited(shape, document));
         if (shape.NativeLayerMembership?.ProducerStateReplaced == true) addresses.Add("Cell[N=LayerMember]");
         return addresses;
     }
@@ -21,7 +21,7 @@ internal static class VisioNativeCellAssignments {
         var addresses = ForData(connector.ShapeData, connector.ShapeDataSectionName);
         AddTextBackgroundAssignments(addresses, connector.TextStyle);
         AddFontAssignments(addresses, connector.TextStyle, connector.CharacterSectionSource?.Source);
-        AddHyperlinkAssignments(addresses, connector.Hyperlinks, VisioHyperlinkRowNames.Inherited(connector, document));
+        AddHyperlinkAssignments(addresses, connector.HyperlinkList, VisioHyperlinkRowNames.Inherited(connector, document));
         if (connector.NativeLayerMembership?.ProducerStateReplaced == true) addresses.Add("Cell[N=LayerMember]");
         return addresses;
     }
