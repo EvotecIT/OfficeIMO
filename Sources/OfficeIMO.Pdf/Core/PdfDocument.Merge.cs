@@ -13,10 +13,12 @@ public sealed partial class PdfDocument {
         Guard.NotNull(document, nameof(document));
         if (options is null) {
             cancellationToken.ThrowIfCancellationRequested();
-            Adopt(MergeWith(document, ReadOptions, cancellationToken));
+            using PdfDocument merged = MergeWith(document, ReadOptions, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            Adopt(merged);
             return;
         }
-        AdoptMerge(MergeResult(options, new[] { this, document }, cancellationToken), options);
+        AdoptMerge(MergeResult(options, new[] { this, document }, cancellationToken), options, cancellationToken);
     }
 
     /// <summary>Appends the pages of <paramref name="documents"/>, in order, to the end of this document. The appended documents do not change.</summary>
@@ -25,8 +27,15 @@ public sealed partial class PdfDocument {
     /// <param name="cancellationToken">Cancels input enumeration, rewriting and the structure readback before this document changes.</param>
     public void Append(IEnumerable<PdfDocument> documents, PdfMergeOptions? options = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(documents, nameof(documents));
+        cancellationToken.ThrowIfCancellationRequested();
+        using IEnumerator<PdfDocument> remaining = documents.GetEnumerator();
+        if (!remaining.MoveNext()) {
+            cancellationToken.ThrowIfCancellationRequested();
+            return;
+        }
+
         options ??= new PdfMergeOptions();
-        AdoptMerge(MergeResult(options, Prepend(this, documents), cancellationToken), options);
+        AdoptMerge(MergeResult(options, Prepend(this, remaining), cancellationToken), options, cancellationToken);
     }
 
     /// <summary>Appends the pages of a PDF held in memory to the end of this document.</summary>
@@ -61,22 +70,29 @@ public sealed partial class PdfDocument {
     private void AppendBytes(byte[] pdf, PdfMergeOptions? options, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (options is null) {
-            Adopt(MergeWith(pdf, ReadOptions));
+            using PdfDocument merged = MergeWith(pdf, ReadOptions, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            Adopt(merged);
             return;
         }
 
         using PdfDocument appended = PdfDocument.LoadOwned(pdf, null, cancellationToken);
-        AdoptMerge(MergeResult(options, new[] { this, appended }, cancellationToken), options);
+        AdoptMerge(MergeResult(options, new[] { this, appended }, cancellationToken), options, cancellationToken);
     }
 
-    private void AdoptMerge(PdfMergeResult result, PdfMergeOptions options) {
-        Adopt(result.RequireValue());
+    private void AdoptMerge(PdfMergeResult result, PdfMergeOptions options, CancellationToken cancellationToken) {
+        using PdfDocument merged = result.RequireValue();
+        cancellationToken.ThrowIfCancellationRequested();
         options.OnReport?.Invoke(result.Report);
+        cancellationToken.ThrowIfCancellationRequested();
+        Adopt(merged);
     }
 
-    private static IEnumerable<PdfDocument> Prepend(PdfDocument first, IEnumerable<PdfDocument> rest) {
+    private static IEnumerable<PdfDocument> Prepend(PdfDocument first, IEnumerator<PdfDocument> rest) {
         yield return first;
-        foreach (PdfDocument document in rest) yield return document;
+        do {
+            yield return rest.Current;
+        } while (rest.MoveNext());
     }
 
     /// <summary>Merges loaded or generated documents using an explicit structure policy.</summary>

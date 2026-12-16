@@ -600,13 +600,14 @@ public sealed partial class PdfDocument {
         return TryMutationOperation("Merge documents", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.MergeDocuments, _ => MergeWith(document, options ?? ReadOptions), options: options);
     }
 
-    private PdfDocument MergeWith(byte[] pdf, PdfLoadOptions targetReadOptions) {
-        byte[] input = GetBytesForOperation();
+    private PdfDocument MergeWith(byte[] pdf, PdfLoadOptions targetReadOptions, CancellationToken cancellationToken = default) {
+        byte[] input = GetBytesForOperation(cancellationToken);
         PdfMergeResult result = PdfMerger.MergeOwned(
             new[] { input, pdf },
             new[] { targetReadOptions, PdfLoadOptions.Default },
-            new Func<PdfReadDocument>?[] { GetOpenedReadDocumentFactory(targetReadOptions), null });
-        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument());
+            new Func<PdfReadDocument>?[] { GetOpenedReadDocumentFactory(targetReadOptions, cancellationToken), null },
+            cancellationToken);
+        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument(cancellationToken), cancellationToken);
     }
 
     /// <summary>
