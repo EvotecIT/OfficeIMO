@@ -2117,7 +2117,7 @@ namespace OfficeIMO.Word.Html {
                         SetOutputAttribute(listEl, "style", $"list-style-type:{listStyle}", "List:style");
                     }
                     if (options.IncludeListDefinitions) {
-                        ApplyListDefinition(listEl, listInfo, listStyle, listDefinitions);
+                        ApplyListDefinition(listEl, listInfo, listStyle, listDefinitions, options.AltChunkDepth > 0);
                     }
                     if (items.Count > 0) {
                         items.Peek().AppendChild(listEl);
@@ -2569,7 +2569,7 @@ namespace OfficeIMO.Word.Html {
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
-            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, cancellationToken);
+            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, options.AltChunkDepth > 0, cancellationToken);
             ResolveBookmarkIds(htmlDoc, document);
 
             using var outputWriter = new BoundedHtmlWriter(

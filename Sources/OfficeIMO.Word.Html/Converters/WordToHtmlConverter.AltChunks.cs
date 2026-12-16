@@ -66,6 +66,7 @@ namespace OfficeIMO.Word.Html {
                     // Word reads the chunk's own charset declaration, so a chunk saved in a legacy code page keeps its letters.
                     using var stream = ReadChunk(chunk, options, cancellationToken);
                     AppendAltChunkHtml(htmlDoc, wrapper, HtmlTextIO.Read(stream), options);
+                    embeddedImageBytes = CountChunkImages(wrapper, options, embeddedImageBytes, cancellationToken);
                     return wrapper;
                 }
                 if (contentType.Equals("text/plain", StringComparison.OrdinalIgnoreCase)) {
@@ -121,6 +122,32 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
+        // Count only retained inline images. Nested Word documents already account for their own images.
+        private static long CountChunkImages(IElement wrapper, WordHtmlExportOptions options, long total, CancellationToken token) {
+            foreach (IElement element in wrapper.QuerySelectorAll("*")) {
+                token.ThrowIfCancellationRequested();
+                foreach (IAttr attribute in element.Attributes) {
+                    if (attribute.Value.IndexOf("data:", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    if (ActiveContentUrlAttributes.Contains(attribute.LocalName)) Count(attribute.Value);
+                    else if (attribute.Value.IndexOf('(') >= 0) {
+                        foreach (string url in HtmlResourcePipeline.ExtractCssUrls(attribute.Value)) Count(url);
+                    }
+                }
+            }
+            return total;
+
+            void Count(string url) {
+                if (!HtmlImageDataUri.TryParse(url.Trim(), out var image)) return;
+                // Unpadded or malformed base64 cannot be estimated exactly. Charge the encoded size instead.
+                if (!image.TryEstimateDecodedByteCount(out long size)) size = Encoding.UTF8.GetByteCount(image.Data);
+                if (size > options.MaxEmbeddedImageBytes)
+                    ThrowExportLimitExceeded(options, "word-image-size-limit-exceeded", "An image in an embedded document exceeds the per-image HTML export limit.", "AltChunk", size, options.MaxEmbeddedImageBytes);
+                total = SaturatingAdd(total, size);
+                if (total > options.MaxTotalEmbeddedImageBytes)
+                    ThrowExportLimitExceeded(options, "word-image-total-size-limit-exceeded", "Embedded images exceed the aggregate HTML export limit.", "AltChunk", total, options.MaxTotalEmbeddedImageBytes);
+            }
+        }
+
         private static void AppendAltChunkHtml(IDocument htmlDoc, IElement wrapper, string html, WordHtmlExportOptions options) {
             AppendAltChunkMarkup(htmlDoc, wrapper, html);
             SanitizeAltChunk(wrapper, options);
@@ -149,6 +176,9 @@ namespace OfficeIMO.Word.Html {
             chunkOptions.AltChunkDepth = options.AltChunkDepth + 1;
             chunkOptions.ChunkBudget = options.ChunkBudget;
             chunkOptions.MaxOutputCharacters = Math.Max(1L, GetRemainingOutputCharacters(htmlDoc));
+            // These belong to the parent document head and are already emitted there.
+            chunkOptions.AdditionalMetaTags.Clear();
+            chunkOptions.AdditionalLinkTags.Clear();
             chunkOptions.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
             chunkOptions.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.None;
             chunkOptions.IncludeHeadersAndFooters = false;

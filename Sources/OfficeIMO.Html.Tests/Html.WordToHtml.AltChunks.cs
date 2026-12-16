@@ -95,6 +95,52 @@ public class HtmlWordToHtmlAltChunks {
     }
 
     [Fact]
+    public void WordChunkLeavesDocumentHeadTagsToTheOuterPage() {
+        using var inner = WordDocument.Create();
+        inner.AddParagraph("Inside");
+        using var saved = new MemoryStream();
+        inner.Save(saved);
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, saved.ToArray());
+        var options = new WordHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+        options.AdditionalMetaTags.Add(("reviewer", "team"));
+        options.AdditionalLinkTags.Add(("stylesheet", "review.css"));
+        var html = new HtmlParser().ParseDocument(document.ToHtml(options));
+        Assert.Single(html.QuerySelectorAll("head meta[name=reviewer]"));
+        Assert.Single(html.QuerySelectorAll("head link[href='review.css']"));
+        Assert.Contains("Inside", AssertChunkBetweenParagraphs(html).TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("<img src='data:image/png;base64,QUJD'>")]
+    [InlineData("<div style='background-image:url(data:image/png;base64,QUJD)'>styled</div>")]
+    public void HtmlChunkCountsRetainedImageBytesAcrossCopies(string markup) {
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.Html, System.Text.Encoding.UTF8.GetBytes(markup), 2);
+        var options = new WordHtmlExportOptions { MaxEmbeddedImageBytes = 3, MaxTotalEmbeddedImageBytes = 6 };
+        Assert.Contains("QUJD", document.ToHtml(options), StringComparison.Ordinal);
+        options.MaxEmbeddedImageBytes = 2;
+        Assert.Equal("word-image-size-limit-exceeded", Assert.Throws<OfficeLimitExceededException>(() => document.ToHtml(options)).Code);
+        options.MaxEmbeddedImageBytes = 3;
+        options.MaxTotalEmbeddedImageBytes = 5;
+        Assert.Equal("word-image-total-size-limit-exceeded", Assert.Throws<OfficeLimitExceededException>(() => document.ToHtml(options)).Code);
+    }
+
+    [Fact]
+    public void WordChunkKeepsLocalListAndHeadingRulesWithoutRestylingThePage() {
+        using var inner = WordDocument.Create();
+        inner.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+        inner.AddList(WordListStyle.HeadingIA1).AddItem("Intro");
+        using var saved = new MemoryStream();
+        inner.Save(saved);
+        using var document = CreateWithChunk(AlternativeFormatImportPartType.WordprocessingML, saved.ToArray());
+        var options = new WordHtmlExportOptions { IncludeListDefinitions = true, IncludeListStyles = false, IncludeParagraphClasses = true };
+        var html = new HtmlParser().ParseDocument(document.ToHtml(options));
+        var chunk = AssertChunkBetweenParagraphs(html);
+        Assert.Contains("list-style-type:upper-roman", chunk.QuerySelector("ol")!.GetAttribute("style"), StringComparison.Ordinal);
+        Assert.Contains("font-", chunk.QuerySelector("h1")!.GetAttribute("style"), StringComparison.Ordinal);
+        Assert.Empty(chunk.QuerySelectorAll("style,link"));
+    }
+
+    [Fact]
     public void WordChunkIsConvertedWithTheDocument() {
         byte[] inner;
         using (WordDocument innerDocument = WordDocument.Create()) {
