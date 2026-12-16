@@ -25,8 +25,8 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("""
                 Convert-OfficeDocument -Document $document -To Pdf -OutputPath $outputPath -WhatIf -ErrorAction Stop
                 if (Test-Path -LiteralPath $outputPath) { throw 'WhatIf published a conversion' }
-                $document | Convert-OfficeDocument -To Html -SummaryVariable htmlReport -ErrorAction Stop
-                Convert-OfficeDocument -Document $document -To Pdf -OutputPath $outputPath -SummaryVariable pdfReport -ErrorAction Stop
+                $document | Convert-OfficeDocument -To Html -ReportVariable htmlReport -ErrorAction Stop
+                Convert-OfficeDocument -Document $document -To Pdf -OutputPath $outputPath -ReportVariable pdfReport -ErrorAction Stop
                 $pdfReport
                 """);
             var output = shell.Invoke();

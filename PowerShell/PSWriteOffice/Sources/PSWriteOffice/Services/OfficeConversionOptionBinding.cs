@@ -61,7 +61,22 @@ internal static partial class OfficeConversionOptionBinding {
             }
             return;
         }
+        if (value is IDictionary flat && (value = ApplyConversionSettings(destination, flat)) == null) return;
         OfficeOptionPropertyBinding.Apply(engine, value, GetSlots(destination, routes).ToArray());
+    }
+
+    // Conversion-wide switches and limits, such as CompressPdfOutput, sit on OfficeConversionOptions itself rather than on a
+    // format's options, so a flat table sets them directly. Returns the keys left for the format options, or null when none are.
+    private static IDictionary? ApplyConversionSettings(OfficeConversionOptions destination, IDictionary values) {
+        var remaining = new Hashtable(StringComparer.OrdinalIgnoreCase);
+        foreach (DictionaryEntry entry in values) {
+            PropertyInfo? property = entry.Key is string key ? typeof(OfficeConversionOptions).GetProperty(key,
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase | BindingFlags.DeclaredOnly) : null;
+            if (property?.SetMethod?.IsPublic == true && property.PropertyType.IsValueType)
+                property.SetValue(destination, LanguagePrimitives.ConvertTo(Unwrap(entry.Value), property.PropertyType, System.Globalization.CultureInfo.InvariantCulture));
+            else remaining[entry.Key] = entry.Value;
+        }
+        return remaining.Count == 0 && values.Count > 0 ? null : remaining;
     }
 
     private static bool IsFormatDictionary(IDictionary dictionary) => dictionary.Count > 0 &&
@@ -82,7 +97,9 @@ internal static partial class OfficeConversionOptionBinding {
         }
         foreach (var property in candidates.Where(property => accepted.Contains(property.Name)))
             yield return (options, property);
-        var registered = routes.Where(route => !OfficeConverter.IsBuiltinRoute(route.Id)).ToArray();
+        // ForRoute clears RouteOptions for built-in routes, so a sentinel tells registered routes apart.
+        var probe = new OfficeConversionOptions { RouteOptions = new OfficeWorkflowRouteOptions() };
+        var registered = routes.Where(route => probe.ForRoute(route.Id).RouteOptions != null).ToArray();
         if (registered.Length == 0) yield break;
         options.RouteOptions ??= new OfficeWorkflowRouteOptions();
         if (options.RouteOptions is not OfficeWorkflowRouteOptions settings) yield break;

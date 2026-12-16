@@ -57,7 +57,7 @@ foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
 
 ```powershell
 Convert-OfficeDocument -Path .\contract.docx -OutputPath .\contract.pdf
-Get-ChildItem .\contracts -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory .\pdf -SummaryVariable summary
+Get-ChildItem .\contracts -Filter *.docx | Convert-OfficeDocument -To Pdf -OutputDirectory .\pdf -ReportVariable summary
 $summary
 ```
 

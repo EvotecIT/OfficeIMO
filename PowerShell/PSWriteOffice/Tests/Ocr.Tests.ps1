@@ -15,7 +15,7 @@ Describe 'PDF to EPUB OCR input admission' {
         $outputDirectory = Join-Path $TestDrive 'epub-output'
         $conversion = @{ Path = $inputDirectory; To = 'Epub'; OutputDirectory = $outputDirectory; Ocr = $true }
 
-        Convert-OfficeDocument @conversion -AllowEmpty -SummaryVariable summary -ErrorAction Stop
+        Convert-OfficeDocument @conversion -AllowEmpty -ReportVariable summary -ErrorAction Stop
         $summary.Selected | Should -Be 0
         { Convert-OfficeDocument @conversion -ErrorAction Stop } |
             Should -Throw '*selected no executable inputs*'

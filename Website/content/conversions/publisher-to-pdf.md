@@ -59,7 +59,7 @@ Import-Module PSWriteOffice
 Convert-OfficeDocument -LiteralPath ./brochure.pub -OutputPath ./brochure.pdf -NoClobber
 ```
 
-For a folder, select only `.pub` files and write the PDFs to a separate directory. Use `-Plan` to inspect the selected files and destinations before writing. `-NoClobber` skips existing PDFs, and `-SummaryVariable` retains the final batch counts. Use paths without symbolic links or junctions for batch conversion.
+For a folder, select only `.pub` files and write the PDFs to a separate directory. Use `-Plan` to inspect the selected files and destinations before writing. `-NoClobber` skips existing PDFs, and `-ReportVariable` retains the final batch counts. Use paths without symbolic links or junctions for batch conversion.
 
 ```powershell
 $archive = @{
@@ -72,7 +72,7 @@ $archive = @{
 }
 
 Convert-OfficeDocument @archive -Plan
-Convert-OfficeDocument @archive -SummaryVariable summary
+Convert-OfficeDocument @archive -ReportVariable summary
 $summary
 ```
 

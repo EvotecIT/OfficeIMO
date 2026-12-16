@@ -42,22 +42,30 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// <para>Returns a Boolean after applying the untrusted package policy.</para>
 /// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficeDocument", DefaultParameterSetName = "Path")]
-[OutputType(typeof(OfficeValidationReport), typeof(bool), typeof(string))]
+[OutputType(typeof(OfficeValidationReport), ParameterSetName = new[] { "Path", "LiteralPath", "Document" })]
+[OutputType(typeof(bool), ParameterSetName = new[] { "PathQuiet", "LiteralPathQuiet", "DocumentQuiet" })]
+[OutputType(typeof(string), ParameterSetName = new[] { "PathSarif", "LiteralPathSarif", "DocumentSarif" })]
 public sealed class TestOfficeDocumentCommand : PSCmdlet {
     private readonly CancellationTokenSource _cancellation = new();
 
     /// <summary>Filesystem paths with wildcard expansion.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "PathQuiet")]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "PathSarif")]
     [SupportsWildcards]
     [ValidateNotNullOrEmpty]
     public string[] Path { get; set; } = Array.Empty<string>();
     /// <summary>Literal filesystem paths; binds FileInfo.FullName and provider PSPath.</summary>
     [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPath")]
+    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPathQuiet")]
+    [Parameter(Mandatory = true, ValueFromPipelineByPropertyName = true, ParameterSetName = "LiteralPathSarif")]
     [Alias("PSPath", "FullName")]
     [ValidateNotNullOrEmpty]
     public string[] LiteralPath { get; set; } = Array.Empty<string>();
     /// <summary>Caller-owned live native model, including unsaved edits.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Document")]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "DocumentQuiet")]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "DocumentSarif")]
     [ValidateNotNull]
     public object? Document { get; set; }
     /// <summary>Checks to perform. Defaults to Structure.</summary>
@@ -72,38 +80,50 @@ public sealed class TestOfficeDocumentCommand : PSCmdlet {
     public object[]? Options { get; set; }
     /// <summary>Password for a path input. Accepts SecureString or PSCredential; plain strings are transformed with a warning.</summary>
     [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "PathQuiet")]
+    [Parameter(ParameterSetName = "PathSarif")]
     [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "LiteralPathQuiet")]
+    [Parameter(ParameterSetName = "LiteralPathSarif")]
     [OfficePasswordTransformation]
     public SecureString? Password { get; set; }
     /// <summary>Accessibility profile for formats whose accessibility options are not supplied. Strict turns structural warnings into errors and requires a document title.</summary>
     [Parameter]
     public OfficeAccessibilityPolicyProfile AccessibilityProfile { get; set; } = OfficeAccessibilityPolicyProfile.Default;
     /// <summary>Returns IsValid as a Boolean instead of the report.</summary>
-    [Parameter]
+    [Parameter(Mandatory = true, ParameterSetName = "PathQuiet")]
+    [Parameter(Mandatory = true, ParameterSetName = "LiteralPathQuiet")]
+    [Parameter(Mandatory = true, ParameterSetName = "DocumentQuiet")]
     public SwitchParameter Quiet { get; set; }
     /// <summary>With Quiet, warnings also make the result false.</summary>
-    [Parameter]
+    [Parameter(ParameterSetName = "PathQuiet")]
+    [Parameter(ParameterSetName = "LiteralPathQuiet")]
+    [Parameter(ParameterSetName = "DocumentQuiet")]
     public SwitchParameter IncludeWarnings { get; set; }
     /// <summary>Returns the Word, Excel and PowerPoint accessibility findings as a SARIF 2.1.0 log string instead of the report. Requires the Accessibility check.</summary>
-    [Parameter]
+    [Parameter(Mandatory = true, ParameterSetName = "PathSarif")]
+    [Parameter(Mandatory = true, ParameterSetName = "LiteralPathSarif")]
+    [Parameter(Mandatory = true, ParameterSetName = "DocumentSarif")]
     public SwitchParameter Sarif { get; set; }
 
     /// <inheritdoc />
     protected override void BeginProcessing() {
         if (Sarif.IsPresent && !Check.Contains(OfficeDocumentCheck.Accessibility))
             throw new PSArgumentException("Sarif returns accessibility findings; add Accessibility to -Check.", nameof(Sarif));
-        if (Sarif.IsPresent && Quiet.IsPresent) throw new PSArgumentException("Use either Sarif or Quiet.", nameof(Sarif));
     }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ParameterSetName == "Document") {
+        if (ParameterSetName.StartsWith("Document", StringComparison.Ordinal)) {
             object input = OfficeArgumentValue.Unwrap(Document)!;
             var literal = OfficePath.GetPipelineLiteralPaths(Document!);
             if (literal != null) ValidatePaths(literal, true);
             else if (input is string path) ValidatePaths(new[] { path }, false);
             else WriteValidation(input);
-        } else ValidatePaths(ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath");
+        } else {
+            bool literal = ParameterSetName.StartsWith("LiteralPath", StringComparison.Ordinal);
+            ValidatePaths(literal ? LiteralPath : Path, literal);
+        }
     }
 
     private void ValidatePaths(System.Collections.Generic.IEnumerable<string> inputs, bool literal) {

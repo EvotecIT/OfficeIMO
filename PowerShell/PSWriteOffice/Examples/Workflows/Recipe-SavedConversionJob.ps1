@@ -51,11 +51,11 @@ if ((Test-Path -LiteralPath $pdf) -or (Test-Path -LiteralPath $state)) {
 }
 
 $firstReportPath = Join-Path $root 'first-run.json'
-Convert-OfficeDocument -JobPath $job -ReportPath $firstReportPath -SummaryVariable first | Out-Null
+Convert-OfficeDocument -JobPath $job -ReportPath $firstReportPath -ReportVariable first | Out-Null
 if ($first.Completed -ne 2 -or $first.Failed -ne 0) {
     throw 'The first run did not complete both sample documents.'
 }
-foreach ($name in 'notes.txt.pdf', 'brief.html.pdf') {
+foreach ($name in 'notes.pdf', 'brief.pdf') {
     $path = Join-Path $pdf $name
     $document = Open-OfficePdf -Path $path
     if (-not $document) {
@@ -68,7 +68,7 @@ if ($recorded.Summary.Completed -ne 2 -or $recorded.Items.Count -ne 2) {
 }
 $firstReportHash = (Get-FileHash -LiteralPath $firstReportPath -Algorithm SHA256).Hash
 
-Convert-OfficeDocument -JobPath $job -ReportPath (Join-Path $root 'resumed-run.json') -SummaryVariable resumed | Out-Null
+Convert-OfficeDocument -JobPath $job -ReportPath (Join-Path $root 'resumed-run.json') -ReportVariable resumed | Out-Null
 if ($resumed.Completed -ne 2 -or $resumed.Reused -ne 2 -or $resumed.Failed -ne 0) {
     throw 'The second run did not reuse both verified artifacts.'
 }

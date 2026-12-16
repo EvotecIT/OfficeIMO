@@ -167,7 +167,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         using var runspace = Open();
         using var shell = Shell(runspace);
         shell.AddCommand("Convert-OfficeDocument").AddParameter("Path", input).AddParameter("OutputDirectory", output).AddParameter("To", "Text")
-            .AddParameter("OcrOptions", recognition).AddParameter("NoClobber").AddParameter("SummaryVariable", "summary");
+            .AddParameter("OcrOptions", recognition).AddParameter("NoClobber").AddParameter("ReportVariable", "summary");
         var results = shell.Invoke();
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Equal(2, results.Count);

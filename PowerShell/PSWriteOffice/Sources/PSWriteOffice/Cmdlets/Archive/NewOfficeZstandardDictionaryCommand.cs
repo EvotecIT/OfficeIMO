@@ -52,7 +52,8 @@ public sealed class NewOfficeZstandardDictionaryCommand : OfficeCmdlet {
             _stop.Token.ThrowIfCancellationRequested();
             if (OutputPath != null) {
                 byte[] bytes = dictionary.ToArray();
-                OfficeCompressedFile.Write(ResolveOutputPath(OutputPath), Force, output => output.Write(bytes, 0, bytes.Length));
+                OfficeFile.Write(ResolveOutputPath(OutputPath), output => output.Write(bytes, 0, bytes.Length),
+                    Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
             }
             WriteObject(dictionary);
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {

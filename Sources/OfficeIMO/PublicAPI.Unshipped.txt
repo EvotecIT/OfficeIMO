@@ -175,3 +175,14 @@ static OfficeIMO.OfficeConverter.GetExtension(OfficeIMO.OfficeDocumentFormat for
 static OfficeIMO.OfficeConverter.GetFormat(string! extension) -> OfficeIMO.OfficeDocumentFormat
 static OfficeIMO.OfficeBatchReport.ToItemEventJson(OfficeIMO.OfficeBatchItemReport! item) -> string!
 static OfficeIMO.OfficeBatchReport.ToSummaryEventJson(OfficeIMO.OfficeBatchSummary! summary, bool succeeded) -> string!
+OfficeIMO.OfficeBatchOptions.RouteFilter.get -> System.Func<string!, bool>?
+OfficeIMO.OfficeBatchOptions.RouteFilter.set -> void
+OfficeIMO.OfficeBatchOutputSelection
+OfficeIMO.OfficeConversionOptions.ForRoute(string! routeId) -> OfficeIMO.OfficeConversionOptions!
+OfficeIMO.OfficeConversionOptions.ResourceDirectory.get -> string?
+OfficeIMO.OfficeConversionOptions.ResourceDirectory.set -> void
+static OfficeIMO.OfficeBatchOutputSelection.EnsureNoLinks(string! path) -> void
+static OfficeIMO.OfficeBatchOutputSelection.ObserveSkip(string! input, string! output, bool skipExisting, bool skipUpToDate) -> OfficeIMO.OfficeBatchItemReport?
+static OfficeIMO.OfficeConverter.FindRoutes(string! sourcePath, string! targetExtension, OfficeIMO.OfficeConversionOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeConversionCapability!>!
+*REMOVED*static OfficeIMO.OfficeDocument.RemoveHiddenData(string! inputPath, string! outputPath, OfficeIMO.OfficeHiddenDataOptions? options = null, OfficeIMO.OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeIMO.OfficeSignatureMutationPolicy.BlockSave) -> OfficeIMO.OfficeHiddenDataReport!
+static OfficeIMO.OfficeDocument.RemoveHiddenData(string! inputPath, string! outputPath, OfficeIMO.OfficeHiddenDataOptions? options = null, OfficeIMO.OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeIMO.OfficeSignatureMutationPolicy.BlockSave, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace) -> OfficeIMO.OfficeHiddenDataReport!

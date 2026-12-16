@@ -10,14 +10,20 @@ using OfficeIMO.Word;
 namespace OfficeIMO;
 
 public static partial class OfficeDocument {
+#pragma warning disable RS0026 // File and bytes overloads, as RemoveProvenance has.
     /// <summary>
     /// Removes the selected hidden data from a document file and atomically writes the cleaned copy to <paramref name="outputPath"/>.
     /// The input is never changed. See <see cref="RemoveHiddenData(byte[], string, OfficeHiddenDataOptions?, OfficeSignatureMutationPolicy)"/>,
     /// which also returns the attachments that <see cref="OfficeHiddenDataOptions.QuarantineAttachments"/> keeps; this overload returns only the report.
     /// </summary>
-#pragma warning disable RS0026 // File and bytes overloads, as RemoveProvenance has.
+    /// <param name="inputPath">The document file to clean. It is not changed.</param>
+    /// <param name="outputPath">The cleaned copy, with the input's extension.</param>
+    /// <param name="options">What to remove; null removes everything the format supports.</param>
+    /// <param name="signatureMutationPolicy">Whether removal may drop signatures it invalidates.</param>
+    /// <param name="fileConflict">What to do when <paramref name="outputPath"/> exists. The report's <see cref="OfficeHiddenDataReport.OutputPath"/> is the file written.</param>
     public static OfficeHiddenDataReport RemoveHiddenData(string inputPath, string outputPath, OfficeHiddenDataOptions? options = null,
-        OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave) {
+        OfficeSignatureMutationPolicy signatureMutationPolicy = OfficeSignatureMutationPolicy.BlockSave,
+        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Replace) {
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputPath);
         string input = Path.GetFullPath(inputPath);
@@ -27,7 +33,10 @@ public static partial class OfficeDocument {
             throw new ArgumentException("The output must keep the input's extension.", nameof(outputPath));
         }
         OfficeHiddenDataResult result = RemoveHiddenData(File.ReadAllBytes(input), input, options, signatureMutationPolicy);
-        OfficeFileCommit.WriteAllBytes(output, result.ToArray());
+        byte[] cleaned = result.ToArray();
+        string written = OfficeFile.Write(output, stream => stream.Write(cleaned, 0, cleaned.Length), fileConflict);
+        result.Report.Path = input;
+        result.Report.OutputPath = written;
         return result.Report;
     }
 
@@ -115,7 +124,9 @@ public static partial class OfficeDocument {
     public static OfficeHiddenDataReport InspectHiddenData(string path) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string source = Path.GetFullPath(path);
-        return InspectHiddenData(File.ReadAllBytes(source), source);
+        OfficeHiddenDataReport report = InspectHiddenData(File.ReadAllBytes(source), source);
+        report.Path = source;
+        return report;
     }
 
     /// <summary>

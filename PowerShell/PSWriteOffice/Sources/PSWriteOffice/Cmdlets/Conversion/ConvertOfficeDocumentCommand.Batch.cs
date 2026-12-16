@@ -135,7 +135,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
             AllowEmpty = AllowEmpty.IsPresent
         };
         OfficeWorkflowCommandUtilities.ConfigureBatch(batch);
-        var routes = Options == null && Theme == null && Route == null && From == null && Page == null && !Dpi.HasValue && !HasOcrRequest ? null : OfficeBatchExecutor.SelectCapabilities(batch, CancelToken);
+        var routes = Options == null && Theme == null && Route == null && From == null && Page == null && !Dpi.HasValue && !HasOcrRequest ? null : SelectRoutes(batch);
         var conversion = CaptureOptions(_inputs, target, routes);
         batch.ConversionOptions = conversion;
         batch.OutputProfile = conversion.OutputProfile;
@@ -143,6 +143,20 @@ public sealed partial class ConvertOfficeDocumentCommand {
         batch.MaxOutputBytes = conversion.MaxOutputBytes;
         batch.MaxXmlCharactersInPart = conversion.MaxXmlCharactersInPart;
         return batch;
+    }
+
+    /// <summary>The routes a batch selection uses, so options bind only to the settings those routes read. Planning writes nothing.</summary>
+    private IReadOnlyList<OfficeConversionCapability> SelectRoutes(OfficeBatchOptions batch) {
+        var selected = new RouteCollector();
+        OfficeBatchPlan plan = OfficeConverter.PlanAsync(batch, selected, CancelToken).GetAwaiter().GetResult();
+        if (plan.Discovered == 0 && plan.Failed > 0 && plan.Diagnostics.Count > 0) throw new PSArgumentException(plan.Diagnostics[plan.Diagnostics.Count - 1]);
+        return OfficeConverter.Routes.Where(route => selected.Contains(route.Id)).ToArray();
+    }
+
+    private sealed class RouteCollector : IProgress<OfficeBatchPlanItem> {
+        private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
+        public void Report(OfficeBatchPlanItem value) { if (value.RouteId != null) lock (_ids) _ids.Add(value.RouteId); }
+        internal bool Contains(string id) { lock (_ids) return _ids.Contains(id); }
     }
 
     private async Task ConvertBatchAsync() {
@@ -177,7 +191,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         batch.ResolveEnvironmentVariable = Environment.GetEnvironmentVariable;
         OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(batch, new ItemProgress(this), CancelToken);
         WriteProgress(new ProgressRecord(1, "Convert documents", "Finished") { RecordType = ProgressRecordType.Completed });
-        OfficeWorkflowCommandUtilities.WriteSavedJobOutcome(this, report.Summary, report, SummaryVariable,
+        OfficeWorkflowCommandUtilities.WriteSavedJobOutcome(this, report.Summary, report, ReportVariable,
             batch.AllowEmpty, itemResults: true);
     }
 

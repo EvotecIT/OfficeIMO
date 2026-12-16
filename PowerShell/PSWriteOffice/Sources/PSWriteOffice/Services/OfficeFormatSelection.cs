@@ -15,6 +15,14 @@ internal sealed class OfficeFormatSelection {
     internal OfficeDocumentFormat? Family => _family;
     internal string? PhysicalExtension => _extension;
 
+    /// <summary>The family of an Open XML package extension, such as Word for .docm or Excel for .xltx; null for other encodings.</summary>
+    internal static OfficeDocumentFormat? OpenXmlFamily(string extension) => extension.ToLowerInvariant() switch {
+        ".docx" or ".docm" or ".dotx" or ".dotm" => OfficeDocumentFormat.Word,
+        ".xlsx" or ".xlsm" or ".xltx" or ".xltm" or ".xlam" => OfficeDocumentFormat.Excel,
+        ".pptx" or ".pptm" or ".potx" or ".potm" or ".ppsx" or ".ppsm" or ".ppam" => OfficeDocumentFormat.PowerPoint,
+        _ => null
+    };
+
     internal static OfficeFormatSelection? Parse(string? value) {
         if (value == null) return null;
         if (TryParse(value, out var selection)) return selection;

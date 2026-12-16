@@ -1,7 +1,14 @@
 namespace OfficeIMO;
 
 public sealed partial class OfficeConversionOptions {
-    internal OfficeConversionOptions ForRoute(string routeId) => ForRoute(OfficeConverter.FindExecutionRoute(routeId)
+    /// <summary>
+    /// Returns a copy that keeps only the settings the route uses: format settings for other sources and targets, and
+    /// <see cref="RouteOptions"/> for built-in routes, are cleared, as a conversion through the route clears them. A host
+    /// can ask which settings a route reads, or check a route's settings before it converts.
+    /// </summary>
+    /// <param name="routeId">An executable route identifier from <see cref="OfficeConverter.Routes"/>.</param>
+    /// <exception cref="ArgumentException">The route is not executable, or a setting such as a theme or EPUB reader profile does not apply to it.</exception>
+    public OfficeConversionOptions ForRoute(string routeId) => ForRoute(OfficeConverter.FindExecutionRoute(routeId)
         ?? throw new ArgumentException("Choose an executable conversion route.", nameof(routeId)));
 
     internal OfficeConversionOptions ForRoute(OfficeConversionExecutionRoute route) {

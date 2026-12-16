@@ -12,15 +12,15 @@ public sealed partial class ConvertOfficeDocumentCommand {
         target = target.ToLowerInvariant();
         var inputFormat = CaptureInputFormat();
         bool hasDirectory = !sourceNamesOnly && inputs.Any(Directory.Exists);
-        // Each input's source extension is the same for every route, so it is resolved once.
-        string[] inputExtensions = hasDirectory ? Array.Empty<string>()
-            : inputs.Select(input => OfficeConversionCapabilityCatalog.GetSourceExtension(OfficeConverter.ConversionSourceName(input, inputFormat))).ToArray();
-        var routes = selectedRoutes ?? OfficeWorkflowCommandUtilities.SupportedConversionRoutes.Where(route =>
-            (Route == null || string.Equals(route.Id, Route, StringComparison.OrdinalIgnoreCase)) &&
-            string.Equals(route.TargetExtension, target, StringComparison.OrdinalIgnoreCase) &&
-            (hasDirectory ? Extension == null || route.SourceExtensions.Intersect(Extension.Select(NormalizeExtension), StringComparer.OrdinalIgnoreCase).Any()
-                : inputExtensions.Any(extension => OfficeConverter.HasSourceExtension(route, extension))))
-            .ToArray();
+        var supported = new HashSet<string>(OfficeWorkflowCommandUtilities.SupportedConversionRoutes.Select(route => route.Id), StringComparer.OrdinalIgnoreCase);
+        IEnumerable<OfficeConversionCapability> candidates = hasDirectory
+                ? OfficeWorkflowCommandUtilities.SupportedConversionRoutes.Where(route =>
+                    string.Equals(route.TargetExtension, target, StringComparison.OrdinalIgnoreCase) &&
+                    (Extension == null || route.SourceExtensions.Intersect(Extension.Select(NormalizeExtension), StringComparer.OrdinalIgnoreCase).Any()))
+                : inputs.SelectMany(input => OfficeConverter.FindRoutes(input, target, inputFormat)).Where(route => supported.Contains(route.Id))
+                    .GroupBy(route => route.Id, StringComparer.OrdinalIgnoreCase).Select(group => group.First());
+        IReadOnlyList<OfficeConversionCapability> routes = selectedRoutes ??
+            candidates.Where(route => Route == null || string.Equals(route.Id, Route, StringComparison.OrdinalIgnoreCase)).ToArray();
         // An explicitly empty batch selection belongs to the batch planner's AllowEmpty policy.
         bool emptyEpubOcrBatch = target == ".epub" && HasOcrRequest && selectedRoutes is { Count: 0 };
         if (!emptyEpubOcrBatch && !UsesOcr && Route != null && routes.Count == 0)
@@ -36,13 +36,10 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Password)))
             result.SourcePassword = Password.ToPlainText();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(FailOnLoss))) result.LossPolicy = FailOnLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(CompressPdf))) result.CompressPdfOutput = CompressPdf.IsPresent;
         result.WordLoad ??= new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail };
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLegacyImportLoss))) result.WordLoad.LossPolicy = AllowLegacyImportLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (Route != null) result.RouteId = Route;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(OutputProfile))) result.OutputProfile = OutputProfile;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubReaderProfile))) (result.EpubSave ??= new()).ReaderProfile = EpubReaderProfile;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(EpubGrayscale))) (result.EpubSave ??= new()).GrayscaleImages = EpubGrayscale.IsPresent;
         result.FileConflict = FileConflict;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxInputBytes))) result.MaxInputBytes = MaxInputBytes;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxOutputBytes))) result.MaxOutputBytes = MaxOutputBytes;

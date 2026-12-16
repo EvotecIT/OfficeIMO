@@ -40,6 +40,16 @@ Describe 'Conversion capability discovery' {
         @(Get-OfficeDocumentCapability -Conversion -Id notebook-pdf -From Json) | Should -HaveCount 0
     }
 
+    It 'converts an unsaved notebook passed as -Document' {
+        $notebook = New-OfficeNotebook
+        try {
+            $notebook | Add-OfficeNotebookCell -Kind Markdown -Source '# Unsaved review notes'
+            $destination = Join-Path $TestDrive 'notes.md'
+            Convert-OfficeDocument -Document $notebook -OutputPath $destination -ErrorAction Stop | Out-Null
+            Get-Content -LiteralPath $destination -Raw | Should -Match 'Unsaved review notes'
+        } finally { $notebook | Close-OfficeNotebook }
+    }
+
     It 'runs an explicit HTML conversion route for an FB2 ZIP' {
         $source = Join-Path $PSScriptRoot '../../../Sources/OfficeIMO.Fb2.Tests/Fixtures/harbour.fb2.zip'
         $destination = Join-Path $TestDrive 'harbour.html'

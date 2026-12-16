@@ -83,7 +83,7 @@ Describe 'Office document PDF exports' {
         $document | Convert-OfficeDocument -To Pdf `
             -OutputPath $pdf `
             -Options $options `
-             -SummaryVariable markdownPdfReport
+             -ReportVariable markdownPdfReport
 
         Test-Path -LiteralPath $pdf | Should -BeTrue
         Get-Variable -Name markdownPdfReport -ErrorAction Stop | Should -Not -BeNull
@@ -105,7 +105,7 @@ Describe 'Office document PDF exports' {
             -Path $markdownPath `
             -OutputPath $pdfPath `
             -Options $options `
-            -SummaryVariable markdownImageReport
+            -ReportVariable markdownImageReport
 
         Test-Path -LiteralPath $pdfPath | Should -BeTrue
         @($markdownImageReport.Diagnostics | Where-Object Code -Like 'LocalImage*').Count | Should -Be 0

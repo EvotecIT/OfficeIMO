@@ -60,6 +60,15 @@ $bannedParameters = @{
     'Presentation' = 'Use -Document.'
     'Workbook'   = 'Use -Document.'
     'NoSave'     = 'Leave out the content block to keep a document open.'
+    'Destination' = 'Use -OutputPath for a file or -OutputDirectory for a folder.'
+    'Worksheet'  = 'Use -Sheet.'
+    'OldValue'   = 'Use -Pattern.'
+    'NewValue'   = 'Use -Replacement.'
+    'OldText'    = 'Use -Pattern.'
+    'NewText'    = 'Use -Replacement.'
+    'Alt'        = 'Use -AltText.'
+    'AlternativeText' = 'Use -AltText.'
+    'Overwrite'  = 'Save- and Repair- replace by default; use -NoClobber to keep an existing file, or -Force on New-.'
 }
 $unitSuffix = '(Pixels|Points|Pt|Px|Cm|Centimeters|Inches|Emus|Twips|Mm|Millimeters)$'
 

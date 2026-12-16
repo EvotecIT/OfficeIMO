@@ -27,8 +27,8 @@ public abstract class OfficeImageOptionsCommandBase<TOptions> : OfficeCmdlet whe
     [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxDegreeOfParallelism { get; set; }
     /// <summary>BCP 47 language hint for text shaping.</summary>
     [Parameter] public string? TextShapingLanguage { get; set; }
-    /// <summary>Report (default) returns content that cannot be drawn exactly as diagnostics; Fail rejects the export instead.</summary>
-    [Parameter] public OfficeLossPolicy? LossPolicy { get; set; }
+    /// <summary>Writes the image when some content cannot be drawn exactly and lists it in the diagnostics. Without it, such an export fails.</summary>
+    [Parameter] public SwitchParameter AllowLoss { get; set; }
 
     /// <summary>Applies shared settings to a format-specific option object.</summary>
     protected void ApplyCommon(TOptions options) {
@@ -42,7 +42,7 @@ public abstract class OfficeImageOptionsCommandBase<TOptions> : OfficeCmdlet whe
         if (RenderTimeoutSeconds.HasValue) options.RenderTimeout = TimeSpan.FromSeconds(RenderTimeoutSeconds.Value);
         if (MaxDegreeOfParallelism.HasValue) options.MaxDegreeOfParallelism = MaxDegreeOfParallelism.Value;
         if (TextShapingLanguage != null) options.TextShapingLanguage = TextShapingLanguage;
-        if (LossPolicy.HasValue) options.LossPolicy = LossPolicy.Value;
+        options.LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
     }
 
     /// <summary>Returns whether PowerShell bound a parameter, including an explicitly false switch.</summary>

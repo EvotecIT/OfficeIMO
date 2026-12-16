@@ -16,11 +16,11 @@ Describe 'Archive member selection' {
         Compress-Archive -LiteralPath $file -DestinationPath $archive -ErrorAction Stop
 
         $selected = Join-Path $TestDrive 'selected'
-        $result = Expand-OfficeArchive -LiteralPath $archive -Destination $selected -Entry 'member.txt' -ErrorAction Stop
+        $result = Expand-OfficeArchive -LiteralPath $archive -OutputDirectory $selected -Entry 'member.txt' -ErrorAction Stop
         $result.Files.RelativePath | Should -Be 'member.txt'
 
         $empty = Join-Path $TestDrive 'empty-selection'
-        { Expand-OfficeArchive -LiteralPath $archive -Destination $empty -Entry @() -ErrorAction Stop } |
+        { Expand-OfficeArchive -LiteralPath $archive -OutputDirectory $empty -Entry @() -ErrorAction Stop } |
             Should -Throw -ExceptionType ([System.Management.Automation.ParameterBindingException])
         Test-Path -LiteralPath $empty | Should -BeFalse
     }
@@ -47,7 +47,7 @@ Describe 'Ordered archive volumes' {
         $extract = @{
             LiteralPath      = $parts[0]
             AdditionalVolume = $parts[1..4]
-            Destination     = $destination
+            OutputDirectory = $destination
             Entry           = 'large.bin', 'late.bin'
             ErrorAction     = 'Stop'
         }
@@ -83,7 +83,7 @@ Describe 'Ordered archive volumes' {
         $destination = Join-Path $root 'out'
         $volumePaths = @($volumes.FullName)
         Expand-OfficeArchive -LiteralPath $volumePaths[0] -AdditionalVolume $volumePaths[1..($volumePaths.Count - 1)] `
-            -Destination $destination -ErrorAction Stop | Out-Null
+            -OutputDirectory $destination -ErrorAction Stop | Out-Null
         (Get-FileHash -LiteralPath (Join-Path $destination 'payload.bin')).Hash | Should -Be (Get-FileHash -LiteralPath $payload).Hash
     }
 
@@ -127,7 +127,7 @@ Describe 'Archive authoring and editing' {
         Compress-OfficeArchive -Path $source -OutputPath $archive -CabCompression Lzx -ErrorAction Stop
         [BitConverter]::ToUInt16([IO.File]::ReadAllBytes($archive), 42) | Should -Be 0x0f03
         $output = Join-Path $TestDrive 'expanded-cab'
-        Expand-OfficeArchive -LiteralPath $archive -Destination $output -ErrorAction Stop
+        Expand-OfficeArchive -LiteralPath $archive -OutputDirectory $output -ErrorAction Stop
         [IO.File]::ReadAllText((Join-Path $output 'source/docs/readme.md')) | Should -Be '# Readme'
 
         $zip = Join-Path $TestDrive 'invalid.zip'
@@ -160,17 +160,17 @@ Describe 'Archive authoring and editing' {
         New-Item -ItemType Directory -Path $destination | Out-Null
         Set-Content -LiteralPath (Join-Path $destination 'extra.txt') -Value 'local' -NoNewline
 
-        { Expand-OfficeArchive -LiteralPath $archive -Destination $destination -ErrorAction Stop } | Should -Throw
-        $kept = Expand-OfficeArchive -LiteralPath $archive -Destination $destination -Overwrite Skip -ErrorAction Stop
+        { Expand-OfficeArchive -LiteralPath $archive -OutputDirectory $destination -ErrorAction Stop } | Should -Throw
+        $kept = Expand-OfficeArchive -LiteralPath $archive -OutputDirectory $destination -Options @{ FileConflict = 'Skip' } -ErrorAction Stop
         $kept.SkippedFiles | Should -Be 'extra.txt'
         Get-Content -LiteralPath (Join-Path $destination 'extra.txt') -Raw | Should -Be 'local'
-        Expand-OfficeArchive -LiteralPath $archive -Destination $destination -Overwrite Overwrite -ErrorAction Stop | Out-Null
+        Expand-OfficeArchive -LiteralPath $archive -OutputDirectory $destination -Options @{ FileConflict = 'Overwrite' } -ErrorAction Stop | Out-Null
         Get-Content -LiteralPath (Join-Path $destination 'extra.txt') -Raw | Should -Be 'extra'
     }
 }
 
 Describe 'Archive recovery' {
-    It 'rebuilds a ZIP whose central directory is gone and refuses to replace a file' {
+    It 'rebuilds a ZIP whose central directory is gone and keeps an existing file with NoClobber' {
         $file = Join-Path $TestDrive 'kept.txt'
         Set-Content -LiteralPath $file -Value 'kept member' -NoNewline
         $archive = Join-Path $TestDrive 'whole.zip'
@@ -185,7 +185,8 @@ Describe 'Archive recovery' {
         $report.Members.Path | Should -Be 'kept.txt'
         $report.OutputFormat.ToString() | Should -Be 'Zip'
         Get-OfficeArchiveEntryContent -LiteralPath $recovered -Entry 'kept.txt' | Should -Be 'kept member'
-        { Repair-OfficeArchive -LiteralPath $damaged -OutputPath $recovered -ErrorAction Stop } | Should -Throw
+        { Repair-OfficeArchive -LiteralPath $damaged -OutputPath $recovered -NoClobber -ErrorAction Stop } | Should -Throw
+        Repair-OfficeArchive -LiteralPath $damaged -OutputPath $recovered -ErrorAction Stop | Out-Null
     }
 }
 
@@ -231,7 +232,7 @@ Describe 'Compressed data' {
         $restored = Join-Path $TestDrive 'restored.json'
         ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -ErrorAction Stop | Out-Null
         Get-Content -LiteralPath $restored -Raw | Should -Be '{"a":1}'
-        { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -ErrorAction Stop } | Should -Throw
+        { ConvertFrom-OfficeCompressedData -LiteralPath $packed.FullName -OutputPath $restored -NoClobber -ErrorAction Stop } | Should -Throw
         { ConvertFrom-OfficeCompressedData -InputObject ([byte[]](1, 2, 3, 4)) -ErrorAction Stop } | Should -Throw
     }
 

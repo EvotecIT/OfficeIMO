@@ -8,4 +8,4 @@ Get-OfficeArchive -LiteralPath .\Site.zip -Verify |
     Select-Object @{ Name = 'Path'; Expression = { $_.Entry.Path } }, Status, IntegrityChecks
 # Expand-OfficeArchive needs a new or empty destination, so a rerun starts from a clean folder.
 Remove-Item -LiteralPath .\Site-copy -Recurse -Force -ErrorAction SilentlyContinue
-Expand-OfficeArchive -LiteralPath .\Site.zip -Destination .\Site-copy
+Expand-OfficeArchive -LiteralPath .\Site.zip -OutputDirectory .\Site-copy

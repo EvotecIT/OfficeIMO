@@ -64,7 +64,7 @@ $batch = @{
     MaxOutputBytes = $MaxOutputBytes
     Resume = $true
     RetryFailed = $RetryFailed
-    SummaryVariable = 'batchSummary'
+    ReportVariable = 'batchSummary'
 }
 # Retain streamed outcomes before reporting the batch's terminal failure.
 $batchErrors = @()

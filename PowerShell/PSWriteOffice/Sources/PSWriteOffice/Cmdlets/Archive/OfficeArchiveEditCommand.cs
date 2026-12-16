@@ -61,6 +61,7 @@ public abstract class OfficeArchiveEditCommand : OfficeCmdlet {
 /// <code>Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '{ "debug": false }'
 /// Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</code></example>
 [Cmdlet(VerbsCommon.Set, "OfficeArchiveEntry", SupportsShouldProcess = true, DefaultParameterSetName = "Value")]
+[OutputType(typeof(void))]
 public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     /// <summary>The member's path with forward slashes.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
@@ -103,6 +104,7 @@ public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
 /// <example><summary>Remove two members.</summary>
 /// <code>Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.txt'</code></example>
 [Cmdlet(VerbsCommon.Remove, "OfficeArchiveEntry", SupportsShouldProcess = true)]
+[OutputType(typeof(void))]
 public sealed class RemoveOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     /// <summary>Member paths with forward slashes.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
@@ -123,6 +125,7 @@ public sealed class RemoveOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
 /// <example><summary>Rename a member.</summary>
 /// <code>Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName 'README.md'</code></example>
 [Cmdlet(VerbsCommon.Rename, "OfficeArchiveEntry", SupportsShouldProcess = true)]
+[OutputType(typeof(void))]
 public sealed class RenameOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
     /// <summary>The member's current path with forward slashes.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]

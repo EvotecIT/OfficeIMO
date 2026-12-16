@@ -165,7 +165,13 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
 
     internal IReadOnlyDictionary<string, byte[]>? ResourceSnapshots { get; set; }
 
-    internal string? ResourceDirectory { get; set; }
+    /// <summary>
+    /// The folder that relative resources of an in-memory source, such as images, stylesheets and links in HTML or Markdown,
+    /// resolve against. File conversions use the source file's folder and ignore this value; without it, in-memory sources
+    /// resolve no relative resources.
+    /// </summary>
+    [JsonIgnore]
+    public string? ResourceDirectory { get; set; }
     internal string? ResourceSourcePath { get; set; }
 
     /// <summary>Full path of the file a conversion publishes, so routes bind their sidecars and links to it; null for stream output.</summary>

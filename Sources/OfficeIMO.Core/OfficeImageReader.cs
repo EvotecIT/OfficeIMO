@@ -43,8 +43,8 @@ public static partial class OfficeImageReader {
         [".dib"] = OfficeImageFormat.Dib,
     };
 
-    /// <summary>The authoritative extension inventory shared by native identification and in-process file selectors.</summary>
-    internal static System.Collections.Generic.IReadOnlyList<string> KnownExtensions { get; } =
+    /// <summary>The image file extensions, with the dot, that <see cref="OfficeImageReader"/> identifies, such as <c>.png</c>.</summary>
+    public static System.Collections.Generic.IReadOnlyList<string> KnownExtensions { get; } =
         new System.Collections.Generic.List<string>(ImageFormats.Keys).AsReadOnly();
 
     /// <summary>

@@ -33,7 +33,7 @@ namespace PSWriteOffice.Cmdlets.Security;
 /// Remove-OfficeHiddenData -Path .\Contract.docx -OutputPath .\Contract-final.docx -Options $options -NoClobber</code>
 /// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficeHiddenData", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(OfficeHiddenDataFileReport))]
+[OutputType(typeof(OfficeHiddenDataReport))]
 public sealed class RemoveOfficeHiddenDataCommand : OfficeCmdlet {
     private readonly List<string> _inputs = new();
 
@@ -110,12 +110,10 @@ public sealed class RemoveOfficeHiddenDataCommand : OfficeCmdlet {
             }
             if (!ShouldProcess(output, "Write a copy of '" + input + "' without hidden data")) continue;
             try {
-                OfficeHiddenDataResult result = OfficeDocument.RemoveHiddenData(File.ReadAllBytes(input), input, Options, policy);
                 string? parent = System.IO.Path.GetDirectoryName(output);
                 if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
-                byte[] cleaned = result.ToArray();
-                OfficeOutput.WriteNew(output, stream => stream.Write(cleaned, 0, cleaned.Length), !NoClobber);
-                WriteObject(new OfficeHiddenDataFileReport(result.Report, input, output));
+                WriteObject(OfficeDocument.RemoveHiddenData(input, output, Options, policy,
+                    NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace));
             } catch (Exception error) when (error is not (ActionPreferenceStopException or PipelineStoppedException)) {
                 ItemError(error, "hidden-data-removal-failed", input);
             }

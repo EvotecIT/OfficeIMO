@@ -17,10 +17,13 @@ public sealed class ConvertToOfficeVisualCommand : OfficeVisualCommandBase
 {
     /// <summary>Accessible description for the visual or placed image.</summary>
     [Parameter]
-    public string? AlternativeText { get; set; }
+    public string? AltText { get; set; }
 
     /// <inheritdoc />
-    protected override string? VisualAlternativeText => AlternativeText;
+    protected override string? VisualAlternativeText => AltText;
+
+    /// <inheritdoc />
+    protected override string AlternativeTextParameterName => nameof(AltText);
 
     /// <summary>ChartForgeX VisualArtifact, OfficeVisualSource, prepared conversion, or portable SVG file path.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]

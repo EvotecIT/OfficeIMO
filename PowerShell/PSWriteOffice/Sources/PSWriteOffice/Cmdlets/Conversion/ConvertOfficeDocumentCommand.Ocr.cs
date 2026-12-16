@@ -76,8 +76,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
 
     private void CaptureOcrSettings(string target) {
         OfficeImageExporter.ValidateExtension(target);
-        if (Route != null || Theme != null || CompressPdf || AllowLegacyImportLoss || OutputProfile != OfficeConversionProfile.Faithful)
-            throw new PSArgumentException("OCR uses native recognized-content projections; Route, Theme, CompressPdf, AllowLegacyImportLoss and alternate OutputProfile are not supported.");
+        if (Route != null || Theme != null || AllowLegacyImportLoss || OutputProfile != OfficeConversionProfile.Faithful)
+            throw new PSArgumentException("OCR uses native recognized-content projections; Route, Theme, AllowLegacyImportLoss and alternate OutputProfile are not supported.");
         if (Plan || SaveJob != null || Resume || RetryFailed || CheckpointPath != null || ReportPath != null || JobName != null || PasswordVariable != null || PdfPasswordVariable != null)
             throw new PSArgumentException("OCR provider sessions and reviews are execution-only and cannot be used with portable jobs, plans, reports or checkpoints.");
         _ocrSettings ??= OfficeReadOcr.Capture(OcrOptions ?? new OfficeOcrOptions());
@@ -149,8 +149,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
 
     private async Task<OfficeImageConversionResult> ConvertOcrPathAsync(string input, string output, OfficeConversionOptions options, CancellationToken token) {
         if (OfficePath.AreEquivalent(input, output)) throw new PSArgumentException("The conversion destination must differ from the original OCR source.");
-        OfficeBatchExecutor.EnsureNoLinks(input);
-        OfficeBatchExecutor.EnsureNoLinks(output);
+        OfficeBatchOutputSelection.EnsureNoLinks(input);
+        OfficeBatchOutputSelection.EnsureNoLinks(output);
         var review = await RecognizePathAsync(input, options, token).ConfigureAwait(false);
         return await OfficeImageExporter.ExportAsync(review, output, options, token).ConfigureAwait(false);
     }

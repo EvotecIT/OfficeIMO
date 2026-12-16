@@ -91,9 +91,12 @@ public sealed partial record OfficeBatchOptions {
     public Func<bool>? RetainReport { get; set; }
 
     internal string? CheckpointDirectory => ResumeFrom == null ? null : ResumeFrom + ".state";
-    /// <summary>Captures the current host's executable route IDs without persisting host policy in a portable job.</summary>
+    /// <summary>
+    /// The routes this host lets the batch use, by route identifier; null allows every executable route. Inputs whose only
+    /// routes are refused are skipped. It is host policy, so saved jobs do not keep it.
+    /// </summary>
     [JsonIgnore]
-    internal Func<string, bool>? RouteFilter { get; set; }
+    public Func<string, bool>? RouteFilter { get; set; }
     internal string? JobPath { get; set; }
     internal string? JobSha256 { get; set; }
 }

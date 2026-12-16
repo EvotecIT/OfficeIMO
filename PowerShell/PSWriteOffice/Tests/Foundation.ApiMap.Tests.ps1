@@ -2,6 +2,11 @@ BeforeAll {
     $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))
     $moduleManifest = if ($env:PSWRITEOFFICE_MODULE_MANIFEST) { $env:PSWRITEOFFICE_MODULE_MANIFEST } else { Join-Path $PSScriptRoot '../PSWriteOffice.psd1' }
     $module = Import-Module $moduleManifest -Global -PassThru -ErrorAction Stop
+    function ShortTypeName([type] $Type) {
+        $underlying = [Nullable]::GetUnderlyingType($Type)
+        if ($underlying) { $Type = $underlying }
+        $Type.Name -replace '`.*$', ''
+    }
     $maps = @(Get-ChildItem -LiteralPath (Join-Path $repo 'Build/ApiMap/powershell') -Filter '*.json' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 | ConvertFrom-Json })
 }
 Describe 'Command map foundations' {
@@ -49,6 +54,14 @@ Describe 'Command map foundations' {
             }
             Compare-Object @($command.ParameterSets.Name | Sort-Object) @($target.parameterSets.name | Sort-Object) |
                 Should -BeNullOrEmpty -Because $target.name
+            # Output types compare by short name; the map may spell a type in full or with its PowerShell accelerator.
+            $declaredOutput = @($command.OutputType | ForEach-Object { if ($_.Type) { ShortTypeName $_.Type } else { $_.Name -replace '^.*\.', '' } } | Sort-Object -Unique)
+            $declaredOutput.Count | Should -BeGreaterThan 0 -Because "$($target.name) declares [OutputType]"
+            $mapOutput = @(@($target.outputType) | ForEach-Object { $_ -split ',\s*' } | Where-Object { $_ } | ForEach-Object {
+                    $type = [System.Management.Automation.PSTypeName]::new($_).Type
+                    if ($type) { ShortTypeName $type } else { $_ -replace '`.*$', '' -replace '^.*\.', '' }
+                } | Sort-Object -Unique)
+            Compare-Object $declaredOutput $mapOutput | Should -BeNullOrEmpty -Because "$($target.name) outputType"
             if ($target.parameterSets.Count -gt 1) {
                 @($command.ParameterSets | Where-Object IsDefault).Count | Should -Be 1 -Because $target.name
             }

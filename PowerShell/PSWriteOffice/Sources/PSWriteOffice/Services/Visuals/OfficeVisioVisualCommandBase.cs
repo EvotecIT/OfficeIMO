@@ -19,7 +19,7 @@ public abstract class OfficeVisioVisualCommandBase : PSCmdlet
     [Parameter]
     public SwitchParameter UseNaturalPageSize { get; set; }
 
-    /// <summary>Pixel density used with -UseNaturalPageSize.</summary>
+    /// <summary>Pixels per inch used with -UseNaturalPageSize.</summary>
     [Parameter]
     public double Dpi { get; set; } = 96D;
 
