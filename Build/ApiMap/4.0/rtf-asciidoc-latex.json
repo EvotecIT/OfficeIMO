@@ -555,7 +555,7 @@
         "AsciiDocLoadOptions.OnReport",
         "LatexLoadOptions.OnReport"
       ],
-      "replacement": "`ParseResult`, `LoadResult` and `LoadResultAsync` on `RtfDocument`, `AsciiDocDocument` and `LatexDocument` are gone, together with `RtfReadResult`, `AsciiDocParseResult` and `LatexParseResult`. `Parse`, `Load` and `LoadAsync` return the document, one overload per source with `(source, options = null, cancellationToken = default)`.\n\n- Read diagnostics stay on the document (`Diagnostics`, plus `HasErrors` on AsciiDoc and LaTeX). `OnReport` on the load options receives the same findings as an `OfficeConversionReport`.\n- The `encoding` parameter moves to `Encoding` on the load options: `RtfDocument.Load(path, new RtfLoadOptions { Encoding = Encoding.UTF8 })`.\n- The RTF source members of `RtfReadResult` are on the loaded `RtfDocument`: `SyntaxTree`, `HasOriginalBytes`, `CanWriteLosslessBytes`, `ToRtfLossless`, `ToBytesLossless`, `TryGetLosslessBytes`, `EditLossless`, `SaveLossless` and `SaveLosslessAsync`. They throw `InvalidOperationException` on a document that was created rather than read.\n- AsciiDoc and LaTeX `IsLossless` is `document.SyntaxTree.IsLossless`.\n- `RtfLosslessEditor.ToReadResult` → `ToDocument`, and the editor constructor that took `RtfReadResult` is gone; call `document.EditLossless()`.",
+      "replacement": "`ParseResult`, `LoadResult` and `LoadResultAsync` on `RtfDocument`, `AsciiDocDocument` and `LatexDocument` are gone, together with `RtfReadResult`, `AsciiDocParseResult` and `LatexParseResult`. `Parse`, `Load` and `LoadAsync` return the document, one overload per source with `(source, options = null, cancellationToken = default)`.\n\n- Read diagnostics stay on the document (`Diagnostics`, plus `HasErrors` on AsciiDoc and LaTeX). `OnReport` on the load options receives the same findings as an `OfficeConversionReport`.\n- The `encoding` parameter moves to `Encoding` on the load options: `RtfDocument.Load(path, new RtfLoadOptions { Encoding = Encoding.UTF8 })`.\n- Read `SyntaxTree`, `HasOriginalBytes` and `CanWriteLosslessBytes` from the loaded RTF document. Use `EditLossless()` to edit the source or save it with `RtfSaveOptions.PreserveSource` enabled.\n- AsciiDoc and LaTeX `IsLossless` is `document.SyntaxTree.IsLossless`.\n- `RtfLosslessEditor.ToReadResult` → `ToDocument`, and the editor constructor that took `RtfReadResult` is gone; call `document.EditLossless()`.",
       "renames": [
         {
           "old": "ParseResult(...)",
@@ -577,7 +577,7 @@
       "example": {
         "language": "csharp",
         "before": "RtfReadResult read = RtfDocument.LoadResult(\"letter.rtf\", encoding: Encoding.UTF8);\nforeach (RtfDiagnostic diagnostic in read.Diagnostics) Console.WriteLine(diagnostic);\nread.SaveLossless(\"copy.rtf\");",
-        "after": "RtfDocument document = RtfDocument.Load(\"letter.rtf\", new RtfLoadOptions { Encoding = Encoding.UTF8 });\nforeach (RtfDiagnostic diagnostic in document.Diagnostics) Console.WriteLine(diagnostic);\ndocument.SaveLossless(\"copy.rtf\");"
+        "after": "RtfDocument document = RtfDocument.Load(\"letter.rtf\", new RtfLoadOptions { Encoding = Encoding.UTF8 });\nforeach (RtfDiagnostic diagnostic in document.Diagnostics) Console.WriteLine(diagnostic);\ndocument.Save(\"copy.rtf\", new RtfSaveOptions { PreserveSource = true });"
       }
     },
     {
@@ -877,7 +877,7 @@
       "example": {
         "language": "csharp",
         "before": "document.SaveAsImages(\"pages\", new PdfImageExportOptions { Scale = 2 }, new RtfPdfExportOptions { Title = \"Report\" });",
-        "after": "document.SaveAsImages(\"pages\", new RtfImageExportOptions {\n    Scale = 2,\n    LayoutOptions = new RtfPdfExportOptions { Title = \"Report\" }\n});"
+        "after": "document.SaveAsImages(\"pages\", new RtfImageExportOptions {\n    Scale = 2,\n    LayoutOptions = new RtfPdfExportOptions { PdfOptions = { Metadata = { Title = \"Report\" } } }\n});"
       }
     },
     {

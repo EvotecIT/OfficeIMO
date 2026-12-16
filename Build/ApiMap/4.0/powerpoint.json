@@ -705,7 +705,7 @@
       "example": {
         "language": "csharp",
         "before": "chart.ClearSeriesTrendline(0);\nchart.SetValueAxisScale(1, 1000, logScale: true);",
-        "after": "chart.SetSeriesTrendline(0, null);\nchart.SetValueAxisScale(1, 1000, logBase: 10);"
+        "after": "chart.SetSeriesTrendline(0, null);\nchart.ValueAxisScale(1, 1000, logBase: 10);"
       }
     },
     {
@@ -775,7 +775,7 @@
       "example": {
         "language": "csharp",
         "before": "PowerPointOleObject ole = slide.AddOleObject(path, progId);",
-        "after": "PowerPointEmbeddedObject embedded = slide.AddEmbeddedObject(path, progId);"
+        "after": "using var storage = File.OpenRead(path);\nPowerPointEmbeddedObject embedded = slide.AddEmbeddedObject(storage, progId);"
       }
     },
     {
@@ -855,11 +855,11 @@
       "new": [
         "InspectAnimations(options = null, cancellationToken = default)"
       ],
-      "replacement": "Pass the cancellation token to `InspectAnimations` rather than through the options.",
+      "replacement": "Pass the cancellation token directly to `PowerPointDocument.InspectAnimations`.",
       "example": {
         "language": "csharp",
         "before": "slide.InspectAnimations(new PowerPointAnimationInspectionOptions { CancellationToken = token });",
-        "after": "slide.InspectAnimations(cancellationToken: token);"
+        "after": "presentation.InspectAnimations(cancellationToken: token);"
       }
     },
     {

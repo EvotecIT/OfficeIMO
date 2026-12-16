@@ -258,7 +258,7 @@ Each query is one `Select...` method that returns a selection you edit directly;
 page.ShapesWithData("Owner", "Ops", selection => selection.Fill(Color.LightBlue));
 
 // After
-page.SelectWithData("Owner", "Ops").Fill(Color.LightBlue);
+page.SelectWithData("Owner", "Ops").Fill(OfficeColor.Parse("ADD8E6"));
 ```
 
 ## Visio callback and shape-id authoring overloads are removed
@@ -394,7 +394,7 @@ VisioConnector c = page.AddConnector(api, db, new VisioConnectorOptions {
     StartSide = VisioSide.Right,
     EndSide = VisioSide.Left,
     EndArrow = OfficeLineMarkerKind.Triangle,
-    StrokeColor = Color.DarkBlue
+    StrokeColor = OfficeColor.Parse("00008B")
 });
 ```
 

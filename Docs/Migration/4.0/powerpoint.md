@@ -297,7 +297,7 @@ chart.SetValueAxisScale(1, 1000, logScale: true);
 
 // After
 chart.SetSeriesTrendline(0, null);
-chart.SetValueAxisScale(1, 1000, logBase: 10);
+chart.ValueAxisScale(1, 1000, logBase: 10);
 ```
 
 ## Comments are slide members
@@ -337,7 +337,8 @@ string notes = slide.Notes.Text;
 PowerPointOleObject ole = slide.AddOleObject(path, progId);
 
 // After
-PowerPointEmbeddedObject embedded = slide.AddEmbeddedObject(path, progId);
+using var storage = File.OpenRead(path);
+PowerPointEmbeddedObject embedded = slide.AddEmbeddedObject(storage, progId);
 ```
 
 ## Slide shape collections are read-only lists
@@ -378,14 +379,14 @@ options.MaxDecorativeBleed = OfficeLength.Points(12);
 
 ## One `InspectAnimations`
 
-Pass the cancellation token to `InspectAnimations` rather than through the options.
+Pass the cancellation token directly to `PowerPointDocument.InspectAnimations`.
 
 ```csharp
 // Before
 slide.InspectAnimations(new PowerPointAnimationInspectionOptions { CancellationToken = token });
 
 // After
-slide.InspectAnimations(cancellationToken: token);
+presentation.InspectAnimations(cancellationToken: token);
 ```
 
 ## Text alignment, underline and theme colours use the shared types

@@ -142,7 +142,9 @@ deck.AddSlide().AddText("Title", 60, 80, 840, 120, fontSizePoints: 40);
 double width = geometry.WidthPoints;
 
 // After
-var deck = IWorkKeynoteDocument.Create(OfficeLength.Points(1024), OfficeLength.Points(768));
+var deck = IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions {
+    Width = OfficeLength.Points(1024), Height = OfficeLength.Points(768)
+});
 deck.AddSlide().AddText("Title", OfficeLength.Points(60), OfficeLength.Points(80),
     OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));
 OfficeLength width = geometry.Width;
@@ -463,14 +465,16 @@ using OdtDocument flat = OdtDocument.Load("report.fodt");
 
 ## OpenDocument loads, feature inspection and Draw projection take one optional cancellation token
 
-`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` have one overload each (plus the rendering-profile one), with `dateTimeFields` before the token, so pass the token by name or after the field options.
+`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` take `OdgDrawingOptions` followed by the cancellation token. Set `ForPrint`, `DateTimeFields`, `RenderingProfile`, `MaxPages` and `LossPolicy` on the options.
 
 ```csharp
 // Before
 var drawings = drawing.ToDrawings(OdfConversionLossPolicy.ReportOnly, false, 1000, token, fields);
 
 // After
-var drawings = drawing.ToDrawings(OfficeLossPolicy.Report, false, 1000, fields, token);
+var drawings = drawing.ToDrawings(new OdgDrawingOptions {
+    LossPolicy = OfficeLossPolicy.Report, MaxPages = 1000, DateTimeFields = fields
+}, token);
 ```
 
 ## OneNote to Markdown options use the shared output options

@@ -605,7 +605,7 @@
       "example": {
         "language": "csharp",
         "before": "page.ShapesWithData(\"Owner\", \"Ops\", selection => selection.Fill(Color.LightBlue));",
-        "after": "page.SelectWithData(\"Owner\", \"Ops\").Fill(Color.LightBlue);"
+        "after": "page.SelectWithData(\"Owner\", \"Ops\").Fill(OfficeColor.Parse(\"ADD8E6\"));"
       }
     },
     {
@@ -1036,7 +1036,7 @@
       "example": {
         "language": "csharp",
         "before": "VisioConnector c = page.AddConnector(api, db, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);\nc.EndArrow = EndArrow.Triangle;\nc.LineColor = Color.DarkBlue;",
-        "after": "VisioConnector c = page.AddConnector(api, db, new VisioConnectorOptions {\n    Kind = OfficeConnectorKind.Elbow,\n    StartSide = VisioSide.Right,\n    EndSide = VisioSide.Left,\n    EndArrow = OfficeLineMarkerKind.Triangle,\n    StrokeColor = Color.DarkBlue\n});"
+        "after": "VisioConnector c = page.AddConnector(api, db, new VisioConnectorOptions {\n    Kind = OfficeConnectorKind.Elbow,\n    StartSide = VisioSide.Right,\n    EndSide = VisioSide.Left,\n    EndArrow = OfficeLineMarkerKind.Triangle,\n    StrokeColor = OfficeColor.Parse(\"00008B\")\n});"
       }
     },
     {

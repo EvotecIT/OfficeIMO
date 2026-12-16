@@ -377,12 +377,12 @@ try {
 ```csharp
 // Before
 var pdf = await PdfDocument.LoadAsync(path);
-...
+Console.WriteLine(pdf.Pages.Count);
 await pdf.DisposeAsync();
 
 // After
 using var pdf = await PdfDocument.LoadAsync(path);
-...
+Console.WriteLine(pdf.Pages.Count);
 ```
 
 ## One exception for damaged files and files of another format

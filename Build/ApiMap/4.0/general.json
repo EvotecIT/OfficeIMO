@@ -768,8 +768,8 @@
       "replacement": "`PdfDocument` and `MarkdownDocument` hold no resources that need asynchronous release, and their `DisposeAsync` returned a completed `Task` without implementing `IAsyncDisposable`. Both keep `Dispose`: call it, or use `using`, where you called `DisposeAsync()`.",
       "example": {
         "language": "csharp",
-        "before": "var pdf = await PdfDocument.LoadAsync(path);\n...\nawait pdf.DisposeAsync();",
-        "after": "using var pdf = await PdfDocument.LoadAsync(path);\n..."
+        "before": "var pdf = await PdfDocument.LoadAsync(path);\nConsole.WriteLine(pdf.Pages.Count);\nawait pdf.DisposeAsync();",
+        "after": "using var pdf = await PdfDocument.LoadAsync(path);\nConsole.WriteLine(pdf.Pages.Count);"
       }
     },
     {

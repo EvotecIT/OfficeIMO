@@ -819,7 +819,7 @@
       "example": {
         "language": "csharp",
         "before": "var options = new OfficeConversionOptions { Word = new WordPdfExportOptions { IncludeComments = true } };",
-        "after": "var options = new OfficeConversionOptions { WordPdf = new WordPdfExportOptions { IncludeComments = true } };"
+        "after": "var options = new OfficeConversionOptions { WordPdf = new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup } };"
       },
       "renames": [
         {

@@ -539,7 +539,7 @@ Use `document.GetVbaProjectBytes(maxBytes)` to read the project or `document.Get
 Func<byte[]> extract = document.ExtractMacros;
 
 // After
-Func<byte[]> extract = () => document.ExtractMacros();
+Func<byte[]?> extract = () => document.GetVbaProjectBytes();
 ```
 
 ## `WordDocument.InspectReview` takes the actions as a list and the token last
@@ -723,7 +723,7 @@ Read these objects from the document or section, or create them with the matchin
 var props = new WordCustomProperties(document);
 
 // After
-var props = document.CustomDocumentProperties;
+var props = document.CustomProperties;
 ```
 
 ## `WordHyperlink.Remove()` keeps the paragraph by default
@@ -740,14 +740,14 @@ hyperlink.Remove(includingParagraph: true);
 
 ## `AddChart` names its chart kind parameter `type`
 
-Rename the named argument `chartKind:` to `type:`. Positional calls are unchanged.
+Rename the named argument `chartKind:` to `type:`. Pass the chart type before its data.
 
 ```csharp
 // Before
 document.AddChart(data, chartKind: OfficeChartType.Line);
 
 // After
-document.AddChart(data, type: OfficeChartType.Line);
+document.AddChart(type: OfficeChartType.Line, data: data);
 ```
 
 ## Word charts use the shared chart data and editing members

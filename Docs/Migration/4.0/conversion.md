@@ -322,7 +322,7 @@ The per-format PDF settings name the target like their neighbours `PdfWord`, `Pd
 var options = new OfficeConversionOptions { Word = new WordPdfExportOptions { IncludeComments = true } };
 
 // After
-var options = new OfficeConversionOptions { WordPdf = new WordPdfExportOptions { IncludeComments = true } };
+var options = new OfficeConversionOptions { WordPdf = new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup } };
 ```
 
 ## `OfficeDocument.InspectAccessibility` takes `OfficeAccessibilityOptions`

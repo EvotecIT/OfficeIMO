@@ -558,7 +558,8 @@ One `UpdateProperties(changes, options = null, cancellationToken = default)` set
 PdfDocument.Create().Paragraph("Body").Meta(title: "Report").Save("report.pdf");
 
 // After
-PdfDocument pdf = PdfDocument.Create().Paragraph("Body");
+PdfDocument pdf = PdfDocument.Create();
+pdf.AddParagraph("Body");
 pdf.UpdateProperties(new PdfDocumentProperties { Title = "Report" });
 pdf.Save("report.pdf");
 ```

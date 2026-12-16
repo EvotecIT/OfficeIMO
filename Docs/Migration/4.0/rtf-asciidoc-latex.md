@@ -155,7 +155,7 @@ document.PageSetup.Margins(OfficeLength.Inches(1), OfficeLength.Inches(1), Offic
 
 - Read diagnostics stay on the document (`Diagnostics`, plus `HasErrors` on AsciiDoc and LaTeX). `OnReport` on the load options receives the same findings as an `OfficeConversionReport`.
 - The `encoding` parameter moves to `Encoding` on the load options: `RtfDocument.Load(path, new RtfLoadOptions { Encoding = Encoding.UTF8 })`.
-- The RTF source members of `RtfReadResult` are on the loaded `RtfDocument`: `SyntaxTree`, `HasOriginalBytes`, `CanWriteLosslessBytes`, `ToRtfLossless`, `ToBytesLossless`, `TryGetLosslessBytes`, `EditLossless`, `SaveLossless` and `SaveLosslessAsync`. They throw `InvalidOperationException` on a document that was created rather than read.
+- Read `SyntaxTree`, `HasOriginalBytes` and `CanWriteLosslessBytes` from the loaded RTF document. Use `EditLossless()` to edit the source or save it with `RtfSaveOptions.PreserveSource` enabled.
 - AsciiDoc and LaTeX `IsLossless` is `document.SyntaxTree.IsLossless`.
 - `RtfLosslessEditor.ToReadResult` → `ToDocument`, and the editor constructor that took `RtfReadResult` is gone; call `document.EditLossless()`.
 
@@ -175,7 +175,7 @@ read.SaveLossless("copy.rtf");
 // After
 RtfDocument document = RtfDocument.Load("letter.rtf", new RtfLoadOptions { Encoding = Encoding.UTF8 });
 foreach (RtfDiagnostic diagnostic in document.Diagnostics) Console.WriteLine(diagnostic);
-document.SaveLossless("copy.rtf");
+document.Save("copy.rtf", new RtfSaveOptions { PreserveSource = true });
 ```
 
 ## RTF writing
@@ -320,7 +320,7 @@ document.SaveAsImages("pages", new PdfImageExportOptions { Scale = 2 }, new RtfP
 // After
 document.SaveAsImages("pages", new RtfImageExportOptions {
     Scale = 2,
-    LayoutOptions = new RtfPdfExportOptions { Title = "Report" }
+    LayoutOptions = new RtfPdfExportOptions { PdfOptions = { Metadata = { Title = "Report" } } }
 });
 ```
 

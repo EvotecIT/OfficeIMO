@@ -1273,7 +1273,7 @@
       "example": {
         "language": "csharp",
         "before": "PdfDocument.Create().Paragraph(\"Body\").Meta(title: \"Report\").Save(\"report.pdf\");",
-        "after": "PdfDocument pdf = PdfDocument.Create().Paragraph(\"Body\");\npdf.UpdateProperties(new PdfDocumentProperties { Title = \"Report\" });\npdf.Save(\"report.pdf\");"
+        "after": "PdfDocument pdf = PdfDocument.Create();\npdf.AddParagraph(\"Body\");\npdf.UpdateProperties(new PdfDocumentProperties { Title = \"Report\" });\npdf.Save(\"report.pdf\");"
       }
     },
     {

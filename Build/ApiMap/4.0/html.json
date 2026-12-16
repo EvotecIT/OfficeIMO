@@ -23,7 +23,7 @@
       "renames": [
         {
           "old": "html.RenderToPdfBytes(request)",
-          "new": "html.RenderPdf(request).ToBytes()"
+          "new": "html.RenderPdf(request).Value.ToBytes()"
         },
         {
           "old": "html.RenderToPdfResult(request)",
@@ -46,7 +46,7 @@
       "example": {
         "language": "csharp",
         "before": "byte[] pdf = html.RenderToPdfBytes(request);",
-        "after": "byte[] pdf = html.RenderPdf(request).ToBytes();"
+        "after": "byte[] pdf = html.RenderPdf(request).Value.ToBytes();"
       }
     },
     {

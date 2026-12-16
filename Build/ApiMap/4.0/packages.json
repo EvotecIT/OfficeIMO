@@ -155,7 +155,7 @@
       "example": {
         "language": "csharp",
         "before": "using OfficeIMO.Reader.Zip;\n\nvar reader = new OfficeDocumentReaderBuilder()\n    .AddZipHandler(readerZipOptions: new ReaderZipOptions { ReadNestedZipEntries = false })\n    .Build();",
-        "after": "using OfficeIMO.Reader.Archives;\n\nvar reader = new OfficeDocumentReaderBuilder()\n    .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { ReadNestedArchives = false })\n    .Build();"
+        "after": "using OfficeIMO.Reader.Archives;\n\nvar reader = new OfficeDocumentReaderBuilder()\n    .AddArchiveHandler(options: new ReaderArchiveOptions { ReadNestedArchives = false })\n    .Build();"
       }
     },
     {
@@ -271,11 +271,11 @@
         "OdtImageExportExtensions.SaveAsImages",
         "OdtImageExportExtensions.SaveAsImagesAsync"
       ],
-      "replacement": "`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. The methods and their options are unchanged.",
+      "replacement": "`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. Use `OdtImageExportOptions` for page images.",
       "example": {
         "language": "csharp",
         "before": "using OfficeIMO.Word.OpenDocument;\n\nvar images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });",
-        "after": "using OfficeIMO.OpenDocument.Odt.Pdf;\n\nvar images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });"
+        "after": "using OfficeIMO.OpenDocument.Odt.Pdf;\n\nvar images = odt.ToImages(new OdtImageExportOptions { Format = OfficeImageExportFormat.Png });"
       }
     },
     {

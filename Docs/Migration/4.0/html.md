@@ -10,7 +10,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `Office
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `html.RenderToPdfBytes(request)` | `html.RenderPdf(request).ToBytes()` |  |
+| `html.RenderToPdfBytes(request)` | `html.RenderPdf(request).Value.ToBytes()` |  |
 | `html.RenderToPdfResult(request)` | `html.RenderPdf(request)` |  |
 | `html.RenderToPdfDocumentResult(request)` | `html.RenderPdf(request)` |  |
 | `bundle.RenderToPdfResult(request)` | `bundle.RenderPdf(request)` | For an `HtmlSiteBundle`. |
@@ -21,7 +21,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Html`, `OfficeIMO.Html.Pdf`, `Office
 byte[] pdf = html.RenderToPdfBytes(request);
 
 // After
-byte[] pdf = html.RenderPdf(request).ToBytes();
+byte[] pdf = html.RenderPdf(request).Value.ToBytes();
 ```
 
 ## HTML images with a render request

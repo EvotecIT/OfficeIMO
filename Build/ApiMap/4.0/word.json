@@ -998,7 +998,7 @@
       "example": {
         "language": "csharp",
         "before": "Func<byte[]> extract = document.ExtractMacros;",
-        "after": "Func<byte[]> extract = () => document.ExtractMacros();"
+        "after": "Func<byte[]?> extract = () => document.GetVbaProjectBytes();"
       }
     },
     {
@@ -1454,7 +1454,7 @@
       "example": {
         "language": "csharp",
         "before": "var props = new WordCustomProperties(document);",
-        "after": "var props = document.CustomDocumentProperties;"
+        "after": "var props = document.CustomProperties;"
       }
     },
     {
@@ -1482,13 +1482,13 @@
         "AddChart(..., OfficeChartType chartKind, ...)"
       ],
       "new": [
-        "AddChart(..., OfficeChartType type, ...)"
+        "AddChart(OfficeChartType type, OfficeChartData data, OfficeChartOptions? options = null)"
       ],
-      "replacement": "Rename the named argument `chartKind:` to `type:`. Positional calls are unchanged.",
+      "replacement": "Rename the named argument `chartKind:` to `type:`. Pass the chart type before its data.",
       "example": {
         "language": "csharp",
         "before": "document.AddChart(data, chartKind: OfficeChartType.Line);",
-        "after": "document.AddChart(data, type: OfficeChartType.Line);"
+        "after": "document.AddChart(type: OfficeChartType.Line, data: data);"
       }
     },
     {

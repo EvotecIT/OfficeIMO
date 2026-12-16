@@ -452,7 +452,7 @@
       "example": {
         "language": "csharp",
         "before": "var deck = IWorkKeynoteDocument.Create(1024, 768);\ndeck.AddSlide().AddText(\"Title\", 60, 80, 840, 120, fontSizePoints: 40);\ndouble width = geometry.WidthPoints;",
-        "after": "var deck = IWorkKeynoteDocument.Create(OfficeLength.Points(1024), OfficeLength.Points(768));\ndeck.AddSlide().AddText(\"Title\", OfficeLength.Points(60), OfficeLength.Points(80),\n    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));\nOfficeLength width = geometry.Width;"
+        "after": "var deck = IWorkKeynoteDocument.Create(new IWorkKeynoteCreateOptions {\n    Width = OfficeLength.Points(1024), Height = OfficeLength.Points(768)\n});\ndeck.AddSlide().AddText(\"Title\", OfficeLength.Points(60), OfficeLength.Points(80),\n    OfficeLength.Points(840), OfficeLength.Points(120), fontSize: OfficeLength.Points(40));\nOfficeLength width = geometry.Width;"
       }
     },
     {
@@ -1310,14 +1310,14 @@
       "new": [
         "OdfDocument.Load(path, options, cancellationToken)",
         "OdfDocument.InspectFeatures(cancellationToken)",
-        "OdgPage.ToDrawing(lossPolicy, forPrint, dateTimeFields, cancellationToken)",
-        "OdgDocument.ToDrawings(lossPolicy, forPrint, maxPages, dateTimeFields, cancellationToken)"
+        "OdgPage.ToDrawing(options, cancellationToken)",
+        "OdgDocument.ToDrawings(options, cancellationToken)"
       ],
-      "replacement": "`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` have one overload each (plus the rendering-profile one), with `dateTimeFields` before the token, so pass the token by name or after the field options.",
+      "replacement": "`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` take `OdgDrawingOptions` followed by the cancellation token. Set `ForPrint`, `DateTimeFields`, `RenderingProfile`, `MaxPages` and `LossPolicy` on the options.",
       "example": {
         "language": "csharp",
         "before": "var drawings = drawing.ToDrawings(OdfConversionLossPolicy.ReportOnly, false, 1000, token, fields);",
-        "after": "var drawings = drawing.ToDrawings(OfficeLossPolicy.Report, false, 1000, fields, token);"
+        "after": "var drawings = drawing.ToDrawings(new OdgDrawingOptions {\n    LossPolicy = OfficeLossPolicy.Report, MaxPages = 1000, DateTimeFields = fields\n}, token);"
       }
     },
     {

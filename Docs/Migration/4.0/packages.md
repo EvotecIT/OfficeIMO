@@ -64,13 +64,13 @@ var reader = new OfficeDocumentReaderBuilder()
 using OfficeIMO.Reader.Archives;
 
 var reader = new OfficeDocumentReaderBuilder()
-    .AddArchiveHandler(readerArchiveOptions: new ReaderArchiveOptions { ReadNestedArchives = false })
+    .AddArchiveHandler(options: new ReaderArchiveOptions { ReadNestedArchives = false })
     .Build();
 ```
 
 ### ODT page images move to `OfficeIMO.OpenDocument.Odt.Pdf`
 
-`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. The methods and their options are unchanged.
+`OfficeIMO.Word.OpenDocument` converts between ODT and Word only and no longer references the PDF engine. To render ODT pages as images, reference `OfficeIMO.OpenDocument.Odt.Pdf` and add `using OfficeIMO.OpenDocument.Odt.Pdf;`. Use `OdtImageExportOptions` for page images.
 
 ```csharp
 // Before
@@ -81,7 +81,7 @@ var images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExpor
 // After
 using OfficeIMO.OpenDocument.Odt.Pdf;
 
-var images = odt.ToImages(new WordImageExportOptions { Format = OfficeImageExportFormat.Png });
+var images = odt.ToImages(new OdtImageExportOptions { Format = OfficeImageExportFormat.Png });
 ```
 
 ### Google Docs export takes a page renderer
