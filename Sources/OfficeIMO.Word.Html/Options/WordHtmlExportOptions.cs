@@ -245,6 +245,9 @@ namespace OfficeIMO.Word.Html {
         /// <summary>Start of every image file name. A folder the caller shares between documents gets the HTML file's name in it.</summary>
         internal string ImageFileNamePrefix { get; set; } = "image";
 
+        /// <summary>How many embedded Word documents (<c>w:altChunk</c>) enclose the one being converted. Not copied by <see cref="Clone"/>.</summary>
+        internal int AltChunkDepth { get; set; }
+
         /// <summary>Creates an independent copy.</summary>
         public WordHtmlExportOptions Clone() => (WordHtmlExportOptions)CloneCore();
 

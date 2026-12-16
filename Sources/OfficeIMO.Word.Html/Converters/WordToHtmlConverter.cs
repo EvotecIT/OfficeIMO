@@ -2567,6 +2567,12 @@ namespace OfficeIMO.Word.Html {
                         CloseLists();
                         activeDefinitionList = null;
                         AppendTableOfContents(sectionParent, tableOfContent);
+                    } else if (element is WordEmbeddedDocument embeddedDocument) {
+                        CloseLists();
+                        activeDefinitionList = null;
+                        if (CreateAltChunkElement(htmlDoc, embeddedDocument, options, cancellationToken) is { } chunkElement) {
+                            sectionParent.AppendChild(chunkElement);
+                        }
                     } else if (element is WordTable table) {
                         CloseLists();
                         activeDefinitionList = null;
