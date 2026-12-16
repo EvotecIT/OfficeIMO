@@ -15,14 +15,7 @@ namespace OfficeIMO.Word {
             List<OfficeXmlNode> block = WordRunFormatting.EnumerateEffectiveParagraphPropertySources(paragraph).ToList();
             WordDocument document = paragraph._document;
 
-            OfficeXmlNode fonts = First(run, "rFonts", fontsNode => fontsNode.WAttr("ascii") != null || fontsNode.WAttr("asciiTheme") != null ||
-                fontsNode.WAttr("hAnsi") != null || fontsNode.WAttr("hAnsiTheme") != null);
-            if (fonts.Exists) {
-                string? theme = fonts.WAttr("asciiTheme") ?? fonts.WAttr("hAnsiTheme");
-                FontFamily = theme == null ? fonts.WAttr("ascii") ?? fonts.WAttr("hAnsi")
-                    : document.Theme.GetFont(theme.StartsWith("major", StringComparison.Ordinal) ? WordThemeFont.Major : WordThemeFont.Minor)
-                        ?? fonts.WAttr("ascii") ?? fonts.WAttr("hAnsi");
-            }
+            FontFamily = ResolveFontFamily(run, document);
             if (Number(First(run, "sz").WVal()) is int halfPoints) FontSize = OfficeLength.Points(halfPoints / 2D);
             List<List<OfficeXmlNode>> toggleSources = ToggleSources(paragraph);
             Bold = StyleToggle(toggleSources, "b");
@@ -145,6 +138,28 @@ namespace OfficeIMO.Word {
 
         /// <summary>The outline level from 0 (level 1) to 8, or null for body text.</summary>
         public int? OutlineLevel { get; }
+
+        /// <summary>
+        /// The font family of the paragraph's Latin text alone, as <see cref="FontFamily"/> resolves it, for a caller
+        /// that needs only the font of many runs.
+        /// </summary>
+        internal static string? ResolveFontFamily(WordParagraph paragraph) =>
+            ResolveFontFamily(WordRunFormatting.EnumerateEffectiveRunPropertySources(paragraph), paragraph._document);
+
+        private static string? ResolveFontFamily(IEnumerable<OfficeXmlNode> sources, WordDocument document) {
+            foreach (OfficeXmlNode properties in sources) {
+                OfficeXmlNode fonts = properties.WChild("rFonts");
+                if (!fonts.Exists) continue;
+                string? ascii = fonts.WAttr("ascii");
+                string? highAnsi = fonts.WAttr("hAnsi");
+                string? theme = fonts.WAttr("asciiTheme") ?? fonts.WAttr("hAnsiTheme");
+                if (theme == null && ascii == null && highAnsi == null) continue;
+                if (theme == null) return ascii ?? highAnsi;
+                WordThemeFont role = theme.StartsWith("major", StringComparison.Ordinal) ? WordThemeFont.Major : WordThemeFont.Minor;
+                return document.Theme.GetFont(role) ?? ascii ?? highAnsi;
+            }
+            return null;
+        }
 
         private static OfficeXmlNode First(List<OfficeXmlNode> sources, string name, Func<OfficeXmlNode, bool>? accept = null) {
             foreach (OfficeXmlNode properties in sources) {
