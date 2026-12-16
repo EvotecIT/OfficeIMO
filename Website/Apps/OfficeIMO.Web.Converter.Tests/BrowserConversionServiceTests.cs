@@ -651,11 +651,11 @@ public sealed class BrowserConversionServiceTests {
         sheet.Cell(1, 2).Value("Status");
         sheet.Cell(2, 1).Value("Platform");
         sheet.Cell(2, 2).Value("Ready");
-        Assert.Equal("Calibri Light", sheet.Cell(1, 1).GetStyle().FontName);
+        Assert.Equal("Calibri Light", sheet.Cell(1, 1).GetStyle().FontFamily);
         Assert.True(sheet.Cell(1, 1).GetStyle().IsFontFamilyExplicit);
         byte[] bytes = workbook.ToBytes();
         using (ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(bytes))) {
-            Assert.Equal("Calibri Light", reloaded.Sheets[0].Cell(1, 1).GetStyle().FontName);
+            Assert.Equal("Calibri Light", reloaded.Sheets[0].Cell(1, 1).GetStyle().FontFamily);
             Assert.True(reloaded.Sheets[0].Cell(1, 1).GetStyle().IsFontFamilyExplicit);
         }
         var document = new SelectedDocument("delivery.xlsx", ".xlsx", "XLSX", bytes.LongLength, bytes);
