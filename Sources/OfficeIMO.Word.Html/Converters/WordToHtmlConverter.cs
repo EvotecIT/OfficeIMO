@@ -389,8 +389,9 @@ namespace OfficeIMO.Word.Html {
                         SetOutputAttribute(dropCapElement, "class", dropCapElement.GetAttribute("class") + " " + GetSafeStyleClassName(dropCap.StyleId), "DropCap:class");
                         paragraphStyles.Add(dropCap.StyleId!);
                     }
-                    AppendRuns(dropCapElement, dropCap);
+                    // Attached first, so its runs resolve fonts against the paragraph they open.
                     parent.AppendChild(dropCapElement);
+                    AppendRuns(dropCapElement, dropCap);
                 }
                 AppendAdditionalBookmarkAnchors(parent, para, options);
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;

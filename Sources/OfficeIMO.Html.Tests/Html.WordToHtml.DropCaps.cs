@@ -95,6 +95,18 @@ public class HtmlWordToHtmlDropCaps {
         Assert.Contains(html.QuerySelectorAll("style"), style => style.TextContent.Contains(".Title {", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void DropCapLettersTakeTheExportFontInsideAHeading() {
+        using var document = WordDocument.Create();
+        AddDropCap(document, "drop", "H");
+        document.AddParagraph("eading text.").Style = WordParagraphStyles.Heading1;
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { FontFamily = "Arial" }));
+
+        var dropCap = Assert.Single(html.QuerySelectorAll("h1 > span.word-drop-cap"));
+        Assert.Contains(dropCap.QuerySelectorAll("span"), span => (span.GetAttribute("style") ?? string.Empty).Contains("Arial", StringComparison.Ordinal));
+    }
+
     private static WordParagraph AddDropCap(WordDocument document, string kind, string letter) {
         WordParagraph dropCap = document.AddParagraph(letter);
         dropCap.LineSpacingBefore = OfficeLength.Zero;
