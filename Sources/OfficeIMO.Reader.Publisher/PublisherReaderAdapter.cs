@@ -7,7 +7,7 @@ internal static class PublisherReaderAdapter {
         ReaderPublisherOptions options, CancellationToken token) {
         ReaderPublisherOptions operation = options.Clone();
         ReaderAdapterInputSnapshot input = DocumentReaderEngine.ReadAdapterInput(path, settings, token,
-            operation.ReadOptions!.Limits.MaxInputBytes);
+            operation.ReadOptions!.MaxInputBytes);
         return Project(input, settings, operation, token);
     }
 
@@ -16,7 +16,7 @@ internal static class PublisherReaderAdapter {
         ReaderPublisherOptions operation = options.Clone();
         ReaderAdapterInputSnapshot input = DocumentReaderEngine.ReadAdapterInput(stream,
             string.IsNullOrWhiteSpace(name) ? "document.pub" : name, settings, token,
-            operation.ReadOptions!.Limits.MaxInputBytes);
+            operation.ReadOptions!.MaxInputBytes);
         return Project(input, settings, operation, token);
     }
 

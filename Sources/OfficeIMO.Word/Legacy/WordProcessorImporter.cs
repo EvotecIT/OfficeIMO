@@ -388,11 +388,14 @@ public static partial class WordProcessorImporter {
 
     private static WordProcessorImportOptions Prepare(WordProcessorImportOptions? source, string? fallbackName) {
         var options = new WordProcessorImportOptions {
+            MaxInputBytes = source?.MaxInputBytes ?? LegacyImportLimits.DefaultMaxInputBytes,
             Limits = (source?.Limits ?? new LegacyImportLimits()).Clone(),
             FormatHint = source?.FormatHint,
             SourceName = string.IsNullOrWhiteSpace(source?.SourceName) ? fallbackName : source!.SourceName,
             RequireStructured = source?.RequireStructured ?? false
         };
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxInputBytes, 1);
+        options.Limits.MaxInputBytes = options.MaxInputBytes;
         options.Limits.Validate();
         return options;
     }

@@ -28,8 +28,12 @@ public enum LegacyInertContentKind {
 
 /// <summary>Hard resource limits shared by managed legacy importers.</summary>
 public sealed class LegacyImportLimits {
-    /// <summary>Gets or sets the maximum source size in bytes.</summary>
-    public long MaxInputBytes { get; set; } = 64 * 1024 * 1024;
+    // The source size cap. Callers set it through MaxInputBytes on the format's load or import options,
+    // which copies it here for the readers.
+    internal long MaxInputBytes { get; set; } = DefaultMaxInputBytes;
+
+    // The default for MaxInputBytes on the load and import options that carry these limits.
+    internal const long DefaultMaxInputBytes = 64L * 1024 * 1024;
 
     /// <summary>Gets or sets the maximum number of recovered text characters.</summary>
     public int MaxTextCharacters { get; set; } = 4 * 1024 * 1024;

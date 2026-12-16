@@ -215,12 +215,15 @@ public static class SpreadsheetImporter {
 
     private static SpreadsheetImportOptions Prepare(SpreadsheetImportOptions? source, string? fallbackName) {
         var options = new SpreadsheetImportOptions {
+            MaxInputBytes = source?.MaxInputBytes ?? LegacyImportLimits.DefaultMaxInputBytes,
             Limits = (source?.Limits ?? new LegacyImportLimits()).Clone(),
             FormatHint = source?.FormatHint,
             SourceName = string.IsNullOrWhiteSpace(source?.SourceName) ? fallbackName : source!.SourceName,
             RequireStructured = source?.RequireStructured ?? false,
             TextEncoding = source?.TextEncoding == null ? null : (System.Text.Encoding)source.TextEncoding.Clone()
         };
+        ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxInputBytes, 1);
+        options.Limits.MaxInputBytes = options.MaxInputBytes;
         options.Limits.Validate();
         return options;
     }

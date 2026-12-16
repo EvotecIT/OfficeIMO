@@ -31,7 +31,7 @@ public sealed class PublisherCreateOptions {
 
     /// <summary>Snapshots settings into the existing model and projection budget owner without exposing load settings as a public bag.</summary>
     internal PublisherLoadOptions ToLoadOptions() => new PublisherLoadOptions {
-        Limits = Limits, MaxInputBytes = Limits?.MaxInputBytes ?? new LegacyImportLimits().MaxInputBytes, MaxPages = MaxPages, MaxNestingDepth = MaxNestingDepth,
+        Limits = Limits, MaxInputBytes = LegacyImportLimits.DefaultMaxInputBytes, MaxPages = MaxPages, MaxNestingDepth = MaxNestingDepth,
         MaxImageBytes = MaxImageBytes, MaxTotalImageBytes = MaxTotalImageBytes,
         ImageCodec = ImageCodec, Fonts = Fonts, MaxRasterPixels = MaxRasterPixels,
         MaxImageProcessingPixels = MaxImageProcessingPixels

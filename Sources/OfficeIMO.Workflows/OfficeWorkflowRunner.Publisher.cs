@@ -11,7 +11,7 @@ public sealed partial class OfficeWorkflowRunner {
         token.ThrowIfCancellationRequested();
         PublisherLoadOptions read = settings.PublisherRead?.Clone() ?? new PublisherLoadOptions();
         ArgumentNullException.ThrowIfNull(read.Limits);
-        read.Limits.MaxInputBytes = (int)Math.Min(read.Limits.MaxInputBytes, request.Limits.MaxInputBytes);
+        read.MaxInputBytes = Math.Min(read.MaxInputBytes, request.Limits.MaxInputBytes);
         PublisherDocument source = PublisherDocument.Load(input, read, token);
         var facts = new Dictionary<string, string> {
             ["sourceFormat"] = "PUB",

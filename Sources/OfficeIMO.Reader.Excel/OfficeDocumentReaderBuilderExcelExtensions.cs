@@ -61,7 +61,7 @@ public static class OfficeDocumentReaderBuilderExcelExtensions {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderExcelOptions configured = ExcelReaderAdapter.Clone(options);
         global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? configuredImport = configured.LegacyImport;
-        long legacyMaxInputBytes = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes;
+        long legacyMaxInputBytes = configuredImport?.MaxInputBytes ?? new global::OfficeIMO.Excel.Legacy.SpreadsheetImportOptions().MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             SupportsTextAndMetadata = false,

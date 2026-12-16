@@ -39,7 +39,7 @@ public static class OfficeDocumentReaderBuilderWordExtensions {
         ArgumentNullException.ThrowIfNull(builder);
         ReaderWordOptions configured = WordReaderAdapter.Clone(options);
         global::OfficeIMO.Word.Legacy.WordProcessorImportOptions? configuredLegacyImport = LegacyWordReaderAdapter.Clone(legacyImportOptions);
-        long legacyMaxInputBytes = configuredLegacyImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes;
+        long legacyMaxInputBytes = configuredLegacyImport?.MaxInputBytes ?? new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions().MaxInputBytes;
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             SupportsTextAndMetadata = true,
@@ -96,8 +96,8 @@ public static class OfficeDocumentReaderBuilderWordExtensions {
             WarningBehavior = ReaderWarningBehavior.Mixed,
             DeterministicOutput = true,
             ClassifyReadError = OfficeIMO.Reader.FormatInternals.OpenXmlReaderAdmission.ClassifyMalformedPackage,
-            DefaultMaxInputBytes = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes,
-            MaxInputBytesCeiling = configuredImport?.Limits.MaxInputBytes ?? new global::OfficeIMO.Legacy.LegacyImportLimits().MaxInputBytes
+            DefaultMaxInputBytes = configuredImport?.MaxInputBytes ?? new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions().MaxInputBytes,
+            MaxInputBytesCeiling = configuredImport?.MaxInputBytes ?? new global::OfficeIMO.Word.Legacy.WordProcessorImportOptions().MaxInputBytes
         }, replaceExisting);
     }
 }

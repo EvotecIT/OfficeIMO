@@ -40,7 +40,7 @@ public static partial class CrystalReport {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
-        var limits = options?.Limits?.Clone() ?? new LegacyImportLimits();
+        var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
         return ReadNative(() => CrystalReportProgram.ReadFormulas(
             ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
     }
@@ -60,7 +60,7 @@ public static partial class CrystalReport {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
-        var limits = options?.Limits?.Clone() ?? new LegacyImportLimits();
+        var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
         return ReadNative(() => CrystalParameterReader.ReadRootDeclarations(
             ReadDefinitionPayload(source, options?.FormatKey, limits, cancellationToken), limits, cancellationToken));
     }
@@ -84,7 +84,7 @@ public static partial class CrystalReport {
     public static DataTable ReadSavedRecords(Stream source, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
-        return ReadNative(() => ReadSavedData(source, options?.FormatKey, options?.Limits, cancellationToken));
+        return ReadNative(() => ReadSavedData(source, options?.FormatKey, (options ?? new CrystalReportLoadOptions()).EffectiveLimits(), cancellationToken));
     }
 
     private static T ReadNative<T>(Func<T> read) {

@@ -255,7 +255,9 @@ public sealed class WordProcessorDetection {
 /// <summary>Options for reading WordPerfect, WordStar, Ami Pro, Lotus Word Pro, Microsoft Works, Windows Write and Word for DOS documents. Word 97-2003 <c>.doc</c> files open through <c>WordDocument.Load</c> instead.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class WordProcessorImportOptions {
-    /// <summary>Gets or sets hard resource limits.</summary>
+    /// <summary>Gets or sets the maximum source size in bytes. The default is 64 MiB.</summary>
+    public long MaxInputBytes { get; set; } = LegacyImportLimits.DefaultMaxInputBytes;
+    /// <summary>Gets or sets hard resource limits for recovered text, records, items, streams and images.</summary>
     public LegacyImportLimits Limits { get; set; } = new();
     /// <summary>Gets or sets an explicit family when the source signature is weak or damaged.</summary>
     public WordProcessorFormat? FormatHint { get; set; }

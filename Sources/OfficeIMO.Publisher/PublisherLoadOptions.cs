@@ -7,9 +7,9 @@ namespace OfficeIMO.Publisher;
 public sealed class PublisherLoadOptions {
     /// <summary>Returns fresh bounded settings for untrusted publications using the existing supported import and projection limits.</summary>
     public static PublisherLoadOptions UntrustedDefaults => new PublisherLoadOptions();
-    /// <summary>Source byte, text, record, object, and compound-stream limits. MaxInputBytes also bounds cumulative encoded image processing. MaxItems bounds image-store entries, parsed and projected gradient stops, table tracks and cells, and native table utility paint records. MaxTextCharacters also bounds copied table text and edited or projected labels.</summary>
+    /// <summary>Source text, record, object, and compound-stream limits. MaxItems bounds image-store entries, parsed and projected gradient stops, table tracks and cells, and native table utility paint records. MaxTextCharacters also bounds copied table text and edited or projected labels.</summary>
     public LegacyImportLimits Limits { get; set; } = new LegacyImportLimits();
-    /// <summary>Maximum publication size in bytes, which also bounds cumulative encoded image processing. It replaces <see cref="LegacyImportLimits.MaxInputBytes"/>, which Publisher does not read. The default is 64 MiB; values above 2 GiB are capped there.</summary>
+    /// <summary>Maximum publication size in bytes, which also bounds cumulative encoded image processing. The default is 64 MiB; values above 2 GiB are capped there.</summary>
     public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum number of document and master pages combined.</summary>
     public int MaxPages { get; set; } = 1024;
@@ -49,7 +49,7 @@ public sealed class PublisherLoadOptions {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxRasterPixels, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxImageProcessingPixels, 1);
         PublisherLoadOptions snapshot = Clone();
-        snapshot.Limits.MaxInputBytes = (int)Math.Min(MaxInputBytes, int.MaxValue);
+        snapshot.Limits.MaxInputBytes = Math.Min(MaxInputBytes, int.MaxValue);
         return snapshot;
     }
 }

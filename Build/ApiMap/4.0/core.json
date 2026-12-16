@@ -341,6 +341,27 @@
       ]
     },
     {
+      "id": "legacy-input-limit-on-options",
+      "title": "The legacy input limit is `MaxInputBytes` on the import and load options",
+      "action": "move",
+      "old": [
+        "LegacyImportLimits.MaxInputBytes"
+      ],
+      "new": [
+        "WordProcessorImportOptions.MaxInputBytes",
+        "SpreadsheetImportOptions.MaxInputBytes",
+        "CrystalReportLoadOptions.MaxInputBytes",
+        "PublisherLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "Set the source size limit with `MaxInputBytes` on the options instead of on their nested `Limits`: `new WordProcessorImportOptions { Limits = new LegacyImportLimits { MaxInputBytes = 1_000_000 } }` becomes `new WordProcessorImportOptions { MaxInputBytes = 1_000_000 }`. The same applies to `SpreadsheetImportOptions` and `CrystalReportLoadOptions`. Publisher already read only `PublisherLoadOptions.MaxInputBytes`. `LegacyImportLimits` keeps the text, record, item, stream and image limits.",
+      "renames": [
+        {
+          "old": "Limits = new LegacyImportLimits { MaxInputBytes = 1_000_000 }",
+          "new": "MaxInputBytes = 1_000_000"
+        }
+      ]
+    },
+    {
       "id": "shared-text-vertical-alignment",
       "title": "Text and cell vertical alignment",
       "action": "merge",

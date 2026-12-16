@@ -35,7 +35,7 @@ public sealed partial class BrowserConversionService {
                 diagnostic.LossKind,
                 details: new Dictionary<string, string> { ["lossKind"] = diagnostic.LossKind.ToString() })));
         (byte[] bytes, PdfSerializationReport serialization) = SaveWithEvidence(conversion);
-        var limits = new ManifestLimits("browser", loadOptions.Limits.MaxInputBytes,
+        var limits = new ManifestLimits("browser", loadOptions.MaxInputBytes,
             PublicationPages: loadOptions.MaxPages, PublicationImageBytes: loadOptions.MaxTotalImageBytes,
             OutputBytes: BrowserPdfPolicy.MaxOutputBytes);
         return new PdfConversionPayload(bytes, conversion.Report, serialization, "OfficeIMO.Publisher.Pdf", "source-page-size", limits);

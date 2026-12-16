@@ -28,7 +28,7 @@ public static partial class CrystalReport {
         options.Validate();
         return ReadNative(() => {
             var (definition, rows) = LoadReport(stream, options.FormatKey, options.UseSavedData, options.MarginTwips,
-                options.Limits, cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
+                options.EffectiveLimits(), cancellationToken, options.SubstitutePrinterFonts, options.PaperTwips);
             return rows is null ? definition : definition.WithSavedRows(rows);
         });
     }
@@ -46,8 +46,7 @@ public static partial class CrystalReport {
     /// <exception cref="ReportException">The stream is not a supported report, or it is encrypted and no format key was supplied.</exception>
     public static async Task<ReportDocument> LoadAsync(Stream stream, CrystalReportLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
-        var limits = options?.Limits ?? new LegacyImportLimits();
-        limits.Validate();
+        var limits = (options ?? new CrystalReportLoadOptions()).EffectiveLimits();
         // One byte over the limit is enough for the loader to report the file as too large.
         byte[] bytes = await ReadBoundedAsync(stream, limits.InputByteBudget(), cancellationToken).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
