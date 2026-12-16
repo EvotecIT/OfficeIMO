@@ -81,12 +81,12 @@ namespace OfficeIMO.Word.Html {
         /// The kerning a run needs when it differs from the body's: Word kerns a run whose size reaches its
         /// kerning threshold. Null when the run matches the body or the document sets no kerning.
         /// </summary>
-        private static string? GetRunKerningCss(IDocument htmlDoc, WordParagraph run) {
+        private static string? GetRunKerningCss(IDocument htmlDoc, WordParagraph run, bool writingText) {
             KerningBaseline baseline = KerningBaselines.GetValue(htmlDoc, _ => ReadKerningBaseline(run._document));
             if (!baseline.Used && !run.RunPropertiesNode().WChild("kern").Exists) return null;
             bool kerned = IsKerned(WordRunFormatting.EnumerateEffectiveRunPropertySources(run));
             if (kerned == baseline.Kerned) return null;
-            if (kerned) baseline.KernedRunWritten = true;
+            if (writingText && kerned) baseline.KernedRunWritten = true;
             return kerned ? "font-kerning:normal" : "font-kerning:none";
         }
 

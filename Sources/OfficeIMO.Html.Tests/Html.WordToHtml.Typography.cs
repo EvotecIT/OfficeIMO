@@ -56,6 +56,31 @@ public class HtmlWordToHtmlTypography {
     }
 
     [Fact]
+    public void EmptyKernedRunLeavesBodyKerningAlone() {
+        using var document = WordDocument.Create();
+        var empty = document.AddParagraph("");
+        empty.FontSize = OfficeLength.Points(20);
+        empty.KerningMinimumFontSize = OfficeLength.Points(14);
+        document.AddParagraph("Other text");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        Assert.DoesNotContain("font-kerning", html.Body!.GetAttribute("style") ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TextBoxInsideASuppressedItemUsesTheDocumentHyphenation() {
+        using var document = WordDocument.Create();
+        document.Settings.AutoHyphenation = true;
+        var item = document.AddList(WordListStyle.Bulleted).AddItem("Suppressed");
+        item.SuppressAutoHyphens = true;
+        item.AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        Assert.Contains("hyphens:manual", html.QuerySelector("li")!.GetAttribute("style"), StringComparison.Ordinal);
+        Assert.Contains("hyphens:auto", html.QuerySelector("li .officeimo-textbox")!.GetAttribute("style"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DocumentWithoutKerningLeavesItToTheBrowser() {
         using var document = WordDocument.Create();
         document.AddParagraph("Plain text");

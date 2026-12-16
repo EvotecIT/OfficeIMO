@@ -968,7 +968,7 @@ namespace OfficeIMO.Word.Html {
                     }
                     if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) runCss.Add(("font-variant:normal", "RunFormatting:caps"));
                     if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) runCss.Add(("text-transform:none", "RunFormatting:caps"));
-                    if (GetRunKerningCss(htmlDoc, run) is { } kerningCss) runCss.Add((kerningCss, "RunFormatting:kerning"));
+                    if (GetRunKerningCss(htmlDoc, run, writingText: true) is { } kerningCss) runCss.Add((kerningCss, "RunFormatting:kerning"));
 
                     List<string> effectStyles = GetTextEffectStyles(htmlDoc, run, options);
                     if (effectStyles.Count > 0) {
@@ -1318,7 +1318,7 @@ namespace OfficeIMO.Word.Html {
                     return false;
                 }
                 // Hyphenation and kerning can also come from the style cascade.
-                if (KeepsManualHyphens(para) || GetRunKerningCss(htmlDoc, para) != null) {
+                if (KeepsManualHyphens(para) || GetRunKerningCss(htmlDoc, para, writingText: false) != null) {
                     return false;
                 }
 
@@ -2226,10 +2226,17 @@ namespace OfficeIMO.Word.Html {
             // A text box's paragraphs, lists and tables convert as the body's do, inside a frame drawn from the box.
             // Its lists are its own, so a box in a list item does not close or continue the item's list.
             int wordArtCount = 0;
+            void SetTextBoxStyles(IElement box, List<string> styles) {
+                // A text box starts a separate story even inside a list item or caption.
+                if (options.DocumentOutput.Shell == OfficeHtmlShell.Document && DocumentHyphenates(document))
+                    styles.Add("-webkit-hyphens:auto;hyphens:auto");
+                SetOutputAttribute(box, "style", string.Join(";", styles), "TextBox:style");
+            }
+
             IElement CreateTextBoxElement(WordTextBox textBox) {
                 var container = CreateOutputElement(htmlDoc, "div");
                 SetOutputAttribute(container, "class", "officeimo-textbox", "TextBox:class");
-                SetOutputAttribute(container, "style", string.Join(";", GetTextBoxStyles(textBox, document)), "TextBox:style");
+                SetTextBoxStyles(container, GetTextBoxStyles(textBox, document));
                 if (HasTextWarp(textBox) &&
                     CreateWordArtDrawing(htmlDoc, textBox, "officeimo-wordart-" + (++wordArtCount).ToString(CultureInfo.InvariantCulture), options) is { } wordArt) {
                     container.AppendChild(wordArt);
@@ -2306,7 +2313,7 @@ namespace OfficeIMO.Word.Html {
                     if (groupTextBox.Rotation != 0D) {
                         boxStyles.Add("transform:rotate(" + groupTextBox.Rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
                     }
-                    SetOutputAttribute(box, "style", string.Join(";", boxStyles), "TextBox:style");
+                    SetTextBoxStyles(box, boxStyles);
                     AppendStoryElements(box, WordDocumentTraversal.ProjectStoryElements(document, groupTextBox.Content));
                     container.AppendChild(box);
                 }

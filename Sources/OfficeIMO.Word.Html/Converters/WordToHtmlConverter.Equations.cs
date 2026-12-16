@@ -165,7 +165,7 @@ namespace OfficeIMO.Word.Html {
             else if (run.CapsStyle == WordCapsStyle.Caps) typographyStyles.Add("text-transform:uppercase");
             if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) typographyStyles.Add("font-variant:normal");
             if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) typographyStyles.Add("text-transform:none");
-            if (GetRunKerningCss(htmlDocument, run) is { } kerningCss) typographyStyles.Add(kerningCss);
+            if (GetRunKerningCss(htmlDocument, run, writingText: true) is { } kerningCss) typographyStyles.Add(kerningCss);
             if (typographyStyles.Count > 0) {
                 var span = CreateOutputElement(htmlDocument, "span");
                 SetOutputAttribute(
