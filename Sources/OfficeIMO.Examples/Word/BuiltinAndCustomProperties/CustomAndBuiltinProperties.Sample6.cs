@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
 
             Console.WriteLine("This document has " + document.Paragraphs.Count + " paragraphs. Cool right?");
             Console.WriteLine("+ Document Title: " + document.Properties.Title);
-            Console.WriteLine("+ Document Author: " + document.Properties.Creator);
+            Console.WriteLine("+ Document Author: " + document.Properties.Author);
             Console.WriteLine("+ FileOpen: " + document.FileOpenAccess);
 
             document.Dispose();

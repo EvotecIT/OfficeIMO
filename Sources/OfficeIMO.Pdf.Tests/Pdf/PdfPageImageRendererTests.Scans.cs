@@ -126,16 +126,16 @@ public partial class PdfPageImageRendererTests {
 
         Assert.True(OfficeImageReader.TryIdentifyByContent(truncated, "scan.j2k", out OfficeImageInfo identified));
         Assert.Equal(OfficeImageFormat.Jpeg2000Codestream, identified.Format);
-        Assert.Equal("image/j2c", identified.MimeType);
+        Assert.Equal("image/j2c", identified.ContentType);
         Assert.Equal(".j2c", OfficeImageInfo.GetDefaultExtension(identified.Format));
         Assert.False(OfficeImageReader.TryValidateContent(truncated, "scan.j2k", out _));
         Assert.True(OfficeImageReader.TryValidateContent(rawCodestream, "scan.j2k", out OfficeImageInfo validated));
         Assert.Equal(OfficeImageFormat.Jpeg2000Codestream, validated.Format);
-        Assert.Equal("image/j2c", validated.MimeType);
+        Assert.Equal("image/j2c", validated.ContentType);
 
         Assert.True(OfficeImageReader.TryValidateContent(payload, "scan.jp2", out OfficeImageInfo container));
         Assert.Equal(OfficeImageFormat.Jpeg2000, container.Format);
-        Assert.Equal("image/jp2", container.MimeType);
+        Assert.Equal("image/jp2", container.ContentType);
     }
 
     [Theory]

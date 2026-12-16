@@ -82,7 +82,7 @@ public sealed class PowerPointChartLabelProjectionTests {
             .DataLabelTextStyle(fontSize: OfficeLength.Points(9), bold: false, italic: false,
                 color: OfficeColor.Parse("172033"), fontFamily: "Aptos");
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-        Assert.Equal(9D, snapshot.Layout.DataLabelFontSize);
+        Assert.Equal(9D, snapshot.Layout.DataLabelFontSize.ToPoints());
         Assert.Equal(OfficeColor.Parse("#172033"), snapshot.Style.DataLabelTextColor);
     }
 
@@ -94,7 +94,7 @@ public sealed class PowerPointChartLabelProjectionTests {
             .DataLabels(showValue: true)
             .DataLabelTextStyle(color: OfficeColor.Parse("172033"));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-        Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints(), snapshot.Layout.DataLabelFontSize);
+        Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints(), snapshot.Layout.DataLabelFontSize.ToPoints());
         Assert.Equal(OfficeTheme.Default.ChartStyle.AxisFont.Family, snapshot.Layout.DataLabelFontFamily);
         Assert.Equal(OfficeColor.Parse("#172033"), snapshot.Style.DataLabelTextColor);
     }
@@ -132,8 +132,9 @@ public sealed class PowerPointChartLabelProjectionTests {
     [InlineData(OfficeChartType.Scatter)]
     public void SharedSnapshot_PreservesNativeDataLabelsOnNonRadialCharts(OfficeChartType kind) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
-        var series = new OfficeSeries("Values", new[] { 3d, 4d },
-            kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null);
+        var series = new OfficeSeries("Values", new[] { 3d, 4d }) {
+            XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+        };
         PowerPointChart chart = presentation.AddSlide().AddChart(kind,
             new OfficeChartData(new[] { "A", "B" }, new[] { series })).DataLabels(showValue: true);
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
@@ -152,8 +153,9 @@ public sealed class PowerPointChartLabelProjectionTests {
         // The chart style applies a 25% luminance offset to Text1.
         presentation.ThemeColor(PowerPointThemeColor.Dark1, "000000");
         presentation.ThemeColor(PowerPointThemeColor.Accent3, "2468AC");
-        var series = new OfficeSeries("Values", new[] { 3d, 4d },
-            kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null);
+        var series = new OfficeSeries("Values", new[] { 3d, 4d }) {
+            XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+        };
         PowerPointChart chart = presentation.AddSlide().AddChart(kind,
             new OfficeChartData(new[] { "A", "B" }, new[] { series })).DataLabels(showValue: true);
         C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
@@ -162,7 +164,7 @@ public sealed class PowerPointChartLabelProjectionTests {
         using var inherited = Reload(presentation);
         PowerPointChart inheritedChart = Assert.Single(inherited.Slides[0].Charts);
         Assert.True(inheritedChart.TryGetOfficeSnapshot(out OfficeChartSnapshot styled));
-        Assert.Equal(11.97, styled.Layout.DataLabelFontSize);
+        Assert.Equal(11.97, styled.Layout.DataLabelFontSize.ToPoints());
         Assert.Equal(OfficeTheme.Default.Fonts.Body.Family, styled.Layout.DataLabelFontFamily);
         Assert.Equal(OfficeColor.Parse("#404040"), styled.Style.DataLabelTextColor);
         PowerPointPackageFixture.RemoveChartStyles(chart);

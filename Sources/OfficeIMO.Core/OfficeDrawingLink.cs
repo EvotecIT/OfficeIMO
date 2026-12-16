@@ -6,7 +6,14 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 public sealed class OfficeDrawingLink : OfficeDrawingElement {
     /// <summary>Creates a drawing link over a local rectangle.</summary>
-    public OfficeDrawingLink(string uri, double x, double y, double width, double height, string? alternativeText = null) {
+    /// <param name="uri">Web, mail, telephone or local fragment target.</param>
+    /// <param name="x">Left coordinate in drawing units.</param>
+    /// <param name="y">Top coordinate in drawing units.</param>
+    /// <param name="width">Interactive width in drawing units.</param>
+    /// <param name="height">Interactive height in drawing units.</param>
+    /// <param name="altText">Optional text that describes the link target for assistive technology.</param>
+    /// <param name="altTextTitle">Optional short accessible title.</param>
+    public OfficeDrawingLink(string uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) {
         if (!OfficeDrawingLinkPolicy.TryNormalize(uri, out string safeUri)) {
             throw new ArgumentException("Drawing link URI must be a safe web, mail, telephone, or local target.", nameof(uri));
         }
@@ -19,7 +26,8 @@ public sealed class OfficeDrawingLink : OfficeDrawingElement {
         Y = y;
         Width = width;
         Height = height;
-        AlternativeText = string.IsNullOrWhiteSpace(alternativeText) ? null : alternativeText!.Trim();
+        AltText = string.IsNullOrWhiteSpace(altText) ? null : altText!.Trim();
+        AltTextTitle = string.IsNullOrWhiteSpace(altTextTitle) ? null : altTextTitle!.Trim();
     }
 
     /// <summary>URI or local fragment target.</summary>
@@ -37,11 +45,14 @@ public sealed class OfficeDrawingLink : OfficeDrawingElement {
     /// <summary>Interactive height in drawing units.</summary>
     public double Height { get; }
 
-    /// <summary>Optional accessible description.</summary>
-    public string? AlternativeText { get; }
+    /// <summary>Optional text that describes the link target for assistive technology.</summary>
+    public string? AltText { get; }
+
+    /// <summary>Optional short accessible title.</summary>
+    public string? AltTextTitle { get; }
 
     internal override OfficeDrawingElement CloneElement() =>
-        new OfficeDrawingLink(Uri, X, Y, Width, Height, AlternativeText);
+        new OfficeDrawingLink(Uri, X, Y, Width, Height, AltText, AltTextTitle);
 
     private static void ValidateFinite(double value, string name) {
         if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(name);

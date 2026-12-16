@@ -15,7 +15,7 @@ public sealed class HtmlTextFormattingReviewWave35Tests {
     public void HtmlRenderTextRetainsLegacyClrConstructorSignatures() {
         Type[] shortSignature = {
             typeof(string), typeof(double), typeof(double), typeof(double), typeof(double),
-            typeof(OfficeFontInfo), typeof(OfficeColor), typeof(OfficeTextAlignment), typeof(double), typeof(int),
+            typeof(OfficeFontInfo), typeof(OfficeColor), typeof(OfficeAlignment), typeof(double), typeof(int),
             typeof(string), typeof(string), typeof(string), typeof(double?), typeof(int?), typeof(bool)
         };
         Type[] positionedSignature = shortSignature.Take(15)

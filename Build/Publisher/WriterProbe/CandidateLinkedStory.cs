@@ -24,6 +24,6 @@ internal static class CandidateLinkedStory {
     }
 
     private static OfficeRichTextParagraph[] Paragraph(string text, double size, uint? languageId) => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black, fontFamily: "Arial").WithLanguageId(languageId) }, lineHeight: 18)
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, fontFamily: "Arial").WithLanguageId(languageId) }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)))
     };
 }

@@ -18,8 +18,8 @@ namespace OfficeIMO.Examples.Word {
 
                 var section0 = document.Sections[0];
                 var defaultHeader = GetRequiredHeader(section0);
-                var firstHeader = GetRequiredHeader(section0, WordHeaderFooterType.First);
-                var evenHeader = GetRequiredHeader(section0, WordHeaderFooterType.Even);
+                var firstHeader = GetRequiredHeader(section0, OfficeHeaderFooterKind.First);
+                var evenHeader = GetRequiredHeader(section0, OfficeHeaderFooterKind.Even);
 
                 defaultHeader.AddWatermark(WordWatermarkStyle.Text, "Default");
                 firstHeader.AddWatermark(WordWatermarkStyle.Text, "First");

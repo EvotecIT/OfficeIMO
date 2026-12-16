@@ -26,8 +26,9 @@ public sealed class PowerPointChartAxisTickBudgetTests {
         bool horizontal) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         var data = new OfficeChartData(new[] { "0", "100" }, new[] {
-            new OfficeSeries("Values", new[] { 0d, 100d },
-                horizontal ? new[] { 0d, 100d } : null)
+            new OfficeSeries("Values", new[] { 0d, 100d }) {
+                XValues = horizontal ? new[] { 0d, 100d } : null
+            }
         });
         PowerPointChart chart = presentation.AddSlide().AddChart(kind, data);
         C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);

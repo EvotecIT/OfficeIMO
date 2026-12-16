@@ -72,42 +72,35 @@ public static partial class OfficeRasterImageEncoder {
     }
 
     /// <summary>Encodes an RGBA image using the requested raster format.</summary>
+    /// <remarks>
+    /// <see cref="OfficeRasterEncodingOptions.MaxEncodedBytes"/> is enforced as bytes are produced, and
+    /// <see cref="OfficeRasterEncodingOptions.Metadata"/>, when set, is written into the container.
+    /// Cancellation and failure throw without returning partial output.
+    /// </remarks>
+    /// <param name="image">Image to encode.</param>
+    /// <param name="format">Raster output format.</param>
+    /// <param name="options">Format settings, output ceiling, and metadata.</param>
+    /// <param name="cancellationToken">Cancels encoding.</param>
+    /// <returns>The encoded bytes.</returns>
     public static byte[] Encode(
         OfficeRasterImage image,
         OfficeImageExportFormat format,
-        OfficeRasterEncodingOptions? options = null) {
+        OfficeRasterEncodingOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(image);
-        OfficeRasterEncodingOptions effective =
-            (options ?? new OfficeRasterEncodingOptions()).Resolve(format);
-        return format switch {
-            OfficeImageExportFormat.Png => OfficePngWriter.Encode(
-                image,
-                effective.Png ?? throw new InvalidOperationException("PNG encoding options cannot be null.")),
-            OfficeImageExportFormat.Jpeg => OfficeJpegCodec.Encode(
-                image,
-                effective.Jpeg ?? throw new InvalidOperationException("JPEG encoding options cannot be null.")),
-            OfficeImageExportFormat.Tiff => OfficeTiffCodec.Encode(
-                image,
-                effective.Tiff ?? throw new InvalidOperationException("TIFF encoding options cannot be null.")),
-            OfficeImageExportFormat.Webp => OfficeWebpCodec.Encode(image, effective.Webp),
-            OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon => Encode(image, format, effective, OfficeRasterGuards.MaxEncodedBytes),
-            OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output requires a vector renderer.", nameof(format)),
-            _ => throw new ArgumentOutOfRangeException(nameof(format))
-        };
+        cancellationToken.ThrowIfCancellationRequested();
+        OfficeRasterEncodingOptions effective = (options ?? new OfficeRasterEncodingOptions()).Snapshot();
+        if (effective.Metadata != null) return EncodeWithMetadata(image, format, effective, cancellationToken);
+        return Encode(image, format, effective, effective.MaxEncodedBytes, cancellationToken);
     }
 
-    /// <summary>
-    /// Encodes an RGBA image while observing cancellation and enforcing an encoded-byte ceiling
-    /// as bytes are produced.
-    /// </summary>
-#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
-    public static byte[] Encode(
+    // Engines pass the ceiling of the export they belong to.
+    internal static byte[] Encode(
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         OfficeRasterEncodingOptions? options,
         long maxEncodedBytes,
         CancellationToken cancellationToken = default) {
-#pragma warning restore RS0026
         var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         return Encode(image, format, options, budget, cancellationToken);
     }

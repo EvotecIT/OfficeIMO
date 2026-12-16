@@ -58,7 +58,7 @@ namespace OfficeIMO.Word {
 
                 if (titlePage.IsNone) section.Append(section.CreateElement(W, "titlePg"));
                 else titlePage.SetAttribute(W, "val", "true");
-                WordHeadersAndFooters.AddReferences(_section, WordHeaderFooterType.First);
+                WordHeadersAndFooters.AddReferences(_section, OfficeHeaderFooterKind.First);
             }
         }
 
@@ -82,14 +82,14 @@ namespace OfficeIMO.Word {
         /// Gets the default header of the section, creating the default header and footer when missing.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public WordHeader Header => GetOrCreateHeader(WordHeaderFooterType.Default);
+        public WordHeader Header => GetOrCreateHeader(OfficeHeaderFooterKind.Default);
 
         /// <summary>
         /// Gets the first-page header of the section. When it is missing, this enables
         /// <see cref="DifferentFirstPage"/>, which creates the first-page header and footer.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public WordHeader FirstPageHeader => GetOrCreateHeader(WordHeaderFooterType.First);
+        public WordHeader FirstPageHeader => GetOrCreateHeader(OfficeHeaderFooterKind.First);
 
         /// <summary>
         /// Gets the even-page header of the section. When it is missing, this enables
@@ -97,20 +97,20 @@ namespace OfficeIMO.Word {
         /// and turns on the document-wide odd/even setting.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public WordHeader EvenPageHeader => GetOrCreateHeader(WordHeaderFooterType.Even);
+        public WordHeader EvenPageHeader => GetOrCreateHeader(OfficeHeaderFooterKind.Even);
 
         /// <summary>
         /// Gets the default footer of the section, creating the default header and footer when missing.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public WordFooter Footer => GetOrCreateFooter(WordHeaderFooterType.Default);
+        public WordFooter Footer => GetOrCreateFooter(OfficeHeaderFooterKind.Default);
 
         /// <summary>
         /// Gets the first-page footer of the section. When it is missing, this enables
         /// <see cref="DifferentFirstPage"/>, which creates the first-page header and footer.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public WordFooter FirstPageFooter => GetOrCreateFooter(WordHeaderFooterType.First);
+        public WordFooter FirstPageFooter => GetOrCreateFooter(OfficeHeaderFooterKind.First);
 
         /// <summary>
         /// Gets the even-page footer of the section. When it is missing, this enables
@@ -118,17 +118,17 @@ namespace OfficeIMO.Word {
         /// and turns on the document-wide odd/even setting.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public WordFooter EvenPageFooter => GetOrCreateFooter(WordHeaderFooterType.Even);
+        public WordFooter EvenPageFooter => GetOrCreateFooter(OfficeHeaderFooterKind.Even);
 
         /// <summary>
         /// Returns the section's own header of the requested type, or <see langword="null"/> when the
         /// section has none. Never creates a header and does not resolve headers inherited from
         /// earlier sections.
         /// </summary>
-        public WordHeader? GetHeader(WordHeaderFooterType type) {
+        public WordHeader? GetHeader(OfficeHeaderFooterKind type) {
             var headers = _section.Headers;
-            if (type == WordHeaderFooterType.First) return headers.First;
-            if (type == WordHeaderFooterType.Even) return headers.Even;
+            if (type == OfficeHeaderFooterKind.First) return headers.First;
+            if (type == OfficeHeaderFooterKind.Even) return headers.Even;
             return headers.Default;
         }
 
@@ -137,10 +137,10 @@ namespace OfficeIMO.Word {
         /// section has none. Never creates a footer and does not resolve footers inherited from
         /// earlier sections.
         /// </summary>
-        public WordFooter? GetFooter(WordHeaderFooterType type) {
+        public WordFooter? GetFooter(OfficeHeaderFooterKind type) {
             var footers = _section.Footers;
-            if (type == WordHeaderFooterType.First) return footers.First;
-            if (type == WordHeaderFooterType.Even) return footers.Even;
+            if (type == OfficeHeaderFooterKind.First) return footers.First;
+            if (type == OfficeHeaderFooterKind.Even) return footers.Even;
             return footers.Default;
         }
 
@@ -148,41 +148,41 @@ namespace OfficeIMO.Word {
         /// Whether the section shows the previous section's header of this type instead of its own, as Word's
         /// "Link to Previous" does. Always false for the first section.
         /// </summary>
-        public bool IsHeaderLinkedToPrevious(WordHeaderFooterType type) => _section.IsLinkedToPrevious(header: true, type);
+        public bool IsHeaderLinkedToPrevious(OfficeHeaderFooterKind type) => _section.IsLinkedToPrevious(header: true, type);
 
         /// <summary>
         /// Links the section's header of this type to the previous section's, removing the section's own header, or,
         /// with <paramref name="linked"/> false, gives the section its own copy of the header it showed until now.
         /// </summary>
         /// <exception cref="InvalidOperationException">Linking the first section, which has no previous section.</exception>
-        public void LinkHeaderToPrevious(WordHeaderFooterType type, bool linked = true) => _section.SetLinkedToPrevious(header: true, type, linked);
+        public void LinkHeaderToPrevious(OfficeHeaderFooterKind type, bool linked = true) => _section.SetLinkedToPrevious(header: true, type, linked);
 
         /// <summary>
         /// Whether the section shows the previous section's footer of this type instead of its own, as Word's
         /// "Link to Previous" does. Always false for the first section.
         /// </summary>
-        public bool IsFooterLinkedToPrevious(WordHeaderFooterType type) => _section.IsLinkedToPrevious(header: false, type);
+        public bool IsFooterLinkedToPrevious(OfficeHeaderFooterKind type) => _section.IsLinkedToPrevious(header: false, type);
 
         /// <summary>
         /// Links the section's footer of this type to the previous section's, removing the section's own footer, or,
         /// with <paramref name="linked"/> false, gives the section its own copy of the footer it showed until now.
         /// </summary>
         /// <exception cref="InvalidOperationException">Linking the first section, which has no previous section.</exception>
-        public void LinkFooterToPrevious(WordHeaderFooterType type, bool linked = true) => _section.SetLinkedToPrevious(header: false, type, linked);
+        public void LinkFooterToPrevious(OfficeHeaderFooterKind type, bool linked = true) => _section.SetLinkedToPrevious(header: false, type, linked);
 
-        internal WordHeader GetOrCreateHeader(WordHeaderFooterType type) {
+        internal WordHeader GetOrCreateHeader(OfficeHeaderFooterKind type) {
             var headers = _section.Headers;
-            if (type == WordHeaderFooterType.Default) {
+            if (type == OfficeHeaderFooterKind.Default) {
                 if (headers.Default == null) AddDefaultHeaderAndFooter();
                 return headers.Default ?? throw new InvalidOperationException("Failed to create default header.");
             }
 
-            if (type == WordHeaderFooterType.First) {
+            if (type == OfficeHeaderFooterKind.First) {
                 if (headers.First == null) DifferentFirstPage = true;
                 return headers.First ?? throw new InvalidOperationException("Failed to create first-page header.");
             }
 
-            if (type == WordHeaderFooterType.Even) {
+            if (type == OfficeHeaderFooterKind.Even) {
                 if (headers.Even == null) DifferentOddAndEvenPages = true;
                 return headers.Even ?? throw new InvalidOperationException("Failed to create even-page header.");
             }
@@ -190,19 +190,19 @@ namespace OfficeIMO.Word {
             throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported header type.");
         }
 
-        internal WordFooter GetOrCreateFooter(WordHeaderFooterType type) {
+        internal WordFooter GetOrCreateFooter(OfficeHeaderFooterKind type) {
             var footers = _section.Footers;
-            if (type == WordHeaderFooterType.Default) {
+            if (type == OfficeHeaderFooterKind.Default) {
                 if (footers.Default == null) AddDefaultHeaderAndFooter();
                 return footers.Default ?? throw new InvalidOperationException("Failed to create default footer.");
             }
 
-            if (type == WordHeaderFooterType.First) {
+            if (type == OfficeHeaderFooterKind.First) {
                 if (footers.First == null) DifferentFirstPage = true;
                 return footers.First ?? throw new InvalidOperationException("Failed to create first-page footer.");
             }
 
-            if (type == WordHeaderFooterType.Even) {
+            if (type == OfficeHeaderFooterKind.Even) {
                 if (footers.Even == null) DifferentOddAndEvenPages = true;
                 return footers.Even ?? throw new InvalidOperationException("Failed to create even-page footer.");
             }
@@ -211,7 +211,7 @@ namespace OfficeIMO.Word {
         }
 
         private void AddDefaultHeaderAndFooter() {
-            WordHeadersAndFooters.AddReferences(_section, WordHeaderFooterType.Default);
+            WordHeadersAndFooters.AddReferences(_section, OfficeHeaderFooterKind.Default);
         }
     }
 }

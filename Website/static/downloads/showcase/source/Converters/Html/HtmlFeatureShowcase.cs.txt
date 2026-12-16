@@ -23,13 +23,13 @@ namespace OfficeIMO.Examples.Html {
                 HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
                 HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, options);
                 HtmlDiagnostic[] warnings = rendered.NativeDiagnostics
-                    .Where(diagnostic => diagnostic.Severity != HtmlDiagnosticSeverity.Info).ToArray();
+                    .Where(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information).ToArray();
                 // Warnings describe fidelity limits of the managed renderer. Report them and keep
                 // writing the showcase; only errors mean the page could not be produced.
                 foreach (HtmlDiagnostic warning in warnings) {
                     Console.WriteLine($"{name}: {warning.Severity} {warning.Code}: {warning.Message}");
                 }
-                if (warnings.Any(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error)) {
+                if (warnings.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
                     throw new InvalidOperationException(name + ": " + string.Join("; ", warnings.Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)));
                 }
                 int expectedPages = name == "page-breaks" ? 2 : 1;

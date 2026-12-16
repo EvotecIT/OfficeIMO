@@ -29,7 +29,7 @@ public class WordWorkflowBenchmarks {
         _mergeValues = new Dictionary<string, string>(ItemCount, StringComparer.OrdinalIgnoreCase);
 
         using (WordDocument fields = WordDocument.Create()) {
-            fields.Properties.Creator = "Benchmark";
+            fields.Properties.Author = "Benchmark";
             for (int index = 0; index < ItemCount; index++) fields.AddParagraph("Author: ").AddField(WordFieldType.Author);
             _fieldDocument = fields.ToBytes();
         }

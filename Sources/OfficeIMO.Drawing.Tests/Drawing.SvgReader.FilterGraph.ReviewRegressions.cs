@@ -60,7 +60,7 @@ public partial class DrawingTests {
         jp2[coding + 12] |= 0xC0; // Reserved code-block style bits leave the header readable but the pixels undecodable.
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><defs><filter id='f'><feColorMatrix/></filter></defs>"
             + "<g filter='url(#f)'><image width='4' height='4' href='data:image/jp2;base64," + Convert.ToBase64String(jp2) + "'/></g></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(1, unsupported);
         Assert.Equal(jp2, Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>()).Bytes);
     }
@@ -77,7 +77,7 @@ public partial class DrawingTests {
             + "<linearGradient id='gradient'><stop offset='0' stop-color='lime'/><stop offset='1' stop-color='blue'/></linearGradient>"
             + "<filter id='f' filterUnits='userSpaceOnUse' x='0' y='0' width='200' height='200'><feColorMatrix/></filter></defs>"
             + "<polygon points='" + points + "' fill='" + fill + "' filter='url(#f)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(1, unsupported);
         Assert.Empty(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
         Assert.Single(FilterGraphElements(drawing!).OfType<OfficeDrawingShape>());
@@ -94,7 +94,7 @@ public partial class DrawingTests {
             + "<g filter='url(#f)'><g style='mix-blend-mode:multiply'><polygon points='" + points
             + "' fill='red'/></g></g></svg>";
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(1, unsupported);
         Assert.Empty(FilterGraphElements(drawing!).OfType<OfficeDrawingImage>());
     }

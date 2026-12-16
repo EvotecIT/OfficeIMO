@@ -16,7 +16,7 @@ public sealed class PdfDrawingTextCancellationTests {
         if (namedFont) options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", font));
         else options.EmbedStandardFont(PdfStandardFont.Helvetica, font, "Cancellation font");
         var drawing = new OfficeDrawing(72, 72)
-            .AddRichText(new[] { new OfficeRichTextRun("A", 12, OfficeColor.Black, fontFamily: "Arial") }, 0, 0, 72, 72);
+            .AddRichText(new[] { new OfficeRichTextRun("A", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial") }, 0, 0, 72, 72);
         PdfDocument pdf = PdfDocument.Create(options).Drawing(drawing);
 
         Assert.ThrowsAny<System.OperationCanceledException>(() => pdf.ToBytes(cancellationToken: cancellation.Token));

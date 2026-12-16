@@ -1330,7 +1330,7 @@ namespace OfficeIMO.Word.Html {
 
         private static bool IsIdentifiedImageContentTypeAllowed(OfficeImageInfo imageInfo, HtmlWordExportOptions options, out string detail) {
             detail = string.Empty;
-            if (IsImageContentTypeAllowed(imageInfo.MimeType, options)) {
+            if (IsImageContentTypeAllowed(imageInfo.ContentType, options)) {
                 return true;
             }
 
@@ -1338,7 +1338,7 @@ namespace OfficeIMO.Word.Html {
                 return true;
             }
 
-            detail = $"Image payload content type '{imageInfo.MimeType}' is not allowed.";
+            detail = $"Image payload content type '{imageInfo.ContentType}' is not allowed.";
             return false;
         }
 

@@ -54,7 +54,7 @@ namespace OfficeIMO.Visio {
             OfficeTextMeasurer textMeasurer = OfficeTextMeasurer.Create(new OfficeFontInfo(fontFamily, fontSize, fontStyle));
             double availableWidth = IsFinitePositive(maxWidth) ? maxWidth : double.PositiveInfinity;
             double availableHeight = IsFinitePositive(maxHeight) ? maxHeight : double.PositiveInfinity;
-            OfficeTextAlignment alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment(style?.HorizontalAlignment);
+            OfficeAlignment alignment = VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment);
             OfficeTextVerticalAlignment verticalAlignment = VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment);
             OfficeTextBaseline baseline = style?.Baseline ?? OfficeTextBaseline.Normal;
             double baselineScale = baseline == OfficeTextBaseline.Normal ? 1D : 0.65D;

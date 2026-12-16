@@ -89,12 +89,12 @@ public sealed partial class EngineContractTests {
     }
 
     [Theory]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Detection, "input-kind-detected", false)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Parsing, "partial-parse", true)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Content, "omitted-content", true)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Limit, "content-limit", true)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Adapter, "EMAIL_ATTACHMENT_READER_SUCCEEDED", false)]
-    public async Task SourceCoverageDistinguishesInformationFromOmissions(OfficeDocumentDiagnosticSeverity severity,
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Detection, "input-kind-detected", false)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Parsing, "partial-parse", true)]
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Content, "omitted-content", true)]
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Limit, "content-limit", true)]
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Adapter, "EMAIL_ATTACHMENT_READER_SUCCEEDED", false)]
+    public async Task SourceCoverageDistinguishesInformationFromOmissions(OfficeDiagnosticSeverity severity,
         OfficeDocumentDiagnosticCategory category, string code, bool incomplete) {
         var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = "Total 42" } },
@@ -416,7 +416,7 @@ public sealed partial class EngineContractTests {
         byte[] bytes = { 1, 2, 3 };
         var image = new OfficeAiImage("image-page-1", 1, "image/png", bytes, 20, 20);
         bytes[0] = 9;
-        byte[] copy = image.CopyBytes(); copy[1] = 9;
+        byte[] copy = image.ToBytes(); copy[1] = 9;
         OfficeAiDocument document = OfficeAiDocument.FromReadResult(new byte[] { 4 }, new(), new[] { image });
         const string parsed = """
             {"claims":[],"fields":[],"blocks":[{"kind":"heading","text":"Stock","evidence":[{"id":"image-page-1","quote":null}]}],
@@ -424,7 +424,7 @@ public sealed partial class EngineContractTests {
             """;
         var executor = new Executor(parsed, images: true);
         OfficeAiResult result = await new OfficeAiEngine(executor).RunAsync(document, Request() with { Operation = OfficeAiOperation.Parse, IncludeImages = true });
-        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(Assert.Single(executor.Requests).Images).CopyBytes());
+        Assert.Equal(new byte[] { 1, 2, 3 }, Assert.Single(Assert.Single(executor.Requests).Images).ToBytes());
         Assert.Equal(OfficeAiResultStatus.Completed, result.Status);
         Assert.False(Assert.Single(Assert.Single(result.Tables).Citations).QuoteMatched);
         OfficeDocumentReadResult reopened = OfficeDocumentReadResultJson.Deserialize(OfficeDocumentReadResultJson.Serialize(OfficeAiArtifacts.CreateProposedReadResult(document, result)));

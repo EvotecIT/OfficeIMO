@@ -34,7 +34,7 @@ internal static partial class DocBookReaderAdapter {
         OfficeDocumentModel model = document.ToOfficeDocumentModel(conversionOptions, cancellationToken);
         DocBookDiagnostic[] diagnostics = document.Validate(cancellationToken: cancellationToken).Diagnostics.Concat(report!.NativeDiagnostics).ToArray();
         IReadOnlyList<string>? warnings = includeChunkWarnings && options.IncludeDiagnostics
-            ? diagnostics.Where(d => d.Severity != DocBookDiagnosticSeverity.Info)
+            ? diagnostics.Where(d => d.Severity != OfficeDiagnosticSeverity.Information)
                 .Select(d => d.Code + ": " + d.Message).ToArray()
             : null;
         return new DocBookProjection(model, diagnostics,

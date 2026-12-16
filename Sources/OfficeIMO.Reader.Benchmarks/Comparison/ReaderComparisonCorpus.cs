@@ -113,7 +113,7 @@ internal static class ReaderComparisonCorpus {
             table.GetCell(1, 0).Text = "Presentation table marker";
             table.GetCell(1, 1).Text = "42";
             using var image = new MemoryStream(Convert.FromBase64String(TinyPngBase64));
-            slide.AddImage(image, OfficeIMO.Drawing.OfficeImageFormat.Png);
+            slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png);
             slide.Notes.Text = "Presenter notes retention marker";
             PowerPointSlide nextSlide = presentation.AddSlide();
             nextSlide.AddTextBox("Second slide marker");

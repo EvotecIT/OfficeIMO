@@ -191,8 +191,14 @@ public sealed class ExcelOfficeSaveComValidationTests {
         sheet.AddChart(OfficeChartType.Pie, "A1:B5",
             new ExcelChartOptions { Row = 38, Column = 6, Title = "Revenue share" });
         var combo = new OfficeChartData(quarters, new[] {
-            new OfficeSeries("Units", new[] { 10d, 14d, 19d, 23d }).WithRenderKind(OfficeChartType.ColumnClustered, OfficeChartAxisGroup.Primary),
-            new OfficeSeries("Margin", new[] { 0.21d, 0.24d, 0.26d, 0.3d }).WithRenderKind(OfficeChartType.Line, OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Units", new[] { 10d, 14d, 19d, 23d }) {
+                ChartType = OfficeChartType.ColumnClustered,
+                AxisGroup = OfficeChartAxisGroup.Primary
+            },
+            new OfficeSeries("Margin", new[] { 0.21d, 0.24d, 0.26d, 0.3d }) {
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
         sheet.AddChart(OfficeChartType.ColumnClustered, combo,
             new ExcelChartOptions { Row = 56, Column = 6, Title = "Units and margin" });
@@ -296,7 +302,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
             added.Cell(3, 1).Value("Beta");
             added.Cell(3, 2).Value(5);
             added.AddTable("A1:B3", true, "AddedTable", ExcelTableStyle.TableStyleLight9);
-            added.AddChart(OfficeChartType.Bar, "A1:B3", new ExcelChartOptions { Row = 2, Column = 4, Title = "Added" });
+            added.AddChart(OfficeChartType.BarClustered, "A1:B3", new ExcelChartOptions { Row = 2, Column = 4, Title = "Added" });
             document.Save();
         }
         return edited;

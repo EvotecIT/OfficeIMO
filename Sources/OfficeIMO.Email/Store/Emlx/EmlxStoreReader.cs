@@ -92,7 +92,7 @@ internal sealed class EmlxStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EMLX_PARTIAL_MESSAGE",
                 "This partial EMLX includes locally identified content and any supported recovered siblings. Offline completeness cannot establish whether Apple Mail has further remote content.",
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 itemName));
         }
 
@@ -133,7 +133,7 @@ internal sealed class EmlxStoreReader {
         } catch (NotSupportedException exception) {
             document.Properties["Emlx:MetadataOpaque"] = true;
             _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_METADATA_UNSUPPORTED",
-                exception.Message, EmailStoreDiagnosticSeverity.Warning, itemName));
+                exception.Message, OfficeDiagnosticSeverity.Warning, itemName));
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is FormatException ||
@@ -142,7 +142,7 @@ internal sealed class EmlxStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EMLX_METADATA_INVALID",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 itemName));
         }
         return metadataLength;
@@ -196,11 +196,11 @@ internal sealed class EmlxStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 diagnostic.Code,
                 diagnostic.Message,
-                diagnostic.Severity == EmailDiagnosticSeverity.Error
-                    ? EmailStoreDiagnosticSeverity.Error
-                    : diagnostic.Severity == EmailDiagnosticSeverity.Information
-                        ? EmailStoreDiagnosticSeverity.Information
-                        : EmailStoreDiagnosticSeverity.Warning,
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                        ? OfficeDiagnosticSeverity.Information
+                        : OfficeDiagnosticSeverity.Warning,
                 diagnostic.Location));
         }
     }

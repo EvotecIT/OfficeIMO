@@ -46,15 +46,13 @@ public sealed class OfficeFontFallbackPack {
     public OfficeRenderingProfile CreateRenderingProfile(
         IOfficeTextShapingProvider? textShapingProvider = null,
         string? textShapingLanguage = null,
-        IOfficeRasterImageCodec? imageCodec = null,
-        OfficeImageExportPolicy? policy = null) =>
+        IOfficeRasterImageCodec? imageCodec = null) =>
         new OfficeRenderingProfile(
             Id,
             _fonts,
             textShapingProvider,
             textShapingLanguage,
-            imageCodec,
-            policy);
+            imageCodec);
 
     private static string ComputeFingerprint(
         string id,

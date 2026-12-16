@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>Single finding reported by the lightweight PDF signature validator.</summary>
 public sealed class PdfSignatureValidationFinding {
     internal PdfSignatureValidationFinding(
-        PdfDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string code,
         string message,
         int? signatureObjectNumber = null,
@@ -18,7 +18,7 @@ public sealed class PdfSignatureValidationFinding {
     }
 
     /// <summary>Finding severity.</summary>
-    public PdfDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Stable finding code.</summary>
     public string Code { get; }

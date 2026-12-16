@@ -200,8 +200,14 @@ public sealed class EncryptedSourceInspectionContracts {
 
     private static void AssertOptions(DocumentLoadOptions options, OfficePackageSecurityOptions policy,
         DocumentAccessMode accessMode = DocumentAccessMode.ReadOnly) {
-        Assert.True(options.CaptureSourcePackageSecurity);
-        Assert.Same(policy, options.PackageSecurity);
+        (bool capture, OfficePackageSecurityOptions? security) = options switch {
+            OfficeIMO.Word.WordLoadOptions word => (word.CaptureSourcePackageSecurity, word.PackageSecurity),
+            OfficeIMO.Excel.ExcelLoadOptions excel => (excel.CaptureSourcePackageSecurity, excel.PackageSecurity),
+            OfficeIMO.PowerPoint.PowerPointLoadOptions powerPoint => (powerPoint.CaptureSourcePackageSecurity, powerPoint.PackageSecurity),
+            _ => throw new ArgumentException("Unexpected load options.", nameof(options))
+        };
+        Assert.True(capture);
+        Assert.Same(policy, security);
         Assert.Equal(accessMode, options.AccessMode);
         Assert.Equal(DocumentPersistenceMode.Explicit, options.PersistenceMode);
     }

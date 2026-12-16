@@ -35,11 +35,10 @@ public sealed class DrawingOpenTypeCmapTests {
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+2764", out OfficeFontUnicodeRangeSet? narrow));
         Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+2700-27BF", out OfficeFontUnicodeRangeSet? broad));
         var fonts = new OfficeFontFaceCollection()
-            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont(0x2764), OfficeFontStyle.Regular, narrow!)
+            .Add("Scoped", ManagedTextShapingTestAssets.CreateFont(0x2764), OfficeFontFaceDescriptor.Regular, narrow!)
             .Add(
                 "Scoped",
-                ManagedTextShapingTestAssets.CreateFontWithVariationSequence(0x2764, 0xFE0F),
-                OfficeFontStyle.Regular,
+                ManagedTextShapingTestAssets.CreateFontWithVariationSequence(0x2764, 0xFE0F), OfficeFontFaceDescriptor.Regular,
                 broad!);
 
         OfficeFontFallbackRun run = Assert.Single(fonts.PlanFallbackRuns(sequence, "Scoped"));

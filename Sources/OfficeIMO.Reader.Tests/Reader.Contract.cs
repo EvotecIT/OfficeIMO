@@ -161,7 +161,7 @@ public sealed class ReaderContractTests {
             },
             Diagnostics = new[] {
                 new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Category = OfficeDocumentDiagnosticCategory.Content,
                     Code = "content-truncated",
                     Message = "Output was bounded.",

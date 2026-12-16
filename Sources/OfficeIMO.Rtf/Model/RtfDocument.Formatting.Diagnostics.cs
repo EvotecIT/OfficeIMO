@@ -29,7 +29,7 @@ public sealed partial class RtfDocument {
                 var key = (kind, id.Value);
                 if (completed.Contains(key)) break;
                 if (positions.TryGetValue(key, out int cycleStart)) {
-                    report.Add(RtfConversionSeverity.Warning, "RtfStyleInheritanceCycle",
+                    report.Add(OfficeDiagnosticSeverity.Warning, "RtfStyleInheritanceCycle",
                         "A stylesheet inheritance cycle was stopped at the last reachable style. Effective formatting uses each reachable style once.",
                         RtfConversionAction.Flattened, sourcePath: "Styles/" + kind + "/" + id.Value.ToString(CultureInfo.InvariantCulture),
                         feature: "StyleInheritance", count: path.Count - cycleStart);
@@ -38,7 +38,7 @@ public sealed partial class RtfDocument {
                 if (!styles.TryGetValue(key, out RtfStyle? style)) {
                     // Paragraph style zero is the implicit normal style when no explicit definition exists.
                     if (!(kind == RtfStyleKind.Paragraph && id.Value == 0) && missing.Add(key)) {
-                        report.Add(RtfConversionSeverity.Warning, "RtfStyleReferenceMissing",
+                        report.Add(OfficeDiagnosticSeverity.Warning, "RtfStyleReferenceMissing",
                             "A referenced style has no matching definition. Formatting resolves from the remaining reachable styles and direct values.",
                             RtfConversionAction.Flattened, sourcePath: "Styles/" + kind + "/" + id.Value.ToString(CultureInfo.InvariantCulture), feature: "StyleInheritance");
                     }

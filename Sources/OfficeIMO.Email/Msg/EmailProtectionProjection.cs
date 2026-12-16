@@ -21,7 +21,7 @@ internal static class EmailProtectionProjection {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_PROTECTED_PAYLOAD_MISSING",
                 "The Outlook message class indicates S/MIME protection, but no CMS or signed MIME payload attachment was found.",
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
         }
     }

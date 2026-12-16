@@ -27,8 +27,8 @@ internal sealed partial class PublisherPublicationState {
         if (firstRow < 0 || lastRow > table.Rows.Count || firstColumn < 0 || lastColumn > table.Columns.Count
             || (horizontal ? firstColumn >= lastColumn : firstColumn != lastColumn || firstRow >= lastRow))
             throw new ArgumentException("Select an ordered horizontal or vertical range of grid boundaries.");
-        if (side.HasValue && (side.Value.Color.A != 255 || side.Value.Width <= 0 || side.Value.Width > (horizontal ? table.Height : table.Width)
-            || side.Value.DashStyle != OfficeStrokeDashStyle.Solid || side.Value.LineKind != OfficeBorderLineKind.Single || side.Value.DoubleLineSeparation != 0))
+        if (side.HasValue && (side.Value.Color.A != 255 || side.Value.Width.ToPoints() <= 0 || side.Value.Width.ToPoints() > (horizontal ? table.Height : table.Width)
+            || side.Value.DashStyle != OfficeStrokeDashStyle.Solid || side.Value.LineKind != OfficeBorderLineKind.Single || side.Value.DoubleLineSeparation != OfficeLength.Zero))
             throw new ArgumentException("Table borders require an opaque solid single line with positive width within the table's perpendicular extent.", nameof(side));
         foreach (PublisherTableCellSlot cell in table.Cells) {
             token.ThrowIfCancellationRequested();

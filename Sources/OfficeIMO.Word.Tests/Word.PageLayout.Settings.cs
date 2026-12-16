@@ -21,7 +21,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
         WordHeader oldHeader = document.PageSetup.Header;
         WordField oldField = Assert.Single(oldHeader.Fields);
-        WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
+        WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
         WordHeader replacement = document.PageSetup.Header;
         replacement.AddParagraph("Replacement header");
 
@@ -54,7 +54,7 @@ public partial class Word {
         }
 
         using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-        WordHeader.RemoveHeaders(document, WordHeaderFooterType.Default);
+        WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(WordPackageXml.Parts(reopened, WordPackageView.HeaderRelationshipType));
@@ -94,16 +94,16 @@ public partial class Word {
 #if NET
 #endif
 
-        WordHeader.RemoveHeaders(document, WordHeaderFooterType.Even);
-        WordFooter.RemoveFooters(document, WordHeaderFooterType.Even);
+        WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Even);
+        WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Even);
 #if NET
 #endif
 
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal("Default header", Assert.Single(loaded.PageSetup.Header.Paragraphs).Text);
         Assert.Equal("Default footer", Assert.Single(loaded.PageSetup.Footer.Paragraphs).Text);
-        Assert.Null(loaded.PageSetup.GetHeader(WordHeaderFooterType.Even));
-        Assert.Null(loaded.PageSetup.GetFooter(WordHeaderFooterType.Even));
+        Assert.Null(loaded.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
+        Assert.Null(loaded.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
         Assert.False(loaded.PageSetup.DifferentOddAndEvenPages);
     }
 

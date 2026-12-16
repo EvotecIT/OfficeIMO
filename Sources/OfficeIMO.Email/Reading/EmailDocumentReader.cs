@@ -233,7 +233,7 @@ public sealed partial class EmailDocumentReader {
         if (StartsWith(data, CompoundSignature)) {
             if (!MsgReader.TryRead(data, _options, diagnostics, cancellationToken, out document, budget)) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_FORMAT_UNKNOWN",
-                    "The compound artifact is not an Outlook MSG item.", EmailDiagnosticSeverity.Error));
+                    "The compound artifact is not an Outlook MSG item.", OfficeDiagnosticSeverity.Error));
             }
             cancellationToken.ThrowIfCancellationRequested();
             ApplySourceFormat(document, sourceName);
@@ -252,19 +252,19 @@ public sealed partial class EmailDocumentReader {
                 break;
             case EmailFileFormat.Unknown:
                 diagnostics.Add(new EmailDiagnostic("EMAIL_FORMAT_UNKNOWN",
-                    "The artifact has no recognized email signature or RFC message header.", EmailDiagnosticSeverity.Error));
+                    "The artifact has no recognized email signature or RFC message header.", OfficeDiagnosticSeverity.Error));
                 document = new EmailDocument { Format = EmailFileFormat.Unknown, OutlookItemKind = OutlookItemKind.Unknown };
                 break;
             case EmailFileFormat.Mbox:
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_REQUIRES_MAILBOX_READER",
-                    "Use EmailMailboxReader to read all messages from an mbox aggregate.", EmailDiagnosticSeverity.Error));
+                    "Use EmailMailboxReader to read all messages from an mbox aggregate.", OfficeDiagnosticSeverity.Error));
                 document = new EmailDocument { Format = EmailFileFormat.Mbox, OutlookItemKind = OutlookItemKind.Unknown };
                 break;
             case EmailFileFormat.OutlookMsg:
                 throw new InvalidOperationException("MSG input must be handled by the compound-file read path.");
             default:
                 diagnostics.Add(new EmailDiagnostic("EMAIL_FORMAT_NOT_IMPLEMENTED",
-                    string.Concat(format.ToString(), " support is not available in this delivery slice."), EmailDiagnosticSeverity.Error));
+                    string.Concat(format.ToString(), " support is not available in this delivery slice."), OfficeDiagnosticSeverity.Error));
                 document = new EmailDocument { Format = format, OutlookItemKind = OutlookItemKind.Unknown };
                 break;
         }
@@ -300,7 +300,7 @@ public sealed partial class EmailDocumentReader {
                     out compound, out error);
                 if (!read || compound == null) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_COMPOUND_INVALID",
-                        error ?? "The MSG compound file is invalid.", EmailDiagnosticSeverity.Error));
+                        error ?? "The MSG compound file is invalid.", OfficeDiagnosticSeverity.Error));
                     var unknown = new EmailDocument {
                         Format = EmailFileFormat.Unknown,
                         OutlookItemKind = OutlookItemKind.Unknown
@@ -317,13 +317,13 @@ public sealed partial class EmailDocumentReader {
             if (!MsgReader.TryRead(compound, _options, diagnostics, cancellationToken, sources,
                     out EmailDocument document, budget)) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_FORMAT_UNKNOWN",
-                    "The compound artifact is not an Outlook MSG item.", EmailDiagnosticSeverity.Error));
+                    "The compound artifact is not an Outlook MSG item.", OfficeDiagnosticSeverity.Error));
             }
             ApplySourceFormat(document, sourceName);
             if (_options.PreserveRawSource || document.Protection.IsProtected) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED",
                     "The streaming reader retains payloads as reopenable sources and does not duplicate the complete raw artifact in memory.",
-                    EmailDiagnosticSeverity.Warning));
+                    OfficeDiagnosticSeverity.Warning));
             }
             return new EmailReadResult(document, diagnostics.AsReadOnly(), length, workspace, budget.Snapshot());
         }
@@ -334,7 +334,7 @@ public sealed partial class EmailDocumentReader {
             if (_options.PreserveRawSource || document.Protection.IsProtected) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED",
                     "The streaming reader retains payloads as reopenable sources and does not duplicate the complete raw artifact in memory.",
-                    EmailDiagnosticSeverity.Warning));
+                    OfficeDiagnosticSeverity.Warning));
             }
             return new EmailReadResult(document, diagnostics.AsReadOnly(), length, workspace, budget.Snapshot());
         }
@@ -356,7 +356,7 @@ public sealed partial class EmailDocumentReader {
             if (_options.PreserveRawSource || document.Protection.IsProtected) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED",
                     "The streaming reader retains payloads as reopenable sources and does not duplicate the complete raw artifact in memory.",
-                    EmailDiagnosticSeverity.Warning));
+                    OfficeDiagnosticSeverity.Warning));
             }
             return new EmailReadResult(document, diagnostics.AsReadOnly(), length, workspace, budget.Snapshot());
         }

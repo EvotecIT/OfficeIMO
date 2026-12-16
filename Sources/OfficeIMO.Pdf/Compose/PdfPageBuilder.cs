@@ -103,7 +103,7 @@ public sealed class PdfPageBuilder {
         return this;
     }
     /// <summary>Sets a page-scoped background image.</summary>
-    public PdfPageBuilder BackgroundImage(byte[] imageBytes, OfficeIMO.Drawing.OfficeImageFit fit = OfficeIMO.Drawing.OfficeImageFit.Cover, double? opacity = null) {
+    public PdfPageBuilder BackgroundImage(byte[] imageBytes, OfficeIMO.OfficeImageFit fit = OfficeIMO.OfficeImageFit.Cover, double? opacity = null) {
         var image = new PdfPageBackgroundImage(imageBytes) {
             Fit = fit
         };

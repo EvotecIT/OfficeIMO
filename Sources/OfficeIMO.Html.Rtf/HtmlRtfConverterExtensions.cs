@@ -31,14 +31,14 @@ public static partial class HtmlRtfConverterExtensions {
             effectiveOptions.AddDiagnostic(
                 "RtfHtmlEncapsulatedHtmlUsed",
                 "Outlook/Exchange encapsulated HTML was used instead of the RTF plain-text fallback.",
-                severity: HtmlRtfConversionDiagnosticSeverity.Info);
+                severity: OfficeDiagnosticSeverity.Information);
             return RtfHtmlWriter.Write(imported.RequireValue(), effectiveOptions);
         }
 
         if (effectiveOptions.PreferEncapsulatedHtml && document.HtmlEncapsulation != null) {
             effectiveOptions.AddDiagnostic("RtfHtmlEncapsulationInvalidated",
                 "Semantic edits invalidated the original encapsulated HTML; current RTF content was converted.",
-                severity: HtmlRtfConversionDiagnosticSeverity.Warning, action: RtfConversionAction.Omitted);
+                severity: OfficeDiagnosticSeverity.Warning, action: RtfConversionAction.Omitted);
         }
         effectiveOptions.ConversionReport.Merge(document.GetStyleConversionDiagnostics());
         return RtfHtmlWriter.Write(document, effectiveOptions);

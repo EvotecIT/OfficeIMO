@@ -145,9 +145,8 @@ internal static class PdfPrintJobComposer {
                 PdfPageRenderResult page = document.Render.Pages(print, token)[0];
                 byte[] png = page.Bytes ?? throw new InvalidOperationException("The source page did not produce printable pixels.");
                 diagnostics.AddRange(page.Diagnostics);
-                drawing.AddClippedImage(png, "image/png",
-                    new OfficeImageProjection(new OfficeImagePlacement(placement.X, placement.Y, placement.Width, placement.Height)),
-                    placement.SlotX, placement.SlotY, OfficeClipPath.Rectangle(placement.SlotWidth, placement.SlotHeight));
+                drawing.AddImage(png, "image/png",
+                    new OfficeImageProjection(new OfficeImagePlacement(placement.X, placement.Y, placement.Width, placement.Height)), new OfficeDrawingImageOptions { ClipX = placement.SlotX, ClipY = placement.SlotY, ClipPath = OfficeClipPath.Rectangle(placement.SlotWidth, placement.SlotHeight) });
             }
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = dpi / 72, Background = OfficeColor.White, MaxRasterPixels = maximumPixels,

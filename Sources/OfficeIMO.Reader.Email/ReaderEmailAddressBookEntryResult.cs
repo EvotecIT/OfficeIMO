@@ -37,5 +37,5 @@ public sealed class ReaderEmailAddressBookEntryResult {
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Whether the entry produced a chunk without an entry-scoped error.</summary>
     public bool Succeeded => Chunks.Count > 0 &&
-        !EntryDiagnostics.Any(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        !EntryDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 }

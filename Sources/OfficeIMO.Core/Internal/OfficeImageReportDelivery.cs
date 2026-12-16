@@ -73,7 +73,7 @@ internal static class OfficeImageReportDelivery {
 
     private sealed class Findings {
         private readonly Stopwatch _timer = Stopwatch.StartNew();
-        private readonly List<OfficeImageExportDiagnostic> _diagnostics = new();
+        private readonly List<OfficeDiagnostic> _diagnostics = new();
         private readonly OfficeImageExportFormat _format;
         private readonly string _source;
         private int _count;

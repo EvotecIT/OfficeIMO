@@ -20,7 +20,7 @@ public sealed class HtmlConversionReport : OfficeConversionReport {
             HtmlFidelityProjection.From(diagnostic)).ToArray());
 
     /// <summary>Whether conversion completed without an error diagnostic.</summary>
-    public bool Succeeded => !_diagnostics.Any(static diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
+    public bool Succeeded => !_diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Whether the conversion approximated, omitted, or failed any source content.</summary>
     public override bool HasLoss => _diagnostics.Any(static diagnostic => diagnostic.LossKind != OfficeConversionLossKind.None);

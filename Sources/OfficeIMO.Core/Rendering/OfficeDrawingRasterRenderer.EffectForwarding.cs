@@ -52,9 +52,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         // Crops remain on the projection and use the existing guarded image renderer.
         if (projection.HasTransform || projection.X != 0D || projection.Y != 0D ||
             projection.Width != drawing.Width || projection.Height != drawing.Height) return false;
-        var placed = new OfficeDrawingImage(image.EncodedBytes, image.ContentType,
-            projection.Translate(transform.OffsetX, transform.OffsetY), image.AlternativeText,
-            image.Opacity, image.Interpolate, useDataSnapshot: true);
+        var placed = image.WithProjection(projection.Translate(transform.OffsetX, transform.OffsetY));
         RenderImage(canvas, placed, scale, imageCodec, maximumRasterPixels, cancellationToken);
         return true;
     }

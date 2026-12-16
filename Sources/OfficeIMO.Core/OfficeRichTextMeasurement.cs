@@ -36,7 +36,7 @@ internal sealed class OfficeRichTextMeasurement {
     internal double Measure(string? text, double size, string? family, OfficeFontStyle style) =>
         Measure(text, size, family, style, null);
     internal double Measure(string? text, OfficeRichTextRun run) =>
-        Measure(text, run.EffectiveFontSize, run.FontFamily, run.FontStyle, run.KerningFeatures);
+        Measure(text, run.EffectiveFontSizePoints, run.FontFamily, run.FontStyle, run.KerningFeatures);
     internal double Measure(string? text, OfficeRichTextSegment segment) =>
         segment.PreparedShaping is { } prepared && text == prepared.Text
             ? prepared.Measure(OfficeTextBlockRenderer.ResolveRichTextRenderedFontSize(segment))

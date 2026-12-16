@@ -17,7 +17,7 @@ Week[] trend = [new("W1", 20, 18), new("W2", 45, 40), new("W3", 70, 66), new("W4
 using var document = WordDocument.Create("Trend.docx");
 document.AddHeading("Completion by week", level: 1);
 document.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, nameof(Week.Label), nameof(Week.Planned), nameof(Week.Complete)));
-document.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, t => t.Label,
+document.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(trend, t => t.Label,
     OfficeSeries.From(trend, t => t.Complete, "Complete")),
     new OfficeChartOptions { Title = "Complete (%)", Width = OfficeLength.Centimeters(14) });
 document.Save();
@@ -1279,9 +1279,9 @@ the same family and axis group with different axis pairs reject shared updates.
 The shared writer supports column and bar grouping variants, line and area grouping variants,
 pie, doughnut, radar, scatter, and bubble charts, and the 3-D column, bar, line, area and pie
 kinds. A 3-D kind cannot be mixed with other kinds or use the secondary axis. Supported category combinations use each
-series' `RenderKind` and `AxisGroup`; scatter, bubble, horizontal bars, pie, doughnut, and radar
+series' `ChartType` and `AxisGroup`; scatter, bubble, horizontal bars, pie, doughnut, and radar
 have the combination restrictions enforced by the shared chart contract.
-For scatter and bubble charts, a series' `RenderKind` must match the chart kind
+For scatter and bubble charts, a series' `ChartType` must match the chart kind
 or be omitted.
 
 ```csharp
@@ -1291,11 +1291,13 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create();
 var data = new OfficeChartData(new[] { "Pass", "Could not evaluate", "Fail" }, new[] {
-    new OfficeSeries("Status", new[] { 8d, 2d, 1d }).WithPointStyles(new OfficeChartPointStyle?[] {
-        new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#008000")),
-        new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: OfficeLength.Points(2)),
-        new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#C00000"))
-    })
+    new OfficeSeries("Status", new[] { 8d, 2d, 1d }) {
+        PointStyles = new OfficeChartPointStyle?[] {
+            new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#008000")),
+            new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black, outlineWidth: OfficeLength.Points(2)),
+            new OfficeChartPointStyle(fillColor: OfficeColor.Parse("#C00000"))
+        }
+    }
 });
 WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new OfficeChartOptions {
     Title = "Status",
@@ -1391,14 +1393,14 @@ WordChart chart = document.AddChart(OfficeChartType.Doughnut, data, new WordChar
     Title = "Status", Width = OfficeLength.Pixels(360), Height = OfficeLength.Pixels(180)
 });
 chart.SetDataPointStyle(0, 1,
-    new OfficeIMO.Drawing.OfficeChartPointStyle(noFill: true,
+    new OfficeIMO.OfficeChartPointStyle(noFill: true,
         outlineColor: OfficeIMO.OfficeColor.Black, outlineWidth: OfficeIMO.OfficeLength.Points(2)));
 ```
 
 ## Individual chart point styles
 
 Use `chart.SetDataPointStyle(seriesIndex, pointIndex, style)` to apply an
-`OfficeIMO.Drawing.OfficeChartPointStyle` to a native Word chart. Solid fill, explicit no-fill,
+`OfficeIMO.OfficeChartPointStyle` to a native Word chart. Solid fill, explicit no-fill,
 outlines with optional joins, and seven hatch patterns are supported without changing
 the chart values.
 Passing null clears the point's fill and outline overrides.

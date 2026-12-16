@@ -172,7 +172,7 @@ namespace OfficeIMO.GoogleWorkspace.Drive {
             report ??= new TranslationReport();
             if (!string.IsNullOrWhiteSpace(anchor)) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "Comments",
                     "Drive preserves the custom comment anchor, but Google Workspace editors display Drive API comments as unanchored.",
                     code: "DRIVE.COMMENT.EDITOR_ANCHOR_UNAVAILABLE",

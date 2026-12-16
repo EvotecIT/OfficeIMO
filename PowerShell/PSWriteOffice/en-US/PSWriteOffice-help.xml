@@ -1924,11 +1924,9 @@
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -2147,11 +2145,9 @@
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -2382,11 +2378,9 @@
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -2653,11 +2647,9 @@
         <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -10139,11 +10131,9 @@
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -10302,11 +10292,9 @@
         <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -12375,15 +12363,18 @@
           <maml:description>
             <maml:para>Horizontal text alignment.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeTextAlignment</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeTextAlignment</maml:name>
+            <maml:name>OfficeAlignment</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -12811,15 +12802,18 @@
         <maml:description>
           <maml:para>Horizontal text alignment.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeTextAlignment</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeAlignment</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Left</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Center</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Right</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeTextAlignment</maml:name>
+          <maml:name>OfficeAlignment</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -21997,6 +21991,7 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -22162,6 +22157,7 @@ column; a header missing from the input is added as a new column.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -22373,6 +22369,7 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -22526,6 +22523,7 @@ column; a header missing from the input is added as a new column.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -23025,6 +23023,7 @@ column; a header missing from the input is added as a new column.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -23238,6 +23237,7 @@ column; a header missing from the input is added as a new column.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -24238,6 +24238,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -24454,6 +24455,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -24694,6 +24696,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -25131,6 +25134,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -25289,6 +25293,19 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -25348,6 +25365,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -25467,6 +25485,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -25637,6 +25656,19 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -25740,6 +25772,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -25815,11 +25848,9 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -25905,6 +25936,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -26004,11 +26036,9 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -26094,6 +26124,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -26193,11 +26224,9 @@ They are rendered behind generated content and should usually use restrained opa
         <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -26480,6 +26509,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -26630,6 +26660,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -26804,6 +26835,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -27031,6 +27063,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -27102,6 +27135,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -27197,6 +27231,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -27594,6 +27629,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -27689,6 +27725,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -27808,6 +27845,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -28016,6 +28054,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -28248,6 +28287,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -28549,6 +28589,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -28608,6 +28649,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -28691,6 +28733,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -28750,6 +28793,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -28833,6 +28877,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -29316,6 +29361,19 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -29465,6 +29523,19 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -29537,6 +29608,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -29572,6 +29644,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -29631,6 +29704,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -29666,6 +29740,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -29786,6 +29861,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -29833,6 +29909,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -29904,6 +29981,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -29975,6 +30053,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -30022,6 +30101,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -32090,6 +32170,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -32398,6 +32479,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -33309,6 +33391,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -34522,6 +34605,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -34842,6 +34926,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -35138,6 +35223,7 @@ They are rendered behind generated content and should usually use restrained opa
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -35509,6 +35595,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -35589,6 +35676,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -35681,6 +35769,7 @@ They are rendered behind generated content and should usually use restrained opa
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment[]</maml:name>
@@ -36093,6 +36182,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -36173,6 +36263,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -36265,6 +36356,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment[]</maml:name>
@@ -36701,6 +36793,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -36781,6 +36874,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -36873,6 +36967,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment[]</maml:name>
@@ -37309,6 +37404,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -37389,6 +37485,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -37481,6 +37578,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment[]</maml:name>
@@ -37993,6 +38091,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -38200,6 +38299,19 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -38223,6 +38335,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -38454,6 +38567,19 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -38477,6 +38603,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -38708,6 +38835,19 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -39717,11 +39857,9 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -39910,11 +40048,9 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -40115,11 +40251,9 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
         <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -40390,6 +40524,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -40425,6 +40560,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -40460,6 +40596,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -42726,6 +42863,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -42997,6 +43135,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -43152,6 +43291,7 @@ Footer rows and summary rows can show aggregate tokens such as {page:amount}, {b
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -46177,6 +46317,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -46369,6 +46510,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -47771,6 +47913,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -47934,6 +48077,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -48109,6 +48253,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -48757,6 +48902,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -49073,6 +49219,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -49439,6 +49586,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -49743,6 +49891,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -50095,6 +50244,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -50399,6 +50549,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -50985,6 +51136,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -51289,6 +51441,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -51641,6 +51794,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -51969,6 +52123,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -52315,6 +52470,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -52722,6 +52878,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -53026,6 +53183,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -54257,11 +54415,9 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -54505,11 +54661,9 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -54753,11 +54907,9 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -55013,11 +55165,9 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -57400,14 +57550,14 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <maml:description>
             <maml:para>The footer kind (Default/First/Even).</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordHeaderFooterType</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHeaderFooterKind</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">First</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Even</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordHeaderFooterType</maml:name>
+            <maml:name>OfficeHeaderFooterKind</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -57444,14 +57594,14 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <maml:description>
           <maml:para>The footer kind (Default/First/Even).</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordHeaderFooterType</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHeaderFooterKind</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">First</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Even</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>WordHeaderFooterType</maml:name>
+          <maml:name>OfficeHeaderFooterKind</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -57652,14 +57802,14 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <maml:description>
             <maml:para>The header type to modify.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">WordHeaderFooterType</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHeaderFooterKind</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">First</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Even</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>WordHeaderFooterType</maml:name>
+            <maml:name>OfficeHeaderFooterKind</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -57696,14 +57846,14 @@ table formatting, borders, and style choices are preserved.</maml:para>
         <maml:description>
           <maml:para>The header type to modify.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">WordHeaderFooterType</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHeaderFooterKind</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Default</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">First</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Even</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>WordHeaderFooterType</maml:name>
+          <maml:name>OfficeHeaderFooterKind</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -57764,6 +57914,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -57848,6 +57999,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -57932,6 +58084,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -59282,6 +59435,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -59381,6 +59535,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -59480,6 +59635,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -59579,6 +59735,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -59678,6 +59835,7 @@ table formatting, borders, and style choices are preserved.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -77180,7 +77338,7 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Drawing.OfficeImageExportResult</maml:name>
+          <maml:name>OfficeIMO.OfficeImageExportResult</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -83213,7 +83371,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
     </command:details>
     <maml:description>
       <maml:para>Inputs that would share image names in OutputDirectory, such as report.docx and report.xlsx, are refused before anything
-is written unless AutoRename numbers them. SavedPath on each result is the file that was written.</maml:para>
+is written unless AutoRename numbers them. OutputPath on each result is the file that was written.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">
@@ -88122,7 +88280,7 @@ is written unless AutoRename numbers them. SavedPath on each result is the file 
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Drawing.OfficeImageExportResult</maml:name>
+          <maml:name>OfficeIMO.OfficeImageExportResult</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -92037,7 +92195,7 @@ $notebook | Get-OfficeNotebookCell -Index 3 | Get-OfficeNotebookOutput |
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Drawing.OfficeImageExportResult</maml:name>
+          <maml:name>OfficeIMO.OfficeImageExportResult</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -92789,11 +92947,9 @@ $notebook | Get-OfficeNotebookCell -Index 3 | Get-OfficeNotebookOutput |
           <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-            <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -93088,11 +93244,9 @@ $notebook | Get-OfficeNotebookCell -Index 3 | Get-OfficeNotebookOutput |
         <command:parameterValue required="false" variableLength="false">OfficeChartType</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">ColumnClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Column</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">ColumnStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarClustered</command:parameterValue>
-          <command:parameterValue required="false" variableLength="false">Bar</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">BarStacked100</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Line</command:parameterValue>
@@ -138574,7 +138728,7 @@ and require an explicit save. The result reports the actual copied rows and colu
           <maml:description>
             <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -138584,7 +138738,7 @@ and require an explicit save. The result reports the actual copied rows and colu
             <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:name>OfficeHtmlStyle</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -138739,7 +138893,7 @@ and require an explicit save. The result reports the actual copied rows and colu
         <maml:description>
           <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -138749,7 +138903,7 @@ and require an explicit save. The result reports the actual copied rows and colu
           <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:name>OfficeHtmlStyle</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -151590,7 +151744,7 @@ $notebook | Close-OfficeNotebook</dev:code>
           <maml:description>
             <maml:para>Layout style of the built-in stylesheet; Report is the default.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -151600,7 +151754,7 @@ $notebook | Close-OfficeNotebook</dev:code>
             <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:name>OfficeHtmlStyle</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -151778,7 +151932,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <maml:description>
           <maml:para>Layout style of the built-in stylesheet; Report is the default.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -151788,7 +151942,7 @@ $notebook | Close-OfficeNotebook</dev:code>
           <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:name>OfficeHtmlStyle</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -155509,6 +155663,7 @@ $notebook | Close-OfficeNotebook</dev:code>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -155698,6 +155853,19 @@ $notebook | Close-OfficeNotebook</dev:code>
             <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -155738,6 +155906,7 @@ $notebook | Close-OfficeNotebook</dev:code>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -155874,6 +156043,7 @@ $notebook | Close-OfficeNotebook</dev:code>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -156075,6 +156245,19 @@ $notebook | Close-OfficeNotebook</dev:code>
           <command:parameterValue required="false" variableLength="false">Dashed</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Wavy</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Words</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Thick</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DottedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLong</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DashedLongHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DotDotDashHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyHeavy</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WavyDouble</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SingleAccounting</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">DoubleAccounting</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeTextDecorationStyle</maml:name>
@@ -158369,7 +158552,7 @@ $notebook | Close-OfficeNotebook</dev:code>
           <maml:description>
             <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -158379,7 +158562,7 @@ $notebook | Close-OfficeNotebook</dev:code>
             <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:name>OfficeHtmlStyle</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -158594,7 +158777,7 @@ $notebook | Close-OfficeNotebook</dev:code>
         <maml:description>
           <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -158604,7 +158787,7 @@ $notebook | Close-OfficeNotebook</dev:code>
           <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:name>OfficeHtmlStyle</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -161543,7 +161726,7 @@ All adds them.</maml:para>
           <maml:description>
             <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -161553,7 +161736,7 @@ All adds them.</maml:para>
             <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:name>OfficeHtmlStyle</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -161691,7 +161874,7 @@ All adds them.</maml:para>
         <maml:description>
           <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -161701,7 +161884,7 @@ All adds them.</maml:para>
           <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:name>OfficeHtmlStyle</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -165529,7 +165712,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <maml:description>
             <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
           </maml:description>
-          <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
           <command:parameterValueGroup>
             <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -165539,7 +165722,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
             <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
-            <maml:name>OfficeVisualThemeKind</maml:name>
+            <maml:name>OfficeHtmlStyle</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -165701,7 +165884,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <maml:description>
           <maml:para>Layout style of the built-in stylesheet; WordLike is the default.</maml:para>
         </maml:description>
-        <command:parameterValue required="false" variableLength="false">OfficeVisualThemeKind</command:parameterValue>
+        <command:parameterValue required="false" variableLength="false">OfficeHtmlStyle</command:parameterValue>
         <command:parameterValueGroup>
           <command:parameterValue required="false" variableLength="false">Plain</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">WordLike</command:parameterValue>
@@ -165711,7 +165894,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <command:parameterValue required="false" variableLength="false">Report</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
-          <maml:name>OfficeVisualThemeKind</maml:name>
+          <maml:name>OfficeHtmlStyle</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -167469,6 +167652,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -167661,6 +167845,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -167749,6 +167934,7 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -213250,6 +213436,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -213321,6 +213508,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -213407,6 +213595,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -214578,6 +214767,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -214649,6 +214839,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -214735,6 +214926,7 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>
@@ -217596,6 +217788,13 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
             <command:parameterValue required="false" variableLength="false">Dot</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DashDot</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">DashDotDot</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LongDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LongDashDot</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">LongDashDotDot</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SystemDash</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SystemDot</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SystemDashDot</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">SystemDashDotDot</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeStrokeDashStyle</maml:name>
@@ -217693,6 +217892,13 @@ Set both frozen dimensions to zero to unfreeze the sheet, and both split sizes t
           <command:parameterValue required="false" variableLength="false">Dot</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DashDot</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">DashDotDot</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LongDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LongDashDot</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">LongDashDotDot</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SystemDash</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SystemDot</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SystemDashDot</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">SystemDashDotDot</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeStrokeDashStyle</maml:name>
@@ -225460,6 +225666,7 @@ equal to an array's length appends.</maml:para>
             <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>OfficeAlignment</maml:name>
@@ -225753,6 +225960,7 @@ equal to an array's length appends.</maml:para>
           <command:parameterValue required="false" variableLength="false">Justify</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Start</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">End</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Distribute</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>OfficeAlignment</maml:name>

@@ -2,11 +2,11 @@ namespace OfficeIMO.Html;
 
 internal static class HtmlRtfConversionReportMapper {
     public static void Add(RtfConversionReport report, HtmlRtfConversionDiagnostic diagnostic) {
-        RtfConversionSeverity severity = diagnostic.Severity == HtmlRtfConversionDiagnosticSeverity.Error
-            ? RtfConversionSeverity.Error
-            : diagnostic.Severity == HtmlRtfConversionDiagnosticSeverity.Warning
-                ? RtfConversionSeverity.Warning
-                : RtfConversionSeverity.Information;
+        OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+            ? OfficeDiagnosticSeverity.Error
+            : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Information;
         report.Add(
             severity,
             diagnostic.Code,
@@ -18,13 +18,13 @@ internal static class HtmlRtfConversionReportMapper {
     }
 
     public static void Add(HtmlDiagnosticReport report, HtmlRtfConversionDiagnostic diagnostic) {
-        HtmlDiagnosticSeverity severity = diagnostic.Severity == HtmlRtfConversionDiagnosticSeverity.Error
-            ? HtmlDiagnosticSeverity.Error
-            : diagnostic.Severity == HtmlRtfConversionDiagnosticSeverity.Warning
-                ? HtmlDiagnosticSeverity.Warning
-                : HtmlDiagnosticSeverity.Info;
+        OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+            ? OfficeDiagnosticSeverity.Error
+            : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Information;
         RtfConversionAction action = diagnostic.Action;
-        OfficeConversionLossKind lossKind = diagnostic.Severity == HtmlRtfConversionDiagnosticSeverity.Error
+        OfficeConversionLossKind lossKind = diagnostic.Severity == OfficeDiagnosticSeverity.Error
             ? OfficeConversionLossKind.Failure
             : action == RtfConversionAction.Substituted || action == RtfConversionAction.Flattened
                 ? OfficeConversionLossKind.Approximation

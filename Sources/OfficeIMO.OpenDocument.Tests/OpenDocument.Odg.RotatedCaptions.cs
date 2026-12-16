@@ -29,7 +29,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var directed = line ? OfficeTransform.RotateDegrees(-degrees) : OfficeTransform.Identity;
             Assert.Equal(directed.M11, frame.Transform.M11, 6); Assert.Equal(directed.M12, frame.Transform.M12, 6);
             Assert.Equal("Primary emphasized\nSecond line", frame.Text.PlainText);
-            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(12, run.FontSize));
+            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(12, run.FontSize.ToPoints()));
             Assert.Contains("Second line", OfficeDrawingSvgExporter.ToSvg(projected.Value));
             Assert.NotEmpty(OfficeDrawingRasterRenderer.ToPng(projected.Value));
         }

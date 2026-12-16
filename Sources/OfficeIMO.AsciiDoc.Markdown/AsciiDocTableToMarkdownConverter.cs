@@ -57,7 +57,7 @@ internal static class AsciiDocTableToMarkdownConverter {
         if (source.Table.Cells.Any(static cell => cell.ColumnSpan > 1 || cell.RowSpan > 1)) {
             diagnostics.Add(new AsciiDocMarkdownConversionDiagnostic(
                 "ADOCMD041",
-                AsciiDocMarkdownDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 AsciiDocMarkdownConversionOutcome.Simplified,
                 "table-spans",
                 "Cell spans are retained in the typed Markdown table for rich targets; plain pipe Markdown cannot represent them.",

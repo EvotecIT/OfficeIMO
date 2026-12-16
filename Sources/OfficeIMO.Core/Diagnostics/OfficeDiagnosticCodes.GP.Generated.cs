@@ -294,10 +294,6 @@ public static partial class OfficeDiagnosticCodes {
     public const string NativeAnchoredImageFlowed = "native-anchored-image-flowed";
     /// <summary>Stable code: <c>native-anchored-image-wrap-approximated</c>.</summary>
     public const string NativeAnchoredImageWrapApproximated = "native-anchored-image-wrap-approximated";
-    /// <summary>Stable code: <c>native-body-chart-simplified</c>.</summary>
-    public const string NativeBodyChartSimplified = "native-body-chart-simplified";
-    /// <summary>Stable code: <c>native-body-chart-unsupported</c>.</summary>
-    public const string NativeBodyChartUnsupported = "native-body-chart-unsupported";
     /// <summary>Stable code: <c>native-body-content-control-unsupported</c>.</summary>
     public const string NativeBodyContentControlUnsupported = "native-body-content-control-unsupported";
     /// <summary>Stable code: <c>native-body-element-unsupported</c>.</summary>

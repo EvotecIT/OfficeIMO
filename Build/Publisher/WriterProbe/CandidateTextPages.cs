@@ -23,6 +23,6 @@ internal static class CandidateTextPages {
     }
 
     private static OfficeRichTextParagraph[] Paragraph(string text, double size) => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black, fontFamily: "Arial") })
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, fontFamily: "Arial") })
     };
 }

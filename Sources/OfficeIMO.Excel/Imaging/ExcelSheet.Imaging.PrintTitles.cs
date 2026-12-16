@@ -211,7 +211,7 @@ namespace OfficeIMO.Excel {
             CancellationToken cancellationToken,
             long? maximumSvgUtf8Bytes) {
             cancellationToken.ThrowIfCancellationRequested();
-            var diagnostics = new List<OfficeImageExportDiagnostic>(range.Diagnostics);
+            var diagnostics = new List<OfficeDiagnostic>(range.Diagnostics);
             List<PrintTitleVisualComponent> visuals = CreatePrintTitleVisualComponents(layout, options, diagnostics, sourceImageBudget);
             double logicalWidth = visuals.Count == 0 ? 0D : visuals.Max(component => component.X + component.Snapshot.Width);
             double logicalHeight = visuals.Count == 0 ? 0D : visuals.Max(component => component.Y + component.Snapshot.Height);
@@ -299,7 +299,7 @@ namespace OfficeIMO.Excel {
         private List<PrintTitleVisualComponent> CreatePrintTitleVisualComponents(
             PrintTitleLayout layout,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             ExcelSourceImageBudget sourceImageBudget) {
             var components = new List<PrintTitleVisualComponent>();
             PrintTitleVisualComponent? corner = layout.CornerRange == null
@@ -340,7 +340,7 @@ namespace OfficeIMO.Excel {
             double x,
             double y,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             ExcelSourceImageBudget sourceImageBudget) {
             ArgumentNullException.ThrowIfNull(options);
 
@@ -361,7 +361,7 @@ namespace OfficeIMO.Excel {
             OfficeImageExportFormat format,
             ExcelImageExportOptions options,
             double renderScale,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             CancellationToken cancellationToken,
             long? maximumSvgUtf8Bytes) {
             ExcelImageExportOptions renderOptions = options.Clone();
@@ -385,10 +385,10 @@ namespace OfficeIMO.Excel {
             PrintTitleVisualComponent visual,
             OfficeImageExportFormat format,
             ExcelImageExportOptions renderOptions,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             CancellationToken cancellationToken,
             long? maximumSvgUtf8Bytes) {
-            var componentDiagnostics = new List<OfficeImageExportDiagnostic>();
+            var componentDiagnostics = new List<OfficeDiagnostic>();
             OfficeRasterImage? raster = null;
             string svgInner = string.Empty;
             if (format == OfficeImageExportFormat.Svg) {

@@ -61,8 +61,6 @@ public sealed class ProjectLoadOptions : DocumentLoadOptions {
 
     internal void ValidateLimits() {
         if (SourceName != null) ProjectDocument.RejectGlobalTemplate(SourceName);
-        if (PackageSecurity != null)
-            throw new NotSupportedException("PackageSecurity applies to packaged document formats. Use the Project XML limits for this codec; XML never resolves external entities or fetches external resources.");
         if (MaxInputBytes < 1 || MaxInputBytes > int.MaxValue || MaxCompoundEntries < 1 || MaxCompoundStreams < 1 || MaxCharacters < 1 || MaxDepth < 1 || MaxOutlineDepth < 1 ||
             MaxElements < 1 || MaxAttributes < 1 || MaxTasks < 1 || MaxEntities < 1 || MaxNativeValues < 1 ||
             MaxTimephasedValues < 1 || MaxDiagnostics < 1) throw new ArgumentOutOfRangeException(nameof(ProjectLoadOptions), "All limits must be positive and in-memory input must fit an Int32 byte array.");

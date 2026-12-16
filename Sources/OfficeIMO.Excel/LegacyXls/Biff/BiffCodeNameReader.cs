@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 string value = BiffStringReader.ReadUnicodeString(record.Payload, ref offset).TrimEnd('\0');
                 if (value.Length > 31) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-codename-length-invalid",
                         "The CodeName record contains a VBA object name longer than 31 characters.",
                         sheetName: sheetName,
@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             } catch (InvalidDataException ex) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-codename-invalid",
                     $"The CodeName record could not be read. {ex.Message}",
                     sheetName: sheetName,

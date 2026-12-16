@@ -55,9 +55,9 @@ internal static class RtfSyntaxParser {
                 int suffixStart = Current.Position;
                 while (Current.Kind != RtfTokenKind.EndOfFile) {
                     if (Current.Kind == RtfTokenKind.GroupEnd) {
-                        _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF010", "Ignoring unmatched closing brace after the root group.", Current.Position));
+                        _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF010", "Ignoring unmatched closing brace after the root group.", Current.Position));
                     } else if (Current.Kind != RtfTokenKind.Text || !string.IsNullOrWhiteSpace(Current.Text)) {
-                        _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF011", "Ignoring content after the root group.", Current.Position));
+                        _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF011", "Ignoring content after the root group.", Current.Position));
                     }
 
                     _index++;
@@ -68,7 +68,7 @@ internal static class RtfSyntaxParser {
                 return new RtfSyntaxTree(root, _diagnostics.AsReadOnly(), prefix, suffix);
             }
 
-            _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF012", "RTF input does not start with a group; a synthetic root group was created.", Current.Position));
+            _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF012", "RTF input does not start with a group; a synthetic root group was created.", Current.Position));
             var children = new List<RtfNode>();
             while (Current.Kind != RtfTokenKind.EndOfFile) {
                 children.Add(ParseNode(depth: 0));
@@ -82,7 +82,7 @@ internal static class RtfSyntaxParser {
             int position = Current.Position;
             Expect(RtfTokenKind.GroupStart);
             if (depth > _maxDepth) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF100", "Maximum RTF group depth was exceeded.", position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF100", "Maximum RTF group depth was exceeded.", position));
                 SkipCurrentGroup(position);
                 return new RtfGroup(position, Array.Empty<RtfNode>());
             }
@@ -95,7 +95,7 @@ internal static class RtfSyntaxParser {
             if (Current.Kind == RtfTokenKind.GroupEnd) {
                 _index++;
             } else {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF013", "RTF group was not closed before end of input.", position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF013", "RTF group was not closed before end of input.", position));
             }
 
             return new RtfGroup(position, children);
@@ -108,7 +108,7 @@ internal static class RtfSyntaxParser {
                 case RtfTokenKind.GroupStart:
                     return ParseGroup(depth + 1);
                 case RtfTokenKind.GroupEnd:
-                    _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF014", "Ignoring unmatched closing brace.", token.Position));
+                    _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF014", "Ignoring unmatched closing brace.", token.Position));
                     _index++;
                     return new RtfText(token.Position, string.Empty, string.Empty);
                 case RtfTokenKind.ControlWord:
@@ -144,7 +144,7 @@ internal static class RtfSyntaxParser {
             }
 
             if (nestedGroups > 0) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF013", "RTF group was not closed before end of input.", position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF013", "RTF group was not closed before end of input.", position));
             }
         }
 
@@ -152,7 +152,7 @@ internal static class RtfSyntaxParser {
 
         private void Expect(RtfTokenKind kind) {
             if (Current.Kind != kind) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF015", $"Expected token '{kind}' but found '{Current.Kind}'.", Current.Position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF015", $"Expected token '{kind}' but found '{Current.Kind}'.", Current.Position));
                 return;
             }
 

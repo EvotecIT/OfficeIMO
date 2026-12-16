@@ -19,9 +19,9 @@ public sealed class PublisherLanguageWritingTests {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
         PublisherTextFrame first = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(60), new[] {
             new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Complete language metadata. ", 40)), 12,
+                new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Complete language metadata. ", 40)), OfficeLength.Points(12),
                     OfficeColor.Black, fontFamily: "Arial").WithLanguageId(1033)
-            }, lineHeight: 18)
+            }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)))
         });
         PublisherPage page = document.AddPage();
         document.AddLinkedTextFrame(first.Id, page.Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(60));
@@ -46,7 +46,7 @@ public sealed class PublisherLanguageWritingTests {
             PublisherTextStory story = document.TextStories.Single(value => value.Id == id);
             document.ReplaceStoryParagraphs(id, story.Paragraphs.Select(paragraph => new OfficeRichTextParagraph(
                 paragraph.Runs.Select(run => run.WithLanguageId(language)).ToArray(), paragraph.Alignment,
-                paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops)).ToArray());
+                paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops)).ToArray());
             byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             PublisherNativeWritingTests.AssertPreservedStorage(source, output, "Quill/QuillSub/CONTENTS");
             Assert.Equal(OpaqueCharacterFields(source), OpaqueCharacterFields(output));
@@ -78,8 +78,8 @@ public sealed class PublisherLanguageWritingTests {
         Assert.Equal(source, document.ToBytes());
         PublisherTextStory story = document.TextStories.First();
         document.ReplaceStoryParagraphs(story.Id, story.Paragraphs.Select(paragraph => new OfficeRichTextParagraph(
-            paragraph.Runs.Select(run => run.WithLanguageId(1036)).ToArray(), paragraph.Alignment, paragraph.LineHeight,
-            paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops)).ToArray());
+            paragraph.Runs.Select(run => run.WithLanguageId(1036)).ToArray(), paragraph.Alignment, paragraph.LineSpacing,
+            paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops)).ToArray());
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
@@ -99,7 +99,7 @@ public sealed class PublisherLanguageWritingTests {
             new OfficeRichTextRun(replaceText ? run.Text + " extra" : run.Text, run.FontSize, run.Color, run.Bold,
                 run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                 run.StrikethroughStyle, run.Baseline, run.ParagraphIndent).WithLanguageId(1036)).ToArray(),
-            paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
+            paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent)
             .WithTabStops(paragraph.TabStops)).ToArray();
         Assert.NotEmpty(requested);
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, 0, 0, requested);
@@ -129,7 +129,7 @@ public sealed class PublisherLanguageWritingTests {
             : document.TextStories.First(value => value.Paragraphs.Count == 1 && value.Paragraphs[0].Runs.All(run => run.Text.Length == 0));
         OfficeRichTextParagraph original = cells ? cell!.Paragraphs[0] : story.Paragraphs.Single();
         var typed = new OfficeRichTextParagraph(original.Runs.Select(run => run.WithLanguageId(1036)).ToArray(),
-            original.Alignment, original.LineHeight, original.Margins, original.Indent, original.LineHeightFactor).WithTabStops(original.TabStops);
+            original.Alignment, original.LineSpacing, original.Margins, original.Indent).WithTabStops(original.TabStops);
         if (cells) document.ReplaceTableCellParagraphs(table!.Id, cell!.RowIndex, cell.ColumnIndex, new[] { typed, typed });
         else document.ReplaceStoryParagraphs(story.Id, new[] { typed, typed });
         PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));

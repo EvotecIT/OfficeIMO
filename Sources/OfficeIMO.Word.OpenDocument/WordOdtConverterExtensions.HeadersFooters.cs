@@ -6,13 +6,13 @@ using System.Xml.Linq;
 namespace OfficeIMO.Word.OpenDocument;
 
 public static partial class WordOdtConverterExtensions {
-    private static IEnumerable<(OdtHeaderFooter? Story, WordHeaderFooterType Kind, bool IsHeader)> EnumerateOdtHeaderFooterVariants(OdtPageLayout layout) {
-        yield return (layout.HasHeader ? layout.Header : null, WordHeaderFooterType.Default, true);
-        yield return (layout.HasFooter ? layout.Footer : null, WordHeaderFooterType.Default, false);
-        yield return (layout.FirstHeader, WordHeaderFooterType.First, true);
-        yield return (layout.FirstFooter, WordHeaderFooterType.First, false);
-        yield return (layout.LeftHeader, WordHeaderFooterType.Even, true);
-        yield return (layout.LeftFooter, WordHeaderFooterType.Even, false);
+    private static IEnumerable<(OdtHeaderFooter? Story, OfficeHeaderFooterKind Kind, bool IsHeader)> EnumerateOdtHeaderFooterVariants(OdtPageLayout layout) {
+        yield return (layout.HasHeader ? layout.Header : null, OfficeHeaderFooterKind.Default, true);
+        yield return (layout.HasFooter ? layout.Footer : null, OfficeHeaderFooterKind.Default, false);
+        yield return (layout.FirstHeader, OfficeHeaderFooterKind.First, true);
+        yield return (layout.FirstFooter, OfficeHeaderFooterKind.First, false);
+        yield return (layout.LeftHeader, OfficeHeaderFooterKind.Even, true);
+        yield return (layout.LeftFooter, OfficeHeaderFooterKind.Even, false);
     }
 
     private static IEnumerable<OdtHeaderFooter> EnumerateOdtHeaderFooters(OdtPageLayout layout) {
@@ -21,10 +21,10 @@ public static partial class WordOdtConverterExtensions {
     }
 
     private static OdtHeaderFooter? ResolveOdtHeaderFooterFallback(OdtPageLayout layout,
-        WordHeaderFooterType kind, bool isHeader) {
-        bool alternateApplies = kind == WordHeaderFooterType.First
+        OfficeHeaderFooterKind kind, bool isHeader) {
+        bool alternateApplies = kind == OfficeHeaderFooterKind.First
             ? layout.FirstHeader != null || layout.FirstFooter != null
-            : kind == WordHeaderFooterType.Even && (layout.LeftHeader != null || layout.LeftFooter != null);
+            : kind == OfficeHeaderFooterKind.Even && (layout.LeftHeader != null || layout.LeftFooter != null);
         if (!alternateApplies) return null;
         return isHeader ? (layout.HasHeader ? layout.Header : null) : (layout.HasFooter ? layout.Footer : null);
     }

@@ -63,12 +63,17 @@ public interface IOfficeSecurityProvider {
         CertificateValidationPurpose purpose = CertificateValidationPurpose.DocumentSigning);
 
     /// <summary>Verifies an RFC 3161 timestamp token against the exact timestamped bytes.</summary>
+    /// <param name="encodedToken">The DER-encoded timestamp token.</param>
+    /// <param name="timestampedData">The exact bytes the token timestamps.</param>
+    /// <param name="options">
+    /// Optional limits and trust policy. <see cref="CmsVerificationOptions.MaxTimestampTokenBytes"/> bounds the token,
+    /// <see cref="CmsVerificationOptions.MaxCertificates"/> bounds its embedded certificates and
+    /// <see cref="CmsVerificationOptions.CertificateValidation"/> is the timestamp-authority trust policy.
+    /// </param>
     Rfc3161TimestampVerificationResult VerifyTimestamp(
         byte[] encodedToken,
         byte[] timestampedData,
-        CertificateValidationOptions? certificateOptions = null,
-        long maxEncodedBytes = 16L * 1024L * 1024L,
-        int maxCertificates = 64);
+        CmsVerificationOptions? options = null);
 
     /// <summary>Creates one bounded enveloping XML signature.</summary>
     byte[] CreateXmlSignature(XmlDigitalSignatureCreationRequest request);
@@ -84,10 +89,13 @@ public interface IOfficeSecurityProvider {
         long maxOutputBytes = 16L * 1024L * 1024L);
 
     /// <summary>Normalizes one bounded DER/BER object, optionally trimming PDF-style trailing zero padding.</summary>
+    /// <param name="encoded">The encoded ASN.1 object.</param>
+    /// <param name="allowTrailingZeroPadding">Whether zero bytes may follow the object, as in a PDF signature <c>/Contents</c> value.</param>
+    /// <param name="options">Optional limits; <see cref="CmsVerificationOptions.MaxEncodedBytes"/> bounds the input.</param>
     byte[] NormalizeAsn1Object(
         byte[] encoded,
-        bool allowTrailingZeroPadding,
-        long maxEncodedBytes);
+        bool allowTrailingZeroPadding = false,
+        CmsVerificationOptions? options = null);
 }
 
 /// <summary>

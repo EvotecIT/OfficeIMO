@@ -14,7 +14,7 @@ public static class OfficeHtmlDocumentShell {
     /// <param name="style">Built-in stylesheet to write when default styles are on.</param>
     /// <param name="theme">Colors and fonts that replace the stylesheet's own. Null keeps them.</param>
     public static string WrapBody(string bodyHtml, OfficeHtmlDocumentOptions? options = null,
-        OfficeVisualThemeKind style = OfficeVisualThemeKind.WordLike, OfficeTheme? theme = null) {
+        OfficeHtmlStyle style = OfficeHtmlStyle.WordLike, OfficeTheme? theme = null) {
         options ??= new OfficeHtmlDocumentOptions();
         options.Validate();
         if (options.Shell == OfficeHtmlShell.Fragment) return bodyHtml ?? string.Empty;
@@ -74,8 +74,8 @@ public static class OfficeHtmlDocumentShell {
     /// <summary>
     /// Gets the shared CSS for an OfficeIMO HTML document theme.
     /// </summary>
-    public static string GetThemeCss(OfficeVisualThemeKind theme, string newLine = "\n") {
-        if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), theme)) throw new ArgumentOutOfRangeException(nameof(theme));
+    public static string GetThemeCss(OfficeHtmlStyle theme, string newLine = "\n") {
+        if (!Enum.IsDefined(typeof(OfficeHtmlStyle), theme)) throw new ArgumentOutOfRangeException(nameof(theme));
         return GetThemeCss(OfficeHtmlThemePalette.Create(theme), newLine);
     }
 

@@ -425,7 +425,7 @@ namespace OfficeIMO.PowerPoint {
                     ? OfficeOpenXmlChartSeriesReader.ReadLabels(chart, colorScheme)
                     : null;
             if (radialLabels?.TextColor is OfficeColor labelColor)
-                style = style.WithDataLabelTextColor(labelColor);
+                style = style with { DataLabelTextColor = labelColor };
             OfficeXmlNode plot = chart.Child(CNs, "plotArea");
             // Advanced groups use the flat cached-data projection. Their native
             // text and surfaces are outside the qualified 2-D style contract.
@@ -455,13 +455,13 @@ namespace OfficeIMO.PowerPoint {
                     OfficeOpenXmlThemeColorResolver.ReadRadialPalette(
                         SharedChartPart, radialSeries, data.Categories.Count, colorScheme,
                         requireQualifiedPalette: true);
-                if (palette != null) style = style.WithPalette(palette);
+                if (palette != null) style = style with { SeriesPalette = palette };
             } else if (!forDataUpdate &&
                 OfficeOpenXmlChartPlotSemantics.GetPointColoredSeries(plot) is { IsNone: false } variedSeries) {
                 // A single series that varies colours by point uses Office's per-point palette, like a pie.
                 OfficeColor[]? palette = OfficeOpenXmlThemeColorResolver.ReadRadialPalette(
                     SharedChartPart, variedSeries, data.Categories.Count, colorScheme);
-                if (palette != null) style = style.WithPalette(palette);
+                if (palette != null) style = style with { SeriesPalette = palette };
             }
             return new PowerPointChartSnapshot(
                 Name ?? string.Empty,
@@ -622,62 +622,69 @@ namespace OfficeIMO.PowerPoint {
                 ? OfficeOpenXmlChartTextReader.ReadUniformNativeText(chart,
                     logicalAxes.Select(axis => axis.Child(CNs, "title")).Where(title => title.Exists),
                     OwnerColorScheme, allowMultiline: true) : default;
-            return new OfficeChartLayout(overlayLegend: overlay,
-                legendFontSize: bubbleLegendText.Size, legendFontFamily: bubbleLegendText.Family, legendFontStyle: bubbleLegendText.Style,
-                axisLabelFontSize: bubbleAxisText.Size, axisTextFontFamily: bubbleAxisText.Family, axisTextFontStyle: bubbleAxisText.Style,
-                axisTitleFontSize: bubbleAxisTitleText.Size, axisTitleFontStyle: bubbleAxisTitleText.Style,
-                overlayTitle: overlayTitle,
-                showLegend: legend.Exists,
-                legendPosition: position,
-                showDataLabels: radialLabels?.Visible == true,
-                showDataLabelValues: radialLabels?.Values == true,
-                showDataLabelCategoryNames: radialLabels?.Categories == true,
-                showDataLabelSeriesNames: radialLabels?.SeriesNames == true,
-                showDataLabelPercentages: radialLabels?.Percentages == true,
-                dataLabelSeparator: radialLabels?.Separator,
-                dataLabelNumberFormat: radialLabels?.NumberFormat,
-                dataLabelPosition: radialLabels?.Position ?? OfficeChartDataLabelPosition.BestFit,
-                dataLabelFontSize: radialLabels?.FontSize,
-                dataLabelFontFamily: radialLabels?.FontFamily,
-                dataLabelFontStyle: radialLabels?.FontStyle,
-                dataLabelSeriesIndexes: labeledSeries,
-                dataLabelPointIndexes: labeledPoints,
-                hiddenDataLabelPointIndexes: hiddenLabelPoints,
-                categoryAxisTitle: horizontalAxisTitle,
-                valueAxisTitle: verticalAxisTitle,
-                categoryAxisNumberFormat: forDataUpdate ? null :
+            return new OfficeChartLayout() {
+                LegendFontSize = OfficeChartValues.Points(bubbleLegendText.Size) ?? OfficeChartLayout.Default.LegendFontSize,
+                LegendFontFamily = bubbleLegendText.Family,
+                AxisLabelFontSize = OfficeChartValues.Points(bubbleAxisText.Size) ?? OfficeChartLayout.Default.AxisLabelFontSize,
+                AxisTextFontFamily = bubbleAxisText.Family,
+                ShowLegend = legend.Exists,
+                LegendPosition = position,
+                ShowDataLabels = radialLabels?.Visible == true,
+                ShowDataLabelValues = radialLabels?.Values == true,
+                ShowDataLabelPercentages = radialLabels?.Percentages == true,
+                ShowDataLabelCategoryNames = radialLabels?.Categories == true,
+                ShowDataLabelSeriesNames = radialLabels?.SeriesNames == true,
+                DataLabelSeparator = radialLabels?.Separator,
+                DataLabelFontSize = OfficeChartValues.Points(radialLabels?.FontSize) ?? OfficeChartLayout.Default.DataLabelFontSize,
+                DataLabelFontFamily = radialLabels?.FontFamily,
+                DataLabelPosition = radialLabels?.Position ?? OfficeChartDataLabelPosition.BestFit,
+                DataLabelNumberFormat = radialLabels?.NumberFormat,
+                CategoryAxisTitle = horizontalAxisTitle,
+                ValueAxisTitle = verticalAxisTitle,
+                HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
+                VerticalAxisNumberFormat = verticalAxisNumberFormat,
+                FillRadarSeries = plotArea.Child(CNs, "radarChart").ChildVal(CNs, "radarStyle") == "filled",
+                ShowCategoryAxis = !IsHiddenAxis(logicalCategoryAxis),
+                ShowValueAxis = !IsHiddenAxis(logicalValueAxis),
+                ShowCategoryAxisLabels = !HasHiddenTickLabels(logicalCategoryAxis),
+                ShowValueAxisLabels = !HasHiddenTickLabels(logicalValueAxis),
+                HorizontalAxisTickLabelPosition = ReadAxisTickLabelPosition(physicalHorizontalAxis),
+                VerticalAxisTickLabelPosition = ReadAxisTickLabelPosition(physicalVerticalAxis),
+                ReverseCategoryAxis = categoryAxisIsCategorical && categoryOrientation == "maxMin",
+                OverlayTitle = overlayTitle,
+                LegendFontStyle = bubbleLegendText.Style,
+                AxisTextFontStyle = bubbleAxisText.Style,
+                DataLabelFontStyle = radialLabels?.FontStyle,
+                AxisTitleFontSize = OfficeChartValues.Points(bubbleAxisTitleText.Size),
+                AxisTitleFontFamily = bubbleAxisTitleText.Family ?? axisTitleFont,
+                AxisTitleFontStyle = bubbleAxisTitleText.Style,
+                HorizontalAxisMinimum = horizontalScale.Child(CNs, "min").DoubleVal(),
+                HorizontalAxisMaximum = horizontalScale.Child(CNs, "max").DoubleVal(),
+                HorizontalAxisMajorUnit = horizontalScaleAxis.Child(CNs, "majorUnit").DoubleVal(),
+                HorizontalAxisMinorUnit = horizontalScaleAxis.Child(CNs, "minorUnit").DoubleVal(),
+                VerticalAxisMinimum = verticalScale.Child(CNs, "min").DoubleVal(),
+                VerticalAxisMaximum = verticalScale.Child(CNs, "max").DoubleVal(),
+                VerticalAxisMajorUnit = verticalScaleAxis.Child(CNs, "majorUnit").DoubleVal(),
+                VerticalAxisMinorUnit = verticalScaleAxis.Child(CNs, "minorUnit").DoubleVal(),
+                HorizontalAxisMajorTickMark = horizontalMajorTickMark,
+                VerticalAxisMajorTickMark = verticalMajorTickMark,
+                HorizontalAxisMinorTickMark = horizontalMinorTickMark,
+                VerticalAxisMinorTickMark = verticalMinorTickMark,
+                CategoryAxisNumberFormat = forDataUpdate ? null :
                     OfficeOpenXmlChartSeriesReader.ReadCategoryAxisNumberFormat(logicalCategoryAxis),
-                horizontalAxisNumberFormat: horizontalAxisNumberFormat,
-                verticalAxisNumberFormat: verticalAxisNumberFormat,
-                horizontalAxisMinimum: horizontalScale.Child(CNs, "min").DoubleVal(),
-                horizontalAxisMaximum: horizontalScale.Child(CNs, "max").DoubleVal(),
-                horizontalAxisMajorUnit: horizontalScaleAxis.Child(CNs, "majorUnit").DoubleVal(),
-                horizontalAxisMinorUnit: horizontalScaleAxis.Child(CNs, "minorUnit").DoubleVal(),
-                verticalAxisMinimum: verticalScale.Child(CNs, "min").DoubleVal(),
-                verticalAxisMaximum: verticalScale.Child(CNs, "max").DoubleVal(),
-                verticalAxisMajorUnit: verticalScaleAxis.Child(CNs, "majorUnit").DoubleVal(),
-                verticalAxisMinorUnit: verticalScaleAxis.Child(CNs, "minorUnit").DoubleVal(),
-                horizontalAxisMajorTickMark: horizontalMajorTickMark,
-                verticalAxisMajorTickMark: verticalMajorTickMark,
-                horizontalAxisMinorTickMark: horizontalMinorTickMark,
-                verticalAxisMinorTickMark: verticalMinorTickMark,
-                showCategoryAxis: !IsHiddenAxis(logicalCategoryAxis),
-                showValueAxis: !IsHiddenAxis(logicalValueAxis),
-                showCategoryAxisLabels: !HasHiddenTickLabels(logicalCategoryAxis),
-                showValueAxisLabels: !HasHiddenTickLabels(logicalValueAxis),
-                horizontalAxisTickLabelPosition: ReadAxisTickLabelPosition(physicalHorizontalAxis),
-                verticalAxisTickLabelPosition: ReadAxisTickLabelPosition(physicalVerticalAxis),
-                reverseCategoryAxis: categoryAxisIsCategorical && categoryOrientation == "maxMin",
-                categoryAxisOrientationSpecified: categoryAxisIsCategorical &&
+                CategoryAxisOrientationSpecified = categoryAxisIsCategorical &&
                     logicalCategoryAxis.Child(CNs, "scaling").Child(CNs, "orientation").Exists,
-                fillRadarSeries: plotArea.Child(CNs, "radarChart").ChildVal(CNs, "radarStyle") == "filled",
-                axisTitleFontFamily: bubbleAxisTitleText.Family ?? axisTitleFont)
-                .WithSecondaryValueAxis(forDataUpdate ? null :
+                DataLabelSeriesIndexes = labeledSeries,
+                DataLabelPointIndexes = labeledPoints,
+                HiddenDataLabelPointIndexes = hiddenLabelPoints,
+                OverlayLegend = overlay,
+                SecondaryValueAxis = forDataUpdate ? null :
                     OfficeOpenXmlChartSecondaryAxis.Read(plotArea,
                         () => OfficeOpenXmlChartAxisNumberFormats
                             .ResolveSourceLinkedGeneral(SharedChartPart,
-                                OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea))))
-                .WithDataLabelLeaderLines(radialLabels?.LeaderLines == true)
+                                OfficeOpenXmlChartSecondaryAxis.Resolve(plotArea))),
+                ShowDataLabelLeaderLines = radialLabels?.LeaderLines == true
+            }
                 .WithCategoryGeometry(plotArea, OwnerColorScheme)
                 .WithPlotSemantics(chart);
         }

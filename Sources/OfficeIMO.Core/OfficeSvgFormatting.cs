@@ -7,7 +7,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Shared SVG formatting helpers used by OfficeIMO renderers.
 /// </summary>
-public static partial class OfficeSvgFormatting {
+internal static partial class OfficeSvgFormatting {
     // The shortest round-trip text, written the same way on every target framework.
     private static string FormatPreciseNumber(double value) => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture);
 

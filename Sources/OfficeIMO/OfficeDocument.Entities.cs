@@ -27,7 +27,7 @@ public static partial class OfficeDocument {
     private static bool HasIncompleteProjection(OfficeDocumentReadResult document, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         return document.Diagnostics.Any(d => d.Category == OfficeDocumentDiagnosticCategory.Limit ||
-            d.Severity == OfficeDocumentDiagnosticSeverity.Error ||
+            d.Severity == OfficeDiagnosticSeverity.Error ||
             (document.Kind == ReaderInputKind.Pdf && d.Code == "reader-warning" && d.Location?.SourceBlockKind == "attachment") ||
             d.Code is "content-truncated" or "notebook-content-truncated" or "archive-content-omitted" or
                 "djvu.text.corrupt" or "EMAIL_ATTACHMENT_READER_FAILED" or

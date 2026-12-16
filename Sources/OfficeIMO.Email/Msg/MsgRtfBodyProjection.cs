@@ -22,13 +22,13 @@ internal static class MsgRtfBodyProjection {
             state.Diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_MSG_RTF_LIMIT_EXCEEDED",
                 ex.Message,
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
         } catch (Exception ex) when (ex is InvalidDataException || ex is FormatException || ex is ArgumentException) {
             state.Diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_MSG_RTF_PROJECTION_FAILED",
                 ex.Message,
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
         }
         return null;
@@ -40,13 +40,13 @@ internal static class MsgRtfBodyProjection {
         string location) {
         for (int index = 0; index < rtfDiagnostics.Count; index++) {
             RtfDiagnostic diagnostic = rtfDiagnostics[index];
-            if (diagnostic.Severity == RtfDiagnosticSeverity.Info) continue;
+            if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) continue;
             emailDiagnostics.Add(new EmailDiagnostic(
                 string.Concat("EMAIL_MSG_RTF_", diagnostic.Code),
                 diagnostic.Message,
-                diagnostic.Severity == RtfDiagnosticSeverity.Error
-                    ? EmailDiagnosticSeverity.Error
-                    : EmailDiagnosticSeverity.Warning,
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : OfficeDiagnosticSeverity.Warning,
                 string.Concat(location, "@", diagnostic.Position.ToString(CultureInfo.InvariantCulture))));
         }
     }

@@ -39,7 +39,7 @@ internal static class ProjectDependencyNetwork {
         string fonts = Path.Combine(AppContext.BaseDirectory, "Assets", "Fonts");
         var faces = new OfficeFontFaceCollection()
             .Add("Arial", File.ReadAllBytes(Path.Combine(fonts, "Carlito-Regular.ttf")))
-            .Add("Arial", File.ReadAllBytes(Path.Combine(fonts, "Carlito-Bold.ttf")), OfficeFontStyle.Bold);
+            .Add("Arial", File.ReadAllBytes(Path.Combine(fonts, "Carlito-Bold.ttf")), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         var typography = new OfficeRenderingProfile("network-report", faces, OfficeManagedTextShapingProvider.Instance);
         var images = new ProjectImageExportOptions().RenderingProfile(typography).Quality(OfficeImageExportQuality.Print);
         File.WriteAllBytes(Path.Combine(folder, "preview.png"), view.ToImages(options: images).Single().Bytes);

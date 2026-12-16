@@ -39,7 +39,7 @@ Standalone paragraph alignment.
 Type: OfficeAlignment
 Parameter Sets: Context, Document
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named
@@ -311,7 +311,7 @@ Underline pattern; None clears it.
 Type: OfficeTextDecorationStyle
 Parameter Sets: Context, Document
 Aliases: None
-Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

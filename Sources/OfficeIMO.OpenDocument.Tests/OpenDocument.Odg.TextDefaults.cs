@@ -21,7 +21,7 @@ public sealed class OpenDocumentOdgTextDefaultsTests {
             var text = result.Value.Elements.OfType<OfficeDrawingRichText>().ToArray();
             Assert.Equal(8, text.Length);
             Assert.Equal(body, text.Select(t => t.PlainText));
-            Assert.Equal(sizes, text.Select(t => Assert.Single(Assert.Single(t.Paragraphs).Runs).FontSize));
+            Assert.Equal(sizes, text.Select(t => Assert.Single(Assert.Single(t.Paragraphs).Runs).FontSize.ToPoints()));
             Assert.Equal(colors, text.Select(t => Assert.Single(Assert.Single(t.Paragraphs).Runs).Color.ToString()));
             Assert.True(Assert.Single(text[6].Paragraphs).Runs.Single().Bold);
             Assert.True(Assert.Single(text[7].Paragraphs).Runs.Single().Bold);

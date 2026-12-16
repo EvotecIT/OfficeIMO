@@ -11,8 +11,8 @@ public sealed class PublisherTableBorderAuthoringTests {
     public void Shared_grid_ranges_create_split_replace_and_clear_without_changing_other_edges(bool vertical) {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
         uint id = document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(50D), OfficeLength.Points(60D), OfficeLength.Points(70D), OfficeLength.Points(80D) }, new OfficeLength[] { OfficeLength.Points(40D), OfficeLength.Points(50D), OfficeLength.Points(60D), OfficeLength.Points(70D) }).Id;
-        var blue = new OfficeBorderSide(OfficeColor.FromRgb(0, 0, 255), 2);
-        var red = new OfficeBorderSide(OfficeColor.FromRgb(255, 0, 0), 3);
+        var blue = new OfficeBorderSide(OfficeColor.FromRgb(0, 0, 255), OfficeLength.Points(2));
+        var red = new OfficeBorderSide(OfficeColor.FromRgb(255, 0, 0), OfficeLength.Points(3));
         // One perpendicular edge and a parallel edge on another grid line.
         document.SetTableBorderStyle(id, 0, 0, vertical ? 0 : 4, vertical ? 4 : 0, blue);
         document.SetTableBorderStyle(id, vertical ? 0 : 2, vertical ? 2 : 0, vertical ? 4 : 2, vertical ? 2 : 4, blue);
@@ -51,7 +51,7 @@ public sealed class PublisherTableBorderAuthoringTests {
         // Clearing an already absent edge does not change native representation.
         document.SetTableBorderStyle(id, 2, 0, 2, 1, null);
         Assert.Equal(source, document.ToBytes());
-        var black = new OfficeBorderSide(OfficeColor.Black, 1);
+        var black = new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1));
         if (operation == 0) document.SetTableBorderStyle(id, 1, 1, 2, 1, black);
         else if (operation == 1) document.SetTableBorderStyle(id, 0, 0, 1, 0, null);
         else document.SetTableBorderStyle(id, 0, 0, 0, 2, black);
@@ -69,9 +69,9 @@ public sealed class PublisherTableBorderAuthoringTests {
         uint id = document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(120D), OfficeLength.Points(180D) }, new OfficeLength[] { OfficeLength.Points(42D), OfficeLength.Points(54D) }).Id;
         document.MergeTableCells(id, 0, 0, 1, 2);
         string before = document.ToSvg();
-        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 1, 1, 1, new OfficeBorderSide(OfficeColor.Black, 1)));
+        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 1, 1, 1, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1))));
         Assert.Equal(before, document.ToSvg());
-        document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.Black, 1));
+        document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1)));
         before = document.ToSvg();
         document.MergeTableCells(id, 0, 0, 1, 2); // Existing span is unchanged.
         Assert.Throws<NotSupportedException>(() => document.MergeTableCells(id, 0, 0, 2, 2));
@@ -85,7 +85,7 @@ public sealed class PublisherTableBorderAuthoringTests {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792), options);
         uint id = document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(120D), OfficeLength.Points(180D) }, new OfficeLength[] { OfficeLength.Points(42D) }).Id;
         options.Limits.MaxItems = 100;
-        var side = new OfficeBorderSide(OfficeColor.Black, 1);
+        var side = new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1));
         var ranges = new[] { (0,0,0,1), (0,1,0,2), (1,0,1,1), (1,1,1,2), (0,0,1,0), (0,1,1,1), (0,2,1,2) };
         bool refused = false;
         foreach (var range in ranges) {

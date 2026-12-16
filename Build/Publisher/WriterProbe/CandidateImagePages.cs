@@ -5,11 +5,11 @@ namespace OfficeIMO.Publisher.WriterProbe;
 /// <summary>Projects two distinct public-model assets on separated physical pages.</summary>
 internal static class CandidateImagePages {
     internal static PublisherNativeCreationPlan Create(byte[] firstImage, byte[] lastImage, bool includeNativeNames = false,
-        OfficeIMO.Drawing.OfficeImageSourceCrop crop = default, bool shareFirstImage = false) =>
+        OfficeIMO.OfficeImageSourceCrop crop = default, bool shareFirstImage = false) =>
         PublisherNativeCreationProjection.SingleMasterContent(Author(firstImage, lastImage, crop, shareFirstImage), includeNativeNames);
 
     internal static PublisherDocument Author(byte[] firstImage, byte[] lastImage,
-        OfficeIMO.Drawing.OfficeImageSourceCrop crop = default, bool shareFirstImage = false) {
+        OfficeIMO.OfficeImageSourceCrop crop = default, bool shareFirstImage = false) {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
         PublisherPage master = document.AddMasterPage("Master Page A");
         document.SetPageMaster(document.Pages[0].Id, master.Id);

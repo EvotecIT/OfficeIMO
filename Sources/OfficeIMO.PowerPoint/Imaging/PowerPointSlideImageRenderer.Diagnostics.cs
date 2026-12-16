@@ -6,12 +6,12 @@ namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddDiagnostic(
-        List<OfficeImageExportDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         string code,
         string message,
         OfficeConversionLossKind lossKind) {
-        diagnostics.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        diagnostics.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             code,
             message,
             "PowerPoint slide",

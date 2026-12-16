@@ -16,7 +16,6 @@ internal static class OfficeImageExportPartialSave {
             OfficeLimitExceededException limit => new OfficeLimitExceededException(limit.Owner, limit.LimitName, limit.Limit, limit.Actual,
                 message, limit, limit.Code, limit.Detail),
             OfficeImageExportTimeoutException timeout => new OfficeImageExportTimeoutException(timeout, message),
-            OfficeImageExportPolicyException policy => new OfficeImageExportPolicyException(policy, message),
             OperationCanceledException canceled => new OperationCanceledException(message, canceled, canceled.CancellationToken),
             _ when error.GetType() == typeof(OfficeConversionException) =>
                 new OfficeConversionException(message, ((OfficeConversionException)error).Report, error),

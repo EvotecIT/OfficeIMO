@@ -15,7 +15,7 @@ public partial class ExcelDocument {
             MaxDecodedImageBytes = Math.Max(64 * 1024 * 1024, bytes.Length),
             CancellationToken = token, Password = password
         });
-        var errors = workbook.Diagnostics.Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error).ToArray();
+        var errors = workbook.Diagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error).ToArray();
         if (errors.Length != 0) throw new InvalidDataException("Native XLS output failed validation: " + FormatLegacyXlsDiagnostics(errors));
         return workbook;
     }

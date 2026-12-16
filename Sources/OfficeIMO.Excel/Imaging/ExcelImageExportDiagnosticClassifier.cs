@@ -5,12 +5,12 @@ namespace OfficeIMO.Excel {
     /// Creates Excel image-export diagnostics with an explicit fidelity-loss classification.
     /// </summary>
     internal static class ExcelImageExportDiagnosticClassifier {
-        internal static OfficeImageExportDiagnostic Create(
-            OfficeImageExportDiagnosticSeverity severity,
+        internal static OfficeDiagnostic Create(
+            OfficeDiagnosticSeverity severity,
             string code,
             string message,
             string? source = null) =>
-            new OfficeImageExportDiagnostic(
+            OfficeImageExportDiagnostics.Create(
                 severity,
                 code,
                 message,
@@ -40,7 +40,7 @@ namespace OfficeIMO.Excel {
                 case ExcelImageExportDiagnosticCodes.DrawingShapeTextVerticalOrientationUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartBubbleSettingsApproximated:
                 case OfficeDiagnosticCodes.ChartFlattened:
-                case ExcelImageExportDiagnosticCodes.ChartKindApproximated:
+                case OfficeDiagnosticCodes.ChartApproximation:
                 case ExcelImageExportDiagnosticCodes.ChartDataLabelPointOverridesApproximated:
                 case ExcelImageExportDiagnosticCodes.ChartAreaStyleApproximation:
                 case ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation:
@@ -95,7 +95,7 @@ namespace OfficeIMO.Excel {
                 case ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartSnapshotUnavailable:
                 case ExcelImageExportDiagnosticCodes.ChartBubbleNegativeSizesUnsupported:
-                case ExcelImageExportDiagnosticCodes.ChartKindUnsupported:
+                case OfficeDiagnosticCodes.UnsupportedChart:
                 case ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartTrendlineUnsupported:
                 case ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported:

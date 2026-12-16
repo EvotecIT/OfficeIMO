@@ -610,7 +610,7 @@ public class PdfDocumentCanvasTests {
                 CreateMinimalRgbPng(),
                 "image/png",
                 new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 20D, 20D)),
-                "Nested image alternative text");
+                new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
 
         foreach (double size in new[] { 20D, 40D }) {
             byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null, CompressContentStreams = false })
@@ -664,7 +664,7 @@ public class PdfDocumentCanvasTests {
                 CreateMinimalRgbPng(),
                 "image/png",
                 new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 20D, 20D)),
-                "Clipped image alternative text");
+                new OfficeDrawingImageOptions { AltText = "Clipped image alternative text" });
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {
@@ -846,7 +846,7 @@ public class PdfDocumentCanvasTests {
             10,
             new OfficeFontInfo("Aptos", 6D, OfficeFontStyle.Bold),
             global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121),
-            OfficeTextAlignment.Center);
+            OfficeAlignment.Center);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {
@@ -972,7 +972,7 @@ public class PdfDocumentCanvasTests {
                 16,
                 new OfficeFontInfo("Aptos", 10D, OfficeFontStyle.Bold),
                 global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121),
-                OfficeTextAlignment.Center);
+                OfficeAlignment.Center);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {

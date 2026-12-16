@@ -11,16 +11,6 @@ public enum WordBreakType {
     TextWrapping
 }
 
-/// <summary>Specifies which header or footer variant is used.</summary>
-public enum WordHeaderFooterType {
-    /// <summary>The default header or footer.</summary>
-    Default,
-    /// <summary>The first-page header or footer.</summary>
-    First,
-    /// <summary>The even-page header or footer.</summary>
-    Even
-}
-
 /// <summary>Specifies paragraph justification.</summary>
 public enum WordParagraphAlignment {
     /// <summary>Aligns content to the left edge.</summary>

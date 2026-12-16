@@ -46,12 +46,12 @@ internal static partial class MimeParser {
             }
             state.Diagnostics.Add(new EmailDiagnostic(BoundaryNotClosedDiagnosticCode,
                 string.Concat("Multipart boundary '", boundary, "' has no closing delimiter."),
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
         }
         if (partStart < 0) {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BOUNDARY_NOT_FOUND",
                 string.Concat("Multipart boundary '", boundary, "' was not found."),
-                EmailDiagnosticSeverity.Error, location));
+                OfficeDiagnosticSeverity.Error, location));
         }
         return parts;
     }

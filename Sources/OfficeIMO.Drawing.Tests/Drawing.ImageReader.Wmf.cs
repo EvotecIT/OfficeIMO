@@ -13,7 +13,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Wmf, image.Format);
         Assert.Equal(0, image.Width);
         Assert.Equal(0, image.Height);
-        Assert.Equal("image/x-wmf", image.MimeType);
+        Assert.Equal("image/x-wmf", image.ContentType);
     }
 
     [Fact]

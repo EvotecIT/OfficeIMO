@@ -17,6 +17,7 @@ namespace OfficeIMO.PowerPoint {
         /// </remarks>
         public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
+            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
             StringComparison comparison = OfficeTextSearch.GetComparison(options);
             bool wholeWords = options?.WholeWords == true;
             int count = 0;

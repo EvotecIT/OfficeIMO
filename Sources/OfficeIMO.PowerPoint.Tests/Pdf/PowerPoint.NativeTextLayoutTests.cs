@@ -106,8 +106,8 @@ public sealed class PowerPointNativeTextLayoutTests {
         OfficeRichTextRun[] runs = PowerPointPdfTextFormattingTests.GetDrawingTextRuns(
             Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(result.Value.Blocks))).ToArray();
         Assert.Contains(runs, run => run.Text == "EXPLICIT" && run.FontFamily == "NativeFixture"
-            && run.FontSize == 13D && !run.Italic);
+            && run.FontSize.ToPoints() == 13D && !run.Italic);
         Assert.Contains(runs, run => run.Text == " beta gamma" && run.FontFamily == inheritedFamily
-            && run.FontSize == 18D && run.Italic);
+            && run.FontSize.ToPoints() == 18D && run.Italic);
     }
 }

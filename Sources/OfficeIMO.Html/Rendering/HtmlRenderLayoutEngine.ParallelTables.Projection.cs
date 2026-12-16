@@ -25,7 +25,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 || Math.Abs(context.PageHeight - ResolvePageBodyContentHeight(pageNumber, geometry)) > 0.0001D) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
                     "Parallel table repetition retains its source layout because subsequent page geometry or reserved body space differs.",
-                    HtmlDiagnosticSeverity.Warning, blocks[0].Source);
+                    OfficeDiagnosticSeverity.Warning, blocks[0].Source);
                 return false;
             }
             bool anyProgress = false;

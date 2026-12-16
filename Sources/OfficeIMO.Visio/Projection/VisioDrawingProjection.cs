@@ -23,21 +23,21 @@ internal sealed partial class VisioDrawingProjection {
         drawing.TextShapingLanguage = _options.TextShapingLanguage;
         string location = $"page:{ordinal}:{page.Name}";
         _report.Add("VISIO_DRAWING_PAGE", "Physical page dimensions and cached drawing scale are projected in points.", OfficeConversionLossKind.None, location);
-        var imageDiagnostics = new List<OfficeImageExportDiagnostic>();
+        var imageDiagnostics = new List<OfficeDiagnostic>();
         foreach (VisioPage contentPage in VisioBackgroundComposition.Resolve(page, _token, imageDiagnostics, location, _options.MaxPages)) {
             bool background = !ReferenceEquals(contentPage, page);
             string contentLocation = background ? location + ":background:" + contentPage.Id + ":" + contentPage.Name : location;
             if (background) _report.Add("VISIO_DRAWING_BACKGROUND", "Cached background content is composed at its own physical scale behind the page.", OfficeConversionLossKind.None, contentLocation);
             ProjectContent(contentPage, drawing, VisioRenderProjection.CreateForContent(contentPage, page, 72D), imageDiagnostics, contentLocation);
         }
-        foreach (OfficeImageExportDiagnostic diagnostic in imageDiagnostics)
-            _report.Add(diagnostic.Code, diagnostic.Message, diagnostic.LossKind, diagnostic.Source ?? location);
+        foreach (OfficeDiagnostic diagnostic in imageDiagnostics)
+            _report.Add(diagnostic.Code, diagnostic.Message, diagnostic.LossKind, diagnostic.Location ?? location);
         _token.ThrowIfCancellationRequested();
         return drawing;
     }
 
     private void ProjectContent(VisioPage page, OfficeDrawing drawing, VisioRenderProjection projection,
-        List<OfficeImageExportDiagnostic> imageDiagnostics, string location) {
+        List<OfficeDiagnostic> imageDiagnostics, string location) {
         if (page.Comments.Count > 0 || page.PreservedPageContentElements.Count > 0 || page.PreservedShapesContainerElements.Count > 0)
             _report.Add("VISIO_DRAWING_PAGE_CONTENT", "Comments and opaque page content are retained in the source but are not projected.", OfficeConversionLossKind.Omission, location);
         var visibility = new VisioRenderLayerVisibility(page, _options.LayerMode);

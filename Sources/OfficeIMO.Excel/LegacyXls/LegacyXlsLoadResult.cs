@@ -80,7 +80,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         /// Gets whether the legacy XLS import produced error diagnostics.
         /// </summary>
         public bool HasImportErrors => ProjectionException != null ||
-            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         /// <summary>
         /// Gets whether the legacy XLS import discovered unsupported or preserve-only features.
@@ -111,7 +111,7 @@ namespace OfficeIMO.Excel.LegacyXls {
                     ProjectionException);
             }
             if (HasImportErrors) {
-                throw new InvalidOperationException("Legacy XLS import produced errors: " + FormatDiagnostics(NativeDiagnostics.Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error)));
+                throw new InvalidOperationException("Legacy XLS import produced errors: " + FormatDiagnostics(NativeDiagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)));
             }
 
             return this;
@@ -219,7 +219,7 @@ namespace OfficeIMO.Excel.LegacyXls {
         }
 
         private static OfficeConversionLossKind ClassifyLoss(XlsImportDiagnostic diagnostic) {
-            if (diagnostic.Severity == XlsDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
+            if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
             // Unread strings become empty cells; unread sheets and defined names are not
             // projected rather than approximately represented.
             if (diagnostic.Code is "xls-biff-sst-short" or "xls-biff-sst-string-invalid"
@@ -240,7 +240,7 @@ namespace OfficeIMO.Excel.LegacyXls {
             if (diagnostic.Code == "xls-biff-formula-tokens-unsupported"
                 && diagnostic.FormulaContext == "DefinedName")
                 return OfficeConversionLossKind.Omission;
-            return diagnostic.Severity == XlsDiagnosticSeverity.Warning
+            return diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                 ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None;
         }
 

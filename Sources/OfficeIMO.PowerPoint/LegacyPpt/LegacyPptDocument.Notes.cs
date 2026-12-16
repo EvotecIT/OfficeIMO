@@ -15,7 +15,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                          record.Type == RecordSlidePersistAtom)) {
                 if (atom.PayloadLength != 20) {
                     AddDiagnostic("ppt-notes-persist-length",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         $"A NotesPersistAtom has {atom.PayloadLength} payload bytes instead of 20 and remains preserve-only.",
                         atom.Offset);
                     continue;
@@ -25,7 +25,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 uint notesId = atom.ReadUInt32(12);
                 if (persistId == 0 || notesId == 0 || result.ContainsKey(notesId)) {
                     AddDiagnostic("ppt-notes-persist-reference",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "A NotesPersistAtom has a null or duplicate notes/persist identifier and remains preserve-only.",
                         atom.Offset);
                     continue;
@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     && ((flags & ~0x00000004U) != 0 || atom.ReadUInt32(8) != 0
                         || atom.ReadUInt32(16) != 0)) {
                     AddDiagnostic("ppt-notes-persist-reserved",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "A NotesPersistAtom uses reserved fields; those values remain preserved only.",
                         atom.Offset);
                 }
@@ -51,13 +51,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (slide.NotesId == 0) return;
             if (!notesDirectory.TryGetValue(slide.NotesId,
                     out LegacyPptNotesDirectoryEntry directoryEntry)) {
-                AddDiagnostic("ppt-notes-id-missing", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-notes-id-missing", OfficeDiagnosticSeverity.Warning,
                     $"Slide {slide.SlideId} references missing notes id {slide.NotesId}.",
                     offset: null);
                 return;
             }
             if (!persistOffsets.TryGetValue(directoryEntry.PersistId, out uint notesOffset)) {
-                AddDiagnostic("ppt-notes-persist-missing", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-notes-persist-missing", OfficeDiagnosticSeverity.Warning,
                     $"Notes id {slide.NotesId} references missing persist object {directoryEntry.PersistId}.",
                     offset: null);
                 return;
@@ -68,7 +68,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     ToBoundedOffset(notesOffset, documentStream.Length,
                         "notes persist object"), options, _recordBudget);
                 if (notes.Type != RecordNotes) {
-                    AddDiagnostic("ppt-notes-type", PptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-notes-type", OfficeDiagnosticSeverity.Warning,
                         $"Notes id {slide.NotesId} points to record 0x{notes.Type:X4} instead of a NotesContainer.",
                         notes.Offset);
                     return;
@@ -77,7 +77,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 LegacyPptRecord? atom = notes.Children.FirstOrDefault(record =>
                     record.Type == RecordNotesAtom);
                 if (atom == null || atom.PayloadLength != 8) {
-                    AddDiagnostic("ppt-notes-atom-length", PptDiagnosticSeverity.Warning,
+                    AddDiagnostic("ppt-notes-atom-length", OfficeDiagnosticSeverity.Warning,
                         "A notes page has no complete 8-byte NotesAtom and remains preserve-only.",
                         atom?.Offset ?? notes.Offset);
                     return;
@@ -95,14 +95,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 };
                 if (referencedSlideId != slide.SlideId) {
                     AddDiagnostic("ppt-notes-slide-mismatch",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         $"Notes id {slide.NotesId} references slide {referencedSlideId} instead of {slide.SlideId}.",
                         atom.Offset);
                 }
                 if (options.ReportUnsupportedContent
                     && ((flags & 0xFFF8) != 0 || atom.ReadUInt16(6) != 0)) {
                     AddDiagnostic("ppt-notes-atom-reserved",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "A NotesAtom uses reserved bits; those values remain preserved only.",
                         atom.Offset);
                 }
@@ -118,7 +118,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 slide.NotesPage = page;
                 slide.NotesText = page.Text;
             } catch (InvalidDataException exception) {
-                AddDiagnostic("ppt-notes-read", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-notes-read", OfficeDiagnosticSeverity.Warning,
                     $"Speaker notes could not be decoded: {exception.Message}", notesOffset);
             }
         }

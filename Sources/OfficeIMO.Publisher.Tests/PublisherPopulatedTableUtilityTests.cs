@@ -42,8 +42,8 @@ public sealed class PublisherPopulatedTableUtilityTests {
         if (variant == "TargetComposed") {
             uint id = original[1].Id;
             document.SetTableBorderStyle(id, 0, 0, 1, 0, null);
-            document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), 2));
-            document.SetTableBorderStyle(id, 2, 0, 2, 1, new OfficeBorderSide(OfficeColor.FromRgb(255, 128, 0), 2));
+            document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), OfficeLength.Points(2)));
+            document.SetTableBorderStyle(id, 2, 0, 2, 1, new OfficeBorderSide(OfficeColor.FromRgb(255, 128, 0), OfficeLength.Points(2)));
         }
         byte[] savedBytes = document.ToBytes(Allow(), out PublisherSaveReport saveReport);
         PublisherDocument loaded = PublisherDocument.Load(savedBytes);

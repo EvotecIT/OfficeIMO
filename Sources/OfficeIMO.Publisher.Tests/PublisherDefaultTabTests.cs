@@ -18,8 +18,8 @@ public sealed class PublisherDefaultTabTests {
         Assert.Equal(source, document.ToBytes());
         var margins = new OfficeTextPadding(paragraph.Margins.Left, paragraph.Margins.Top + 1,
             paragraph.Margins.Right, paragraph.Margins.Bottom);
-        var replacement = new OfficeRichTextParagraph(paragraph.Runs, paragraph.Alignment, paragraph.LineHeight,
-            margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+        var replacement = new OfficeRichTextParagraph(paragraph.Runs, paragraph.Alignment, paragraph.LineSpacing,
+            margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
         document.ReplaceStoryParagraphs(story.Id, new[] { replacement });
         byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         var reloaded = Assert.Single(Assert.Single(PublisherDocument.Load(saved).TextStories).Paragraphs);
@@ -37,8 +37,8 @@ public sealed class PublisherDefaultTabTests {
         var changed = new OfficeTextTabStops(paragraph.TabStops.Stops, 36, paragraph.TabStops.Origin)
             .WithParagraphAlignment(paragraph.TabStops.AlignWithParagraph);
         document.ReplaceStoryParagraphs(story.Id, new[] {
-            new OfficeRichTextParagraph(paragraph.Runs, paragraph.Alignment, paragraph.LineHeight,
-                paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(changed)
+            new OfficeRichTextParagraph(paragraph.Runs, paragraph.Alignment, paragraph.LineSpacing,
+                paragraph.Margins, paragraph.Indent).WithTabStops(changed)
         });
         var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
             new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));

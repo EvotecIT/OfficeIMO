@@ -38,7 +38,7 @@ internal static partial class OpenDocumentReaderAdapter {
         result.Diagnostics = result.Diagnostics.Concat(document.Diagnostics.Select(diagnostic => new OfficeDocumentDiagnostic {
             Code = diagnostic.Id, Message = diagnostic.Message, Source = "officeimo.opendocument",
             Category = OfficeDocumentDiagnosticCategory.Parsing,
-            Severity = diagnostic.Severity == OdfDiagnosticSeverity.Error ? OfficeDocumentDiagnosticSeverity.Error : OfficeDocumentDiagnosticSeverity.Warning,
+            Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
             Location = new ReaderLocation { Path = path, StartLine = diagnostic.LineNumber },
             Attributes = ReaderInspectionMetadataBuilder.Attributes(("partPath", diagnostic.PartPath), ("linePosition", diagnostic.LinePosition?.ToString(CultureInfo.InvariantCulture)))
         })).ToArray();

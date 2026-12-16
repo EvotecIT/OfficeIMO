@@ -748,8 +748,7 @@ public partial class PdfDocumentVisualQualityTests {
                 PdfPngTestImages.CreateRgbPng(2, 2),
                 "image/png",
                 new OfficeImageProjection(new OfficeImagePlacement(164D, 16D, 24D, 24D)),
-                alternativeText: "Status mark",
-                opacity: 0.75D);
+                new OfficeDrawingImageOptions { AltText = "Status mark", Opacity = 0.75D });
         var scaled = new OfficeDrawing(100, 40)
             .AddEffectDrawing(source, OfficeTransform.Scale(0.5D, 0.5D));
 

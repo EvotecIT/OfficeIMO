@@ -41,7 +41,7 @@ public sealed class HtmlPdfSvgFontTests {
         HtmlConversionException failure = Assert.Throws<HtmlConversionException>(() =>
             (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes());
         Assert.Contains(failure.Diagnostics, diagnostic => diagnostic.Code == "unsupported-text-glyph"
-            && diagnostic.Severity == HtmlDiagnosticSeverity.Error
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Error
             && diagnostic.LossKind == OfficeConversionLossKind.Failure
             && diagnostic.Message.Contains("U+0119", StringComparison.Ordinal));
     }

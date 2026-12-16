@@ -29,7 +29,7 @@ public sealed class DrawingRemoteImageTests {
 
         OfficeRemoteImage image = await OfficeRemoteImageLoader.LoadAsync(
             server.Url("logo.jpg"),
-            new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true });
+            new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
 
         Assert.Equal("image/jpeg", image.ContentType);
         Assert.Equal("logo.jpg", image.FileName);
@@ -51,7 +51,7 @@ public sealed class DrawingRemoteImageTests {
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             OfficeRemoteImageLoader.LoadAsync(
                 redirect.Url("redirect.png"),
-                new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true }));
+                new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true }));
         await redirect.Completion;
         await Task.Delay(100);
         Assert.Equal(0, target.RequestCount);
@@ -67,7 +67,7 @@ public sealed class DrawingRemoteImageTests {
         string redirect = $"HTTP/1.1 302 Found\r\nLocation: {path}image.jpg\r\nSet-Cookie: {cookie}; Path={path}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
         string success = $"HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nContent-Length: {payload.Length}\r\nConnection: close\r\n\r\n";
         using var server = new LoopbackImageServer((redirect, null), (success, payload), (success, payload));
-        var options = new OfficeRemoteImageLoadOptions {
+        var options = new OfficeRemoteLoadOptions {
             AllowPrivateNetworkAddresses = true,
             Timeout = TimeSpan.FromSeconds(8)
         };
@@ -89,7 +89,7 @@ public sealed class DrawingRemoteImageTests {
         using var server = new LoopbackImageServer(
             "HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nConnection: close\r\n\r\n",
             payload);
-        var options = new OfficeRemoteImageLoadOptions { MaxBytes = 16, AllowPrivateNetworkAddresses = true };
+        var options = new OfficeRemoteLoadOptions { MaxResponseBytes = 16, AllowPrivateNetworkAddresses = true };
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             OfficeRemoteImageLoader.LoadAsync(server.Url("large.png"), options));

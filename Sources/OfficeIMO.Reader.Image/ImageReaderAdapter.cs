@@ -60,7 +60,7 @@ internal static partial class ImageReaderAdapter {
         var asset = new OfficeDocumentAsset {
             Id = assetId,
             Kind = "image",
-            MediaType = info.MimeType,
+            MediaType = info.ContentType,
             Extension = extension,
             FileName = OfficeDocumentAssetNaming.BuildFileName(assetId, extension),
             Title = Path.GetFileName(sourceName),
@@ -88,7 +88,7 @@ internal static partial class ImageReaderAdapter {
             : null;
         var visual = new ReaderVisual {
             Kind = "image",
-            Language = info.MimeType,
+            Language = info.ContentType,
             Content = Path.GetFileName(sourceName),
             PayloadHash = payloadHash,
             Location = assetLocation
@@ -159,7 +159,7 @@ internal static partial class ImageReaderAdapter {
         markdown.Append("# ").AppendLine(Path.GetFileName(sourceName));
         markdown.AppendLine();
         markdown.Append("- Format: ").AppendLine(info.Format.ToString());
-        markdown.Append("- Media type: ").AppendLine(info.MimeType);
+        markdown.Append("- Media type: ").AppendLine(info.ContentType);
         if (info.Width > 0 && info.Height > 0) {
             markdown.Append("- Dimensions: ")
                 .Append(info.Width.ToString(CultureInfo.InvariantCulture))
@@ -188,7 +188,7 @@ internal static partial class ImageReaderAdapter {
 
     private static IEnumerable<OfficeDocumentMetadataEntry> BuildMetadata(OfficeImageInfo info, long length) {
         yield return Metadata("image-format", "Format", info.Format, "string");
-        yield return Metadata("image-media-type", "MediaType", info.MimeType, "string");
+        yield return Metadata("image-media-type", "MediaType", info.ContentType, "string");
         yield return Metadata("image-length", "LengthBytes", length, "number");
         if (info.Width > 0) yield return Metadata("image-width", "WidthPixels", info.Width, "number");
         if (info.Height > 0) yield return Metadata("image-height", "HeightPixels", info.Height, "number");

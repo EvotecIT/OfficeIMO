@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeSvgFormatting {
+internal static partial class OfficeSvgFormatting {
     /// <summary>
     /// Formats SVG path data for shared Office path commands using invariant numeric formatting.
     /// </summary>

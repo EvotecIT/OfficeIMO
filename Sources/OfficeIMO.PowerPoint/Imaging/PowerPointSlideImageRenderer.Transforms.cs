@@ -7,11 +7,11 @@ namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddGroupShape(OfficeDrawing drawing, PowerPointGroupShape groupShape,
-        List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
+        List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
         OfficeXmlNode colorScheme, PowerPointImageExportOptions options,
         PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth, CancellationToken token = default) {
         if (options.MaxGroupShapeDepth is int maxDepth && groupDepth >= maxDepth) {
-            diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 OfficeDiagnosticCodes.GroupDepthLimit, "Skipped nested PowerPoint group content because MaxGroupShapeDepth was reached.",
                 DescribeShape(groupShape), OfficeConversionLossKind.Omission));
             return;
@@ -112,9 +112,9 @@ internal static partial class PowerPointSlideImageRenderer {
         }
     }
 
-    private static bool TryGetBounds(PowerPointShape shape, OfficeDrawing drawing, List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, out double left, out double top, out double width, out double height) {
+    private static bool TryGetBounds(PowerPointShape shape, OfficeDrawing drawing, List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, out double left, out double top, out double width, out double height) {
         if (!shape.TryGetExportBoundsPoints(out left, out top, out width, out height)) {
-            diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 OfficeDiagnosticCodes.InvalidShapeBounds,
                 "Skipped a PowerPoint shape because its bounds are outside the slide drawing canvas.",
                 DescribeShape(shape), OfficeConversionLossKind.Omission));
@@ -132,7 +132,7 @@ internal static partial class PowerPointSlideImageRenderer {
             top < 0D ||
             left + width > drawing.Width ||
             top + height > drawing.Height) {
-            diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 OfficeDiagnosticCodes.InvalidShapeBounds,
                 "Skipped a PowerPoint shape because its bounds are outside the slide drawing canvas.",
                 DescribeShape(shape), OfficeConversionLossKind.Omission));

@@ -108,7 +108,7 @@ namespace OfficeIMO.OpenXml.Internal {
                 if (visible.Count == 0) return true;
                 // Leaving cells out of one series shortens it, and Office draws no point past its end. The flat
                 // projection pads shorter series with missing values, which only a zero blank rule would draw.
-                if (OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(chart) == OfficeIMO.Drawing.OfficeChartBlankDisplay.Zero) {
+                if (OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(chart) == OfficeIMO.OfficeChartBlankDisplay.Zero) {
                     long Length(OfficeXmlNode source) => visible.TryGetValue(source, out int[]? offsets)
                         ? offsets.Length
                         : (long?)source.FirstDescendant(NsC, "ptCount").UIntVal() ?? 0L;

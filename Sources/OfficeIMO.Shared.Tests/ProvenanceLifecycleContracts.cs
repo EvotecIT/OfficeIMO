@@ -197,7 +197,8 @@ public sealed class ProvenanceLifecycleContracts {
 
         public OfficeProvenanceSigningResult Sign(
             OfficeProvenanceSigningRequest request,
-            OfficeProvenanceSigningOptions? options = null) {
+            OfficeProvenanceSigningOptions? options = null,
+            CancellationToken cancellationToken = default) {
             Request = request;
             InputText = File.ReadAllText(request.InputPath, Encoding.UTF8);
             ParentText = File.ReadAllText(request.ParentPath!, Encoding.UTF8);
@@ -226,7 +227,8 @@ public sealed class ProvenanceLifecycleContracts {
 
         public OfficeProvenanceSigningResult Sign(
             OfficeProvenanceSigningRequest request,
-            OfficeProvenanceSigningOptions? options = null) {
+            OfficeProvenanceSigningOptions? options = null,
+            CancellationToken cancellationToken = default) {
             byte[] credentialed = Encoding.UTF8.GetBytes(
                 "# -----BEGIN C2PA MANIFEST----- https://example.test/derived.c2pa -----END C2PA MANIFEST-----\nbody\n");
             if (_defect != "missing") {

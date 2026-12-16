@@ -2,7 +2,9 @@ using System.Globalization;
 using System.Text;
 using System.Xml;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Bounded image metadata reader used to avoid full image decoding dependencies.
@@ -38,6 +40,7 @@ public static partial class OfficeImageReader {
         [".ppm"] = OfficeImageFormat.PortableMap,
         [".pnm"] = OfficeImageFormat.PortableMap,
         [".tga"] = OfficeImageFormat.Tga,
+        [".dib"] = OfficeImageFormat.Dib,
     };
 
     /// <summary>The authoritative extension inventory shared by native identification and in-process file selectors.</summary>

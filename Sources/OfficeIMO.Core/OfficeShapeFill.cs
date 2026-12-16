@@ -10,8 +10,10 @@ public enum OfficeShapeFillKind {
     PathGradient,
     /// <summary>A two-color preset pattern (<c>a:pattFill</c>).</summary>
     Pattern,
-    /// <summary>An image stretched over the shape (<c>a:blipFill</c>).</summary>
-    Picture
+    /// <summary>An image stretched or tiled over the shape (<c>a:blipFill</c>).</summary>
+    Picture,
+    /// <summary>No fill; the shape interior stays transparent (<c>a:noFill</c>).</summary>
+    None
 }
 
 /// <summary>The outline a path gradient follows from its center outward.</summary>
@@ -25,8 +27,9 @@ public enum OfficeGradientPathShape {
 }
 
 /// <summary>
-/// A DrawingML shape fill: a solid color, a linear or path gradient, a preset pattern or a stretched picture.
-/// Documents read and write it for shapes, text boxes and other drawings; an absent fill is represented by null.
+/// A DrawingML shape fill: a solid color, a linear or path gradient, a preset pattern, a picture or no fill.
+/// Documents read and write it for shapes, text boxes and other drawings. <see cref="None"/> is an explicit empty fill;
+/// a null fill leaves the choice to the shape's style.
 /// </summary>
 /// <remarks>
 /// A color converts implicitly to a solid fill. Gradient stops keep their colors and positions from 0 to 1 in order;
@@ -36,7 +39,8 @@ public sealed class OfficeShapeFill {
     private readonly byte[]? _imageBytes;
 
     private OfficeShapeFill(OfficeShapeFillKind kind, OfficeColor color, IReadOnlyList<OfficeGradientStop> stops, double angle,
-        OfficeGradientPathShape path, OfficePresetPatternType pattern, OfficeColor background, byte[]? imageBytes, string? imageContentType) {
+        OfficeGradientPathShape path, OfficePresetPatternType pattern, OfficeColor background, byte[]? imageBytes, string? imageContentType,
+        bool rotateWithShape = true, bool tile = false, double? opacity = null) {
         Kind = kind;
         Color = color;
         GradientStops = stops;
@@ -46,7 +50,14 @@ public sealed class OfficeShapeFill {
         BackgroundColor = background;
         _imageBytes = imageBytes;
         ImageContentType = imageContentType;
+        RotateWithShape = rotateWithShape;
+        Tile = tile;
+        Opacity = opacity;
     }
+
+    /// <summary>Gets the explicit empty fill (<c>a:noFill</c>).</summary>
+    public static OfficeShapeFill None { get; } =
+        new(OfficeShapeFillKind.None, default, Array.Empty<OfficeGradientStop>(), 0D, OfficeGradientPathShape.Circle, default, default, null, null);
 
     /// <summary>Gets how the fill is painted.</summary>
     public OfficeShapeFillKind Kind { get; }
@@ -75,6 +86,15 @@ public sealed class OfficeShapeFill {
     /// <summary>Gets the content type of a picture fill's image, such as <c>image/png</c>, when it is known.</summary>
     public string? ImageContentType { get; }
 
+    /// <summary>Gets whether a gradient turns with the shape when the shape is rotated. True by default, as in DrawingML.</summary>
+    public bool RotateWithShape { get; }
+
+    /// <summary>Gets whether a picture fill repeats the image as tiles instead of stretching it over the shape.</summary>
+    public bool Tile { get; }
+
+    /// <summary>Gets a picture fill's opacity from 0 (transparent) to 1 (opaque), or null when the image is drawn as stored.</summary>
+    public double? Opacity { get; }
+
     /// <summary>Creates a solid fill.</summary>
     public static OfficeShapeFill Solid(OfficeColor color) =>
         new(OfficeShapeFillKind.Solid, color, Array.Empty<OfficeGradientStop>(), 0D, OfficeGradientPathShape.Circle, default, default, null, null);
@@ -88,20 +108,23 @@ public sealed class OfficeShapeFill {
     /// <summary>Creates a linear gradient from explicit stops.</summary>
     /// <param name="angleDegrees">Clockwise angle; 0 runs left to right and 90 top to bottom.</param>
     /// <param name="stops">Two or more stops; they are kept in position order.</param>
-    public static OfficeShapeFill LinearGradient(double angleDegrees, IEnumerable<OfficeGradientStop> stops) {
+    /// <param name="rotateWithShape">Whether the gradient turns with the shape when the shape is rotated.</param>
+    public static OfficeShapeFill LinearGradient(double angleDegrees, IEnumerable<OfficeGradientStop> stops, bool rotateWithShape = true) {
         if (double.IsNaN(angleDegrees) || double.IsInfinity(angleDegrees)) {
             throw new ArgumentOutOfRangeException(nameof(angleDegrees), "The gradient angle must be a finite number of degrees.");
         }
         double angle = angleDegrees % 360D;
         if (angle < 0D) angle += 360D;
-        return new(OfficeShapeFillKind.LinearGradient, default, OrderStops(stops), angle, OfficeGradientPathShape.Circle, default, default, null, null);
+        return new(OfficeShapeFillKind.LinearGradient, default, OrderStops(stops), angle, OfficeGradientPathShape.Circle, default, default, null, null,
+            rotateWithShape);
     }
 
     /// <summary>Creates a gradient that spreads from the center outward; the first stop is at the center.</summary>
     /// <param name="path">The outline the gradient follows.</param>
     /// <param name="stops">Two or more stops; they are kept in position order.</param>
-    public static OfficeShapeFill PathGradient(OfficeGradientPathShape path, IEnumerable<OfficeGradientStop> stops) =>
-        new(OfficeShapeFillKind.PathGradient, default, OrderStops(stops), 0D, path, default, default, null, null);
+    /// <param name="rotateWithShape">Whether the gradient turns with the shape when the shape is rotated.</param>
+    public static OfficeShapeFill PathGradient(OfficeGradientPathShape path, IEnumerable<OfficeGradientStop> stops, bool rotateWithShape = true) =>
+        new(OfficeShapeFillKind.PathGradient, default, OrderStops(stops), 0D, path, default, default, null, null, rotateWithShape);
 
     /// <summary>Creates a two-color preset pattern fill.</summary>
     /// <param name="pattern">The preset pattern.</param>
@@ -110,19 +133,30 @@ public sealed class OfficeShapeFill {
     public static OfficeShapeFill Patterned(OfficePresetPatternType pattern, OfficeColor foreground, OfficeColor background) =>
         new(OfficeShapeFillKind.Pattern, foreground, Array.Empty<OfficeGradientStop>(), 0D, OfficeGradientPathShape.Circle, pattern, background, null, null);
 
-    /// <summary>Creates a fill that stretches an image over the shape.</summary>
+    /// <summary>Creates a fill that stretches or tiles an image over the shape.</summary>
     /// <param name="imageBytes">The encoded image, such as PNG or JPEG.</param>
     /// <param name="contentType">The image content type; detected from the bytes when null.</param>
-    public static OfficeShapeFill Picture(byte[] imageBytes, string? contentType = null) {
+    /// <param name="tile">Whether the image repeats as tiles instead of stretching over the shape.</param>
+    /// <param name="opacity">Opacity from 0 (transparent) to 1 (opaque); null draws the image as stored.</param>
+    public static OfficeShapeFill Picture(byte[] imageBytes, string? contentType = null, bool tile = false, double? opacity = null) {
         if (imageBytes == null || imageBytes.Length == 0) throw new ArgumentException("Image bytes are required.", nameof(imageBytes));
+        ValidateOpacity(opacity);
         return new(OfficeShapeFillKind.Picture, default, Array.Empty<OfficeGradientStop>(), 0D, OfficeGradientPathShape.Circle, default, default,
-            (byte[])imageBytes.Clone(), string.IsNullOrWhiteSpace(contentType) ? null : contentType!.Trim());
+            (byte[])imageBytes.Clone(), string.IsNullOrWhiteSpace(contentType) ? null : contentType!.Trim(), tile: tile, opacity: opacity);
     }
 
     /// <summary>A picture fill read from a document; the bytes are owned by the fill and may be absent for a linked image.</summary>
-    internal static OfficeShapeFill PictureFromDocument(byte[]? imageBytes, string? contentType) =>
-        new(OfficeShapeFillKind.Picture, default, Array.Empty<OfficeGradientStop>(), 0D, OfficeGradientPathShape.Circle, default, default,
-            imageBytes, contentType);
+    internal static OfficeShapeFill PictureFromDocument(byte[]? imageBytes, string? contentType, bool tile = false, double? opacity = null) {
+        ValidateOpacity(opacity);
+        return new(OfficeShapeFillKind.Picture, default, Array.Empty<OfficeGradientStop>(), 0D, OfficeGradientPathShape.Circle, default, default,
+            imageBytes, contentType, tile: tile, opacity: opacity);
+    }
+
+    private static void ValidateOpacity(double? opacity) {
+        if (opacity.HasValue && (double.IsNaN(opacity.Value) || opacity.Value < 0D || opacity.Value > 1D)) {
+            throw new ArgumentOutOfRangeException(nameof(opacity), "Opacity must be between 0 and 1.");
+        }
+    }
 
     /// <summary>Converts a color to a solid fill.</summary>
     public static implicit operator OfficeShapeFill(OfficeColor color) => Solid(color);

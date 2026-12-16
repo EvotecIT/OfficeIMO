@@ -210,14 +210,14 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("top-left-corner", "", OfficeTextAlignment.Right)]
-    [InlineData("bottom-left-corner", "", OfficeTextAlignment.Right)]
-    [InlineData("top-right-corner", "", OfficeTextAlignment.Left)]
-    [InlineData("bottom-right-corner", "", OfficeTextAlignment.Left)]
-    [InlineData("top-left-corner", "text-align:left", OfficeTextAlignment.Left)]
-    [InlineData("bottom-right-corner", "text-align:right", OfficeTextAlignment.Right)]
+    [InlineData("top-left-corner", "", OfficeAlignment.Right)]
+    [InlineData("bottom-left-corner", "", OfficeAlignment.Right)]
+    [InlineData("top-right-corner", "", OfficeAlignment.Left)]
+    [InlineData("bottom-right-corner", "", OfficeAlignment.Left)]
+    [InlineData("top-left-corner", "text-align:left", OfficeAlignment.Left)]
+    [InlineData("bottom-right-corner", "text-align:right", OfficeAlignment.Right)]
     public void HtmlPageMarginSideCorner_CornerTextAlignmentUsesTheDefaultOrExplicitAuthorValue(
-        string position, string declaration, OfficeTextAlignment expected) {
+        string position, string declaration, OfficeAlignment expected) {
         HtmlRenderDocument rendered = RenderSideCornerMargins("@" + position
             + "{content:'A';width:40px;height:40px;background:blue;" + declaration + "}");
         HtmlRenderText text = PageMarginTypographyText(Assert.Single(rendered.Pages), position);

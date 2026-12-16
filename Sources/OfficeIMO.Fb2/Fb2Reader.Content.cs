@@ -37,7 +37,7 @@ internal static partial class Fb2Reader {
                     continue;
                 }
                 if (!EpubImportedPublication.TryReadRaster(data, null, token, out OfficeImageInfo actual) ||
-                    !string.Equals(type, actual.MimeType, StringComparison.OrdinalIgnoreCase)) {
+                    !string.Equals(type, actual.ContentType, StringComparison.OrdinalIgnoreCase)) {
                     Report("FB2_BINARY_INVALID", "An embedded image does not match its declared media type.", id);
                     continue;
                 }

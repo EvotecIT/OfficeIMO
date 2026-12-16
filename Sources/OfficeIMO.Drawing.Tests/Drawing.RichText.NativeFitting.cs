@@ -10,8 +10,8 @@ public sealed class DrawingNativeTextFittingTests {
         ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -200, includeSpace: true, reciprocal: true));
     private static OfficeRasterCanvas Metrics() => new(new OfficeRasterImage(1, 1), fonts: Fonts());
     private static OfficeRichTextParagraph Paragraph(string word, bool native = true) => new(
-        new[] { new OfficeRichTextRun(word.Substring(0, 1), 20, OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(8),
-            new OfficeRichTextRun(word.Substring(1), 20, OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0) }) {
+        new[] { new OfficeRichTextRun(word.Substring(0, 1), OfficeLength.Points(20), OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(8),
+            new OfficeRichTextRun(word.Substring(1), OfficeLength.Points(20), OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0) }) {
         UsesPublisherKerningContext = native
     };
     private static string[] Lines(OfficeRichTextBlockLayout layout) => layout.Lines.Select(
@@ -62,8 +62,8 @@ public sealed class DrawingNativeTextFittingTests {
     [Fact]
     public void Native_region_slices_do_not_move_a_shortened_word_onto_the_preceding_line() {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("A ", 8, OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(8),
-            new OfficeRichTextRun("AVAV", 20, OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
+            new OfficeRichTextRun("A ", OfficeLength.Points(8), OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(8),
+            new OfficeRichTextRun("AVAV", OfficeLength.Points(20), OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
         }) { UsesPublisherKerningContext = true };
         var metrics = Metrics().CreateDrawingTextMetrics();
         var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => { });
@@ -90,9 +90,9 @@ public sealed class DrawingNativeTextFittingTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Center, .25)]
-    [InlineData(OfficeTextAlignment.Right, .5)]
-    public void Native_selected_line_alignment_uses_its_admission_advance(OfficeTextAlignment alignment, double expectedOffset) {
+    [InlineData(OfficeAlignment.Center, .25)]
+    [InlineData(OfficeAlignment.Right, .5)]
+    public void Native_selected_line_alignment_uses_its_admission_advance(OfficeAlignment alignment, double expectedOffset) {
         var source = Paragraph("AVAV");
         var paragraph = new OfficeRichTextParagraph(source.Runs, alignment) { UsesPublisherKerningContext = true };
         var metrics = Metrics().CreateDrawingTextMetrics();
@@ -146,7 +146,7 @@ public sealed class DrawingNativeTextFittingTests {
     [InlineData(OfficeTextTabAlignment.Character, 0D)]
     public void Native_selected_wraps_preserve_aligned_tab_fields_and_leader_advances(OfficeTextTabAlignment alignment, double expectedAdvance) {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("\tAAAA AAVA", 20, OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
+            new OfficeRichTextRun("\tAAAA AAVA", OfficeLength.Points(20), OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
         }) { UsesPublisherKerningContext = true }.WithTabStops(new OfficeTextTabStops(new[] {
             new OfficeTextTabStop(60, alignment, "V").WithLeader("V")
         }));
@@ -166,7 +166,7 @@ public sealed class DrawingNativeTextFittingTests {
     [Fact]
     public void Reframing_selected_native_text_recomputes_alignment_for_the_new_width() {
         var source = Paragraph("AVAV");
-        var paragraph = new OfficeRichTextParagraph(source.Runs, OfficeTextAlignment.Center) { UsesPublisherKerningContext = true };
+        var paragraph = new OfficeRichTextParagraph(source.Runs, OfficeAlignment.Center) { UsesPublisherKerningContext = true };
         var metrics = Metrics().CreateDrawingTextMetrics();
         var selected = Assert.Single(new OfficeRichTextFlow(new[] { paragraph }, _ => { }).Take(12.5, 24, metrics, default));
         var line = Assert.Single(OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { selected }, 20, 24, metrics).Lines);
@@ -177,7 +177,7 @@ public sealed class DrawingNativeTextFittingTests {
     [Fact]
     public void Replacing_selected_native_tab_settings_recomputes_tab_placement() {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("\tAAAA AAVA", 20, OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
+            new OfficeRichTextRun("\tAAAA AAVA", OfficeLength.Points(20), OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
         }) { UsesPublisherKerningContext = true }.WithTabStops(new OfficeTextTabStops(new[] {
             new OfficeTextTabStop(60, OfficeTextTabAlignment.Right)
         }));
@@ -192,7 +192,7 @@ public sealed class DrawingNativeTextFittingTests {
     [Fact]
     public void Reusing_selected_native_paragraphs_honors_a_public_no_wrap_request() {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("A A A", 20, OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
+            new OfficeRichTextRun("A A A", OfficeLength.Points(20), OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
         }) { UsesPublisherKerningContext = true };
         var metrics = Metrics().CreateDrawingTextMetrics();
         var selected = new OfficeRichTextFlow(new[] { paragraph }, _ => { }).Take(30, 60, metrics, default);

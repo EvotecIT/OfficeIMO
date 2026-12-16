@@ -8,13 +8,21 @@ public sealed class DrawingChartPointStylesTests {
     public void RadarHonorsIndependentGridlineAndCategoryLabelVisibility() {
         OfficeColor categoryGrid = OfficeColor.Parse("#B900D0");
         OfficeColor valueGrid = OfficeColor.Parse("#0077AA");
-        var series = new OfficeSeries("Values", new[] { 1d, 2d, 3d }, null, null, null,
-            showMarkers: false, connectLine: false);
-        OfficeChartSnapshot Snapshot(bool category, bool value, bool labels) => new("", null,
-            OfficeChartType.Radar, new OfficeChartData(new[] { "A", "B", "C" }, new[] { series }), OfficeLength.Points(320), OfficeLength.Points(240),
-            style: new OfficeChartStyle(categoryGridLineColor: categoryGrid, valueGridLineColor: valueGrid,
-                showCategoryGridLines: category, showValueGridLines: value),
-            layout: new OfficeChartLayout(showLegend: false, showCategoryAxisLabels: labels));
+        var series = new OfficeSeries("Values", new[] { 1d, 2d, 3d }) {
+            ShowMarkers = false,
+            ConnectLine = false
+        };
+        OfficeChartSnapshot Snapshot(bool category, bool value, bool labels) => new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(new[] { "A", "B", "C" }, new[] { series })) {
+            Width = OfficeLength.Points(320),
+            Height = OfficeLength.Points(240),
+            Style = new OfficeChartStyle() {
+                CategoryGridlineColor = categoryGrid,
+                ValueGridlineColor = valueGrid,
+                ShowCategoryGridlines = category,
+                ShowValueGridlines = value
+            },
+            Layout = new OfficeChartLayout() { ShowLegend = false, ShowCategoryAxisLabels = labels }
+        };
         OfficeDrawing hidden = OfficeChartDrawingRenderer.Render(Snapshot(false, false, false));
         Assert.DoesNotContain(hidden.Shapes, shape => shape.Shape.StrokeColor == categoryGrid || shape.Shape.StrokeColor == valueGrid);
         Assert.DoesNotContain(hidden.Elements.OfType<OfficeDrawingText>(), item => item.Text is "A" or "B" or "C");
@@ -26,14 +34,17 @@ public sealed class DrawingChartPointStylesTests {
 
     [Fact]
     public void DoughnutLegendUsesTheFirstRenderableRingWhenOnlyInnerRingHasPointStyles() {
-        var outer = new OfficeSeries("Outer", new[] { 3d, 2d }, null, OfficeColor.Parse("#1845A3"));
-        var inner = new OfficeSeries("Inner", new[] { 4d, 1d })
-            .WithPointStyles(new OfficeChartPointStyle?[] {
+        var outer = new OfficeSeries("Outer", new[] { 3d, 2d }) { Color = OfficeColor.Parse("#1845A3") };
+        var inner = new OfficeSeries("Inner", new[] { 4d, 1d }) {
+            PointStyles = new OfficeChartPointStyle?[] {
                 new(fillColor: OfficeColor.Parse("#D02020")), null
-            });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] { outer, inner }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(300), layout: new OfficeChartLayout(showLegend: true)));
+            }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] { outer, inner })) {
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = new OfficeChartLayout() { ShowLegend = true }
+        });
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
         Assert.Contains("#1845A3", svg, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("#D02020", svg, StringComparison.OrdinalIgnoreCase);
@@ -48,9 +59,13 @@ public sealed class DrawingChartPointStylesTests {
     public void LegendWidthRespectsConfiguredChartRatio(OfficeChartType kind) {
         var data = new OfficeChartData(new[] { "A long category", "B" },
             new[] { new OfficeSeries("A long series name", new[] { 3d, 2d }) });
-        var layout = new OfficeChartLayout(seriesLegendWidthRatio: 0.1, categoryLegendWidthRatio: 0.1);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Legend", null,
-            kind, data, global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() { SeriesLegendWidthRatio = 0.1, CategoryLegendWidthRatio = 0.1 };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+            Name = "Legend",
+            Width = global::OfficeIMO.OfficeLength.Points(400),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         string name = kind == OfficeChartType.Pie ? "A long category" : "A long series name";
         OfficeDrawingText legend = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == name);
         Assert.True(legend.Width < 40, $"Legend text width {legend.Width} exceeds the 40-point legend budget.");
@@ -63,13 +78,20 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(OfficeChartType.Doughnut, true)]
     public void PointStyles_UnfilledSliceLabelsContrastWithTheVisibleBackground(OfficeChartType kind, bool dark) {
         OfficeColor background = dark ? OfficeColor.Black : OfficeColor.White;
-        var series = new OfficeSeries("Results", new[] { 7d, 0d }).WithPointStyles(
-            new OfficeChartPointStyle?[] { new(noFill: true), null });
+        var series = new OfficeSeries("Results", new[] { 7d, 0d }) {
+            PointStyles = new OfficeChartPointStyle?[] { new(noFill: true), null }
+        };
         OfficeDrawing Draw(OfficeColor? labelColor = null) => OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot("Results", null, kind,
-                new OfficeChartData(new[] { "A", "B" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(640), global::OfficeIMO.OfficeLength.Points(360),
-                style: new OfficeChartStyle(backgroundColor: background, dataLabelTextColor: labelColor),
-                layout: new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true)));
+            new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { series })) {
+                Name = "Results",
+                Width = global::OfficeIMO.OfficeLength.Points(640),
+                Height = global::OfficeIMO.OfficeLength.Points(360),
+                Style = new OfficeChartStyle() {
+                    BackgroundColor = OfficeChartValues.Or(background, OfficeChartStyle.Default.BackgroundColor),
+                    DataLabelTextColor = labelColor
+                },
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true }
+            });
         var labels = Draw().Elements.OfType<OfficeDrawingText>().Where(text => text.Text == "7" || text.Text == "0").ToArray();
         Assert.Equal(2, labels.Length);
         Assert.All(labels, label => Assert.Equal(dark ? OfficeColor.White : OfficeColor.Black, label.Color));
@@ -81,14 +103,23 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(OfficeChartType.Pie)]
     [InlineData(OfficeChartType.Doughnut)]
     public void PointStyles_UnfilledRadialLabelsIgnoreTheUnpaintedPlotSurface(OfficeChartType kind) {
-        var series = new OfficeSeries("Results", new[] { 7d, 0d }).WithPointStyles(
-            new OfficeChartPointStyle?[] { new(noFill: true), null });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Results", null,
-            kind, new OfficeChartData(new[] { "A", "B" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(640), global::OfficeIMO.OfficeLength.Points(360),
-            style: new OfficeChartStyle(backgroundColor: OfficeColor.White,
-                plotAreaBackgroundColor: OfficeColor.Black),
-            layout: new OfficeChartLayout(showLegend: false, showDataLabels: true,
-                showDataLabelValues: true)));
+        var series = new OfficeSeries("Results", new[] { 7d, 0d }) {
+            PointStyles = new OfficeChartPointStyle?[] { new(noFill: true), null }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B" }, new[] { series })) {
+            Name = "Results",
+            Width = global::OfficeIMO.OfficeLength.Points(640),
+            Height = global::OfficeIMO.OfficeLength.Points(360),
+            Style = new OfficeChartStyle() {
+                BackgroundColor = OfficeColor.White,
+                PlotAreaBackgroundColor = OfficeColor.Black
+            },
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                ShowDataLabels = true,
+                ShowDataLabelValues = true
+            }
+        });
         Assert.Equal(OfficeColor.Black, Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(),
             label => label.Text == "7").Color);
     }
@@ -97,11 +128,15 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(false)]
     [InlineData(true)]
     public void PointStyles_WidthOnlyOutlinesRemainVisibleUnlessExplicitlyHidden(bool hidden) {
-        var series = new OfficeSeries("Results", new[] { 8d }).WithPointStyles(
-            new OfficeChartPointStyle?[] { new(outlineWidth: global::OfficeIMO.OfficeLength.Points(2), showOutline: hidden ? false : null) });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Results", null,
-            OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-            layout: new OfficeChartLayout(showLegend: false)));
+        var series = new OfficeSeries("Results", new[] { 8d }) {
+            PointStyles = new OfficeChartPointStyle?[] { new(outlineWidth: global::OfficeIMO.OfficeLength.Points(2), showOutline: hidden ? false : null) }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { series })) {
+            Name = "Results",
+            Width = global::OfficeIMO.OfficeLength.Points(320),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
         var bar = Assert.Single(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Rectangle &&
             shape.Shape.FillColor == OfficeChartDrawingRenderer.GetSeriesColor(0) && shape.Shape.Height > 50);
         Assert.Equal(hidden ? null : OfficeColor.Black, bar.Shape.StrokeColor);
@@ -115,19 +150,19 @@ public sealed class DrawingChartPointStylesTests {
             showMarkerOutline: false);
         var style = new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Black);
         var input = new OfficeChartPointStyle?[] { style };
-        OfficeSeries copy = source.WithPointStyles(input);
+        OfficeSeries copy = source with { PointStyles = input };
         input[0] = null;
         Assert.Same(style, copy.PointStyles![0]);
         Assert.Null(source.PointStyles);
         Assert.Equal(source.BubbleSizes, copy.BubbleSizes);
         Assert.Equal(source.XValues, copy.XValues);
         Assert.Equal(source.Values, copy.Values);
-        Assert.Equal(source.RenderKind, copy.RenderKind);
+        Assert.Equal(source.ChartType, copy.ChartType);
         Assert.False(copy.ShowInLegend);
         Assert.False(copy.ShowMarkerOutline);
         Assert.Equal(source.MarkerOutlineWidth, copy.MarkerOutlineWidth);
-        Assert.Null(copy.WithPointStyles(null).PointStyles);
-        Assert.Throws<ArgumentException>(() => source.WithPointStyles(Array.Empty<OfficeChartPointStyle?>()));
+        Assert.Null((copy with { PointStyles = null }).PointStyles);
+        Assert.Throws<ArgumentException>(() => source with { PointStyles = Array.Empty<OfficeChartPointStyle?>() });
     }
 
     [Theory]
@@ -139,12 +174,16 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(OfficeChartHatchPattern.DiagonalCross)]
     public void PointStyles_HatchesCoverEveryQuadrantOfThePoint(OfficeChartHatchPattern hatch) {
         OfficeColor ink = OfficeColor.Parse("#7300A3");
-        var series = new OfficeSeries("Results", new[] { 8d }).WithPointStyles(
-            new OfficeChartPointStyle?[] { new(hatch: hatch, hatchColor: ink) });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Results", null,
-            OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-            style: new OfficeChartStyle(backgroundColor: OfficeColor.Parse("#EEEEEE")),
-            layout: new OfficeChartLayout(showLegend: false)));
+        var series = new OfficeSeries("Results", new[] { 8d }) {
+            PointStyles = new OfficeChartPointStyle?[] { new(hatch: hatch, hatchColor: ink) }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { series })) {
+            Name = "Results",
+            Width = global::OfficeIMO.OfficeLength.Points(320),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Style = new OfficeChartStyle() { BackgroundColor = OfficeColor.Parse("#EEEEEE") },
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
         var bar = drawing.Shapes.Single(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle &&
             shape.Shape.FillColor == OfficeColor.White && shape.Shape.Height > 50);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
@@ -171,11 +210,14 @@ public sealed class DrawingChartPointStylesTests {
         string[] categories = Enumerable.Range(0, 60).Select(index => index.ToString()).ToArray();
         var styles = new OfficeChartPointStyle?[categories.Length];
         styles[categories.Length / 2] = new OfficeChartPointStyle(hatch: hatch, hatchColor: ink);
-        var series = new OfficeSeries("Results", Enumerable.Repeat(8d, categories.Length).ToArray())
-            .WithPointStyles(styles);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            kind, new OfficeChartData(categories, new[] { series }), global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-            layout: new OfficeChartLayout(showLegend: false)));
+        var series = new OfficeSeries("Results", Enumerable.Repeat(8d, categories.Length).ToArray()) {
+            PointStyles = styles
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(categories, new[] { series })) {
+            Width = global::OfficeIMO.OfficeLength.Points(320),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
         int painted = 0;
         for (int y = 0; y < raster.Height; y++)
@@ -194,14 +236,20 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(OfficeChartMarkerShape.X)]
     public void PointStyles_LineOnlyScatterMarkersUseHatchForeground(OfficeChartMarkerShape markerShape) {
         OfficeColor ink = OfficeColor.Parse("#B900D0");
-        var series = new OfficeSeries("Results", new[] { 4d }, new[] { 2d }, null, null,
-            showMarkers: true, connectLine: false, markerShape: markerShape)
-            .WithPointStyles(new OfficeChartPointStyle?[] {
+        var series = new OfficeSeries("Results", new[] { 4d }) {
+            XValues = new[] { 2d },
+            ShowMarkers = true,
+            ConnectLine = false,
+            MarkerShape = markerShape,
+            PointStyles = new OfficeChartPointStyle?[] {
                 new(hatch: OfficeChartHatchPattern.Cross, hatchColor: ink)
-            });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, new OfficeChartData(new[] { "2" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-            layout: new OfficeChartLayout(showLegend: false)));
+            }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(new[] { "2" }, new[] { series })) {
+            Width = global::OfficeIMO.OfficeLength.Points(320),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
         Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Line && shape.Shape.StrokeColor == ink);
     }
 
@@ -211,22 +259,31 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(OfficeChartMarkerShape.X)]
     public void PointStyles_LineOnlyScatterMarkersUsePointFillWhenNoOutlineIsSpecified(OfficeChartMarkerShape markerShape) {
         OfficeColor ink = OfficeColor.Parse("#B900D0");
-        var series = new OfficeSeries("Results", new[] { 4d }, new[] { 2d }, null, null,
-            showMarkers: true, connectLine: false, markerShape: markerShape)
-            .WithPointStyles(new OfficeChartPointStyle?[] { new(fillColor: ink) });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, new OfficeChartData(new[] { "2" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-            layout: new OfficeChartLayout(showLegend: false)));
+        var series = new OfficeSeries("Results", new[] { 4d }) {
+            XValues = new[] { 2d },
+            ShowMarkers = true,
+            ConnectLine = false,
+            MarkerShape = markerShape,
+            PointStyles = new OfficeChartPointStyle?[] { new(fillColor: ink) }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(new[] { "2" }, new[] { series })) {
+            Width = global::OfficeIMO.OfficeLength.Points(320),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
         Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Line && shape.Shape.StrokeColor == ink);
     }
 
     [Fact]
     public void PointStyles_EnableBubbleOutlineOverDisabledSeriesOutline() {
         var series = OfficeSeries.CreateBubble("Results", new[] { 1d }, new[] { 2d }, new[] { 3d },
-            showMarkerOutline: false).WithPointStyles(new OfficeChartPointStyle?[] { new(noFill: true, showOutline: true) });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Results", null,
-            OfficeChartType.Bubble, new OfficeChartData(new[] { "A" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-            layout: new OfficeChartLayout(showLegend: false)));
+            showMarkerOutline: false) with { PointStyles = new OfficeChartPointStyle?[] { new(noFill: true, showOutline: true) } };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Bubble, new OfficeChartData(new[] { "A" }, new[] { series })) {
+            Name = "Results",
+            Width = global::OfficeIMO.OfficeLength.Points(320),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
         var bubble = Assert.Single(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Ellipse);
         Assert.Null(bubble.Shape.FillColor);
         Assert.Equal(OfficeColor.Black, bubble.Shape.StrokeColor);
@@ -245,15 +302,17 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(OfficeChartType.AreaStacked)]
     [InlineData(OfficeChartType.AreaStacked100)]
     public void PointStyles_ReportUnsupportedAreaAppearanceWithoutOmittingTheChart(OfficeChartType kind) {
-        var series = new OfficeSeries("Results", new[] { 3d, 2d, 1d }).WithPointStyles(
-            new OfficeChartPointStyle?[] { null, new(noFill: true), null });
-        var snapshot = new OfficeChartSnapshot("Results", null, kind,
-            new OfficeChartData(new[] { "A", "B", "C" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(640), global::OfficeIMO.OfficeLength.Points(360));
-        OfficeChartRenderingResult result = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
-        Assert.Contains(result.QualityReport.Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.UnsupportedAppearance);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, false, diagnostics);
-        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "ChartPointStylesUnsupported");
+        var series = new OfficeSeries("Results", new[] { 3d, 2d, 1d }) {
+            PointStyles = new OfficeChartPointStyle?[] { null, new(noFill: true), null }
+        };
+        var snapshot = new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B", "C" }, new[] { series })) {
+            Name = "Results",
+            Width = global::OfficeIMO.OfficeLength.Points(640),
+            Height = global::OfficeIMO.OfficeLength.Points(360)
+        };
+        var diagnostics = new List<OfficeDiagnostic>();
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }, diagnostics);
+        Assert.Contains(diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
         Assert.NotEmpty(drawing.Shapes);
     }
 
@@ -263,11 +322,15 @@ public sealed class DrawingChartPointStylesTests {
     public void PointStyles_StyleHiddenCategoryLegendByOriginalPointIndex(OfficeChartType kind) {
         var hatch = new OfficeChartPointStyle(OfficeColor.White, hatch: OfficeChartHatchPattern.Cross,
             hatchColor: OfficeColor.Parse("#7300A3"), outlineColor: OfficeColor.Black);
-        var series = new OfficeSeries("Results", new[] { 3d, 2d, 1d })
-            .WithPointStyles(new OfficeChartPointStyle?[] { null, null, hatch });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Results", null, kind,
-            new OfficeChartData(new[] { "A", "B", "C" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(640), global::OfficeIMO.OfficeLength.Points(360),
-            layout: new OfficeChartLayout(hiddenCategoryLegendIndexes: new[] { 1 })));
+        var series = new OfficeSeries("Results", new[] { 3d, 2d, 1d }) {
+            PointStyles = new OfficeChartPointStyle?[] { null, null, hatch }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "A", "B", "C" }, new[] { series })) {
+            Name = "Results",
+            Width = global::OfficeIMO.OfficeLength.Points(640),
+            Height = global::OfficeIMO.OfficeLength.Points(360),
+            Layout = new OfficeChartLayout() { HiddenCategoryLegendIndexes = new[] { 1 } }
+        });
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
         Assert.Contains("#7300A3", svg, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("clipPath", svg, StringComparison.Ordinal);
@@ -278,13 +341,16 @@ public sealed class DrawingChartPointStylesTests {
     [InlineData(OfficeChartType.Pie)]
     [InlineData(OfficeChartType.Doughnut)]
     public void PointStyles_UnfilledCategoryKeepsItsInheritedLegendOutline(OfficeChartType kind) {
-        var series = new OfficeSeries("Results", new[] { 8D })
-            .WithPointStyles(new OfficeChartPointStyle?[] { new(noFill: true) });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Results", null, kind,
-            new OfficeChartData(new[] { "Could not evaluate" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(640D), global::OfficeIMO.OfficeLength.Points(360D),
-            style: new OfficeChartStyle(backgroundColor: OfficeColor.Black),
-            layout: new OfficeChartLayout(showLegend: true)));
+        var series = new OfficeSeries("Results", new[] { 8D }) {
+            PointStyles = new OfficeChartPointStyle?[] { new(noFill: true) }
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(new[] { "Could not evaluate" }, new[] { series })) {
+            Name = "Results",
+            Width = global::OfficeIMO.OfficeLength.Points(640D),
+            Height = global::OfficeIMO.OfficeLength.Points(360D),
+            Style = new OfficeChartStyle() { BackgroundColor = OfficeColor.Black },
+            Layout = new OfficeChartLayout() { ShowLegend = true }
+        });
         Assert.Contains(drawing.Shapes, shape =>
             shape.Shape.FillColor == null &&
             shape.Shape.StrokeColor == OfficeColor.White &&

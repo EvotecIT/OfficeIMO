@@ -22,7 +22,7 @@ public sealed class PublisherCharacterAttributeReadingTests {
         Assert.Equal(2, document.Pages.Count); Assert.Equal(12, document.TextStories.Count);
         PublisherTextStory story = Assert.Single(document.TextStories, item => item.Text == "Native character control: " + name + "\n");
         OfficeRichTextRun run = Assert.Single(Assert.Single(story.Paragraphs).Runs);
-        Assert.Equal(family, run.FontFamily); Assert.Equal(name == "Combined" ? 14 : 12, run.FontSize);
+        Assert.Equal(family, run.FontFamily); Assert.Equal(name == "Combined" ? 14 : 12, run.FontSize.ToPoints());
         Assert.Equal(bold, run.Bold); Assert.Equal(italic, run.Italic); Assert.Equal(underline, run.UnderlineStyle);
         Assert.Equal(strike ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None, run.StrikethroughStyle);
         Assert.Equal(baseline, run.Baseline);

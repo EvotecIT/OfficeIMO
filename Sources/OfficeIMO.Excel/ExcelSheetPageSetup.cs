@@ -315,13 +315,13 @@ namespace OfficeIMO.Excel {
             SetImageFromUrlCoreAsync(url, null, width, height, cancellationToken);
 
         /// <summary>Downloads an image under an explicit remote-network policy and sets it as the section picture.</summary>
-        public Task SetImageFromUrlAsync(string url, OfficeRemoteImageLoadOptions remoteImageOptions, OfficeLength? width = null,
+        public Task SetImageFromUrlAsync(string url, OfficeRemoteLoadOptions remoteImageOptions, OfficeLength? width = null,
             OfficeLength? height = null, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(remoteImageOptions);
             return SetImageFromUrlCoreAsync(url, remoteImageOptions, width, height, cancellationToken);
         }
 
-        private Task SetImageFromUrlCoreAsync(string url, OfficeRemoteImageLoadOptions? options, OfficeLength? width, OfficeLength? height, CancellationToken cancellationToken) {
+        private Task SetImageFromUrlCoreAsync(string url, OfficeRemoteLoadOptions? options, OfficeLength? width, OfficeLength? height, CancellationToken cancellationToken) {
             return RequireRunningHeaderOrFooter()
                 ? _sheet.SetHeaderImageFromUrlCoreAsync(Position, url, options, width, height, cancellationToken)
                 : _sheet.SetFooterImageFromUrlCoreAsync(Position, url, options, width, height, cancellationToken);

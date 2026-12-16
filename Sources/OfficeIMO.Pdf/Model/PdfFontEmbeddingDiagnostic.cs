@@ -12,7 +12,7 @@ internal sealed class PdfFontEmbeddingDiagnostic {
         Format = format ?? string.Empty;
         Code = string.IsNullOrWhiteSpace(code) ? "unsupported-embedded-font" : code;
         Message = message ?? string.Empty;
-        Severity = PdfConversionWarningSeverity.Error;
+        Severity = OfficeDiagnosticSeverity.Error;
         LayoutDiagnosticKind = PdfLayoutDiagnosticKind.SkippedContent;
         Details = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>());
     }
@@ -23,7 +23,7 @@ internal sealed class PdfFontEmbeddingDiagnostic {
         string format,
         string code,
         string message,
-        PdfConversionWarningSeverity severity,
+        OfficeDiagnosticSeverity severity,
         PdfLayoutDiagnosticKind layoutDiagnosticKind,
         IReadOnlyDictionary<string, string>? details = null) {
         Source = source ?? string.Empty;
@@ -52,7 +52,7 @@ internal sealed class PdfFontEmbeddingDiagnostic {
     public string Message { get; }
 
     /// <summary>Severity assigned when this diagnostic is converted to a shared conversion warning.</summary>
-    public PdfConversionWarningSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Layout diagnostic kind assigned when this diagnostic is converted to a shared conversion warning.</summary>
     public PdfLayoutDiagnosticKind LayoutDiagnosticKind { get; }

@@ -117,7 +117,7 @@ public sealed class DrawingStrokeQualityTests {
     private static int MaxAlpha(OfficeRasterImage image) => Enumerable.Range(0, image.Width).SelectMany(x => Enumerable.Range(0, image.Height).Select(y => (int)image.GetPixel(x, y).A)).Max();
 
     private static OfficeRasterImage Svg(string body) {
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' width='120' height='90'>{body}</svg>"), out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes($"<svg xmlns='http://www.w3.org/2000/svg' width='120' height='90'>{body}</svg>"), null, out var drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         return OfficeDrawingRasterRenderer.Render(drawing!, new OfficeDrawingRasterRenderOptions { Background = OfficeColor.Transparent });
     }

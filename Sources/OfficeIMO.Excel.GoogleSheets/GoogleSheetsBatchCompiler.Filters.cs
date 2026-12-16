@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             if (filterSources.Count > 1 && !multipleFilterNoticeAdded) {
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "MultipleFilters",
                     "When multiple Excel filter ranges exist on one sheet, the first is emitted as the sheet basic filter and the rest are emitted as Google filter views.");
                 multipleFilterNoticeAdded = true;
@@ -390,7 +390,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             report.Add(
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "CustomFilters",
                 "Single-condition Excel custom filters are translated into native Google filter conditions when possible. More complex custom filter combinations are currently preserved as diagnostics only.");
             customFilterNoticeAdded = true;

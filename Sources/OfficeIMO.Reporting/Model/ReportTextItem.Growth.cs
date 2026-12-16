@@ -4,7 +4,7 @@ namespace OfficeIMO.Reporting.Model;
 
 internal sealed partial class ReportTextItem {
     private double MeasureSingleLineRichText(string[] pieces, ReportScope scope, CancellationToken token) {
-        var runs = pieces.Select((piece, index) => new OfficeRichTextRun(piece, _fontSize, OfficeColor.FromRgb(0, 0, 0),
+        var runs = pieces.Select((piece, index) => new OfficeRichTextRun(piece, OfficeLength.Points(_fontSize), OfficeColor.FromRgb(0, 0, 0),
             bold: FormatForRun(index).Bold ?? _bold, italic: _appearance.Italic)).ToArray();
         var layout = OfficeTextLayoutEngine.LayoutStyledRichTextBlock(runs, Rectangle.Width, _fontSize, 1,
             (text, size, _, style) => MeasurePortableText(text, size, style, scope, token),

@@ -69,7 +69,7 @@ namespace OfficeIMO.Word.Html {
 
         internal static void ThrowLimitExceeded(HtmlWordExportOptions options, string code, string message, string source, long? actual, long? limit) {
             var detail = $"Actual={actual}; Limit={limit}";
-            AddDiagnostic(options, code, message, source, HtmlWordLimit.Exceeded(code, message, source, actual, limit, detail), HtmlDiagnosticSeverity.Error);
+            AddDiagnostic(options, code, message, source, HtmlWordLimit.Exceeded(code, message, source, actual, limit, detail), OfficeDiagnosticSeverity.Error);
             throw HtmlWordLimit.Exceeded(code, message, source, actual, limit, detail);
         }
     }

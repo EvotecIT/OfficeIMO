@@ -84,10 +84,10 @@ namespace OfficeIMO.Examples.Word {
 
                 Console.WriteLine("----");
 
-                var documentDefaultHeader = document.PageSetup.GetHeader(WordHeaderFooterType.Default) ?? throw new InvalidOperationException("The default document header must exist when inspecting watermarks.");
+                var documentDefaultHeader = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) ?? throw new InvalidOperationException("The default document header must exist when inspecting watermarks.");
                 Console.WriteLine("Watermarks in default header: " + documentDefaultHeader.Watermarks.Count);
 
-                var documentDefaultFooter = document.PageSetup.GetFooter(WordHeaderFooterType.Default) ?? throw new InvalidOperationException("The default document footer must exist when inspecting watermarks.");
+                var documentDefaultFooter = document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) ?? throw new InvalidOperationException("The default document footer must exist when inspecting watermarks.");
                 Console.WriteLine("Watermarks in default footer: " + documentDefaultFooter.Watermarks.Count);
 
                 Console.WriteLine("Watermarks in section 0: " + document.Sections[0].Watermarks.Count);

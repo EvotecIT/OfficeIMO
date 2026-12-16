@@ -204,7 +204,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
         if (_diagnostics.Count == maximum) {
             _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DIAGNOSTICS_TRUNCATED",
                 "Additional mailbox-directory diagnostics were omitted after the 10,000-entry limit.",
-                EmailStoreDiagnosticSeverity.Warning));
+                OfficeDiagnosticSeverity.Warning));
             _diagnosticKeys.Clear();
             return;
         }
@@ -262,11 +262,11 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend : IEmailStoreS
             AddDiagnostic(new EmailStoreDiagnostic(
                 diagnostic.Code,
                 diagnostic.Message,
-                diagnostic.Severity == EmailDiagnosticSeverity.Error
-                    ? EmailStoreDiagnosticSeverity.Error
-                    : diagnostic.Severity == EmailDiagnosticSeverity.Information
-                        ? EmailStoreDiagnosticSeverity.Information
-                        : EmailStoreDiagnosticSeverity.Warning,
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                        ? OfficeDiagnosticSeverity.Information
+                        : OfficeDiagnosticSeverity.Warning,
                 diagnostic.Location == null ? location : string.Concat(location, "/", diagnostic.Location)));
         }
     }

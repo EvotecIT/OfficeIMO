@@ -9,8 +9,8 @@ public sealed class OfficeSvgDrawingReaderOptions {
     internal bool RetainSourceElementIds { get; set; }
     /// <summary>Uses the first containing ellipse for native point-focus radial Pad fields.</summary>
     internal bool UseFirstRadialIntersection { get; set; }
-    /// <summary>Cancellation observed during SVG import and managed filter processing.</summary>
-    public System.Threading.CancellationToken CancellationToken { get; set; }
+    // The public read calls take the token as an argument and carry it here for the reader.
+    internal System.Threading.CancellationToken CancellationToken { get; set; }
 
     /// <summary>
     /// Font family used by SVG text that does not declare one. The default preserves
@@ -98,4 +98,13 @@ public sealed class OfficeSvgDrawingReaderOptions {
 
     /// <summary>Cumulative rendered-pixel work allowed across the SVG content-safety baseline and comparison renders.</summary>
     public long MaxContentSafetyVisualPixels { get; set; } = DefaultMaxContentSafetyVisualPixels;
+
+    /// <summary>Carries a call's cancellation token on a private copy that shares these settings and font faces.</summary>
+    internal static OfficeSvgDrawingReaderOptions? WithCancellation(OfficeSvgDrawingReaderOptions? options, System.Threading.CancellationToken cancellationToken) {
+        if (!cancellationToken.CanBeCanceled) return options;
+        if (options == null) return new OfficeSvgDrawingReaderOptions { CancellationToken = cancellationToken };
+        var copy = (OfficeSvgDrawingReaderOptions)options.MemberwiseClone();
+        copy.CancellationToken = cancellationToken;
+        return copy;
+    }
 }

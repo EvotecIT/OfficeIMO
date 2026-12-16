@@ -70,8 +70,8 @@ internal static partial class OfficeDrawingTextLayout {
             double maximumSize = 1D;
             foreach (OfficeRichTextParagraph paragraph in paragraphs) {
                 cancellationToken.ThrowIfCancellationRequested();
-                foreach (OfficeRichTextRun run in paragraph.Runs) maximumSize = Math.Max(maximumSize, run.FontSize * scale);
-                if (paragraph.Label != null) maximumSize = Math.Max(maximumSize, paragraph.Label.Run.FontSize * scale);
+                foreach (OfficeRichTextRun run in paragraph.Runs) maximumSize = Math.Max(maximumSize, run.FontSizePoints * scale);
+                if (paragraph.Label != null) maximumSize = Math.Max(maximumSize, paragraph.Label.Run.FontSizePoints * scale);
             }
             double minimumScale = Math.Min(maximumSize, Math.Max(1D, minimumFontSize)) / maximumSize;
             bool Fits(double candidate) {
@@ -133,13 +133,14 @@ internal static partial class OfficeDrawingTextLayout {
                 OfficeRichTextLine line = measured.Line(i);
                 double lineHeight = paragraph.LineHeight * scale ?? OfficeTextBlockRenderer.ResolveRichTextRenderLineHeight(line, paragraphLayout.LineHeight);
                 if (i == 0 && label != null && !line.ContentHeight.HasValue && !paragraph.LineHeight.HasValue) lineHeight = Math.Max(lineHeight, label.Height);
+                if (paragraph.MinimumLineHeight is double minimumLineHeight) lineHeight = Math.Max(lineHeight, minimumLineHeight * scale);
                 if (lines.Count >= OfficeTextLayoutEngine.MaximumLayoutLines ||
                     usedHeight + (line.ContentHeight ?? lineHeight) > height + .000001D &&
                     !(allowFirstLineOverflow && !hasText && (paragraph.Label == null || label != null))) {
                     clipped = true; paragraphTruncated = true; break;
                 }
                 OfficeRichTextLine placed = PlaceParagraphLine(paragraph, measured, line, i, lineHeight, width,
-                    wrap, paragraph.Alignment, measure);
+                    wrap, paragraph.DirectionalAlignment, measure);
                 lines.Add(placed); usedHeight += lineHeight; hasText = true;
                 terminalAdvance = lineHeight - (line.ContentHeight ?? lineHeight);
                 maximumLineHeight = Math.Max(maximumLineHeight, lineHeight);
@@ -187,8 +188,8 @@ internal static partial class OfficeDrawingTextLayout {
         var runs = new List<OfficeRichTextRun>(paragraph.Runs.Count);
         foreach (OfficeRichTextRun run in paragraph.Runs) {
             cancellationToken.ThrowIfCancellationRequested();
-            double size = fontScale == 1D ? run.FontSize * scale : Math.Max(1D, run.FontSize * scale * fontScale);
-            runs.Add(new OfficeRichTextRun(run.Text, size, run.Color, run.Bold, run.Italic,
+            double size = fontScale == 1D ? run.FontSizePoints * scale : Math.Max(1D, run.FontSizePoints * scale * fontScale);
+            runs.Add(new OfficeRichTextRun(size, run.Text, run.Color, run.Bold, run.Italic,
                 run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                 run.StrikethroughStyle, run.Baseline, run.ParagraphIndent?.Scale(scale)) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold * scale, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName });
         }
@@ -213,7 +214,7 @@ internal static partial class OfficeDrawingTextLayout {
     }
 
     private static OfficeRichTextLine PlaceParagraphLine(OfficeRichTextParagraph paragraph, MeasuredParagraph measured,
-        OfficeRichTextLine line, int index, double lineHeight, double width, bool wrap, OfficeTextAlignment alignment,
+        OfficeRichTextLine line, int index, double lineHeight, double width, bool wrap, OfficeAlignment alignment,
         OfficeRichTextMeasurement measure) {
         double lineWidth = Math.Max(0, width - measured.Margins.Horizontal - line.OffsetX);
         IReadOnlyList<OfficeRichTextSegment> segments = line.Segments;
@@ -225,7 +226,7 @@ internal static partial class OfficeDrawingTextLayout {
         double alignmentOffset = wrap ? OfficeTextPlacement.ResolveLineLeft(0, lineWidth, alignmentWidth, alignment) :
             OfficeTextPlacement.ResolveLeftFromAnchor(OfficeTextPlacement.ResolveAnchorX(0, lineWidth, alignment), line.Width, alignment);
         double offset = measured.Margins.Left + line.OffsetX + (tabbedLine && !paragraph.TabStops!.AlignWithParagraph ? 0 : alignmentOffset);
-        if (alignment == OfficeTextAlignment.Justify) offset = measured.Margins.Left + line.OffsetX;
+        if (OfficeAlignmentResolver.Justifies(alignment)) offset = measured.Margins.Left + line.OffsetX;
         var placed = line.WithPlacement(segments, lineHeight, offset);
         OfficeRichTextLine result = index == 0 && measured.Label != null ? AddParagraphLabel(placed, measured.Label, lineHeight) : placed;
         result.FittingBounds = paragraph.Label == null && line.FittingBounds.HasValue

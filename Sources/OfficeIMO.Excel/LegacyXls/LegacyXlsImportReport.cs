@@ -360,8 +360,8 @@ namespace OfficeIMO.Excel.LegacyXls {
             UnsupportedFeatureCount = workbook.UnsupportedFeatures.Count;
             UnsupportedProjectionGapCount = unsupportedProjectionGaps.Length;
             PreservedFeatureRecordCount = workbook.PreservedFeatureRecords.Count;
-            ErrorCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
-            WarningCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Warning);
+            ErrorCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+            WarningCount = workbook.Diagnostics.Count(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
             DiagnosticsByCode = CountByCode(workbook.Diagnostics.Select(diagnostic => diagnostic.Code));
             XlsImportDiagnostic[] formulaTokenDiagnostics = workbook.Diagnostics
                 .Where(diagnostic => string.Equals(diagnostic.Code, "xls-biff-formula-tokens-unsupported", StringComparison.OrdinalIgnoreCase))

@@ -34,7 +34,7 @@ public sealed class HtmlPdfExportOptions : HtmlRenderOptions, IHtmlPrintRenderOp
     internal HtmlRenderResourceResolver? EmbeddedPackageHostResourceResolver { get; set; }
     // Image export wraps shared options; the retained container policy stays authoritative.
     internal bool PreservesHtmlResourcePolicy { get; private set; }
-    internal DrawingCore.OfficePageSize? PrintOutputPageSize { get; set; }
+    internal global::OfficeIMO.OfficePageSize? PrintOutputPageSize { get; set; }
     // One approved library-selected face snapshot supplies both layout and PDF paint.
     internal PdfCore.PdfEmbeddedFontFamily? LibrarySelectedDefaultFontFamily { get; set; }
     // The PDF size limit of a PDF-encoder request; image encoders keep their own byte budget.

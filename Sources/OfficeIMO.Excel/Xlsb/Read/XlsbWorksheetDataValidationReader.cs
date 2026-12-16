@@ -46,7 +46,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                         if (!_undecoded) {
                             _owner.Workbook.AddDiagnostic(new XlsbImportDiagnostic(
                                 "xlsb-data-validation-undecoded",
-                                XlsbImportDiagnosticSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 $"Worksheet '{_owner.Sheet.Name}' has data validations that OfficeIMO cannot decode; they are kept only while they stay unchanged in a native XLSB save.",
                                 _owner.PartName, record.Type, record.Offset));
                         }

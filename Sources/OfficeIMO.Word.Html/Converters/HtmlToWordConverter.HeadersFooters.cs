@@ -66,17 +66,17 @@ namespace OfficeIMO.Word.Html {
         private static bool HasClass(IElement element, string className) =>
             element.ClassList.Any(name => string.Equals(name, className, StringComparison.OrdinalIgnoreCase));
 
-        private static WordHeaderFooterType GetHeaderFooterType(IElement element) {
+        private static OfficeHeaderFooterKind GetHeaderFooterType(IElement element) {
             var type = element.GetAttribute("data-type");
             if (string.Equals(type, "first", StringComparison.OrdinalIgnoreCase)) {
-                return WordHeaderFooterType.First;
+                return OfficeHeaderFooterKind.First;
             }
 
             if (string.Equals(type, "even", StringComparison.OrdinalIgnoreCase)) {
-                return WordHeaderFooterType.Even;
+                return OfficeHeaderFooterKind.Even;
             }
 
-            return WordHeaderFooterType.Default;
+            return OfficeHeaderFooterKind.Default;
         }
 
         private static void RemoveEmptyHeaderFooterPlaceholders(WordHeaderFooter headerFooter) {

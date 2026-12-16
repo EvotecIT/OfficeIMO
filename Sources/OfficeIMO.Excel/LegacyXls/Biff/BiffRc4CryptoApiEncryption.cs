@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         }
 
         private static void AddError(List<XlsImportDiagnostic> diagnostics, BiffRecord record, string code, string message) =>
-            diagnostics.Add(new XlsImportDiagnostic(XlsDiagnosticSeverity.Error, code, message,
+            diagnostics.Add(new XlsImportDiagnostic(OfficeDiagnosticSeverity.Error, code, message,
                 recordOffset: record.Offset, recordType: record.Type, detailCode: "Encryption:FilePass:Rc4CryptoApi"));
     }
 }

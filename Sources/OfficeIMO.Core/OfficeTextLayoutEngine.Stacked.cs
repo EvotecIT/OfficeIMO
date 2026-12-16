@@ -255,7 +255,7 @@ internal static partial class OfficeTextLayoutEngine {
     private static double ResolveMaxRichTextEffectiveFontSize(IReadOnlyList<OfficeRichTextRun> elements) {
         double fontSize = 1D;
         for (int i = 0; i < elements.Count; i++) {
-            fontSize = Math.Max(fontSize, elements[i].EffectiveFontSize);
+            fontSize = Math.Max(fontSize, elements[i].EffectiveFontSizePoints);
         }
 
         return fontSize;
@@ -268,8 +268,8 @@ internal static partial class OfficeTextLayoutEngine {
             lines.Add(new OfficeRichTextLine(new[] {
                 new OfficeRichTextSegment(
                     run.Text,
-                    Measure(run.Text, run.EffectiveFontSize, run.FontFamily, measure),
-                    run.FontSize,
+                    Measure(run.Text, run.EffectiveFontSizePoints, run.FontFamily, measure),
+                    run.FontSizePoints,
                     run.Color,
                     run.Bold,
                     run.Italic,
@@ -347,8 +347,8 @@ internal static partial class OfficeTextLayoutEngine {
                 }
 
                 elements.Add(new OfficeRichTextRun(
+                    run.FontSizePoints,
                     textElement,
-                    run.FontSize,
                     run.Color,
                     run.Bold,
                     run.Italic,
@@ -358,7 +358,8 @@ internal static partial class OfficeTextLayoutEngine {
                     run.BackgroundColor,
                     run.UnderlineStyle,
                     run.StrikethroughStyle,
-                    run.Baseline) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId });
+                    run.Baseline,
+                    null) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId });
             }
         }
 

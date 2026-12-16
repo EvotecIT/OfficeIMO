@@ -106,17 +106,14 @@ public class DrawingChartBubbleTests {
                 markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(12D))
         });
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot(
-                "Outlined bubbles",
-                null,
-                OfficeChartType.Bubble,
-                data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D),
-                style: null,
-                layout: new OfficeChartLayout(showLegend: false),
-                bubbleScalePercent: 200D,
-                bubbleSizeMode: OfficeChartBubbleSizeMode.Area));
+            new OfficeChartSnapshot(OfficeChartType.Bubble, data) {
+                Name = "Outlined bubbles",
+                Width = global::OfficeIMO.OfficeLength.Points(420D),
+                Height = global::OfficeIMO.OfficeLength.Points(260D),
+                Layout = new OfficeChartLayout() { ShowLegend = false },
+                BubbleScalePercent = 200D,
+                BubbleSizeMode = OfficeChartBubbleSizeMode.Area
+            });
         OfficeDrawingShape horizontalAxis = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                             shape.Shape.Width > 100D &&
@@ -156,16 +153,12 @@ height: global::OfficeIMO.OfficeLength.Points(260D),
                 new[] { 100D }, color,
                 markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(1000D))
         });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot(
-                "Compact",
-                null,
-                OfficeChartType.Bubble,
-                data,
-width: global::OfficeIMO.OfficeLength.Points(80D),
-height: global::OfficeIMO.OfficeLength.Points(60D),
-                layout: new OfficeChartLayout(showLegend: false)),
-            useMinimumCanvas: false);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Bubble, data) {
+                Name = "Compact",
+                Width = global::OfficeIMO.OfficeLength.Points(80D),
+                Height = global::OfficeIMO.OfficeLength.Points(60D),
+                Layout = new OfficeChartLayout() { ShowLegend = false }
+            }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
         OfficeDrawing scene = drawing;
         OfficeDrawingShape horizontalAxis = scene.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
@@ -198,13 +191,15 @@ height: global::OfficeIMO.OfficeLength.Points(60D),
                 "Bubbles", new[] { 1D, 2D }, new[] { 1D, 2D },
                 new[] { 0D, 100D }, OfficeColor.Parse("#2A9D8F"));
             if (styleZeroBubble)
-                series = series.WithPointStyles(new OfficeChartPointStyle?[] {
+                series = series with { PointStyles = new OfficeChartPointStyle?[] {
                     new(outlineWidth: global::OfficeIMO.OfficeLength.Points(1584D)), null
-                });
-            return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-                "Bubbles", null, OfficeChartType.Bubble,
-                new OfficeChartData(new[] { "A", "B" }, new[] { series }),
-                global::OfficeIMO.OfficeLength.Points(420D), global::OfficeIMO.OfficeLength.Points(260D), layout: new OfficeChartLayout(showLegend: false)));
+                } };
+            return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Bubble, new OfficeChartData(new[] { "A", "B" }, new[] { series })) {
+                Name = "Bubbles",
+                Width = global::OfficeIMO.OfficeLength.Points(420D),
+                Height = global::OfficeIMO.OfficeLength.Points(260D),
+                Layout = new OfficeChartLayout() { ShowLegend = false }
+            });
         }
 
         OfficeDrawingShape baseline = Assert.Single(GetBubbles(Render(false)));
@@ -219,14 +214,12 @@ height: global::OfficeIMO.OfficeLength.Points(60D),
     public void OfficeChartDrawingRenderer_InsetsBubblesInMixedScatterCharts() {
         OfficeColor bubbleColor = OfficeColor.Parse("#2A9D8F");
         var data = new OfficeChartData(new[] { "1", "2" }, new OfficeSeries[] {
-            new OfficeSeries(
-                "Scatter",
-                new[] { 1D, 2D },
-                new[] { 1D, 2D },
-                OfficeColor.Parse("#264653"),
-                pointColors: null,
-                showMarkers: true,
-                renderKind: OfficeChartType.Scatter),
+            new OfficeSeries("Scatter", new[] { 1D, 2D }) {
+                XValues = new[] { 1D, 2D },
+                Color = OfficeColor.Parse("#264653"),
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Scatter
+            },
             OfficeSeries.CreateBubble(
                 "Bubbles",
                 new[] { 1D, 2D },
@@ -235,17 +228,14 @@ height: global::OfficeIMO.OfficeLength.Points(60D),
                 bubbleColor)
         });
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot(
-                "Mixed scatter",
-                null,
-                OfficeChartType.Scatter,
-                data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D),
-                style: null,
-                layout: new OfficeChartLayout(showLegend: false),
-                bubbleScalePercent: 200D,
-                bubbleSizeMode: OfficeChartBubbleSizeMode.Area));
+            new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+                Name = "Mixed scatter",
+                Width = global::OfficeIMO.OfficeLength.Points(420D),
+                Height = global::OfficeIMO.OfficeLength.Points(260D),
+                Layout = new OfficeChartLayout() { ShowLegend = false },
+                BubbleScalePercent = 200D,
+                BubbleSizeMode = OfficeChartBubbleSizeMode.Area
+            });
         OfficeDrawingShape horizontalAxis = drawing.Shapes
             .Where(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                             shape.Shape.Width > 100D && shape.Shape.Height == 0D)
@@ -284,14 +274,12 @@ height: global::OfficeIMO.OfficeLength.Points(260D),
         });
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot(
-                "Bubbles",
-                null,
-                OfficeChartType.Bubble,
-                data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D),
-                layout: new OfficeChartLayout(showLegend: false, showMarkers: false)));
+            new OfficeChartSnapshot(OfficeChartType.Bubble, data) {
+                Name = "Bubbles",
+                Width = global::OfficeIMO.OfficeLength.Points(420D),
+                Height = global::OfficeIMO.OfficeLength.Points(260D),
+                Layout = new OfficeChartLayout() { ShowLegend = false, ShowMarkers = false }
+            });
 
         Assert.Equal(2, GetBubbles(drawing).Length);
     }
@@ -313,13 +301,11 @@ height: global::OfficeIMO.OfficeLength.Points(260D),
         });
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot(
-                "Bubbles",
-                null,
-                OfficeChartType.Bubble,
-                data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D)));
+            new OfficeChartSnapshot(OfficeChartType.Bubble, data) {
+                Name = "Bubbles",
+                Width = global::OfficeIMO.OfficeLength.Points(420D),
+                Height = global::OfficeIMO.OfficeLength.Points(260D)
+            });
         OfficeDrawingShape bubble = Assert.Single(GetBubbles(drawing));
 
         Assert.False(Assert.Single(data.Series).ShowMarkerOutline);
@@ -330,41 +316,33 @@ height: global::OfficeIMO.OfficeLength.Points(260D)));
     [Fact]
     public void OfficeChartSnapshot_RejectsBubbleSeriesWithoutSizes() {
         var data = new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries(
-                "Incomplete",
-                new[] { 2D, 4D },
-                new[] { 1D, 2D })
+            new OfficeSeries("Incomplete", new[] { 2D, 4D }) {
+                XValues = new[] { 1D, 2D }
+            }
         });
 
-        Assert.Throws<System.ArgumentException>(() => new OfficeChartSnapshot(
-            "Malformed",
-            null,
-            OfficeChartType.Bubble,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D)));
+        Assert.Throws<System.ArgumentException>(() => new OfficeChartSnapshot(OfficeChartType.Bubble, data) {
+            Name = "Malformed",
+            Width = global::OfficeIMO.OfficeLength.Points(420D),
+            Height = global::OfficeIMO.OfficeLength.Points(260D)
+        });
     }
 
     [Fact]
     public void OfficeChartSnapshot_RejectsMixedBubbleSeriesWithoutSizes() {
         var data = new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries(
-                "Incomplete bubble",
-                new[] { 2D, 4D },
-                new[] { 1D, 2D },
-                color: null,
-                pointColors: null,
-                showMarkers: true,
-                renderKind: OfficeChartType.Bubble)
+            new OfficeSeries("Incomplete bubble", new[] { 2D, 4D }) {
+                XValues = new[] { 1D, 2D },
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Bubble
+            }
         });
 
-        Assert.Throws<System.ArgumentException>(() => new OfficeChartSnapshot(
-            "Malformed mixed scatter",
-            null,
-            OfficeChartType.Scatter,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D)));
+        Assert.Throws<System.ArgumentException>(() => new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Name = "Malformed mixed scatter",
+            Width = global::OfficeIMO.OfficeLength.Points(420D),
+            Height = global::OfficeIMO.OfficeLength.Points(260D)
+        });
     }
 
     [Fact]
@@ -377,13 +355,11 @@ height: global::OfficeIMO.OfficeLength.Points(260D)));
                 new[] { 5D, 6D })
         });
 
-        Assert.Throws<System.ArgumentException>(() => new OfficeChartSnapshot(
-            "Categorical",
-            null,
-            OfficeChartType.ColumnClustered,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D)));
+        Assert.Throws<System.ArgumentException>(() => new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Name = "Categorical",
+            Width = global::OfficeIMO.OfficeLength.Points(420D),
+            Height = global::OfficeIMO.OfficeLength.Points(260D)
+        });
     }
 
     [Theory]
@@ -411,20 +387,18 @@ height: global::OfficeIMO.OfficeLength.Points(260D)));
                 new[] { 25D, 100D },
                 color)
         });
-        return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Bubbles",
-            null,
-            OfficeChartType.Bubble,
-            data,
-width: global::OfficeIMO.OfficeLength.Points(420D),
-height: global::OfficeIMO.OfficeLength.Points(260D),
-            style: null,
-            layout: new OfficeChartLayout(
-                showLegend: false,
-                horizontalAxisMajorTickMark: OfficeChartAxisTickMark.Cross,
-                verticalAxisMajorTickMark: OfficeChartAxisTickMark.Cross),
-            bubbleScalePercent: scale,
-            bubbleSizeMode: sizeMode));
+        return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Bubble, data) {
+            Name = "Bubbles",
+            Width = global::OfficeIMO.OfficeLength.Points(420D),
+            Height = global::OfficeIMO.OfficeLength.Points(260D),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                HorizontalAxisMajorTickMark = OfficeChartAxisTickMark.Cross,
+                VerticalAxisMajorTickMark = OfficeChartAxisTickMark.Cross
+            },
+            BubbleScalePercent = scale,
+            BubbleSizeMode = sizeMode
+        });
     }
 
     private static OfficeDrawingShape[] GetBubbles(OfficeDrawing drawing) =>

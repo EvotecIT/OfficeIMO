@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Shared rendering-profile configuration for all image export option types.</summary>
 public static class OfficeImageExportOptionsExtensions {
@@ -28,7 +30,7 @@ public static class OfficeImageExportOptionsExtensions {
             options.ImageCodec = profile.ImageCodec;
         } else {
             options.Fonts ??= new OfficeFontFaceCollection();
-            options.Fonts.AddRangePreservingExisting(profile.FontsSnapshot);
+            options.Fonts.AddRange(profile.FontsSnapshot, OfficeFontCollisionPolicy.Keep);
             if (profile.TextShapingProvider != null) {
                 options.TextShapingProvider = profile.TextShapingProvider;
             }
@@ -40,7 +42,6 @@ public static class OfficeImageExportOptionsExtensions {
             }
         }
 
-        options.Policy = profile.PolicySnapshot.Clone();
         return options;
     }
 }

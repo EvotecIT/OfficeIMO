@@ -87,9 +87,9 @@ namespace OfficeIMO.Word.Markdown {
             WordMarkdownExportOptions options,
             CancellationToken cancellationToken,
             int sectionIndex) {
-            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetHeader(WordHeaderFooterType.Default), options, cancellationToken, sectionIndex, "default", isHeader: true);
-            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetHeader(WordHeaderFooterType.First), options, cancellationToken, sectionIndex, "first", isHeader: true);
-            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetHeader(WordHeaderFooterType.Even), options, cancellationToken, sectionIndex, "even", isHeader: true);
+            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default), options, cancellationToken, sectionIndex, "default", isHeader: true);
+            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetHeader(OfficeHeaderFooterKind.First), options, cancellationToken, sectionIndex, "first", isHeader: true);
+            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetHeader(OfficeHeaderFooterKind.Even), options, cancellationToken, sectionIndex, "even", isHeader: true);
         }
 
         private void AppendFooterSemanticBlocks(
@@ -98,9 +98,9 @@ namespace OfficeIMO.Word.Markdown {
             WordMarkdownExportOptions options,
             CancellationToken cancellationToken,
             int sectionIndex) {
-            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetFooter(WordHeaderFooterType.Default), options, cancellationToken, sectionIndex, "default", isHeader: false);
-            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetFooter(WordHeaderFooterType.First), options, cancellationToken, sectionIndex, "first", isHeader: false);
-            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetFooter(WordHeaderFooterType.Even), options, cancellationToken, sectionIndex, "even", isHeader: false);
+            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default), options, cancellationToken, sectionIndex, "default", isHeader: false);
+            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetFooter(OfficeHeaderFooterKind.First), options, cancellationToken, sectionIndex, "first", isHeader: false);
+            AppendHeaderFooterSemanticBlock(markdown, section.PageSetup.GetFooter(OfficeHeaderFooterKind.Even), options, cancellationToken, sectionIndex, "even", isHeader: false);
         }
 
         private void AppendHeaderFooterSemanticBlock(

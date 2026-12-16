@@ -56,13 +56,13 @@ internal sealed partial class VisioDrawingProjection {
                 ? OfficeTextCaseTransformer.Apply(text, OfficeTextCase.Uppercase, CultureInfo.InvariantCulture)
                 : style?.Capitalization == VisioTextCapitalization.InitialCaps
                     ? OfficeTextCaseTransformer.Apply(text, OfficeTextCase.Capitalize, CultureInfo.InvariantCulture) : text;
-            var run = new OfficeRichTextRun(display, style?.FontSizePoints ?? defaultSize, style?.Color ?? OfficeColor.FromRgb(17, 24, 39),
+            var run = new OfficeRichTextRun(display, OfficeLength.Points(style?.FontSizePoints ?? defaultSize), style?.Color ?? OfficeColor.FromRgb(17, 24, 39),
                 style?.Bold == true, style?.Italic == true, style?.Underline == true, style?.FontFamily ?? "Arial",
                 style?.Strikethrough == true, underlineStyle: style?.UnderlineStyle ?? OfficeTextDecorationStyle.None,
                 strikethroughStyle: style?.StrikethroughStyle ?? OfficeTextDecorationStyle.None,
                 baseline: style?.Baseline ?? OfficeTextBaseline.Normal);
             local.AddRichTextParagraphsCore(new[] { new OfficeRichTextParagraph(new[] { run },
-                VisioDrawingTextAlignment.ToOfficeTextAlignment(style?.HorizontalAlignment)) }, 0, 0, width, height, vertical, true, null, shrinkToFit: true);
+                VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment)) }, 0, 0, width, height, vertical, true, null, shrinkToFit: true);
         }
         OfficeDrawingRichText positioned = local.Elements.OfType<OfficeDrawingRichText>().Single();
         OfficeDrawingTextMetrics? metrics = _options.LayoutMetrics;

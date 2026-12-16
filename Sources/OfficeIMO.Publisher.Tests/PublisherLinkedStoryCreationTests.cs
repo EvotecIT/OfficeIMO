@@ -31,8 +31,8 @@ public sealed class PublisherLinkedStoryCreationTests {
             OfficeRichTextRun run = Assert.Single(template.Runs);
             document.ReplaceStoryParagraphs(story.Id, new[] {
                 new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(Text(count), run.FontSize, run.Color,
-                    run.Bold, run.Italic, run.Underline, run.FontFamily) }, template.Alignment, template.LineHeight,
-                    template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)
+                    run.Bold, run.Italic, run.Underline, run.FontFamily) }, template.Alignment, template.LineSpacing,
+                    template.Margins, template.Indent).WithTabStops(template.TabStops)
             });
             byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
             Assert.False(saveReport.HasErrors);

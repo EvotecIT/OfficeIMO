@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word
             {
                 {
                     document.Properties.Title = "Quarterly Review";
-                    document.Properties.Creator = "OfficeIMO";
+                    document.Properties.Author = "OfficeIMO";
                     document.PageSetup.Orientation = OfficePageOrientation.Portrait;
                     document.PageSetup.Size.PageSize = WordPageSize.A4;
                     document.Sections[0].PageSetup.Margins.Type = WordMargin.Normal;

@@ -21,7 +21,7 @@ internal static partial class JupyterPlotlyChart {
         drawing.AddShape(background, 0, 0);
         if (!string.IsNullOrWhiteSpace(layout.Title)) {
             drawing.AddText(layout.Title!, 12, 10, layout.Width - 24, 29, new OfficeFontInfo(null, 16, OfficeFontStyle.Bold),
-                layout.TextColor, OfficeTextAlignment.Center, shrinkToFit: true);
+                layout.TextColor, OfficeAlignment.Center, shrinkToFit: true);
         }
 
         PaintSceneAxes(drawing, layout, view, corners);

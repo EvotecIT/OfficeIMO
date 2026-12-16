@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 if (copiedTemplate) {
                     GoogleDriveFile copy = await drive.CopyFileAsync(effective.TemplatePresentationId!, batch.Title, location.FolderId, batch.Plan.Report, cancellationToken).ConfigureAwait(false);
                     presentationId = copy.Id ?? throw new InvalidOperationException("Drive template copy did not return an id.");
-                    batch.Plan.Report.Add(TranslationSeverity.Info, "Templates", "Copied the requested Google Slides template before applying the OfficeIMO batch.", code: "SLIDES.TEMPLATE.COPIED", action: TranslationAction.Preserve);
+                    batch.Plan.Report.Add(OfficeDiagnosticSeverity.Information, "Templates", "Copied the requested Google Slides template before applying the OfficeIMO batch.", code: "SLIDES.TEMPLATE.COPIED", action: TranslationAction.Preserve);
                 } else if (!string.IsNullOrWhiteSpace(location.ExistingFileId)) {
                     presentationId = location.ExistingFileId!;
                     await ValidateExistingPresentationDriveAccessAsync(
@@ -119,7 +119,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             if (ownsNewCopy) return current.RevisionId;
             if (options.Replace.ConflictMode == GoogleSlidesRevisionConflictMode.OverwriteLatest) return null;
             if (string.IsNullOrWhiteSpace(options.Replace.ExpectedRevisionId)) {
-                report.Add(TranslationSeverity.Error, "ReplaceConflict", "Replacing a Google presentation requires the revision observed by a prior read/import.", code: "SLIDES.REPLACE.EXPECTED_REVISION_REQUIRED", action: TranslationAction.Fail);
+                report.Add(OfficeDiagnosticSeverity.Error, "ReplaceConflict", "Replacing a Google presentation requires the revision observed by a prior read/import.", code: "SLIDES.REPLACE.EXPECTED_REVISION_REQUIRED", action: TranslationAction.Fail);
                 throw new GoogleWorkspacePreflightException("Google Slides replacement requires Replace.ExpectedRevisionId unless OverwriteLatest is selected.", report, report.Notices.Where(notice => notice.Code == "SLIDES.REPLACE.EXPECTED_REVISION_REQUIRED").ToArray());
             }
             if (!string.Equals(options.Replace.ExpectedRevisionId, current.RevisionId, StringComparison.Ordinal)) {
@@ -143,7 +143,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 exception.ResponseStatusCode == System.Net.HttpStatusCode.Forbidden
                 || exception.ResponseStatusCode == System.Net.HttpStatusCode.NotFound) {
                 report.Add(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "ExistingPresentation",
                     "The existing Google presentation is not available through the configured Drive authoring grant. Open or create it through this app, or provide credentials with a Drive scope that covers the target before replacing it.",
                     code: "SLIDES.REPLACE.DRIVE_ACCESS_REQUIRED",
@@ -157,7 +157,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
             if (metadata.Capabilities != null && !metadata.Capabilities.CanEdit) {
                 report.Add(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "ExistingPresentation",
                     "The configured Google identity cannot edit the existing Drive file.",
                     code: "SLIDES.REPLACE.DRIVE_EDIT_REQUIRED",
@@ -457,7 +457,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             if (Math.Abs(targetWidth - batch.WidthPoints) < 0.01 && Math.Abs(targetHeight - batch.HeightPoints) < 0.01) return;
 
             batch.Plan.Report.AddUnique(
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "PageSize",
                 $"Google Slides does not expose presentation page-size updates; elements were proportionally scaled and centered from {batch.WidthPoints:0.##}x{batch.HeightPoints:0.##} pt to {targetWidth:0.##}x{targetHeight:0.##} pt.",
                 code: "SLIDES.PAGE_SIZE.SCALED",

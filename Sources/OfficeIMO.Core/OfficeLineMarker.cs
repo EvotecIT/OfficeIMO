@@ -3,6 +3,10 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Describes a reusable marker drawn at the start or end of an open line.
 /// </summary>
+/// <remarks>
+/// This is a renderer primitive. Its numbers are unit-free values in the drawing's local path space, which the owning
+/// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
+/// </remarks>
 public sealed class OfficeLineMarker {
     /// <summary>Creates a line marker.</summary>
     public OfficeLineMarker(OfficeLineMarkerKind kind, double width, double length) {

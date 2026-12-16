@@ -61,7 +61,7 @@ Alignment for this content.
 Type: OfficeAlignment
 Parameter Sets: Path, DocumentPath, InputObject, DocumentInputObject
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

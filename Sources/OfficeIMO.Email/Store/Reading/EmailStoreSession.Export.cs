@@ -29,7 +29,7 @@ public sealed partial class EmailStoreSession {
             reportDiagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_DESTINATION_EXISTS",
                 "The destination mailbox already exists and FileConflict is Fail.",
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 destination));
             return new EmailStoreMboxExportReport(
                 null, false, Array.Empty<EmailStoreMboxExportEntry>(),
@@ -79,7 +79,7 @@ public sealed partial class EmailStoreSession {
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_MBOX_STRICT_REJECTED",
                     "The staged mailbox reported fidelity loss and was not committed because LossPolicy is Fail.",
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     destination));
             } else if (entries.Count == 0 || entries.Any(item => item.Succeeded)) {
                 OfficeFileCommit.CommitTemporaryFile(temporary, destination,
@@ -90,7 +90,7 @@ public sealed partial class EmailStoreSession {
                 reportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_NO_ITEMS_WRITTEN",
                     "Every selected item failed, so no mailbox was committed.",
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     destination));
             }
         } catch (Exception exception) when (
@@ -98,7 +98,7 @@ public sealed partial class EmailStoreSession {
             reportDiagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_COMMIT_FAILED",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 destination));
         } finally {
             if (!commit && File.Exists(temporary)) {
@@ -109,7 +109,7 @@ public sealed partial class EmailStoreSession {
                     reportDiagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_EXPORT_TEMP_CLEANUP_FAILED",
                         exception.Message,
-                        EmailStoreDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         temporary));
                 }
             }
@@ -169,7 +169,7 @@ public sealed partial class EmailStoreSession {
                 exportDiagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_MANIFEST_EXISTS",
                     "The export manifest already exists and FileConflict is Fail.",
-                    EmailStoreDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     candidate));
             } else {
                 try {
@@ -180,7 +180,7 @@ public sealed partial class EmailStoreSession {
                     exportDiagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_EXPORT_MANIFEST_FAILED",
                         exception.Message,
-                        EmailStoreDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         candidate));
                 }
             }
@@ -227,7 +227,7 @@ public sealed partial class EmailStoreSession {
                 diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_EXPORT_DESTINATION_EXISTS",
                     "The destination artifact already exists and FileConflict is Fail.",
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     path));
                 return new EmailStoreExportEntry(reference, null, 0, diagnostics);
             }
@@ -255,7 +255,7 @@ public sealed partial class EmailStoreSession {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id)));
         } catch (Exception exception) when (
             exception is InvalidDataException ||
@@ -265,7 +265,7 @@ public sealed partial class EmailStoreSession {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id)));
         } finally {
             OfficeFileCommit.DeleteIfExists(temporaryPath);
@@ -305,7 +305,7 @@ public sealed partial class EmailStoreSession {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_LIMIT",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id)));
         } catch (Exception exception) when (
             exception is InvalidDataException ||
@@ -316,7 +316,7 @@ public sealed partial class EmailStoreSession {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_EXPORT_ITEM_FAILED",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id)));
         }
         return new EmailStoreMboxExportEntry(reference, bytesWritten, diagnostics);
@@ -362,11 +362,11 @@ public sealed partial class EmailStoreSession {
         new EmailStoreDiagnostic(
             diagnostic.Code,
             diagnostic.Message,
-            diagnostic.Severity == EmailDiagnosticSeverity.Error
-                ? EmailStoreDiagnosticSeverity.Error
-                : diagnostic.Severity == EmailDiagnosticSeverity.Information
-                    ? EmailStoreDiagnosticSeverity.Information
-                    : EmailStoreDiagnosticSeverity.Warning,
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                ? OfficeDiagnosticSeverity.Error
+                : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                    ? OfficeDiagnosticSeverity.Information
+                    : OfficeDiagnosticSeverity.Warning,
             diagnostic.Location == null
                 ? string.Concat("item/", itemId)
                 : string.Concat("item/", itemId, "/", diagnostic.Location),
@@ -459,14 +459,14 @@ public sealed partial class EmailStoreSession {
         if (availability.IsHeaderOnly == true) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_HEADER_ONLY",
                 "Outlook marked this item as header-only. The conversion can include only the contents cached in the OST.",
-                EmailStoreDiagnosticSeverity.Warning, item.Id, operation,
+                OfficeDiagnosticSeverity.Warning, item.Id, operation,
                 byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
                 EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed,
                 "Download the full item in Outlook and retry with an updated copy of the OST."));
         } else if (availability.IsMarkedForDownload && availability.IndeterminateParts != EmailStoreItemReadParts.None) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OST_DOWNLOAD_PENDING",
                 "Outlook marked this item for download. Completeness of the cached content could not be established.",
-                EmailStoreDiagnosticSeverity.Information, item.Id, operation,
+                OfficeDiagnosticSeverity.Information, item.Id, operation,
                 byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
                 EmailDiagnosticDisposition.Observed, EmailDataLossRisk.None,
                 "If completeness matters, finish downloading the item in Outlook and retry with an updated copy of the OST."));
@@ -478,7 +478,7 @@ public sealed partial class EmailStoreSession {
         if (lossPolicy != OfficeLossPolicy.Fail || !diagnostics.Any(EmailStoreFidelityProjection.HasLoss)) return false;
         diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EXPORT_LOSS_REFUSED",
             "The message was not written because it would lose content and LossPolicy is Fail. Set LossPolicy to Report to write it and keep the loss in the report.",
-            EmailStoreDiagnosticSeverity.Error, "item/" + itemId));
+            OfficeDiagnosticSeverity.Error, "item/" + itemId));
         return true;
     }
 
@@ -497,7 +497,7 @@ public sealed partial class EmailStoreSession {
             ? "EMLX metadata stores whole-second received times and the preservation manifest is disabled."
             : "The received time has no MIME Received timestamp and the preservation manifest is disabled.";
         diagnostics.Add(new EmailStoreDiagnostic(code, message,
-            EmailStoreDiagnosticSeverity.Warning, string.Concat("item/", itemId),
+            OfficeDiagnosticSeverity.Warning, string.Concat("item/", itemId),
             format == EmailFileFormat.Emlx ? "export-emlx" : "export-eml", null,
             null, null, null, hasEmlxMetadata ? EmailDiagnosticDisposition.Observed : EmailDiagnosticDisposition.Skipped,
             EmailDataLossRisk.Possible,

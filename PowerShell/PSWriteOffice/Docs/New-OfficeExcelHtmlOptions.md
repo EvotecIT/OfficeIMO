@@ -11,7 +11,7 @@ Creates Excel-to-HTML settings for Convert-OfficeDocument -To Html.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeExcelHtmlOptions [-Profile <ExcelHtmlExportProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-Heading <OfficeHeadingMode>] [-SheetHeadings <OfficeHeadingMode>] [-MaxRowsPerSheet <Int32>] [-EmptyCellText <string>] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [<CommonParameters>]
+New-OfficeExcelHtmlOptions [-Profile <ExcelHtmlExportProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-Heading <OfficeHeadingMode>] [-SheetHeadings <OfficeHeadingMode>] [-MaxRowsPerSheet <Int32>] [-EmptyCellText <string>] [-Style <OfficeHtmlStyle>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -152,7 +152,7 @@ Accept wildcard characters: False
 Layout style of the built-in stylesheet; WordLike is the default.
 
 ```yaml
-Type: OfficeVisualThemeKind
+Type: OfficeHtmlStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report

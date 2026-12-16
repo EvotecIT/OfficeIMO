@@ -40,9 +40,12 @@ public sealed partial class JsonSchema {
     private readonly Dictionary<SchemaInResource, JsonSchemaNode> _compiled = new Dictionary<SchemaInResource, JsonSchemaNode>(SchemaInResource.Comparer);
     private readonly JsonSchemaNode _root;
     private List<SchemaInResource>? _compiling;
+    // Observed while the constructor walks the schema; later reference resolution is not cancellable.
+    private CancellationToken _discoveryCancellation;
 
-    private JsonSchema(JsonData schema, JsonSchemaOptions options) {
+    private JsonSchema(JsonData schema, JsonSchemaOptions options, CancellationToken cancellationToken) {
         _options = options;
+        _discoveryCancellation = cancellationToken;
         Root = schema;
         Draft = options.Draft ?? DetectDraft(schema);
         string baseUri = options.BaseUri ?? string.Empty;
@@ -52,6 +55,8 @@ public sealed partial class JsonSchema {
         var resource = new JsonSchemaResource(JsonSchemaUri.ResourcePart(baseUri), schema);
         _resources[resource.Uri] = resource;
         Discover(schema, resource, 0);
+        _discoveryCancellation = default;
+        cancellationToken.ThrowIfCancellationRequested();
         _root = Compile(schema, resource);
     }
 
@@ -62,17 +67,29 @@ public sealed partial class JsonSchema {
     public JsonData Root { get; }
 
     /// <summary>Parses a schema from JSON text.</summary>
+    /// <param name="text">The schema as JSON text.</param>
+    /// <param name="options">Optional dialect, base URI, reference resolution and limits.</param>
+    /// <param name="cancellationToken">Cancels reading the schema.</param>
     /// <exception cref="FormatException">The text is not JSON.</exception>
     /// <exception cref="JsonSchemaException">The schema is not valid.</exception>
-    public static JsonSchema Parse(string json, JsonSchemaOptions? options = null) => Load(JsonData.Parse(json), options);
+    public static JsonSchema Parse(string text, JsonSchemaOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        JsonData schema = JsonData.Parse(text);
+        return Create(schema, options, cancellationToken);
+    }
 
-    /// <summary>Loads a schema from a JSON value, such as one converted from a YAML document.</summary>
+    /// <summary>Creates a schema from a JSON value, such as one converted from a YAML document.</summary>
+    /// <param name="schema">The schema value: an object or a boolean.</param>
+    /// <param name="options">Optional dialect, base URI, reference resolution and limits.</param>
     /// <exception cref="ArgumentNullException"><paramref name="schema"/> is null.</exception>
     /// <exception cref="JsonSchemaException">The schema is not an object or boolean, a keyword has a value of the wrong type, or <see cref="JsonSchemaOptions.BaseUri"/> is not a valid URI.</exception>
-    public static JsonSchema Load(JsonData schema, JsonSchemaOptions? options = null) {
+    public static JsonSchema From(JsonData schema, JsonSchemaOptions? options = null) => Create(schema, options, default);
+
+    private static JsonSchema Create(JsonData schema, JsonSchemaOptions? options, CancellationToken cancellationToken) {
         if (schema is null) throw new ArgumentNullException(nameof(schema));
         if (schema.Kind is not (JsonDataKind.Object or JsonDataKind.Boolean)) throw new JsonSchemaException("A schema must be an object or a boolean, not " + JsonData.Describe(schema.Kind) + ".");
-        return new JsonSchema(schema, options?.Clone() ?? new JsonSchemaOptions());
+        cancellationToken.ThrowIfCancellationRequested();
+        return new JsonSchema(schema, options?.Clone() ?? new JsonSchemaOptions(), cancellationToken);
     }
 
     /// <summary>Validates a value, reporting every finding up to <see cref="JsonSchemaOptions.MaxErrors"/>.</summary>
@@ -109,6 +126,7 @@ public sealed partial class JsonSchema {
     /// <summary>Registers embedded resources and anchors, walking only keywords whose values are schemas.</summary>
     private void Discover(JsonData data, JsonSchemaResource resource, int depth) {
         if (data.Kind != JsonDataKind.Object) return;
+        _discoveryCancellation.ThrowIfCancellationRequested();
         // Values nest at most JsonData.MaxNesting levels, so this guards against a broken invariant rather than
         // leaving deeper resources unregistered.
         if (depth > JsonData.MaxNesting) throw new JsonSchemaException("The schema nests deeper than " + JsonData.MaxNesting.ToString(CultureInfo.InvariantCulture) + " levels.");

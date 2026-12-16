@@ -315,7 +315,7 @@ public sealed class ReaderDetectionTests {
                 result.Diagnostics,
                 item => item.Code == "input-kind-mismatch");
             Assert.Equal(OfficeDocumentDiagnosticCategory.Detection, diagnostic.Category);
-            Assert.Equal(OfficeDocumentDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.True(diagnostic.IsRecoverable);
             Assert.Equal("Text", diagnostic.Attributes["extensionKind"]);
             Assert.Equal("Markdown", diagnostic.Attributes["contentKind"]);
@@ -425,7 +425,7 @@ public sealed class ReaderDetectionTests {
             OfficeDocumentDiagnostic diagnostic = Assert.Single(
                 result.Diagnostics,
                 item => item.Code == "input-kind-detected");
-            Assert.Equal(OfficeDocumentDiagnosticSeverity.Information, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
             Assert.Equal(OfficeDocumentDiagnosticCategory.Detection, diagnostic.Category);
             Assert.Equal("Markdown", diagnostic.Attributes["contentKind"]);
         } finally {

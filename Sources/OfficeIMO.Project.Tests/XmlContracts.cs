@@ -143,7 +143,6 @@ public class XmlContracts {
         Assert.Throws<InvalidDataException>(() => ProjectDocument.Parse(Wrap("<Tasks><Task><UID>1</UID></Task><Task><UID>1</UID></Task></Tasks>")));
         Assert.Equal(nameof(ProjectLoadOptions.MaxInputBytes), Assert.Throws<OfficeLimitExceededException>(() => ProjectDocument.Parse(Wrap(TaskXml()), new ProjectLoadOptions { MaxInputBytes = 8 })).LimitName);
         Assert.ThrowsAny<Exception>(() => ProjectDocument.Parse(Wrap("<a><b><c/></b></a>"), new ProjectLoadOptions { MaxDepth = 2 }));
-        Assert.Throws<NotSupportedException>(() => ProjectDocument.Parse(Wrap(""), new ProjectLoadOptions { PackageSecurity = new OfficePackageSecurityOptions() }));
         Assert.Throws<OperationCanceledException>(() => ProjectDocument.Parse(Wrap(TaskXml()), cancellationToken: new CancellationToken(true)));
         using var document = ProjectDocument.Parse(Wrap(TaskXml()));
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToXml(new ProjectSaveOptions { MaxOutputBytes = 8 })).LimitName);

@@ -26,7 +26,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             bool ambiguousContainer = containers.Length != 1;
             if (ambiguousContainer) {
                 _customShowsAreEditable = false;
-                AddDiagnostic("ppt-custom-show-list", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-custom-show-list", OfficeDiagnosticSeverity.Warning,
                     "The document has multiple named-show lists; only the first can be projected and all remain preserve-only.",
                     containers[0].Offset);
             }
@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptRecord container = containers[0];
             if (container.Version != 0x0F || container.Instance != 0) {
                 _customShowsAreEditable = false;
-                AddDiagnostic("ppt-custom-show-list", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-custom-show-list", OfficeDiagnosticSeverity.Warning,
                     "The named-show list has an invalid record header and remains preserve-only.",
                     container.Offset);
                 return;
@@ -44,7 +44,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     _customShowsAreEditable = false;
                     if (options.ReportUnsupportedContent) {
                         AddDiagnostic("ppt-custom-show-child",
-                            PptDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             $"The named-show list contains unexpected record 0x{child.Type:X4}; it remains preserve-only.",
                             child.Offset);
                     }
@@ -68,7 +68,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 }
                 _customShowsAreEditable = false;
                 AddDiagnostic("ppt-custom-show-name",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Named show '{duplicate.Key}' occurs more than once; its actions are ambiguous and remain preserve-only.",
                     duplicate.First().RecordOffset);
             }
@@ -86,7 +86,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
         private LegacyPptCustomShow? TryReadCustomShow(LegacyPptRecord container,
             bool inheritedStructuralLoss, LegacyPptImportOptions options) {
             if (container.Version != 0x0F || container.Instance != 0) {
-                AddDiagnostic("ppt-custom-show", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-custom-show", OfficeDiagnosticSeverity.Warning,
                     "A named show has an invalid record header and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -104,7 +104,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (names.Length != 1 || names[0].Version != 0
                 || (names[0].PayloadLength & 1) != 0) {
                 AddDiagnostic("ppt-custom-show-name",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A named show has no unique valid Unicode name and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -112,7 +112,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             string name = names[0].ReadUtf16Text().TrimEnd('\0');
             if (name.Length == 0 || name.IndexOf('\0') >= 0) {
                 AddDiagnostic("ppt-custom-show-name",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A named show has an empty or invalid name and remains preserve-only.",
                     names[0].Offset);
                 structurallyLossy = true;
@@ -124,7 +124,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 if (slides.Version != 0 || slides.Instance != 0
                     || (slides.PayloadLength & 3) != 0) {
                     AddDiagnostic("ppt-custom-show-slides",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         $"Named show '{name}' has a malformed slide-id array and remains preserve-only.",
                         slides.Offset);
                     structurallyLossy = true;
@@ -135,13 +135,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 }
             } else if (slideAtoms.Length > 1) {
                 AddDiagnostic("ppt-custom-show-slides",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Named show '{name}' has multiple slide-id arrays and remains preserve-only.",
                     container.Offset);
             }
             if (structurallyLossy && options.ReportUnsupportedContent) {
                 AddDiagnostic("ppt-custom-show-preserve-only",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Named show '{name}' contains unsupported record structure and remains preserve-only.",
                     container.Offset);
             }
@@ -158,7 +158,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 show.MarkUnresolvedSlides();
                 _customShowsAreEditable = false;
                 AddDiagnostic("ppt-custom-show-slide-missing",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Named show '{show.Name}' references {missing.Length} missing slide identifier(s); those entries are ignored during projection.",
                     show.RecordOffset);
             }

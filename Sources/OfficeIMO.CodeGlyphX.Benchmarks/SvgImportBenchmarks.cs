@@ -18,7 +18,7 @@ public class SvgImportBenchmarks {
 
     [Benchmark]
     public OfficeDrawing ImportSvg() {
-        if (!OfficeSvgDrawingReader.TryRead(_svg, out OfficeDrawing? drawing, out _) || drawing is null) {
+        if (!OfficeSvgDrawingReader.TryRead(_svg, out OfficeDrawing? drawing) || drawing is null) {
             throw new InvalidOperationException($"Could not import benchmark scenario '{Scenario}'.");
         }
         return drawing;

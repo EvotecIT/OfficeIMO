@@ -141,7 +141,7 @@ Export-OfficeDocumentImage [-Text] <string> [-OutputPath] <string> -From <string
 
 ## DESCRIPTION
 Inputs that would share image names in OutputDirectory, such as report.docx and report.xlsx, are refused before anything
-is written unless AutoRename numbers them. SavedPath on each result is the file that was written.
+is written unless AutoRename numbers them. OutputPath on each result is the file that was written.
 
 ## EXAMPLES
 
@@ -490,7 +490,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Drawing.OfficeImageExportResult`
+- `OfficeIMO.OfficeImageExportResult`
 
 ## RELATED LINKS
 

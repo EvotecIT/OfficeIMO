@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
                 if (diagnostics.Count >= maximumDiagnostics) break;
                 diagnostics.Add(new ExcelMutationDiagnostic(
                     "openxml-validation",
-                    ExcelMutationDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     issue.Message,
                     issue.PartName));
             }

@@ -1684,7 +1684,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(
                     recordedRequests.Where(request => request.Uri.Host == "www.googleapis.com"),
                     request => Assert.Contains("supportsAllDrives=false", request.Uri.Query, StringComparison.Ordinal));
-                Assert.DoesNotContain(result.Report.Notices, n => n.Feature == "DrivePlacement" && n.Severity >= OfficeIMO.GoogleWorkspace.TranslationSeverity.Warning);
+                Assert.DoesNotContain(result.Report.Notices, n => n.Feature == "DrivePlacement" && n.Severity >= OfficeDiagnosticSeverity.Warning);
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);
@@ -2011,7 +2011,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(GoogleWorkspaceFailureKind.TokenAcquisition, exception.FailureKind);
                 Assert.IsType<HttpRequestException>(exception.InnerException);
                 Assert.Contains(exception.Report.Notices, n =>
-                    n.Severity == TranslationSeverity.Error
+                    n.Severity == OfficeDiagnosticSeverity.Error
                     && n.Feature == "Authentication"
                     && n.Message.Contains("token endpoint unavailable", StringComparison.Ordinal)
                     && n.Message.Contains("https://www.googleapis.com/auth/spreadsheets", StringComparison.Ordinal));

@@ -73,7 +73,7 @@ Describe 'Excel workbook replacement' {
         $rows.Count | Should -Be 2
         $saved = [OfficeIMO.Excel.ExcelDocument]::Load($path)
         try {
-            $saved.Properties.Creator | Should -Be 'Finance'
+            $saved.Properties.Author | Should -Be 'Finance'
             $saved.ApplicationProperties.Company | Should -Be 'Contoso'
             $saved.Properties.Title | Should -Be 'Capacity'
         } finally { $saved.Dispose() }

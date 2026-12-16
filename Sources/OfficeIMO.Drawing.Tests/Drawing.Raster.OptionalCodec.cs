@@ -24,8 +24,8 @@ public sealed class DrawingRasterOptionalCodecTests {
         Assert.Equal(OfficeColor.Red, image!.GetPixel(8, 8));
 
         var svgCodec = new Codec { MutateInput = true };
-        var drawing = new OfficeDrawing(16, 16).AddImageWithInterpolation(bytes, "image/webp",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), interpolate: false);
+        var drawing = new OfficeDrawing(16, 16).AddImage(bytes, "image/webp",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), new OfficeDrawingImageOptions { Interpolate = false });
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Pixel, imageCodec: svgCodec);
         var embedded = System.Xml.Linq.XElement.Parse(svg).Descendants()
             .Single(element => element.Name.LocalName == "image").Attribute("href")!.Value;
@@ -78,9 +78,9 @@ public sealed class DrawingRasterOptionalCodecTests {
         Assert.Equal(1, codec.Calls);
 
         var svgCodec = new Codec { Size = 1 };
-        var drawing = new OfficeDrawing(16, 16).AddImageWithInterpolation(
+        var drawing = new OfficeDrawing(16, 16).AddImage(
             Convert.FromBase64String(IndependentAnimatedWebp), "image/webp",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), new OfficeDrawingImageOptions { Interpolate = false });
         Assert.Throws<InvalidOperationException>(() => OfficeDrawingSvgExporter.ToSvg(
             drawing, 1D, OfficeSvgSizeUnit.Pixel, imageCodec: svgCodec));
         Assert.Equal(1, svgCodec.Calls);
@@ -130,8 +130,8 @@ public sealed class DrawingRasterOptionalCodecTests {
             && x.LossKind == OfficeConversionLossKind.Omission);
         if (codec != null) Assert.Equal(1, codec.Calls);
 
-        var nearest = new OfficeDrawing(16, 16).AddImageWithInterpolation(bytes, "image/webp",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), interpolate: false);
+        var nearest = new OfficeDrawing(16, 16).AddImage(bytes, "image/webp",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), new OfficeDrawingImageOptions { Interpolate = false });
         var svgCodec = invalidCodecDimensions ? new Codec { Size = 1 } : null;
         var svgResult = nearest.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, ImageCodec = svgCodec, BackgroundColor = OfficeColor.Transparent });
         Assert.Contains(svgResult.Diagnostics, x => x.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback
@@ -166,8 +166,8 @@ public sealed class DrawingRasterOptionalCodecTests {
     [Fact]
     public void InspectedCallerSuccessRetainsProvenanceDiagnostic() {
         byte[] bytes = Convert.FromBase64String(IndependentAnimatedWebp);
-        var drawing = new OfficeDrawing(16, 16).AddImageWithInterpolation(bytes, "image/webp",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), interpolate: false);
+        var drawing = new OfficeDrawing(16, 16).AddImage(bytes, "image/webp",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 16, 16)), new OfficeDrawingImageOptions { Interpolate = false });
         foreach (var format in new[] { OfficeImageExportFormat.Png, OfficeImageExportFormat.Svg }) {
             var result = drawing.ToImage(new OfficeImageExportOptions { Format = format, ImageCodec = new Codec() });
             Assert.Contains(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec);

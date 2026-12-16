@@ -100,7 +100,7 @@ public sealed class PublisherStoryHyphenationTests {
             run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor,
             run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
                 AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId
-            } }, original.Alignment, original.LineHeight, original.Margins, original.Indent, original.LineHeightFactor).WithTabStops(original.TabStops);
+            } }, original.Alignment, original.LineSpacing, original.Margins, original.Indent).WithTabStops(original.TabStops);
         document.SetStoryAutomaticHyphenation(story.Id, false);
         document.ReplaceStoryParagraphs(story.Id, new[] { paragraph });
         PublisherTextFrame frame = Assert.Single(document.Pages[0].TextFrames);

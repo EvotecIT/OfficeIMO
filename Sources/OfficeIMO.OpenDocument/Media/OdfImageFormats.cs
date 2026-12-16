@@ -41,7 +41,7 @@ internal static class OdfImageFormats {
     }
 
     internal static bool TryGetFormat(string? mediaType, out OfficeImageFormat format) {
-        format = OfficeImageInfo.FromMimeType(mediaType);
+        format = OfficeImageInfo.FromContentType(mediaType);
         return TryGetExtension(format, out _);
     }
 

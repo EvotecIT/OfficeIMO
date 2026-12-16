@@ -77,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.PositionStaticAnchorFallback,
                 "An automatic positioned inset used the containing-block start because its static flow anchor was unavailable.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 HtmlRenderStyleResolver.DescribeSource(request.Element),
                 "position=" + request.Style.Position);
         }

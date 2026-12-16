@@ -159,9 +159,9 @@ public sealed partial class OdgPage {
 
     private static OfficeRichTextParagraph IntrinsicLineLabelParagraph(OfficeRichTextParagraph paragraph) {
         var intrinsic = paragraph.Label == null ? new OfficeRichTextParagraph(paragraph.Runs,
-            OfficeTextAlignment.Left, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor) :
-            new OfficeRichTextParagraph(paragraph.Runs, paragraph.Label, OfficeTextAlignment.Left,
-                paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor);
+            OfficeAlignment.Left, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent) :
+            new OfficeRichTextParagraph(paragraph.Runs, paragraph.Label, OfficeAlignment.Left,
+                paragraph.LineSpacing, paragraph.Margins, paragraph.Indent);
         return paragraph.TabStops == null ? intrinsic : intrinsic.WithTabStops(paragraph.TabStops);
     }
 }

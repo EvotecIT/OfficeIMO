@@ -37,7 +37,7 @@ public sealed class DrawingBinaryContractTests {
         // The explicit five-value type protects the signature embedded in released Pdf assemblies.
         (double Left, double Top, double Right, double Bottom, bool HasInk) bounds =
             canvas.MeasurePositionedTextBounds("A", 20, 20, 40, 40, 20, new OfficeFontInfo("Ink", 20), 10,
-                OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
+                OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
                 OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextDirection.Auto);
 
         Assert.True(bounds.HasInk);

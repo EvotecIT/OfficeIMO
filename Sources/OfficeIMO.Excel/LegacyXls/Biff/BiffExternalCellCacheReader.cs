@@ -12,7 +12,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics) {
             if (currentExternalReference == null) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xct-orphaned",
                     "An XCT external cell cache record appeared before a SupBook supporting link.",
                     recordOffset: record.Offset,
@@ -22,7 +22,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (record.Payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xct-short",
                     "An XCT external cell cache record was too short to parse.",
                     recordOffset: record.Offset,
@@ -41,7 +41,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     sheetName = currentExternalReference.SheetNames[rawSheetIndex];
                 } else {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-xct-sheet-index-invalid",
                         "An XCT external cell cache record references a sheet index outside the preceding SupBook sheet table.",
                         recordOffset: record.Offset,
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics) {
             if (currentCache == null) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-crn-orphaned",
                     "A CRN external cell cache record appeared before an XCT cache section.",
                     recordOffset: record.Offset,
@@ -73,7 +73,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 ReadCrnCore(record, currentCache);
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-crn-invalid",
                     $"A CRN external cell cache record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,

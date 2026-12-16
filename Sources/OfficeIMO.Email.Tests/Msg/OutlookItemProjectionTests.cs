@@ -302,7 +302,7 @@ public sealed class OutlookItemProjectionTests {
 
     private static EmailDocument Read(byte[] bytes) {
         EmailReadResult result = new EmailDocumentReader().ReadDocument(bytes);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         return result.Document;
     }
 

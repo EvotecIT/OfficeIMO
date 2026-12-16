@@ -178,10 +178,10 @@ public partial class Word {
         using var source = WordDocument.Create();
         WordTable table = source.CreateTable(1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].AddChart(OfficeChartType.ColumnClustered,
-            new OfficeIMO.Drawing.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("MovedSeries", new[] { 1d, 2d }) }));
+            new OfficeIMO.OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("MovedSeries", new[] { 1d, 2d }) }));
         using var destination = WordDocument.Create();
         destination.AddParagraph("Own").AddChart(OfficeChartType.ColumnClustered,
-            new OfficeIMO.Drawing.OfficeChartData(new[] { "C", "D" }, new[] { new OfficeSeries("OwnSeries", new[] { 3d, 4d }) }));
+            new OfficeIMO.OfficeChartData(new[] { "C", "D" }, new[] { new OfficeSeries("OwnSeries", new[] { 3d, 4d }) }));
 
         destination.InsertTableAfter(destination.AddParagraph("Anchor"), table);
         byte[] saved = destination.ToBytes();

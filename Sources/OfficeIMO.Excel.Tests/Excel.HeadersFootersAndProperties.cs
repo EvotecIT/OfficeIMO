@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests
                 // Set workbook info via fluent
                 {
                     doc.Properties.Title = "Roundtrip Title";
-                    doc.Properties.Creator = "Roundtrip Author";
+                    doc.Properties.Author = "Roundtrip Author";
                     doc.ApplicationProperties.Company = "Roundtrip Co";
                     doc.ApplicationProperties.ApplicationName = "OfficeIMO.Excel";
                     doc.Properties.Keywords = "test,excel,header,footer";
@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests
             using (var verify = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             {
                 Assert.Equal("Roundtrip Title", verify.Properties.Title);
-                Assert.Equal("Roundtrip Author", verify.Properties.Creator);
+                Assert.Equal("Roundtrip Author", verify.Properties.Author);
                 Assert.Equal("Roundtrip Co", verify.ApplicationProperties.Company);
                 var summary = verify.Sheets.FirstOrDefault(s => s.Name == "Summary");
                 Assert.NotNull(summary);
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests
                 var vmlPart = sheetPart.VmlDrawingParts.FirstOrDefault();
                 Assert.NotNull(vmlPart);
                 var imagePart = Assert.Single(vmlPart!.ImageParts);
-                Assert.Equal(OfficeImageInfo.GetMimeType(OfficeImageFormat.Jpeg), imagePart.ContentType);
+                Assert.Equal(OfficeImageInfo.GetContentType(OfficeImageFormat.Jpeg), imagePart.ContentType);
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests
                 using (var doc = ExcelDocument.Create(filePath))
                 {
                     var sheet = doc.AddSheet("Sheet1");
-                    await sheet.PageSetup.Header.Center.SetImageFromUrlAsync(url, new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true });
+                    await sheet.PageSetup.Header.Center.SetImageFromUrlAsync(url, new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
                     doc.Save();
                 }
             } finally {
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests
                 using (var doc = ExcelDocument.Create(filePath))
                 {
                     var sheet = doc.AddSheet("Sheet1");
-                    await sheet.PageSetup.Footer.Center.SetImageFromUrlAsync(url, new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true });
+                    await sheet.PageSetup.Footer.Center.SetImageFromUrlAsync(url, new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
                     doc.Save();
                 }
             } finally {

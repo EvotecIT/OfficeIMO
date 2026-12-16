@@ -13,25 +13,17 @@ namespace OfficeIMO.Tests {
             var sharedData = new OfficeChartData(
                 new[] { "Q1", "Q2", "Q3" },
                 new[] {
-                    new OfficeSeries(
-                        "Adoption",
-                        new[] { 42d, 55d, 68d },
-                        xValues: null,
-                        color: null,
-                        pointColors: null,
-                        showMarkers: false,
-                        showInLegend: true,
-                        renderKind: OfficeChartType.ColumnClustered),
-                    new OfficeSeries(
-                        "Conversion",
-                        new[] { 3.2d, 5.1d, 8.4d },
-                        xValues: null,
-                        color: null,
-                        pointColors: null,
-                        showMarkers: true,
-                        showInLegend: true,
-                        renderKind: OfficeChartType.Line,
-                        axisGroup: OfficeChartAxisGroup.Secondary)
+                    new OfficeSeries("Adoption", new[] { 42d, 55d, 68d }) {
+                        ShowMarkers = false,
+                        ShowInLegend = true,
+                        ChartType = OfficeChartType.ColumnClustered
+                    },
+                    new OfficeSeries("Conversion", new[] { 3.2d, 5.1d, 8.4d }) {
+                        ShowMarkers = true,
+                        ShowInLegend = true,
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    }
                 });
 
             using (var document = ExcelDocument.Create(filePath)) {
@@ -66,12 +58,12 @@ namespace OfficeIMO.Tests {
                     snapshot.Data.Series,
                     series => {
                         Assert.Equal("Adoption", series.Name);
-                        Assert.Equal(OfficeChartType.ColumnClustered, series.RenderKind ?? snapshot.ChartType);
+                        Assert.Equal(OfficeChartType.ColumnClustered, series.ChartType ?? snapshot.ChartType);
                         Assert.Equal(OfficeChartAxisGroup.Primary, series.AxisGroup);
                     },
                     series => {
                         Assert.Equal("Conversion", series.Name);
-                        Assert.Equal(OfficeChartType.Line, series.RenderKind ?? snapshot.ChartType);
+                        Assert.Equal(OfficeChartType.Line, series.ChartType ?? snapshot.ChartType);
                         Assert.Equal(OfficeChartAxisGroup.Secondary, series.AxisGroup);
                     });
             }
@@ -81,13 +73,15 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelCharts_HorizontalSharedContractPreservesSecondaryAxis() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.HorizontalSecondary.xlsx");
             var sharedData = new OfficeChartData(new[] { "North", "South" }, new[] {
-                new OfficeSeries("Primary", new[] { 42D, 55D },
-                    xValues: null, color: null, pointColors: null, showMarkers: true,
-                    renderKind: OfficeChartType.BarClustered),
-                new OfficeSeries("Secondary", new[] { 4.2D, 5.5D },
-                    xValues: null, color: null, pointColors: null, showMarkers: true,
-                    renderKind: OfficeChartType.BarClustered,
-                    axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Primary", new[] { 42D, 55D }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.BarClustered
+                },
+                new OfficeSeries("Secondary", new[] { 4.2D, 5.5D }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.BarClustered,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             });
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -108,7 +102,7 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelCharts_SharedScatterUsesExplicitXValuesWithDisplayLabels() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.ScatterLabels.xlsx");
             var sharedData = new OfficeChartData(new[] { "Discovery", "Delivery" }, new[] {
-                new OfficeSeries("Actual", new[] { 10D, 14D }, new[] { 1.25D, 2.75D })
+                new OfficeSeries("Actual", new[] { 10D, 14D }) { XValues = new[] { 1.25D, 2.75D } }
             });
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -143,14 +137,20 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelCharts_SharedContractPersistsAuthoredSeriesStyles() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.Styles.xlsx");
             var sharedData = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-                new OfficeSeries("Styled", new[] { 12D, 18D }, xValues: null,
-                    color: OfficeColor.Parse("#2563EB"),
-                    pointColors: new OfficeColor?[] { OfficeColor.Parse("#DC2626"), OfficeColor.Parse("#16A34A") },
-                    showMarkers: true, connectLine: true, markerSize: OfficeLength.Inches(0.125) + OfficeLength.Points(0.5),
-                    markerShape: OfficeChartMarkerShape.Diamond,
-                    markerOutlineColor: OfficeColor.Parse("#111827"), markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(1.5D),
-                    strokeWidth: global::OfficeIMO.OfficeLength.Points(2.25D), strokeDashStyle: OfficeStrokeDashStyle.Dash,
-                    showInLegend: false, renderKind: OfficeChartType.Line)
+                new OfficeSeries("Styled", new[] { 12D, 18D }) {
+                    Color = OfficeColor.Parse("#2563EB"),
+                    PointColors = new OfficeColor?[] { OfficeColor.Parse("#DC2626"), OfficeColor.Parse("#16A34A") },
+                    ShowMarkers = true,
+                    ShowInLegend = false,
+                    ConnectLine = true,
+                    MarkerSize = OfficeLength.Inches(0.125) + OfficeLength.Points(0.5),
+                    MarkerShape = OfficeChartMarkerShape.Diamond,
+                    MarkerOutlineColor = OfficeColor.Parse("#111827"),
+                    MarkerOutlineWidth = global::OfficeIMO.OfficeLength.Points(1.5D),
+                    StrokeWidth = global::OfficeIMO.OfficeLength.Points(2.25D),
+                    StrokeDashStyle = OfficeStrokeDashStyle.Dash,
+                    ChartType = OfficeChartType.Line
+                }
             });
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -194,9 +194,11 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelCharts_SharedContractClampsMarkerSizeToChartSchemaLimit() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.MarkerSize.xlsx");
             var sharedData = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-                new OfficeSeries("Trend", new[] { 12D, 18D }, xValues: null,
-                    color: null, pointColors: null, showMarkers: true, markerSize: global::OfficeIMO.OfficeLength.Points(300),
-                    renderKind: OfficeChartType.Line)
+                new OfficeSeries("Trend", new[] { 12D, 18D }) {
+                    ShowMarkers = true,
+                    MarkerSize = global::OfficeIMO.OfficeLength.Points(300),
+                    ChartType = OfficeChartType.Line
+                }
             });
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -217,15 +219,21 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelCharts_SharedComboStylesMatchNativeSeriesIndexes() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelCharts.SharedContract.InterleavedStyles.xlsx");
             var sharedData = new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-                new OfficeSeries("Columns A", new[] { 12D, 18D }, null,
-                    OfficeColor.Parse("#DC2626"), null, showMarkers: false,
-                    renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Trend", new[] { 14D, 20D }, null,
-                    OfficeColor.Parse("#16A34A"), null, showMarkers: true,
-                    renderKind: OfficeChartType.Line),
-                new OfficeSeries("Columns B", new[] { 10D, 16D }, null,
-                    OfficeColor.Parse("#2563EB"), null, showMarkers: false,
-                    renderKind: OfficeChartType.ColumnClustered)
+                new OfficeSeries("Columns A", new[] { 12D, 18D }) {
+                    Color = OfficeColor.Parse("#DC2626"),
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.ColumnClustered
+                },
+                new OfficeSeries("Trend", new[] { 14D, 20D }) {
+                    Color = OfficeColor.Parse("#16A34A"),
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line
+                },
+                new OfficeSeries("Columns B", new[] { 10D, 16D }) {
+                    Color = OfficeColor.Parse("#2563EB"),
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.ColumnClustered
+                }
             });
 
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
@@ -249,14 +257,27 @@ namespace OfficeIMO.Tests {
             ExcelChart chart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(
                 new[] { "Q1", "Q2" },
                 new[] {
-                    new OfficeSeries("Columns", new[] { 1D, 2D }).WithRenderKind(OfficeChartType.ColumnClustered),
-                    new OfficeSeries("Trend", new[] { 2D, 3D }).WithRenderKind(OfficeChartType.Line)
+                    new OfficeSeries("Columns", new[] { 1D, 2D }) {
+                        ChartType = OfficeChartType.ColumnClustered,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Trend", new[] { 2D, 3D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 5 });
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() => chart.UpdateData(
                 new OfficeChartData(new[] { "Q1", "Q2" }, new[] {
-                    new OfficeSeries("Scatter", new[] { 2D, 4D }, new[] { 1D, 2D }).WithRenderKind(OfficeChartType.Scatter),
-                    new OfficeSeries("Line", new[] { 3D, 5D }).WithRenderKind(OfficeChartType.Line)
+                    new OfficeSeries("Scatter", new[] { 2D, 4D }) {
+                        XValues = new[] { 1D, 2D },
+                        ChartType = OfficeChartType.Scatter,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    },
+                    new OfficeSeries("Line", new[] { 3D, 5D }) {
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Primary
+                    }
                 })));
 
             Assert.Equal("Scatter charts cannot be combined with other chart types.", exception.Message);

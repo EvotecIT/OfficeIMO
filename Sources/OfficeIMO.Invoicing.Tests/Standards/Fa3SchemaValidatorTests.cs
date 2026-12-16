@@ -42,7 +42,7 @@ public class Fa3SchemaValidatorTests {
         document.Descendants(ns + "P_2").Single().Remove();
         Fa3SchemaValidationResult result = validator.Validate(System.Text.Encoding.UTF8.GetBytes(document.ToString()));
         Assert.Equal(InvoiceValidationStatus.Invalid, result.Status);
-        Assert.Contains(result.Diagnostics, item => item.Code == "XSD" && item.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(result.Diagnostics, item => item.Code == "XSD" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.False(validator.Validate(System.Text.Encoding.UTF8.GetBytes("<unknown />")).IsValid);
         Assert.False(validator.Validate(System.Text.Encoding.UTF8.GetBytes("<!DOCTYPE Faktura [<!ENTITY x 'expanded'>]><Faktura>&x;</Faktura>")).IsValid);
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();

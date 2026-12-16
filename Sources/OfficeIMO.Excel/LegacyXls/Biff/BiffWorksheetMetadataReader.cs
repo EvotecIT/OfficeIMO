@@ -11,7 +11,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort value = BiffRecordReader.ReadUInt16(record.Payload, 0);
             if (value != 0 && value != 1) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-gridset-value-unexpected",
                     $"The GRIDSET record contains unexpected value {value}.",
                     sheetName: sheetName,

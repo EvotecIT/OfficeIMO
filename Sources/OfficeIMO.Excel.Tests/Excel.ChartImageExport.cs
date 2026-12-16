@@ -13,7 +13,8 @@ namespace OfficeIMO.Tests;
 public sealed class ExcelChartImageExportTests {
     [Fact]
     public void RangeSvgDrawsChartTextAsPathsWhenRequested() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
         using var book = ExcelDocument.Create();
         ExcelSheet sheet = book.AddSheet("Report");
@@ -26,7 +27,7 @@ public sealed class ExcelChartImageExportTests {
         string Svg(bool paths) {
             var options = new ExcelImageExportOptions { Gridlines = null, SvgTextAsPaths = paths };
             options.Fonts.Add("OfficeIMO Path Font", fontBytes);
-            options.Fonts.Add("OfficeIMO Path Font", fontBytes, OfficeFontStyle.Bold);
+            options.Fonts.Add("OfficeIMO Path Font", fontBytes, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
             return Encoding.UTF8.GetString(sheet.Range("A1:F12").ToImage(options.WithFormat(OfficeImageExportFormat.Svg)).Bytes);
         }
 
@@ -71,8 +72,11 @@ public sealed class ExcelChartImageExportTests {
         var sheet = book.AddSheet("Results");
         var chart = sheet.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100D }),
-            new OfficeSeries("Ratio", new[] { 1D }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1D }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1 });
         const string chartNamespace = "http://schemas.openxmlformats.org/drawingml/2006/chart";
         OfficeXmlNode chartSpace = Assert.Single(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.Drawings)

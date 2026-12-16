@@ -94,7 +94,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(
                 result.Diagnostics,
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced &&
-                    diagnostic.Source == "Data!pageSetup");
+                    diagnostic.Location == "Data!pageSetup");
             Assert.InRange((double)result.Width / result.Height, 8.4D / 11D, 8.6D / 11D);
         }
 

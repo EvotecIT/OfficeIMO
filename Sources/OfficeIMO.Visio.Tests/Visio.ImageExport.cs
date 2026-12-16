@@ -77,7 +77,7 @@ public class VisioImageExport {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' " + rootAttributes + ">" +
                      "<style>" + styleSheet + "</style><defs><clipPath id='left'><rect width='5' height='10'/></clipPath></defs>" +
                      "<rect width='10' height='10' fill='red'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -93,7 +93,7 @@ public class VisioImageExport {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' clip-path='url(#left)'>" +
                            "<defs><clipPath id='left' clipPathUnits='objectBoundingBox'><rect width='.5' height='1'/></clipPath></defs>" +
                            "<rect width='100' height='100' fill='red'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
             diagnostics, "root-object-clip.svg", default, out OfficeRasterImage? image));
@@ -111,7 +111,7 @@ public class VisioImageExport {
                      "<rect width='10' height='10' fill='red'/>" +
                      string.Concat(Enumerable.Repeat("</g>", depth)) +
                      "</svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         bool rendered = VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg),
@@ -158,7 +158,7 @@ public class VisioImageExport {
             ("clip", nestedClip),
             ("gradient", gradient.ToString())
         }) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             bool rendered = VisioSvgPreviewRasterizer.TryRasterize(
                 Encoding.UTF8.GetBytes(scenario.Svg), null, null, null, null, null,
                 diagnostics, "recursive.svg", default, out OfficeRasterImage? image);
@@ -182,7 +182,7 @@ public class VisioImageExport {
             svg.Append("<rect width='1' height='1'/>");
         }
         svg.Append("</svg>");
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.False(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg.ToString()), null, null, null, null, null,
@@ -200,7 +200,7 @@ public class VisioImageExport {
             svg.Append(".rule").Append(index).Append("{fill:red}");
         }
         svg.Append("</style><rect class='rule0' width='10' height='10'/></svg>");
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.False(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg.ToString()), null, null, null, null, null,
@@ -219,7 +219,7 @@ public class VisioImageExport {
         for (int index = 0; index < 66; index++) css.Append('}');
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><style>" +
                      css + "</style><rect width='10' height='10'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.False(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -235,7 +235,7 @@ public class VisioImageExport {
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><defs><clipPath id='c'>");
         for (int index = 0; index <= 100000; index++) svg.Append("<g/>");
         svg.Append("</clipPath></defs><rect width='10' height='10' clip-path='url(#c)'/></svg>");
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.False(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg.ToString()), null, null, null, null, null,
@@ -251,7 +251,7 @@ public class VisioImageExport {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<rect width='10' height='10' fill='red' filter='url(#blur)'/>" +
                            "</svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         bool rendered = VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg),
@@ -282,7 +282,7 @@ public class VisioImageExport {
             : string.Empty;
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" + style +
                      "<text x='1' y='5'><tspan " + textSpanAttributes + ">x</tspan></text></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -298,7 +298,7 @@ public class VisioImageExport {
         var svg = new StringBuilder("<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><text x='1' y='5'>");
         for (int index = 0; index < 100001; index++) svg.Append("<tspan>x</tspan>");
         svg.Append("</text></svg>");
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.False(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg.ToString()), null, null, null, null, null,
@@ -313,7 +313,7 @@ public class VisioImageExport {
     public void EmbeddedSvgPreviewReportsUnsupportedTextChildren() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<text><textPath href='#path'>unsupported</textPath></text></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.False(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -327,7 +327,7 @@ public class VisioImageExport {
     public void EmbeddedSvgPreviewTreatsTextAnchorsAsSupportedContainers() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<text x='1' y='5'><a href='https://example.test/'><tspan>x</tspan></a></text></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -353,7 +353,7 @@ public class VisioImageExport {
     public void EmbeddedSvgPreviewReportsCssVisualEffects(string styleDefinition, string rectangleAttributes) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                      styleDefinition + "<rect width='10' height='10' fill='red' " + rectangleAttributes + "/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -369,7 +369,7 @@ public class VisioImageExport {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<style>.unused { filter: url(#blur); } [data-unused] { mask: url(#mask); }</style>" +
                            "<rect width='10' height='10' fill='red'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -386,7 +386,7 @@ public class VisioImageExport {
                            "xmlns:xlink='http://www.w3.org/1999/xlink' width='10' height='10'>" +
                            "<style>[href] { filter: url(#blur); }</style>" +
                            "<rect xlink:href='#source' width='10' height='10' fill='red'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -416,7 +416,7 @@ public class VisioImageExport {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<style>@supports (display: grid) { rect { display:none; } }</style>" +
                            "<rect width='10' height='10' fill='red'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -432,7 +432,7 @@ public class VisioImageExport {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<style>rect { fill:blue; } @layer themed { rect { fill:red; } }</style>" +
                            "<rect width='10' height='10'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -472,7 +472,7 @@ public class VisioImageExport {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                      "<style>" + selector + " { filter: url(#blur); }</style>" +
                      "<rect width='10' height='10' fill='red' " + rectangleAttributes + "/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -514,7 +514,7 @@ public class VisioImageExport {
     public void EmbeddedSvgPreviewHonorsCssEffectOverrides(string styleDefinition, string rectangleAttributes) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                      styleDefinition + "<rect width='10' height='10' fill='red' " + rectangleAttributes + "/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -533,7 +533,7 @@ public class VisioImageExport {
         string rectangleAttributes) {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                      styleDefinition + "<rect width='10' height='10' fill='red' " + rectangleAttributes + "/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -570,7 +570,7 @@ public class VisioImageExport {
                      "<rect width='1' height='1' fill='blue'/>" +
                      "<g visibility='hidden' filter='url(#blur)'>" +
                      "<rect width='10' height='10' fill='red' " + childAttributes + "/></g></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -586,7 +586,7 @@ public class VisioImageExport {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<metadata><producer>OfficeIMO</producer></metadata>" +
                            "<rect width='10' height='10' fill='red'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -600,7 +600,7 @@ public class VisioImageExport {
     public void EmbeddedSvgPreviewReportsLossWhenOnlyUnsupportedContentIsVisible() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<foreignObject width='10' height='10'/></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.False(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -614,7 +614,7 @@ public class VisioImageExport {
     public void EmbeddedSvgPreviewTreatsAnchorContainersAsSupportedGroups() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
                            "<a href='https://example.test/'><rect width='10' height='10' fill='red'/></a></svg>";
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
@@ -688,7 +688,7 @@ public class VisioImageExport {
         if (format == OfficeImageExportFormat.Svg) {
             Assert.Contains("<svg", Encoding.UTF8.GetString(result.Bytes), StringComparison.Ordinal);
         } else {
-            Assert.Equal(format.GetMimeType(), OfficeImageReader.Identify(result.Bytes).MimeType);
+            Assert.Equal(format.GetContentType(), OfficeImageReader.Identify(result.Bytes).ContentType);
         }
     }
 
@@ -734,7 +734,7 @@ public class VisioImageExport {
 
             Assert.Equal(1, report.ItemsWritten);
             byte[] bytes = File.ReadAllBytes(Path.Combine(folder, "Second.webp"));
-            Assert.Equal("image/webp", OfficeImageReader.Identify(bytes).MimeType);
+            Assert.Equal("image/webp", OfficeImageReader.Identify(bytes).ContentType);
             Assert.True(File.Exists(Path.Combine(folder, "Second.webp")));
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
@@ -769,9 +769,9 @@ public class VisioImageExport {
         page.AddDiamond(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), "Choice");
         var options = new VisioImageExportOptions { Scale = 0.5D, Supersampling = 1 };
 
-        Assert.Equal("image/jpeg", OfficeImageReader.Identify(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Jpeg, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).MimeType);
-        Assert.Equal("image/tiff", OfficeImageReader.Identify(document.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Tiff, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).MimeType);
-        Assert.Equal("image/webp", OfficeImageReader.Identify(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Webp, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).MimeType);
+        Assert.Equal("image/jpeg", OfficeImageReader.Identify(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Jpeg, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).ContentType);
+        Assert.Equal("image/tiff", OfficeImageReader.Identify(document.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Tiff, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).ContentType);
+        Assert.Equal("image/webp", OfficeImageReader.Identify(page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Webp, Scale = options.Scale, Supersampling = options.Supersampling }).Bytes).ContentType);
         var imageOptions5 = new VisioImageExportOptions();
         imageOptions5.Scale = 0.5D;
         imageOptions5.Format = OfficeImageExportFormat.Svg;
@@ -807,7 +807,7 @@ public class VisioImageExport {
 
         OfficeImageExportResult result = document.ToImage(options.WithFormat(OfficeImageExportFormat.Jpeg));
 
-        Assert.Equal("image/jpeg", OfficeImageReader.Identify(result.Bytes).MimeType);
+        Assert.Equal("image/jpeg", OfficeImageReader.Identify(result.Bytes).ContentType);
         Assert.Contains((byte)0xC2, result.Bytes);
     }
 
@@ -824,7 +824,8 @@ public class VisioImageExport {
 
     [Fact]
     public void SharedFontsDriveVisioRasterAndAreEmbeddedInSvgWithoutSubstitution() {
-        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        string? fontPath = font?.SourcePath;
         if (font == null || string.IsNullOrWhiteSpace(fontPath)) return;
 
         using MemoryStream package = new();

@@ -164,7 +164,7 @@ internal sealed partial class OlmStoreReader {
     private void AddIgnoredArchiveEntryDiagnostic(ZipArchiveEntry entry, string code, string message, string location) {
         _diagnostics.Add(IsXmlEntry(entry)
             ? EmailStoreDiagnostic.CatalogOmission(code, message, location)
-            : new EmailStoreDiagnostic(code, message, EmailStoreDiagnosticSeverity.Warning, location));
+            : new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, location));
     }
 
     private void IndexEmptyMessageFolder(string normalizedPath) {
@@ -203,12 +203,12 @@ internal sealed partial class OlmStoreReader {
             } else {
                 _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OLM_XML_UNSUPPORTED",
                     "This XML entry is outside the supported OLM item collections and was not projected.",
-                    EmailStoreDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             }
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.EmailStore && _isolateItemFailures &&
                                                                  exception.LimitName != nameof(EmailStoreReaderOptions.MaxItemCount)) {
             AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_XML_INVALID", exception.Message,
-                EmailStoreDiagnosticSeverity.Error, location));
+                OfficeDiagnosticSeverity.Error, location));
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is XmlException || exception is InvalidDataException ||
@@ -216,7 +216,7 @@ internal sealed partial class OlmStoreReader {
             AddFailure(new EmailStoreDiagnostic(
                 "EMAIL_STORE_OLM_XML_INVALID",
                 exception.Message,
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 location));
         }
     }
@@ -246,7 +246,7 @@ internal sealed partial class OlmStoreReader {
                 // A rejected record leaves the archive's attachment allowance as it found it.
                 _totalAttachmentBytes = attachmentBytes;
                 AddFailure(new EmailStoreDiagnostic("EMAIL_STORE_OLM_ITEM_UNREADABLE", exception.Message,
-                    EmailStoreDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
                 index++;
                 continue;
             }

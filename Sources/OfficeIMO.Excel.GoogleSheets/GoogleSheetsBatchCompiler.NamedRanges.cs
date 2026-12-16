@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             report.Add(
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "NamedRanges",
                 $"Sheet-scoped Excel name '{namedRange.SheetName}!{namedRange.Name}' was emitted as spreadsheet-scoped Google Sheets name '{target}'.",
                 code: "SHEETS.NAMED_RANGE.QUALIFIED",

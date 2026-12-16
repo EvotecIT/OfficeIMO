@@ -1580,7 +1580,7 @@ public partial class PdfFontFamilyTests {
         Assert.Equal("OfficeIMO.Word.Pdf", warning.Converter);
         Assert.Equal("unsupported-text-glyph", warning.Code);
         Assert.Equal("word:paragraph[1]", warning.Source);
-        Assert.Equal(PdfConversionWarningSeverity.Error, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
     }
 
     [Fact]
@@ -1718,7 +1718,7 @@ public partial class PdfFontFamilyTests {
         var report = new PdfConversionReport();
         report.AddTextShapingDiagnostics(diagnostics, "OfficeIMO.Word.Pdf");
         PdfConversionWarning warning = Assert.Single(report.Warnings, item => item.Code == "unsupported-complex-script-shaping");
-        Assert.Equal(PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.Equal(PdfLayoutDiagnosticKind.SimplifiedContent, warning.LayoutDiagnostic!.Kind);
         Assert.Equal("Arabic", warning.Details["script"]);
     }
@@ -1739,9 +1739,9 @@ public partial class PdfFontFamilyTests {
         Assert.Contains("WinAnsiEncoding", exception.Message, StringComparison.Ordinal);
         PdfConversionWarning shapingWarning = Assert.Single(report.Warnings, item => item.Code == "unsupported-complex-script-shaping");
         PdfConversionWarning bidiWarning = Assert.Single(report.Warnings, item => item.Code == "unsupported-bidirectional-text-layout");
-        Assert.Equal(PdfConversionWarningSeverity.Warning, shapingWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, shapingWarning.Severity);
         Assert.Equal(PdfLayoutDiagnosticKind.SimplifiedContent, bidiWarning.LayoutDiagnostic!.Kind);
-        Assert.Contains(report.Warnings, item => item.Code == "unsupported-text-glyph" && item.Severity == PdfConversionWarningSeverity.Error);
+        Assert.Contains(report.Warnings, item => item.Code == "unsupported-text-glyph" && item.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1788,7 +1788,7 @@ public partial class PdfFontFamilyTests {
         PdfConversionWarning warning = Assert.Single(report.Warnings);
         Assert.Equal("OfficeIMO.Word.Pdf", warning.Converter);
         Assert.Equal("unsupported-opentype-cff-font", warning.Code);
-        Assert.Equal(PdfConversionWarningSeverity.Error, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
         Assert.Equal("OpenType/CFF", warning.Details["format"]);
         Assert.Equal("OfficeIMO CFF", warning.Details["fontName"]);
     }
@@ -2591,7 +2591,7 @@ public partial class PdfFontFamilyTests {
         Assert.Equal("missing-embedded-font-fallback-glyph", warning.Code);
         Assert.Equal("OfficeIMO.Word.Pdf", warning.Converter);
         Assert.Equal("word:paragraph[12]", warning.Source);
-        Assert.Equal(PdfConversionWarningSeverity.Error, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
     }
 
     [Fact]
@@ -2612,7 +2612,7 @@ public partial class PdfFontFamilyTests {
             .Paragraph(paragraph => {
                 paragraph.RunDefaults.Bold = true;
                 paragraph.RunDefaults.Italic = true;
-                paragraph.RunDefaults.UnderlineStyle = global::OfficeIMO.Drawing.OfficeTextDecorationStyle.Single;
+                paragraph.RunDefaults.UnderlineStyle = global::OfficeIMO.OfficeTextDecorationStyle.Single;
                 paragraph.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(13);
                 paragraph.RunDefaults.Color = global::OfficeIMO.OfficeColor.FromRgb(10, 20, 30);
                 paragraph.AddFallbackText(fallbackSet, "Invoice Cafe", "word:paragraph[9]");

@@ -36,7 +36,7 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     public bool DiagnosticsTruncated { get; }
 
     /// <summary>True when at least one error diagnostic was emitted.</summary>
-    public bool HasErrors => NativeDiagnostics.Any(item => item.Severity == EmailStoreDiagnosticSeverity.Error);
+    public bool HasErrors => NativeDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Category-preserving Store write diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

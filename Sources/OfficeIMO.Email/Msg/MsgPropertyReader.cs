@@ -16,7 +16,7 @@ internal static class MsgPropertyReader {
         var result = new List<MapiProperty>();
         if (!compound.Streams.TryGetValue(propertyPath, out byte[]? propertyStream)) {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTIES_MISSING",
-                "The required MSG property stream is missing.", EmailDiagnosticSeverity.Error, prefix));
+                "The required MSG property stream is missing.", OfficeDiagnosticSeverity.Error, prefix));
             encoding = inheritedEncoding ?? MapiStringEncodingContext.Resolve(Array.Empty<byte>(), 0, null);
             return result;
         }
@@ -25,7 +25,7 @@ internal static class MsgPropertyReader {
             kind == MsgPropertyStreamKind.EmbeddedMessage ? 24 : 8;
         if (propertyStream.Length < headerLength) {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTIES_TRUNCATED",
-                "The MSG property stream header is truncated.", EmailDiagnosticSeverity.Error, propertyPath));
+                "The MSG property stream header is truncated.", OfficeDiagnosticSeverity.Error, propertyPath));
             encoding = inheritedEncoding ?? MapiStringEncodingContext.Resolve(Array.Empty<byte>(), 0, null);
             return result;
         }
@@ -35,7 +35,7 @@ internal static class MsgPropertyReader {
             bool hasNonZeroTail = propertyStream.Skip(completeLength).Any(value => value != 0);
             if (hasNonZeroTail) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTIES_MISALIGNED",
-                    "The MSG property stream has a trailing nonzero partial entry.", EmailDiagnosticSeverity.Warning, propertyPath));
+                    "The MSG property stream has a trailing nonzero partial entry.", OfficeDiagnosticSeverity.Warning, propertyPath));
             }
         }
 
@@ -65,7 +65,7 @@ internal static class MsgPropertyReader {
                     } else {
                         state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_STREAM_MISSING",
                             string.Concat("Property stream ", valueName, " is missing."),
-                            EmailDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
+                            OfficeDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
                     }
                 } else {
                     raw = MsgBinary.Slice(propertyStream, offset + 8, 8);
@@ -74,7 +74,7 @@ internal static class MsgPropertyReader {
             } catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is OverflowException) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_INVALID",
                     string.Concat("Property 0x", tag.ToString("X8", CultureInfo.InvariantCulture), " could not be decoded: ", ex.Message),
-                    EmailDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
+                    OfficeDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
             }
 
             bool attachmentPayload = MapiKnownProperties.PidTag.AttachData.MatchesIdentity(propertyId) &&
@@ -151,7 +151,7 @@ internal static class MsgPropertyReader {
                 if (!compound.Streams.TryGetValue(itemPath, out byte[]? itemBytes)) {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_MULTIVALUE_STREAM_MISSING",
                         string.Concat("Multiple-value stream ", itemName, " is missing."),
-                        EmailDiagnosticSeverity.Warning, itemPath, OfficeConversionLossKind.Omission));
+                        OfficeDiagnosticSeverity.Warning, itemPath, OfficeConversionLossKind.Omission));
                     values[index] = Array.Empty<byte>();
                     continue;
                 }
@@ -159,7 +159,7 @@ internal static class MsgPropertyReader {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_MULTIVALUE_LENGTH_MISMATCH",
                         string.Concat("Declared length ", declaredLength.ToString(CultureInfo.InvariantCulture),
                             " differs from stream length ", itemBytes.Length.ToString(CultureInfo.InvariantCulture), "."),
-                        EmailDiagnosticSeverity.Warning, itemPath));
+                        OfficeDiagnosticSeverity.Warning, itemPath));
                 }
                 state.CountDecodedBytes(itemBytes.Length);
                 values[index] = DecodeScalar(scalarType, itemBytes, encoding, state, itemPath) ?? Array.Empty<byte>();

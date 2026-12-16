@@ -120,8 +120,8 @@ public sealed class OfficeConverterOutputSecurityTests {
             string assets = Path.Combine(directory, "assets"); Directory.CreateDirectory(assets);
             string sidecar = Path.Combine(assets, "01-chart.svg");
             using (var source = WordDocument.Create(input)) {
-                var chart = source.AddChart(OfficeChartType.Bar,
-                    new OfficeChartData(new List<string> { "Q1", "Q2" }, new[] { new OfficeSeries("Series", new double[] { 10, 20 }, null, OfficeColor.CornflowerBlue) }),
+                var chart = source.AddChart(OfficeChartType.BarClustered,
+                    new OfficeChartData(new List<string> { "Q1", "Q2" }, new[] { new OfficeSeries("Series", new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue } }),
                     new OfficeChartOptions { Title = "Chart", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 source.Save();
             }

@@ -28,7 +28,7 @@ internal static class PublisherQuillParagraphStyleWriter {
             var copy = new byte[span.Length]; Buffer.BlockCopy(source.Bytes, span.Offset, copy, 0, span.Length); return copy;
         }
         OfficeTextTabStops? tabs = after.TabStops;
-        bool aligned = after.Alignment is OfficeTextAlignment.Center or OfficeTextAlignment.Right;
+        bool aligned = after.Alignment is OfficeAlignment.Center or OfficeAlignment.Right;
         if (tabs == null || before.TabStops == null || tabs.DefaultInterval != before.TabStops.DefaultInterval
             || tabs.Origin != -after.Margins.Left || tabs.AlignWithParagraph != aligned
             || tabs.Stops.Any(stop => stop.Alignment != OfficeTextTabAlignment.Left || stop.Character != "."
@@ -43,8 +43,8 @@ internal static class PublisherQuillParagraphStyleWriter {
         if (before.Alignment != after.Alignment) {
             if (fields.Any(field => field.Id == 4 && field.Value is not (0 or 1 or 2 or 6))) return null;
             ushort alignment = after.Alignment switch {
-                OfficeTextAlignment.Left => 0, OfficeTextAlignment.Right => 1, OfficeTextAlignment.Center => 2,
-                OfficeTextAlignment.Justify => 6, _ => ushort.MaxValue
+                OfficeAlignment.Left => 0, OfficeAlignment.Right => 1, OfficeAlignment.Center => 2,
+                OfficeAlignment.Justify => 6, _ => ushort.MaxValue
             };
             if (alignment == ushort.MaxValue || !Set(4, 0x12, UInt16(4, alignment))) return null;
         }

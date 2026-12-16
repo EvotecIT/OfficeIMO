@@ -23,7 +23,7 @@ internal static partial class OfficeDrawingTextLayout {
             for (int i = 0; i < measured.LineCount; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeRichTextLine natural = PlaceParagraphLine(paragraph, measured, measured.Line(i), i, 0D,
-                    width, wrap, OfficeTextAlignment.Left, measure);
+                    width, wrap, OfficeAlignment.Left, measure);
                 areaWidth = Math.Max(areaWidth, natural.OffsetX + natural.Width + measured.Margins.Right);
             }
         }
@@ -45,13 +45,14 @@ internal static partial class OfficeDrawingTextLayout {
                     OfficeTextBlockRenderer.ResolveRichTextRenderLineHeight(line, measured.Layout.LineHeight);
                 if (i == 0 && measured.Label != null && !line.ContentHeight.HasValue && !paragraph.LineHeight.HasValue)
                     lineHeight = Math.Max(lineHeight, measured.Label.Height);
+                if (paragraph.MinimumLineHeight is double minimumLineHeight) lineHeight = Math.Max(lineHeight, minimumLineHeight * scale);
                 if (lines.Count >= OfficeTextLayoutEngine.MaximumLayoutLines ||
                     usedHeight + (line.ContentHeight ?? lineHeight) > height + .000001D &&
                     !(allowFirstLineOverflow && !hasText && (paragraph.Label == null || measured.Label != null))) {
                     clipped = true; paragraphTruncated = true; break;
                 }
                 OfficeRichTextLine placed = PlaceParagraphLine(paragraph, measured, line, i, lineHeight, areaWidth,
-                    wrap, paragraph.Alignment, measure);
+                    wrap, paragraph.DirectionalAlignment, measure);
                 lines.Add(placed.WithPlacement(placed.Segments, lineHeight, placed.OffsetX + areaLeft));
                 usedHeight += lineHeight; hasText = true;
                 terminalAdvance = lineHeight - (line.ContentHeight ?? lineHeight);

@@ -15,10 +15,10 @@ namespace OfficeIMO.Examples.Word {
                 var paragraphToTest = document.AddParagraph("Test showing adding chart right to existing paragraph");
 
                 document.AddParagraph("This is a bar chart 1");
-                var barChart1 = document.AddChart(OfficeChartType.Column, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green),
-                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7"))
+                var barChart1 = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(categories, new[] {
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green },
+                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") }
                 }), new OfficeChartOptions { Title = "New title" });
 
                 Console.WriteLine("Title: " + barChart1.Title);
@@ -29,9 +29,9 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
 
                 document.AddParagraph("This is a bar chart 2");
-                var barChart2 = document.AddChart(OfficeChartType.Bar, new OfficeChartData(new[] { "Food" }, new[] {
-                    new OfficeSeries("USA", new double[] { 15 }, null, Color.Aqua),
-                    new OfficeSeries("Poland", new double[] { 11 }, null, Color.Blue)
+                var barChart2 = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new[] { "Food" }, new[] {
+                    new OfficeSeries("USA", new double[] { 15 }) { Color = Color.Cyan },
+                    new OfficeSeries("Poland", new double[] { 11 }) { Color = Color.Blue }
                 }), new WordChartOptions { RoundedCorners = true });
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
@@ -54,9 +54,9 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("Adding a line chart as required 1");
 
                 var lineChart = document.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7")),
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green)
+                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") },
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green }
                 }));
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
@@ -64,26 +64,26 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("Adding a line chart as required 2");
 
                 var lineChart2 = document.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("USA", new double[] { 10, 35, 50, 50 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7")),
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green)
+                    new OfficeSeries("USA", new double[] { 10, 35, 50, 50 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") },
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green }
                 }));
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
 
                 // adding charts to paragraphs directly
                 var paragraph = document.AddParagraph("This is a bar chart - but assigned to paragraph 1");
-                var barChart3 = paragraph.AddChart(OfficeChartType.Column, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green),
-                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7"))
+                var barChart3 = paragraph.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(categories, new[] {
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green },
+                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") }
                 }));
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
 
                 var paragraph1 = document.AddParagraph("This is a bar chart - but assigned to paragraph 2");
-                var barChart5 = paragraph1.AddChart(OfficeChartType.Bar,
-                    new OfficeChartData(new[] { "Food" }, new[] { new OfficeSeries("USA", new double[] { 15 }, null, Color.Aqua) }),
+                var barChart5 = paragraph1.AddChart(OfficeChartType.BarClustered,
+                    new OfficeChartData(new[] { "Food" }, new[] { new OfficeSeries("USA", new double[] { 15 }) { Color = Color.Cyan } }),
                     new WordChartOptions { RoundedCorners = true });
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
@@ -94,55 +94,58 @@ namespace OfficeIMO.Examples.Word {
 
                 var paragraph3 = document.AddParagraph("Adding a line chart as required 1 - but assigned to paragraph");
                 var lineChart3 = paragraph3.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7")),
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green)
+                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") },
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green }
                 }));
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
 
                 var paragraph4 = document.AddParagraph("Adding a line chart as required 2 - but assigned to paragraph");
                 var lineChart4 = paragraph4.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7")),
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green)
+                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") },
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green }
                 }));
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
 
                 // let's add chart to first paragraph
                 var lineChart5 = paragraphToTest.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7")),
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green)
+                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") },
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green }
                 }));
 
                 Console.WriteLine("Charts count: " + document.Sections[0].Charts.Count);
 
                 var table = document.AddTable(3, 3);
-                var barChart4 = table.Rows[0].Cells[0].Paragraphs[0].AddChart(OfficeChartType.Column, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("Brazil", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green),
-                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7"))
+                var barChart4 = table.Rows[0].Cells[0].Paragraphs[0].AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(categories, new[] {
+                    new OfficeSeries("Brazil", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green },
+                    new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") }
                 }));
 
                 var areaChart = document.AddChart(OfficeChartType.Area, new OfficeChartData(categories, new[] {
-                    new OfficeSeries("Brazil", new double[] { 100, 1, 18, 230 }, null, OfficeIMO.OfficeColor.Brown),
-                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, OfficeIMO.OfficeColor.Green),
-                    new OfficeSeries("USA", new double[] { 10, 305, 18, 23 }, null, OfficeIMO.OfficeColor.Parse("#3F64D7"))
+                    new OfficeSeries("Brazil", new double[] { 100, 1, 18, 230 }) { Color = OfficeIMO.OfficeColor.Brown },
+                    new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = OfficeIMO.OfficeColor.Green },
+                    new OfficeSeries("USA", new double[] { 10, 305, 18, 23 }) { Color = OfficeIMO.OfficeColor.Parse("#3F64D7") }
                 }), new OfficeChartOptions { Title = "AreaChart" });
                 areaChart.AddLegend(OfficeChartLegendPosition.Top);
 
                 var scatterChart = document.AddChart(OfficeChartType.Scatter,
-                    new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Data", new double[] { 3, 2, 1 }, new double[] { 1, 2, 3 }, OfficeIMO.OfficeColor.Red) }),
+                    new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Data", new double[] { 3, 2, 1 }) {
+                        XValues = new double[] { 1, 2, 3 },
+                        Color = OfficeIMO.OfficeColor.Red
+                    } }),
                     new OfficeChartOptions { Title = "Scatter chart" });
 
                 var radarChart = document.AddChart(OfficeChartType.Radar,
-                    new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 1, 5, 3, 2 }, null, OfficeIMO.OfficeColor.Blue) }),
+                    new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 1, 5, 3, 2 }) { Color = OfficeIMO.OfficeColor.Blue } }),
                     new OfficeChartOptions { Title = "Radar chart" });
 
                 var bar3d = document.AddChart(OfficeChartType.Column3DClustered,
-                    new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }, null, OfficeIMO.OfficeColor.DarkOrange) }),
+                    new OfficeChartData(categories, new[] { new OfficeSeries("USA", new double[] { 5, 2, 3, 4 }) { Color = OfficeIMO.OfficeColor.DarkOrange } }),
                     new OfficeChartOptions { Title = "Bar3D chart" });
 
                 var pie3d = document.AddChart(OfficeChartType.Pie3D,

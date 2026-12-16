@@ -101,6 +101,6 @@ namespace OfficeIMO.OpenXml.Internal {
         }
 
         private static OfficeChartType SharedPlotKind(OfficeChartData data, OfficeChartType defaultKind) =>
-            data.Series.FirstOrDefault()?.RenderKind ?? defaultKind;
+            data.Series.FirstOrDefault()?.ChartType ?? defaultKind;
     }
 }

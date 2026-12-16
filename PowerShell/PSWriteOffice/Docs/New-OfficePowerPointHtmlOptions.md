@@ -11,7 +11,7 @@ Creates native PowerPoint-to-HTML settings for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePowerPointHtmlOptions [-Profile <PowerPointHtmlExportProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-IncludeHiddenSlides] [-NoNotes] [-NoTables] [-IncludeHiddenShapes] [-NoExtractionProof] [-NoMasterInventory] [-Heading <OfficeHeadingMode>] [-SlideHeadings <OfficeHeadingMode>] [-NoRenderDiagnostics] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [<CommonParameters>]
+New-OfficePowerPointHtmlOptions [-Profile <PowerPointHtmlExportProfile>] [-Theme <OfficeThemeInput>] [-Title <string>] [-IncludeHiddenSlides] [-NoNotes] [-NoTables] [-IncludeHiddenShapes] [-NoExtractionProof] [-NoMasterInventory] [-Heading <OfficeHeadingMode>] [-SlideHeadings <OfficeHeadingMode>] [-NoRenderDiagnostics] [-Style <OfficeHtmlStyle>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -231,7 +231,7 @@ Accept wildcard characters: False
 Layout style of the built-in stylesheet; WordLike is the default.
 
 ```yaml
-Type: OfficeVisualThemeKind
+Type: OfficeHtmlStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report

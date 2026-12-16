@@ -14,4 +14,12 @@
       <AdditionalFiles Include="$(MSBuildProjectDirectory)/PublicAPI/$(TargetFramework)/PublicAPI.Shipped.txt" />
     </ItemGroup>
   </Target>
+  <!-- Symbols that exist only on one framework (for example span and buffer-writer overloads) go in
+       PublicAPI/<framework>/PublicAPI.Unshipped.txt, which the analyzer reads next to the shared file. -->
+  <Target Name="SelectOfficeIMOFrameworkUnshippedApi" BeforeTargets="CoreCompile"
+          Condition="'$(OfficeIMOTrackPublicApi)' == 'true' And Exists('$(MSBuildProjectDirectory)/PublicAPI/$(TargetFramework)/PublicAPI.Unshipped.txt')">
+    <ItemGroup>
+      <AdditionalFiles Include="$(MSBuildProjectDirectory)/PublicAPI/$(TargetFramework)/PublicAPI.Unshipped.txt" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -166,7 +166,7 @@ internal static class PdfBenchmarkRunner {
             "1-12",
             12,
             new PdfImageExportOptions {
-                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+                Format = global::OfficeIMO.OfficeImageExportFormat.Svg,
                 MaxOutputs = 12,
                 ContinueOnError = false
             });
@@ -177,7 +177,7 @@ internal static class PdfBenchmarkRunner {
             "1-4",
             4,
             new PdfImageExportOptions {
-                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+                Format = global::OfficeIMO.OfficeImageExportFormat.Png,
                 MaxOutputWidth = 512,
                 MaxOutputHeight = 512,
                 MaxOutputs = 4,

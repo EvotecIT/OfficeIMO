@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
         public void TypedLineChartsPreserveExplicitMarkersAndOtherwiseUseTheTheme(bool explicitMarkers) {
             double[] values = { 1D, 2D, 3D };
             OfficeSeries series = explicitMarkers
-                ? new OfficeSeries("Sales", values, null, null, null, true)
+                ? new OfficeSeries("Sales", values) { ShowMarkers = true }
                 : new OfficeSeries("Sales", values);
             using ExcelDocument document = ExcelDocument.Create();
             document.AddSheet("Sales").AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] { series }), new ExcelChartOptions { Row = 1, Column = 1 });

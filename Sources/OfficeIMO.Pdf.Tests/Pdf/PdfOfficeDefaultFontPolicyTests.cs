@@ -118,7 +118,7 @@ public class PdfOfficeDefaultFontPolicyTests {
         }).ToBytes();
 
         PdfConversionWarning cost = Assert.Single(report.Warnings, warning => warning.Code == "font-embedding-cost");
-        Assert.Equal(PdfConversionWarningSeverity.Information, cost.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, cost.Severity);
         Assert.Equal(OfficeConversionLossKind.None, cost.LossKind);
         Assert.Equal(font.Length, int.Parse(cost.Details["originalFontBytes"], CultureInfo.InvariantCulture));
         Assert.Equal("subset-truetype", cost.Details["embeddingMode"]);

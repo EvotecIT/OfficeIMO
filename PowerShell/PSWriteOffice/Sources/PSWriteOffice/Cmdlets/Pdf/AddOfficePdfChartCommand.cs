@@ -37,6 +37,7 @@ public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
     /// <summary>Type for this operation.</summary>
     [Parameter(ParameterSetName = "Context")]
     [Parameter(ParameterSetName = "Document")]
+    [OfficeChartTypeTransformation]
     public OfficeChartType Type { get; set; }
     /// <summary>Title for this operation.</summary>
     [Parameter(ParameterSetName = "Context")]
@@ -90,7 +91,12 @@ public sealed class AddOfficePdfChartCommand : OfficeCmdlet {
 
     private void ComposeChart(object[] rows) {
         var data = PSWriteOffice.Services.OfficeChartDataBuilder.Build(rows, Category!, Value!, Type);
-        var snapshot = new OfficeChartSnapshot(Title ?? "Chart", Title, Type, data, Width ?? OfficeLength.Points(450), Height ?? OfficeLength.Points(270));
+        var snapshot = new OfficeChartSnapshot(Type, data) {
+            Name = Title ?? "Chart",
+            Title = Title,
+            Width = Width ?? OfficeLength.Points(450),
+            Height = Height ?? OfficeLength.Points(270)
+        };
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
         var document = PdfCommandUtilities.ComposeContent(this, Document, ParameterSetName, "Document",
             content => content.Drawing(drawing, Alignment, style: new PdfDrawingStyle { AlternativeText = AlternativeText }));

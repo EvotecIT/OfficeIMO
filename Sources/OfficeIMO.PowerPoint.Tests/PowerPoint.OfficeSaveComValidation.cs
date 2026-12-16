@@ -199,7 +199,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
             Width = OfficeLength.Points(560), Height = OfficeLength.Points(340)
         };
         foreach (OfficeChartType type in new[] { OfficeChartType.ColumnClustered, OfficeChartType.Line, OfficeChartType.Doughnut,
-                     OfficeChartType.Bar, OfficeChartType.Area }) {
+                     OfficeChartType.BarClustered, OfficeChartType.Area }) {
             PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.TitleOnly);
             Placeholder(slide, PowerPointPlaceholderType.Title, type + " chart");
             slide.AddChart(type, data, options);
@@ -209,11 +209,16 @@ public sealed class PowerPointOfficeSaveComValidationTests {
             new OfficeChartData(quarters, new[] { new OfficeSeries("Share", new[] { 40d, 25d, 20d, 15d }) }), options);
 
         var combo = new OfficeChartData(quarters, new[] {
-            new OfficeSeries("Adoption", new[] { 28D, 43D, 61D, 72D }, null, null, null,
-                showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-            new OfficeSeries("Conversion", new[] { 6.2D, 7.8D, 9.6D, 11.4D }, null, null, null,
-                showMarkers: true, markerSize: OfficeLength.Points(8), renderKind: OfficeChartType.Line,
-                axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Adoption", new[] { 28D, 43D, 61D, 72D }) {
+                ShowMarkers = false,
+                ChartType = OfficeChartType.ColumnClustered
+            },
+            new OfficeSeries("Conversion", new[] { 6.2D, 7.8D, 9.6D, 11.4D }) {
+                ShowMarkers = true,
+                MarkerSize = OfficeLength.Points(8),
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
         presentation.AddSlide(PowerPointSlideLayoutType.Blank).AddChart(OfficeChartType.ColumnClustered, combo, options);
         presentation.Save();

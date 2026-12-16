@@ -123,7 +123,7 @@ public sealed class OneNoteFileHeader {
     internal void AddDiagnostic(string code, string message, long? offset = null) {
         _diagnostics.Add(new OneNoteDiagnostic {
             Code = code,
-            Severity = OneNoteDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             Message = message,
             Offset = offset
         });

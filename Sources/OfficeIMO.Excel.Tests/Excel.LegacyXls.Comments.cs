@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsComment comment = Assert.Single(Assert.Single(legacy.Worksheets).Comments);
             Assert.Equal("Bold plain", comment.Text);
             Assert.Collection(

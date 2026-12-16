@@ -26,6 +26,6 @@ internal static class OneNoteEmbeddedAssets {
         }
         if (!OfficeImageReader.TryIdentifyByContent(bytes, image.FileName, out OfficeImageInfo info) ||
             !OfficeImageInfo.IsBrowserPreviewSafeFormat(info.Format)) return null;
-        return "data:" + OfficeImageInfo.GetMimeType(info.Format) + ";base64," + Convert.ToBase64String(bytes);
+        return "data:" + OfficeImageInfo.GetContentType(info.Format) + ";base64," + Convert.ToBase64String(bytes);
     }
 }

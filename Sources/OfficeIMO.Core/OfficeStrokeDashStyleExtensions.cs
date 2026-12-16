@@ -23,6 +23,20 @@ internal static class OfficeStrokeDashStyleExtensions {
                 return new[] { width * 4D, width * 2D, width, width * 2D };
             case OfficeStrokeDashStyle.DashDotDot:
                 return new[] { width * 4D, width * 2D, width, width * 2D, width, width * 2D };
+            case OfficeStrokeDashStyle.LongDash:
+                return new[] { width * 8D, width * 3D };
+            case OfficeStrokeDashStyle.LongDashDot:
+                return new[] { width * 8D, width * 3D, width, width * 3D };
+            case OfficeStrokeDashStyle.LongDashDotDot:
+                return new[] { width * 8D, width * 3D, width, width * 3D, width, width * 3D };
+            case OfficeStrokeDashStyle.SystemDash:
+                return new[] { width * 3D, width };
+            case OfficeStrokeDashStyle.SystemDot:
+                return new[] { width, width };
+            case OfficeStrokeDashStyle.SystemDashDot:
+                return new[] { width * 3D, width, width, width };
+            case OfficeStrokeDashStyle.SystemDashDotDot:
+                return new[] { width * 3D, width, width, width, width, width };
             default:
                 return System.Array.Empty<double>();
         }

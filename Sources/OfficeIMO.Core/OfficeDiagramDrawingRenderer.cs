@@ -35,7 +35,7 @@ internal static class OfficeDiagramDrawingRenderer {
         }
 
         List<NodeBox> nodes = snapshot.Kind switch {
-            OfficeDiagramKind.Hierarchy => LayoutHierarchy(snapshot),
+            OfficeDiagramKind.Hierarchy or OfficeDiagramKind.PictureOrgChart => LayoutHierarchy(snapshot),
             OfficeDiagramKind.Cycle => LayoutCycle(snapshot),
             OfficeDiagramKind.List => LayoutList(snapshot),
             OfficeDiagramKind.Matrix => LayoutMatrix(snapshot),
@@ -226,7 +226,7 @@ internal static class OfficeDiagramDrawingRenderer {
         OfficeDiagramKind kind = snapshot.Kind;
         OfficeColor connectorColor = snapshot.Style?.ConnectorColor
             ?? OfficeColor.FromRgb(100, 116, 139);
-        if (kind == OfficeDiagramKind.Hierarchy) {
+        if (kind is OfficeDiagramKind.Hierarchy or OfficeDiagramKind.PictureOrgChart) {
             for (int index = 1; index < nodes.Count; index++) {
                 AddConnector(drawing, nodes[0], nodes[index],
                     ellipticalNodes: false, connectorColor: connectorColor,
@@ -320,7 +320,7 @@ internal static class OfficeDiagramDrawingRenderer {
                 new OfficeFontInfo(snapshot.Style?.FontFamily ?? "Calibri",
                     fontSize, OfficeFontStyle.Bold),
                 snapshot.Style?.NodeTextColor ?? OfficeColor.White,
-                OfficeTextAlignment.Center, verticalAlignment:
+                OfficeAlignment.Center, verticalAlignment:
                 OfficeTextVerticalAlignment.Center, wrapText: true,
                 shrinkToFit: true);
         }

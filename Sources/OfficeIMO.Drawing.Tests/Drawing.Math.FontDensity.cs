@@ -97,11 +97,10 @@ public sealed class DrawingMathFontDensityTests {
         options.Fonts.FontVariationResolver = request => request.FamilyName == "Probe"
             ? new Dictionary<string, float> { ["wght"] = 700F }
             : variableFallback ? new Dictionary<string, float> { ["wght"] = 300F, ["opsz"] = 36F } : null;
-        options.Fonts.Add("Probe", variable, OfficeFontStyle.Regular,
+        options.Fonts.Add("Probe", variable, OfficeFontFaceDescriptor.Regular,
             new OfficeFontUnicodeRangeSet(new[] { new OfficeFontUnicodeRange(65, 65) }));
         options.Fonts.Add("Fallback", variableFallback ? variable
-            : ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, 65, 66),
-            OfficeFontStyle.Regular, variableFallback
+            : ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, 65, 66), OfficeFontFaceDescriptor.Regular, variableFallback
                 ? new OfficeFontUnicodeRangeSet(new[] { new OfficeFontUnicodeRange(66, 66) })
                 : OfficeFontUnicodeRangeSet.All);
         var runs = options.Fonts.PlanFallbackRuns("AB", "Probe, Fallback");

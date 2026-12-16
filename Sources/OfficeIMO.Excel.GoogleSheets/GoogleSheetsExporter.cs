@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 GoogleWorkspaceDiagnosticsDispatcher.Add(
                     batch.Report,
                     session.Options,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "DrivePlacement",
                     "Drive placement requires a concrete FolderId. Supplying DriveId without FolderId is still treated as diagnostic-only.");
             }
@@ -149,7 +149,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                         cancellationToken).ConfigureAwait(false);
 
                     batch.Report.Add(
-                        TranslationSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "ExistingSpreadsheet",
                         "Existing spreadsheet replacement currently recreates workbook sheets before replaying the OfficeIMO batch.");
 
@@ -305,7 +305,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             if (replace.ConflictMode == GoogleSheetsReplaceConflictMode.RequireMatchingDriveVersion
                 && !replace.ExpectedDriveVersion.HasValue) {
                 report.Add(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "ReplaceConflict",
                     "Destructive spreadsheet replacement requires the Drive version observed by a prior read/import.",
                     code: "SHEETS.REPLACE.EXPECTED_VERSION_REQUIRED",
@@ -327,7 +327,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 string expected = replace.ExpectedDriveVersion!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 string actual = remote.Version?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "<unknown>";
                 report.Add(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "ReplaceConflict",
                     $"Drive version changed from {expected} to {actual}; the spreadsheet was not mutated.",
                     code: "SHEETS.REPLACE.VERSION_CONFLICT",
@@ -342,7 +342,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             report.Add(
-                replace.ConflictMode == GoogleSheetsReplaceConflictMode.Overwrite ? TranslationSeverity.Warning : TranslationSeverity.Info,
+                replace.ConflictMode == GoogleSheetsReplaceConflictMode.Overwrite ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
                 "ReplaceConflict",
                 replace.ConflictMode == GoogleSheetsReplaceConflictMode.Overwrite
                     ? "Destructive replacement was explicitly configured to overwrite the current remote version."
@@ -397,7 +397,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             batch.Report.Add(
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "ValueBatching",
                 $"Wrote {total} sparse value ranges through spreadsheets.values.batchUpdate.",
                 code: "SHEETS.VALUES.BATCH_UPDATE",

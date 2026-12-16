@@ -348,7 +348,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
 
     private static OfficeDocumentDiagnostic BuildOcrNeededDiagnostic(OfficeDocumentOcrCandidate candidate) =>
         new OfficeDocumentDiagnostic {
-            Severity = OfficeDocumentDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             Category = OfficeDocumentDiagnosticCategory.Ocr,
             Code = "ocr-needed",
             Message = candidate.Reason ?? "OCR should be considered for this source region.",

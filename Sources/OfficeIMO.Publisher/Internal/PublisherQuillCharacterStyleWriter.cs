@@ -26,8 +26,8 @@ internal static partial class PublisherQuillCharacterStyleWriter {
         if (extended == null) return null;
         PublisherBlock[] sizes = fields.Where(field => field.Id == 0x0C).ToArray();
         PublisherBlock[] bolds = fields.Where(field => field.Id == 2).ToArray();
-        double nativeSize = Math.Round(after.FontSize * 12700);
-        if (size && (after.FontSize > 1000 || nativeSize <= 0 || after.FontSize != nativeSize / 12700D
+        double nativeSize = Math.Round(after.FontSize.ToPoints() * 12700);
+        if (size && (after.FontSize.ToPoints() > 1000 || nativeSize <= 0 || after.FontSize.ToPoints() != nativeSize / 12700D
                 || sizes.Length > 1 || sizes.Any(field => field.Type != 0x22) || fields.Any(field => field.Id == 0x39))
             || bold && (bolds.Length > 1 || bolds.Any(field => field.Type is not (0x02 or 0x0A)) || fields.Any(field => field.Id == 0x37))) return null;
         if (bold) extended.Add(2, PublisherOplWriter.Boolean(2, after.Bold));

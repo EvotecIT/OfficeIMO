@@ -6,45 +6,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelDocument {
         private HashSet<string> _loadedCustomPropertyNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>
-        /// Sets or replaces a custom workbook property.
-        /// </summary>
-        public void SetCustomDocumentProperty(string name, ExcelCustomProperty property) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(name);
-
-            ArgumentNullException.ThrowIfNull(property);
-
-            CustomProperties[name.Trim()] = property;
-            _customDocumentPropertiesDirty = true;
-            DisqualifyDirectDataSetFastSaveState();
-            MarkPackageDirty();
-        }
-
-        /// <summary>
-        /// Sets or replaces a custom workbook property, inferring the custom property type from the value.
-        /// </summary>
-        public void SetCustomDocumentProperty(string name, object? value) {
-            SetCustomDocumentProperty(name, CreateCustomProperty(value));
-        }
-
-        /// <summary>
-        /// Removes a custom workbook property.
-        /// </summary>
-        public bool RemoveCustomDocumentProperty(string name) {
-            if (string.IsNullOrWhiteSpace(name)) {
-                return false;
-            }
-
-            bool removed = CustomProperties.Remove(name.Trim());
-            if (removed) {
-                _customDocumentPropertiesDirty = true;
-                DisqualifyDirectDataSetFastSaveState();
-                MarkPackageDirty();
-            }
-
-            return removed;
-        }
-
         private const int CustomPropertiesNamespace = OfficeXmlNamespaces.CustomProperties;
         private const string CustomPropertiesContentType = "application/vnd.openxmlformats-officedocument.custom-properties+xml";
 
@@ -59,26 +20,21 @@ namespace OfficeIMO.Excel {
         }
 
         private void RefreshCustomDocumentProperties(OfficeXmlNode root) {
-            var loadedProperties = new Dictionary<string, ExcelCustomProperty>(StringComparer.OrdinalIgnoreCase);
+            var loadedProperties = new Dictionary<string, ExcelCustomPropertyEntry>(StringComparer.OrdinalIgnoreCase);
             _loadedCustomPropertyNames.Clear();
             _customDocumentPropertiesDirty = false;
             foreach (OfficeXmlNode property in root.Children(CustomPropertiesNamespace, "property")) {
                 string? name = property.Attribute("name")?.Trim();
                 if (string.IsNullOrWhiteSpace(name)) continue;
                 try {
-                    var loaded = new ExcelCustomProperty(property);
-                    if (CustomProperties.TryGetValue(name!, out ExcelCustomProperty existing)) {
-                        existing.ReloadFrom(loaded);
-                        loaded = existing;
-                    }
-                    loadedProperties[name!] = loaded;
+                    loadedProperties[name!] = new ExcelCustomPropertyEntry(property);
                     _loadedCustomPropertyNames.Add(name!);
                 } catch (Exception exception) when (exception is FormatException or OverflowException or ArgumentException) {
                     // Malformed optional metadata stays opaque and must not prevent loading.
                 }
             }
 
-            CustomProperties.ReplaceWith(loadedProperties);
+            CustomPropertyStore.ReplaceWith(loadedProperties);
         }
 
         internal bool HasCustomDocumentPropertiesDirty => _customDocumentPropertiesDirty;
@@ -97,8 +53,7 @@ namespace OfficeIMO.Excel {
             CompleteCustomPropertiesSave();
         }
 
-        private bool HasPendingOwnedCustomProperties =>
-            _customDocumentPropertiesDirty || CustomProperties.Values.Any(property => property.HasInPlaceBinaryEdit);
+        private bool HasPendingOwnedCustomProperties => _customDocumentPropertiesDirty;
 
         private void WriteOwnedCustomProperties(OfficeOpcEditablePackage package) {
             if (!HasPendingOwnedCustomProperties) return;
@@ -133,13 +88,13 @@ namespace OfficeIMO.Excel {
                 string? name = property.Attribute("name")?.Trim();
                 if (!string.IsNullOrWhiteSpace(name)) existing[name!] = property;
             }
-            var saved = CustomProperties.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            var saved = CustomPropertyStore.Entries.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(pair => pair.Value.CreateXmlNode(pair.Key, root, existing.TryGetValue(pair.Key, out OfficeXmlNode element) ? element : default))
                 .ToList();
 
             foreach (OfficeXmlNode property in root.Children(CustomPropertiesNamespace, "property").ToList()) {
                 string? name = property.Attribute("name")?.Trim();
-                if (!string.IsNullOrEmpty(name) && (_loadedCustomPropertyNames.Contains(name!) || CustomProperties.ContainsKey(name!))) property.Remove();
+                if (!string.IsNullOrEmpty(name) && (_loadedCustomPropertyNames.Contains(name!) || CustomPropertyStore.ContainsKey(name!))) property.Remove();
             }
 
             var assignedIds = new HashSet<int>(root.Children(CustomPropertiesNamespace, "property").ToList()
@@ -163,79 +118,7 @@ namespace OfficeIMO.Excel {
 
         private void CompleteCustomPropertiesSave() {
             _customDocumentPropertiesDirty = false;
-            _loadedCustomPropertyNames = new HashSet<string>(CustomProperties.Keys, StringComparer.OrdinalIgnoreCase);
-        }
-
-        private static ExcelCustomProperty CreateCustomProperty(object? value) {
-            if (value == null) {
-                return new ExcelCustomProperty(string.Empty);
-            }
-
-            if (value is ExcelCustomProperty customProperty) {
-                return customProperty;
-            }
-
-            if (value is byte[] bytes) {
-                return new ExcelCustomProperty(bytes);
-            }
-
-            if (value is bool boolean) {
-                return new ExcelCustomProperty(boolean);
-            }
-
-            if (value is DateTime dateTime) {
-                return new ExcelCustomProperty(dateTime);
-            }
-
-            if (value is DateTimeOffset dateTimeOffset) {
-                return new ExcelCustomProperty(dateTimeOffset.UtcDateTime);
-            }
-
-            if (TryConvertToInt32(value, out int integer)) {
-                return new ExcelCustomProperty(integer);
-            }
-
-            if (value is long or uint or ulong) {
-                return new ExcelCustomProperty(value, ExcelCustomPropertyType.NumberInteger);
-            }
-
-            if (value is float or double or decimal) {
-                return new ExcelCustomProperty(OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture));
-            }
-
-            return new ExcelCustomProperty(System.Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty);
-        }
-
-        private static bool TryConvertToInt32(object value, out int result) {
-            switch (value) {
-                case byte byteValue:
-                    result = byteValue;
-                    return true;
-                case sbyte sbyteValue:
-                    result = sbyteValue;
-                    return true;
-                case short shortValue:
-                    result = shortValue;
-                    return true;
-                case ushort ushortValue:
-                    result = ushortValue;
-                    return true;
-                case int intValue:
-                    result = intValue;
-                    return true;
-                case long longValue when longValue >= int.MinValue && longValue <= int.MaxValue:
-                    result = (int)longValue;
-                    return true;
-                case uint uintValue when uintValue <= int.MaxValue:
-                    result = (int)uintValue;
-                    return true;
-                case ulong ulongValue when ulongValue <= int.MaxValue:
-                    result = (int)ulongValue;
-                    return true;
-                default:
-                    result = default;
-                    return false;
-            }
+            _loadedCustomPropertyNames = new HashSet<string>(CustomPropertyStore.Keys, StringComparer.OrdinalIgnoreCase);
         }
 
         private void DisqualifyDirectDataSetFastSaveState() {
@@ -246,7 +129,7 @@ namespace OfficeIMO.Excel {
             _materializedDirectDataSetFastSaveModelHasMaterializedWorksheet = false;
         }
 
-        private void MarkCustomDocumentPropertiesChanged() {
+        internal void MarkCustomDocumentPropertiesChanged() {
             _customDocumentPropertiesDirty = true;
             DisqualifyDirectDataSetFastSaveState();
             MarkPackageDirty();

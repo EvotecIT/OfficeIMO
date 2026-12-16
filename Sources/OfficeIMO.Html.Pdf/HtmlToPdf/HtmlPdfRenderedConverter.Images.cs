@@ -112,14 +112,14 @@ internal static partial class HtmlPdfRenderedConverter {
             if (image.FrameLoss != null && _reportedLosses.Add(image)) {
                 _conversionReport!.Add(new PdfCore.PdfConversionWarning(
                     "OfficeIMO.Html.Pdf", HtmlPdfDiagnosticCodes.ImageStaticFrameSelected, "html-image-resource",
-                    image.FrameLoss, PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission));
+                    image.FrameLoss, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
             }
             return image.Resource;
         }
 
         private bool TryPrepare(byte[] bytes, string contentType, out byte[] pdfBytes, out string? frameLoss) {
             frameLoss = null;
-            OfficeImageFormat format = OfficeImageInfo.FromMimeType(contentType);
+            OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
             string extension = OfficeImageInfo.GetDefaultExtension(format);
             if (OfficeImageReader.TryIdentify(bytes, extension, _decodeOptions.CancellationToken, out OfficeImageInfo identified))
                 format = identified.Format;

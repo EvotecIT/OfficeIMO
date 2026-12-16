@@ -115,7 +115,7 @@ public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposab
         try {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposeRequested) != 0, this);
             if (request.Images.Count > 0 && !Profile.SupportsImages) throw new NotSupportedException("Profile does not support images.");
-            if (request.Images.Sum(image => (long)image.ByteLength) > Profile.MaxImageBytes) throw new ArgumentException("Image payload limit exceeded.", nameof(request));
+            if (request.Images.Sum(image => image.Length) > Profile.MaxImageBytes) throw new ArgumentException("Image payload limit exceeded.", nameof(request));
             TreatmentRequest treatment = BuildTreatment(request, copyImages: true);
             if (MeasureRequestCharacters(request) > Profile.MaxRequestCharacters)
                 throw new ArgumentException("Serialized treatment exceeds the profile context budget.", nameof(request));
@@ -142,7 +142,7 @@ public sealed class IntelligenceXOfficeAiExecutor : IOfficeAiExecutor, IDisposab
                 new() { Id = "document-request", MediaType = "application/json", Text = request.InputJson }
             };
             foreach (OfficeAiImage image in request.Images) inputs.Add(new TreatmentInputArtifact {
-                Id = image.Id, Role = "source-image", MediaType = image.MediaType, ImageBytes = copyImages ? image.CopyBytes() : null
+                Id = image.Id, Role = "source-image", MediaType = image.ContentType, ImageBytes = copyImages ? image.ToBytes() : null
             });
             return new TreatmentRequest {
                 Id = request.RequestId, Instructions = request.Instructions,

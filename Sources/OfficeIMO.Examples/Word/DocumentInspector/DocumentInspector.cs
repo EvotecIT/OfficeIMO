@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Word - Remove personal information and check accessibility before sharing");
             string filePath = Path.Combine(folderPath, "Document Inspector.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.Properties.Creator = "Jane Doe";
+                document.Properties.Author = "Jane Doe";
                 document.ApplicationProperties.Company = "Contoso Legal";
                 document.SetDocumentVariable("ClientMatter", "2026-0417");
                 document.AddHeading("Settlement summary", 1);

@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests
             {
                 {
                     doc.Properties.Title = "Report Title";
-                    doc.Properties.Creator = "Alice";
+                    doc.Properties.Author = "Alice";
                     doc.ApplicationProperties.Company = "Contoso";
                     doc.ApplicationProperties.Manager = "Bob";
                     doc.Properties.LastModifiedBy = "Alice";
@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests
             using (var doc = ExcelDocument.Load(filePath))
             {
                 Assert.Equal("Report Title", doc.Properties.Title);
-                Assert.Equal("Alice", doc.Properties.Creator);
+                Assert.Equal("Alice", doc.Properties.Author);
                 Assert.Equal("Alice", doc.Properties.LastModifiedBy);
                 Assert.Equal("Contoso", doc.ApplicationProperties.Company);
                 Assert.Equal("Bob", doc.ApplicationProperties.Manager);

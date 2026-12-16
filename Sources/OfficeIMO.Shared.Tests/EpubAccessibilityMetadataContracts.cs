@@ -67,8 +67,8 @@ public sealed class EpubAccessibilityMetadataContracts {
     [Fact]
     public void DiscoveryDistinguishesRequiredClaimsRecommendationsAndUnsupportedVersion() {
         var book = Book();
-        Assert.Equal(3, Discovery(book).Diagnostics.Count(d => d.Severity == EpubDiagnosticSeverity.Error));
-        Assert.Equal(2, Discovery(book).Diagnostics.Count(d => d.Severity == EpubDiagnosticSeverity.Warning));
+        Assert.Equal(3, Discovery(book).Diagnostics.Count(d => d.Severity == OfficeDiagnosticSeverity.Error));
+        Assert.Equal(2, Discovery(book).Diagnostics.Count(d => d.Severity == OfficeDiagnosticSeverity.Warning));
         book.AccessibilityMetadata(Claims());
         Assert.Equal(EpubPreflightStatus.Passed, Discovery(book).Status);
         Assert.Equal(2, Discovery(book).Diagnostics.Count);

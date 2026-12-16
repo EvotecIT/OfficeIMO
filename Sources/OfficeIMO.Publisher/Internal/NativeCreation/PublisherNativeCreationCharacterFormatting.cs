@@ -27,7 +27,7 @@ internal static class PublisherNativeCreationCharacterFormatting {
             if (index == paragraph.Runs.Count - 1) characters++; // Native paragraph terminator follows the last run's style.
             byte[] font = PublisherOplWriter.Nested(0x24, 0x8A, FontSelectorIds.Select(id => PublisherOplWriter.Nested(id, 0x88, PublisherOplWriter.UInt16(0, 0, 0x18))).ToArray());
             byte[] style = PublisherOplWriter.Chunk(new byte[] { 2, run.Bold ? (byte)0x0A : (byte)0x02 },
-                PublisherOplWriter.UInt32(0x0C, checked((uint)Math.Round(run.FontSize * 12700)), 0x22),
+                PublisherOplWriter.UInt32(0x0C, checked((uint)Math.Round(run.FontSize.ToPoints() * 12700)), 0x22),
                 run.LanguageId.HasValue ? PublisherOplWriter.UInt32(0x12, run.LanguageId.Value, 0x22) : Array.Empty<byte>(), font);
             ranges.Add(new PublisherQuillFormattingRange(checked(absoluteTextStart + characters * 2), style));
         }

@@ -159,7 +159,7 @@ internal static partial class EpubReaderAdapter {
         if (duplicate) return;
 
         diagnostics.Add(new OfficeDocumentDiagnostic {
-            Severity = OfficeDocumentDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             Category = category,
             Code = code,
             Message = message,

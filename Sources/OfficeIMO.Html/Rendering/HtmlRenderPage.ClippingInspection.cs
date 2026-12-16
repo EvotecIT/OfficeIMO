@@ -32,13 +32,13 @@ public sealed partial class HtmlRenderPage {
                     int clipped = report.Issues.Count(issue => issue.Kind == OfficeDrawingQualityIssueKind.ElementOutsideBounds);
                     if (clipped > 0) diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Html", HtmlRenderDiagnosticCodes.ClippedElementBounds,
                         "Rendered element bounds extend beyond a rectangular scene clip. The crop may be intentional.",
-                        HtmlDiagnosticSeverity.Info, clip.Source,
+                        OfficeDiagnosticSeverity.Information, clip.Source,
                         string.Format(CultureInfo.InvariantCulture, "x={0};y={1};width={2};height={3};clipHorizontal={4};clipVertical={5};outsideBoundsFindings={6}",
                             clip.ClipX, clip.ClipY, clip.ClipWidth, clip.ClipHeight, clip.ClipHorizontal, clip.ClipVertical, clipped)));
                 } else if (visual is HtmlRenderPathClipGroup path) {
                     diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Html", HtmlRenderDiagnosticCodes.ClipGeometryNotInspected,
                         "Path-shaped clipping requires separate geometry inspection; rectangular bounds cannot establish whether it hides content.",
-                        HtmlDiagnosticSeverity.Warning, path.Source));
+                        OfficeDiagnosticSeverity.Warning, path.Source));
                 }
                 Visit(InspectionChildren(visual));
             }

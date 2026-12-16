@@ -10,7 +10,7 @@ internal readonly struct OfficeRasterExportPlan {
         OfficeRasterScaleLimit limit,
         long maximumPixels,
         int maximumDimension,
-        OfficeImageExportDiagnostic? diagnostic,
+        OfficeDiagnostic? diagnostic,
         OfficeRasterEncodingOptions encodingOptions) {
         Limit = limit;
         MaxPixels = maximumPixels;
@@ -29,7 +29,7 @@ internal readonly struct OfficeRasterExportPlan {
     public int MaxDimension { get; }
 
     /// <summary>Scale-reduction diagnostic, or null when the request fit unchanged.</summary>
-    public OfficeImageExportDiagnostic? Diagnostic { get; }
+    public OfficeDiagnostic? Diagnostic { get; }
 
     /// <summary>
     /// Creates detached encoder settings whose density reflects the effective raster scale.
@@ -115,8 +115,8 @@ internal static class OfficeRasterExportPlanner {
                 maximumDimension);
         }
 
-        var diagnostic = new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        var diagnostic = OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.RasterScaleReduced,
             "The raster scale was reduced from " + Format(requestedScale) + " to " + Format(limit.Scale) +
             " to satisfy the effective limit of " + maximumPixels.ToString(CultureInfo.InvariantCulture) +

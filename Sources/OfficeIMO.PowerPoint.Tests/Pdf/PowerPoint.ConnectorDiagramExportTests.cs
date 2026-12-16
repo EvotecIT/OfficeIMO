@@ -65,7 +65,7 @@ public sealed class PowerPointConnectorDiagramExportTests {
     [Fact]
     public void VisualHtmlDrawsTheDiagramWithoutPlaceholderPrompts() {
         using var presentation = CreateDiagram();
-        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
+        PowerPointHtmlExportOptions options = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report };
         options.IncludeMasterInventory = false;
         options.IncludeExtractionProof = false;
 

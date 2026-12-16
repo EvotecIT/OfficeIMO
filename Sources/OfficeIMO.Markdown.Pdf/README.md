@@ -63,8 +63,8 @@ using OfficeIMO.Pdf;
 OfficeIMO.OfficeConversionReport conversionReport = null!;
 using var pdf = document.ToPdf(new() { OnReport = r => conversionReport = r });
 pdf.SaveAsImages("pages");
-pdf.SaveAsImages("jpeg-pages", new PdfImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Jpeg });
-pdf.SaveAsImages("svg-pages", new PdfImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg });
+pdf.SaveAsImages("jpeg-pages", new PdfImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Jpeg });
+pdf.SaveAsImages("svg-pages", new PdfImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg });
 ```
 
 SVG follows the PDF page renderer's vector and embedded-raster contract. Inspect the conversion report before rendering pages; each image export report contains rendering diagnostics.

@@ -40,7 +40,7 @@ public sealed class WordChartAutomaticAppearanceTests {
         OfficeIMO.Pdf.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence();
 
         Assert.DoesNotContain(document.Charts, chart => !chart.TryGetOfficeSnapshot(out _));
-        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-chart");
     }
 
     // The fills a chart draws in series order: filled series and visible markers per series,
@@ -51,13 +51,13 @@ public sealed class WordChartAutomaticAppearanceTests {
             string hex = color.ToRgbHex();
             if (!fills.Contains(hex)) fills.Add(hex);
         }
-        if (snapshot.ChartKind is OfficeChartType.Pie or OfficeChartType.Doughnut) {
+        if (snapshot.ChartType is OfficeChartType.Pie or OfficeChartType.Doughnut) {
             OfficeSeries ring = snapshot.Data.Series[0];
             for (int index = 0; index < snapshot.Data.Categories.Count; index++)
                 Add(ring.PointColors?.ElementAtOrDefault(index) ?? snapshot.Style.GetSeriesColor(index));
             return fills;
         }
-        bool lines = snapshot.ChartKind is OfficeChartType.Line or OfficeChartType.Scatter;
+        bool lines = snapshot.ChartType is OfficeChartType.Line or OfficeChartType.Scatter;
         for (int index = 0; index < snapshot.Data.Series.Count; index++) {
             OfficeSeries series = snapshot.Data.Series[index];
             if (lines && (!series.ShowMarkers || series.MarkerShape == OfficeChartMarkerShape.None)) continue;

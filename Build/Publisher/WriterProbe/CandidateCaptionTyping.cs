@@ -12,9 +12,9 @@ internal static class CandidateCaptionTyping {
         document.SetPageMaster(page, master.Id);
         document.AddTextFrame(page, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(300), OfficeLength.Points(54), new[] {
             new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun(text ?? "Independent table label", 12, OfficeColor.Black, fontFamily: "Arial")
+                new OfficeRichTextRun(text ?? "Independent table label", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial")
                     .WithLanguageId(languageId)
-            }, lineHeight: 18)
+            }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)))
         });
         return PublisherNativeCreationProjection.FrameLayouts(document);
     }

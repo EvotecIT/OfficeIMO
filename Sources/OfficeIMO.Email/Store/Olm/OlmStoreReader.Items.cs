@@ -248,7 +248,7 @@ internal sealed partial class OlmStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_OLM_ATTACHMENT_PATH_MISSING",
                 "An attachment has no archive entry path.",
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
             return;
         }
@@ -256,7 +256,7 @@ internal sealed partial class OlmStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_OLM_ATTACHMENT_PATH_UNSAFE",
                 "An attachment path was rejected because it is not archive-root relative.",
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
             return;
         }
@@ -264,7 +264,7 @@ internal sealed partial class OlmStoreReader {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_OLM_ATTACHMENT_MISSING",
                 "The attachment entry referenced by the item is absent from the archive.",
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 normalized));
             return;
         }

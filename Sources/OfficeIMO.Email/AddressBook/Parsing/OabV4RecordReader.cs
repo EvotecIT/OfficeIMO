@@ -54,7 +54,7 @@ internal static class OabV4RecordReader {
                 diagnostics.Add(new EmailDiagnostic(
                     "OAB_RECORD_UNUSED_PRESENCE_BITS",
                     "Unused bits in the final OAB presence byte are not zero.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     location));
             }
         }
@@ -104,7 +104,7 @@ internal static class OabV4RecordReader {
                 "OAB_RECORD_TRAILING_DATA",
                 string.Concat((envelope.Body.Length - cursor).ToString(CultureInfo.InvariantCulture),
                     " unconsumed byte(s) remain in the OAB record."),
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
         }
         return new OabParsedRecord(properties, diagnostics);

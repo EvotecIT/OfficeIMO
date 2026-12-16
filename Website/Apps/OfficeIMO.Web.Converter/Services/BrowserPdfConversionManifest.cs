@@ -106,7 +106,7 @@ internal static class BrowserPdfConversionManifest {
                     ?? (warning.Details.TryGetValue("construct", out string? construct) ? construct : warning.Code),
                 TryReadPositiveInt(warning.Details, "pageNumber")
                     ?? TryReadPositiveInt(warning.Details, "page"),
-                warning.Severity != PdfConversionWarningSeverity.Information &&
+                warning.Severity != OfficeDiagnosticSeverity.Information &&
                     (warning.Code.Contains("font", StringComparison.OrdinalIgnoreCase) ||
                      warning.Code.Contains("pagination", StringComparison.OrdinalIgnoreCase) ||
                      warning.Code.Contains("overflow", StringComparison.OrdinalIgnoreCase) ||

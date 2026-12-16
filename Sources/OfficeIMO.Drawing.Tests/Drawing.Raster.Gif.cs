@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
                 gif,
                 "image/gif",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 3, 8, 6)),
-                "GIF marker");
+                new OfficeDrawingImageOptions { AltText = "GIF marker" });
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.Black);
 

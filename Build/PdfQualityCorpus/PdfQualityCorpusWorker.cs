@@ -72,7 +72,7 @@ internal static class PdfQualityCorpusWorker {
             if (renderPages == 0) return;
             IReadOnlyList<PdfPageRenderResult> renders = Require(document).Render.Pages(
                 new PdfImageExportOptions {
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Svg,
                     PageSelector = global::OfficeIMO.OfficePageSelector.Parse("1-" + renderPages.ToString(System.Globalization.CultureInfo.InvariantCulture)),
                     ContinueOnError = true,
                     MaxOutputs = renderPages

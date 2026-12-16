@@ -60,7 +60,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
             MaxOutputHeight = 360
         };
         options.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
-        options.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontStyle.Bold);
+        options.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         return document.ToImage(options).Bytes;
     }
 
@@ -100,7 +100,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
         // The baseline was recorded at one pixel per point.
         var options = new PowerPointImageExportOptions { Scale = 0.75D };
         options.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
-        options.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontStyle.Bold);
+        options.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         return slide.ToImage(options).Bytes;
     }
 
@@ -154,7 +154,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
         var imageOptions1 = new OneNotePageRenderingOptions();
         imageOptions1.DefaultFont = new OfficeFontInfo(PortableFontFamily, 11D);
         imageOptions1.Fonts.Add(PortableFontFamily, PortableRegularFont.Value);
-        imageOptions1.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontStyle.Bold);
+        imageOptions1.Fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         imageOptions1.MaxOutputWidth = 360;
         imageOptions1.MaxOutputHeight = 360;
         imageOptions1.Format = OfficeImageExportFormat.Png;
@@ -267,7 +267,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
     }
 
     private static void AddPortableFonts(OfficeFontFaceCollection fonts) {
-        fonts.Add(PortableFontFamily, PortableRegularFont.Value, OfficeFontStyle.Regular);
-        fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontStyle.Bold);
+        fonts.Add(PortableFontFamily, PortableRegularFont.Value);
+        fonts.Add(PortableFontFamily, PortableBoldFont.Value, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
     }
 }

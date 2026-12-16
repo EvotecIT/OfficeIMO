@@ -9,7 +9,7 @@ public sealed class RtfConversionResult<T> : OfficeConversionResult<T> where T :
     public RtfConversionResult(T value, RtfConversionReport report) : base(value, report) { }
 
     /// <summary>Whether conversion completed without an error diagnostic.</summary>
-    public bool Succeeded => !Report.NativeDiagnostics.Any(static diagnostic => diagnostic.Severity == RtfConversionSeverity.Error);
+    public bool Succeeded => !Report.NativeDiagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Returns the value or throws when conversion reported an error.</summary>
     public T RequireValue() {

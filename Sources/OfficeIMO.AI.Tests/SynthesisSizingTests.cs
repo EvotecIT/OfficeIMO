@@ -127,7 +127,7 @@ public sealed class SynthesisSizingTests {
         var document = OfficeAiDocument.FromReadResult([1], new OfficeDocumentReadResult {
             Pages = [new() { Number = 1 }, new() { Number = 2 }],
             Blocks = Enumerable.Range(0, 4).Select(index => new OfficeDocumentBlock { Text = "Fact " + index, Location = new() { Page = 1 } }).ToArray(),
-            Diagnostics = [new() { Code = "partial-reader", Severity = OfficeDocumentDiagnosticSeverity.Warning }]
+            Diagnostics = [new() { Code = "partial-reader", Severity = OfficeDiagnosticSeverity.Warning }]
         });
         var result = await new OfficeAiEngine(executor).RunAsync(document, new() {
             Operation = OfficeAiOperation.Summarize, Instruction = "Summarize", Limits = new() { MaxRequestCharacters = 4096 }

@@ -133,7 +133,7 @@ public sealed partial class EmailStoreSession {
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_PST_CONVERT_FOLDER_UNMAPPED",
                         "An item was skipped because its source folder could not be mapped.",
-                        EmailStoreDiagnosticSeverity.Error, reference.Id));
+                        OfficeDiagnosticSeverity.Error, reference.Id));
                     if (!effective.ContinueOnError) {
                         throw new InvalidDataException("A source item folder could not be mapped.");
                     }
@@ -151,7 +151,7 @@ public sealed partial class EmailStoreSession {
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_PST_CONVERT_ITEM_SKIPPED",
                         string.Concat("A source item could not be read: ", exception.Message),
-                        EmailStoreDiagnosticSeverity.Error, reference.Id));
+                        OfficeDiagnosticSeverity.Error, reference.Id));
                 }
                 if (item != null) {
                     AddOstContentAvailabilityDiagnostic(item, "export-pst", diagnostics);
@@ -168,7 +168,7 @@ public sealed partial class EmailStoreSession {
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_CONVERT_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered from the source index and copied.",
-                            EmailStoreDiagnosticSeverity.Information, reference.Id));
+                            OfficeDiagnosticSeverity.Information, reference.Id));
                     }
                 }
                 state.InspectedItems++;
@@ -258,14 +258,14 @@ public sealed partial class EmailStoreSession {
     }
 
     private void IncludeMigrationSourceDiagnostics(List<EmailStoreDiagnostic> diagnostics) {
-        var seen = new HashSet<(string, string, string?, EmailStoreDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)>(
+        var seen = new HashSet<(string, string, string?, OfficeDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)>(
             diagnostics.Select(MigrationDiagnosticKey));
         foreach (EmailStoreDiagnostic diagnostic in Diagnostics) {
             if (seen.Add(MigrationDiagnosticKey(diagnostic))) diagnostics.Add(diagnostic);
         }
     }
 
-    private static (string, string, string?, EmailStoreDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)
+    private static (string, string, string?, OfficeDiagnosticSeverity, EmailDiagnosticDisposition, EmailDataLossRisk)
         MigrationDiagnosticKey(EmailStoreDiagnostic diagnostic) =>
             (diagnostic.Code, diagnostic.Message, diagnostic.Location, diagnostic.Severity, diagnostic.Disposition, diagnostic.DataLossRisk);
 
@@ -405,7 +405,7 @@ public sealed partial class EmailStoreSession {
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_PST_CONVERT_SEARCH_FOLDER_STATIC",
                         "A search folder was copied as a static folder; its dynamic search definition is not regenerated.",
-                        EmailStoreDiagnosticSeverity.Warning, folder.Id));
+                        OfficeDiagnosticSeverity.Warning, folder.Id));
                 }
                 pending.RemoveAt(index);
                 progress = true;
@@ -417,7 +417,7 @@ public sealed partial class EmailStoreSession {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_CONVERT_FOLDER_PARENT_RECOVERED",
                 "A folder with an unavailable or cyclic parent was attached to the destination root.",
-                EmailStoreDiagnosticSeverity.Warning, folder.Id));
+                OfficeDiagnosticSeverity.Warning, folder.Id));
         }
         return map;
     }
@@ -465,7 +465,7 @@ public sealed partial class EmailStoreSession {
                 diagnostic.Code == "EMAIL_STORE_PST_CONVERT_FOLDER_ROLE_UNREPRESENTED" && diagnostic.Location == folder.Id)) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_CONVERT_FOLDER_ROLE_UNREPRESENTED",
                     "A native default-folder role could not be assigned in the destination PST.",
-                    EmailStoreDiagnosticSeverity.Warning, folder.Id));
+                    OfficeDiagnosticSeverity.Warning, folder.Id));
             }
         }
         return roles;

@@ -26,7 +26,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         var folder = new ReaderFolderOptions {
             Recurse = Recurse.IsPresent, MaxFiles = maximum + 1,
             Extensions = Extension?.Select(NormalizeExtension).ToArray() ??
-                OfficeIMO.Drawing.OfficeImageReader.KnownExtensions.Concat(new[] { ".pdf" }).ToArray()
+                OfficeIMO.OfficeImageReader.KnownExtensions.Concat(new[] { ".pdf" }).ToArray()
         };
         var paths = ReaderCommandUtilities.Reader.EnumerateDocumentPaths(_inputs, folder, CancelToken)
             .Take(maximum + 1).Distinct(StringComparer.Ordinal).ToArray();

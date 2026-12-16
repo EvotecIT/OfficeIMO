@@ -69,7 +69,7 @@ public sealed class OutlookMessageSemanticsTests {
                 Assert.Equal(OutlookVoteSendBehavior.Prompt, option.SendBehavior);
                 Assert.False(option.UseUsReplyHeaders);
             });
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class OutlookMessageSemanticsTests {
         Assert.Empty(read.Document.MessageMetadata.Voting.Options);
         Assert.Contains(read.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_VOTING_VERB_STREAM_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]

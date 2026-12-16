@@ -138,7 +138,7 @@ internal static partial class HtmlRenderSystemFontLoader {
                 }
                 if (attempted.Count >= MaximumFamilyAttempts) {
                     if (!limitReported) diagnostics.Add("OfficeIMO.Html.Renderer", "InstalledFontResolutionLimitExceeded",
-                        "Installed-font resolution exceeded the operation's family-attempt limit.", HtmlDiagnosticSeverity.Warning,
+                        "Installed-font resolution exceeded the operation's family-attempt limit.", OfficeDiagnosticSeverity.Warning,
                         family, "limit=" + MaximumFamilyAttempts);
                     limitReported = true;
                     return;
@@ -154,7 +154,7 @@ internal static partial class HtmlRenderSystemFontLoader {
                     attempted[key] = true;
                     diagnostics.Add("OfficeIMO.Html.Renderer", "InstalledFontResolved",
                         rendererDefault ? "An installed face was retained for the configured default font family."
-                            : "An installed font face was loaded for a generic fallback list.", HtmlDiagnosticSeverity.Info,
+                            : "An installed font face was loaded for a generic fallback list.", OfficeDiagnosticSeverity.Information,
                         family, "weight=" + descriptor.Weight + ";decodedBytes=" + bytes);
                     return;
                 } else if (error != null) {
@@ -163,11 +163,11 @@ internal static partial class HtmlRenderSystemFontLoader {
                         : HtmlRenderDiagnosticCodes.FontFormatUnsupported;
                     diagnostics.Add("OfficeIMO.Html.Renderer", code,
                         "An installed fallback font could not be loaded by the bounded font engine.",
-                        HtmlDiagnosticSeverity.Warning, family, error);
+                        OfficeDiagnosticSeverity.Warning, family, error);
                 } else if (OfficeSystemFontFamilyAliases.IsSystemUi(family) || OfficeSystemFontFamilyAliases.IsMath(family)) {
                     diagnostics.Add("OfficeIMO.Html.Renderer", "InstalledFontUnavailable",
                         "No supported installed face was available for the requested generic family.",
-                        HtmlDiagnosticSeverity.Warning, family);
+                        OfficeDiagnosticSeverity.Warning, family);
                 }
             }
         }

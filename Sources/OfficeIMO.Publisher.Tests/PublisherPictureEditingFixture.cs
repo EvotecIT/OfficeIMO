@@ -52,7 +52,7 @@ internal static class PublisherPictureEditingFixture {
         if (withWrapping) {
             string body = string.Concat(Enumerable.Repeat("A picture moves and the complete story remains available. ", 12));
             text.Stories.Add(1, new PublisherTextStory(1, body, new[] {
-                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, 10, OfficeColor.Black, fontFamily: "Arial") })
+                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Arial") })
             }));
             source.Shapes.Add(201, new PublisherSourceShape(new PublisherContentChunk(201, 1, 0, 10), new[] {
                 new PublisherBlock(0x27, 0x20, 0, 4, 1)

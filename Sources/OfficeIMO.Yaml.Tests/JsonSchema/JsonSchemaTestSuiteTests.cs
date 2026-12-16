@@ -55,7 +55,7 @@ public class JsonSchemaTestSuiteTests {
                 JsonSchema? schema = null;
                 string? loadError = null;
                 try {
-                    schema = JsonSchema.Load(schemaData, options);
+                    schema = JsonSchema.From(schemaData, options);
                 } catch (JsonSchemaException error) {
                     loadError = error.Message;
                 }

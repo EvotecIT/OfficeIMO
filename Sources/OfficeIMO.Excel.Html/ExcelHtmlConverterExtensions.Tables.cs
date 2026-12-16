@@ -10,7 +10,7 @@ public static partial class ExcelHtmlConverterExtensions {
                 "OfficeIMO.Excel.Html",
                 HtmlConversionDiagnosticCodes.ContentOmitted,
                 "Named Excel table '" + table.Name + "' was exported without its native table definition.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "excel:table:" + table.SheetName + "/" + table.Name,
                 detail: "range=" + table.Range + "; metadata=name, columns, table style, filter, totals",
                 lossKind: OfficeConversionLossKind.Omission));

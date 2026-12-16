@@ -54,7 +54,7 @@ public static class InvoiceSourceEditor {
         try {
             InvoiceSourceDocument output = replacements.Count == 0 ? source : source.Apply(replacements);
             return new InvoiceSourceEditResult(output, new[] { new InvoiceDiagnostic("INV-SOURCE-EDIT-VALIDATION-REQUIRED",
-                "Source XML content is retained. Validate the edited business data and exact XML against the intended standards release; related fields are changed only when explicitly requested.", "Source", InvoiceDiagnosticSeverity.Information) });
+                "Source XML content is retained. Validate the edited business data and exact XML against the intended standards release; related fields are changed only when explicitly requested.", "Source", OfficeDiagnosticSeverity.Information) });
         } catch (Exception exception) when (exception is InvalidDataException || exception is InvalidOperationException || exception is NotSupportedException || exception is System.Xml.XmlException || exception is ArgumentException) {
             string location = exception is InvoiceSourceFieldException fieldException ? fieldException.Field switch {
                 InvoiceSourceField.DocumentId => "Number", InvoiceSourceField.IssueDate => "IssueDate", InvoiceSourceField.DueDate => "DueDate",

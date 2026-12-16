@@ -204,7 +204,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         var sheet = workbook.AddSheet("Data");
         using var rows = Sales();
         sheet.WriteData(rows);
-        var chart = sheet.AddChart(OfficeChartType.Column, "A1:B3", new ExcelChartOptions { IncludeCachedData = cache });
+        var chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new ExcelChartOptions { IncludeCachedData = cache });
         sheet.Cell(1, 2).Value("Updated revenue");
         Assert.True(chart.TryGetData(out var current));
         Assert.Equal("Updated revenue", Assert.Single(current.Series).Name);

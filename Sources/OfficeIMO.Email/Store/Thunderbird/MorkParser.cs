@@ -85,7 +85,7 @@ internal sealed class MorkParser {
         if (close < 0 || StartsWithAt("@$${", close)) {
             if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " has no end marker; its changes were ignored, as Thunderbird does for an interrupted write."),
-                EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
+                OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
             if (close < 0) {
                 _position = _data.Length;
                 return false;
@@ -104,7 +104,7 @@ internal sealed class MorkParser {
             // The end marker belongs to another group, so this group was never committed under its own id.
             if (_diagnostics.Count < _options.MaxDiagnostics) _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_GROUP_INCOMPLETE",
                 string.Concat("Mork group ", groupId, " ends with the marker of group ", closeId, "; its changes were ignored."),
-                EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
+                OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
             _position = closeIdEnd + 2;
             return true;
         }
@@ -520,7 +520,7 @@ internal sealed class MorkParser {
         if (_diagnostics.Count >= _options.MaxDiagnostics) return;
         _diagnostics.Add(new EmailStoreDiagnostic("THUNDERBIRD_SUMMARY_UNRESOLVED_ATOM",
             string.Concat("A Mork ", kind, " reference ^", id, " has no dictionary entry."),
-            EmailStoreDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
+            OfficeDiagnosticSeverity.Warning, "offset/" + _position.ToString(CultureInfo.InvariantCulture)));
     }
 
     private OfficeInvalidFileException Error(string message) {

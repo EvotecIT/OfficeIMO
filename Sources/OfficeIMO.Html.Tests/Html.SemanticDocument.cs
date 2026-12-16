@@ -692,7 +692,7 @@ public partial class Html {
     [Fact]
     public void HtmlDiagnostics_PreserveTheOriginalPublicClrSignatures() {
         Type[] originalParameters = {
-            typeof(string), typeof(string), typeof(string), typeof(HtmlDiagnosticSeverity),
+            typeof(string), typeof(string), typeof(string), typeof(OfficeDiagnosticSeverity),
             typeof(string), typeof(string), typeof(OfficeConversionLossKind)
         };
 

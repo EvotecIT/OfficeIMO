@@ -11,7 +11,7 @@ internal static class PortableVisualFontAssets {
         }) {
             byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts",
                 "OfficeIMOBaselineSans-" + face.Item1 + ".ttf"));
-            fonts.Add("Calibri", bytes, face.Item2);
+            fonts.Add("Calibri", bytes, OfficeFontFaceDescriptor.FromStyle(face.Item2));
         }
         return fonts.AddAlias("Arial", "Calibri").AddAlias("Aptos", "Calibri");
     }

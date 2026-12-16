@@ -46,7 +46,7 @@ namespace OfficeIMO.Drawing {
                     return TryValidatePngContainer(bytes, out unsupportedReason);
                 default:
                     if (!IsSupportedFormat(detected.Format)) {
-                        unsupportedReason = $"Detected {detected.Format} ({detected.MimeType}); the format is not part of the shared PDF raster contract.";
+                        unsupportedReason = $"Detected {detected.Format} ({detected.ContentType}); the format is not part of the shared PDF raster contract.";
                         return false;
                     }
 
@@ -54,7 +54,7 @@ namespace OfficeIMO.Drawing {
 
                     if (!OfficeImagePngConverter.TryConvertToPng(bytes, out byte[] normalizedPng) ||
                         !TryValidatePngContainer(normalizedPng, out unsupportedReason)) {
-                        unsupportedReason ??= $"Detected {detected.Format} ({detected.MimeType}), but the payload could not be normalized by OfficeIMO.Drawing.";
+                        unsupportedReason ??= $"Detected {detected.Format} ({detected.ContentType}), but the payload could not be normalized by OfficeIMO.Drawing.";
                         return false;
                     }
 
@@ -92,7 +92,7 @@ namespace OfficeIMO.Drawing {
         /// Resolves a MIME content type accepted by the shared PDF raster source set to its image format.
         /// </summary>
         public static bool TryGetSupportedContentTypeFormat(string? contentType, out OfficeImageFormat format) {
-            format = OfficeImageInfo.FromMimeType(contentType);
+            format = OfficeImageInfo.FromContentType(contentType);
             return IsSupportedFormat(format);
         }
 

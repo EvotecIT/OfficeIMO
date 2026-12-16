@@ -7,7 +7,7 @@ public sealed class PdfPageRenderResult {
     // The bytes come from the page encoder and are kept without a copy. Bytes returns a copy to callers.
     internal PdfPageRenderResult(
         int pageNumber,
-        global::OfficeIMO.Drawing.OfficeImageExportFormat format,
+        global::OfficeIMO.OfficeImageExportFormat format,
         byte[]? bytes,
         int width,
         int height,
@@ -40,7 +40,7 @@ public sealed class PdfPageRenderResult {
     /// <summary>One-based source page number.</summary>
     public int PageNumber { get; }
     /// <summary>Requested output format.</summary>
-    public global::OfficeIMO.Drawing.OfficeImageExportFormat Format { get; }
+    public global::OfficeIMO.OfficeImageExportFormat Format { get; }
     /// <summary>Rendered bytes, or null when the page failed.</summary>
     public byte[]? Bytes => _bytes == null ? null : (byte[])_bytes.Clone();
     /// <summary>Output width in pixels.</summary>

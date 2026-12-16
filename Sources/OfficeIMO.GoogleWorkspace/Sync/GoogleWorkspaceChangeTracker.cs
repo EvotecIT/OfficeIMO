@@ -149,7 +149,7 @@ namespace OfficeIMO.GoogleWorkspace.Sync {
                     string initialized = await _drive.GetStartPageTokenAsync(source.DriveId, report, cancellationToken).ConfigureAwait(false);
                     SetToken(next, source, initialized);
                     outcomes.Add(new GoogleWorkspaceChangeSourceResult(source, GoogleWorkspaceChangeReadStatus.Initialized, 0, initialized, null));
-                    report.Add(TranslationSeverity.Info, "ChangeTracking", $"Initialized the {source.Key} Drive change cursor; no historical changes were inferred.", code: "SYNC.CHANGES.SOURCE_INITIALIZED", action: TranslationAction.Preserve, targetId: source.Key);
+                    report.Add(OfficeDiagnosticSeverity.Information, "ChangeTracking", $"Initialized the {source.Key} Drive change cursor; no historical changes were inferred.", code: "SYNC.CHANGES.SOURCE_INITIALIZED", action: TranslationAction.Preserve, targetId: source.Key);
                     continue;
                 }
 
@@ -196,7 +196,7 @@ namespace OfficeIMO.GoogleWorkspace.Sync {
                     outcomes.Add(new GoogleWorkspaceChangeSourceResult(source, GoogleWorkspaceChangeReadStatus.Completed, sourceChanges.Count, completedToken, null));
                 } catch (Exception exception) when (!(exception is OperationCanceledException)) {
                     outcomes.Add(new GoogleWorkspaceChangeSourceResult(source, GoogleWorkspaceChangeReadStatus.Failed, 0, startToken, exception));
-                    report.Add(TranslationSeverity.Error, "ChangeTracking", $"The {source.Key} Drive change feed failed and its checkpoint was not advanced: {exception.Message}", code: "SYNC.CHANGES.SOURCE_FAILED", action: TranslationAction.Fail, targetId: source.Key);
+                    report.Add(OfficeDiagnosticSeverity.Error, "ChangeTracking", $"The {source.Key} Drive change feed failed and its checkpoint was not advanced: {exception.Message}", code: "SYNC.CHANGES.SOURCE_FAILED", action: TranslationAction.Fail, targetId: source.Key);
                     if (!options.ContinueOnSourceFailure) throw;
                 }
             }

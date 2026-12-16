@@ -719,15 +719,15 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         }
 
         internal void AddInfo(string code, string message) {
-            _diagnostics.Add(new DocImportDiagnostic(code, DocDiagnosticSeverity.Info, message));
+            _diagnostics.Add(new DocImportDiagnostic(code, OfficeDiagnosticSeverity.Information, message));
         }
 
         private void AddError(string code, string message) {
-            _diagnostics.Add(new DocImportDiagnostic(code, DocDiagnosticSeverity.Error, message));
+            _diagnostics.Add(new DocImportDiagnostic(code, OfficeDiagnosticSeverity.Error, message));
         }
 
         internal void AddWarning(string code, string message) {
-            _diagnostics.Add(new DocImportDiagnostic(code, DocDiagnosticSeverity.Warning, message));
+            _diagnostics.Add(new DocImportDiagnostic(code, OfficeDiagnosticSeverity.Warning, message));
         }
 
         internal void AddUnsupportedFeature(DocUnsupportedFeature feature, bool reportDiagnostic = true) {

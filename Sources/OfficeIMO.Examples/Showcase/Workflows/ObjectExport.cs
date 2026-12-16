@@ -37,7 +37,7 @@ internal static class ObjectExport {
         sheet.View.Freeze(topRows: 1);
 
         sheet.Range("A1:F11").ToImage()
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
     }
 }

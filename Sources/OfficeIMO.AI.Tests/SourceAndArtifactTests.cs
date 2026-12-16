@@ -126,7 +126,7 @@ public sealed class SourceAndArtifactTests {
             Assert.Equal(new[] { 1, 2 }, document.Images.Select(image => image.Page));
             using var expectedDocument = PdfDocument.Load(new MemoryStream(source));
             var expected = expectedDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.25D });
-            Assert.Equal(expected[1].Bytes, document.Images[1].CopyBytes());
+            Assert.Equal(expected[1].Bytes, document.Images[1].ToBytes());
         } else Assert.Empty(document.Images);
     }
 
@@ -169,8 +169,8 @@ public sealed class SourceAndArtifactTests {
         using var sourceDocument = PdfDocument.Load(new MemoryStream(bytes));
         var direct = sourceDocument.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.25D });
         Assert.Equal(new[] { 2, 1 }, document.Images.Select(image => image.Page));
-        Assert.Equal(direct[1].Bytes, document.Images[0].CopyBytes());
-        Assert.Equal(direct[0].Bytes, document.Images[1].CopyBytes());
+        Assert.Equal(direct[1].Bytes, document.Images[0].ToBytes());
+        Assert.Equal(direct[0].Bytes, document.Images[1].ToBytes());
     }
 
     [Fact]

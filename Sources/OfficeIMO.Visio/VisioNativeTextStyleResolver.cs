@@ -9,7 +9,7 @@ internal sealed class VisioNativeTextStyleResolver {
     internal const string DiagnosticCode = "VISIO_TEXT_STYLE_INHERITANCE";
     private const int MaximumInheritanceDepth = 64;
     private readonly CancellationToken _cancellation;
-    private readonly ICollection<OfficeImageExportDiagnostic>? _diagnostics;
+    private readonly ICollection<OfficeDiagnostic>? _diagnostics;
     private readonly string? _source;
     private readonly Dictionary<string, XElement> _styles = new(StringComparer.Ordinal);
     private readonly HashSet<string> _ambiguous = new(StringComparer.Ordinal);
@@ -17,7 +17,7 @@ internal sealed class VisioNativeTextStyleResolver {
     private readonly Dictionary<string, XElement?> _styleSections = new(StringComparer.Ordinal);
 
     internal VisioNativeTextStyleResolver(VisioDocument? document, CancellationToken cancellation,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics = null, string? source = null) {
+        ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null) {
         _cancellation = cancellation; _diagnostics = diagnostics; _source = source;
         if (document == null) return;
         foreach (string id in new[] { "0", "1", "2" })
@@ -209,8 +209,8 @@ internal sealed class VisioNativeTextStyleResolver {
         ? id.ToString(CultureInfo.InvariantCulture) : null;
     private void Warn(string key, string message) {
         if (!_reported.Add(key) || _diagnostics == null) return;
-        if (_diagnostics.Any(d => d.Code == DiagnosticCode && d.Message == message && d.Source == _source)) return;
-        _diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning, DiagnosticCode,
+        if (_diagnostics.Any(d => d.Code == DiagnosticCode && d.Message == message && d.Location == _source)) return;
+        _diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, DiagnosticCode,
             message, _source, OfficeConversionLossKind.Approximation));
     }
 }

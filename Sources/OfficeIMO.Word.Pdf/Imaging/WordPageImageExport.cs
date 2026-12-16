@@ -91,10 +91,10 @@ internal static class WordPageImageExport {
                 PdfCore.PdfReadPage page = pages.Document.Pages[pageNumber - 1];
                 OfficeDrawing drawing = page.ToDrawing(execution.Token, scene => scene.ApplyImageExportOptions(options),
                     options.GetEffectiveScale(page.GetPageSize().Width, page.GetPageSize().Height), options.MaxRasterPixels);
-                var diagnostics = new List<OfficeImageExportDiagnostic>(PdfCore.PdfImageExportEngine.MapConversionDiagnostics(pages.Conversion));
+                var diagnostics = new List<OfficeDiagnostic>(PdfCore.PdfImageExportEngine.MapConversionDiagnostics(pages.Conversion));
                 foreach (PdfCore.PdfRenderCapabilityDiagnostic diagnostic in page.GetRenderCapabilityDiagnostics(cancellationToken: execution.Token))
-                    diagnostics.Add(new OfficeImageExportDiagnostic(
-                        diagnostic.SupportLevel == PdfCore.PdfRenderSupportLevel.Supported ? OfficeImageExportDiagnosticSeverity.Info : OfficeImageExportDiagnosticSeverity.Warning,
+                    diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                        diagnostic.SupportLevel == PdfCore.PdfRenderSupportLevel.Supported ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
                         diagnostic.Code, diagnostic.Message, "Word page " + pageNumber, diagnostic.LossKind));
                 drawing.AppendFontDiagnostics(diagnostics, "Word page " + pageNumber);
                 snapshots.Add(new WordDocumentVisualInfo(drawing, pageNumber - 1, diagnostics.AsReadOnly(), page.GetTextSpans(includeArtifactText: true, execution.Token)));

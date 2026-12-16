@@ -14,7 +14,7 @@ public partial class DrawingTests {
             typeof(double),
             typeof(OfficeFontInfo),
             typeof(OfficeColor?),
-            typeof(OfficeTextAlignment),
+            typeof(OfficeAlignment),
             typeof(double?)
         };
 

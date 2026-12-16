@@ -45,7 +45,7 @@ Alignment for this content.
 Type: OfficeAlignment
 Parameter Sets: Text, Content
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named
@@ -253,7 +253,7 @@ Underline for this content.
 Type: OfficeTextDecorationStyle
 Parameter Sets: Text
 Aliases: None
-Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

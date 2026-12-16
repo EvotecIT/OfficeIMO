@@ -20,12 +20,12 @@ namespace OfficeIMO.Tests {
                 diagnostic.Code == PowerPointImageExportDiagnosticCodes.UnsupportedShape &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission &&
                 diagnostic.Message.Contains("4097 rows"));
-            OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 slide.ToImage(new PowerPointImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,
-                    Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                    LossPolicy = OfficeLossPolicy.Fail
                 }));
-            Assert.Contains(exception.Diagnostics, diagnostic =>
+            Assert.Contains(exception.Report.Diagnostics, diagnostic =>
                 diagnostic.Code == PowerPointImageExportDiagnosticCodes.UnsupportedShape &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission &&
                 diagnostic.Message.Contains("4097 rows"));
@@ -39,13 +39,13 @@ namespace OfficeIMO.Tests {
             PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20));
             slide.GroupShapes(new PowerPointShape[] { first, second }, "Omitted group");
 
-            OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 slide.ToImage(new PowerPointImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,
                     MaxGroupShapeDepth = 0,
-                    Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                    LossPolicy = OfficeLossPolicy.Fail
                 }));
-            Assert.Contains(exception.Diagnostics, diagnostic =>
+            Assert.Contains(exception.Report.Diagnostics, diagnostic =>
                 diagnostic.Code == "group-depth-limit" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         }
 
@@ -60,9 +60,11 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult result = slide.ToImage(new PowerPointImageExportOptions {
                     Format = OfficeImageExportFormat.Svg,
-                    Content = PowerPointSlideImageContent.Shapes,
-                    Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                    Content = PowerPointSlideImageContent.Shapes
                 });
+
+            Assert.DoesNotContain(result.Diagnostics, diagnostic =>
+                diagnostic.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure);
 
             Assert.Contains(
                 result.Diagnostics,
@@ -82,14 +84,14 @@ namespace OfficeIMO.Tests {
                 emptyImage,
                 OfficeImageFormat.Png);
 
-            OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 slide.ToImage(new PowerPointImageExportOptions {
                         Format = OfficeImageExportFormat.Svg,
-                        Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                        LossPolicy = OfficeLossPolicy.Fail
                     }));
 
             Assert.Contains(
-                exception.Diagnostics,
+                exception.Report.Diagnostics,
                 diagnostic =>
                     diagnostic.Code == PowerPointImageExportDiagnosticCodes.InvalidSlideBackgroundImage &&
                     diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -106,14 +108,14 @@ namespace OfficeIMO.Tests {
                     new A.GradientFill(
                         new A.PathGradientFill { Path = A.PathShadeValues.Shape }))));
 
-            OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 slide.ToImage(new PowerPointImageExportOptions {
                         Format = OfficeImageExportFormat.Svg,
-                        Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                        LossPolicy = OfficeLossPolicy.Fail
                     }));
 
             Assert.Contains(
-                exception.Diagnostics,
+                exception.Report.Diagnostics,
                 diagnostic =>
                     diagnostic.Code == "unsupported-slide-background" &&
                     diagnostic.LossKind == OfficeConversionLossKind.Omission);

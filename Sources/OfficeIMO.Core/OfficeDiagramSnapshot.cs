@@ -23,7 +23,13 @@ public enum OfficeDiagramKind {
     Pyramid,
 
     /// <summary>Central concept with surrounding related nodes.</summary>
-    Relationship
+    Relationship,
+
+    /// <summary>Organization chart whose nodes carry pictures; the shared renderer lays it out as a hierarchy.</summary>
+    PictureOrgChart,
+
+    /// <summary>Process steps on one continuous block arrow; the shared renderer lays it out as a process.</summary>
+    ContinuousBlockProcess
 }
 
 /// <summary>Representable visual styling for a semantic Office diagram.</summary>

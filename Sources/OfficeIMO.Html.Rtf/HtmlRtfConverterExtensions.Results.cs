@@ -83,11 +83,11 @@ public static partial class HtmlRtfConverterExtensions {
             options.AddDiagnostic(new HtmlRtfConversionDiagnostic(
                 diagnostic.Code,
                 diagnostic.Message,
-                diagnostic.Severity == HtmlDiagnosticSeverity.Error
-                    ? HtmlRtfConversionDiagnosticSeverity.Error
-                    : diagnostic.Severity == HtmlDiagnosticSeverity.Warning
-                        ? HtmlRtfConversionDiagnosticSeverity.Warning
-                        : HtmlRtfConversionDiagnosticSeverity.Info,
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                        ? OfficeDiagnosticSeverity.Warning
+                        : OfficeDiagnosticSeverity.Information,
                 diagnostic.Source,
                 diagnostic.Detail,
                 diagnostic.Code == HtmlEditableLayoutDiagnosticCodes.RegionProjected
@@ -133,7 +133,7 @@ public static partial class HtmlRtfConverterExtensions {
             if (horizontalSimplified || verticalSimplified || widthSimplified || heightSimplified) {
                 options.AddDiagnostic(HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                     "RTF bounded an editable layout frame's page position or size to its native range.",
-                    region.Source, severity: HtmlRtfConversionDiagnosticSeverity.Warning,
+                    region.Source, severity: OfficeDiagnosticSeverity.Warning,
                     action: RtfConversionAction.Substituted);
             }
             if (region.BackgroundColor.HasValue) {
@@ -161,13 +161,13 @@ public static partial class HtmlRtfConverterExtensions {
             if (region.BackgroundLayerCount > 0) {
                 options.AddDiagnostic(HtmlEditableLayoutDiagnosticCodes.BackgroundLayersFlattened,
                     "RTF retained the solid editable frame background; extra CSS background image layers were omitted.",
-                    region.Source, severity: HtmlRtfConversionDiagnosticSeverity.Warning,
+                    region.Source, severity: OfficeDiagnosticSeverity.Warning,
                     action: RtfConversionAction.Flattened);
             }
             if (region.BoxShadowLayerCount > 0 || region.ZIndex != 0) {
                 options.AddDiagnostic(HtmlEditableLayoutDiagnosticCodes.EffectUnsupported,
                     "RTF retained editable frame geometry and wrap behavior without unsupported CSS shadow or explicit stacking metadata.",
-                    region.Source, severity: HtmlRtfConversionDiagnosticSeverity.Warning,
+                    region.Source, severity: OfficeDiagnosticSeverity.Warning,
                     action: RtfConversionAction.Substituted);
             }
         }
@@ -187,7 +187,7 @@ public static partial class HtmlRtfConverterExtensions {
             options.AddDiagnostic(new HtmlRtfConversionDiagnostic(
                 HtmlEditableLayoutDiagnosticCodes.RegionImageOmitted,
                 "A picture inside an editable RTF layout region was omitted.",
-                HtmlRtfConversionDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 string.IsNullOrWhiteSpace(source) ? region.Source : source,
                 detail,
                 RtfConversionAction.Omitted));
@@ -203,14 +203,14 @@ public static partial class HtmlRtfConverterExtensions {
         if (widthSimplified || heightSimplified) {
             options.AddDiagnostic(HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "RTF bounded an editable layout picture's size to its native range.",
-                visual.Source, severity: HtmlRtfConversionDiagnosticSeverity.Warning,
+                visual.Source, severity: OfficeDiagnosticSeverity.Warning,
                 action: RtfConversionAction.Substituted);
         }
         if (opacity < 0.999D || visual.SourceCrop.HasCrop) {
             options.AddDiagnostic(new HtmlRtfConversionDiagnostic(
                 HtmlEditableLayoutDiagnosticCodes.EffectUnsupported,
                 "RTF retained an editable region picture without unsupported CSS alpha or source-crop effects.",
-                HtmlRtfConversionDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 visual.Source,
                 "opacity=" + opacity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                     + "; crop=" + visual.SourceCrop.HasCrop,

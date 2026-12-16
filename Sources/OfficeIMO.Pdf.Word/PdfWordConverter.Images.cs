@@ -108,7 +108,7 @@ namespace OfficeIMO.Pdf.Word {
                         "pdf-image-placeholder",
                         "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                         "PDF image pixels were not imported; an editable text placeholder represents the omitted image resource.",
-                        PdfCore.PdfConversionWarningSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         OfficeConversionLossKind.Omission,
                         new Dictionary<string, string> {
                             ["ResourceName"] = image.ResourceName,
@@ -215,7 +215,7 @@ namespace OfficeIMO.Pdf.Word {
                             "pdf-image-text-paint-order-approximated",
                             "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                             "The PDF image is painted between overlapping text spans. Word can place a floating image only in front of or behind the complete text layer, so the original interleaving was approximated.",
-                            PdfCore.PdfConversionWarningSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             OfficeConversionLossKind.Approximation,
                             new Dictionary<string, string> {
                                 ["ResourceName"] = image.ResourceName,
@@ -244,7 +244,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-image-embedded",
                     "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                     "PDF image content was embedded as a native Word image.",
-                    PdfCore.PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     new Dictionary<string, string> {
                         ["ResourceName"] = image.ResourceName,
                         ["Width"] = image.Width.ToString(CultureInfo.InvariantCulture),
@@ -266,7 +266,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-image-embedding-skipped",
                     "Page " + skippedImage.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                     message,
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     new Dictionary<string, string> {
                         ["ResourceName"] = skippedImage.ResourceName,
@@ -286,7 +286,7 @@ namespace OfficeIMO.Pdf.Word {
             if (png == null || png.Length == 0) {
                 AddWarning(options, "pdf-vector-figure-omitted", location,
                     "A vector drawing (such as a chart) could not be rendered and was not imported; its labels were kept as text.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
                 return false;
             }
             WordParagraph paragraph = document.AddParagraph();
@@ -297,7 +297,7 @@ namespace OfficeIMO.Pdf.Word {
                 OfficeLength.Points(figure.Width), OfficeLength.Points(figure.Height), options: new WordImageOptions { AltText = description });
             AddWarning(options, "pdf-vector-figure-rasterized", location,
                 "A vector drawing (such as a chart) was placed as a picture of its page region; its shapes and labels are not editable.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Approximation,
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
                 new Dictionary<string, string> {
                     ["PrimitiveCount"] = figure.PrimitiveCount.ToString(CultureInfo.InvariantCulture),
                     ["LabelCount"] = figure.Labels.Count.ToString(CultureInfo.InvariantCulture)
@@ -387,8 +387,8 @@ namespace OfficeIMO.Pdf.Word {
                         ? "PDF image opacity was below Word picture-transparency precision, so the image was made fully transparent."
                         : "PDF image opacity was mapped to native Word picture transparency.",
                     opacityIsOmitted
-                        ? PdfCore.PdfConversionWarningSeverity.Warning
-                        : PdfCore.PdfConversionWarningSeverity.Information,
+                        ? OfficeDiagnosticSeverity.Warning
+                        : OfficeDiagnosticSeverity.Information,
                     opacityIsOmitted ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.None,
                     new Dictionary<string, string> {
                         ["ResourceName"] = image.ResourceName,
@@ -402,7 +402,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-image-blend-mode-approximated",
                     "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                     "Word does not reproduce the PDF image blend mode; the safely visible image pixels were embedded with normal compositing.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Approximation,
                     new Dictionary<string, string> {
                         ["ResourceName"] = image.ResourceName,
@@ -432,7 +432,7 @@ namespace OfficeIMO.Pdf.Word {
                 code,
                 "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                 message,
-                PdfCore.PdfConversionWarningSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 OfficeConversionLossKind.None,
                 new Dictionary<string, string> { ["ResourceName"] = image.ResourceName });
         }
@@ -469,7 +469,7 @@ namespace OfficeIMO.Pdf.Word {
                 code,
                 "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
                 message,
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission,
                 new Dictionary<string, string> {
                     ["ResourceName"] = image.ResourceName,

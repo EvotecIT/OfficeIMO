@@ -14,7 +14,7 @@ public sealed class DrawingRichTextKerningTests {
         return fonts;
     }
     private static OfficeRichTextRun Run(string text, double size, double? threshold) =>
-        new OfficeRichTextRun(text, size, OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(threshold);
+        new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, fontFamily: Family).WithAutomaticPairKerningThreshold(threshold);
     private static OfficeRasterCanvas Canvas(OfficeFontFaceCollection? fonts = null, OfficeRasterImage? image = null) =>
         new OfficeRasterCanvas(image ?? new OfficeRasterImage(100, 80), fonts: fonts ?? Fonts());
 
@@ -74,7 +74,7 @@ public sealed class DrawingRichTextKerningTests {
     public void Fallback_faces_do_not_kern_across_font_boundaries() {
         var fonts = Fonts(fallback: true);
         var canvas = Canvas(fonts);
-        OfficeRichTextRun FallbackRun(double size) => new OfficeRichTextRun("AV", size, OfficeColor.Black,
+        OfficeRichTextRun FallbackRun(double size) => new OfficeRichTextRun("AV", OfficeLength.Points(size), OfficeColor.Black,
             fontFamily: Family + ", Run fallback").WithAutomaticPairKerningThreshold(8);
         var paragraph = new OfficeRichTextParagraph(new[] { FallbackRun(12) });
         var layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { paragraph }, 100, 100, canvas.CreateDrawingTextMetrics());
@@ -95,7 +95,7 @@ public sealed class DrawingRichTextKerningTests {
     public void Justification_uses_the_advances_of_the_tokens_that_are_actually_painted(int width) {
         var fonts = new OfficeFontFaceCollection().Add(Family,
             ManagedTextShapingTestAssets.CreateFontWithKerning('A', ' ', -120));
-        var paragraph = new OfficeRichTextParagraph(new[] { Run("A A A", 12, 8) }, OfficeTextAlignment.Justify);
+        var paragraph = new OfficeRichTextParagraph(new[] { Run("A A A", 12, 8) }, OfficeAlignment.Justify);
         var layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { paragraph }, width, 100,
             Canvas(fonts).CreateDrawingTextMetrics());
         Assert.Equal(2, layout.Lines.Count);

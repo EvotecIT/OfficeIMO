@@ -46,10 +46,10 @@ public partial class WordChart {
                     throw new NotSupportedException(OfficeChartImageExporter.UnsupportedChartMessage + (reason ?? "the chart could not be projected."));
                 }
                 foreach (string approximation in scope.Approximations)
-                    diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                    diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                         OfficeDiagnosticCodes.ChartApproximation, approximation, source, OfficeConversionLossKind.Approximation));
                 if (projectionNotice != null) {
-                    diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                    diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                         OfficeDiagnosticCodes.ChartFlattened, projectionNotice, source, OfficeConversionLossKind.Approximation));
                 }
                 return snapshot;

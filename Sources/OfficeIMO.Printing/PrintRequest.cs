@@ -53,11 +53,14 @@ public sealed class PrintRequest {
         ArgumentNullException.ThrowIfNull(stream);
         return new PrintRequest(PrintInput.FromStream(stream), printerName);
     }
+}
 
+/// <summary>Builds print requests from open documents.</summary>
+public static class PdfPrintExtensions {
     /// <summary>Prints an open PDF without closing it. Keep it unchanged until preparation completes.</summary>
     /// <param name="document">Open PDF document.</param>
     /// <param name="printerName">Installed queue name or printer URI, or null for the default printer.</param>
-    public static PrintRequest FromDocument(PdfDocument document, string? printerName = null) {
+    public static PrintRequest ToPrintRequest(this PdfDocument document, string? printerName = null) {
         ArgumentNullException.ThrowIfNull(document);
         return new PrintRequest(PrintInput.FromDocument(document), printerName);
     }

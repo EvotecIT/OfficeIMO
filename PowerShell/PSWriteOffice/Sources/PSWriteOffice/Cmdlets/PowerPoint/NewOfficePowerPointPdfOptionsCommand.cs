@@ -85,8 +85,8 @@ public sealed class NewOfficePowerPointPdfOptionsCommand : OfficeCmdlet {
         if (MaxGroupShapeDepth.HasValue) options.MaxGroupShapeDepth = MaxGroupShapeDepth.Value;
         if (PictureFit.HasValue) options.PictureFit = PictureFit.Value;
         if (BoundSwitch(nameof(WarnOnPictureAspectRatioDistortion)) is bool warn) options.WarnOnPictureAspectRatioDistortion = warn;
-        if (ChartStyle != null) options.ChartStyle = ChartStyle;
-        if (ChartLayout != null) options.ChartLayout = ChartLayout;
+        if (ChartStyle != null) options.ChartRendering.Style = ChartStyle;
+        if (ChartLayout != null) options.ChartRendering.Layout = ChartLayout;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
         if (BoundSwitch(nameof(AllowSystemFontEmbedding)) is bool systemFonts) options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding = systemFonts;
         if (BoundSwitch(nameof(AllowDocumentFontEmbedding)) is bool documentFonts) options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = documentFonts;

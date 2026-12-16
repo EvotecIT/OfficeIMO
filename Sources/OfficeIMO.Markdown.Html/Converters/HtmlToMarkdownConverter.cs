@@ -121,7 +121,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                     "OfficeIMO.Markdown.Html",
                     HtmlConversionDiagnosticCodes.ContentApproximated,
                     "An ARIA table with unsupported row or cell structure remained in document flow instead of becoming a Markdown table.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     source: !string.IsNullOrEmpty(table.Id) ? "#" + table.Id : table.LocalName + "[role=table]",
                     detail: "unsupported ARIA table structure",
                     lossKind: OfficeConversionLossKind.Approximation)),

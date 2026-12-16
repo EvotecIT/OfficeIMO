@@ -14,7 +14,7 @@ using ReaderAsset = OfficeIMO.Reader.OfficeDocumentAsset;
 using ReaderBlock = OfficeIMO.Reader.OfficeDocumentBlock;
 using ReaderDiagnostic = OfficeIMO.Reader.OfficeDocumentDiagnostic;
 using ReaderDiagnosticCategory = OfficeIMO.Reader.OfficeDocumentDiagnosticCategory;
-using ReaderDiagnosticSeverity = OfficeIMO.Reader.OfficeDocumentDiagnosticSeverity;
+using ReaderDiagnosticSeverity = OfficeIMO.OfficeDiagnosticSeverity;
 using ReaderForm = OfficeIMO.Reader.OfficeDocumentFormField;
 using ReaderLink = OfficeIMO.Reader.OfficeDocumentLink;
 using ReaderMetadata = OfficeIMO.Reader.OfficeDocumentMetadataEntry;
@@ -184,9 +184,9 @@ public static class OfficeDocumentReadResultPdfExtensions {
 
     private static CoreDiagnostic MapDiagnostic(ReaderDiagnostic diagnostic) => new CoreDiagnostic {
         Severity = diagnostic.Severity switch {
-            ReaderDiagnosticSeverity.Information => OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Information,
-            ReaderDiagnosticSeverity.Error => OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Error,
-            _ => OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Warning
+            ReaderDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+            ReaderDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            _ => OfficeDiagnosticSeverity.Warning
         },
         Category = diagnostic.Category switch {
             ReaderDiagnosticCategory.Detection => OfficeIMO.OfficeDocumentModelDiagnosticCategory.Detection,

@@ -92,7 +92,7 @@ internal static class PstPropertyContextWriter {
                     } else {
                         Report(reportDiagnostic, "EMAIL_STORE_PST_WRITE_OBJECT_OMITTED",
                             "An object property without a corresponding embedded subnode was omitted.",
-                            EmailStoreDiagnosticSeverity.Warning, location);
+                            OfficeDiagnosticSeverity.Warning, location);
                     }
                 } else if (PstPropertyValueWriter.IsInline(property.PropertyType)) {
                     candidates.Add(new EncodedProperty(property.PropertyId,
@@ -108,7 +108,7 @@ internal static class PstPropertyContextWriter {
                 Report(reportDiagnostic, "EMAIL_STORE_PST_WRITE_PROPERTY_OMITTED",
                     string.Concat("Property 0x", property.PropertyTag.ToString("X8", CultureInfo.InvariantCulture),
                         " was omitted: ", exception.Message),
-                    EmailStoreDiagnosticSeverity.Warning, location);
+                    OfficeDiagnosticSeverity.Warning, location);
             }
         }
 
@@ -181,7 +181,7 @@ internal static class PstPropertyContextWriter {
     }
 
     private static void Report(Action<EmailStoreDiagnostic>? callback, string code,
-        string message, EmailStoreDiagnosticSeverity severity, string location) =>
+        string message, OfficeDiagnosticSeverity severity, string location) =>
         callback?.Invoke(new EmailStoreDiagnostic(code, message, severity, location));
 
     private sealed class EncodedProperty {

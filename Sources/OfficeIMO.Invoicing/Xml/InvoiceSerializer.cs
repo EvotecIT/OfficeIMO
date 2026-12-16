@@ -21,8 +21,8 @@ public static partial class InvoiceSerializer {
         InvoiceModelValidationResult validation = InvoiceModelValidator.ValidateForTarget(invoice, options);
         validation.ThrowIfInvalid();
         List<InvoiceDiagnostic> mapping = GetWriteDiagnostics(invoice, options, validation.Calculation!);
-        if (mapping.Any(item => item.Severity == InvoiceDiagnosticSeverity.Error))
-            throw new InvalidDataException(string.Join(Environment.NewLine, mapping.Where(item => item.Severity == InvoiceDiagnosticSeverity.Error)
+        if (mapping.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
+            throw new InvalidDataException(string.Join(Environment.NewLine, mapping.Where(item => item.Severity == OfficeDiagnosticSeverity.Error)
                 .Select(item => item.Location + ": " + item.Message)));
         XDocument document = options.Syntax == InvoiceSyntax.Cii
             ? WriteCii(invoice, validation.Calculation!, options)
@@ -48,7 +48,7 @@ public static partial class InvoiceSerializer {
         var diagnostics = new InvoiceDiagnosticBuffer();
         void Unsupported(string path, string text) => diagnostics.Add("INV-TARGET-UNSUPPORTED", text, path);
         void Projection(string path, string text) => diagnostics.Add("INV-TARGET-PROJECTION", text, path,
-            options.ProjectionPolicy == InvoiceProjectionPolicy.AllowProfileDefinedDataLoss ? InvoiceDiagnosticSeverity.Warning : InvoiceDiagnosticSeverity.Error);
+            options.ProjectionPolicy == InvoiceProjectionPolicy.AllowProfileDefinedDataLoss ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error);
         void RequiredProjection(string path, string text) => diagnostics.Add("INV-TARGET-PROJECTION", text, path);
         if (!IsReducedFacturX(options)) CheckIndependentPaymentData(invoice, options, Unsupported);
         if (invoice.Payments.Count != 0 && !IsReducedFacturX(options)) {

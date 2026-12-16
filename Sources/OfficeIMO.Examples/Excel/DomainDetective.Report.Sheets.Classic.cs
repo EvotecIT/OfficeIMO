@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Excel
             using var doc = ExcelDocument.Create(filePath);
             {
                 doc.Properties.Title = "Domain Detective — Classic Sheets";
-                doc.Properties.Creator = "OfficeIMO";
+                doc.Properties.Author = "OfficeIMO";
                 doc.ApplicationProperties.Company = "Evotec";
                 doc.ApplicationProperties.ApplicationName = "OfficeIMO.Excel";
                 doc.Properties.Keywords = "excel,report,sheets,classic";

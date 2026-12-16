@@ -25,7 +25,7 @@ internal static partial class OfficeSvgImageRenderer {
                 Math.Min(32, info.Container.CanvasHeight), info.Diagnostic);
             return true;
         }
-        if (OfficeImageInfo.FromMimeType(contentType) == OfficeImageFormat.Heic ||
+        if (OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Heic ||
             !OfficeRasterImageDecoder.CanUseUninspectedCallerCodec(bytes, options, info) || imageCodec == null)
             return false;
         bool decoded = imageCodec.TryDecode((byte[])bytes.Clone(), contentType, out raster) && raster != null;

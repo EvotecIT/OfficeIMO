@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 record.Type == RecordHeadersFootersAtom);
             if (atom == null || atom.PayloadLength < 4) {
                 AddDiagnostic("ppt-header-footer-atom",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"The {ownerDescription} header/footer container has no complete atom and remains preserve-only.",
                     atom?.Offset ?? container.Offset);
                 return null;
@@ -43,19 +43,19 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             ushort flags = atom.ReadUInt16(2);
             if (formatId < 0 || formatId > 13) {
                 AddDiagnostic("ppt-header-footer-format",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"The {ownerDescription} date/time format id {formatId} is outside the defined range.",
                     atom.Offset);
             }
             if (options.ReportUnsupportedContent && (flags & 0xFFC0) != 0) {
                 AddDiagnostic("ppt-header-footer-reserved",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"The {ownerDescription} header/footer atom has nonzero reserved flags that remain preserve-only.",
                     atom.Offset);
             }
             if (!allowHeader && options.ReportUnsupportedContent && (flags & 0x0010) != 0) {
                 AddDiagnostic("ppt-slide-header-ignored",
-                    PptDiagnosticSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     "The slide header flag is ignored by the binary PowerPoint format.", atom.Offset);
             }
 

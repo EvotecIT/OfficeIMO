@@ -16,7 +16,7 @@ public partial class WordRtfConverterTests {
         var printed = new DateTime(2026, 6, 17, 12, 22, 32);
         word.Properties.Title = "Bridge Title";
         word.Properties.Subject = "Bridge Subject";
-        word.Properties.Creator = "Bridge Author";
+        word.Properties.Author = "Bridge Author";
         word.Properties.Category = "Bridge Category";
         word.Properties.Keywords = "rtf,word";
         word.Properties.Description = "Bridge Comments";
@@ -53,7 +53,7 @@ public partial class WordRtfConverterTests {
         Assert.Contains(@"{\title Bridge Title}", rtf, StringComparison.Ordinal);
         Assert.Contains(@"{\creatim\yr2026\mo6\dy15\hr10\min20\sec30}", rtf, StringComparison.Ordinal);
         Assert.Equal("Bridge Title", roundTrip.Properties.Title);
-        Assert.Equal("Bridge Author", roundTrip.Properties.Creator);
+        Assert.Equal("Bridge Author", roundTrip.Properties.Author);
         Assert.Equal("Bridge Company", roundTrip.ApplicationProperties.Company);
         Assert.Equal("Bridge Manager", roundTrip.ApplicationProperties.Manager);
         Assert.Equal("Bridge Operator", roundTrip.Properties.LastModifiedBy);
@@ -69,11 +69,11 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Bridge_Carries_Custom_Properties_And_Document_Variables() {
         using WordDocument word = WordDocument.Create();
         var due = new DateTime(2026, 6, 18, 13, 14, 15);
-        word.CustomProperties["Client"] = new WordCustomProperty("Contoso");
-        word.CustomProperties["Approved"] = new WordCustomProperty(true);
-        word.CustomProperties["Ticket"] = new WordCustomProperty(42);
-        word.CustomProperties["Score"] = new WordCustomProperty(98.5);
-        word.CustomProperties["Due"] = new WordCustomProperty(due);
+        word.CustomProperties.Set("Client", new OfficeCustomProperty("Contoso"));
+        word.CustomProperties.Set("Approved", new OfficeCustomProperty(true));
+        word.CustomProperties.Set("Ticket", new OfficeCustomProperty(42));
+        word.CustomProperties.Set("Score", new OfficeCustomProperty(98.5));
+        word.CustomProperties.Set("Due", new OfficeCustomProperty(due));
         word.SetDocumentVariable("Region", "EMEA");
         word.SetDocumentVariable("Mode", "Draft");
         word.AddParagraph("Body");
@@ -137,8 +137,8 @@ public partial class WordRtfConverterTests {
 
         using WordDocument word = rtfDocument.ToWord();
 
-        WordCustomProperty customProperty = word.CustomProperties["External"];
-        Assert.Equal(WordCustomPropertyType.Text, customProperty.PropertyType);
+        OfficeCustomProperty customProperty = word.CustomProperties["External"];
+        Assert.Equal(OfficeCustomPropertyType.Text, customProperty.PropertyType);
         Assert.Equal("Sheet1!A1", customProperty.Text);
     }
 }

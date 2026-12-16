@@ -25,7 +25,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
         foreach (var read in new[] { reopened, OdgDocument.Load(packaged) }) {
             string stored = (string)read.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "fill-image").Single().Attribute(OdfNamespaces.XLink + "href")!;
             Assert.Equal(bytes, read.GetPackageEntryBytes(stored));
-            Assert.Equal(OfficeImageInfo.GetMimeType(format), read.Package.GetRequiredEntry(stored).MediaType);
+            Assert.Equal(OfficeImageInfo.GetContentType(format), read.Package.GetRequiredEntry(stored).MediaType);
         }
     }
 
@@ -119,7 +119,7 @@ public sealed class OpenDocumentOdgImageFormatTests {
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static string AddResource(OdgDocument document, byte[] bytes, OfficeImageFormat format) {
         string path = "Pictures/native" + OfficeImageInfo.GetDefaultExtension(format);
-        document.Package.AddOrReplaceEntry(path, bytes, OfficeImageInfo.GetMimeType(format)); return path;
+        document.Package.AddOrReplaceEntry(path, bytes, OfficeImageInfo.GetContentType(format)); return path;
     }
     private static void AddFill(OdgDocument document, string path) {
         document.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Draw + "fill-image",

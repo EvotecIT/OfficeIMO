@@ -1,28 +1,18 @@
 namespace OfficeIMO.Email.Store;
 
-/// <summary>Severity assigned to an email-store diagnostic.</summary>
-public enum EmailStoreDiagnosticSeverity {
-    /// <summary>Informational observation.</summary>
-    Information = 0,
-    /// <summary>Recoverable compatibility or fidelity warning.</summary>
-    Warning = 1,
-    /// <summary>Content could not be interpreted completely.</summary>
-    Error = 2
-}
-
 /// <summary>Structured diagnostic emitted while reading a mailbox store.</summary>
 public sealed class EmailStoreDiagnostic {
     private const string SourceCatalogOperation = "enumerate-source-catalog";
 
     internal static EmailStoreDiagnostic CatalogOmission(string code, string message, string? location = null,
-        EmailStoreDiagnosticSeverity severity = EmailStoreDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         EmailDataLossRisk risk = EmailDataLossRisk.Possible,
         EmailDiagnosticDisposition disposition = EmailDiagnosticDisposition.Skipped) =>
         new EmailStoreDiagnostic(code, message, severity, location, SourceCatalogOperation,
             byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
             disposition, risk, suggestedAction: null);
 
-    internal bool IndicatesIncompleteCatalog => Severity == EmailStoreDiagnosticSeverity.Error ||
+    internal bool IndicatesIncompleteCatalog => Severity == OfficeDiagnosticSeverity.Error ||
         Code == "EMAIL_STORE_DIAGNOSTICS_TRUNCATED" ||
         (Operation == SourceCatalogOperation &&
             (Disposition == EmailDiagnosticDisposition.Skipped || Disposition == EmailDiagnosticDisposition.Stopped));
@@ -33,14 +23,14 @@ public sealed class EmailStoreDiagnostic {
         string code = "EMAIL_STORE_LIMIT_EXCEEDED") {
         ArgumentNullException.ThrowIfNull(exception);
         return new EmailStoreDiagnostic(code, exception.Message,
-            EmailStoreDiagnosticSeverity.Warning, location, operation, null, exception.LimitName,
+            OfficeDiagnosticSeverity.Warning, location, operation, null, exception.LimitName,
             exception.Actual, exception.Limit, disposition, EmailDataLossRisk.Possible,
             "Review the source and explicitly increase the named Store limit before retrying.");
     }
 
     /// <summary>Creates a diagnostic.</summary>
     public EmailStoreDiagnostic(string code, string message,
-        EmailStoreDiagnosticSeverity severity = EmailStoreDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         string? location = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         Code = code;
@@ -52,7 +42,7 @@ public sealed class EmailStoreDiagnostic {
     }
 
     /// <summary>Creates an actionable store diagnostic with machine-readable operation and recovery context.</summary>
-    public EmailStoreDiagnostic(string code, string message, EmailStoreDiagnosticSeverity severity,
+    public EmailStoreDiagnostic(string code, string message, OfficeDiagnosticSeverity severity,
         string? location, string? operation, long? byteOffset, string? limitName,
         long? actualValue, long? maximumValue, EmailDiagnosticDisposition disposition,
         EmailDataLossRisk dataLossRisk, string? suggestedAction, bool isRetryable = false) {
@@ -79,7 +69,7 @@ public sealed class EmailStoreDiagnostic {
     public string Message { get; }
 
     /// <summary>Diagnostic severity.</summary>
-    public EmailStoreDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Logical source location.</summary>
     public string? Location { get; }

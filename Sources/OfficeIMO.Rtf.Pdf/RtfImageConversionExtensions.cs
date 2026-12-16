@@ -59,7 +59,7 @@ public static class RtfImageConversionExtensions {
         PdfImageExportOptions image = source.ToPdfImageOptions();
         RtfPdfExportOptions requested = source.LayoutOptions.Clone();
         requested.PdfOptions.RenderingProfile(new OfficeRenderingProfile("rtf-image", image.Fonts,
-            image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec, image.Policy), OfficeRenderingProfileApplyMode.Overlay);
+            image.TextShapingProvider, image.TextShapingLanguage, image.ImageCodec), OfficeRenderingProfileApplyMode.Overlay);
         RtfPdfExportOptions conversion = RtfPdfExportOptions.CreateEffective(requested);
         return new OfficeImageExportBatchOperation<PdfImageExportOptions>(image, image.Format, image.FileConflict,
             (_, effective) => Collect(document, effective, conversion),

@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
                 CheckConnectorShapeIntersections = false,
                 CheckConnectorLabelShapeOverlaps = false
-            }).Where(issue => issue.Severity >= VisioDiagramQualityIssueSeverity.Warning).Select(issue => issue.ToString()));
+            }).Where(issue => issue.Severity >= OfficeDiagnosticSeverity.Warning).Select(issue => issue.ToString()));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

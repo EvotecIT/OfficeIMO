@@ -37,7 +37,7 @@ public sealed class HtmlWordChartTests {
         var result = edited.ConvertToHtmlWithEvidence();
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Single(html.QuerySelectorAll("img"));
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class HtmlWordChartTests {
         var html = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.Contains("Text box content", html.Body!.TextContent);
         Assert.Single(html.QuerySelectorAll("img"));
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
 
 
@@ -196,7 +196,7 @@ public sealed class HtmlWordChartTests {
         for (var attempt = 0; attempt < 2; attempt++) {
             var result = document.ConvertToHtmlWithEvidence(options);
             Assert.Equal(3, new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img").Length);
-            Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+            Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
         }
     }
     [Theory]
@@ -218,7 +218,7 @@ public sealed class HtmlWordChartTests {
         var chart = editedRegion.Paragraphs.SelectMany(item => item.GetRuns()).Single(item => item.IsChart).Chart!;
         var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true, TrackedChangePolicy = policy });
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img"));
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         var repeated = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true, TrackedChangePolicy = policy });
         Assert.Single(new HtmlParser().ParseDocument(repeated.RequireValue()).QuerySelectorAll((header ? "header" : "footer") + " img"));
@@ -251,7 +251,7 @@ public sealed class HtmlWordChartTests {
         Assert.Single(html.QuerySelectorAll("a[href='#chart-target'] img"));
         Assert.Contains("Before", html.Body!.TextContent);
         Assert.Contains("After", html.Body.TextContent);
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
     [Theory]
     [InlineData("HtmlDeletedText", "del")]
@@ -292,7 +292,7 @@ public sealed class HtmlWordChartTests {
         });
         var result = edited.ConvertToHtmlWithEvidence();
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
 
     [Theory]
@@ -317,7 +317,7 @@ public sealed class HtmlWordChartTests {
         });
         var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None }, MaxOutputCharacters = 5000 });
         Assert.DoesNotContain("<a ", result.RequireValue());
-        Assert.Single(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.Single(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
 
     [Fact]
@@ -378,7 +378,7 @@ public sealed class HtmlWordChartTests {
             reference.Parent!.ReplaceChild(extended, reference);
         });
         var result = edited.ConvertToHtmlWithEvidence(new WordHtmlExportOptions { IncludeHeadersAndFooters = true });
-        Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-chart-omitted");
+        Assert.Single(result.Report.Diagnostics, diagnostic => diagnostic.Code == "unsupported-chart");
         Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
     }
     [Theory]
@@ -443,7 +443,7 @@ public sealed class HtmlWordChartTests {
         var result = edited.ConvertToHtmlWithEvidence();
         Assert.Single(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
         Assert.DoesNotContain("Unselected", result.RequireValue());
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
 
     [Theory]
@@ -516,7 +516,7 @@ public sealed class HtmlWordChartTests {
         var dom = new HtmlParser().ParseDocument(result.RequireValue());
         Assert.NotNull(dom.QuerySelector("header"));
         Assert.Null(dom.QuerySelector("header img"));
-        Assert.Contains(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
 
     [Theory]
@@ -524,9 +524,9 @@ public sealed class HtmlWordChartTests {
     [InlineData(true)]
     public void Export_UsesTheNativeHeaderOrFooterChartPart(bool footer) {
         using var document = WordDocument.Create();
-        document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Body", new[] { 1d }, null, OfficeColor.Parse("#224466")) }), new OfficeIMO.Word.WordChartOptions { Title = "Body" });
+        document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Body", new[] { 1d }) { Color = OfficeColor.Parse("#224466") } }), new OfficeIMO.Word.WordChartOptions { Title = "Body" });
         WordHeaderFooter region = footer ? document.Sections[0].PageSetup.Footer : document.Sections[0].PageSetup.Header;
-        region.AddParagraph().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "B" }, new[] { new OfficeSeries("Region", new[] { 9d }, null, OfficeColor.Parse("#D97706")) }), new OfficeIMO.Word.WordChartOptions { Title = "Region" });
+        region.AddParagraph().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "B" }, new[] { new OfficeSeries("Region", new[] { 9d }) { Color = OfficeColor.Parse("#D97706") } }), new OfficeIMO.Word.WordChartOptions { Title = "Region" });
         const string id = "rIdChartCollision";
         using var reopened = EditPackage(document, package => {
             MainDocumentPart main = package.MainDocumentPart!;
@@ -543,7 +543,7 @@ public sealed class HtmlWordChartTests {
         string svg = Encoding.UTF8.GetString(Convert.FromBase64String(image.GetAttribute("src")!.Substring("data:image/svg+xml;base64,".Length)));
         Assert.Contains("#D97706", svg, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("#224466", svg, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
         Assert.Empty(reopened.ValidateDocument());
     }
 
@@ -556,7 +556,7 @@ public sealed class HtmlWordChartTests {
         document.AddParagraph("Before");
         var data = kind == OfficeChartType.Bubble
             ? new OfficeChartData(new[] { "1", "2" }, new[] { OfficeSeries.CreateBubble("Values", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 10d }, OfficeColor.Parse("#224466")) })
-            : new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }, null, OfficeColor.Parse("#224466")) });
+            : new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Values", new[] { 3d, 4d }) { Color = OfficeColor.Parse("#224466") } });
         document.AddChart(kind, data, new OfficeIMO.Word.WordChartOptions { Title = "A <chart> & report", Width = OfficeIMO.OfficeLength.Pixels(600), Height = OfficeIMO.OfficeLength.Pixels(300) });
         document.AddParagraph("After");
         var result = document.ConvertToHtmlWithEvidence();
@@ -573,18 +573,20 @@ public sealed class HtmlWordChartTests {
         Assert.Contains("#224466", svg, StringComparison.OrdinalIgnoreCase);
         Assert.True(html.IndexOf("Before", StringComparison.Ordinal) < html.IndexOf("data:image/svg+xml", StringComparison.Ordinal));
         Assert.True(html.IndexOf("data:image/svg+xml", StringComparison.Ordinal) < html.IndexOf("After", StringComparison.Ordinal));
-        Assert.Contains(result.Report.Diagnostics, item => item.Code == "word-chart-rendered-as-image");
-        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == "chart-flattened");
+        Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
     }
 
     [Fact]
     public void Export_PreservesOutlinedAndHatchedRadialPointsWithoutMutatingTheNativeChart() {
         using var document = WordDocument.Create();
-        var series = new OfficeSeries("Status", new[] { 3d, 2d, 1d }).WithPointStyles(new OfficeChartPointStyle?[] {
+        var series = new OfficeSeries("Status", new[] { 3d, 2d, 1d }) {
+            PointStyles = new OfficeChartPointStyle?[] {
             new(fillColor: OfficeColor.Parse("#224466")),
             new(noFill: true, outlineColor: OfficeColor.Parse("#778899"), outlineWidth: global::OfficeIMO.OfficeLength.Points(2), showOutline: true),
             new(hatch: OfficeChartHatchPattern.DiagonalCross, hatchColor: OfficeColor.Parse("#ABCDEF"))
-        });
+        }
+        };
         document.AddChart(OfficeChartType.Doughnut,new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series }));
         string native = ChartSpaceXml(document);
         var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
@@ -613,7 +615,7 @@ public sealed class HtmlWordChartTests {
             } else series.AddChild(new C.Smooth { Val = true }, true);
         });
         var result = edited.ConvertToHtmlWithEvidence();
-        Assert.Contains(result.Report.Diagnostics, item => item.Code == "word-chart-omitted");
+        Assert.Contains(result.Report.Diagnostics, item => item.Code == "unsupported-chart");
         Assert.Empty(new HtmlParser().ParseDocument(result.RequireValue()).QuerySelectorAll("img"));
     }
 

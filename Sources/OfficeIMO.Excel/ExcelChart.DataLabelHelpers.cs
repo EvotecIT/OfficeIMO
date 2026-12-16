@@ -432,7 +432,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static void ApplyDataLabelTemplate(OfficeXmlNode series, ExcelChartDataLabelTemplate template) {
+        private static void ApplyDataLabelTemplate(OfficeXmlNode series, OfficeChartDataLabelTemplate template) {
             if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat)) {
                 throw new ArgumentException("Number format cannot be empty.", nameof(template.NumberFormat));
             }

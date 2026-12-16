@@ -23,7 +23,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (padding || Declared("padding-right")) style.PaddingRight = authoredStyle.PaddingRight;
             if (padding || Declared("padding-top")) style.PaddingTop = authoredStyle.PaddingTop;
             if (padding || Declared("padding-bottom")) style.PaddingBottom = authoredStyle.PaddingBottom;
-            if (!computed.IsSpecifiedValue("text-align")) style.Alignment = OfficeTextAlignment.Center;
+            if (!computed.IsSpecifiedValue("text-align")) style.Alignment = OfficeAlignment.Center;
         }
         return style;
     }

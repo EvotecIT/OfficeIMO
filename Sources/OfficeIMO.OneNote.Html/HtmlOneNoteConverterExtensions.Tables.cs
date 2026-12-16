@@ -20,13 +20,13 @@ public static partial class HtmlOneNoteConverterExtensions {
             out bool approximatedGrid, out string gridLimit)) {
             Add(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                 "The HTML table could not fit OneNote's rectangular native table limits.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, gridLimit);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, gridLimit);
             return;
         }
         if (!budget.TryReserveTableWithShape(out string tableLimit)) {
             Add(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                 "An HTML table was omitted because the shared import limit was reached.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
                 tableLimit);
             return;
         }
@@ -55,7 +55,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         if (approximatedGrid) {
             Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                 "HTML spans or uneven rows were flattened to OneNote's rectangular editable table; merged-cell alignment is not retained.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
                 "columns=" + columns);
         }
         SetImportedTableColumnWidths(source, table, grid, result);
@@ -67,7 +67,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                 target.Add(captionParagraph);
                 Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                     "A table caption was retained as a preceding paragraph because OneNote tables have no native caption.",
-                    HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
                     "projection=adjacentParagraph");
             }
         }
@@ -211,7 +211,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         if (explicitTotal > totalWidth - inferredColumns) {
             Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                 "Authored HTML table columns exceeded OneNote's available page width and were scaled.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation);
             double available = Math.Max(0D, totalWidth - columns);
             double excess = explicitTotal - (columns - inferredColumns);
             for (int column = 0; column < columns; column++) {
@@ -221,7 +221,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         } else if (hasAuthoredTableWidth && inferredColumns == 0 && explicitTotal < totalWidth) {
             Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                 "Authored HTML table columns left unused table width, which was distributed proportionally.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation);
             for (int column = 0; column < columns; column++) widths[column] *= totalWidth / explicitTotal;
             explicitTotal = totalWidth;
         }
@@ -262,6 +262,6 @@ public static partial class HtmlOneNoteConverterExtensions {
     private static void ReportTableWidthApproximation(HtmlToOneNoteSectionResult result, string? authoredWidth) =>
         Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
             "An authored HTML table width could not be retained in OneNote's bounded page layout.",
-            HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation, authoredWidth);
+            OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation, authoredWidth);
 
 }

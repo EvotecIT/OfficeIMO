@@ -120,7 +120,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     if (_reportedInlineEdgeFallbacks.Add(scope.Owner)) _diagnostics.Add(ComponentName,
                         HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
                         "Bidi-reordered inline edge fragments retain content-based decoration geometry; exact fragment edges are not qualified.",
-                        HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(scope.Owner),
+                        OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(scope.Owner),
                         "inline-edges;bidi-fragment-geometry", OfficeConversionLossKind.Approximation);
                 }
             } else {
@@ -276,7 +276,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                     segment.Run.Style.FontDescriptor, segment.Run.Style.Font.Style & ~(OfficeFontStyle.Underline | OfficeFontStyle.Strikethrough))
                                 : segment.Run.Style.Font,
                             segment.Run.Style.Color,
-                            OfficeTextAlignment.Left,
+                            OfficeAlignment.Left,
                             textLineHeight,
                             textVisuals.Count,
                             segment.Run.LinkUri,

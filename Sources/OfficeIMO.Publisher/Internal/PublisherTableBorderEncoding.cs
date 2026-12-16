@@ -7,9 +7,9 @@ namespace OfficeIMO.Publisher.Internal;
 internal static class PublisherTableBorderEncoding {
     internal static byte[]? Write(uint tableId, uint spid, PublisherTableBorderSegment border) {
         OfficeBorderSide side = border.Side;
-        double width = Math.Round(side.Width * 12700);
-        if (tableId == 0 || spid == 0 || side.Color.A != 255 || side.Width <= 0 || width > int.MaxValue || side.Width != width / 12700
-            || side.DashStyle != OfficeStrokeDashStyle.Solid || side.LineKind != OfficeBorderLineKind.Single || side.DoubleLineSeparation != 0) return null;
+        double width = Math.Round(side.Width.ToPoints() * 12700);
+        if (tableId == 0 || spid == 0 || side.Color.A != 255 || side.Width.ToPoints() <= 0 || width > int.MaxValue || side.Width.ToPoints() != width / 12700
+            || side.DashStyle != OfficeStrokeDashStyle.Solid || side.LineKind != OfficeBorderLineKind.Single || side.DoubleLineSeparation != OfficeLength.Zero) return null;
         var values = new Dictionary<ushort, uint> {
             [0x0181] = (uint)(side.Color.R | side.Color.G << 8 | side.Color.B << 16), [0x0183] = uint.MaxValue,
             [0x01BF] = 0x001F001C, [0x01CB] = (uint)width, [0x01FF] = 0x00080000

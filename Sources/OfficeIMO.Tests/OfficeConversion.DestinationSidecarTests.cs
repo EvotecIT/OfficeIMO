@@ -74,8 +74,8 @@ public sealed class OfficeConversionDestinationSidecarTests {
         foreach (var (name, title) in titles) {
             string input = Path.Combine(scope.Root, name + ".docx");
             using (var document = WordDocument.Create(input)) {
-                document.AddChart(OfficeChartType.Bar,
-                    new OfficeChartData(new List<string> { "Q1", "Q2" }, new[] { new OfficeSeries(title, new double[] { 10, 20 }, null, OfficeColor.CornflowerBlue) }),
+                document.AddChart(OfficeChartType.BarClustered,
+                    new OfficeChartData(new List<string> { "Q1", "Q2" }, new[] { new OfficeSeries(title, new double[] { 10, 20 }) { Color = OfficeColor.CornflowerBlue } }),
                     new OfficeChartOptions { Title = "Chart", Width = OfficeLength.Pixels(400), Height = OfficeLength.Pixels(240) });
                 document.Save();
             }

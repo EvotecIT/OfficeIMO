@@ -161,8 +161,8 @@ public sealed class OfficeImageIOCodecTests {
         byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "Heic", fixture));
         var probe = new TileProbe();
         // Capture the codec boundary; full-container comparison assertions are separate.
-        bool composed = OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { ImageCodec = probe }, out _, out var info);
-        _output.WriteLine($"Core probe completed={composed}, diagnostic={info.Diagnostic}");
+        bool composed = OfficeRasterImageDecoder.TryDecode(bytes, out OfficeRasterImage? probed, new OfficeRasterDecodeOptions { ImageCodec = probe });
+        _output.WriteLine($"Core probe completed={composed}, diagnostic={probed?.DecodeInfo?.Diagnostic}");
         Assert.NotNull(probe.Tile);
         Assert.True(probe.Decoded);
         Assert.True(OfficeHeifMetadataReader.TryReadInfo(probe.Tile!, out var tileInfo));
@@ -196,8 +196,7 @@ public sealed class OfficeImageIOCodecTests {
     public void RealFixtureCompositionMatchesNativeFullFileReference(string fixture) {
         RequireMac();
         byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Images", "Heic", fixture));
-        Assert.True(OfficeRasterImageDecoder.TryDecode(bytes,
-            new OfficeRasterDecodeOptions { ImageCodec = new OfficeImageIOCodec() }, out var actual, out var info), info.Diagnostic);
+        var actual = OfficeRasterImageDecoder.Decode(bytes, new OfficeRasterDecodeOptions { ImageCodec = new OfficeImageIOCodec() });
         var expected = AppleImageIOReference.DecodeFullFile(bytes, 16_000_000);
         AssertEquivalent(fixture, actual!, expected);
     }
@@ -221,8 +220,7 @@ public sealed class OfficeImageIOCodecTests {
                     throw new InvalidOperationException("Photo exceeds the native reference's 32 MiB input budget.");
                 byte[] bytes = File.ReadAllBytes(path);
                 _output.WriteLine($"{name}: {AppleImageIOReference.DescribeStoredImage(bytes)}");
-                Assert.True(OfficeRasterImageDecoder.TryDecode(bytes,
-                    new OfficeRasterDecodeOptions { ImageCodec = new OfficeImageIOCodec() }, out var actual, out var info), info.Diagnostic);
+                var actual = OfficeRasterImageDecoder.Decode(bytes, new OfficeRasterDecodeOptions { ImageCodec = new OfficeImageIOCodec() });
                 var expected = AppleImageIOReference.DecodeFullFile(bytes, 16_000_000);
                 AssertEquivalent(name, actual!, expected);
             } catch (Exception error) {

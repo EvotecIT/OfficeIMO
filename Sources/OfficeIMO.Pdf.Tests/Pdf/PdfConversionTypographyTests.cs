@@ -127,14 +127,14 @@ public sealed class PdfConversionTypographyTests {
             PdfCore.PdfConversionWarning warning = Assert.Single(report.Warnings.Where(item =>
                 item.Code == "unsupported-font-ligature-substitution" &&
                 item.Converter == expectedConverter).Take(1));
-            Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
             Assert.Equal("OpenType GSUB ligature", warning.Details["script"]);
             Assert.Equal("U+0066", warning.Details["codePoint"]);
 
             PdfCore.PdfConversionWarning markWarning = Assert.Single(report.Warnings.Where(item =>
                 item.Code == "unsupported-mark-positioning-or-joiner-shaping" &&
                 item.Converter == expectedConverter).Take(1));
-            Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, markWarning.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, markWarning.Severity);
             Assert.Equal("combining-mark-or-joiner", markWarning.Details["script"]);
             Assert.Equal("U+0301", markWarning.Details["codePoint"]);
         } else {
@@ -162,14 +162,14 @@ public sealed class PdfConversionTypographyTests {
         PdfCore.PdfConversionWarning bidiWarning = Assert.Single(report.Warnings.Where(item =>
             item.Code == "unsupported-bidirectional-text-layout" &&
             item.Converter == expectedConverter).Take(1));
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, bidiWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, bidiWarning.Severity);
         Assert.Equal("right-to-left", bidiWarning.Details["script"]);
         Assert.Equal("U+0645", bidiWarning.Details["codePoint"]);
 
         PdfCore.PdfConversionWarning shapingWarning = Assert.Single(report.Warnings.Where(item =>
             item.Code == "unsupported-complex-script-shaping" &&
             item.Converter == expectedConverter).Take(1));
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, shapingWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, shapingWarning.Severity);
         Assert.Equal("Arabic", shapingWarning.Details["script"]);
         Assert.Equal("U+0645", shapingWarning.Details["codePoint"]);
     }
@@ -195,7 +195,7 @@ public sealed class PdfConversionTypographyTests {
         PdfCore.PdfConversionWarning warning = Assert.Single(report.Warnings.Where(item =>
             item.Code == "unsupported-script-specific-line-breaking" &&
             item.Converter == expectedConverter).Take(1));
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.Equal("Khmer", warning.Details["script"]);
         Assert.Equal("U+1797", warning.Details["codePoint"]);
     }
@@ -274,7 +274,7 @@ public sealed class PdfConversionTypographyTests {
             };
             PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
             byte[] pdf = result.ToBytes();
-            Assert.DoesNotContain(result.Warnings, warning => warning.Severity != PdfCore.PdfConversionWarningSeverity.Information);
+            Assert.DoesNotContain(result.Warnings, warning => warning.Severity != OfficeDiagnosticSeverity.Information);
             return pdf;
         } finally {
             if (Directory.Exists(directory)) {
@@ -300,7 +300,7 @@ Zażółć gęślą jaźń
 """).ConvertToPdfWithEvidence(options);
 
         byte[] pdf = result.ToBytes();
-        Assert.DoesNotContain(result.Warnings, warning => warning.Severity != PdfCore.PdfConversionWarningSeverity.Information);
+        Assert.DoesNotContain(result.Warnings, warning => warning.Severity != OfficeDiagnosticSeverity.Information);
         return pdf;
     }
 
@@ -352,7 +352,7 @@ Zażółć gęślą jaźń
         };
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
-        Assert.DoesNotContain(result.Warnings, warning => warning.Severity != PdfCore.PdfConversionWarningSeverity.Information);
+        Assert.DoesNotContain(result.Warnings, warning => warning.Severity != OfficeDiagnosticSeverity.Information);
         return pdf;
     }
 

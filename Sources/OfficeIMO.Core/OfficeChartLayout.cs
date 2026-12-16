@@ -1,617 +1,284 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Reusable chart layout metadata shared by OfficeIMO chart renderers and format exporters.
 /// </summary>
-public sealed partial class OfficeChartLayout {
+/// <remarks>
+/// Set the values with an object initializer and derive variations with a <see langword="with"/> expression.
+/// Physical sizes are <see cref="OfficeLength"/> values; ratios, counts and axis values stay plain numbers.
+/// Series and point indexes are zero-based positions in plot order.
+/// </remarks>
+public sealed partial record OfficeChartLayout {
     internal const int MaxNumberFormatLength = 1024;
     /// <summary>Maximum length of a separator copied into each rendered data label.</summary>
     public static int MaxDataLabelSeparatorCharacters => 64;
-    private readonly HashSet<int>? _dataLabelSeriesIndexSet;
-    private readonly Dictionary<int, HashSet<int>>? _dataLabelPointIndexSets;
-    private readonly Dictionary<int, HashSet<int>>? _hiddenDataLabelPointIndexSets;
 
-    private static readonly OfficeChartLayout DefaultLayout = new OfficeChartLayout();
+    private double _seriesLegendWidthRatio = 0.34D;
+    private double _categoryLegendWidthRatio = 0.38D;
+    private OfficeLength _legendRowHeight = OfficeLength.Points(12D);
+    private OfficeLength _legendSwatchSize = OfficeLength.Points(6D);
+    private OfficeLength _legendTextGap = OfficeLength.Points(4D);
+    private OfficeLength _legendFontSize = OfficeTheme.Default.ChartStyle.AxisFontSize;
+    private string? _legendFontFamily;
+    private OfficeLength _axisLabelFontSize = OfficeTheme.Default.ChartStyle.AxisFontSize;
+    private string? _axisTextFontFamily;
+    private OfficeLength? _axisTitleFontSize;
+    private string? _axisTitleFontFamily;
+    private OfficeLength _categoryAxisLabelWidth = OfficeLength.Points(54D);
+    private OfficeLength _radarCategoryLabelWidth = OfficeLength.Points(42D);
+    private int _maxCategoryAxisLabels = 6;
+    private int _maxHorizontalCategoryAxisLabels = 7;
+    private int _maxRadarCategoryLabels = 8;
+    private string _dataLabelSeparator = "; ";
+    private OfficeLength _dataLabelFontSize = OfficeTheme.Default.ChartStyle.AxisFontSize;
+    private string? _dataLabelFontFamily;
+    private string? _dataLabelNumberFormat;
+    private IReadOnlyCollection<int>? _dataLabelSeriesIndexes;
+    private IReadOnlyDictionary<int, IReadOnlyCollection<int>>? _dataLabelPointIndexes;
+    private IReadOnlyDictionary<int, IReadOnlyCollection<int>>? _hiddenDataLabelPointIndexes;
+    private IReadOnlyCollection<int>? _hiddenCategoryLegendIndexes;
+    private HashSet<int>? _dataLabelSeriesIndexSet;
+    private Dictionary<int, HashSet<int>>? _dataLabelPointIndexSets;
+    private Dictionary<int, HashSet<int>>? _hiddenDataLabelPointIndexSets;
+    private string? _axisNumberFormat;
+    private string? _horizontalAxisNumberFormat;
+    private string? _verticalAxisNumberFormat;
+    private string? _categoryAxisNumberFormat;
+    private double? _horizontalAxisDisplayUnitDivisor;
+    private string? _horizontalAxisDisplayUnitLabel;
+    private double? _verticalAxisDisplayUnitDivisor;
+    private string? _verticalAxisDisplayUnitLabel;
+    private double? _horizontalAxisMinimum;
+    private double? _horizontalAxisMaximum;
+    private double? _horizontalAxisMajorUnit;
+    private double? _horizontalAxisMinorUnit;
+    private double? _verticalAxisMinimum;
+    private double? _verticalAxisMaximum;
+    private double? _verticalAxisMajorUnit;
+    private double? _verticalAxisMinorUnit;
+    private string? _categoryAxisTitle;
+    private string? _valueAxisTitle;
+    private bool _showCategoryAxisLine = true;
+    private bool _showValueAxisLine = true;
+    private bool _showCategoryAxisLabels = true;
+    private bool _showValueAxisLabels = true;
+    private OfficeLength _titleTopPadding = OfficeLength.Points(5D);
 
-    /// <summary>
-    /// Creates chart layout metadata.
-    /// </summary>
-    /// <param name="seriesLegendWidthRatio">Maximum chart-width ratio reserved for series legends.</param>
-    /// <param name="categoryLegendWidthRatio">Maximum chart-width ratio reserved for category legends such as pie slices.</param>
-    /// <param name="legendRowHeight">Legend row height.</param>
-    /// <param name="legendSwatchSize">Legend color swatch size.</param>
-    /// <param name="legendTextGap">Gap between a legend swatch and its label.</param>
-    /// <param name="legendFontSize">Legend label font size.</param>
-    /// <param name="legendFontFamily">Optional legend label font family.</param>
-    /// <param name="axisLabelFontSize">Axis label font size.</param>
-    /// <param name="axisTextFontFamily">Optional axis label/title font family.</param>
-    /// <param name="categoryAxisLabelWidth">Maximum category-axis label width.</param>
-    /// <param name="radarCategoryLabelWidth">Maximum radar category label width.</param>
-    /// <param name="maximumCategoryAxisLabels">Maximum number of category-axis labels to render on cartesian charts.</param>
-    /// <param name="maximumHorizontalCategoryAxisLabels">Maximum number of category-axis labels to render on horizontal bar charts.</param>
-    /// <param name="maximumRadarCategoryLabels">Maximum number of category labels to render on radar charts.</param>
-    /// <param name="preventLabelOverlap">Whether axis/category label stride should increase automatically to avoid obvious label overlap.</param>
-    /// <param name="showLegend">Whether series or category legends should be rendered.</param>
-    /// <param name="legendPosition">Preferred legend placement when legends are rendered.</param>
-    /// <param name="showDataLabels">Whether point data labels should be rendered when supported by a chart family.</param>
-    /// <param name="showDataLabelValues">Whether point data labels should include values.</param>
-    /// <param name="showDataLabelPercentages">Whether point data labels should include percentages.</param>
-    /// <param name="showDataLabelCategoryNames">Whether point data labels should include category names.</param>
-    /// <param name="showDataLabelSeriesNames">Whether point data labels should include series names.</param>
-    /// <param name="dataLabelSeparator">Separator used between enabled data label parts.</param>
-    /// <param name="dataLabelFontSize">Data label font size.</param>
-    /// <param name="dataLabelFontFamily">Optional data label font family.</param>
-    /// <param name="dataLabelPosition">Preferred data label position when labels are rendered.</param>
-    /// <param name="dataLabelNumberFormat">Optional numeric format for data-label values.</param>
-    /// <param name="showMarkers">Whether point markers should be rendered for marker-capable chart families.</param>
-    /// <param name="axisNumberFormat">Optional numeric format for value-axis labels.</param>
-    /// <param name="categoryAxisTitle">Optional category or horizontal axis title.</param>
-    /// <param name="valueAxisTitle">Optional value or vertical axis title.</param>
-    /// <param name="horizontalAxisNumberFormat">Optional numeric format for horizontal value-axis labels.</param>
-    /// <param name="verticalAxisNumberFormat">Optional numeric format for vertical value-axis labels.</param>
-    /// <param name="connectScatterPoints">Whether scatter points should be connected by series lines.</param>
-    /// <param name="fillRadarSeries">Whether radar series polygons should be filled.</param>
-    /// <param name="showCategoryAxis">Whether the category or horizontal axis should be rendered.</param>
-    /// <param name="showValueAxis">Whether the value or vertical axis should be rendered.</param>
-    /// <param name="showCategoryAxisLine">Whether the category or horizontal axis line should be rendered.</param>
-    /// <param name="showValueAxisLine">Whether the value or vertical axis line should be rendered.</param>
-    /// <param name="showCategoryAxisLabels">Whether category or horizontal tick labels should be rendered.</param>
-    /// <param name="showValueAxisLabels">Whether value or vertical tick labels should be rendered.</param>
-    /// <param name="horizontalAxisTickLabelPosition">Preferred tick-label side for the physical horizontal axis.</param>
-    /// <param name="verticalAxisTickLabelPosition">Preferred tick-label side for the physical vertical axis.</param>
-    /// <param name="horizontalAxisCrossingPosition">Physical crossing side for the horizontal axis.</param>
-    /// <param name="verticalAxisCrossingPosition">Physical crossing side for the vertical axis.</param>
-    /// <param name="reverseCategoryAxis">Whether category-axis slots should be rendered in reverse order.</param>
-    /// <param name="categoryAxisOrientationSpecified">Whether category-axis orientation was explicitly supplied by the source chart.</param>
-    /// <param name="overlayTitle">Whether the title should overlay the plot instead of reserving layout space.</param>
-    /// <param name="titleTopPadding">Top padding before the chart title inside the chart canvas.</param>
-    /// <param name="legendFontStyle">Optional legend label font style.</param>
-    /// <param name="axisTextFontStyle">Optional axis label font style and axis title fallback style.</param>
-    /// <param name="dataLabelFontStyle">Optional data label font style.</param>
-    /// <param name="axisTitleFontSize">Optional axis title font size.</param>
-    /// <param name="axisTitleFontFamily">Optional axis title font family.</param>
-    /// <param name="axisTitleFontStyle">Optional axis title font style.</param>
-    /// <param name="horizontalAxisDisplayUnitDivisor">Optional divisor applied to horizontal value-axis labels.</param>
-    /// <param name="horizontalAxisDisplayUnitLabel">Optional display-unit label shown for horizontal value axes.</param>
-    /// <param name="verticalAxisDisplayUnitDivisor">Optional divisor applied to vertical value-axis labels.</param>
-    /// <param name="verticalAxisDisplayUnitLabel">Optional display-unit label shown for vertical value axes.</param>
-    /// <param name="horizontalAxisMinimum">Optional minimum for horizontal value axes.</param>
-    /// <param name="horizontalAxisMaximum">Optional maximum for horizontal value axes.</param>
-    /// <param name="horizontalAxisMajorUnit">Optional major tick/grid unit for horizontal value axes.</param>
-    /// <param name="horizontalAxisMinorUnit">Optional minor tick/grid unit for horizontal value axes.</param>
-    /// <param name="verticalAxisMinimum">Optional minimum for vertical value axes.</param>
-    /// <param name="verticalAxisMaximum">Optional maximum for vertical value axes.</param>
-    /// <param name="verticalAxisMajorUnit">Optional major tick/grid unit for vertical value axes.</param>
-    /// <param name="verticalAxisMinorUnit">Optional minor tick/grid unit for vertical value axes.</param>
-    /// <param name="horizontalAxisMajorTickMark">Optional major tick mark placement for the horizontal axis.</param>
-    /// <param name="verticalAxisMajorTickMark">Optional major tick mark placement for the vertical axis.</param>
-    /// <param name="horizontalAxisMinorTickMark">Optional minor tick mark placement for the horizontal axis.</param>
-    /// <param name="verticalAxisMinorTickMark">Optional minor tick mark placement for the vertical axis.</param>
-    /// <param name="categoryAxisNumberFormat">Optional numeric format for numeric category-axis labels.</param>
-    /// <param name="dataLabelSeriesIndexes">Optional zero-based series indexes that should render data labels.</param>
-    /// <param name="dataLabelPointIndexes">Optional zero-based point indexes that should render data labels per series.</param>
-    /// <param name="hiddenDataLabelPointIndexes">Optional zero-based point indexes that should suppress data labels per series.</param>
-    /// <param name="hiddenCategoryLegendIndexes">Optional zero-based category or slice legend indexes that should be suppressed.</param>
-    public OfficeChartLayout(
-        double? seriesLegendWidthRatio = null,
-        double? categoryLegendWidthRatio = null,
-        double? legendRowHeight = null,
-        double? legendSwatchSize = null,
-        double? legendTextGap = null,
-        double? legendFontSize = null,
-        string? legendFontFamily = null,
-        double? axisLabelFontSize = null,
-        string? axisTextFontFamily = null,
-        double? categoryAxisLabelWidth = null,
-        double? radarCategoryLabelWidth = null,
-        int? maximumCategoryAxisLabels = null,
-        int? maximumHorizontalCategoryAxisLabels = null,
-        int? maximumRadarCategoryLabels = null,
-        bool preventLabelOverlap = true,
-        bool showLegend = true,
-        OfficeChartLegendPosition legendPosition = OfficeChartLegendPosition.Right,
-        bool showDataLabels = false,
-        bool showDataLabelValues = false,
-        bool showDataLabelPercentages = false,
-        bool showDataLabelCategoryNames = false,
-        bool showDataLabelSeriesNames = false,
-        string? dataLabelSeparator = null,
-        double? dataLabelFontSize = null,
-        string? dataLabelFontFamily = null,
-        OfficeChartDataLabelPosition dataLabelPosition = OfficeChartDataLabelPosition.BestFit,
-        string? dataLabelNumberFormat = null,
-        bool showMarkers = true,
-        string? axisNumberFormat = null,
-        string? categoryAxisTitle = null,
-        string? valueAxisTitle = null,
-        string? horizontalAxisNumberFormat = null,
-        string? verticalAxisNumberFormat = null,
-        bool connectScatterPoints = true,
-        bool fillRadarSeries = true,
-        bool showCategoryAxis = true,
-        bool showValueAxis = true,
-        bool showCategoryAxisLine = true,
-        bool showValueAxisLine = true,
-        bool showCategoryAxisLabels = true,
-        bool showValueAxisLabels = true,
-        OfficeChartAxisTickLabelPosition horizontalAxisTickLabelPosition = OfficeChartAxisTickLabelPosition.NextTo,
-        OfficeChartAxisTickLabelPosition verticalAxisTickLabelPosition = OfficeChartAxisTickLabelPosition.NextTo,
-        OfficeChartAxisCrossingPosition horizontalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
-        OfficeChartAxisCrossingPosition verticalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
-        bool reverseCategoryAxis = false,
-        bool overlayTitle = false,
-        double? titleTopPadding = null,
-        OfficeFontStyle? legendFontStyle = null,
-        OfficeFontStyle? axisTextFontStyle = null,
-        OfficeFontStyle? dataLabelFontStyle = null,
-        double? axisTitleFontSize = null,
-        string? axisTitleFontFamily = null,
-        OfficeFontStyle? axisTitleFontStyle = null,
-        double? horizontalAxisDisplayUnitDivisor = null,
-        string? horizontalAxisDisplayUnitLabel = null,
-        double? verticalAxisDisplayUnitDivisor = null,
-        string? verticalAxisDisplayUnitLabel = null,
-        double? horizontalAxisMinimum = null,
-        double? horizontalAxisMaximum = null,
-        double? horizontalAxisMajorUnit = null,
-        double? horizontalAxisMinorUnit = null,
-        double? verticalAxisMinimum = null,
-        double? verticalAxisMaximum = null,
-        double? verticalAxisMajorUnit = null,
-        double? verticalAxisMinorUnit = null,
-        OfficeChartAxisTickMark horizontalAxisMajorTickMark = OfficeChartAxisTickMark.None,
-        OfficeChartAxisTickMark verticalAxisMajorTickMark = OfficeChartAxisTickMark.None,
-        OfficeChartAxisTickMark horizontalAxisMinorTickMark = OfficeChartAxisTickMark.None,
-        OfficeChartAxisTickMark verticalAxisMinorTickMark = OfficeChartAxisTickMark.None,
-        string? categoryAxisNumberFormat = null,
-        bool categoryAxisOrientationSpecified = false,
-        IReadOnlyCollection<int>? dataLabelSeriesIndexes = null,
-        IReadOnlyDictionary<int, IReadOnlyCollection<int>>? dataLabelPointIndexes = null,
-        IReadOnlyDictionary<int, IReadOnlyCollection<int>>? hiddenDataLabelPointIndexes = null,
-        IReadOnlyCollection<int>? hiddenCategoryLegendIndexes = null)
-        : this(
-            overlayLegend: false,
-            seriesLegendWidthRatio: seriesLegendWidthRatio,
-            categoryLegendWidthRatio: categoryLegendWidthRatio,
-            legendRowHeight: legendRowHeight,
-            legendSwatchSize: legendSwatchSize,
-            legendTextGap: legendTextGap,
-            legendFontSize: legendFontSize,
-            legendFontFamily: legendFontFamily,
-            axisLabelFontSize: axisLabelFontSize,
-            axisTextFontFamily: axisTextFontFamily,
-            categoryAxisLabelWidth: categoryAxisLabelWidth,
-            radarCategoryLabelWidth: radarCategoryLabelWidth,
-            maximumCategoryAxisLabels: maximumCategoryAxisLabels,
-            maximumHorizontalCategoryAxisLabels: maximumHorizontalCategoryAxisLabels,
-            maximumRadarCategoryLabels: maximumRadarCategoryLabels,
-            preventLabelOverlap: preventLabelOverlap,
-            showLegend: showLegend,
-            legendPosition: legendPosition,
-            showDataLabels: showDataLabels,
-            showDataLabelValues: showDataLabelValues,
-            showDataLabelPercentages: showDataLabelPercentages,
-            showDataLabelCategoryNames: showDataLabelCategoryNames,
-            showDataLabelSeriesNames: showDataLabelSeriesNames,
-            dataLabelSeparator: dataLabelSeparator,
-            dataLabelFontSize: dataLabelFontSize,
-            dataLabelFontFamily: dataLabelFontFamily,
-            dataLabelPosition: dataLabelPosition,
-            dataLabelNumberFormat: dataLabelNumberFormat,
-            showMarkers: showMarkers,
-            axisNumberFormat: axisNumberFormat,
-            categoryAxisTitle: categoryAxisTitle,
-            valueAxisTitle: valueAxisTitle,
-            horizontalAxisNumberFormat: horizontalAxisNumberFormat,
-            verticalAxisNumberFormat: verticalAxisNumberFormat,
-            connectScatterPoints: connectScatterPoints,
-            fillRadarSeries: fillRadarSeries,
-            showCategoryAxis: showCategoryAxis,
-            showValueAxis: showValueAxis,
-            showCategoryAxisLine: showCategoryAxisLine,
-            showValueAxisLine: showValueAxisLine,
-            showCategoryAxisLabels: showCategoryAxisLabels,
-            showValueAxisLabels: showValueAxisLabels,
-            horizontalAxisTickLabelPosition: horizontalAxisTickLabelPosition,
-            verticalAxisTickLabelPosition: verticalAxisTickLabelPosition,
-            horizontalAxisCrossingPosition: horizontalAxisCrossingPosition,
-            verticalAxisCrossingPosition: verticalAxisCrossingPosition,
-            reverseCategoryAxis: reverseCategoryAxis,
-            overlayTitle: overlayTitle,
-            titleTopPadding: titleTopPadding,
-            legendFontStyle: legendFontStyle,
-            axisTextFontStyle: axisTextFontStyle,
-            dataLabelFontStyle: dataLabelFontStyle,
-            axisTitleFontSize: axisTitleFontSize,
-            axisTitleFontFamily: axisTitleFontFamily,
-            axisTitleFontStyle: axisTitleFontStyle,
-            horizontalAxisDisplayUnitDivisor: horizontalAxisDisplayUnitDivisor,
-            horizontalAxisDisplayUnitLabel: horizontalAxisDisplayUnitLabel,
-            verticalAxisDisplayUnitDivisor: verticalAxisDisplayUnitDivisor,
-            verticalAxisDisplayUnitLabel: verticalAxisDisplayUnitLabel,
-            horizontalAxisMinimum: horizontalAxisMinimum,
-            horizontalAxisMaximum: horizontalAxisMaximum,
-            horizontalAxisMajorUnit: horizontalAxisMajorUnit,
-            horizontalAxisMinorUnit: horizontalAxisMinorUnit,
-            verticalAxisMinimum: verticalAxisMinimum,
-            verticalAxisMaximum: verticalAxisMaximum,
-            verticalAxisMajorUnit: verticalAxisMajorUnit,
-            verticalAxisMinorUnit: verticalAxisMinorUnit,
-            horizontalAxisMajorTickMark: horizontalAxisMajorTickMark,
-            verticalAxisMajorTickMark: verticalAxisMajorTickMark,
-            horizontalAxisMinorTickMark: horizontalAxisMinorTickMark,
-            verticalAxisMinorTickMark: verticalAxisMinorTickMark,
-            categoryAxisNumberFormat: categoryAxisNumberFormat,
-            categoryAxisOrientationSpecified: categoryAxisOrientationSpecified,
-            dataLabelSeriesIndexes: dataLabelSeriesIndexes,
-            dataLabelPointIndexes: dataLabelPointIndexes,
-            hiddenDataLabelPointIndexes: hiddenDataLabelPointIndexes,
-            hiddenCategoryLegendIndexes: hiddenCategoryLegendIndexes) {
-    }
-
-    /// <summary>
-    /// Creates chart layout metadata with explicit legend overlay behavior.
-    /// </summary>
-    /// <param name="overlayLegend">Whether a legend should be drawn over the plot instead of reserving layout space.</param>
-    /// <param name="seriesLegendWidthRatio">Maximum chart-width ratio reserved for series legends.</param>
-    /// <param name="categoryLegendWidthRatio">Maximum chart-width ratio reserved for category legends such as pie slices.</param>
-    /// <param name="legendRowHeight">Legend row height.</param>
-    /// <param name="legendSwatchSize">Legend color swatch size.</param>
-    /// <param name="legendTextGap">Gap between a legend swatch and its label.</param>
-    /// <param name="legendFontSize">Legend label font size.</param>
-    /// <param name="legendFontFamily">Optional legend label font family.</param>
-    /// <param name="axisLabelFontSize">Axis label font size.</param>
-    /// <param name="axisTextFontFamily">Optional axis label font family and axis title fallback family.</param>
-    /// <param name="categoryAxisLabelWidth">Maximum category-axis label width.</param>
-    /// <param name="radarCategoryLabelWidth">Maximum radar category label width.</param>
-    /// <param name="maximumCategoryAxisLabels">Maximum number of category-axis labels to render on cartesian charts.</param>
-    /// <param name="maximumHorizontalCategoryAxisLabels">Maximum number of category-axis labels to render on horizontal bar charts.</param>
-    /// <param name="maximumRadarCategoryLabels">Maximum number of category labels to render on radar charts.</param>
-    /// <param name="preventLabelOverlap">Whether axis/category label stride should increase automatically to avoid obvious label overlap.</param>
-    /// <param name="showLegend">Whether series or category legends should be rendered.</param>
-    /// <param name="legendPosition">Preferred legend placement when legends are rendered.</param>
-    /// <param name="showDataLabels">Whether point data labels should be rendered when supported by a chart family.</param>
-    /// <param name="showDataLabelValues">Whether point data labels should include values.</param>
-    /// <param name="showDataLabelPercentages">Whether point data labels should include percentages.</param>
-    /// <param name="showDataLabelCategoryNames">Whether point data labels should include category names.</param>
-    /// <param name="showDataLabelSeriesNames">Whether point data labels should include series names.</param>
-    /// <param name="dataLabelSeparator">Separator used between enabled data label parts.</param>
-    /// <param name="dataLabelFontSize">Data label font size.</param>
-    /// <param name="dataLabelFontFamily">Optional data label font family.</param>
-    /// <param name="dataLabelPosition">Preferred data label position when labels are rendered.</param>
-    /// <param name="dataLabelNumberFormat">Optional numeric format for data-label values.</param>
-    /// <param name="showMarkers">Whether point markers should be rendered for marker-capable chart families.</param>
-    /// <param name="axisNumberFormat">Optional numeric format for value-axis labels.</param>
-    /// <param name="categoryAxisTitle">Optional category or horizontal axis title.</param>
-    /// <param name="valueAxisTitle">Optional value or vertical axis title.</param>
-    /// <param name="horizontalAxisNumberFormat">Optional numeric format for horizontal value-axis labels.</param>
-    /// <param name="verticalAxisNumberFormat">Optional numeric format for vertical value-axis labels.</param>
-    /// <param name="connectScatterPoints">Whether scatter points should be connected by series lines.</param>
-    /// <param name="fillRadarSeries">Whether radar series polygons should be filled.</param>
-    /// <param name="showCategoryAxis">Whether the category or horizontal axis should be rendered.</param>
-    /// <param name="showValueAxis">Whether the value or vertical axis should be rendered.</param>
-    /// <param name="showCategoryAxisLine">Whether the category or horizontal axis line should be rendered.</param>
-    /// <param name="showValueAxisLine">Whether the value or vertical axis line should be rendered.</param>
-    /// <param name="showCategoryAxisLabels">Whether category or horizontal tick labels should be rendered.</param>
-    /// <param name="showValueAxisLabels">Whether value or vertical tick labels should be rendered.</param>
-    /// <param name="horizontalAxisTickLabelPosition">Preferred tick-label side for the physical horizontal axis.</param>
-    /// <param name="verticalAxisTickLabelPosition">Preferred tick-label side for the physical vertical axis.</param>
-    /// <param name="horizontalAxisCrossingPosition">Physical crossing side for the horizontal axis.</param>
-    /// <param name="verticalAxisCrossingPosition">Physical crossing side for the vertical axis.</param>
-    /// <param name="reverseCategoryAxis">Whether category-axis slots should be rendered in reverse order.</param>
-    /// <param name="categoryAxisOrientationSpecified">Whether category-axis orientation was explicitly supplied by the source chart.</param>
-    /// <param name="overlayTitle">Whether the title should overlay the plot instead of reserving layout space.</param>
-    /// <param name="titleTopPadding">Top padding before the chart title inside the chart canvas.</param>
-    /// <param name="legendFontStyle">Optional legend label font style.</param>
-    /// <param name="axisTextFontStyle">Optional axis label font style and axis title fallback style.</param>
-    /// <param name="dataLabelFontStyle">Optional data label font style.</param>
-    /// <param name="axisTitleFontSize">Optional axis title font size.</param>
-    /// <param name="axisTitleFontFamily">Optional axis title font family.</param>
-    /// <param name="axisTitleFontStyle">Optional axis title font style.</param>
-    /// <param name="horizontalAxisDisplayUnitDivisor">Optional divisor applied to horizontal value-axis labels.</param>
-    /// <param name="horizontalAxisDisplayUnitLabel">Optional display-unit label shown for horizontal value axes.</param>
-    /// <param name="verticalAxisDisplayUnitDivisor">Optional divisor applied to vertical value-axis labels.</param>
-    /// <param name="verticalAxisDisplayUnitLabel">Optional display-unit label shown for vertical value axes.</param>
-    /// <param name="horizontalAxisMinimum">Optional minimum for horizontal value axes.</param>
-    /// <param name="horizontalAxisMaximum">Optional maximum for horizontal value axes.</param>
-    /// <param name="horizontalAxisMajorUnit">Optional major tick/grid unit for horizontal value axes.</param>
-    /// <param name="horizontalAxisMinorUnit">Optional minor tick/grid unit for horizontal value axes.</param>
-    /// <param name="verticalAxisMinimum">Optional minimum for vertical value axes.</param>
-    /// <param name="verticalAxisMaximum">Optional maximum for vertical value axes.</param>
-    /// <param name="verticalAxisMajorUnit">Optional major tick/grid unit for vertical value axes.</param>
-    /// <param name="verticalAxisMinorUnit">Optional minor tick/grid unit for vertical value axes.</param>
-    /// <param name="horizontalAxisMajorTickMark">Optional major tick mark placement for the horizontal axis.</param>
-    /// <param name="verticalAxisMajorTickMark">Optional major tick mark placement for the vertical axis.</param>
-    /// <param name="horizontalAxisMinorTickMark">Optional minor tick mark placement for the horizontal axis.</param>
-    /// <param name="verticalAxisMinorTickMark">Optional minor tick mark placement for the vertical axis.</param>
-    /// <param name="categoryAxisNumberFormat">Optional numeric format for numeric category-axis labels.</param>
-    /// <param name="dataLabelSeriesIndexes">Optional zero-based series indexes that should render data labels.</param>
-    /// <param name="dataLabelPointIndexes">Optional zero-based point indexes that should render data labels per series.</param>
-    /// <param name="hiddenDataLabelPointIndexes">Optional zero-based point indexes that should suppress data labels per series.</param>
-    /// <param name="hiddenCategoryLegendIndexes">Optional zero-based category or slice legend indexes that should be suppressed.</param>
-    public OfficeChartLayout(
-        bool overlayLegend,
-        double? seriesLegendWidthRatio = null,
-        double? categoryLegendWidthRatio = null,
-        double? legendRowHeight = null,
-        double? legendSwatchSize = null,
-        double? legendTextGap = null,
-        double? legendFontSize = null,
-        string? legendFontFamily = null,
-        double? axisLabelFontSize = null,
-        string? axisTextFontFamily = null,
-        double? categoryAxisLabelWidth = null,
-        double? radarCategoryLabelWidth = null,
-        int? maximumCategoryAxisLabels = null,
-        int? maximumHorizontalCategoryAxisLabels = null,
-        int? maximumRadarCategoryLabels = null,
-        bool preventLabelOverlap = true,
-        bool showLegend = true,
-        OfficeChartLegendPosition legendPosition = OfficeChartLegendPosition.Right,
-        bool showDataLabels = false,
-        bool showDataLabelValues = false,
-        bool showDataLabelPercentages = false,
-        bool showDataLabelCategoryNames = false,
-        bool showDataLabelSeriesNames = false,
-        string? dataLabelSeparator = null,
-        double? dataLabelFontSize = null,
-        string? dataLabelFontFamily = null,
-        OfficeChartDataLabelPosition dataLabelPosition = OfficeChartDataLabelPosition.BestFit,
-        string? dataLabelNumberFormat = null,
-        bool showMarkers = true,
-        string? axisNumberFormat = null,
-        string? categoryAxisTitle = null,
-        string? valueAxisTitle = null,
-        string? horizontalAxisNumberFormat = null,
-        string? verticalAxisNumberFormat = null,
-        bool connectScatterPoints = true,
-        bool fillRadarSeries = true,
-        bool showCategoryAxis = true,
-        bool showValueAxis = true,
-        bool showCategoryAxisLine = true,
-        bool showValueAxisLine = true,
-        bool showCategoryAxisLabels = true,
-        bool showValueAxisLabels = true,
-        OfficeChartAxisTickLabelPosition horizontalAxisTickLabelPosition = OfficeChartAxisTickLabelPosition.NextTo,
-        OfficeChartAxisTickLabelPosition verticalAxisTickLabelPosition = OfficeChartAxisTickLabelPosition.NextTo,
-        OfficeChartAxisCrossingPosition horizontalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
-        OfficeChartAxisCrossingPosition verticalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
-        bool reverseCategoryAxis = false,
-        bool overlayTitle = false,
-        double? titleTopPadding = null,
-        OfficeFontStyle? legendFontStyle = null,
-        OfficeFontStyle? axisTextFontStyle = null,
-        OfficeFontStyle? dataLabelFontStyle = null,
-        double? axisTitleFontSize = null,
-        string? axisTitleFontFamily = null,
-        OfficeFontStyle? axisTitleFontStyle = null,
-        double? horizontalAxisDisplayUnitDivisor = null,
-        string? horizontalAxisDisplayUnitLabel = null,
-        double? verticalAxisDisplayUnitDivisor = null,
-        string? verticalAxisDisplayUnitLabel = null,
-        double? horizontalAxisMinimum = null,
-        double? horizontalAxisMaximum = null,
-        double? horizontalAxisMajorUnit = null,
-        double? horizontalAxisMinorUnit = null,
-        double? verticalAxisMinimum = null,
-        double? verticalAxisMaximum = null,
-        double? verticalAxisMajorUnit = null,
-        double? verticalAxisMinorUnit = null,
-        OfficeChartAxisTickMark horizontalAxisMajorTickMark = OfficeChartAxisTickMark.None,
-        OfficeChartAxisTickMark verticalAxisMajorTickMark = OfficeChartAxisTickMark.None,
-        OfficeChartAxisTickMark horizontalAxisMinorTickMark = OfficeChartAxisTickMark.None,
-        OfficeChartAxisTickMark verticalAxisMinorTickMark = OfficeChartAxisTickMark.None,
-        string? categoryAxisNumberFormat = null,
-        bool categoryAxisOrientationSpecified = false,
-        IReadOnlyCollection<int>? dataLabelSeriesIndexes = null,
-        IReadOnlyDictionary<int, IReadOnlyCollection<int>>? dataLabelPointIndexes = null,
-        IReadOnlyDictionary<int, IReadOnlyCollection<int>>? hiddenDataLabelPointIndexes = null,
-        IReadOnlyCollection<int>? hiddenCategoryLegendIndexes = null) {
-        SeriesLegendWidthRatio = ValidateRatio(seriesLegendWidthRatio ?? 0.34D, nameof(seriesLegendWidthRatio));
-        CategoryLegendWidthRatio = ValidateRatio(categoryLegendWidthRatio ?? 0.38D, nameof(categoryLegendWidthRatio));
-        LegendRowHeight = ValidatePositiveFinite(legendRowHeight ?? 12D, nameof(legendRowHeight));
-        LegendSwatchSize = ValidatePositiveFinite(legendSwatchSize ?? 6D, nameof(legendSwatchSize));
-        LegendTextGap = ValidatePositiveFinite(legendTextGap ?? 4D, nameof(legendTextGap));
-        LegendFontSize = ValidatePositiveFinite(legendFontSize ?? OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints(), nameof(legendFontSize));
-        LegendFontFamily = string.IsNullOrWhiteSpace(legendFontFamily) ? null : legendFontFamily;
-        LegendFontStyle = legendFontStyle;
-        AxisLabelFontSize = ValidatePositiveFinite(axisLabelFontSize ?? OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints(), nameof(axisLabelFontSize));
-        AxisTextFontFamily = string.IsNullOrWhiteSpace(axisTextFontFamily) ? null : axisTextFontFamily;
-        AxisTextFontStyle = axisTextFontStyle;
-        AxisTitleFontSize = axisTitleFontSize.HasValue ? ValidatePositiveFinite(axisTitleFontSize.Value, nameof(axisTitleFontSize)) : null;
-        AxisTitleFontFamily = string.IsNullOrWhiteSpace(axisTitleFontFamily) ? null : axisTitleFontFamily;
-        AxisTitleFontStyle = axisTitleFontStyle;
-        CategoryAxisLabelWidth = ValidatePositiveFinite(categoryAxisLabelWidth ?? 54D, nameof(categoryAxisLabelWidth));
-        RadarCategoryLabelWidth = ValidatePositiveFinite(radarCategoryLabelWidth ?? 42D, nameof(radarCategoryLabelWidth));
-        MaximumCategoryAxisLabels = ValidatePositive(maximumCategoryAxisLabels ?? 6, nameof(maximumCategoryAxisLabels));
-        MaximumHorizontalCategoryAxisLabels = ValidatePositive(maximumHorizontalCategoryAxisLabels ?? 7, nameof(maximumHorizontalCategoryAxisLabels));
-        MaximumRadarCategoryLabels = ValidatePositive(maximumRadarCategoryLabels ?? 8, nameof(maximumRadarCategoryLabels));
-        PreventLabelOverlap = preventLabelOverlap;
-        ShowLegend = showLegend;
-        LegendPosition = legendPosition;
-        OverlayLegend = overlayLegend;
-        ShowDataLabels = showDataLabels;
-        ShowDataLabelValues = showDataLabelValues;
-        ShowDataLabelPercentages = showDataLabelPercentages;
-        ShowDataLabelCategoryNames = showDataLabelCategoryNames;
-        ShowDataLabelSeriesNames = showDataLabelSeriesNames;
-        if (dataLabelSeparator?.Length > MaxDataLabelSeparatorCharacters)
-            throw new ArgumentOutOfRangeException(nameof(dataLabelSeparator),
-                $"Data label separators cannot exceed {MaxDataLabelSeparatorCharacters} characters.");
-        DataLabelSeparator = string.IsNullOrEmpty(dataLabelSeparator) ? "; " : dataLabelSeparator!;
-        DataLabelFontSize = ValidatePositiveFinite(dataLabelFontSize ?? OfficeTheme.Default.ChartStyle.AxisFontSize.ToPoints(), nameof(dataLabelFontSize));
-        DataLabelFontFamily = string.IsNullOrWhiteSpace(dataLabelFontFamily) ? null : dataLabelFontFamily;
-        DataLabelFontStyle = dataLabelFontStyle;
-        DataLabelPosition = dataLabelPosition;
-        DataLabelNumberFormat = NormalizeNumberFormat(dataLabelNumberFormat);
-        DataLabelSeriesIndexes = SnapshotIndexes(dataLabelSeriesIndexes);
-        DataLabelPointIndexes = SnapshotIndexesBySeries(dataLabelPointIndexes);
-        HiddenDataLabelPointIndexes = SnapshotIndexesBySeries(hiddenDataLabelPointIndexes);
-        _dataLabelSeriesIndexSet = DataLabelSeriesIndexes == null ? null : new HashSet<int>(DataLabelSeriesIndexes);
-        _dataLabelPointIndexSets = SnapshotIndexSets(DataLabelPointIndexes);
-        _hiddenDataLabelPointIndexSets = SnapshotIndexSets(HiddenDataLabelPointIndexes);
-        HiddenCategoryLegendIndexes = SnapshotIndexes(hiddenCategoryLegendIndexes);
-        ShowMarkers = showMarkers;
-        AxisNumberFormat = NormalizeNumberFormat(axisNumberFormat);
-        HorizontalAxisNumberFormat = string.IsNullOrWhiteSpace(horizontalAxisNumberFormat) ? AxisNumberFormat : NormalizeNumberFormat(horizontalAxisNumberFormat);
-        VerticalAxisNumberFormat = string.IsNullOrWhiteSpace(verticalAxisNumberFormat) ? AxisNumberFormat : NormalizeNumberFormat(verticalAxisNumberFormat);
-        CategoryAxisNumberFormat = NormalizeNumberFormat(categoryAxisNumberFormat);
-        HorizontalAxisDisplayUnitDivisor = horizontalAxisDisplayUnitDivisor.HasValue ? ValidatePositiveFinite(horizontalAxisDisplayUnitDivisor.Value, nameof(horizontalAxisDisplayUnitDivisor)) : null;
-        HorizontalAxisDisplayUnitLabel = string.IsNullOrWhiteSpace(horizontalAxisDisplayUnitLabel) ? null : horizontalAxisDisplayUnitLabel;
-        VerticalAxisDisplayUnitDivisor = verticalAxisDisplayUnitDivisor.HasValue ? ValidatePositiveFinite(verticalAxisDisplayUnitDivisor.Value, nameof(verticalAxisDisplayUnitDivisor)) : null;
-        VerticalAxisDisplayUnitLabel = string.IsNullOrWhiteSpace(verticalAxisDisplayUnitLabel) ? null : verticalAxisDisplayUnitLabel;
-        HorizontalAxisMinimum = horizontalAxisMinimum.HasValue ? ValidateFinite(horizontalAxisMinimum.Value, nameof(horizontalAxisMinimum)) : null;
-        HorizontalAxisMaximum = horizontalAxisMaximum.HasValue ? ValidateFinite(horizontalAxisMaximum.Value, nameof(horizontalAxisMaximum)) : null;
-        HorizontalAxisMajorUnit = horizontalAxisMajorUnit.HasValue ? ValidatePositiveFinite(horizontalAxisMajorUnit.Value, nameof(horizontalAxisMajorUnit)) : null;
-        HorizontalAxisMinorUnit = horizontalAxisMinorUnit.HasValue ? ValidatePositiveFinite(horizontalAxisMinorUnit.Value, nameof(horizontalAxisMinorUnit)) : null;
-        VerticalAxisMinimum = verticalAxisMinimum.HasValue ? ValidateFinite(verticalAxisMinimum.Value, nameof(verticalAxisMinimum)) : null;
-        VerticalAxisMaximum = verticalAxisMaximum.HasValue ? ValidateFinite(verticalAxisMaximum.Value, nameof(verticalAxisMaximum)) : null;
-        VerticalAxisMajorUnit = verticalAxisMajorUnit.HasValue ? ValidatePositiveFinite(verticalAxisMajorUnit.Value, nameof(verticalAxisMajorUnit)) : null;
-        VerticalAxisMinorUnit = verticalAxisMinorUnit.HasValue ? ValidatePositiveFinite(verticalAxisMinorUnit.Value, nameof(verticalAxisMinorUnit)) : null;
-        HorizontalAxisMajorTickMark = horizontalAxisMajorTickMark;
-        VerticalAxisMajorTickMark = verticalAxisMajorTickMark;
-        HorizontalAxisMinorTickMark = horizontalAxisMinorTickMark;
-        VerticalAxisMinorTickMark = verticalAxisMinorTickMark;
-        CategoryAxisTitle = string.IsNullOrWhiteSpace(categoryAxisTitle) ? null : categoryAxisTitle;
-        ValueAxisTitle = string.IsNullOrWhiteSpace(valueAxisTitle) ? null : valueAxisTitle;
-        ConnectScatterPoints = connectScatterPoints;
-        FillRadarSeries = fillRadarSeries;
-        ShowCategoryAxis = showCategoryAxis;
-        ShowValueAxis = showValueAxis;
-        ShowCategoryAxisLine = showCategoryAxis && showCategoryAxisLine;
-        ShowValueAxisLine = showValueAxis && showValueAxisLine;
-        HorizontalAxisTickLabelPosition = horizontalAxisTickLabelPosition;
-        VerticalAxisTickLabelPosition = verticalAxisTickLabelPosition;
-        HorizontalAxisCrossingPosition = horizontalAxisCrossingPosition;
-        VerticalAxisCrossingPosition = verticalAxisCrossingPosition;
-        ReverseCategoryAxis = reverseCategoryAxis;
-        CategoryAxisOrientationSpecified = categoryAxisOrientationSpecified;
-        ShowCategoryAxisLabels = showCategoryAxis && showCategoryAxisLabels;
-        ShowValueAxisLabels = showValueAxis && showValueAxisLabels;
-        OverlayTitle = overlayTitle;
-        TitleTopPadding = ValidateNonNegativeFinite(titleTopPadding ?? 5D, nameof(titleTopPadding));
+    /// <summary>Creates chart layout metadata with the default OfficeIMO chart layout values.</summary>
+    public OfficeChartLayout() {
     }
 
     /// <summary>Default premium OfficeIMO chart layout.</summary>
-    public static OfficeChartLayout Default => DefaultLayout;
+    public static OfficeChartLayout Default { get; } = new();
 
-    /// <summary>Maximum chart-width ratio reserved for series legends.</summary>
-    public double SeriesLegendWidthRatio { get; }
+    /// <summary>Maximum chart-width ratio reserved for series legends, greater than zero and at most 0.75.</summary>
+    public double SeriesLegendWidthRatio {
+        get => _seriesLegendWidthRatio;
+        init => _seriesLegendWidthRatio = ValidateRatio(value, nameof(SeriesLegendWidthRatio));
+    }
 
-    /// <summary>Maximum chart-width ratio reserved for category legends such as pie slices.</summary>
-    public double CategoryLegendWidthRatio { get; }
+    /// <summary>Maximum chart-width ratio reserved for category legends such as pie slices, greater than zero and at most 0.75.</summary>
+    public double CategoryLegendWidthRatio {
+        get => _categoryLegendWidthRatio;
+        init => _categoryLegendWidthRatio = ValidateRatio(value, nameof(CategoryLegendWidthRatio));
+    }
 
-    /// <summary>Legend row height.</summary>
-    public double LegendRowHeight { get; }
+    /// <summary>Legend row height. Must be greater than zero.</summary>
+    public OfficeLength LegendRowHeight {
+        get => _legendRowHeight;
+        init => _legendRowHeight = ValidatePositive(value, nameof(LegendRowHeight));
+    }
 
-    /// <summary>Legend color swatch size.</summary>
-    public double LegendSwatchSize { get; }
+    /// <summary>Legend color swatch size. Must be greater than zero.</summary>
+    public OfficeLength LegendSwatchSize {
+        get => _legendSwatchSize;
+        init => _legendSwatchSize = ValidatePositive(value, nameof(LegendSwatchSize));
+    }
 
-    /// <summary>Gap between a legend swatch and its label.</summary>
-    public double LegendTextGap { get; }
+    /// <summary>Gap between a legend swatch and its label. Must be greater than zero.</summary>
+    public OfficeLength LegendTextGap {
+        get => _legendTextGap;
+        init => _legendTextGap = ValidatePositive(value, nameof(LegendTextGap));
+    }
 
-    /// <summary>Legend label font size.</summary>
-    public double LegendFontSize { get; }
+    /// <summary>Legend label font size. Must be greater than zero.</summary>
+    public OfficeLength LegendFontSize {
+        get => _legendFontSize;
+        init => _legendFontSize = ValidatePositive(value, nameof(LegendFontSize));
+    }
 
-    /// <summary>Optional legend label font family.</summary>
-    public string? LegendFontFamily { get; }
+    /// <summary>Optional legend label font family. Blank values clear it.</summary>
+    public string? LegendFontFamily {
+        get => _legendFontFamily;
+        init => _legendFontFamily = NullIfBlank(value);
+    }
 
     /// <summary>Optional legend label font style.</summary>
-    public OfficeFontStyle? LegendFontStyle { get; }
+    public OfficeFontStyle? LegendFontStyle { get; init; }
 
-    /// <summary>Axis label font size.</summary>
-    public double AxisLabelFontSize { get; }
+    /// <summary>Axis label font size. Must be greater than zero.</summary>
+    public OfficeLength AxisLabelFontSize {
+        get => _axisLabelFontSize;
+        init => _axisLabelFontSize = ValidatePositive(value, nameof(AxisLabelFontSize));
+    }
 
-    /// <summary>Optional axis label font family and axis title fallback family.</summary>
-    public string? AxisTextFontFamily { get; }
+    /// <summary>Optional axis label font family and axis title fallback family. Blank values clear it.</summary>
+    public string? AxisTextFontFamily {
+        get => _axisTextFontFamily;
+        init => _axisTextFontFamily = NullIfBlank(value);
+    }
 
     /// <summary>Optional axis label font style and axis title fallback style.</summary>
-    public OfficeFontStyle? AxisTextFontStyle { get; }
+    public OfficeFontStyle? AxisTextFontStyle { get; init; }
 
-    /// <summary>Optional axis title font size.</summary>
-    public double? AxisTitleFontSize { get; }
+    /// <summary>Optional axis title font size, greater than zero when set.</summary>
+    public OfficeLength? AxisTitleFontSize {
+        get => _axisTitleFontSize;
+        init => _axisTitleFontSize = value.HasValue ? ValidatePositive(value.Value, nameof(AxisTitleFontSize)) : null;
+    }
 
-    /// <summary>Optional axis title font family.</summary>
-    public string? AxisTitleFontFamily { get; }
+    /// <summary>Optional axis title font family. Blank values clear it.</summary>
+    public string? AxisTitleFontFamily {
+        get => _axisTitleFontFamily;
+        init => _axisTitleFontFamily = NullIfBlank(value);
+    }
 
     /// <summary>Optional axis title font style.</summary>
-    public OfficeFontStyle? AxisTitleFontStyle { get; }
+    public OfficeFontStyle? AxisTitleFontStyle { get; init; }
 
-    /// <summary>Maximum category-axis label width.</summary>
-    public double CategoryAxisLabelWidth { get; }
+    /// <summary>Maximum category-axis label width. Must be greater than zero.</summary>
+    public OfficeLength CategoryAxisLabelWidth {
+        get => _categoryAxisLabelWidth;
+        init => _categoryAxisLabelWidth = ValidatePositive(value, nameof(CategoryAxisLabelWidth));
+    }
 
-    /// <summary>Maximum radar category label width.</summary>
-    public double RadarCategoryLabelWidth { get; }
+    /// <summary>Maximum radar category label width. Must be greater than zero.</summary>
+    public OfficeLength RadarCategoryLabelWidth {
+        get => _radarCategoryLabelWidth;
+        init => _radarCategoryLabelWidth = ValidatePositive(value, nameof(RadarCategoryLabelWidth));
+    }
 
-    /// <summary>Maximum number of category-axis labels to render on cartesian charts.</summary>
-    public int MaximumCategoryAxisLabels { get; }
+    /// <summary>Maximum number of category-axis labels to render on cartesian charts. Must be positive.</summary>
+    public int MaxCategoryAxisLabels {
+        get => _maxCategoryAxisLabels;
+        init => _maxCategoryAxisLabels = ValidatePositive(value, nameof(MaxCategoryAxisLabels));
+    }
 
-    /// <summary>Maximum number of category-axis labels to render on horizontal bar charts.</summary>
-    public int MaximumHorizontalCategoryAxisLabels { get; }
+    /// <summary>Maximum number of category-axis labels to render on horizontal bar charts. Must be positive.</summary>
+    public int MaxHorizontalCategoryAxisLabels {
+        get => _maxHorizontalCategoryAxisLabels;
+        init => _maxHorizontalCategoryAxisLabels = ValidatePositive(value, nameof(MaxHorizontalCategoryAxisLabels));
+    }
 
-    /// <summary>Maximum number of category labels to render on radar charts.</summary>
-    public int MaximumRadarCategoryLabels { get; }
+    /// <summary>Maximum number of category labels to render on radar charts. Must be positive.</summary>
+    public int MaxRadarCategoryLabels {
+        get => _maxRadarCategoryLabels;
+        init => _maxRadarCategoryLabels = ValidatePositive(value, nameof(MaxRadarCategoryLabels));
+    }
 
     /// <summary>Whether axis/category label stride should increase automatically to avoid obvious label overlap.</summary>
-    public bool PreventLabelOverlap { get; }
+    public bool PreventLabelOverlap { get; init; } = true;
 
     /// <summary>Whether series or category legends should be rendered.</summary>
-    public bool ShowLegend { get; }
+    public bool ShowLegend { get; init; } = true;
 
     /// <summary>Preferred legend placement when legends are rendered.</summary>
-    public OfficeChartLegendPosition LegendPosition { get; }
+    public OfficeChartLegendPosition LegendPosition { get; init; } = OfficeChartLegendPosition.Right;
 
     /// <summary>Whether a legend should be drawn over the plot instead of reserving layout space.</summary>
-    public bool OverlayLegend { get; }
+    public bool OverlayLegend { get; init; }
 
     /// <summary>Whether point data labels should be rendered when supported by a chart family.</summary>
-    public bool ShowDataLabels { get; }
+    public bool ShowDataLabels { get; init; }
 
     /// <summary>Whether point data labels should include values.</summary>
-    public bool ShowDataLabelValues { get; }
+    public bool ShowDataLabelValues { get; init; }
 
     /// <summary>Whether point data labels should include percentages.</summary>
-    public bool ShowDataLabelPercentages { get; }
+    public bool ShowDataLabelPercentages { get; init; }
 
     /// <summary>Whether point data labels should include category names.</summary>
-    public bool ShowDataLabelCategoryNames { get; }
+    public bool ShowDataLabelCategoryNames { get; init; }
 
     /// <summary>Whether point data labels should include series names.</summary>
-    public bool ShowDataLabelSeriesNames { get; }
+    public bool ShowDataLabelSeriesNames { get; init; }
 
-    /// <summary>Separator used between enabled data label parts.</summary>
-    public string DataLabelSeparator { get; }
+    /// <summary>
+    /// Separator used between enabled data label parts, at most <see cref="MaxDataLabelSeparatorCharacters"/> characters.
+    /// Null or empty values use <c>"; "</c>.
+    /// </summary>
+    [AllowNull]
+    public string DataLabelSeparator {
+        get => _dataLabelSeparator;
+        init {
+            if (value?.Length > MaxDataLabelSeparatorCharacters)
+                throw new ArgumentOutOfRangeException(nameof(DataLabelSeparator),
+                    $"Data label separators cannot exceed {MaxDataLabelSeparatorCharacters} characters.");
+            _dataLabelSeparator = string.IsNullOrEmpty(value) ? "; " : value!;
+        }
+    }
 
-    /// <summary>Data label font size.</summary>
-    public double DataLabelFontSize { get; }
+    /// <summary>Data label font size. Must be greater than zero.</summary>
+    public OfficeLength DataLabelFontSize {
+        get => _dataLabelFontSize;
+        init => _dataLabelFontSize = ValidatePositive(value, nameof(DataLabelFontSize));
+    }
 
-    /// <summary>Optional data label font family.</summary>
-    public string? DataLabelFontFamily { get; }
+    /// <summary>Optional data label font family. Blank values clear it.</summary>
+    public string? DataLabelFontFamily {
+        get => _dataLabelFontFamily;
+        init => _dataLabelFontFamily = NullIfBlank(value);
+    }
 
     /// <summary>Optional data label font style.</summary>
-    public OfficeFontStyle? DataLabelFontStyle { get; }
+    public OfficeFontStyle? DataLabelFontStyle { get; init; }
 
     /// <summary>Preferred data label position when labels are rendered.</summary>
-    public OfficeChartDataLabelPosition DataLabelPosition { get; }
-
-    /// <summary>Whether radial outside data labels connect to their slices with leader lines.</summary>
+    public OfficeChartDataLabelPosition DataLabelPosition { get; init; } = OfficeChartDataLabelPosition.BestFit;
 
     /// <summary>Optional numeric format for data-label values.</summary>
-    public string? DataLabelNumberFormat { get; }
+    public string? DataLabelNumberFormat {
+        get => _dataLabelNumberFormat;
+        init => _dataLabelNumberFormat = NormalizeNumberFormat(value);
+    }
 
-    /// <summary>Optional zero-based series indexes that should render data labels; null means every series may render labels.</summary>
-    public IReadOnlyCollection<int>? DataLabelSeriesIndexes { get; }
+    /// <summary>Optional zero-based series indexes, in plot order, that should render data labels; null means every series may render labels.</summary>
+    public IReadOnlyCollection<int>? DataLabelSeriesIndexes {
+        get => _dataLabelSeriesIndexes;
+        init {
+            _dataLabelSeriesIndexes = SnapshotIndexes(value);
+            _dataLabelSeriesIndexSet = _dataLabelSeriesIndexes == null ? null : new HashSet<int>(_dataLabelSeriesIndexes);
+        }
+    }
 
-    /// <summary>Optional zero-based point indexes that should render data labels per series; null means every point may render labels.</summary>
-    public IReadOnlyDictionary<int, IReadOnlyCollection<int>>? DataLabelPointIndexes { get; }
+    /// <summary>Optional zero-based point indexes that should render data labels, keyed by zero-based series index; null means every point may render labels.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyCollection<int>>? DataLabelPointIndexes {
+        get => _dataLabelPointIndexes;
+        init {
+            _dataLabelPointIndexes = SnapshotIndexesBySeries(value);
+            _dataLabelPointIndexSets = SnapshotIndexSets(_dataLabelPointIndexes);
+        }
+    }
 
-    /// <summary>Optional zero-based point indexes that should suppress data labels per series.</summary>
-    public IReadOnlyDictionary<int, IReadOnlyCollection<int>>? HiddenDataLabelPointIndexes { get; }
+    /// <summary>Optional zero-based point indexes that should suppress data labels, keyed by zero-based series index.</summary>
+    public IReadOnlyDictionary<int, IReadOnlyCollection<int>>? HiddenDataLabelPointIndexes {
+        get => _hiddenDataLabelPointIndexes;
+        init {
+            _hiddenDataLabelPointIndexes = SnapshotIndexesBySeries(value);
+            _hiddenDataLabelPointIndexSets = SnapshotIndexSets(_hiddenDataLabelPointIndexes);
+        }
+    }
 
     /// <summary>Optional zero-based category or slice legend indexes that should be suppressed for category legends.</summary>
-    public IReadOnlyCollection<int>? HiddenCategoryLegendIndexes { get; }
+    public IReadOnlyCollection<int>? HiddenCategoryLegendIndexes {
+        get => _hiddenCategoryLegendIndexes;
+        init => _hiddenCategoryLegendIndexes = SnapshotIndexes(value);
+    }
 
     internal bool IncludesDataLabelSeries(int seriesIndex) =>
         _dataLabelSeriesIndexSet == null || _dataLabelSeriesIndexSet.Contains(seriesIndex);
@@ -626,126 +293,203 @@ public sealed partial class OfficeChartLayout {
         _hiddenDataLabelPointIndexSets?.TryGetValue(seriesIndex, out HashSet<int>? points) == true && points.Contains(pointIndex);
 
     /// <summary>Whether point markers should be rendered for marker-capable chart families.</summary>
-    public bool ShowMarkers { get; }
+    public bool ShowMarkers { get; init; } = true;
 
     /// <summary>Optional numeric format for value-axis labels.</summary>
-    public string? AxisNumberFormat { get; }
+    public string? AxisNumberFormat {
+        get => _axisNumberFormat;
+        init => _axisNumberFormat = NormalizeNumberFormat(value);
+    }
 
-    /// <summary>Optional numeric format for horizontal value-axis labels.</summary>
-    public string? HorizontalAxisNumberFormat { get; }
+    /// <summary>Optional numeric format for horizontal value-axis labels. Falls back to <see cref="AxisNumberFormat"/>.</summary>
+    public string? HorizontalAxisNumberFormat {
+        get => _horizontalAxisNumberFormat ?? AxisNumberFormat;
+        init => _horizontalAxisNumberFormat = NormalizeNumberFormat(value);
+    }
 
-    /// <summary>Optional numeric format for vertical value-axis labels.</summary>
-    public string? VerticalAxisNumberFormat { get; }
+    /// <summary>Optional numeric format for vertical value-axis labels. Falls back to <see cref="AxisNumberFormat"/>.</summary>
+    public string? VerticalAxisNumberFormat {
+        get => _verticalAxisNumberFormat ?? AxisNumberFormat;
+        init => _verticalAxisNumberFormat = NormalizeNumberFormat(value);
+    }
 
     /// <summary>Optional numeric format for numeric category-axis labels.</summary>
-    public string? CategoryAxisNumberFormat { get; }
+    public string? CategoryAxisNumberFormat {
+        get => _categoryAxisNumberFormat;
+        init => _categoryAxisNumberFormat = NormalizeNumberFormat(value);
+    }
 
-    /// <summary>Optional divisor applied to horizontal value-axis labels.</summary>
-    public double? HorizontalAxisDisplayUnitDivisor { get; private set; }
+    /// <summary>Optional divisor applied to horizontal value-axis labels, greater than zero when set.</summary>
+    public double? HorizontalAxisDisplayUnitDivisor {
+        get => _horizontalAxisDisplayUnitDivisor;
+        init => _horizontalAxisDisplayUnitDivisor = ValidatePositive(value, nameof(HorizontalAxisDisplayUnitDivisor));
+    }
 
-    /// <summary>Optional display-unit label shown for horizontal value axes.</summary>
-    public string? HorizontalAxisDisplayUnitLabel { get; private set; }
+    /// <summary>Optional display-unit label shown for horizontal value axes. Blank values clear it.</summary>
+    public string? HorizontalAxisDisplayUnitLabel {
+        get => _horizontalAxisDisplayUnitLabel;
+        init => _horizontalAxisDisplayUnitLabel = NullIfBlank(value);
+    }
 
-    /// <summary>Optional divisor applied to vertical value-axis labels.</summary>
-    public double? VerticalAxisDisplayUnitDivisor { get; private set; }
+    /// <summary>Optional divisor applied to vertical value-axis labels, greater than zero when set.</summary>
+    public double? VerticalAxisDisplayUnitDivisor {
+        get => _verticalAxisDisplayUnitDivisor;
+        init => _verticalAxisDisplayUnitDivisor = ValidatePositive(value, nameof(VerticalAxisDisplayUnitDivisor));
+    }
 
-    /// <summary>Optional display-unit label shown for vertical value axes.</summary>
-    public string? VerticalAxisDisplayUnitLabel { get; private set; }
+    /// <summary>Optional display-unit label shown for vertical value axes. Blank values clear it.</summary>
+    public string? VerticalAxisDisplayUnitLabel {
+        get => _verticalAxisDisplayUnitLabel;
+        init => _verticalAxisDisplayUnitLabel = NullIfBlank(value);
+    }
 
     /// <summary>Optional minimum for horizontal value axes.</summary>
-    public double? HorizontalAxisMinimum { get; private set; }
+    public double? HorizontalAxisMinimum {
+        get => _horizontalAxisMinimum;
+        init => _horizontalAxisMinimum = ValidateFinite(value, nameof(HorizontalAxisMinimum));
+    }
 
     /// <summary>Optional maximum for horizontal value axes.</summary>
-    public double? HorizontalAxisMaximum { get; private set; }
+    public double? HorizontalAxisMaximum {
+        get => _horizontalAxisMaximum;
+        init => _horizontalAxisMaximum = ValidateFinite(value, nameof(HorizontalAxisMaximum));
+    }
 
-    /// <summary>Optional major tick/grid unit for horizontal value axes.</summary>
-    public double? HorizontalAxisMajorUnit { get; private set; }
+    /// <summary>Optional major tick/grid unit for horizontal value axes, greater than zero when set.</summary>
+    public double? HorizontalAxisMajorUnit {
+        get => _horizontalAxisMajorUnit;
+        init => _horizontalAxisMajorUnit = ValidatePositive(value, nameof(HorizontalAxisMajorUnit));
+    }
 
-    /// <summary>Optional minor tick/grid unit for horizontal value axes.</summary>
-    public double? HorizontalAxisMinorUnit { get; private set; }
+    /// <summary>Optional minor tick/grid unit for horizontal value axes, greater than zero when set.</summary>
+    public double? HorizontalAxisMinorUnit {
+        get => _horizontalAxisMinorUnit;
+        init => _horizontalAxisMinorUnit = ValidatePositive(value, nameof(HorizontalAxisMinorUnit));
+    }
 
     /// <summary>Optional minimum for vertical value axes.</summary>
-    public double? VerticalAxisMinimum { get; private set; }
+    public double? VerticalAxisMinimum {
+        get => _verticalAxisMinimum;
+        init => _verticalAxisMinimum = ValidateFinite(value, nameof(VerticalAxisMinimum));
+    }
 
     /// <summary>Optional maximum for vertical value axes.</summary>
-    public double? VerticalAxisMaximum { get; private set; }
+    public double? VerticalAxisMaximum {
+        get => _verticalAxisMaximum;
+        init => _verticalAxisMaximum = ValidateFinite(value, nameof(VerticalAxisMaximum));
+    }
 
-    /// <summary>Optional major tick/grid unit for vertical value axes.</summary>
-    public double? VerticalAxisMajorUnit { get; private set; }
+    /// <summary>Optional major tick/grid unit for vertical value axes, greater than zero when set.</summary>
+    public double? VerticalAxisMajorUnit {
+        get => _verticalAxisMajorUnit;
+        init => _verticalAxisMajorUnit = ValidatePositive(value, nameof(VerticalAxisMajorUnit));
+    }
 
-    /// <summary>Optional minor tick/grid unit for vertical value axes.</summary>
-    public double? VerticalAxisMinorUnit { get; private set; }
+    /// <summary>Optional minor tick/grid unit for vertical value axes, greater than zero when set.</summary>
+    public double? VerticalAxisMinorUnit {
+        get => _verticalAxisMinorUnit;
+        init => _verticalAxisMinorUnit = ValidatePositive(value, nameof(VerticalAxisMinorUnit));
+    }
 
     /// <summary>Major tick mark placement for the horizontal axis.</summary>
-    public OfficeChartAxisTickMark HorizontalAxisMajorTickMark { get; }
+    public OfficeChartAxisTickMark HorizontalAxisMajorTickMark { get; init; } = OfficeChartAxisTickMark.None;
 
     /// <summary>Major tick mark placement for the vertical axis.</summary>
-    public OfficeChartAxisTickMark VerticalAxisMajorTickMark { get; }
+    public OfficeChartAxisTickMark VerticalAxisMajorTickMark { get; init; } = OfficeChartAxisTickMark.None;
 
     /// <summary>Minor tick mark placement for the horizontal axis.</summary>
-    public OfficeChartAxisTickMark HorizontalAxisMinorTickMark { get; }
+    public OfficeChartAxisTickMark HorizontalAxisMinorTickMark { get; init; } = OfficeChartAxisTickMark.None;
 
     /// <summary>Minor tick mark placement for the vertical axis.</summary>
-    public OfficeChartAxisTickMark VerticalAxisMinorTickMark { get; }
+    public OfficeChartAxisTickMark VerticalAxisMinorTickMark { get; init; } = OfficeChartAxisTickMark.None;
 
-    /// <summary>Optional category or horizontal axis title.</summary>
-    public string? CategoryAxisTitle { get; }
+    /// <summary>Optional category or horizontal axis title. Blank values clear it.</summary>
+    public string? CategoryAxisTitle {
+        get => _categoryAxisTitle;
+        init => _categoryAxisTitle = NullIfBlank(value);
+    }
 
-    /// <summary>Optional value or vertical axis title.</summary>
-    public string? ValueAxisTitle { get; }
+    /// <summary>Optional value or vertical axis title. Blank values clear it.</summary>
+    public string? ValueAxisTitle {
+        get => _valueAxisTitle;
+        init => _valueAxisTitle = NullIfBlank(value);
+    }
 
     /// <summary>Whether scatter points should be connected by series lines.</summary>
-    public bool ConnectScatterPoints { get; }
+    public bool ConnectScatterPoints { get; init; } = true;
 
     /// <summary>Whether radar series polygons should be filled.</summary>
-    public bool FillRadarSeries { get; }
+    public bool FillRadarSeries { get; init; } = true;
 
     /// <summary>Whether the category or horizontal axis should be rendered.</summary>
-    public bool ShowCategoryAxis { get; }
+    public bool ShowCategoryAxis { get; init; } = true;
 
     /// <summary>Whether the value or vertical axis should be rendered.</summary>
-    public bool ShowValueAxis { get; }
+    public bool ShowValueAxis { get; init; } = true;
 
-    /// <summary>Whether the category or horizontal axis line should be rendered.</summary>
-    public bool ShowCategoryAxisLine { get; }
+    /// <summary>Whether the category or horizontal axis line should be rendered. Always false when <see cref="ShowCategoryAxis"/> is false.</summary>
+    public bool ShowCategoryAxisLine {
+        get => ShowCategoryAxis && _showCategoryAxisLine;
+        init => _showCategoryAxisLine = value;
+    }
 
-    /// <summary>Whether the value or vertical axis line should be rendered.</summary>
-    public bool ShowValueAxisLine { get; }
+    /// <summary>Whether the value or vertical axis line should be rendered. Always false when <see cref="ShowValueAxis"/> is false.</summary>
+    public bool ShowValueAxisLine {
+        get => ShowValueAxis && _showValueAxisLine;
+        init => _showValueAxisLine = value;
+    }
 
-    /// <summary>Whether category or horizontal tick labels should be rendered.</summary>
-    public bool ShowCategoryAxisLabels { get; }
+    /// <summary>Whether category or horizontal tick labels should be rendered. Always false when <see cref="ShowCategoryAxis"/> is false.</summary>
+    public bool ShowCategoryAxisLabels {
+        get => ShowCategoryAxis && _showCategoryAxisLabels;
+        init => _showCategoryAxisLabels = value;
+    }
 
-    /// <summary>Whether value or vertical tick labels should be rendered.</summary>
-    public bool ShowValueAxisLabels { get; }
+    /// <summary>Whether value or vertical tick labels should be rendered. Always false when <see cref="ShowValueAxis"/> is false.</summary>
+    public bool ShowValueAxisLabels {
+        get => ShowValueAxis && _showValueAxisLabels;
+        init => _showValueAxisLabels = value;
+    }
 
     /// <summary>Preferred tick-label side for the physical horizontal axis.</summary>
-    public OfficeChartAxisTickLabelPosition HorizontalAxisTickLabelPosition { get; }
+    public OfficeChartAxisTickLabelPosition HorizontalAxisTickLabelPosition { get; init; } = OfficeChartAxisTickLabelPosition.NextTo;
 
     /// <summary>Preferred tick-label side for the physical vertical axis.</summary>
-    public OfficeChartAxisTickLabelPosition VerticalAxisTickLabelPosition { get; }
-
-    /// <summary>Physical crossing side for the horizontal axis.</summary>
-    public OfficeChartAxisCrossingPosition HorizontalAxisCrossingPosition { get; private set; }
-
-    /// <summary>Physical crossing side for the vertical axis.</summary>
-    public OfficeChartAxisCrossingPosition VerticalAxisCrossingPosition { get; private set; }
+    public OfficeChartAxisTickLabelPosition VerticalAxisTickLabelPosition { get; init; } = OfficeChartAxisTickLabelPosition.NextTo;
 
     /// <summary>Whether category-axis slots should be rendered in reverse order.</summary>
-    public bool ReverseCategoryAxis { get; }
+    public bool ReverseCategoryAxis { get; init; }
 
     /// <summary>Whether category-axis orientation was explicitly supplied by the source chart.</summary>
-    public bool CategoryAxisOrientationSpecified { get; }
+    public bool CategoryAxisOrientationSpecified { get; init; }
 
     /// <summary>Whether the chart title should overlay the plot area instead of reserving a title band.</summary>
-    public bool OverlayTitle { get; }
+    public bool OverlayTitle { get; init; }
 
-    /// <summary>Top padding before the chart title inside the chart canvas.</summary>
-    public double TitleTopPadding { get; }
+    /// <summary>Top padding before the chart title inside the chart canvas. Must not be negative.</summary>
+    public OfficeLength TitleTopPadding {
+        get => _titleTopPadding;
+        init {
+            if (value < OfficeLength.Zero)
+                throw new ArgumentOutOfRangeException(nameof(TitleTopPadding), "Chart layout lengths must not be negative.");
+            _titleTopPadding = value;
+        }
+    }
 
     private static double ValidateRatio(double value, string paramName) {
-        ValidatePositiveFinite(value, paramName);
+        if (double.IsNaN(value) || double.IsInfinity(value) || value <= 0D) {
+            throw new ArgumentOutOfRangeException(paramName, "Chart layout values must be finite positive numbers.");
+        }
         if (value > 0.75D) {
             throw new ArgumentOutOfRangeException(paramName, "Chart legend width ratios must be less than or equal to 0.75.");
+        }
+
+        return value;
+    }
+
+    private static OfficeLength ValidatePositive(OfficeLength value, string paramName) {
+        if (value <= OfficeLength.Zero) {
+            throw new ArgumentOutOfRangeException(paramName, "Chart layout lengths must be greater than zero.");
         }
 
         return value;
@@ -759,6 +503,9 @@ public sealed partial class OfficeChartLayout {
         return value;
     }
 
+    private static double? ValidatePositive(double? value, string paramName) =>
+        value.HasValue ? ValidatePositiveFinite(value.Value, paramName) : null;
+
     private static double ValidateFinite(double value, string paramName) {
         if (double.IsNaN(value) || double.IsInfinity(value)) {
             throw new ArgumentOutOfRangeException(paramName, "Chart layout values must be finite numbers.");
@@ -767,13 +514,8 @@ public sealed partial class OfficeChartLayout {
         return value;
     }
 
-    private static double ValidateNonNegativeFinite(double value, string paramName) {
-        if (double.IsNaN(value) || double.IsInfinity(value) || value < 0D) {
-            throw new ArgumentOutOfRangeException(paramName, "Chart layout values must be finite non-negative numbers.");
-        }
-
-        return value;
-    }
+    private static double? ValidateFinite(double? value, string paramName) =>
+        value.HasValue ? ValidateFinite(value.Value, paramName) : null;
 
     private static int ValidatePositive(int value, string paramName) {
         if (value <= 0) {
@@ -782,6 +524,8 @@ public sealed partial class OfficeChartLayout {
 
         return value;
     }
+
+    private static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
     private static string? NormalizeNumberFormat(string? value) {
         if (string.IsNullOrWhiteSpace(value)) {

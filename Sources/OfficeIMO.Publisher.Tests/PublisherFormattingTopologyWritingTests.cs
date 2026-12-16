@@ -101,7 +101,7 @@ public sealed class PublisherFormattingTopologyWritingTests {
             : operation == "duplicate" ? index is 1 or 2 : index == 0;
         if (!change) return p;
         var runs = p.Runs.Select((r, i) => {
-            double size = r.FontSize; bool bold = r.Bold, italic = r.Italic;
+            double size = r.FontSize.ToPoints(); bool bold = r.Bold, italic = r.Italic;
             string family = r.FontFamily; OfficeColor color = r.Color; var underline = r.UnderlineStyle;
             if (operation is "emphasis" or "only-final") { if (i == 0) bold = false; if (i == 1) italic = false; }
             if (operation == "sizes") size = new[] { 16D, 10D, 18D }[i];
@@ -112,21 +112,21 @@ public sealed class PublisherFormattingTopologyWritingTests {
             if (operation == "combined" && i == 1) size = 10;
             if ((operation.StartsWith("language", StringComparison.Ordinal) || operation == "first-run") && i == 0) size = operation == "first-run" ? 18 : 16;
             if (operation == "equivalent" && i == 1) italic = false;
-            return new OfficeRichTextRun(r.Text, size, color, bold, italic, false, family, r.Strikethrough, r.BackgroundColor,
+            return new OfficeRichTextRun(r.Text, OfficeLength.Points(size), color, bold, italic, false, family, r.Strikethrough, r.BackgroundColor,
                 underline, r.StrikethroughStyle, r.Baseline, r.ParagraphIndent) { LinkUri = r.LinkUri, LinkDestinationName = r.LinkDestinationName };
         }).ToArray();
         var alignment = p.Alignment; var margins = p.Margins; var indent = p.Indent;
-        if (operation == "layout") { alignment = OfficeTextAlignment.Center; margins = new OfficeTextPadding(12, 4, 0, 9); indent = OfficeTextParagraphIndent.FirstLine(6); }
-        if (operation == "combined") { alignment = OfficeTextAlignment.Left; margins = new OfficeTextPadding(margins.Left, margins.Top, margins.Right, 11); }
-        if (operation == "collision") { alignment = OfficeTextAlignment.Center; margins = new OfficeTextPadding(0, 2, 0, 6); }
+        if (operation == "layout") { alignment = OfficeAlignment.Center; margins = new OfficeTextPadding(12, 4, 0, 9); indent = OfficeTextParagraphIndent.FirstLine(6); }
+        if (operation == "combined") { alignment = OfficeAlignment.Left; margins = new OfficeTextPadding(margins.Left, margins.Top, margins.Right, 11); }
+        if (operation == "collision") { alignment = OfficeAlignment.Center; margins = new OfficeTextPadding(0, 2, 0, 6); }
         if (operation == "paragraph-only") margins = new OfficeTextPadding(margins.Left, margins.Top, margins.Right, 11);
         return Copy(p, runs, alignment, margins, indent);
     }
 
-    private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, IReadOnlyList<OfficeRichTextRun> runs, OfficeTextAlignment alignment, OfficeTextPadding margins, OfficeTextParagraphIndent indent) =>
-        new OfficeRichTextParagraph(runs, alignment, p.LineHeight, margins, indent, p.LineHeightFactor)
+    private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, IReadOnlyList<OfficeRichTextRun> runs, OfficeAlignment alignment, OfficeTextPadding margins, OfficeTextParagraphIndent indent) =>
+        new OfficeRichTextParagraph(runs, alignment, p.LineSpacing, margins, indent)
             .WithTabStops(new OfficeTextTabStops(p.TabStops!.Stops, p.TabStops.DefaultInterval, -margins.Left)
-                .WithParagraphAlignment(alignment is OfficeTextAlignment.Center or OfficeTextAlignment.Right));
+                .WithParagraphAlignment(alignment is OfficeAlignment.Center or OfficeAlignment.Right));
 
     private static string Fixture(bool cells, bool resourceGrowth = false) => PublisherNativeTests.Fixture("NativeComparison/"
         + (resourceGrowth ? (cells ? "TableMixedRunTextReplacements/native-table" : "TextMixedRunTextReplacements/native-text") + "mixedruntextreplacements.pub"

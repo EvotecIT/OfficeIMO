@@ -24,7 +24,7 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
         _bytes = (byte[])bytes.Clone();
         ContentType = OfficeImageInfo.TryNormalizeImageContentType(contentType, out string normalizedContentType)
             ? normalizedContentType
-            : OfficeImageInfo.NormalizeMimeType(contentType);
+            : OfficeImageInfo.NormalizeContentType(contentType);
         Layout = layout;
         MaxTileCount = maxTileCount;
         Opacity = opacity;

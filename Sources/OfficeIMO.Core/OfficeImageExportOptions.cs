@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Shared options for dependency-free image export pipelines.
@@ -78,6 +80,19 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     public bool SvgTextAsPaths { get; set; }
 
     /// <summary>
+    /// Unit written on the SVG root width and height. <see cref="OfficeSvgSizeUnit.Pixel"/> (the default) writes CSS pixels;
+    /// <see cref="OfficeSvgSizeUnit.Point"/> writes points at the same physical size. The view box stays in drawing coordinates.
+    /// Raster formats ignore it.
+    /// </summary>
+    public OfficeSvgSizeUnit SvgSizeUnit { get; set; } = OfficeSvgSizeUnit.Pixel;
+
+    /// <summary>
+    /// Optional prefix for the resource IDs (gradients, clip paths, fonts) written in SVG output, so several SVG images can be
+    /// inlined in one HTML document. ASCII letters, digits, '-', '_', '.' and ':' only. Raster formats ignore it.
+    /// </summary>
+    public string? SvgResourceIdPrefix { get; set; }
+
+    /// <summary>
     /// Maximum number of pixels allocated for one raster export. Encoder-specific limits may reduce
     /// the effective ceiling further.
     /// </summary>
@@ -113,14 +128,6 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
 
     /// <summary>Optional BCP 47 language hint passed to <see cref="TextShapingProvider"/>.</summary>
     public string? TextShapingLanguage { get; set; }
-
-    private OfficeImageExportPolicy _policy = new OfficeImageExportPolicy();
-
-    /// <summary>Diagnostic acceptance policy applied before an export is returned or committed.</summary>
-    public OfficeImageExportPolicy Policy {
-        get => _policy;
-        set => _policy = value ?? throw new ArgumentNullException(nameof(value));
-    }
 
     /// <summary>Maximum number of images accepted from one batch export.</summary>
     public int MaxOutputs { get => _maxOutputs ?? DefaultMaxOutputs; set => _maxOutputs = value; }
@@ -169,17 +176,15 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         }
     }
 
-    /// <summary>Throws when an exported result violates the acceptance policy or, under <see cref="OfficeLossPolicy.Fail"/>, reports loss.</summary>
+    /// <summary>Throws when an exported result reports loss under <see cref="OfficeLossPolicy.Fail"/>.</summary>
     internal OfficeImageExportResult EnsureAccepted(OfficeImageExportResult result) {
         ArgumentNullException.ThrowIfNull(result);
-        Policy.EnsureAccepted(result.Diagnostics);
         if (LossPolicy == OfficeLossPolicy.Fail) OfficeImageExportEvidence.CreateReport(result.Source ?? "Image", result).ThrowIfLoss();
         return result;
     }
 
     /// <summary>Applies the same acceptance checks to output that has no encoded result, such as raw pixels.</summary>
-    internal void EnsureAccepted(string source, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
-        Policy.EnsureAccepted(diagnostics);
+    internal void EnsureAccepted(string source, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         if (LossPolicy == OfficeLossPolicy.Fail) OfficeImageExportEvidence.CreateReport(source, OfficeImageExportFormat.Png, diagnostics, 1).ThrowIfLoss();
     }
 
@@ -195,6 +200,8 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         target.MaxOutputHeight = MaxOutputHeight;
         target.BackgroundColor = BackgroundColor;
         target.SvgTextAsPaths = SvgTextAsPaths;
+        target.SvgSizeUnit = SvgSizeUnit;
+        target.SvgResourceIdPrefix = SvgResourceIdPrefix;
         target.RasterEncoding = RasterEncoding.Clone();
         target.MaxRasterPixels = MaxRasterPixels;
         target.RasterOverflowBehavior = RasterOverflowBehavior;
@@ -202,7 +209,6 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         target.Fonts = Fonts.Clone();
         target.TextShapingProvider = TextShapingProvider;
         target.TextShapingLanguage = TextShapingLanguage;
-        target.Policy = Policy.Clone();
         target._maxOutputs = _maxOutputs;
         target.MaxTotalRasterPixels = MaxTotalRasterPixels;
         target.RenderTimeout = RenderTimeout;
@@ -245,6 +251,14 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         if (!Enum.IsDefined(typeof(OfficeImageExportFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
         ChartRendering.Validate();
         ValidateScale(Scale, nameof(Scale));
+        if (!Enum.IsDefined(typeof(OfficeSvgSizeUnit), SvgSizeUnit)) throw new ArgumentOutOfRangeException(nameof(SvgSizeUnit));
+        if (SvgResourceIdPrefix != null) {
+            foreach (char character in SvgResourceIdPrefix) {
+                if ((character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') || (character >= '0' && character <= '9')
+                    || character == '-' || character == '_' || character == '.' || character == ':') continue;
+                throw new ArgumentException("An SVG resource ID prefix can contain only ASCII letters, digits, '-', '_', '.' and ':'.", nameof(SvgResourceIdPrefix));
+            }
+        }
         if (MaxRasterPixels < 1L) {
             throw new ArgumentOutOfRangeException(nameof(MaxRasterPixels), "Maximum raster pixels must be positive.");
         }
@@ -256,6 +270,9 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         }
         if (!Enum.IsDefined(typeof(OfficeRasterOverflowBehavior), RasterOverflowBehavior)) {
             throw new ArgumentOutOfRangeException(nameof(RasterOverflowBehavior));
+        }
+        if (RasterEncoding.Metadata != null) {
+            throw new ArgumentException("Image exports write their own metadata, so RasterEncoding.Metadata must stay null.", nameof(RasterEncoding));
         }
         if (RasterEncoding.Resolution != null) {
             ValidateDpi(RasterEncoding.Resolution.Horizontal, nameof(RasterEncoding.Resolution));
@@ -286,6 +303,19 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     /// <summary>
     /// Resolves the raster scale for a surface measured in logical units, after the output size limits, preserving aspect ratio.
     /// </summary>
+    internal double GetSvgRootScale(double scale) =>
+        // Point-sized roots keep the physical size of the pixel output: 96 pixels are 72 points.
+        SvgSizeUnit == OfficeSvgSizeUnit.Point ? scale * 72D / 96D : scale;
+
+    /// <summary>
+    /// The size an SVG reader sees for a root of <paramref name="pixels"/> CSS pixels: pixel roots are whole pixels,
+    /// point roots keep their exact physical size, which a reader converts to the nearest CSS pixel.
+    /// </summary>
+    internal int GetSvgReportedDimension(double pixels) =>
+        (int)Math.Max(1D, SvgSizeUnit == OfficeSvgSizeUnit.Point
+            ? Math.Min(int.MaxValue, Math.Round(pixels))
+            : OfficeRasterScaleLimiter.CeilingPixels(pixels));
+
     internal double GetEffectiveScale(double logicalWidth, double logicalHeight) {
         if (logicalWidth <= 0D || double.IsNaN(logicalWidth) || double.IsInfinity(logicalWidth)) {
             throw new ArgumentOutOfRangeException(nameof(logicalWidth));

@@ -128,10 +128,10 @@ namespace OfficeIMO.Word {
 
         private static OfficeCompatibilityFinding CreateCompatibilityFinding(OfficeConversionDiagnostic diagnostic) {
             OfficeCompatibilityState state = diagnostic.CompatibilityState;
-            OfficeCompatibilitySeverity severity = diagnostic.Severity switch {
-                OfficeConversionDiagnosticSeverity.Warning => OfficeCompatibilitySeverity.Warning,
-                OfficeConversionDiagnosticSeverity.Error => OfficeCompatibilitySeverity.Error,
-                _ => OfficeCompatibilitySeverity.Information
+            OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
+                OfficeConversionDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                OfficeConversionDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                _ => OfficeDiagnosticSeverity.Information
             };
             return new OfficeCompatibilityFinding(
                 diagnostic.Code,

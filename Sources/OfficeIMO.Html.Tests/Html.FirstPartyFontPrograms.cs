@@ -71,7 +71,7 @@ public sealed class HtmlFirstPartyFontProgramTests {
         Assert.Contains(text, PdfCore.PdfReadDocument.Open(firstPdf).ExtractText(), StringComparison.Ordinal);
         Assert.Contains(first.Report.Warnings, warning =>
             warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined
-            && warning.Severity == PdfCore.PdfConversionWarningSeverity.Information
+            && warning.Severity == OfficeDiagnosticSeverity.Information
             && warning.Details.TryGetValue("Representation", out string? representation)
             && representation == "vector-outlines-plus-actual-text");
         Assert.False(first.HasLoss, FormatWarnings(first));

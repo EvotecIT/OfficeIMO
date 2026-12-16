@@ -78,8 +78,8 @@ namespace OfficeIMO.Examples.Word {
 
                 paragraph = document.AddParagraph("This is continuation, we now add 2 items to two lists ").Color(Color.DeepPink).Underline(WordUnderlineStyle.Double);
 
-                document.Lists[3].AddItem("Added 2.3.5 to list number 4", 2).Color(Color.DimGrey);
-                document.Lists[2].AddItem("Added 2.3.5 to list number 3", 2).Color(Color.DimGrey);
+                document.Lists[3].AddItem("Added 2.3.5 to list number 4", 2).Color(Color.DimGray);
+                document.Lists[2].AddItem("Added 2.3.5 to list number 3", 2).Color(Color.DimGray);
 
                 document.AddBreak();
 

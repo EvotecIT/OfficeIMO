@@ -77,6 +77,10 @@
     <InternalsVisibleTo Include="OfficeIMO.Word" />
     <InternalsVisibleTo Include="OfficeIMO.Word.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Visio" />
+    <InternalsVisibleTo Include="OfficeIMO.CodeGlyphX" />
+    <InternalsVisibleTo Include="OfficeIMO.Pdf.Ocr" />
+    <InternalsVisibleTo Include="OfficeIMO.Access.Tests" />
+    <InternalsVisibleTo Include="OfficeIMO.Access.Verification" />
     <InternalsVisibleTo Include="OfficeIMO.Epub" />
     <InternalsVisibleTo Include="OfficeIMO.Comic" />
     <InternalsVisibleTo Include="OfficeIMO.Fb2" />
@@ -134,6 +138,10 @@
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Pdf" />
     <!-- RDL packages share the bounded output, file commit and image conversion plumbing. -->
     <InternalsVisibleTo Include="OfficeIMO.Reporting.Rdl" />
+    <InternalsVisibleTo Include="OfficeIMO.LegacyImport.Tests" />
+    <!-- RTF and DOCX report writers convert BMP and other raster images to PNG with the shared converter. -->
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Rtf" />
+    <InternalsVisibleTo Include="OfficeIMO.Reporting.Word" />
     <InternalsVisibleTo Include="OfficeIMO.DocBook" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Opml" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Web" />

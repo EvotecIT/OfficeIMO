@@ -254,7 +254,7 @@ namespace OfficeIMO.Tests {
                 text.Name = "Summary object";
                 text.AltText = "Summary alternative text";
                 PowerPointImage picture = slide.AddImage(
-                    new MemoryStream(image), OfficeIMO.Drawing.OfficeImageFormat.Png,
+                    new MemoryStream(image), OfficeIMO.OfficeImageFormat.Png,
                     global::OfficeIMO.OfficeLength.Points(20),
                     global::OfficeIMO.OfficeLength.Points(70),
                     global::OfficeIMO.OfficeLength.Points(90),

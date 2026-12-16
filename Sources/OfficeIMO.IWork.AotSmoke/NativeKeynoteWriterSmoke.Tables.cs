@@ -27,7 +27,7 @@ internal static partial class NativeKeynoteWriterSmoke {
             IWorkKeynoteDrawableKind.Table, IWorkKeynoteDrawableKind.TextBox
         }), "NativeAOT table stacking order differs.");
         Require(projection.Slides[2].Tables.Single().Cells.Count == 0, "NativeAOT empty table gained content.");
-        Require(table.GetBorders(2, 2).Bottom is { Width: 1 } border && border.Color.ToRgbHex() == "000000",
+        Require(table.GetBorders(2, 2).Bottom is { } border && border.Width.ToPoints() == 1 && border.Color.ToRgbHex() == "000000",
             "NativeAOT table default borders differ.");
         using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
@@ -55,10 +55,10 @@ internal static partial class NativeKeynoteWriterSmoke {
         using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Keynote }).ConvertToPowerPoint(new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly });
         converted.Report.RequireCompleteEditableReconstruction();
         var table = converted.Projection.Slides[0].Tables.Single();
-        Require(table.GetBorders(2, 2).Bottom is { Width: 3 } red && red.Color.ToRgbHex() == "FF3333"
-            && table.GetBorders(3, 2).Top is { Width: 3 } shared && shared.Color.ToRgbHex() == "FF3333"
-            && table.GetBorders(2, 2).Right is { Width: 0 } && table.GetBorders(2, 3).Left is { Width: 0 }
-            && table.GetBorders(1, 2).Top is { Width: 2 } && table.GetBorders(3, 3).Top is { Width: 0 },
+        Require(table.GetBorders(2, 2).Bottom is { } red && red.Width.ToPoints() == 3 && red.Color.ToRgbHex() == "FF3333"
+            && table.GetBorders(3, 2).Top is { } shared && shared.Width.ToPoints() == 3 && shared.Color.ToRgbHex() == "FF3333"
+            && table.GetBorders(2, 2).Right?.Width.ToPoints() == 0 && table.GetBorders(2, 3).Left?.Width.ToPoints() == 0
+            && table.GetBorders(1, 2).Top?.Width.ToPoints() == 2 && table.GetBorders(3, 3).Top?.Width.ToPoints() == 0,
             "NativeAOT border inheritance, visibility or ordered shared edges differ.");
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = PowerPointDocument.Load(saved);

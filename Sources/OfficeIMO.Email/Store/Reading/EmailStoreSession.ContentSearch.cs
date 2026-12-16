@@ -90,8 +90,8 @@ public sealed partial class EmailStoreSession {
                         "EMAIL_STORE_CONTENT_SEARCH_ITEM_SKIPPED",
                         exception.Message,
                         exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
-                            ? EmailStoreDiagnosticSeverity.Warning
-                            : EmailStoreDiagnosticSeverity.Error,
+                            ? OfficeDiagnosticSeverity.Warning
+                            : OfficeDiagnosticSeverity.Error,
                         string.Concat("item/", reference.Id)));
                 }
                 ReportProgressIfDue(query, progress, scanned, results.Count, skipped);

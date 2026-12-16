@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Model;
 /// <summary>Plots an absolute summary from each selected group in its prepared display order.</summary>
 internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string dataset, ReportRecordGroup group,
     ReportRecordSummary summary, string title, string categoryTitle, string valueTitle, string fontFamily, int? borderRgb,
-    OfficeChartType chartType = OfficeChartType.Column, string? seriesName = null, bool showLegend = false, bool showBackground = true)
+    OfficeChartType chartType = OfficeChartType.ColumnClustered, string? seriesName = null, bool showLegend = false, bool showBackground = true)
     : ReportSeriesChartItem(rectangle, title, categoryTitle, valueTitle, fontFamily, chartType, seriesName) {
     internal const int ColumnRgb = 0x5a79a5;
     internal const int PlotRgb = 0xeeeeee;
@@ -27,7 +27,7 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
             token.ThrowIfCancellationRequested();
             category.Summaries.TryGetValue(Summary.Index, out var value);
             double amount = (ChartType, value) switch {
-                (OfficeChartType.Column, decimal sum) => (double)sum,
+                (OfficeChartType.ColumnClustered, decimal sum) => (double)sum,
                 (OfficeChartType.Line or OfficeChartType.Funnel or OfficeChartType.Pie or OfficeChartType.Doughnut, int count) => count,
                 (OfficeChartType.Area, double sum) => sum,
                 _ => throw new ReportException("REPORT_SUMMARY_MISSING", Summary.Field,
@@ -41,19 +41,37 @@ internal sealed class ReportGroupedChartItem(ReportRectangle rectangle, string d
     }
 
     protected override OfficeChartStyle ChartStyle =>
-        new(palette: IsShape ? null : [Color(ColumnRgb)], fontFamily: FontFamily, titleFontFamily: FontFamily,
-            borderColor: BorderRgb is int border ? Color(border) : null, chartBorderWidth: BorderRgb.HasValue ? 1 : null,
-            showBackground: showBackground, showBorder: BorderRgb.HasValue, plotAreaBackgroundColor: Color(PlotRgb),
-            valueGridLineColor: OfficeColor.FromRgb(0, 0, 0), showCategoryGridLines: false, showValueGridLines: true);
+        new OfficeChartStyle() {
+            SeriesPalette = IsShape ? null : [Color(ColumnRgb)],
+            FontFamily = FontFamily,
+            BorderColor = OfficeChartValues.Or(BorderRgb is int border ? Color(border) : null, OfficeChartStyle.Default.BorderColor),
+            TitleFontFamily = FontFamily,
+            PlotAreaBackgroundColor = Color(PlotRgb),
+            ChartBorderWidth = OfficeChartValues.Points(BorderRgb.HasValue ? 1 : null),
+            ValueGridlineColor = OfficeColor.FromRgb(0, 0, 0),
+            ShowCategoryGridlines = false,
+            ShowValueGridlines = true,
+            ShowBorder = BorderRgb.HasValue,
+            ShowBackground = showBackground
+        };
 
     protected override OfficeChartLayout ChartLayout(bool hasData) =>
-        new(categoryAxisTitle: CategoryTitle, valueAxisTitle: ValueTitle, axisTextFontFamily: FontFamily,
-            showLegend: ShowLegend && hasData, showDataLabels: ChartType == OfficeChartType.Funnel && hasData,
-            showDataLabelCategoryNames: ChartType == OfficeChartType.Funnel, dataLabelFontFamily: FontFamily);
+        new OfficeChartLayout() {
+            AxisTextFontFamily = FontFamily,
+            ShowLegend = ShowLegend && hasData,
+            ShowDataLabels = ChartType == OfficeChartType.Funnel && hasData,
+            ShowDataLabelCategoryNames = ChartType == OfficeChartType.Funnel,
+            DataLabelFontFamily = FontFamily,
+            CategoryAxisTitle = CategoryTitle,
+            ValueAxisTitle = ValueTitle
+        };
 
     protected override OfficeSeries CreateSeries(IReadOnlyList<double> values, bool hasData) => SquareMarkerSize is double size
-        ? new OfficeSeries(SeriesName, values, xValues: null, color: null, pointColors: null, showMarkers: hasData,
-            markerSize: OfficeLength.Points(size), markerShape: OfficeChartMarkerShape.Square)
+        ? new OfficeSeries(SeriesName, values) {
+            ShowMarkers = hasData,
+            MarkerSize = OfficeLength.Points(size),
+            MarkerShape = OfficeChartMarkerShape.Square
+        }
         : base.CreateSeries(values, hasData);
 
     private static OfficeColor Color(int rgb) => OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);

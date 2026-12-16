@@ -45,9 +45,11 @@ public sealed partial class OfficeTheme {
                 throw new InvalidDataException("Theme colour " + slot + " has no literal RGB value.");
             return OfficeColor.Parse(hex, OfficeColorSyntax.Hex);
         }
+        OfficeColor? OptionalColor(string slot) => colors.Element(drawing + slot) == null ? null : Color(slot);
         var palette = new OfficeThemePalette(Color("lt1"), Color("dk1"), Color("dk2"),
             Color("accent1"), Color("accent2"), Color("accent3"), Color("accent4"), Color("accent5"), Color("accent6"),
-            Modern.Palette.Success, Modern.Palette.Warning, Modern.Palette.Danger);
+            Modern.Palette.Success, Modern.Palette.Warning, Modern.Palette.Danger,
+            OptionalColor("lt2"), OptionalColor("hlink"), OptionalColor("folHlink"));
         XElement? fontScheme = elements.Element(drawing + "fontScheme");
         OfficeThemeFont Font(string slot, OfficeThemeFont fallback) {
             string? family = (string?)fontScheme?.Element(drawing + slot)?.Element(drawing + "latin")?.Attribute("typeface");

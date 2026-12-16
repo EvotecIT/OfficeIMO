@@ -308,23 +308,32 @@ namespace OfficeIMO.OpenXml.Internal {
             // Unsupported appearance blocks static export, but update-only readers still need
             // the cached series. Native formatting remains in the source XML for the writer.
             var styles = unsupportedPoints ? null : OfficeOpenXmlChartPointStyles.Read(pointOverrides, values.Count, scheme, flatThreeDimensional);
-            var data = new OfficeSeries(name, values, xValues, seriesColor,
-                pointColors, showMarkers: showMarkers,
-                connectLine: connectLine,
-                markerSize: markerSize.HasValue ? OfficeLength.Points(markerSize.Value) : (OfficeLength?)null, markerShape: markerShape,
-                markerOutlineColor: markerOutlineColor, markerOutlineWidth: markerOutlineWidth.HasValue ? OfficeLength.Points(markerOutlineWidth.Value) : (OfficeLength?)null,
-                strokeWidth: width.HasValue ? OfficeLength.Points(width.Value) : (OfficeLength?)null, strokeDashStyle: ReadDash(outline), renderKind: kind, axisGroup: axisGroup)
-                .WithSeriesStyle(seriesPaint)
-                .WithPointStyles(styles);
+            var data = new OfficeSeries(name, values) {
+                XValues = xValues,
+                Color = seriesColor,
+                PointColors = pointColors,
+                ShowMarkers = showMarkers,
+                ConnectLine = connectLine,
+                MarkerSize = markerSize.HasValue ? OfficeLength.Points(markerSize.Value) : (OfficeLength?)null,
+                MarkerShape = markerShape,
+                MarkerOutlineColor = markerOutlineColor,
+                MarkerOutlineWidth = markerOutlineWidth.HasValue ? OfficeLength.Points(markerOutlineWidth.Value) : (OfficeLength?)null,
+                StrokeWidth = width.HasValue ? OfficeLength.Points(width.Value) : (OfficeLength?)null,
+                StrokeDashStyle = ReadDash(outline),
+                ChartType = kind,
+                AxisGroup = axisGroup,
+                SeriesStyle = seriesPaint,
+                PointStyles = styles
+            };
             if (!forDataUpdate) {
-                data = data.WithTrendline(OfficeOpenXmlChartTrendlines.Read(element, scheme, name))
+                data = (data with { Trendline = OfficeOpenXmlChartTrendlines.Read(element, scheme, name) })
                     .WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, scheme, maximumPoints,
                         visibility == null ? null : (source, amounts) => SourceVisibility.Select(visibility, source, amounts)));
             }
             if (kind is OfficeChartType.Pie or OfficeChartType.Doughnut) {
                 if (OfficeOpenXmlChartExplosions.TryRead(element, pointOverrides, values.Count,
                     out int[]? explosions))
-                    data = data.WithPointExplosions(explosions);
+                    data = data with { PointExplosions = explosions };
                 else Reject(true, "slice explosions");
             }
             return new Series(element.Child(NsC, "idx").UIntVal() ?? (uint)fallbackIndex, data,

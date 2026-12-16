@@ -33,7 +33,7 @@ public partial class Word {
         box.VerticalPositionOffset = OfficeLength.Points(400D);
         if (scenario == "pictureBeside") {
             using var source = new MemoryStream(OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
-                new OfficeIMO.Drawing.OfficeRasterImage(4, 4, OfficeIMO.OfficeColor.Red), OfficeIMO.Drawing.OfficeImageExportFormat.Png));
+                new OfficeIMO.Drawing.OfficeRasterImage(4, 4, OfficeIMO.OfficeColor.Red), OfficeIMO.OfficeImageExportFormat.Png));
             WordImage picture = paragraph.AddImage(source, "logo.png", OfficeLength.Points(40D), OfficeLength.Points(40D),
                 options: new WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
             picture.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;

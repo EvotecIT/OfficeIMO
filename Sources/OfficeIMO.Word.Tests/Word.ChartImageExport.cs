@@ -70,7 +70,7 @@ public sealed class WordChartImageExportTests {
         string Render(bool paths) {
             var options = new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgTextAsPaths = paths };
             byte[] font = OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont('A', 'B');
-            options.Fonts.Add("Aptos", font).Add("Aptos", font, OfficeFontStyle.Bold);
+            options.Fonts.Add("Aptos", font).Add("Aptos", font, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
             return Encoding.UTF8.GetString(chart.ToImage(options).Bytes);
         }
         static bool HasTitleText(string svg) => System.Xml.Linq.XElement.Parse(svg).Descendants()

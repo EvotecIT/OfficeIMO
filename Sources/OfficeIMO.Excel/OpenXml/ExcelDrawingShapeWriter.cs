@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// Replaces the paragraphs with <paramref name="runs"/>; each <c>\n</c> in a run's text starts a new paragraph.
         /// Every paragraph gets <paramref name="alignment"/>, or the first existing paragraph's properties when it is null.
         /// </summary>
-        internal static void SetText(OfficeXmlNode shape, IReadOnlyList<ExcelRichTextRun> runs, OfficeTextAlignment? alignment) {
+        internal static void SetText(OfficeXmlNode shape, IReadOnlyList<ExcelRichTextRun> runs, OfficeAlignment? alignment) {
             OfficeXmlNode body = GetOrAddTextBody(shape);
             OfficeXmlNode template = body.Child(A, "p").Child(A, "pPr");
             OfficeXmlNode templateCopy = template.Exists ? template.Clone() : default;
@@ -119,7 +119,7 @@ namespace OfficeIMO.Excel.OpenXml {
         }
 
         /// <summary>Sets the alignment of every paragraph.</summary>
-        internal static void SetAlignment(OfficeXmlNode shape, OfficeTextAlignment alignment) {
+        internal static void SetAlignment(OfficeXmlNode shape, OfficeAlignment alignment) {
             OfficeXmlNode body = GetOrAddTextBody(shape);
             if (body.Child(A, "p").IsNone) AddParagraph(body, default, alignment);
             foreach (OfficeXmlNode paragraph in body.Children(A, "p")) {
@@ -140,7 +140,7 @@ namespace OfficeIMO.Excel.OpenXml {
             });
         }
 
-        private static OfficeXmlNode AddParagraph(OfficeXmlNode body, OfficeXmlNode templateProperties, OfficeTextAlignment? alignment) {
+        private static OfficeXmlNode AddParagraph(OfficeXmlNode body, OfficeXmlNode templateProperties, OfficeAlignment? alignment) {
             OfficeXmlNode paragraph = body.New(A, "p");
             OfficeXmlNode properties = templateProperties.Exists ? templateProperties.Clone() : paragraph.New(A, "pPr");
             if (alignment.HasValue) properties.SetAttribute("algn", ToAlignmentToken(alignment.Value));
@@ -176,10 +176,11 @@ namespace OfficeIMO.Excel.OpenXml {
             return properties;
         }
 
-        private static string ToAlignmentToken(OfficeTextAlignment alignment) => alignment switch {
-            OfficeTextAlignment.Center => "ctr",
-            OfficeTextAlignment.Right => "r",
-            OfficeTextAlignment.Justify => "just",
+        private static string ToAlignmentToken(OfficeAlignment alignment) => alignment switch {
+            OfficeAlignment.Center => "ctr",
+            OfficeAlignment.Right => "r",
+            OfficeAlignment.Justify => "just",
+            OfficeAlignment.Distribute => "dist",
             _ => "l"
         };
 

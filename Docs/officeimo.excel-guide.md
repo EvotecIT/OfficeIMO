@@ -210,7 +210,7 @@ int number = 0;
 foreach (ExcelChart chart in book.Sheets.SelectMany(sheet => sheet.Charts)) {
     OfficeImageExportResult png = chart.ToImage(new OfficeChartImageExportOptions { Scale = 2 });
     File.WriteAllBytes($"chart-{++number}.png", png.Bytes);
-    foreach (OfficeImageExportDiagnostic diagnostic in png.Diagnostics) Console.WriteLine(diagnostic.Message);
+    foreach (OfficeDiagnostic diagnostic in png.Diagnostics) Console.WriteLine(diagnostic.Message);
 }
 ```
 
@@ -269,9 +269,9 @@ current criteria and table ownership. Creating the handle preserves deferred
 workbook exports. `AddTableOfContents` returns the sheet it creates, and
 `AddPivotManualGrouping` returns the created `ExcelPivotGroupingInfo`.
 
-`CustomProperties.Add` returns the attached `ExcelCustomProperty`, so edits
-to the returned value are saved with the workbook. The collection also implements
-`IDictionary<string, ExcelCustomProperty>` and `ICollection<KeyValuePair<string, ExcelCustomProperty>>`.
+`CustomProperties` is the shared `OfficeCustomPropertyCollection`: `Set(name, value)`
+adds or replaces an `OfficeCustomProperty`, `Remove(name)` deletes one, and the
+values are saved with the workbook. Names are case-insensitive.
 
 `AddManualRowPageBreak` and `AddManualColumnPageBreak` return an attached
 `ExcelPageBreak` with its worksheet, index, orientation and `Remove()` method.
@@ -1205,7 +1205,7 @@ Inspect named table definitions with `document.GetTables()` for the workbook or 
 
 Worksheet handles remain usable after saving, including when the save rebuilds the underlying package. You can keep an `ExcelSheet`, save the workbook, then continue editing or inspecting that worksheet. This includes saving a fresh workbook as a template or macro-enabled package and adding VBA to an open workbook. Removed worksheet handles still raise `InvalidOperationException` when inspected and cannot become handles to replacement sheets. Picture handles and captured mutation plans retain their separate package-lifetime checks.
 
-You can also retain `Properties`, `ApplicationProperties`, and individual `CustomProperties` values across saves. Later edits update the current workbook; removing or replacing a custom property detaches its previous value. After a transactional mutation rolls back, retained worksheet handles read the restored metadata and can continue changing names and visibility.
+You can also retain `Properties`, `ApplicationProperties` and `CustomProperties` across saves. Later edits update the current workbook; custom property values are immutable, so replacing one with `Set` leaves a value read earlier unchanged. After a transactional mutation rolls back, retained worksheet handles read the restored metadata and can continue changing names and visibility.
 
 ```csharp
 using var document = ExcelDocument.Load("sales.xlsx");
@@ -1420,7 +1420,7 @@ using OfficeIMO;
 using OfficeIMO.Excel;
 
 var trend = new[] { new RevenueTrend("First", 12.5m), new RevenueTrend("Next", 19.75m) };
-ExcelChart trendChart = sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(trend,
+ExcelChart trendChart = sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(trend,
     nameof(RevenueTrend.Week), nameof(RevenueTrend.Revenue)), new ExcelChartOptions {
         Title = "Weekly revenue", Row = 2, Column = 5,
         Width = OfficeLength.Centimeters(16), Height = OfficeLength.Centimeters(9)
@@ -1519,7 +1519,7 @@ modernChart.Title("Current pipeline")
 
 ### Individual chart point styles
 
-Shared chart authoring accepts `OfficeSeries.WithPointStyles`; existing native charts
+Shared chart authoring accepts `OfficeSeries.PointStyles`; existing native charts
 can be edited with `chart.SetDataPointStyle(seriesIndex, pointIndex, style)`. Solid fills,
 explicit no-fill, outlines, and seven hatch patterns remain editable in Excel and survive
 save/reopen. A null style clears the point's fill and outline overrides.

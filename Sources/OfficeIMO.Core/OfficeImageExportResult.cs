@@ -1,6 +1,8 @@
 using OfficeIMO.Core.Internal;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Result returned by dependency-free image export operations.
@@ -26,9 +28,8 @@ public sealed class OfficeImageExportResult {
         byte[] bytes,
         string? name = null,
         string? source = null,
-        IReadOnlyList<OfficeImageExportDiagnostic>? diagnostics = null,
-        string? savedPath = null)
-        : this(format, width, height, bytes, name, source, diagnostics, savedPath, validateAndClone: true) {
+        IReadOnlyList<OfficeDiagnostic>? diagnostics = null)
+        : this(format, width, height, bytes, name, source, diagnostics, savedPath: null, validateAndClone: true) {
     }
 
     private OfficeImageExportResult(
@@ -38,7 +39,7 @@ public sealed class OfficeImageExportResult {
         byte[] bytes,
         string? name,
         string? source,
-        IReadOnlyList<OfficeImageExportDiagnostic>? diagnostics,
+        IReadOnlyList<OfficeDiagnostic>? diagnostics,
         string? savedPath,
         bool validateAndClone,
         double? dpiX = null,
@@ -79,9 +80,15 @@ public sealed class OfficeImageExportResult {
         SavedPath = string.IsNullOrWhiteSpace(savedPath) ? null : Path.GetFullPath(savedPath);
         SequenceIndex = sequenceIndex;
         SequenceCount = sequenceCount;
-        Diagnostics = diagnostics == null
-            ? System.Array.Empty<OfficeImageExportDiagnostic>()
-            : new List<OfficeImageExportDiagnostic>(diagnostics).AsReadOnly();
+        if (diagnostics == null) {
+            Diagnostics = System.Array.Empty<OfficeDiagnostic>();
+        } else {
+            var snapshot = new List<OfficeDiagnostic>(diagnostics);
+            if (snapshot.Any(diagnostic => diagnostic == null)) {
+                throw new System.ArgumentException("Diagnostics cannot contain null entries.", nameof(diagnostics));
+            }
+            Diagnostics = snapshot.AsReadOnly();
+        }
     }
 
     /// <summary>
@@ -89,7 +96,7 @@ public sealed class OfficeImageExportResult {
     /// and only the raster header is read back. The public constructor decodes the payload because its bytes can come from anywhere.
     /// </summary>
     internal static OfficeImageExportResult FromEncoder(OfficeImageExportFormat format, int width, int height, byte[] bytes,
-        string? name, string? source, IReadOnlyList<OfficeImageExportDiagnostic>? diagnostics) {
+        string? name, string? source, IReadOnlyList<OfficeDiagnostic>? diagnostics) {
         OfficeImageInfo? header = null;
         if (format.IsRaster()) {
             if (!OfficeImageReader.TryIdentifyByContent(bytes, format.GetFileExtension(), out header) ||
@@ -116,23 +123,23 @@ public sealed class OfficeImageExportResult {
     /// <summary>Vertical encoded resolution in dots per inch, defaulting to 96 when absent.</summary>
     public double DpiY { get; }
 
-    /// <summary>Physical width in inches according to encoded dimensions and resolution.</summary>
-    public double PhysicalWidthInches => Width / DpiX;
+    /// <summary>Physical width according to the encoded dimensions and resolution.</summary>
+    public OfficeLength PhysicalWidth => OfficeLength.Inches(Width / DpiX);
 
-    /// <summary>Physical height in inches according to encoded dimensions and resolution.</summary>
-    public double PhysicalHeightInches => Height / DpiY;
+    /// <summary>Physical height according to the encoded dimensions and resolution.</summary>
+    public OfficeLength PhysicalHeight => OfficeLength.Inches(Height / DpiY);
 
-    /// <summary>Canonical MIME type for the encoded output.</summary>
-    public string MimeType => Format.GetMimeType();
+    /// <summary>Canonical content type (MIME type) of the encoded output.</summary>
+    public string ContentType => Format.GetContentType();
 
     /// <summary>Canonical file extension, including the leading period.</summary>
     public string FileExtension => Format.GetFileExtension();
 
-    /// <summary>Encoded image bytes.</summary>
+    /// <summary>Encoded image bytes. Each read returns a new copy.</summary>
     public byte[] Bytes => (byte[])_bytes.Clone();
 
     /// <summary>Encoded byte count without copying the payload.</summary>
-    public long EncodedLength => _bytes.LongLength;
+    public long Length => _bytes.LongLength;
 
     /// <summary>Optional result name, such as a sheet or page name.</summary>
     public string? Name { get; }
@@ -140,8 +147,8 @@ public sealed class OfficeImageExportResult {
     /// <summary>Optional source reference, such as a sheet range.</summary>
     public string? Source { get; }
 
-    /// <summary>Normalized file path when this result was committed by a save operation.</summary>
-    public string? SavedPath { get; }
+    /// <summary>Normalized file path when an internal save operation committed this result.</summary>
+    internal string? SavedPath { get; }
 
     /// <summary>Zero-based position in the batch that emitted this result, or null for a single export.</summary>
     public int? SequenceIndex { get; }
@@ -149,80 +156,128 @@ public sealed class OfficeImageExportResult {
     /// <summary>Total number of results when known before emission, or null for open-ended streaming batches.</summary>
     public int? SequenceCount { get; }
 
-    /// <summary>Diagnostics emitted while exporting.</summary>
-    public IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+    /// <summary>Findings recorded while exporting, including approximations and omissions.</summary>
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
     /// <summary>Creates an aggregate report for this result.</summary>
     public OfficeImageExportReport CreateReport() => new OfficeImageExportReport(new[] { this });
 
-    /// <summary>Throws when this result violates the supplied acceptance policy.</summary>
-    public OfficeImageExportResult Require(OfficeImageExportPolicy policy) {
-        System.ArgumentNullException.ThrowIfNull(policy);
-        policy.EnsureAccepted(Diagnostics);
-        return this;
-    }
-
     /// <summary>
-    /// Saves the encoded image to a file, appending the canonical extension when the path has none.
+    /// Saves the encoded image to a file, appending the canonical extension when the path has none, and returns the report
+    /// with the written path in <see cref="OfficeConversionReport.OutputPath"/>.
     /// </summary>
+    /// <param name="path">Destination file path.</param>
+    /// <param name="options">
+    /// Optional output settings: <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing file
+    /// (default <see cref="OfficeFileConflictPolicy.Replace"/>), <see cref="OfficeOutputOptions.LossPolicy"/>
+    /// <see cref="OfficeLossPolicy.Fail"/> refuses to write an image whose diagnostics report loss, and
+    /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> caps the payload size.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <exception cref="OfficeConversionException">The options ask to fail on loss and the diagnostics report loss.</exception>
 #pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
-    public OfficeImageExportResult Save(
+    public OfficeImageExportReport Save(
 #pragma warning restore RS0026
         string path,
-        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
+        OfficeOutputOptions? options = null,
         CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new System.ArgumentException("Output path cannot be null or whitespace.", nameof(path));
         }
 
-        string resolvedPath = OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, fileConflict, cancellationToken);
-        return WithSavedPath(resolvedPath);
+        OfficeImageExportReport report = PrepareSave(options);
+        string resolvedPath = OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, ResolveConflict(options), cancellationToken);
+        return report.WithSavedOutput(resolvedPath);
     }
 
-    /// <summary>Writes the encoded image to a caller-owned stream without closing it.</summary>
+    /// <summary>Writes the encoded image to a caller-owned stream without closing it and returns the report.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">
+    /// Optional output settings: <see cref="OfficeOutputOptions.LossPolicy"/> <see cref="OfficeLossPolicy.Fail"/> refuses to
+    /// write an image whose diagnostics report loss, and <see cref="OfficeOutputOptions.MaxOutputBytes"/> caps the payload size.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the write before the stream changes.</param>
+    /// <exception cref="OfficeConversionException">The options ask to fail on loss and the diagnostics report loss.</exception>
 #pragma warning disable RS0026 // Each overload takes a different required input, so calls stay unambiguous.
-    public OfficeImageExportResult Save(Stream stream, CancellationToken cancellationToken = default) {
+    public OfficeImageExportReport Save(Stream stream, OfficeOutputOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
+        OfficeImageExportReport report = PrepareSave(options);
         OfficeStreamWriter.WriteAllBytes(stream, _bytes, cancellationToken);
-        return this;
+        return report;
     }
 
 #pragma warning disable RS0026 // The required string or Stream first argument keeps the path and stream overloads unambiguous.
     /// <summary>
-    /// Asynchronously saves the encoded image to a file, appending the canonical extension when the path has none.
+    /// Asynchronously saves the encoded image to a file, appending the canonical extension when the path has none, and returns
+    /// the report with the written path in <see cref="OfficeConversionReport.OutputPath"/>.
     /// </summary>
-    public async Task<OfficeImageExportResult> SaveAsync(
+    /// <param name="path">Destination file path.</param>
+    /// <param name="options">Optional output settings, as for <see cref="Save(string, OfficeOutputOptions?, CancellationToken)"/>.</param>
+    /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
+    /// <exception cref="OfficeConversionException">The options ask to fail on loss and the diagnostics report loss.</exception>
+    public async Task<OfficeImageExportReport> SaveAsync(
         string path,
-        OfficeFileConflictPolicy fileConflict = OfficeFileConflictPolicy.Fail,
+        OfficeOutputOptions? options = null,
         CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) {
             throw new System.ArgumentException("Output path cannot be null or whitespace.", nameof(path));
         }
 
         cancellationToken.ThrowIfCancellationRequested();
+        OfficeImageExportReport report = PrepareSave(options);
         string resolvedPath = await OfficeImageExportPath.WriteAllBytesAsync(
             path,
             Format,
             _bytes,
-            fileConflict,
+            ResolveConflict(options),
             cancellationToken).ConfigureAwait(false);
-        return WithSavedPath(resolvedPath);
+        return report.WithSavedOutput(resolvedPath);
     }
 
 #pragma warning restore RS0026
 
-    /// <summary>Asynchronously writes the encoded image to a caller-owned stream without closing it.</summary>
-    public async Task<OfficeImageExportResult> SaveAsync(
+    /// <summary>Asynchronously writes the encoded image to a caller-owned stream without closing it and returns the report.</summary>
+    /// <param name="stream">Writable destination stream.</param>
+    /// <param name="options">Optional output settings, as for <see cref="Save(Stream, OfficeOutputOptions?, CancellationToken)"/>.</param>
+    /// <param name="cancellationToken">Cancels the write before the stream changes.</param>
+    /// <exception cref="OfficeConversionException">The options ask to fail on loss and the diagnostics report loss.</exception>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
+    public async Task<OfficeImageExportReport> SaveAsync(
+#pragma warning restore RS0026
         Stream stream,
+        OfficeOutputOptions? options = null,
         CancellationToken cancellationToken = default) {
+        OfficeImageExportReport report = PrepareSave(options);
         await OfficeStreamWriter.WriteAllBytesAsync(stream, _bytes, cancellationToken).ConfigureAwait(false);
-        return this;
+        return report;
     }
+
+    private OfficeImageExportReport PrepareSave(OfficeOutputOptions? options) {
+        options?.Validate();
+        if (options != null && _bytes.LongLength > options.MaxOutputBytes) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.ImageExport, nameof(OfficeOutputOptions.MaxOutputBytes),
+                options.MaxOutputBytes, _bytes.LongLength,
+                "The encoded image has " + _bytes.LongLength + " bytes, more than the " + options.MaxOutputBytes + " the options allow.");
+        }
+        OfficeImageExportReport report = CreateReport();
+        if (options?.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
+        return report;
+    }
+
+    private static OfficeFileConflictPolicy ResolveConflict(OfficeOutputOptions? options) =>
+        options?.FileConflict ?? OfficeFileConflictPolicy.Replace;
 
     internal string WriteToFile(
         string path,
-        OfficeFileConflictPolicy conflictPolicy) =>
-        OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, conflictPolicy);
+        OfficeFileConflictPolicy conflictPolicy,
+        CancellationToken cancellationToken = default) =>
+        OfficeImageExportPath.WriteAllBytes(path, Format, _bytes, conflictPolicy, cancellationToken);
+
+    internal void WriteTo(Stream stream, CancellationToken cancellationToken) =>
+        OfficeStreamWriter.WriteAllBytes(stream, _bytes, cancellationToken);
+
+    internal Task WriteToAsync(Stream stream, CancellationToken cancellationToken) =>
+        OfficeStreamWriter.WriteAllBytesAsync(stream, _bytes, cancellationToken);
 
     internal Task<string> WriteToFileAsync(
         string path,
@@ -272,8 +327,8 @@ public sealed class OfficeImageExportResult {
         validateAndClone: false, dpiX: DpiX, dpiY: DpiY,
         sequenceIndex: SequenceIndex, sequenceCount: SequenceCount);
 
-    /// <summary>Creates an immutable result copy with replacement diagnostics while preserving payload and batch metadata.</summary>
-    public OfficeImageExportResult WithDiagnostics(IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) =>
+    /// <summary>Creates a copy with replacement diagnostics while preserving payload and batch metadata.</summary>
+    internal OfficeImageExportResult WithDiagnostics(IReadOnlyList<OfficeDiagnostic> diagnostics) =>
         new OfficeImageExportResult(
             Format,
             Width,

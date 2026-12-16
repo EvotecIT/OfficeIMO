@@ -67,5 +67,5 @@ public sealed class EmailStoreInspectionReport {
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
 
     /// <summary>Whether cataloging emitted an error.</summary>
-    public bool HasErrors => Diagnostics.Any(item => item.Severity == EmailStoreDiagnosticSeverity.Error);
+    public bool HasErrors => Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error);
 }

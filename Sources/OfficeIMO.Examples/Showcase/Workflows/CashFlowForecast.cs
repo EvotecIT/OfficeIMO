@@ -53,7 +53,7 @@ internal static class CashFlowForecast {
             new ExcelChartOptions { Row = 13, Column = 1, Width = OfficeLength.Pixels(640), Height = OfficeLength.Pixels(260), Title = "Closing cash (EUR)" });
 
         sheet.Range("A1:F27").ToImage(new ExcelImageExportOptions { Gridlines = null })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
     }
 }

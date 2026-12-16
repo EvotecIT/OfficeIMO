@@ -34,15 +34,12 @@ namespace OfficeIMO.Tests {
                 "/System/Library/Fonts/Supplemental/Arial Unicode.ttf");
             if (reference == null || !((IOfficeFontProgram)reference).HasGlyphs(text)) return;
 
-            OfficeImageExportDiagnostic? diagnostic = new OfficeFontFaceCollection()
+            OfficeDiagnostic? diagnostic = new OfficeFontFaceCollection()
                 .CreateSubstitutionDiagnostic(text, family);
 
             Assert.NotNull(diagnostic);
             Assert.Equal(OfficeImageExportDiagnosticCodes.FontSubstituted, diagnostic!.Code);
             Assert.Equal(OfficeIMO.OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-            Assert.Throws<OfficeImageExportPolicyException>(() =>
-                new OfficeImageExportPolicy { FailOnDiagnosticCodes = new[] { diagnostic.Code } }
-                    .EnsureAccepted(new[] { diagnostic }));
         }
 
         [Theory]
@@ -65,8 +62,8 @@ namespace OfficeIMO.Tests {
             var fonts = new OfficeFontFaceCollection();
             Assert.True(fonts.TryAddInstalledFamily(family, OfficeFontFaceDescriptor.Regular,
                 128 * 1024 * 1024, System.Threading.CancellationToken.None, out _, out _));
-            Assert.True(fonts.TryResolveFaceForText(text, family, OfficeFontFaceDescriptor.Regular,
-                out OfficeFontFace? face));
+            Assert.True(fonts.TryResolveFaceForText(text, family,
+                out OfficeFontFace? face, OfficeFontFaceDescriptor.Regular));
             Assert.Equal(numeric.FaceDescriptor, face!.Descriptor);
             Assert.NotNull(fonts.CreateSubstitutionDiagnostic(text, family));
             Assert.NotNull(fonts.Clone().CreateSubstitutionDiagnostic(text, family));

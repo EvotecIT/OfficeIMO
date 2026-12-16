@@ -110,12 +110,12 @@ namespace OfficeIMO.Visio {
             }
 
             if (textStyle.UnderlineStyle.HasValue) {
-                WriteCell(writer, ns, "DblUnderline", textStyle.UnderlineStyle.Value == OfficeIMO.Drawing.OfficeTextDecorationStyle.Double ? 1 : 0);
+                WriteCell(writer, ns, "DblUnderline", textStyle.UnderlineStyle.Value == OfficeIMO.OfficeTextDecorationStyle.Double ? 1 : 0);
             }
 
             if (textStyle.StrikethroughStyle.HasValue) {
-                WriteCell(writer, ns, "Strikethru", textStyle.StrikethroughStyle.Value == OfficeIMO.Drawing.OfficeTextDecorationStyle.Single ? 1 : 0);
-                WriteCell(writer, ns, "DoubleStrikethrough", textStyle.StrikethroughStyle.Value == OfficeIMO.Drawing.OfficeTextDecorationStyle.Double ? 1 : 0);
+                WriteCell(writer, ns, "Strikethru", textStyle.StrikethroughStyle.Value == OfficeIMO.OfficeTextDecorationStyle.Single ? 1 : 0);
+                WriteCell(writer, ns, "DoubleStrikethrough", textStyle.StrikethroughStyle.Value == OfficeIMO.OfficeTextDecorationStyle.Double ? 1 : 0);
             }
 
             if (textStyle.Capitalization.HasValue) {
@@ -184,7 +184,7 @@ namespace OfficeIMO.Visio {
 
             if (textStyle.UnderlineStyle.HasValue) {
                 hasAny = true;
-                if (textStyle.UnderlineStyle.Value == OfficeIMO.Drawing.OfficeTextDecorationStyle.Single) {
+                if (textStyle.UnderlineStyle.Value == OfficeIMO.OfficeTextDecorationStyle.Single) {
                     styleValue |= 4;
                 }
             }

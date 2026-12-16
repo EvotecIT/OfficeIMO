@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.IWork;
 public static partial class ExcelIWorkConverter {
     private static IEnumerable<IWorkDiagnostic> ChartDiagnostics(IWorkNumbersProjection projection) {
         foreach (IWorkNumbersChart chart in projection.Sheets.SelectMany(sheet => sheet.Charts)) {
-            yield return new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_XLSX_CHART_APPEARANCE_APPROXIMATED",
+            yield return new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_XLSX_CHART_APPEARANCE_APPROXIMATED",
                 "The editable chart is placed beside its data and uses Excel chart styling. The original chart frame is available on the source projection.",
                 chart.SourceIdentity.EntryPath, chart.SourceIdentity.RecordIdentifier, OfficeConversionLossKind.Approximation);
         }

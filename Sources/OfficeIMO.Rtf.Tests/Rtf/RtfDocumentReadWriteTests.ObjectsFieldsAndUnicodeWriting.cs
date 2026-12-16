@@ -446,7 +446,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument quiet = RtfDocument.Parse(rtf, new RtfLoadOptions { WarnOnUnsupportedCodePages = false });
 
         Assert.Equal("Price €", Assert.Single(result.Paragraphs).ToPlainText());
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF103" && diagnostic.Severity == RtfDiagnosticSeverity.Warning);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "RTF103" && diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.DoesNotContain(quiet.Diagnostics, diagnostic => diagnostic.Code == "RTF103");
     }
 }

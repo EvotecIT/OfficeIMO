@@ -47,9 +47,9 @@ public sealed class HtmlRenderConsumerTests {
         };
         var font = new OfficeFontInfo("Arial", 12D);
         var linkVisual = new HtmlRenderText("Top", 10D, 10D, 80D, 20D, font, OfficeColor.Black,
-            OfficeTextAlignment.Left, 20D, 0, "https://example.test/top");
+            OfficeAlignment.Left, 20D, 0, "https://example.test/top");
         var below = new HtmlRenderText("Below", 10D, 200D, 80D, 20D, font, OfficeColor.Black,
-            OfficeTextAlignment.Left, 20D, 1, "https://example.test/below");
+            OfficeAlignment.Left, 20D, 1, "https://example.test/below");
         var clip = new HtmlRenderClipGroup(0D, 0D, 240D, 120D, true, true,
             new HtmlRenderVisual[] { linkVisual, below }, 0);
         var page = new HtmlRenderPage(1, 240D, 120D, new[] { clip });
@@ -97,7 +97,7 @@ public sealed class HtmlRenderConsumerTests {
     public void HitTestAppliesAffineTransformsAndFreeformClips() {
         var font = new OfficeFontInfo("Arial", 12D);
         var link = new HtmlRenderText("Target", 0D, 0D, 100D, 100D, font, OfficeColor.Black,
-            OfficeTextAlignment.Left, 20D, 0, "https://example.test/target");
+            OfficeAlignment.Left, 20D, 0, "https://example.test/target");
         OfficeClipPath triangle = OfficeClipPath.Path(
             OfficePathCommand.MoveTo(0D, 0D),
             OfficePathCommand.LineTo(100D, 0D),
@@ -129,7 +129,7 @@ public sealed class HtmlRenderConsumerTests {
     public void HitTestRestoresContourStartBeforeCurveAfterClose() {
         var link = new HtmlRenderText("Target", 0D, 0D, 100D, 100D,
             new OfficeFontInfo("Arial", 12D), OfficeColor.Black,
-            OfficeTextAlignment.Left, 20D, 0, "https://example.test/target");
+            OfficeAlignment.Left, 20D, 0, "https://example.test/target");
         OfficeClipPath path = OfficeClipPath.Path(
             OfficePathCommand.MoveTo(0D, 0D),
             OfficePathCommand.LineTo(40D, 0D),
@@ -158,7 +158,7 @@ public sealed class HtmlRenderConsumerTests {
     public void HitTestDoesNotChargeARedundantCloseAgainstTheExactPathLimit() {
         var link = new HtmlRenderText("Target", 0D, 0D, 100D, 100D,
             new OfficeFontInfo("Arial", 12D), OfficeColor.Black,
-            OfficeTextAlignment.Left, 20D, 0, "https://example.test/target");
+            OfficeAlignment.Left, 20D, 0, "https://example.test/target");
         OfficeClipPath path = OfficeClipPath.Path(
             OfficePathCommand.MoveTo(0D, 0D),
             OfficePathCommand.LineTo(40D, 0D),
@@ -301,7 +301,7 @@ public sealed class HtmlRenderConsumerTests {
                     "ArchiveBoundary",
                     "ARCHIVE_SOURCE",
                     "Container evidence was retained.",
-                    HtmlDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "archive.mhtml",
                     "boundary detail",
                     OfficeConversionLossKind.None,

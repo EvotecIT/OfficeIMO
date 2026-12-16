@@ -62,13 +62,13 @@ namespace OfficeIMO.PowerPoint {
         ///     Whether the plan has any diagnostics that would prevent semantic rendering.
         /// </summary>
         public bool HasErrors => Diagnostics.Any(diagnostic =>
-            diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         /// <summary>
         ///     Whether the plan has any warning diagnostics.
         /// </summary>
         public bool HasWarnings => Diagnostics.Any(diagnostic =>
-            diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
 
         /// <inheritdoc />
         public override string ToString() {

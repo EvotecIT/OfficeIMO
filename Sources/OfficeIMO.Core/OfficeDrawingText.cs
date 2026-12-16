@@ -14,7 +14,7 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
         double height,
         OfficeFontInfo? font,
         OfficeColor? color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double? lineHeight)
         : this(
             text,
@@ -46,7 +46,7 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
     /// Creates a positioned drawing text box.
     /// </summary>
 #pragma warning disable RS0026, RS0027 // Existing overload family; the vertical alignment type moved to the OfficeIMO namespace for 4.0.
-    public OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null)
+    public OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null)
 #pragma warning restore RS0026, RS0027
         : this(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, OfficeTextOverflowBehavior.Ellipsis, null, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal) {
     }
@@ -60,7 +60,7 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
         double height,
         OfficeFontInfo? font,
         OfficeColor? color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double? lineHeight,
         OfficeTextVerticalAlignment verticalAlignment,
         double rotationDegrees,
@@ -79,17 +79,17 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
         : this(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, OfficeTextOverflowBehavior.Ellipsis, null, underlineStyle, strikethroughStyle, baseline) {
     }
 
-    internal OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeTextAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline)
+    internal OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline)
         : this(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, overflowBehavior, textAdvanceWidth, underlineStyle, strikethroughStyle, baseline, DefaultBaselineLevel(baseline)) {
     }
 
-    internal OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeTextAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel)
+    internal OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel)
         : this(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, overflowBehavior, textAdvanceWidth, underlineStyle, strikethroughStyle, baseline, baselineLevel,
             OfficeTextScriptGeometry.Resolve((font ?? OfficeFontInfo.Default).Size, baselineLevel).RenderedFontSize / (font ?? OfficeFontInfo.Default).Size,
             OfficeTextScriptGeometry.Resolve((font ?? OfficeFontInfo.Default).Size, baselineLevel).BaselineOffset) {
     }
 
-    internal OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeTextAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel, double baselineScale, double baselineOffset, OfficeColor? decorationColor = null, OfficeTextFeatureSettings? featureSettings = null, string? fontPalette = null, OfficeTextDirection textDirection = OfficeTextDirection.Auto) {
+    internal OfficeDrawingText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel, double baselineScale, double baselineOffset, OfficeColor? decorationColor = null, OfficeTextFeatureSettings? featureSettings = null, string? fontPalette = null, OfficeTextDirection textDirection = OfficeTextDirection.Auto) {
         ArgumentNullException.ThrowIfNull(text);
 
         ValidateFinite(x, nameof(x));
@@ -203,7 +203,7 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
     public OfficeColor? Color { get; }
 
     /// <summary>Horizontal text alignment inside the text box.</summary>
-    public OfficeTextAlignment Alignment { get; }
+    public OfficeAlignment Alignment { get; }
 
     /// <summary>Optional line height in drawing units. Null lets renderers use their default line height.</summary>
     public double? LineHeight { get; }
@@ -231,6 +231,19 @@ public sealed class OfficeDrawingText : OfficeDrawingElement {
 
     /// <summary>Explicit text-flow direction, including top-to-bottom shaped text.</summary>
     public OfficeTextDirection TextDirection { get; }
+
+    /// <summary>
+    /// The alignment with <see cref="OfficeAlignment.Start"/> and <see cref="OfficeAlignment.End"/> resolved to the edge the
+    /// text's base direction puts them on; other values are unchanged.
+    /// </summary>
+    internal OfficeAlignment DirectionalAlignment {
+        get {
+            if (Alignment is not (OfficeAlignment.Start or OfficeAlignment.End)) return Alignment;
+            OfficeTextDirection direction = PreservesPaintedGlyphs ? OfficeTextDirection.LeftToRight : TextDirection;
+            if (direction == OfficeTextDirection.Auto) direction = OfficeTextElements.ResolveBaseDirection(RasterText);
+            return OfficeAlignmentResolver.ToPhysical(Alignment, direction == OfficeTextDirection.RightToLeft);
+        }
+    }
 
     /// <summary>Whether renderers should mirror the text frame horizontally around the rotation center.</summary>
     public bool FlipHorizontal { get; }

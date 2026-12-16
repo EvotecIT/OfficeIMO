@@ -31,7 +31,7 @@ public static class EmailDkim {
             if (signatures.Count >= options.MaxSignatures) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_DKIM_SIGNATURE_LIMIT",
                     "More DKIM-Signature header fields are present than the configured limit; later ones were not evaluated.",
-                    EmailDiagnosticSeverity.Warning, "headers/dkim-signature"));
+                    OfficeDiagnosticSeverity.Warning, "headers/dkim-signature"));
                 break;
             }
 
@@ -68,7 +68,7 @@ internal static class EmailAuthenticationParsing {
         if (raw.LongLength > options.MaxMessageBytes) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_AUTH_MESSAGE_TOO_LARGE",
                 "The message exceeds the configured size limit and was not verified.",
-                EmailDiagnosticSeverity.Error, area));
+                OfficeDiagnosticSeverity.Error, area));
             return null;
         }
 
@@ -76,14 +76,14 @@ internal static class EmailAuthenticationParsing {
         if (headerLimitExceeded) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_AUTH_HEADER_LIMIT",
                 "The message has more header fields than the configured limit and was not verified.",
-                EmailDiagnosticSeverity.Error, area));
+                OfficeDiagnosticSeverity.Error, area));
             return null;
         }
 
         if (message.LineEndingsNormalized) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_AUTH_LINE_ENDINGS_NORMALIZED",
                 "The message uses bare LF line endings; they were treated as CRLF as on the SMTP wire.",
-                EmailDiagnosticSeverity.Information, area));
+                OfficeDiagnosticSeverity.Information, area));
         }
 
         return message;
@@ -91,5 +91,5 @@ internal static class EmailAuthenticationParsing {
 
     internal static EmailDiagnostic RawSourceMissing(string area) => new EmailDiagnostic("EMAIL_AUTH_RAW_SOURCE_MISSING",
         "The document does not retain its original bytes. Read it with PreserveRawSource enabled to verify transport signatures.",
-        EmailDiagnosticSeverity.Error, area);
+        OfficeDiagnosticSeverity.Error, area);
 }

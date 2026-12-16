@@ -7,7 +7,7 @@ namespace OfficeIMO.Epub.Image;
 public sealed class EpubFixedLayoutInspection {
     internal EpubFixedLayoutInspection(string path, double width, double height, HtmlRenderDocument rendering,
         OfficeDrawingQualityReport quality, IEnumerable<EpubDiagnostic> packageDiagnostics,
-        IReadOnlyList<OfficeImageExportDiagnostic> preparationDiagnostics, EpubFixedLayoutRegionInspection[] regions,
+        IReadOnlyList<OfficeDiagnostic> preparationDiagnostics, EpubFixedLayoutRegionInspection[] regions,
         IReadOnlyList<HtmlDiagnostic> clippingDiagnostics, IReadOnlyList<HtmlDiagnostic> textInkDiagnostics) {
         Path = path; ViewportWidth = width; ViewportHeight = height; Rendering = rendering; CanvasQuality = quality;
         PackageDiagnostics = Array.AsReadOnly(packageDiagnostics.ToArray());
@@ -44,14 +44,14 @@ public sealed class EpubFixedLayoutInspection {
     /// <summary>Package and extraction diagnostics retained regardless of image-export suppression options.</summary>
     public IReadOnlyList<EpubDiagnostic> PackageDiagnostics { get; }
     /// <summary>Source preparation diagnostics, including unavailable source content.</summary>
-    public IReadOnlyList<OfficeImageExportDiagnostic> PreparationDiagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> PreparationDiagnostics { get; }
     /// <summary>Whether a rendered element rectangle extends outside the declared viewport.</summary>
     public bool HasCanvasOverflow => CanvasQuality.Issues.Any(issue => issue.Kind == OfficeDrawingQualityIssueKind.ElementOutsideBounds);
     /// <summary>Whether package, preparation, rendering, clipping or text-ink inspection reports a warning/error or diagnosed rendering loss.
     /// False does not establish native-reader or pixel-level fidelity.</summary>
-    public bool HasRenderingWarnings => Rendering.HasLoss || PackageDiagnostics.Any(d => d.Severity != EpubDiagnosticSeverity.Info) ||
-        PreparationDiagnostics.Any(d => d.Severity != OfficeImageExportDiagnosticSeverity.Info) ||
-        ClippingDiagnostics.Any(d => d.Severity != HtmlDiagnosticSeverity.Info) ||
-        TextInkDiagnostics.Any(d => d.Severity != HtmlDiagnosticSeverity.Info) ||
-        Regions.Any(region => region.TextInkDiagnostics.Any(d => d.Severity != HtmlDiagnosticSeverity.Info));
+    public bool HasRenderingWarnings => Rendering.HasLoss || PackageDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
+        PreparationDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
+        ClippingDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
+        TextInkDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
+        Regions.Any(region => region.TextInkDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information));
 }

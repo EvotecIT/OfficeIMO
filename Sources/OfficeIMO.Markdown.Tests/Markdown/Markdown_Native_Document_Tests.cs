@@ -2349,7 +2349,7 @@ beta
 """, options);
 
         var diagnostic = Assert.Single(native.Diagnostics, item => item.Id == "native-transform");
-        Assert.Equal(MarkdownNativeDiagnosticSeverity.Info, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
         Assert.Equal(new MarkdownSourceSpan(1, 1, 3, 4), diagnostic.SourceSpan);
         Assert.Equal(new[] { 1, 3 }, diagnostic.RelatedSourceSpans.Select(span => span.StartLine).ToArray());
         Assert.Equal(new[] { 1, 3 }, diagnostic.RelatedSourceSpans.Select(span => span.EndLine).ToArray());
@@ -2419,7 +2419,7 @@ beta
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 14), paragraph.SourceSpan);
         Assert.Equal(new MarkdownSourceSpan(1, 7, 1, 14), diagnostic.SourceSpan);
         Assert.Same(paragraph, diagnostic.Block);
-        Assert.Equal(MarkdownNativeDiagnosticSeverity.Info, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
 
         var generatedDiagnostics = native.ParseResult.GeneratedSyntaxDiagnostics;
         var generatedParagraph = Assert.Single(generatedDiagnostics, item => item.Kind == MarkdownSyntaxKind.Paragraph);
@@ -2470,7 +2470,7 @@ beta
         var other = Assert.IsType<MarkdownNativeOtherBlock>(Assert.Single(native.Blocks));
         var diagnostic = Assert.Single(native.Diagnostics, item => item.Id == "native-unsupported-block");
         Assert.Same(other, diagnostic.Block);
-        Assert.Equal(MarkdownNativeDiagnosticSeverity.Info, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
     }
 
     private sealed class DuplicateParagraphTransform : IMarkdownDocumentTransform {

@@ -29,7 +29,7 @@ namespace OfficeIMO.Visio {
             OfficeFontStyle fontStyle =
                 (style?.Bold == true ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                 (style?.Italic == true ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-            OfficeTextAlignment alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment(style?.HorizontalAlignment);
+            OfficeAlignment alignment = VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment);
             OfficeTextVerticalAlignment verticalAlignment = VisioDrawingTextAlignment.ToOfficeTextVerticalAlignment(style?.VerticalAlignment);
             OfficeTextBaseline baseline = style?.Baseline ?? OfficeTextBaseline.Normal;
             double baselineScale = baseline == OfficeTextBaseline.Normal ? 1D : 0.65D;

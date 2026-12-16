@@ -51,7 +51,7 @@ public sealed partial class IcsDocument {
             if (!valid) {
                 issues.Add(Issue("ICAL_RRULE_PART_VALUE_INVALID",
                     "RRULE " + part.Name.ToUpperInvariant() + " contains an invalid registered value.",
-                    ContentLineValidationSeverity.Error, component, ruleProperty));
+                    OfficeDiagnosticSeverity.Error, component, ruleProperty));
             }
         }
         ValidateRecurrenceRelationships(component, ruleProperty, rule, issues);
@@ -96,7 +96,7 @@ public sealed partial class IcsDocument {
 
         void AddRelationshipIssue(string message) {
             issues.Add(Issue("ICAL_RRULE_PART_RELATION_INVALID", message,
-                ContentLineValidationSeverity.Error, component, ruleProperty));
+                OfficeDiagnosticSeverity.Error, component, ruleProperty));
         }
     }
 

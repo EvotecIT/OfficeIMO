@@ -7,7 +7,7 @@ using Org.BouncyCastle.Security;
 namespace OfficeIMO.Security;
 
 /// <summary>Creates and decrypts CMS EnvelopedData for X.509 recipients.</summary>
-public static class CmsEnvelopedDataService {
+internal static class CmsEnvelopedDataService {
     /// <summary>Encrypts content for every supplied recipient certificate.</summary>
     public static byte[] Encrypt(
         byte[] content,
@@ -60,7 +60,7 @@ public static class CmsEnvelopedDataService {
             RecipientInformation? recipient = recipients.FirstOrDefault(item => item.RecipientID.Match(bcCertificate));
             if (recipient == null) {
                 findings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "EnvelopeRecipientNotFound",
                     "The supplied certificate does not match any CMS recipient identifier."));
                 return Failure(parsed: true, envelope.EncryptionAlgorithmID.Algorithm.Id, null, findings);
@@ -69,7 +69,7 @@ public static class CmsEnvelopedDataService {
             using RSA? rsa = recipientCertificate.GetRSAPrivateKey();
             if (rsa == null) {
                 findings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "EnvelopePrivateKeyMissing",
                     "The matching recipient certificate does not expose an RSA private key."));
                 return Failure(
@@ -92,7 +92,7 @@ public static class CmsEnvelopedDataService {
                         privateKey = DotNetUtilities.GetRsaKeyPair(rsa).Private;
                     } catch (Exception exception) when (exception is CryptographicException or NotSupportedException) {
                         findings.Add(new SecurityFinding(
-                            SecurityFindingSeverity.Error,
+                            OfficeDiagnosticSeverity.Error,
                             "EnvelopePrivateKeyNotExportable",
                             "CMS decryption requires an exportable RSA private key with the current Bouncy Castle recipient adapter: " +
                             exception.Message));
@@ -110,7 +110,7 @@ public static class CmsEnvelopedDataService {
                     decrypted = buffer.ToArray();
                 }
             } catch (SecurityContentLimitExceededException exception) {
-                findings.Add(new SecurityFinding(SecurityFindingSeverity.Error,
+                findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error,
                     "EnvelopeContentLimitExceeded", exception.Message));
                 return Failure(parsed: true, envelope.EncryptionAlgorithmID.Algorithm.Id,
                     recipient.KeyEncryptionAlgorithmID.Algorithm.Id, findings);
@@ -124,7 +124,7 @@ public static class CmsEnvelopedDataService {
                 findings);
         } catch (Exception exception) when (IsValidationException(exception)) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "EnvelopeMalformedOrUndecryptable",
                 "The CMS envelope could not be decoded or decrypted: " + exception.Message));
             return Failure(parsed: false, null, null, findings);

@@ -6,7 +6,7 @@
   "migrationNotes": [
     "Map codes at emission sites in M2; this file does not change existing converter behavior.",
     "Preserve each diagnostic severity, location, format and loss kind. A warning can be loss-free and an informational finding can carry loss.",
-    "chart-projected is the verified shared native flat-projection diagnostic and maps to chart-flattened. NativeBodyChartSimplified, ExcelChartKindApproximated and chart-approximation are broader: split them at their M2 emission sites, using chart-flattened only for an actual flat projection.",
+    "chart-projected is the verified shared native flat-projection diagnostic and maps to chart-flattened. Each chart event has one code whatever the format: unsupported-chart for a chart that is not drawn, chart-approximation for a chart drawn with reduced fidelity and chart-flattened for a flat projection or a static picture of a native chart. The diagnostic format names the converter. Fine-grained chart feature codes stay separate.",
     "Dynamic forwarding sites include user-supplied extension codes and feature codes; they are evidence for M2 review, not additional finite code definitions.",
     "Legacy loss policies and typed report/result deletion candidates are in api-migration-map.json.",
     "NativeFontFamilySubstituted and WorksheetFontFamilySubstituted use the same PDF substitution warning factory and map to font-family-substitution. NativeBodyChartQuality and chart-quality both report shared renderer quality findings and map to chart-quality."
@@ -1351,8 +1351,8 @@
     },
     {
       "oldCode": "ExcelChartKindApproximated",
-      "catalogCode": "excel-chart-kind-approximated",
-      "member": "ExcelChartKindApproximated",
+      "catalogCode": "chart-approximation",
+      "member": "ChartApproximation",
       "origins": [
         "Sources/OfficeIMO.Excel/ExcelImageExportDiagnosticCodes.cs:139",
         "Sources/OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.cs:469",
@@ -1361,8 +1361,8 @@
     },
     {
       "oldCode": "ExcelChartKindUnsupported",
-      "catalogCode": "excel-chart-kind-unsupported",
-      "member": "ExcelChartKindUnsupported",
+      "catalogCode": "unsupported-chart",
+      "member": "UnsupportedChart",
       "origins": [
         "Sources/OfficeIMO.Excel/ExcelImageExportDiagnosticCodes.cs:142",
         "Sources/OfficeIMO.Excel/Imaging/ExcelRangeImageRenderer.cs:460",
@@ -2807,16 +2807,16 @@
     },
     {
       "oldCode": "NativeBodyChartSimplified",
-      "catalogCode": "native-body-chart-simplified",
-      "member": "NativeBodyChartSimplified",
+      "catalogCode": "chart-approximation",
+      "member": "ChartApproximation",
       "origins": [
         "OfficeIMO.Word/Layout/WordPdfConverterExtensions.Native.Charts.cs:40"
       ]
     },
     {
       "oldCode": "NativeBodyChartUnsupported",
-      "catalogCode": "native-body-chart-unsupported",
-      "member": "NativeBodyChartUnsupported",
+      "catalogCode": "unsupported-chart",
+      "member": "UnsupportedChart",
       "origins": [
         "OfficeIMO.Word/Layout/WordPdfConverterExtensions.Native.Charts.cs:29"
       ]
@@ -6711,8 +6711,8 @@
     },
     {
       "oldCode": "SHEETS.CHART.UNSUPPORTED",
-      "catalogCode": "sheets-chart-unsupported",
-      "member": "SheetsChartUnsupported",
+      "catalogCode": "unsupported-chart",
+      "member": "UnsupportedChart",
       "origins": [
         "Sources/OfficeIMO.Excel.GoogleSheets/GoogleSheetsBatchCompiler.Advanced.cs:193"
       ]
@@ -7890,8 +7890,8 @@
     },
     {
       "oldCode": "WordChartOmitted",
-      "catalogCode": "word-chart-omitted",
-      "member": "WordChartOmitted",
+      "catalogCode": "unsupported-chart",
+      "member": "UnsupportedChart",
       "origins": [
         "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.Charts.cs:14",
         "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.Charts.cs:58",
@@ -7900,16 +7900,16 @@
     },
     {
       "oldCode": "WordChartRenderedAsImage",
-      "catalogCode": "word-chart-rendered-as-image",
-      "member": "WordChartRenderedAsImage",
+      "catalogCode": "chart-flattened",
+      "member": "ChartFlattened",
       "origins": [
         "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.Charts.cs:80"
       ]
     },
     {
       "oldCode": "WordChartRenderingApproximation",
-      "catalogCode": "word-chart-rendering-approximation",
-      "member": "WordChartRenderingApproximation",
+      "catalogCode": "chart-approximation",
+      "member": "ChartApproximation",
       "origins": [
         "Sources/OfficeIMO.Word.Html/Converters/WordToHtmlConverter.Charts.cs:38"
       ]

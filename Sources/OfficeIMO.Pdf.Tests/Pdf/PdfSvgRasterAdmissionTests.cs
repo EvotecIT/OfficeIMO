@@ -14,7 +14,7 @@ public sealed class PdfSvgRasterAdmissionTests {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'>" +
             "<defs><linearGradient id='paint'><stop stop-color='red'/><stop offset='1' stop-color='red'/></linearGradient></defs>" +
             "<style>.p{" + declarations + "}</style><rect class='p' x='1' y='1' width='6' height='6' fill='red'/></svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out _, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out _, out int unsupported));
         Assert.Equal(0, unsupported);
 
         Assert.True(PdfDocument.TryPrepareImageBytes(svg, out var bytes, out _, out _, out var reason), reason);
@@ -66,7 +66,7 @@ public sealed class PdfSvgRasterAdmissionTests {
             System.Convert.ToBase64String(OfficePngWriter.Encode(new OfficeRasterImage(8, 8, OfficeColor.Red))) + "'/>";
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'>" +
             "<style>.p{fill:red}</style>" + string.Concat(Enumerable.Repeat(element, repetitions)) + "</svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out _, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out _, out int unsupported));
         Assert.Equal(0, unsupported);
 
         bool result = PdfDocument.TryPrepareImageBytes(svg, out byte[] bytes, out _, out _, out string? reason);

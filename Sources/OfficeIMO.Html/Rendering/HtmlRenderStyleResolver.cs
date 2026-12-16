@@ -308,7 +308,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ResolveWhiteSpace(computed, parent, out string whiteSpaceCollapse, out string textWrapMode, out string textWrapStyle);
         bool defaultCentered = (tag == "caption" || (tag == "math" && display == "block"))
             && (string.IsNullOrWhiteSpace(computed.GetValue("text-align")) || computed.IsImplicitlyInheritedValue("text-align"));
-        OfficeTextAlignment alignment = ResolveAlignment(computed.GetValue("text-align"), direction, parent,
+        OfficeAlignment alignment = ResolveAlignment(computed.GetValue("text-align"), direction, parent,
             out bool justifyText, out bool justifyAll);
         bool textAlignJustify = justifyText && !defaultCentered;
         // text-align-last is inherited on its own. A justify-all declared on this element also sets it,
@@ -319,12 +319,12 @@ internal sealed partial class HtmlRenderStyleResolver {
         bool declaresLastLine = computed.IsResetValue("text-align-last")
             || lastLineValue.Length > 0 && !computed.IsImplicitlyInheritedValue("text-align-last");
         bool declaresJustifyAll = justifyAll && !computed.IsImplicitlyInheritedValue("text-align");
-        OfficeTextAlignment? computedTextAlignLast = declaresJustifyAll && !OutranksTextAlign(computed, "text-align-last")
-                ? OfficeTextAlignment.Justify
+        OfficeAlignment? computedTextAlignLast = declaresJustifyAll && !OutranksTextAlign(computed, "text-align-last")
+                ? OfficeAlignment.Justify
             : declaresLastLine || parent == null ? ResolveTextAlignLast(lastLineValue, direction, parent)
             : lastLineValue is "start" or "end" ? ResolveTextAlignLast(lastLineValue, direction, parent)
             : parent.ComputedTextAlignLast;
-        OfficeTextAlignment? textAlignLast = computedTextAlignLast;
+        OfficeAlignment? textAlignLast = computedTextAlignLast;
         string textJustifyMode = ResolveTextJustifyMode(computed.GetValue("text-justify"));
         bool textJustifyNone = textJustifyMode == "none";
         // text-justify applies to text, so it does not decide whether the block's lines are justified:
@@ -366,7 +366,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             DecorationColor = propagatedUnderline && !ownsUnderline
                 ? parent!.DecorationColor
                 : ResolveColor(element, computed.GetValue("text-decoration-color"), color, pseudoElement, "text-decoration-color"),
-            Alignment = defaultCentered ? OfficeTextAlignment.Center : alignment,
+            Alignment = defaultCentered ? OfficeAlignment.Center : alignment,
             JustifyText = justifyText,
             TextAlignJustify = textAlignJustify,
             TextJustifyNone = textJustifyNone,
@@ -1008,13 +1008,13 @@ internal sealed partial class HtmlRenderStyleResolver {
             "OfficeIMO.Html.Renderer",
             HtmlRenderDiagnosticCodes.ColorValueUnsupported,
             "A CSS color value outside the static color contract used its property fallback.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             property + "=" + value,
             OfficeConversionLossKind.Approximation);
     }
 
-    private static OfficeTextAlignment ResolveAlignment(
+    private static OfficeAlignment ResolveAlignment(
         string value,
         string direction,
         HtmlRenderBoxStyle? parent,
@@ -1023,22 +1023,22 @@ internal sealed partial class HtmlRenderStyleResolver {
         justify = false;
         justifyAll = false;
         bool rightToLeft = string.Equals(direction, "rtl", StringComparison.Ordinal);
-        OfficeTextAlignment start = rightToLeft ? OfficeTextAlignment.Right : OfficeTextAlignment.Left;
+        OfficeAlignment start = rightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left;
         switch (value.Trim().ToLowerInvariant()) {
             case "center":
             case "-webkit-center":
             case "-moz-center":
-                return OfficeTextAlignment.Center;
+                return OfficeAlignment.Center;
             case "right":
             case "-webkit-right":
             case "-moz-right":
-                return OfficeTextAlignment.Right;
+                return OfficeAlignment.Right;
             case "left":
             case "-webkit-left":
             case "-moz-left":
-                return OfficeTextAlignment.Left;
+                return OfficeAlignment.Left;
             case "end":
-                return rightToLeft ? OfficeTextAlignment.Left : OfficeTextAlignment.Right;
+                return rightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right;
             case "justify":
                 // Lines that are not justified, such as the last line, align to start.
                 justify = true;
@@ -1052,7 +1052,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 // text-align value is matched; this element's own text-justify then applies.
                 // Justified text keeps justify, so its automatic last line aligns to this element's start.
                 justify = parent.TextAlignJustify;
-                justifyAll = parent.TextAlignJustify && parent.ComputedTextAlignLast == OfficeTextAlignment.Justify;
+                justifyAll = parent.TextAlignJustify && parent.ComputedTextAlignLast == OfficeAlignment.Justify;
                 return parent.TextAlignJustify ? start : parent.Alignment;
             default:
                 return start;
@@ -1071,18 +1071,18 @@ internal sealed partial class HtmlRenderStyleResolver {
     // text-align-last applies to the last line of a block and to lines ending in a
     // forced break. Null keeps auto: the line follows text-align, and justified
     // text falls back to start.
-    private static OfficeTextAlignment? ResolveTextAlignLast(
+    private static OfficeAlignment? ResolveTextAlignLast(
         string value,
         string direction,
         HtmlRenderBoxStyle? parent) {
         bool rightToLeft = string.Equals(direction, "rtl", StringComparison.Ordinal);
         switch (value.Trim().ToLowerInvariant()) {
-            case "left": return OfficeTextAlignment.Left;
-            case "right": return OfficeTextAlignment.Right;
-            case "center": return OfficeTextAlignment.Center;
-            case "justify": return OfficeTextAlignment.Justify;
-            case "start": return rightToLeft ? OfficeTextAlignment.Right : OfficeTextAlignment.Left;
-            case "end": return rightToLeft ? OfficeTextAlignment.Left : OfficeTextAlignment.Right;
+            case "left": return OfficeAlignment.Left;
+            case "right": return OfficeAlignment.Right;
+            case "center": return OfficeAlignment.Center;
+            case "justify": return OfficeAlignment.Justify;
+            case "start": return rightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left;
+            case "end": return rightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right;
             // The parent's computed value; this element's own text-justify then applies. inherit
             // stays as a keyword when the parent's value came from justify-all.
             case "match-parent":
@@ -1434,7 +1434,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
             "background-clip:text is approximated: text takes the gradient's mean color, and other backgrounds are omitted.",
-            HtmlDiagnosticSeverity.Warning, "background-clip", "background-clip=" + computed.GetValue("background-clip"), OfficeConversionLossKind.Approximation);
+            OfficeDiagnosticSeverity.Warning, "background-clip", "background-clip=" + computed.GetValue("background-clip"), OfficeConversionLossKind.Approximation);
     }
 
     // Gradient sources paint across the whole border area. Slicing and url() sources are not implemented.
@@ -1459,7 +1459,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (style.BorderImageLayer == null) {
             _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
                 "A border-image source is not supported; the ordinary border was painted instead.",
-                HtmlDiagnosticSeverity.Warning, "border-image", "border-image=" + source, OfficeConversionLossKind.Omission);
+                OfficeDiagnosticSeverity.Warning, "border-image", "border-image=" + source, OfficeConversionLossKind.Omission);
         }
     }
 
@@ -1475,7 +1475,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 || !_reportedUnimplementedProperties.Add(property)) continue;
             _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.CssPropertyUnsupported,
                 "The CSS property " + property + " is not implemented and had no effect.",
-                HtmlDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
+                OfficeDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
         }
     }
 

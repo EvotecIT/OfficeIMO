@@ -38,14 +38,14 @@ internal static partial class OfficeTextLayoutEngine {
         var changes = new SortedSet<double>();
         foreach (OfficeRichTextRun run in runs) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!(run.AutomaticPairKerningThreshold is double threshold) || threshold <= 0D || run.FontSize <= 0D) continue;
-            double boundary = threshold / run.FontSize;
+            if (!(run.AutomaticPairKerningThreshold is double threshold) || threshold <= 0D || run.FontSizePoints <= 0D) continue;
+            double boundary = threshold / run.FontSizePoints;
             if (boundary <= minimumScale || boundary >= 1D || double.IsNaN(boundary)) continue;
             // Locate the first double whose scaled size actually enables the
             // feature, rather than assuming division/multiplication round-trip.
-            if (run.FontSize * boundary < threshold) boundary = NextScale(boundary, 1);
+            if (run.FontSizePoints * boundary < threshold) boundary = NextScale(boundary, 1);
             double prior = NextScale(boundary, -1);
-            if (run.FontSize * prior >= threshold) boundary = prior;
+            if (run.FontSizePoints * prior >= threshold) boundary = prior;
             if (boundary > minimumScale && boundary < 1D) changes.Add(boundary);
         }
         if (changes.Count == 0) return ResolveFrameFitScale(minimumScale, fits, cancellationToken);

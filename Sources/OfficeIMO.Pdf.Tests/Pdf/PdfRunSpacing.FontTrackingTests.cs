@@ -41,7 +41,7 @@ public sealed class PdfRunSpacingFontTrackingTests {
     [InlineData(true, 200D, -0.5D)]
     public void WordUnderlinesFollowTrackedGlyphsAndWordStarts(bool positioned, double scale, double spacing) {
         var options = TrackingOptions(-100, 0);
-        var run = new PdfTextRun("AA BB", fontSize: global::OfficeIMO.OfficeLength.Points(12D), underlineStyle: OfficeIMO.Drawing.OfficeTextDecorationStyle.Words)
+        var run = new PdfTextRun("AA BB", fontSize: global::OfficeIMO.OfficeLength.Points(12D), underlineStyle: OfficeIMO.OfficeTextDecorationStyle.Words)
             .WithHorizontalTextScaling(scale).WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(spacing));
         var runs = new[] { run, PdfTextRun.Create("X", fontSize: global::OfficeIMO.OfficeLength.Points(12D)) };
         var document = PdfDocument.Create(options);

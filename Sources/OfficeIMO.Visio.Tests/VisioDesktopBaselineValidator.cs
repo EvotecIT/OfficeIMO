@@ -345,7 +345,7 @@ namespace OfficeIMO.Tests {
                         }
                         IReadOnlyList<PdfCore.PdfPageRenderResult> rendered =
                             parsed.Render.Pages(options:
-                                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = parsed.Pages.Count, MaxOutputBytes = 256L * 1024L * 1024L });
+                                new PdfCore.PdfImageExportOptions { Scale = 72D / 96D, Format = global::OfficeIMO.OfficeImageExportFormat.Png, MaxOutputs = parsed.Pages.Count, MaxOutputBytes = 256L * 1024L * 1024L });
                         if (rendered.Count != parsed.Pages.Count) {
                             issue = "PDF pages could not all be rendered: " + path;
                             return false;
@@ -380,7 +380,7 @@ namespace OfficeIMO.Tests {
         private static bool HasVisibleSvgContent(XElement root) {
             byte[] svgBytes = Encoding.UTF8.GetBytes(
                 root.ToString(SaveOptions.DisableFormatting));
-            if (!OfficeSvgDrawingReader.TryRead(svgBytes,
+            if (!OfficeSvgDrawingReader.TryRead(svgBytes, null,
                     out OfficeDrawing? drawing, out _)
                 || drawing == null || drawing.Width <= 0D
                 || drawing.Height <= 0D) {

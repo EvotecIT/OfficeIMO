@@ -27,8 +27,8 @@ public sealed class PublisherSizedStoryWritingTests {
             run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
             run.StrikethroughStyle, run.Baseline, run.ParagraphIndent).WithLanguageId(run.LanguageId)
             .WithAutomaticPairKerningThreshold(run.AutomaticPairKerningThreshold);
-        var replacement = new OfficeRichTextParagraph(runs, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins,
-            paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+        var replacement = new OfficeRichTextParagraph(runs, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins,
+            paragraph.Indent).WithTabStops(paragraph.TabStops);
         Assert.True(paragraph.SuppressAutomaticHyphenation.HasValue);
         replacement = replacement.WithAutomaticHyphenationSuppressed(paragraph.SuppressAutomaticHyphenation!.Value);
         document.ReplaceStoryParagraphs(selected.Id, new[] { replacement });
@@ -124,7 +124,7 @@ public sealed class PublisherSizedStoryWritingTests {
     }
 
     private static void AssertTypography(OfficeRichTextParagraph paragraph, double fontSize, double lineHeight, bool bold) {
-        Assert.Equal(OfficeTextAlignment.Left, paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Left, paragraph.Alignment);
         Assert.Equal(lineHeight, paragraph.LineHeight);
         Assert.Null(paragraph.LineHeightFactor); Assert.Null(paragraph.Label);
         Assert.Equal(OfficeTextPadding.Empty, paragraph.Margins);
@@ -134,7 +134,7 @@ public sealed class PublisherSizedStoryWritingTests {
         Assert.All(paragraph.Runs, run => {
             Assert.Equal((fontSize, "Arial", OfficeColor.Black, bold, false, OfficeTextDecorationStyle.None,
                 OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, (uint?)1033),
-                (run.FontSize, run.FontFamily, run.Color, run.Bold, run.Italic, run.UnderlineStyle,
+                (run.FontSize.ToPoints(), run.FontFamily, run.Color, run.Bold, run.Italic, run.UnderlineStyle,
                     run.StrikethroughStyle, run.Baseline, run.LanguageId));
             Assert.Null(run.BackgroundColor); Assert.Null(run.LinkUri); Assert.Null(run.LinkDestinationName);
         });
@@ -157,8 +157,8 @@ public sealed class PublisherSizedStoryWritingTests {
         bool pending = restoreFirstCharacter;
         for (int index = 0; index < before.Count; index++) {
             OfficeRichTextParagraph a = before[index], b = after[index];
-            Assert.Equal((a.Alignment, a.LineHeight, a.LineHeightFactor, a.Margins, a.Indent, a.SuppressAutomaticHyphenation),
-                (b.Alignment, b.LineHeight, b.LineHeightFactor, b.Margins, b.Indent, b.SuppressAutomaticHyphenation));
+            Assert.Equal((a.Alignment, a.LineSpacing, a.Margins, a.Indent, a.SuppressAutomaticHyphenation),
+                (b.Alignment, b.LineSpacing, b.Margins, b.Indent, b.SuppressAutomaticHyphenation));
             Assert.Null(a.Label); Assert.Null(b.Label);
             if (a.TabStops == null) Assert.Null(b.TabStops);
             else {

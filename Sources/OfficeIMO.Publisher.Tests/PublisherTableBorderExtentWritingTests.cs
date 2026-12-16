@@ -14,7 +14,7 @@ public sealed class PublisherTableBorderExtentWritingTests {
         string fixture = existingUtilities ? "TableDecoration/native-tabledecoration.pub" : "GeneratedTable/generated-table.pub";
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/" + fixture));
         PublisherTable table = document.Pages[0].Tables[0];
-        document.SetTableBorderStyle(table.Id, 0, 0, vertical ? 1 : 0, vertical ? 0 : 1, new OfficeBorderSide(OfficeColor.Black, 24));
+        document.SetTableBorderStyle(table.Id, 0, 0, vertical ? 1 : 0, vertical ? 0 : 1, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(24)));
         if (existingUtilities) {
             // Exercise a bounds-only save of a previously valid wide edge,
             // independently of the first-utility allocation branch.
@@ -22,7 +22,7 @@ public sealed class PublisherTableBorderExtentWritingTests {
             table = document.Pages[0].Tables[0];
         }
         document.SetTableBounds(table.Id, OfficeLength.Points(table.X), OfficeLength.Points(table.Y), OfficeLength.Points(vertical ? 15 : table.Width), OfficeLength.Points(vertical ? table.Height : 12));
-        Assert.Contains(document.Pages[0].Tables[0].BorderSegments, edge => edge.Side.Width == 24);
+        Assert.Contains(document.Pages[0].Tables[0].BorderSegments, edge => edge.Side.Width.ToPoints() == 24);
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
     }
@@ -33,7 +33,7 @@ public sealed class PublisherTableBorderExtentWritingTests {
     public void Fresh_utility_encoder_refuses_an_authored_edge_wider_than_the_final_table_extent(bool vertical) {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
         uint id = document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(120D), OfficeLength.Points(180D) }, new OfficeLength[] { OfficeLength.Points(42D), OfficeLength.Points(54D) }).Id;
-        document.SetTableBorderStyle(id, 0, 0, vertical ? 1 : 0, vertical ? 0 : 1, new OfficeBorderSide(OfficeColor.Black, 24));
+        document.SetTableBorderStyle(id, 0, 0, vertical ? 1 : 0, vertical ? 0 : 1, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(24)));
         document.SetTableBounds(id, OfficeLength.Points(72), OfficeLength.Points(144), OfficeLength.Points(vertical ? 15 : 300), OfficeLength.Points(vertical ? 96 : 12));
         PublisherTable table = document.Pages[0].Tables[0];
         // The source-free specimen consumes this codec directly; public native

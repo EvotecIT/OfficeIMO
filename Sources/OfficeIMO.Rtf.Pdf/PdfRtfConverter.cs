@@ -66,7 +66,7 @@ internal static class PdfRtfConverter {
             code,
             source,
             message,
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             global::OfficeIMO.OfficeConversionLossKind.Omission,
             details: new Dictionary<string, string> {
                 ["count"] = count.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -238,7 +238,7 @@ internal static class PdfRtfConverter {
             code,
             "Page " + image.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/Image",
             message,
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             global::OfficeIMO.OfficeConversionLossKind.Omission,
             details: new Dictionary<string, string> { ["ResourceName"] = image.ResourceName }));
     }

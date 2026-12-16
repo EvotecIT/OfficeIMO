@@ -38,8 +38,8 @@ internal static partial class PdfConversionEvidence {
         string? outputPath = null, TimeSpan elapsed = default, long itemsWritten = 0, string target = "Pdf") =>
         new OfficeConversionReport(source, target, outputPath, itemsWritten, elapsed, warnings.Select(warning => new OfficeDiagnostic(
             warning.Code, warning.Severity switch {
-                PdfConversionWarningSeverity.Information => OfficeDiagnosticSeverity.Information,
-                PdfConversionWarningSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                 _ => OfficeDiagnosticSeverity.Warning
             }, warning.Message, warning.Source, warning.Converter, warning.LossKind)));
 
@@ -52,8 +52,8 @@ internal static partial class PdfConversionEvidence {
             } else if (stage is PdfConversionReport pdf) {
                 foreach (PdfConversionWarning warning in pdf.Warnings) {
                     OfficeDiagnosticSeverity severity = warning.Severity switch {
-                        PdfConversionWarningSeverity.Information => OfficeDiagnosticSeverity.Information,
-                        PdfConversionWarningSeverity.Error => OfficeDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                         _ => OfficeDiagnosticSeverity.Warning
                     };
                     diagnostics.Add(new OfficeDiagnostic(warning.Code, severity, warning.Message,

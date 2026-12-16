@@ -46,14 +46,14 @@ internal static partial class OpmlReaderAdapter {
         OfficeDocumentModelReaderMapping.Link(link, sourceName);
 
     private static OfficeDocumentDiagnostic MapDiagnostic(OpmlDiagnostic diagnostic, string sourceName) => new OfficeDocumentDiagnostic {
-        Severity = diagnostic.Severity == OpmlDiagnosticSeverity.Error ? OfficeDocumentDiagnosticSeverity.Error
-            : diagnostic.Severity == OpmlDiagnosticSeverity.Warning ? OfficeDocumentDiagnosticSeverity.Warning
-            : OfficeDocumentDiagnosticSeverity.Information,
+        Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error
+            : diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning
+            : OfficeDiagnosticSeverity.Information,
         Category = MapDiagnosticCategory(diagnostic.Code),
         Code = diagnostic.Code,
         Message = diagnostic.Message,
         Source = OfficeDocumentReaderBuilderOpmlExtensions.HandlerId,
-        IsRecoverable = diagnostic.Severity != OpmlDiagnosticSeverity.Error,
+        IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
         Location = new ReaderLocation { Path = sourceName, HeadingPath = diagnostic.Path }
     };
 

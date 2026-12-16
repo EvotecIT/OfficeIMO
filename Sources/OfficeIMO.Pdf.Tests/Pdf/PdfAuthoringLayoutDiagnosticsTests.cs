@@ -27,7 +27,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         if (frame != "canvas") Assert.DoesNotContain("ClippedLine", pdf.GetPage(1).Text);
         PdfConversionWarning warning = Assert.Single(report.Warnings, warning => warning.Code == "table-cell-content-clipped");
         Assert.Equal("AuthoringProbe", warning.Converter);
-        Assert.Equal(PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.Equal(PdfLayoutDiagnosticKind.ClippedContent, warning.LayoutDiagnostic!.Kind);
         Assert.Equal(24D, (warning.LayoutDiagnostic.X?.ToPoints()));
         Assert.Equal(24D, (warning.LayoutDiagnostic.Y?.ToPoints()));
@@ -53,7 +53,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
         Assert.Equal(overflows ? 36D : 12D, Assert.Single(field.Widgets).Height, 3);
         if (overflows) {
             PdfConversionWarning warning = Assert.Single(report.Warnings, warning => warning.Code == "table-cell-object-overflow");
-            Assert.Equal(PdfConversionWarningSeverity.Information, warning.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, warning.Severity);
             Assert.Equal(PdfLayoutDiagnosticKind.Overflow, warning.LayoutDiagnostic!.Kind);
             Assert.Equal(OfficeConversionLossKind.None, warning.LossKind);
         } else {

@@ -94,17 +94,17 @@ internal sealed class OfficeHtmlThemePalette {
     private static string FontStack(OfficeThemeFont font) => string.Join(",", new[] { font.Family }
         .Concat(font.Fallbacks).Select(HtmlCssStringEncoder.Quote)) + ",sans-serif";
 
-    internal static OfficeHtmlThemePalette Create(OfficeVisualThemeKind theme) {
+    internal static OfficeHtmlThemePalette Create(OfficeHtmlStyle theme) {
         switch (theme) {
-            case OfficeVisualThemeKind.Plain:
+            case OfficeHtmlStyle.Plain:
                 return Build("#475569", "#334155", "#F1F5F9", "#F8FAFC", "#FFFFFF", "#F8FAFC", "#E2E8F0", "#CBD5E1", "#111827", "#0F172A", "#475569", "#F1F5F9", "#FAFAFA", "#F8FAFC", "#F1F5F9", "14px");
-            case OfficeVisualThemeKind.TechnicalDocument:
+            case OfficeHtmlStyle.TechnicalDocument:
                 return Build("#047857", "#065F46", "#ECFDF5", "#F1F5F9", "#FFFFFF", "#F8FAFC", "#D1D5DB", "#94A3B8", "#0F172A", "#064E3B", "#475569", "#D1FAE5", "#F8FAFC", "#F1F5F9", "#F1F5F9", "13.5px");
-            case OfficeVisualThemeKind.GitHubLike:
+            case OfficeHtmlStyle.GitHubLike:
                 return Build("#0969DA", "#0550AE", "#DDF4FF", "#F6F8FA", "#FFFFFF", "#F6F8FA", "#D0D7DE", "#8C959F", "#1F2328", "#1F2328", "#656D76", "#F6F8FA", "#FBFCFD", "#F6F8FA", "#F6F8FA", "14px", "-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif", "-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif");
-            case OfficeVisualThemeKind.Compact:
+            case OfficeHtmlStyle.Compact:
                 return Build("#0F766E", "#115E59", "#F0FDFA", "#F1F5F9", "#FFFFFF", "#F8FAFC", "#CBD5E1", "#94A3B8", "#111827", "#134E4A", "#475569", "#CCFBF1", "#F8FAFC", "#F1F5F9", "#F1F5F9", "13px");
-            case OfficeVisualThemeKind.Report:
+            case OfficeHtmlStyle.Report:
                 return Build("#1D4ED8", "#1E3A8A", "#EFF6FF", "#EEF2F7", "#FFFFFF", "#F8FAFC", "#CBD5E1", "#94A3B8", "#111827", "#172554", "#475569", "#DBEAFE", "#F8FAFC", "#F1F5F9", "#F1F5F9", "14px");
             default:
                 return Build("#2563EB", "#1E40AF", "#EFF6FF", "#EEF2F7", "#FFFFFF", "#F8FAFC", "#D1D5DB", "#9CA3AF", "#111827", "#1F3763", "#4B5563", "#E7E6E6", "#FAFAFA", "#F3F4F6", "#F3F4F6", "14px", "Calibri,\"Segoe UI\",Arial,sans-serif", "Cambria,Georgia,\"Times New Roman\",serif");

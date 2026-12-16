@@ -9,14 +9,24 @@ public sealed class DrawingChartSecondaryScaleTests {
         OfficeColor primary = OfficeColor.Parse("#2A9D8F");
         OfficeColor secondary = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Primary", new[] { 1d, 2d }, null, primary),
-            new OfficeSeries("Secondary", new[] { 10d, 20d }, null, secondary, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Primary", new[] { 1d, 2d }) { Color = primary },
+            new OfficeSeries("Secondary", new[] { 10d, 20d }) {
+                Color = secondary,
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false, showMarkers: false)
-            .WithSecondaryValueAxis(new OfficeChartValueAxisLayout(maximum: 5));
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.ColumnClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowMarkers = false,
+            SecondaryValueAxis = new OfficeChartValueAxisLayout(maximum: 5)
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
         for (int y = 0; y < raster.Height; y++)
             for (int x = 0; x < raster.Width; x++)
@@ -41,10 +51,16 @@ public sealed class DrawingChartSecondaryScaleTests {
             new[] { new OfficeSeries("Values", new[] { 1d, 2d }) });
         bool horizontal = kind == OfficeChartType.BarClustered;
         double Position(OfficeChartAxisTickMark mark) {
-            var layout = new OfficeChartLayout(showLegend: false,
-                horizontalAxisMajorTickMark: horizontal ? mark : OfficeChartAxisTickMark.None,
-                verticalAxisMajorTickMark: horizontal ? OfficeChartAxisTickMark.None : mark);
-            var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, kind, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+            var layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                HorizontalAxisMajorTickMark = horizontal ? mark : OfficeChartAxisTickMark.None,
+                VerticalAxisMajorTickMark = horizontal ? OfficeChartAxisTickMark.None : mark
+            };
+            var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+                Width = global::OfficeIMO.OfficeLength.Points(360),
+                Height = global::OfficeIMO.OfficeLength.Points(240),
+                Layout = layout
+            });
             var ticks = drawing.Shapes.Where(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                 (horizontal ? shape.Shape.Width == 0 && shape.Shape.Height == 4 : shape.Shape.Width == 4 && shape.Shape.Height == 0)).ToArray();
             Assert.NotEmpty(ticks);
@@ -61,15 +77,23 @@ public sealed class DrawingChartSecondaryScaleTests {
     public void SecondaryAxis_RendersItsOwnMajorAndMinorTicks() {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Primary", new[] { 100d, 200d }),
-            new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Secondary", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
         OfficeDrawing Render(OfficeChartAxisTickMark mark) {
-            var layout = new OfficeChartLayout(showLegend: false).WithSecondaryValueAxis(
-                new OfficeChartValueAxisLayout(minimum: 0, maximum: 4, majorUnit: 1, minorUnit: 0.5,
-                    majorTickMark: mark, minorTickMark: mark));
-            return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-                OfficeChartType.ColumnClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+            var layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                SecondaryValueAxis = new OfficeChartValueAxisLayout(minimum: 0, maximum: 4, majorUnit: 1, minorUnit: 0.5,
+                    majorTickMark: mark, minorTickMark: mark)
+            };
+            return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+                Width = global::OfficeIMO.OfficeLength.Points(360),
+                Height = global::OfficeIMO.OfficeLength.Points(240),
+                Layout = layout
+            });
         }
         var without = Render(OfficeChartAxisTickMark.None);
         var with = Render(OfficeChartAxisTickMark.Outside);
@@ -86,14 +110,22 @@ public sealed class DrawingChartSecondaryScaleTests {
     public void SecondaryAxis_RendersAutomaticMinorTicksWhenVisible(OfficeChartType kind) {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Primary", new[] { 100d, 200d }),
-            new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true,
-                renderKind: kind, axisGroup: OfficeChartAxisGroup.Secondary) });
+            new OfficeSeries("Secondary", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = kind,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } });
         int ShapeCount(OfficeChartAxisTickMark mark) {
-            var layout = new OfficeChartLayout(showLegend: false).WithSecondaryValueAxis(
-                new OfficeChartValueAxisLayout(minimum: 0, maximum: 4, majorUnit: 1,
-                    minorTickMark: mark));
-            return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, kind,
-                data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout)).Shapes.Count;
+            var layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                SecondaryValueAxis = new OfficeChartValueAxisLayout(minimum: 0, maximum: 4, majorUnit: 1,
+                    minorTickMark: mark)
+            };
+            return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+                Width = global::OfficeIMO.OfficeLength.Points(360),
+                Height = global::OfficeIMO.OfficeLength.Points(240),
+                Layout = layout
+            }).Shapes.Count;
         }
         Assert.Equal(ShapeCount(OfficeChartAxisTickMark.None) + 16,
             ShapeCount(OfficeChartAxisTickMark.Outside));
@@ -101,16 +133,28 @@ public sealed class DrawingChartSecondaryScaleTests {
 
     [Fact]
     public void SecondaryScaleAndFormatRemainIndependentOfPrimaryAxis() {
-        var primaryLayout = new OfficeChartLayout(showLegend: false, verticalAxisMinimum: 0,
-            verticalAxisMaximum: 200, verticalAxisNumberFormat: "0.0");
-        var layout = primaryLayout.WithSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0,
-            maximum: 4, majorUnit: 1, numberFormat: "0%"));
+        var primaryLayout = new OfficeChartLayout() {
+            ShowLegend = false,
+            VerticalAxisNumberFormat = "0.0",
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 200
+        };
+        var layout = primaryLayout with { SecondaryValueAxis = new OfficeChartValueAxisLayout(minimum: 0,
+            maximum: 4, majorUnit: 1, numberFormat: "0%") };
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Primary", new[] { 100d, 200d }),
-            new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Secondary", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Scale", null,
-            OfficeChartType.ColumnClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Name = "Scale",
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         var labels = drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
         Assert.Contains("200.0", labels);
         Assert.Contains("400%", labels);
@@ -123,13 +167,25 @@ public sealed class DrawingChartSecondaryScaleTests {
     public void MixedSecondarySeriesDoNotApplyPercentLabelsToAnOrdinaryAxis() {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Primary", new[] { 5d, 6d }),
-            new OfficeSeries("Share", new[] { 1d, 2d }, null, null, null, true,
-                renderKind: OfficeChartType.LineStacked100, axisGroup: OfficeChartAxisGroup.Secondary),
-            new OfficeSeries("Amount", new[] { 2d, 3d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Share", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.LineStacked100,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            },
+            new OfficeSeries("Amount", new[] { 2d, 3d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
-        var snapshot = new OfficeChartSnapshot("", null, OfficeChartType.ColumnClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240),
-            layout: new OfficeChartLayout(showLegend: false).WithSecondaryValueAxis(new OfficeChartValueAxisLayout()));
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                SecondaryValueAxis = new OfficeChartValueAxisLayout()
+            }
+        };
         var labels = OfficeChartDrawingRenderer.Render(snapshot).Elements.OfType<OfficeDrawingText>()
             .Select(text => text.Text).ToArray();
         Assert.Contains("3", labels);
@@ -141,13 +197,22 @@ public sealed class DrawingChartSecondaryScaleTests {
         OfficeColor secondary = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B", "C" }, new[] {
             new OfficeSeries("Primary", new[] { 1d, 2d, 3d }),
-            new OfficeSeries("Secondary", new[] { 10d, 100d, 1000d }, null, secondary, null, false,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Secondary", new[] { 10d, 100d, 1000d }) {
+                Color = secondary,
+                ShowMarkers = false,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false)
-            .WithSecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D));
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.ColumnClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            SecondaryValueAxis = new OfficeChartValueAxisLayout().WithLogarithmicScale(10D)
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
 
         // 10, 100 and 1000 are one power apart, so the line falls by the same height on each step.
         static IEnumerable<OfficeDrawingShape> Shapes(OfficeDrawing source) => source.Shapes.Concat(
@@ -165,13 +230,21 @@ public sealed class DrawingChartSecondaryScaleTests {
     public void ReversedSecondaryAxisPutsItsMinimumAtTheTop() {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Primary", new[] { 1d, 2d }),
-            new OfficeSeries("Secondary", new[] { 40d, 50d }, null, null, null, false,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Secondary", new[] { 40d, 50d }) {
+                ShowMarkers = false,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false).WithSecondaryValueAxis(
-            new OfficeChartValueAxisLayout(minimum: 0, maximum: 50, majorUnit: 10).WithReversedScale(true));
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.ColumnClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            SecondaryValueAxis = new OfficeChartValueAxisLayout(minimum: 0, maximum: 50, majorUnit: 10).WithReversedScale(true)
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
 
         OfficeDrawingText[] texts = drawing.Elements.OfType<OfficeDrawingText>().ToArray();
         OfficeDrawingText zero = Assert.Single(texts, text => text.Text == "0" && text.X > 300);
@@ -186,16 +259,29 @@ public sealed class DrawingChartSecondaryScaleTests {
     public void LogarithmicAxesDrawBoundsWithinOnePower(double minimum, double maximum, string[] expected) {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Primary", new[] { 1.2d, 1.8d }),
-            new OfficeSeries("Secondary", new[] { 1.5d, 1.9d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Secondary", new[] { 1.5d, 1.9d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         });
-        var secondary = new OfficeChartLayout(showLegend: false)
-            .WithSecondaryValueAxis(new OfficeChartValueAxisLayout(minimum, maximum).WithLogarithmicScale(10D));
-        var primary = new OfficeChartLayout(showLegend: false, verticalAxisMinimum: minimum, verticalAxisMaximum: maximum)
-            .WithLogarithmicValueAxes(null, 10D);
+        var secondary = new OfficeChartLayout() {
+            ShowLegend = false,
+            SecondaryValueAxis = new OfficeChartValueAxisLayout(minimum, maximum).WithLogarithmicScale(10D)
+        };
+        var primary = new OfficeChartLayout() {
+            ShowLegend = false,
+            VerticalAxisMinimum = minimum,
+            VerticalAxisMaximum = maximum,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        };
         foreach ((OfficeChartLayout layout, bool right) in new[] { (secondary, true), (primary, false) }) {
-            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-                OfficeChartType.ColumnClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, data) {
+                Width = global::OfficeIMO.OfficeLength.Points(360),
+                Height = global::OfficeIMO.OfficeLength.Points(240),
+                Layout = layout
+            });
             // Only the labels beside the logarithmic axis: the secondary axis is on the right, the primary on the left.
             double[] labels = drawing.Elements.OfType<OfficeDrawingText>().Where(text => right ? text.X > 180D : text.X + text.Width < 180D)
                 .Select(text => double.TryParse(text.Text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double value) ? value : double.NaN)

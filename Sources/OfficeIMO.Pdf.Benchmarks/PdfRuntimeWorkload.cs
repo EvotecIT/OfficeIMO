@@ -110,10 +110,10 @@ public sealed partial class PdfRuntimeWorkload {
                 }
                 break;
             case "RenderSvg":
-                Render(global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Math.Min(Pages, 12));
+                Render(global::OfficeIMO.OfficeImageExportFormat.Svg, Math.Min(Pages, 12));
                 break;
             case "RenderPng":
-                Render(global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Math.Min(Pages, 4));
+                Render(global::OfficeIMO.OfficeImageExportFormat.Png, Math.Min(Pages, 4));
                 break;
             case "ReplaceRegion":
                 _edit = PdfDocument.Load(_source).Text.Replace(_region, PdfRuntimeCorpus.Replacement(TargetPage));
@@ -141,15 +141,15 @@ public sealed partial class PdfRuntimeWorkload {
         _output = document.ToBytes(options: new PdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
     }
 
-    private void Render(global::OfficeIMO.Drawing.OfficeImageExportFormat format, int count) {
+    private void Render(global::OfficeIMO.OfficeImageExportFormat format, int count) {
         _renders = PdfDocument.Load(_source).Render.Pages(
             new PdfImageExportOptions {
                 PageSelector = OfficePageSelector.Parse("1-" + count),
                 Format = format,
                 MaxOutputs = count,
-                MaxOutputWidth = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512 : null,
-                MaxOutputHeight = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512 : null,
-                MaxRasterPixels = format == global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ? 512L * 512L : 16_000_000L,
+                MaxOutputWidth = format == global::OfficeIMO.OfficeImageExportFormat.Png ? 512 : null,
+                MaxOutputHeight = format == global::OfficeIMO.OfficeImageExportFormat.Png ? 512 : null,
+                MaxRasterPixels = format == global::OfficeIMO.OfficeImageExportFormat.Png ? 512L * 512L : 16_000_000L,
                 ContinueOnError = false
             });
     }

@@ -25,7 +25,7 @@ public sealed partial class AdfDocument {
             "ADF_TO_HTML_VIA_MARKDOWN",
             "$",
             "ADF is projected through the OfficeIMO Markdown model before HTML rendering.",
-            AdfConversionSeverity.Warning));
+            OfficeDiagnosticSeverity.Warning));
         string html = markdown.ToHtml(options?.Html);
         AdfGraphGuard.Output(html, effective.Limits);
         AdfConversionRuntime.CheckOutputBytes(html, effective);
@@ -55,7 +55,7 @@ public static class AdfConversionExtensions {
                 "ADF_HTML_VIA_MARKDOWN",
                 "$",
                 "HTML is projected through the OfficeIMO Markdown model before ADF generation.",
-                AdfConversionSeverity.Warning)
+                OfficeDiagnosticSeverity.Warning)
         };
         MarkdownDocument markdown = document.ToMarkdown(options?.Markdown, cancellationToken);
         AdfDocument adf = AdfConversionRuntime.ProjectAdf(markdown, effective, diagnostics);
@@ -88,8 +88,8 @@ internal static class AdfConversionRuntime {
         if (effective.DestinationValidation != null) {
             AdfValidationResult validation = value.Validate(effective.DestinationValidation, effective.Limits.CancellationToken);
             foreach (AdfValidationIssue issue in validation.Issues) {
-                AdfConversionSeverity severity = issue.Severity == AdfValidationSeverity.Error ? AdfConversionSeverity.Error :
-                    issue.Severity == AdfValidationSeverity.Warning ? AdfConversionSeverity.Warning : AdfConversionSeverity.Information;
+                OfficeDiagnosticSeverity severity = issue.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error :
+                    issue.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information;
                 diagnostics.Add(new AdfConversionDiagnostic(issue.Code, issue.Path, issue.Message, severity));
             }
         }

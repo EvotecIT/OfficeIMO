@@ -446,7 +446,7 @@ public class PowerPointPdfTableImportTests {
         Assert.True(result.Report.HasNonEditablePageContent);
         Assert.False(result.Report.HasOmittedPageContent);
         PdfCore.PdfConversionWarning textWarning = Assert.Single(result.Warnings, warning => warning.Code == "pdf-text-not-editable");
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, textWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, textWarning.Severity);
         Assert.Equal("VisualOnly", textWarning.Details["Disposition"]);
         Assert.Contains(result.Warnings, warning => warning.Code == "pdf-vectors-not-editable");
 
@@ -780,7 +780,7 @@ public class PowerPointPdfTableImportTests {
             .ToBytes();
         var options = PdfPowerPointExportOptions.CreateHybrid();
         options.PageImages.MaxRasterPixels = 10;
-        options.PageImages.RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw;
+        options.PageImages.RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw;
 
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(options);
 
@@ -789,7 +789,7 @@ public class PowerPointPdfTableImportTests {
         Assert.True(result.Report.HasOmittedPageContent);
         Assert.Contains(
             result.Warnings,
-            warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning &&
+            warning => warning.Severity == OfficeDiagnosticSeverity.Warning &&
                        warning.Details.TryGetValue("Disposition", out string? disposition) &&
                        disposition == "Omitted");
         using var presentation = new MemoryStream();
@@ -805,7 +805,7 @@ public class PowerPointPdfTableImportTests {
     public void PdfPowerPointConversionReport_HybridCorrelatesRenderFailuresWithSourcePages() {
         var successfulRender = new PdfCore.PdfPageRenderResult(
             1,
-            global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            global::OfficeIMO.OfficeImageExportFormat.Png,
             new byte[] { 1 },
             1,
             1,
@@ -814,7 +814,7 @@ public class PowerPointPdfTableImportTests {
             new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage);
         var failedRender = new PdfCore.PdfPageRenderResult(
             2,
-            global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            global::OfficeIMO.OfficeImageExportFormat.Png,
             null,
             0,
             0,
@@ -883,12 +883,12 @@ public class PowerPointPdfTableImportTests {
         PdfCore.PdfConversionWarning groupWarning = Assert.Single(
             report.Warnings,
             static warning => warning.Code == "pdf-groups-not-editable");
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, groupWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, groupWarning.Severity);
         Assert.Equal("VisualOnly", groupWarning.Details["Disposition"]);
         PdfCore.PdfConversionWarning imageWarning = Assert.Single(
             report.Warnings,
             static warning => warning.Code == "pdf-images-not-editable");
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, imageWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, imageWarning.Severity);
         Assert.Equal("VisualOnly", imageWarning.Details["Disposition"]);
     }
 
@@ -906,7 +906,7 @@ public class PowerPointPdfTableImportTests {
         OfficeConversionLossKind lossKind,
         bool hasOmittedPageContent) {
         var successfulRender = new PdfCore.PdfPageRenderResult(
-            1, global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, new byte[] { 1 }, 1, 1, TimeSpan.Zero,
+            1, global::OfficeIMO.OfficeImageExportFormat.Png, new byte[] { 1 }, 1, 1, TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
             new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage);
         var scope = new PdfCore.PdfTableExtractionScopeReport(
@@ -956,11 +956,11 @@ public class PowerPointPdfTableImportTests {
     [Fact]
     public void PdfPowerPointConversionReport_ClassifiesPartiallyOmittedHybridContentAsOmission() {
         var successfulRender = new PdfCore.PdfPageRenderResult(
-            1, global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, new byte[] { 1 }, 1, 1, TimeSpan.Zero,
+            1, global::OfficeIMO.OfficeImageExportFormat.Png, new byte[] { 1 }, 1, 1, TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
             new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage);
         var failedRender = new PdfCore.PdfPageRenderResult(
-            2, global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, null, 0, 0, TimeSpan.Zero,
+            2, global::OfficeIMO.OfficeImageExportFormat.Png, null, 0, 0, TimeSpan.Zero,
             Array.Empty<PdfCore.PdfRenderCapabilityDiagnostic>(),
             new PdfCore.PdfImageExportOptions().MaxDiagnosticCharactersPerPage,
             new[] { "render failed" });
@@ -1062,7 +1062,7 @@ public class PowerPointPdfTableImportTests {
             .ToBytes();
         var options = PdfPowerPointExportOptions.CreateVisualPages();
         options.PageImages.MaxRasterPixels = 10;
-        options.PageImages.RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw;
+        options.PageImages.RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw;
 
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(pdf).ConvertToPowerPointWithEvidence(options);
         using (result.Value) {

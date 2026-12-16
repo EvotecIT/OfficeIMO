@@ -308,7 +308,7 @@ internal static class HtmlRenderFontFaceLoader {
         string key = code + "|" + (source ?? string.Empty) + "|" + (detail ?? string.Empty);
         if (reported.TryGetValue(key, out int existingIndex)) return existingIndex;
         int index = diagnostics.Count;
-        diagnostics.Add(ComponentName, code, message, HtmlDiagnosticSeverity.Warning, source, detail);
+        diagnostics.Add(ComponentName, code, message, OfficeDiagnosticSeverity.Warning, source, detail);
         reported.Add(key, index);
         return index;
     }

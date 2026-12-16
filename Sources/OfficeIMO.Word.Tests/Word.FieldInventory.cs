@@ -302,12 +302,12 @@ namespace OfficeIMO.Tests {
             Assert.InRange(index, 0, document.Sections.Count - 1);
 
             var section = document.Sections[index];
-            if (type == HeaderFooterValues.Default && section.PageSetup.GetHeader(WordHeaderFooterType.Default) == null) {
+            if (type == HeaderFooterValues.Default && section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) == null) {
                 _ = section.PageSetup.Header;
             }
 
             return type == HeaderFooterValues.Default
-                ? Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(WordHeaderFooterType.Default))
+                ? Assert.IsAssignableFrom<WordHeader>(section.PageSetup.GetHeader(OfficeHeaderFooterKind.Default))
                 : throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported header type.");
         }
 
@@ -316,12 +316,12 @@ namespace OfficeIMO.Tests {
             Assert.InRange(index, 0, document.Sections.Count - 1);
 
             var section = document.Sections[index];
-            if (type == HeaderFooterValues.Default && section.PageSetup.GetFooter(WordHeaderFooterType.Default) == null) {
+            if (type == HeaderFooterValues.Default && section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) == null) {
                 _ = section.PageSetup.Header;
             }
 
             return type == HeaderFooterValues.Default
-                ? Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(WordHeaderFooterType.Default))
+                ? Assert.IsAssignableFrom<WordFooter>(section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default))
                 : throw new ArgumentOutOfRangeException(nameof(type), type, "Unsupported footer type.");
         }
     }

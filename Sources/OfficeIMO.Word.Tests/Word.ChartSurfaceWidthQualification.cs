@@ -38,11 +38,11 @@ public sealed class WordChartSurfaceWidthQualificationTests {
         });
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         double? projectedWidth = target switch {
-            "chart" => snapshot.Style.ChartBorderWidth,
-            "plot" => snapshot.Style.PlotAreaBorderWidth,
-            "legend" => snapshot.Style.LegendBorderWidth,
-            "axis" => snapshot.Style.ValueAxisLineWidth,
-            _ => snapshot.Style.ValueGridLineWidth
+            "chart" => snapshot.Style.ChartBorderWidth?.ToPoints(),
+            "plot" => snapshot.Style.PlotAreaBorderWidth?.ToPoints(),
+            "legend" => snapshot.Style.LegendBorderWidth?.ToPoints(),
+            "axis" => snapshot.Style.ValueAxisLineWidth?.ToPoints(),
+            _ => snapshot.Style.ValueGridlineWidth?.ToPoints()
         };
         Assert.Equal(0.25, projectedWidth);
         A.Outline outline = Owner(WordChartXml.Read(chart)).Elements()

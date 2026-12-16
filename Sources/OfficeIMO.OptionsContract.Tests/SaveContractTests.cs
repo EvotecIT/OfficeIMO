@@ -8,7 +8,7 @@ public sealed class SaveContractTests {
     // no save settings to choose and nothing left to lose.
     private static readonly HashSet<string> NotDocuments = new(StringComparer.Ordinal) {
         // Finished results of an export or conversion.
-        "OfficeIMO.Drawing.OfficeImageExportResult",
+        "OfficeIMO.OfficeImageExportResult",
         "OfficeIMO.Html.HtmlRenderArchiveResult",
         // One payload taken out of a document, written as stored.
         "OfficeIMO.Excel.ExcelMacroProject",

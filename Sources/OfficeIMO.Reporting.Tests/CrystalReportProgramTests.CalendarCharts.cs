@@ -98,16 +98,30 @@ public sealed partial class CrystalReportProgramTests {
         }
 
         static byte[] ExpectedChart(string title, string name, OfficeChartType type, string[] labels, double[] values, bool showLegend) {
-            var style = new OfficeChartStyle(palette: [OfficeColor.FromRgb(90, 121, 165)], fontFamily: "Arial",
-                titleFontFamily: "Arial", plotAreaBackgroundColor: OfficeColor.FromRgb(238, 238, 238),
-                valueGridLineColor: OfficeColor.FromRgb(0, 0, 0), showCategoryGridLines: false, showValueGridLines: true,
-                showBorder: false, showBackground: false);
-            var snapshot = new OfficeChartSnapshot(title, title, type,
-                new OfficeChartData(labels, [new OfficeSeries(name, values, xValues: null, color: null, pointColors: null,
-                    showMarkers: true, markerSize: OfficeLength.Points(4), markerShape: OfficeChartMarkerShape.Square)]),
-                OfficeLength.Points(130), OfficeLength.Points(105), style,
-                new OfficeChartLayout(axisTextFontFamily: "Arial", showLegend: showLegend));
-            return OfficeDrawingRasterRenderer.ToPng(OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false),
+            var style = new OfficeChartStyle() {
+                SeriesPalette = [OfficeColor.FromRgb(90, 121, 165)],
+                FontFamily = "Arial",
+                TitleFontFamily = "Arial",
+                PlotAreaBackgroundColor = OfficeColor.FromRgb(238, 238, 238),
+                ValueGridlineColor = OfficeColor.FromRgb(0, 0, 0),
+                ShowCategoryGridlines = false,
+                ShowValueGridlines = true,
+                ShowBorder = false,
+                ShowBackground = false
+            };
+            var snapshot = new OfficeChartSnapshot(type, new OfficeChartData(labels, [new OfficeSeries(name, values) {
+                    ShowMarkers = true,
+                    MarkerSize = OfficeLength.Points(4),
+                    MarkerShape = OfficeChartMarkerShape.Square
+                }])) {
+                Name = title,
+                Title = title,
+                Width = OfficeLength.Points(130),
+                Height = OfficeLength.Points(105),
+                Style = style,
+                Layout = new OfficeChartLayout() { AxisTextFontFamily = "Arial", ShowLegend = showLegend }
+            };
+            return OfficeDrawingRasterRenderer.ToPng(OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }),
                 new OfficeDrawingRasterRenderOptions { Scale = 2 });
         }
     }

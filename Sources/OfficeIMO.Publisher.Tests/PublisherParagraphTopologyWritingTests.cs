@@ -35,7 +35,7 @@ public sealed class PublisherParagraphTopologyWritingTests {
                 Assert.Equal(text.Length, saved.Paragraphs.Count);
                 Assert.All(saved.Paragraphs, paragraph => {
                     OfficeRichTextRun run = Assert.Single(paragraph.Runs);
-                    Assert.Equal(18, run.FontSize); Assert.True(run.Bold); Assert.Equal("Arial", run.FontFamily);
+                    Assert.Equal(18, run.FontSize.ToPoints()); Assert.True(run.Bold); Assert.Equal("Arial", run.FontFamily);
                 });
             }
         }
@@ -76,7 +76,7 @@ public sealed class PublisherParagraphTopologyWritingTests {
         PublisherDocument document = PublisherDocument.Load(source);
         Assert.Equal(source, document.ToBytes());
         PublisherTextStory story = Assert.Single(document.TextStories);
-        Assert.All(story.Paragraphs, paragraph => { Assert.Equal(12, paragraph.Runs[0].FontSize); Assert.Equal("Arial", paragraph.Runs[0].FontFamily); });
+        Assert.All(story.Paragraphs, paragraph => { Assert.Equal(12, paragraph.Runs[0].FontSize.ToPoints()); Assert.Equal("Arial", paragraph.Runs[0].FontFamily); });
         document.ReplaceStoryParagraphs(story.Id, Paragraphs(story, new[] { "New one", "New two", "New three", "New four" }, 12, false));
         var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Assert.IsType<PublisherSaveReport>(error.Report).HasErrors);
@@ -105,7 +105,7 @@ public sealed class PublisherParagraphTopologyWritingTests {
         PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherTextStory current = Assert.Single(saved.TextStories);
         Assert.Equal(string.Join("\n", Enumerable.Range(0, 84).Select(index => "Paragraph " + index)) + "\n", current.Text);
-        Assert.Equal(Enumerable.Range(0, 84).Select(index => (double)(12 + Math.Min(index, 3) * 2)), current.Paragraphs.Select(paragraph => paragraph.Runs[0].FontSize));
+        Assert.Equal(Enumerable.Range(0, 84).Select(index => (double)(12 + Math.Min(index, 3) * 2)), current.Paragraphs.Select(paragraph => paragraph.Runs[0].FontSize.ToPoints()));
         foreach (string tag in new[] { "FDPC", "FDPP" })
             Assert.True(saved.SourceStyleCatalog.Stories[0].Uses.Where(use => use.Tag == tag).Select(use => use.ChunkId).Distinct().Count() > 1);
     }
@@ -115,9 +115,9 @@ public sealed class PublisherParagraphTopologyWritingTests {
 
     private static OfficeRichTextParagraph Paragraph(PublisherTextStory source, string text, double size, bool bold) {
         OfficeRichTextParagraph paragraph = source.Paragraphs[0]; OfficeRichTextRun run = Assert.Single(paragraph.Runs);
-        return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, run.Color, bold,
+        return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), run.Color, bold,
             run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
-            run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) }, paragraph.Alignment, paragraph.LineHeight,
-            paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+            run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) }, paragraph.Alignment, paragraph.LineSpacing,
+            paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
     }
 }

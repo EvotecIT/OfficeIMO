@@ -238,8 +238,8 @@ public sealed class PublisherPairedCompositionTests {
         (frame.X, frame.Y, frame.Width, frame.Height);
 
     private static OfficeRichTextParagraph Paragraph(string text) => new(new[] {
-        new OfficeRichTextRun(text, 12, OfficeColor.Black, fontFamily: "Arial").WithLanguageId(1033)
-    }, lineHeight: 18);
+        new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial").WithLanguageId(1033)
+    }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)));
 
     private static void AssertStory(PublisherTextStory expected, PublisherTextStory actual) {
         Assert.Equal(expected.Text + "\n", actual.Text);

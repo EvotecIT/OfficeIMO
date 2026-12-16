@@ -10,7 +10,7 @@ public sealed class PdfShapeBoundsResourceTests {
     public void SvgPreparationReturnsAReasonWhenStrokeProjectionExceedsItsLimit() {
         byte[] svg = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='8'>" +
             "<path d='M0 4H1000' fill='none' stroke='blue' stroke-width='20000' stroke-dasharray='.25 .25' stroke-linecap='round'/></svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out _, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out _, out int unsupported));
         Assert.Equal(0, unsupported);
         Assert.False(PdfDocument.TryPrepareImageBytes(svg, out _, out _, out _, out string? reason));
         Assert.Contains("point limit", reason);

@@ -10,25 +10,23 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
     /// Creates an image drawing element.
     /// </summary>
     /// <param name="bytes">Embedded source image bytes.</param>
-    /// <param name="contentType">Optional MIME content type.</param>
+    /// <param name="contentType">Optional content type (MIME type).</param>
     /// <param name="projection">Destination placement, crop, rotation, and flip settings.</param>
-    /// <param name="alternativeText">Optional semantic label used by adapters and diagnostics.</param>
-    /// <param name="opacity">Element opacity from 0 transparent to 1 opaque.</param>
-    public OfficeDrawingImage(byte[] bytes, string? contentType, OfficeImageProjection projection, string? alternativeText = null, double opacity = 1D)
-        : this(bytes, contentType, projection, alternativeText, opacity, interpolate: true, useDataSnapshot: false) {
+    /// <param name="options">
+    /// Optional accessibility text, opacity and interpolation. <see cref="OfficeDrawingImageOptions.ClipPath"/> and
+    /// <see cref="OfficeDrawingImageOptions.BehindContent"/> describe where <see cref="OfficeDrawing.AddImage"/> puts an image
+    /// and must stay unset here.
+    /// </param>
+    public OfficeDrawingImage(byte[] bytes, string? contentType, OfficeImageProjection projection, OfficeDrawingImageOptions? options = null)
+        : this(bytes, contentType, projection, options?.EffectiveAltText, options?.Opacity ?? 1D, options?.Interpolate ?? true,
+            useDataSnapshot: false, options?.AltTextTitle, options?.Decorative ?? false) {
+        if (options != null && (options.ClipPath != null || options.BehindContent)) {
+            throw new ArgumentException("A standalone image element has no clip or layer; use OfficeDrawing.AddImage for those.", nameof(options));
+        }
     }
 
-    /// <summary>Creates an image drawing element with explicit scaling interpolation behavior.</summary>
-    public static OfficeDrawingImage CreateWithInterpolation(
-        byte[] bytes,
-        string? contentType,
-        OfficeImageProjection projection,
-        bool interpolate,
-        string? alternativeText = null,
-        double opacity = 1D) =>
-        new OfficeDrawingImage(bytes, contentType, projection, alternativeText, opacity, interpolate, useDataSnapshot: false);
-
-    internal OfficeDrawingImage(byte[] bytes, string? contentType, OfficeImageProjection projection, string? alternativeText, double opacity, bool interpolate, bool useDataSnapshot) {
+    internal OfficeDrawingImage(byte[] bytes, string? contentType, OfficeImageProjection projection, string? altText, double opacity, bool interpolate, bool useDataSnapshot,
+        string? altTextTitle = null, bool decorative = false) {
         ArgumentNullException.ThrowIfNull(bytes);
 
         if (bytes.Length == 0) {
@@ -42,9 +40,11 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
         _bytes = useDataSnapshot ? bytes : (byte[])bytes.Clone();
         ContentType = OfficeImageInfo.TryNormalizeImageContentType(contentType, out string normalizedContentType)
             ? normalizedContentType
-            : OfficeImageInfo.NormalizeMimeType(contentType);
+            : OfficeImageInfo.NormalizeContentType(contentType);
         Projection = projection;
-        AlternativeText = alternativeText;
+        AltText = decorative ? null : altText;
+        AltTextTitle = altTextTitle;
+        Decorative = decorative;
         Opacity = opacity;
         Interpolate = interpolate;
     }
@@ -52,14 +52,20 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
     /// <summary>Embedded source image bytes.</summary>
     public byte[] Bytes => (byte[])_bytes.Clone();
 
-    /// <summary>Normalized MIME content type, when available.</summary>
+    /// <summary>Normalized content type (MIME type), when available.</summary>
     public string ContentType { get; }
 
     /// <summary>Destination placement, crop, rotation, and flip settings.</summary>
     public OfficeImageProjection Projection { get; }
 
-    /// <summary>Optional semantic label used by adapters and diagnostics.</summary>
-    public string? AlternativeText { get; }
+    /// <summary>Text that describes the image for assistive technology, or null. Always null when <see cref="Decorative"/> is true.</summary>
+    public string? AltText { get; }
+
+    /// <summary>Optional short accessible title, separate from <see cref="AltText"/>.</summary>
+    public string? AltTextTitle { get; }
+
+    /// <summary>Whether the image is decorative, so adapters that tag content treat it as an artifact.</summary>
+    public bool Decorative { get; }
 
     /// <summary>Element opacity from 0 transparent to 1 opaque.</summary>
     public double Opacity { get; }
@@ -69,6 +75,9 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
 
     internal byte[] EncodedBytes => _bytes;
 
-    internal override OfficeDrawingElement CloneElement() =>
-        new OfficeDrawingImage(_bytes, ContentType, Projection, AlternativeText, Opacity, Interpolate, useDataSnapshot: true);
+    /// <summary>Returns a copy at another projection that keeps the payload, accessibility text, opacity and interpolation.</summary>
+    internal OfficeDrawingImage WithProjection(OfficeImageProjection projection) =>
+        new OfficeDrawingImage(_bytes, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative);
+
+    internal override OfficeDrawingElement CloneElement() => WithProjection(Projection);
 }

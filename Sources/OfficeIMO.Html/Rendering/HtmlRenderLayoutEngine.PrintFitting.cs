@@ -33,7 +33,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (overflowWidth > contentWidth + 0.5D) {
             var diagnostic = new HtmlDiagnostic(ComponentName, HtmlRenderDiagnosticCodes.PrintFitOverflowUnresolved,
                 "Visible layout overflow remains after bounded print fitting or exceeds the configured surface limits.",
-                HtmlDiagnosticSeverity.Warning, "document",
+                OfficeDiagnosticSeverity.Warning, "document",
                 "content-width=" + contentWidth.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + ";overflow-width=" + overflowWidth.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 OfficeConversionLossKind.Approximation);

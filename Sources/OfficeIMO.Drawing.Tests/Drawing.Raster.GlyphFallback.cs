@@ -25,17 +25,17 @@ public sealed class DrawingRasterGlyphFallbackTests {
     [InlineData("\U0001F469\u200D\U0001F4BB")]
     [InlineData("\u0915\u093F")]
     public void UncoveredComplexTextReportsOneIncompleteFallback(string text) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(120, 70),
             font: OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFont('A')),
             fonts: null, diagnosticSink: diagnostics, diagnosticSource: "uncovered shaping test");
         canvas.MeasureText(text, 18D);
         canvas.DrawTextLine(text, 20D, 20D, 18D, OfficeColor.Black);
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.TextShapingFallback, diagnostic.Code);
         Assert.Contains("cannot provide complete", diagnostic.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Equal("uncovered shaping test", diagnostic.Source);
+        Assert.Equal("uncovered shaping test", diagnostic.Location);
     }
 
     [Theory]
@@ -48,7 +48,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
             var canvas = CreateSparseCanvas(image);
             Assert.Equal(20D, canvas.MeasureText(symbol.ToString(), SymbolSize, family), 10);
             canvas.DrawTextLine(symbol.ToString(), 20D, 20D, SymbolSize, OfficeColor.Black,
-                alignment: OfficeTextAlignment.Left, fontFamily: family);
+                alignment: OfficeAlignment.Left, fontFamily: family);
             var bounds = InkBounds(image);
             Assert.True(bounds.Pixels > 0, $"Missing ink for U+{(int)symbol:X4}.");
             Assert.InRange(bounds.Right, 20, 40);
@@ -62,9 +62,9 @@ public sealed class DrawingRasterGlyphFallbackTests {
         var filled = new OfficeRasterImage(100, 70);
         var hollow = new OfficeRasterImage(100, 70);
         CreateSparseCanvas(filled).DrawTextLine("■", 20D, 20D, SymbolSize, OfficeColor.Black,
-            alignment: OfficeTextAlignment.Left);
+            alignment: OfficeAlignment.Left);
         CreateSparseCanvas(hollow).DrawTextLine("□", 20D, 20D, SymbolSize, OfficeColor.Black,
-            alignment: OfficeTextAlignment.Left);
+            alignment: OfficeAlignment.Left);
         Assert.True(filled.GetPixel(30, 34).A > 0);
         Assert.Equal(0, hollow.GetPixel(30, 34).A);
         Assert.True(InkBounds(hollow).Pixels > 0);
@@ -79,10 +79,10 @@ public sealed class DrawingRasterGlyphFallbackTests {
             var canvas = CreateSparseCanvas(actual);
             if (affine) {
                 canvas.DrawTextLineTransformed(symbol.ToString(), 20D, 20D, SymbolSize, OfficeColor.Black,
-                    new OfficeTransform(0D, 1D, -1D, 0D, 80D, 0D), alignment: OfficeTextAlignment.Left);
+                    new OfficeTransform(0D, 1D, -1D, 0D, 80D, 0D), alignment: OfficeAlignment.Left);
             } else {
                 canvas.DrawTextLine(symbol.ToString(), 20D, 20D, SymbolSize, OfficeColor.Black,
-                    alignment: OfficeTextAlignment.Left, rotationDegrees: 90D,
+                    alignment: OfficeAlignment.Left, rotationDegrees: 90D,
                     rotationCenterX: 40D, rotationCenterY: 40D);
             }
             var bounds = InkBounds(actual);
@@ -103,10 +103,10 @@ public sealed class DrawingRasterGlyphFallbackTests {
         OfficeFontStyle style = OfficeFontStyle.Bold | OfficeFontStyle.Italic;
         var font = new OfficeFontInfo(string.Empty, size, style);
         var bounds = canvas.MeasurePositionedTextBounds("❖", 10D, 10D, 1D, 1D, size,
-            font, advance, OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default,
+            font, advance, OfficeAlignment.Left, OfficeTextFeatureSettings.Default,
             "normal", size, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None);
         canvas.DrawPositionedText("❖", 10D, 10D, 1D, 1D, OfficeColor.Black, size,
-            OfficeTextAlignment.Left, style, null, advance,
+            OfficeAlignment.Left, style, null, advance,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, baselineFontSize: size);
         var ink = InkBounds(image);
         Assert.True(bounds.HasInk && ink.Pixels > 0);
@@ -116,7 +116,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
         var natural = new OfficeRasterImage(160, 120);
         var naturalCanvas = CreateSparseCanvas(natural);
         naturalCanvas.DrawPositionedText("❖", 10D, 10D, 1D, 1D, OfficeColor.Black, size,
-            OfficeTextAlignment.Left, style, null, naturalCanvas.MeasureText("❖", size),
+            OfficeAlignment.Left, style, null, naturalCanvas.MeasureText("❖", size),
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, baselineFontSize: size * .84D);
         var naturalInk = InkBounds(natural);
         double baseline = 10D + size * .84D;
@@ -129,7 +129,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
         var image = new OfficeRasterImage(160, 120);
         var canvas = CreateSparseCanvas(image);
         canvas.DrawText("◆", 10D, 10D, 120D, 80D, OfficeColor.Black, SymbolSize,
-            OfficeTextAlignment.Right);
+            OfficeAlignment.Right);
         var bounds = InkBounds(image);
         Assert.True(bounds.Pixels > 0);
         Assert.InRange(bounds.Right, 122, 129);
@@ -143,7 +143,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
         var image = new OfficeRasterImage(160, 120);
         var canvas = CreateSparseCanvas(image);
         canvas.DrawPositionedText("◆", 10D, 10D, 120D, 80D, OfficeColor.Black, size,
-            OfficeTextAlignment.Right, OfficeFontStyle.Regular, null, advance,
+            OfficeAlignment.Right, OfficeFontStyle.Regular, null, advance,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, baselineFontSize: size);
         var bounds = InkBounds(image);
         Assert.True(bounds.Pixels > 0);
@@ -159,7 +159,7 @@ public sealed class DrawingRasterGlyphFallbackTests {
         var canvas = new OfficeRasterCanvas(image, font: font);
         Assert.Equal(font.Measure("A", SymbolSize), canvas.MeasureText("A", SymbolSize));
         Assert.NotEqual(20D, canvas.MeasureText("A", SymbolSize));
-        canvas.DrawTextLine("A", 20D, 20D, SymbolSize, OfficeColor.Black, alignment: OfficeTextAlignment.Left);
+        canvas.DrawTextLine("A", 20D, 20D, SymbolSize, OfficeColor.Black, alignment: OfficeAlignment.Left);
         Assert.True(InkBounds(image).Pixels > 0);
     }
 

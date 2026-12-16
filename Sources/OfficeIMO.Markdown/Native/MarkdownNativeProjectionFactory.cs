@@ -37,7 +37,7 @@ internal static class MarkdownNativeProjectionFactory {
             diagnostics.Add(new MarkdownNativeDiagnostic(
                 "native-unsupported-block",
                 $"No specialized native projection exists for markdown block '{block.GetType().Name}'.",
-                MarkdownNativeDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 nativeBlock.SourceSpan,
                 nativeBlock));
         }

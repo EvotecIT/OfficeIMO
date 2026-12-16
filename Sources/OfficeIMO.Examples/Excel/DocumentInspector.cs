@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Excel {
                 ExcelSheet workings = document.AddSheet("Workings");
                 workings.Cell(1, 1).Value("Internal margin");
                 workings.Hidden(true);
-                document.Properties.Creator = "Jane Doe";
+                document.Properties.Author = "Jane Doe";
                 document.Save();
             }
 

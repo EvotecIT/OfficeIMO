@@ -345,68 +345,68 @@ internal static partial class HtmlEditableLayoutProjector {
         foreach (IElement element in unsupportedPositionedElementCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "A positioned non-container element stayed in semantic flow because its geometry has no destination-native editable-region mapping.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "unsupportedPositionedElement=" + element.LocalName.ToLowerInvariant() + "; semanticFlow=true",
                 OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in commentBearingCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow so its raw HTML comments could remain available to the destination.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "htmlComment=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in bookmarkTargetCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow so its bookmark target would remain addressable.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "bookmarkTarget=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in paintHiddenCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "A paint-hidden editable layout region stayed in semantic flow rather than becoming visible destination-native geometry.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "paintVisible=false; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in generatedContentCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow so generated pseudo-element content and paint would remain intact.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                  "generatedContent=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach ((IElement element, string detail) in forcedPageBreakCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow because its destination-native anchor cannot cross a forced page break safely.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 detail + "; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in semanticRichCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow so rich document content would not be flattened.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "semanticContent=true", OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in multipleBlockContentCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow so visible block boundaries would not be flattened into one native text run.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "multipleBlockChildren=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in inheritedTypographyCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow so inherited typography would remain intact.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "inheritedTypography=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach ((IElement element, string detail) in effectCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.EffectUnsupported,
                 "An editable layout region stayed in semantic flow because its layout, box model, or paint effect has no exact destination-native representation.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 detail + "; semanticFlow=true", OfficeConversionLossKind.Approximation);
         }
         foreach (IElement element in mixedInlineImageCandidates) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "An editable layout region stayed in semantic flow so inline picture and text order would remain intact.",
-                HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+                OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
                 "mixedInlinePictures=true", OfficeConversionLossKind.Approximation);
         }
         var accepted = new List<HtmlRenderLayoutRegion>();
@@ -416,7 +416,7 @@ internal static partial class HtmlEditableLayoutProjector {
             if (occurrenceCount != 1) {
                 diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.RegionFragmented,
                     "An editable layout region produced multiple rendered fragments and remained in semantic flow.",
-                    HtmlDiagnosticSeverity.Warning, group.First().Region.Source,
+                    OfficeDiagnosticSeverity.Warning, group.First().Region.Source,
                     "occurrences=" + occurrenceCount + "; surfaces=" + pageCount, OfficeConversionLossKind.Approximation);
                 continue;
             }
@@ -435,7 +435,7 @@ internal static partial class HtmlEditableLayoutProjector {
                 && ContainsUnrenderedSourceImage(selected, candidateElements[selected.SourceKey], styles)) {
                 diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                     "An editable layout region stayed in semantic flow because one of its source pictures lacked rendered occurrence metadata.",
-                    HtmlDiagnosticSeverity.Warning, selected.Source,
+                    OfficeDiagnosticSeverity.Warning, selected.Source,
                     "unrenderedRegionImage=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
                 continue;
             }
@@ -446,7 +446,7 @@ internal static partial class HtmlEditableLayoutProjector {
             if (selectedPageOwnershipUnavailable) {
                 diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                     "An editable layout region stayed in semantic flow because a multi-page continuous coordinate cannot be mapped to one page-relative native anchor.",
-                    HtmlDiagnosticSeverity.Warning, selected.Source,
+                    OfficeDiagnosticSeverity.Warning, selected.Source,
                     "continuousSurfaceHeight=" + continuousSurfaceHeight.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                         + "; regionY=" + selected.Y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
                         + "; maximumPageHeight=" + maximumEditableContinuousSurfaceHeight!.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture),
@@ -457,7 +457,7 @@ internal static partial class HtmlEditableLayoutProjector {
                 && selected.SurfaceNumber > maximumEditableSurfaceNumber.Value) {
                 diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                     "An editable layout region stayed in semantic flow because its rendered surface cannot be mapped natively by this destination.",
-                    HtmlDiagnosticSeverity.Warning, selected.Source,
+                    OfficeDiagnosticSeverity.Warning, selected.Source,
                     "surface=" + selected.SurfaceNumber + "; maximumEditableSurface=" + maximumEditableSurfaceNumber.Value,
                     OfficeConversionLossKind.Approximation);
                 continue;
@@ -465,7 +465,7 @@ internal static partial class HtmlEditableLayoutProjector {
             if (nestedLayoutPlacementKeys.Contains(selected.SourceKey)) {
                 diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                     "An editable layout region stayed in semantic flow because flattening its nested layout placement would lose child geometry.",
-                    HtmlDiagnosticSeverity.Warning, selected.Source,
+                    OfficeDiagnosticSeverity.Warning, selected.Source,
                     "nestedLayoutPlacement=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
                 continue;
             }
@@ -473,7 +473,7 @@ internal static partial class HtmlEditableLayoutProjector {
             if (multiChildLayoutKeys.Contains(selected.SourceKey)) {
                 diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                     "A flex or grid editable layout region stayed in semantic flow because its child placement cannot be represented by one native text container.",
-                    HtmlDiagnosticSeverity.Warning, selected.Source,
+                    OfficeDiagnosticSeverity.Warning, selected.Source,
                     "multipleLayoutChildren=true; semanticFlow=true", OfficeConversionLossKind.Approximation);
                 continue;
             }
@@ -487,7 +487,7 @@ internal static partial class HtmlEditableLayoutProjector {
             if (!TryGetSemanticSectionNumber(element, semanticSections, out int sectionNumber, out int matchCount)) {
                 diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.RegionFragmented,
                     "An editable layout region crossed generic semantic section boundaries and remained in semantic flow.",
-                    HtmlDiagnosticSeverity.Warning, region.Source,
+                    OfficeDiagnosticSeverity.Warning, region.Source,
                     "semanticSections=" + matchCount, OfficeConversionLossKind.Approximation);
                 continue;
             }
@@ -509,7 +509,7 @@ internal static partial class HtmlEditableLayoutProjector {
         foreach (HtmlRenderLayoutRegion region in accepted) {
             diagnostics.Add("OfficeIMO.Html", HtmlEditableLayoutDiagnosticCodes.RegionProjected,
                 "A bounded HTML layout region is available for native editable projection.",
-                HtmlDiagnosticSeverity.Info, region.Source, region.RegionKind.ToString());
+                OfficeDiagnosticSeverity.Information, region.Source, region.RegionKind.ToString());
         }
 
         var acceptedKeys = new HashSet<string>(accepted.Select(region => region.SourceKey), StringComparer.Ordinal);

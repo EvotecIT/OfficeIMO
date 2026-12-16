@@ -23,7 +23,7 @@ HtmlConversionDocument source = HtmlConversionDocument.Parse("<h1>Hello</h1><p>B
 using WordDocument document = source.ToWord(new HtmlWordExportOptions());
 
 string html = document.ToHtml(
-    WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeVisualThemeKind.Report));
+    WordHtmlExportOptions.CreateDocumentRoundTripProfile(OfficeHtmlStyle.Report));
 
 OfficeIMO.OfficeConversionReport report = null!;
 string exported = document.ToHtml(new() { OnReport = r => report = r });

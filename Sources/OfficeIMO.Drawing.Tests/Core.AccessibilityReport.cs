@@ -7,8 +7,8 @@ public class OfficeAccessibilityReportTests {
     [Fact]
     public void JsonCarriesEveryFindingFieldAndSaveJsonWritesTheSameText() {
         var report = new OfficeAccessibilityReport("PowerPoint", OfficeAccessibilityPolicyProfile.Strict, new List<OfficeAccessibilityFinding> {
-            new(OfficeAccessibilitySeverity.Error, "accessibility-missing-document-title", "No \"title\".", "Document"),
-            new(OfficeAccessibilitySeverity.Warning, "accessibility-low-contrast", "Line\nbreak", "Slide 2", 1, 7U, "Chart 1",
+            new(OfficeDiagnosticSeverity.Error, "accessibility-missing-document-title", "No \"title\".", "Document"),
+            new(OfficeDiagnosticSeverity.Warning, "accessibility-low-contrast", "Line\nbreak", "Slide 2", 1, 7U, "Chart 1",
                 isHeuristic: true, measuredValue: 2.3456D, requiredValue: 4.5D)
         });
 

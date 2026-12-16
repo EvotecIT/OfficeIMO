@@ -20,7 +20,7 @@ public partial class Word {
     public void SaveAsPdf_HiddenHeaderFooterMarkJoinsTextAndPreservesWhitespace(bool footer, bool nativeDoc, bool whitespace) {
         using WordDocument source = CreateJoinedParagraphDocument();
         source.AddParagraph("BODY"); _ = source.PageSetup.Header;
-        WordHeaderFooter story = footer ? source.PageSetup.GetFooter(WordHeaderFooterType.Default) : source.PageSetup.GetHeader(WordHeaderFooterType.Default);
+        WordHeaderFooter story = footer ? source.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordParagraph alpha = story.AddParagraph(whitespace ? "ALPHA " : "ALPHA");
         story.AddParagraph("BETA"); HideJoinMark(alpha, true);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
@@ -45,7 +45,7 @@ public partial class Word {
     public void SaveAsPdf_VisibleHeaderFooterMarkRetainsSeparateLines(bool footer, bool nativeDoc) {
         using WordDocument source = CreateJoinedParagraphDocument();
         source.AddParagraph("BODY"); _ = source.PageSetup.Header;
-        WordHeaderFooter story = footer ? source.PageSetup.GetFooter(WordHeaderFooterType.Default) : source.PageSetup.GetHeader(WordHeaderFooterType.Default);
+        WordHeaderFooter story = footer ? source.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordParagraph alpha = story.AddParagraph("ALPHA"); HideJoinMark(alpha, false);
         story.AddParagraph("BETA");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
@@ -62,7 +62,7 @@ public partial class Word {
     public void SaveAsPdf_HiddenHeaderFooterChainSkipsHiddenTextAndUsesFirstAlignment(bool footer) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY"); _ = document.PageSetup.Header;
-        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
+        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordParagraph alpha = story.AddParagraph("ALPHA "); alpha.Alignment = WordParagraphAlignment.Center; HideJoinMark(alpha, true);
         WordParagraph hidden = story.AddParagraph("SECRET"); hidden.Hidden = true; HideJoinMark(hidden, true);
         WordParagraph beta = story.AddParagraph("BETA"); beta.Alignment = WordParagraphAlignment.Right;
@@ -83,7 +83,7 @@ public partial class Word {
     public void SaveAsPdf_MixedHeaderFooterJoinRetainsTypographyOnJoinedBaseline(bool footer) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY"); _ = document.PageSetup.Header;
-        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
+        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordParagraph alpha = story.AddParagraph("ALPHA"); HideJoinMark(alpha, true);
         story.AddParagraph("BETA").Bold = true;
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {
@@ -111,7 +111,7 @@ public partial class Word {
     public void SaveAsPdf_UnsupportedRunningStoryJoinReportsLossBeforeSerialization(bool footer, int tableDepth) {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY"); _ = document.PageSetup.Header;
-        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
+        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordTableCell? cell = tableDepth > 0 ? story.AddTable(1, 1).Rows[0].Cells[0] : null;
         for (int depth = 1; depth < tableDepth; depth++) cell = cell!.AddTable(1, 1).Rows[0].Cells[0];
         WordParagraph alpha = cell == null ? story.AddParagraph("ALPHA") : cell.AddParagraph("ALPHA", removeExistingParagraphs: true);
@@ -139,7 +139,7 @@ public partial class Word {
     public void SaveAsPdf_HiddenHeaderFooterTableCellMarkJoinsWithinCell(bool footer) {
         using WordDocument source = CreateJoinedParagraphDocument();
         source.AddParagraph("BODY"); _ = source.PageSetup.Header;
-        WordHeaderFooter story = footer ? source.PageSetup.GetFooter(WordHeaderFooterType.Default) : source.PageSetup.GetHeader(WordHeaderFooterType.Default);
+        WordHeaderFooter story = footer ? source.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordTable table = story.AddTable(1, 1);
         WordParagraph alpha = table.Rows[0].Cells[0].AddParagraph("ALPHA ", removeExistingParagraphs: true); HideJoinMark(alpha, true);
         table.Rows[0].Cells[0].AddParagraph("BETA");
@@ -170,7 +170,7 @@ public partial class Word {
             normal.StyleRunProperties.RemoveAllChildren<W.FontSizeComplexScript>();
         });
         document.AddParagraph("BODY"); _ = document.PageSetup.Header;
-        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
+        WordHeaderFooter story = footer ? document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
         WordParagraph alpha = story.AddParagraph("ALPHA"); HideJoinMark(alpha, true);
         story.AddParagraph("BETA").FontSize = global::OfficeIMO.OfficeLength.Points(sameSize ? 12 : 14);
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions {

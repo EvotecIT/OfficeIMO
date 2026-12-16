@@ -69,7 +69,7 @@ public abstract class ExcelRunningTextCmdlet : AsyncPSCmdlet {
             using var image = new MemoryStream(bytes, writable: false);
             if (!OfficeImageReader.TryValidateContent(image, path, out var info))
                 throw new PSArgumentException("ImagePath must contain a supported complete image.");
-            contentType = info.MimeType;
+            contentType = info.ContentType;
         }
         bool? first = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(DifferentFirstPage));
         bool? oddEven = OfficeSwitch.Get(MyInvocation.BoundParameters, nameof(DifferentOddEven));

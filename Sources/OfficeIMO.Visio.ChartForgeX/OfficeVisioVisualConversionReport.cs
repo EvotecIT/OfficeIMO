@@ -58,7 +58,7 @@ public sealed class OfficeVisioVisualConversionReport : OfficeConversionReport {
 
     /// <summary>Gets human-readable warning messages for logging and interactive display.</summary>
     public IReadOnlyList<string> Warnings => _diagnostics
-        .Where(item => item.Severity == OfficeVisioVisualDiagnosticSeverity.Warning)
+        .Where(item => item.Severity == OfficeDiagnosticSeverity.Warning)
         .Select(item => item.Message)
         .ToArray();
 
@@ -68,7 +68,7 @@ public sealed class OfficeVisioVisualConversionReport : OfficeConversionReport {
         string? entityId,
         string? feature,
         string message) =>
-        AddDiagnostic(code, OfficeVisioVisualDiagnosticSeverity.Warning, entityKind, entityId, feature, message);
+        AddDiagnostic(code, OfficeDiagnosticSeverity.Warning, entityKind, entityId, feature, message);
 
     internal void Info(
         OfficeVisioVisualDiagnosticCode code,
@@ -76,11 +76,11 @@ public sealed class OfficeVisioVisualConversionReport : OfficeConversionReport {
         string? entityId,
         string? feature,
         string message) =>
-        AddDiagnostic(code, OfficeVisioVisualDiagnosticSeverity.Information, entityKind, entityId, feature, message);
+        AddDiagnostic(code, OfficeDiagnosticSeverity.Information, entityKind, entityId, feature, message);
 
     private void AddDiagnostic(
         OfficeVisioVisualDiagnosticCode code,
-        OfficeVisioVisualDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeVisioVisualEntityKind entityKind,
         string? entityId,
         string? feature,
@@ -97,8 +97,8 @@ public sealed class OfficeVisioVisualConversionReport : OfficeConversionReport {
 
     private static OfficeConversionLossKind ResolveLossKind(
         OfficeVisioVisualDiagnosticCode code,
-        OfficeVisioVisualDiagnosticSeverity severity) {
-        if (severity == OfficeVisioVisualDiagnosticSeverity.Information) return OfficeConversionLossKind.None;
+        OfficeDiagnosticSeverity severity) {
+        if (severity == OfficeDiagnosticSeverity.Information) return OfficeConversionLossKind.None;
         return code switch {
             OfficeVisioVisualDiagnosticCode.WatermarkNotProjected or
             OfficeVisioVisualDiagnosticCode.ColorNotProjected or

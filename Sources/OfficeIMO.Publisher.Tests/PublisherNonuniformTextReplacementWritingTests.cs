@@ -105,7 +105,7 @@ public sealed class PublisherNonuniformTextReplacementWritingTests {
         return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, r.FontSize, r.Color, r.Bold, r.Italic,
             r.Underline, r.FontFamily, r.Strikethrough, r.BackgroundColor, r.UnderlineStyle, r.StrikethroughStyle,
             r.Baseline, r.ParagraphIndent) { LinkUri = r.LinkUri, LinkDestinationName = r.LinkDestinationName } },
-            p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+            p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
     }
 
     private static string Fixture(bool cells) => PublisherNativeTests.Fixture("NativeComparison/"

@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2);
             Assert.True(formula.IsFormula);
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(2, legacy.Worksheets.Count);
             LegacyXlsWorksheet totals = legacy.Worksheets[1];
             LegacyXlsCell referenceFormula = Assert.Single(totals.Cells, cell => cell.Row == 1 && cell.Column == 1);
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 PreserveExternalWorkbookLinks = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsExternalReference externalReference = Assert.Single(legacy.ExternalReferences);
             Assert.Equal(LegacyXlsExternalReferenceKind.ExternalWorkbook, externalReference.Kind);
@@ -242,7 +242,7 @@ namespace OfficeIMO.Tests {
                 PreserveExternalWorkbookLinks = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsExternalReference externalReference = Assert.Single(legacy.ExternalReferences);
             LegacyXlsExternalName externalName = Assert.Single(externalReference.ExternalNames);
@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsExternalReference addInReference = Assert.Single(legacy.ExternalReferences);
             Assert.Equal(LegacyXlsExternalReferenceKind.AddIn, addInReference.Kind);
@@ -341,7 +341,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             Assert.Equal(2, legacy.Worksheets.Count);
             XlsChartSheet chartSheet = Assert.Single(legacy.ChartSheets);
@@ -380,7 +380,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Empty(legacy.UnsupportedSheets);
             XlsChartSheet chartSheet = Assert.Single(legacy.ChartSheets);
             Assert.Equal("Chart1", chartSheet.Name);
@@ -412,7 +412,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2);
             Assert.True(formula.IsFormula);
@@ -476,7 +476,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             AssertFormula(sheet, 2, 1, "LEFT(A1,6)", "Office");
@@ -608,7 +608,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = false
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 3 && cell.Column == 4);
             Assert.True(formula.IsFormula);
@@ -640,7 +640,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 3);
@@ -673,7 +673,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1);
@@ -706,7 +706,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2);
@@ -739,7 +739,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell spaceFormula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2);
@@ -781,7 +781,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2);
@@ -814,7 +814,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2);
@@ -847,7 +847,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell rangeFormula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 4);
@@ -898,7 +898,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 3 && cell.Column == 1);
@@ -931,7 +931,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 3);
@@ -964,7 +964,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             Assert.Contains(legacy.DefinedNames, name => name.Name == "TaxRate" && name.Reference == "'NameFormula'!$C$1");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
@@ -1001,7 +1001,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             Assert.Equal(2, legacy.Worksheets.Count);
             LegacyXlsWorksheet formulas = legacy.Worksheets[1];
@@ -1057,7 +1057,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell singleReferenceFormula = Assert.Single(sheet.Cells, cell => cell.Row == 2 && cell.Column == 3);
@@ -1098,7 +1098,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.RecordType == (ushort)BiffRecordType.ShrFmla);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
@@ -1148,7 +1148,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-shared-unresolved");
             Assert.DoesNotContain(legacy.UnsupportedFeatures, feature => feature.RecordType == (ushort)BiffRecordType.Array);
             LegacyXlsImportReport report = legacy.CreateImportReport();
@@ -1225,7 +1225,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsCell formula = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1);
@@ -1258,7 +1258,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             XlsImportDiagnostic diagnostic = Assert.Single(legacy.Diagnostics, d =>
                 d.Code == "xls-biff-formula-tokens-unsupported"
                 && d.SheetName == "FormulaDiag"
@@ -1339,7 +1339,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "xls-biff-formula-tokens-unsupported");
 
             LegacyXlsImportReport report = legacy.CreateImportReport();
@@ -1391,7 +1391,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             XlsImportDiagnostic diagnostic = Assert.Single(legacy.Diagnostics, d =>
                 d.Code == "xls-biff-formula-tokens-unsupported"
                 && d.SheetName == "SharedDiag"
@@ -1428,7 +1428,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             XlsImportDiagnostic diagnostic = Assert.Single(legacy.Diagnostics, d =>
                 d.Code == "xls-biff-formula-tokens-unsupported"
                 && d.SheetName == "FormulaStack"

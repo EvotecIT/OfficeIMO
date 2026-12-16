@@ -37,7 +37,7 @@ public sealed class EmailMimeCompatibilityTests {
         EmailAttachment attachment = Assert.Single(result.Document.Attachments);
         Assert.Equal("dane-ą.bin", attachment.FileName);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, attachment.Content);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

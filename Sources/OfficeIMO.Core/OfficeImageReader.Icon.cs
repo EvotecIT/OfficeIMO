@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     private static readonly byte[] IconPngSignature = { 137, 80, 78, 71, 13, 10, 26, 10 };

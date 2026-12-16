@@ -101,7 +101,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.FrameDepthLimitExceeded,
                 "Nested iframe rendering exceeded the configured frame-depth limit.",
-                HtmlDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 source,
                 "limit=" + _options.MaxFrameDepth,
                 OfficeConversionLossKind.Omission);

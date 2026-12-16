@@ -106,7 +106,7 @@ internal static class PstTableContextWriter {
                                 string.Concat("Table property 0x",
                                     property.PropertyTag.ToString("X8", CultureInfo.InvariantCulture),
                                     " was omitted: ", exception.Message),
-                                EmailStoreDiagnosticSeverity.Warning, location));
+                                OfficeDiagnosticSeverity.Warning, location));
                             continue;
                         }
 

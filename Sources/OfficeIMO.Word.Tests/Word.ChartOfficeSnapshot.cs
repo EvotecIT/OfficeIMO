@@ -18,8 +18,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A" }, new[] {
                 new OfficeSeries("Count", new[] { 100D }),
-                new OfficeSeries("Ratio", new[] { 1D }, null, null, null, true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Ratio", new[] { 1D }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
@@ -40,8 +43,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
@@ -57,8 +63,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
@@ -76,8 +85,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
@@ -98,8 +110,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B", "C" }, new[] {
             new OfficeSeries("Count", new[] { 1d, 2d, 3d }),
-            new OfficeSeries("Ratio", new[] { 2d, 30d, 400d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 2d, 30d, 400d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithLogarithmicScale(10D).WithReversedScale(true));
 
@@ -114,8 +129,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2));
@@ -131,8 +149,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => {
@@ -186,8 +207,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Volume", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true,
-                renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(
             majorTickMark: OfficeChartAxisTickMark.Cross,
             minorTickMark: OfficeChartAxisTickMark.Outside));
@@ -205,7 +229,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Volume", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } }));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2,
             majorUnit: 0.5, minorUnit: 0.25, numberFormat: "0%",
@@ -223,7 +251,7 @@ public sealed class WordChartOfficeSnapshotTests {
             text.Text == "Secondary percentage" && text.RotationDegrees == -90D && text.X > drawing.Width / 2D);
         Assert.Null(snapshot.Layout.VerticalAxisMaximum);
         Assert.Equal(2, secondary.Scaling!.GetFirstChild<C.MaxAxisValue>()!.Val!.Value);
-        chart.Data(snapshot.ChartKind, snapshot.Data);
+        chart.Data(snapshot.ChartType, snapshot.Data);
         using var bytes = new MemoryStream();
         document.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);
@@ -242,8 +270,11 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Count", new[] { 100d, 200d }),
-                new OfficeSeries("Ratio", new[] { 1d, 3d }, null, null, null, true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
+                new OfficeSeries("Ratio", new[] { 1d, 3d }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                } }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout(minimum: 0, maximum: 2));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         Assert.Equal(2d, snapshot.Layout.SecondaryValueAxis!.Maximum);
@@ -326,7 +357,7 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Volume", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true, renderKind: OfficeChartType.Line) }));
+            new OfficeSeries("Ratio", new[] { 1d }) { ShowMarkers = true, ChartType = OfficeChartType.Line } }));
         WordChartXml.Edit(document, chart, space => {
             var orders = space.Descendants<C.Order>().ToArray();
             orders[0].Val = 1; orders[1].Val = 0;
@@ -359,10 +390,10 @@ public sealed class WordChartOfficeSnapshotTests {
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
         Assert.Equal(OfficeColor.Parse("#112233"), snapshot.Style.BackgroundColor);
         Assert.False(snapshot.Style.ShowBorder);
-        Assert.Equal(OfficeColor.Parse("#445566"), snapshot.Style.ValueGridLineColor);
-        Assert.Equal(2, snapshot.Style.ValueGridLineWidth);
-        Assert.Equal(OfficeStrokeDashStyle.Dash, snapshot.Style.ValueGridLineDashStyle);
-        Assert.True(snapshot.Style.ShowValueGridLines);
+        Assert.Equal(OfficeColor.Parse("#445566"), snapshot.Style.ValueGridlineColor);
+        Assert.Equal(2D, snapshot.Style.ValueGridlineWidth?.ToPoints());
+        Assert.Equal(OfficeStrokeDashStyle.Dash, snapshot.Style.ValueGridlineDashStyle);
+        Assert.True(snapshot.Style.ShowValueGridlines);
         var drawing = OfficeChartDrawingRenderer.Render(snapshot);
         Assert.Contains(drawing.Shapes, shape => shape.Shape.FillColor == OfficeColor.Parse("#112233"));
         Assert.Contains(drawing.Shapes, shape => shape.Shape.StrokeColor == OfficeColor.Parse("#445566") && shape.Shape.StrokeDashStyle == OfficeStrokeDashStyle.Dash);
@@ -427,7 +458,7 @@ public sealed class WordChartOfficeSnapshotTests {
             axis.AddChild(new C.MajorUnit { Val = 2 }, true);
         });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        var resized = snapshot.WithSize(OfficeLength.Points(200), OfficeLength.Points(150));
+        var resized = snapshot with { Width = OfficeLength.Points(200), Height = OfficeLength.Points(150) };
         Assert.Same(snapshot.Data, resized.Data);
         Assert.Same(snapshot.Style, resized.Style);
         Assert.Same(snapshot.Layout, resized.Layout);
@@ -448,15 +479,20 @@ public sealed class WordChartOfficeSnapshotTests {
         var data = bubble ? new OfficeChartData(new[] { "1", "2" }, new[] {
             OfficeSeries.CreateBubble("Measured", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 20d }, OfficeColor.Parse("#224466")) }) :
             new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Columns", new[] { 100d, 200d }),
-                new OfficeSeries("Ratio", new[] { 1d, 2d }, null, OfficeColor.Parse("#224466"), null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+                new OfficeSeries("Ratio", new[] { 1d, 2d }) {
+                    Color = OfficeColor.Parse("#224466"),
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                } });
         document.AddChart(bubble ? OfficeChartType.Bubble : OfficeChartType.ColumnClustered, data, new OfficeChartOptions { Title = "Shared projection" });
         var layout = new WordPdfExportOptions { IncludePageNumbers = false };
         var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = layout };
         PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(layout);
-        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversion.Warnings, warning => warning.Code == "unsupported-chart");
         PdfReadPage pdfPage = Assert.Single(PdfReadDocument.Open(conversion.ToBytes()).Pages);
         var page = document.CreateVisualSnapshot(options);
-        Assert.DoesNotContain(page.Diagnostics, diagnostic => diagnostic.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(page.Diagnostics, diagnostic => diagnostic.Code == "unsupported-chart");
         string text = string.Concat(page.TextSpans.Select(span => span.Text));
         Assert.Contains("Shared projection", text, StringComparison.Ordinal);
         Assert.Contains(bubble ? "Measured" : "Ratio", text, StringComparison.Ordinal);
@@ -472,12 +508,15 @@ public sealed class WordChartOfficeSnapshotTests {
         var expected = kind == OfficeChartType.Bubble
             ? OfficeSeries.CreateBubble("Measurements", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 6d }, OfficeColor.Parse("#224466"),
                 markerOutlineColor: OfficeColor.Parse("#FF0000"), markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2))
-            : new OfficeSeries("Measurements", new[] { 3d, 4d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null, OfficeColor.Parse("#224466"));
+            : new OfficeSeries("Measurements", new[] { 3d, 4d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null,
+                Color = OfficeColor.Parse("#224466")
+            };
         document.AddChart(kind, new OfficeChartData(new[] { "1", "2" }, new[] { expected }), new OfficeIMO.Word.WordChartOptions { Title = "Measurements" });
         using var bytes = new MemoryStream(); document.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);
         Assert.True(reopened.Charts.Single().TryGetOfficeSnapshot(out var snapshot), kind.ToString());
-        Assert.Equal(kind, snapshot.ChartKind);
+        Assert.Equal(kind, snapshot.ChartType);
         var actual = snapshot.Data.Series.Single();
         Assert.Equal(expected.Name, actual.Name);
         Assert.Equal(expected.Values, actual.Values);
@@ -496,11 +535,15 @@ public sealed class WordChartOfficeSnapshotTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Volume", new[] { 100d, 200d }),
-            new OfficeSeries("Ratio", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) }));
+            new OfficeSeries("Ratio", new[] { 1d, 2d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            } }));
         using var bytes = new MemoryStream(); document.Save(bytes); bytes.Position = 0;
         using var reopened = WordDocument.Load(bytes);
         Assert.True(reopened.Charts.Single().TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(new[] { OfficeChartType.ColumnClustered, OfficeChartType.Line }, snapshot.Data.Series.Select(series => series.RenderKind!.Value));
+        Assert.Equal(new[] { OfficeChartType.ColumnClustered, OfficeChartType.Line }, snapshot.Data.Series.Select(series => series.ChartType!.Value));
         Assert.Equal(new[] { OfficeChartAxisGroup.Primary, OfficeChartAxisGroup.Secondary }, snapshot.Data.Series.Select(series => series.AxisGroup));
         Assert.Empty(reopened.ValidateDocument());
     }

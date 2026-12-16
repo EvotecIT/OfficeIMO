@@ -291,7 +291,7 @@ internal static class OpenDocumentEvidenceRunner {
         OdfValidationResult validation = document.Validate();
         if (!validation.IsValid) {
             throw new InvalidOperationException(format + " produced invalid OpenDocument content: " +
-                string.Join("; ", validation.Diagnostics.Where(diagnostic => diagnostic.Severity == OdfDiagnosticSeverity.Error)
+                string.Join("; ", validation.Diagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                     .Take(5).Select(diagnostic => diagnostic.Message)));
         }
     }

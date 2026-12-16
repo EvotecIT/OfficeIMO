@@ -62,7 +62,7 @@ and resolved CSS custom properties. Heading titles retain their own text and fon
 
 ## Positioned review
 
-Set `ExportProfile = PowerPointHtmlExportProfile.VisualReview` for a positioned visual representation; `Style = OfficeVisualThemeKind.Report` suits it well. `DocumentOutput` sets the title, language, stylesheet delivery and newlines, and whether the result is a complete page or a fragment. Visual-review HTML is intended for inspection, while semantic slide HTML is the importable contract.
+Set `ExportProfile = PowerPointHtmlExportProfile.VisualReview` for a positioned visual representation; `Style = OfficeHtmlStyle.Report` suits it well. `DocumentOutput` sets the title, language, stylesheet delivery and newlines, and whether the result is a complete page or a fragment. Visual-review HTML is intended for inspection, while semantic slide HTML is the importable contract.
 
 Both profiles start with an `h1` heading showing `DocumentOutput.Title`, or a profile name when no title is set; set `Heading = OfficeHeadingMode.Omit` to omit it. Each slide starts with an `h2` such as "Slide 1"; set `SlideHeadings = OfficeHeadingMode.Omit` to omit those. Visual review lists each slide's render diagnostics as visible text below the slide; set `IncludeRenderDiagnostics = false` to leave them out of the HTML. They are still reported in the conversion report. The following settings omit the presentation and slide headings, snapshot diagnostic lists, master inventory, and extraction proof; enabled SmartArt or media review sections remain:
 

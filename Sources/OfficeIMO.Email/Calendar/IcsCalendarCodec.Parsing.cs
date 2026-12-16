@@ -120,7 +120,7 @@ internal static partial class IcsCalendarCodec {
                     try { return ResolveExplicitIcalendarDate(embeddedTimeZone, local); }
                     catch (InvalidOperationException exception) {
                         diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_DATE_INVALID", exception.Message,
-                            EmailDiagnosticSeverity.Warning, location));
+                            OfficeDiagnosticSeverity.Warning, location));
                         return null;
                     }
                 }
@@ -130,17 +130,17 @@ internal static partial class IcsCalendarCodec {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TIMEZONE_UNRESOLVED",
                     string.Concat("The iCalendar time zone '", timeZoneId,
                         "' could not be resolved and the local clock value was interpreted as UTC."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 return new DateTimeOffset(local, TimeSpan.Zero);
             }
             diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_FLOATING_TIME",
                 "A floating iCalendar time could not be associated with a known time zone and was interpreted as UTC.",
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             return new DateTimeOffset(local, TimeSpan.Zero);
         }
         diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_DATE_INVALID",
             string.Concat("The iCalendar value '", value, "' could not be parsed."),
-            EmailDiagnosticSeverity.Warning, location));
+            OfficeDiagnosticSeverity.Warning, location));
         return null;
     }
 }

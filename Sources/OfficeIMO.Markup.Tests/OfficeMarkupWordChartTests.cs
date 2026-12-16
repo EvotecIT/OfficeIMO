@@ -25,7 +25,7 @@ public sealed class OfficeMarkupWordChartTests {
         Assert.False(parsed.HasErrors);
         using WordDocument document = parsed.Document.ToWord();
         Assert.True(Assert.Single(document.Charts).TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-        Assert.Equal(expected, snapshot.ChartKind);
+        Assert.Equal(expected, snapshot.ChartType);
         Assert.Equal(new[] { "Pass", "Unknown", "Fail" }, snapshot.Data.Categories);
         Assert.Equal(new double[] { 8, 2, 1 }, snapshot.Data.Series[0].Values);
         Assert.Empty(document.ValidateDocument());
@@ -39,11 +39,11 @@ public sealed class OfficeMarkupWordChartTests {
 
         using WordDocument document = OfficeMarkupParser.Parse(chart).Document.ToWord();
         Assert.True(Assert.Single(document.Charts).TryGetOfficeSnapshot(out OfficeChartSnapshot word));
-        Assert.Equal(expected, word.ChartKind);
+        Assert.Equal(expected, word.ChartType);
 
         using PowerPointDocument presentation = OfficeMarkupParser.Parse("---\nprofile: presentation\n---\n# Status\n\n" + chart).Document.ToPowerPoint();
         Assert.True(Assert.Single(presentation.Slides[0].Charts).TryGetOfficeSnapshot(out OfficeChartSnapshot slide));
-        Assert.Equal(expected, slide.ChartKind);
+        Assert.Equal(expected, slide.ChartType);
     }
 
     [Fact]

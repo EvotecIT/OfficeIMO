@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             collection = null;
             if (record.Payload.Length < 20) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-tablestyles-short",
                     "The TableStyles record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             style = null;
             if (record.Payload.Length < 20) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-tablestyle-short",
                     "The TableStyle record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             element = null;
             if (record.Payload.Length < 24) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-tablestyleelement-short",
                     "The TableStyleElement record is shorter than expected.",
                     recordOffset: record.Offset,
@@ -137,7 +137,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int byteCount = checked(characterCount * 2);
             if (offset + byteCount > record.Payload.Length) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-tablestyle-string-truncated",
                     $"The {fieldName} extends beyond the end of the table style record.",
                     recordOffset: record.Offset,

@@ -170,7 +170,7 @@ namespace OfficeIMO.Excel {
             if (options.Scope == ExcelImageExportScope.Range) {
                 if (TryNormalizeWorksheetImageRange(options.Range!, out string? normalizedRange)) {
                     return ApplyManualPageBreakSplits(
-                        SingleImageRange(normalizedRange!, Array.Empty<OfficeImageExportDiagnostic>()),
+                        SingleImageRange(normalizedRange!, Array.Empty<OfficeDiagnostic>()),
                         options,
                         allowMultipleResults,
                         cancellationToken);
@@ -179,14 +179,14 @@ namespace OfficeIMO.Excel {
                 throw new ArgumentException("Worksheet image export range must be a supported A1 cell or range reference.", nameof(options));
             }
 
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             if ((options.Scope == ExcelImageExportScope.PrintArea)) {
                 string? printArea = GetPrintAreaText();
                 cancellationToken.ThrowIfCancellationRequested();
                 string source = Name + "!_xlnm.Print_Area";
                 if (string.IsNullOrWhiteSpace(printArea)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         ExcelImageExportDiagnosticCodes.PrintAreaMissing,
                         "Worksheet image export requested the print area, but no worksheet print area is configured; exporting the worksheet used range instead.",
                         source));
@@ -213,7 +213,7 @@ namespace OfficeIMO.Excel {
                                     range,
                                     new[] {
                                         ExcelImageExportDiagnosticClassifier.Create(
-                                            OfficeImageExportDiagnosticSeverity.Info,
+                                            OfficeDiagnosticSeverity.Information,
                                             ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasSplit,
                                             "Multi-area worksheet print area was exported as separate image results.",
                                             source)
@@ -226,7 +226,7 @@ namespace OfficeIMO.Excel {
                         }
 
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasUnsupported,
                             "Multi-area worksheet print areas are not supported by single-image export; exporting the worksheet used range instead.",
                             source));
@@ -234,7 +234,7 @@ namespace OfficeIMO.Excel {
                         return ApplyManualPageBreakSplits(SingleImageRange(normalizedPrintArea!, diagnostics), options, allowMultipleResults, cancellationToken);
                     } else {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.PrintAreaUnsupported,
                             "Worksheet print area could not be parsed as a supported A1 range; exporting the worksheet used range instead.",
                             source));
@@ -249,7 +249,7 @@ namespace OfficeIMO.Excel {
                 cancellationToken);
         }
 
-        private static IReadOnlyList<WorksheetImageRangeResolution> SingleImageRange(string range, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) =>
+        private static IReadOnlyList<WorksheetImageRangeResolution> SingleImageRange(string range, IReadOnlyList<OfficeDiagnostic> diagnostics) =>
             new[] { new WorksheetImageRangeResolution(range, diagnostics) };
 
         private IReadOnlyList<WorksheetImageRangeResolution> ApplyManualPageBreakSplits(
@@ -262,7 +262,7 @@ namespace OfficeIMO.Excel {
                 return ranges;
             }
 
-            IReadOnlyList<OfficeImageExportDiagnostic> pageDiagnostics = BuildPageLevelUnsupportedDiagnostics(
+            IReadOnlyList<OfficeDiagnostic> pageDiagnostics = BuildPageLevelUnsupportedDiagnostics(
                 includePrintTitlesUnsupported: !allowMultipleResults,
                 includeHeaderFooterUnsupported: !allowMultipleResults || !CanRenderHeaderFooterTextChrome(
                     options.HeaderFooterDateTime ?? DateTime.Now,
@@ -272,7 +272,7 @@ namespace OfficeIMO.Excel {
                     .Select(range => range
                         .WithDiagnostics(pageDiagnostics)
                         .WithDiagnostic(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ManualPageBreaksSingleImageUnsupported,
                             "Manual worksheet page-break splitting was requested through a single-image export path; exporting one image for the resolved range instead.",
                             Name + "!" + range.Range)))
@@ -297,7 +297,7 @@ namespace OfficeIMO.Excel {
                         .WithRangeAndDiagnostic(
                             pageRange,
                             ExcelImageExportDiagnosticClassifier.Create(
-                                OfficeImageExportDiagnosticSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 ExcelImageExportDiagnosticCodes.ManualPageBreaksSplit,
                                 "Manual worksheet page breaks were used to split the image export into separate results.",
                                 Name + "!" + range.Range)));
@@ -307,12 +307,12 @@ namespace OfficeIMO.Excel {
             return splitRanges.AsReadOnly();
         }
 
-        private IReadOnlyList<OfficeImageExportDiagnostic> BuildPageLevelUnsupportedDiagnostics(bool includePrintTitlesUnsupported, bool includeHeaderFooterUnsupported) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+        private IReadOnlyList<OfficeDiagnostic> BuildPageLevelUnsupportedDiagnostics(bool includePrintTitlesUnsupported, bool includeHeaderFooterUnsupported) {
+            var diagnostics = new List<OfficeDiagnostic>();
             ExcelPrintTitles printTitles = ReadPrintTitles();
             if (includePrintTitlesUnsupported && (printTitles.HasRows || printTitles.HasColumns)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.PrintTitlesUnsupported,
                     "Worksheet print title rows or columns are configured, but image page output does not repeat them yet.",
                     Name + "!_xlnm.Print_Titles"));
@@ -321,7 +321,7 @@ namespace OfficeIMO.Excel {
             ExcelSheetPageSetup pageSetup = PageSetup;
             if (ExcelPageSetupGeometry.HasUnsupportedFitToPageScale(pageSetup)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.PageSetupUnsupported,
                     "Worksheet fit-to-width or fit-to-height page setup requests more than one page in a dimension, but image page output does not calculate automatic multi-page fit pagination yet.",
                     Name + "!pageSetup"));
@@ -329,7 +329,7 @@ namespace OfficeIMO.Excel {
 
             if (includeHeaderFooterUnsupported && HasHeaderFooterContent()) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported,
                     "Worksheet headers or footers are configured, but image page output does not render page header/footer chrome yet.",
                     Name + "!headerFooter"));
@@ -767,30 +767,30 @@ namespace OfficeIMO.Excel {
         }
 
         internal sealed class WorksheetImageRangeResolution {
-            internal WorksheetImageRangeResolution(string range, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+            internal WorksheetImageRangeResolution(string range, IReadOnlyList<OfficeDiagnostic> diagnostics) {
                 Range = range;
                 Diagnostics = diagnostics;
             }
 
             internal string Range { get; }
-            internal IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+            internal IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
-            internal WorksheetImageRangeResolution WithDiagnostic(OfficeImageExportDiagnostic diagnostic) =>
+            internal WorksheetImageRangeResolution WithDiagnostic(OfficeDiagnostic diagnostic) =>
                 WithRangeAndDiagnostic(Range, diagnostic);
 
-            internal WorksheetImageRangeResolution WithDiagnostics(IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+            internal WorksheetImageRangeResolution WithDiagnostics(IReadOnlyList<OfficeDiagnostic> diagnostics) {
                 if (diagnostics.Count == 0) {
                     return this;
                 }
 
-                var combined = new List<OfficeImageExportDiagnostic>(Diagnostics.Count + diagnostics.Count);
+                var combined = new List<OfficeDiagnostic>(Diagnostics.Count + diagnostics.Count);
                 combined.AddRange(Diagnostics);
                 combined.AddRange(diagnostics);
                 return new WorksheetImageRangeResolution(Range, combined.AsReadOnly());
             }
 
-            internal WorksheetImageRangeResolution WithRangeAndDiagnostic(string range, OfficeImageExportDiagnostic diagnostic) {
-                var diagnostics = new List<OfficeImageExportDiagnostic>(Diagnostics.Count + 1);
+            internal WorksheetImageRangeResolution WithRangeAndDiagnostic(string range, OfficeDiagnostic diagnostic) {
+                var diagnostics = new List<OfficeDiagnostic>(Diagnostics.Count + 1);
                 diagnostics.AddRange(Diagnostics);
                 diagnostics.Add(diagnostic);
                 return new WorksheetImageRangeResolution(range, diagnostics.AsReadOnly());

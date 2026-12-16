@@ -119,7 +119,7 @@ internal sealed class PstConversionCheckpointState {
     }
 
     private static EmailStoreDiagnostic ReadDiagnostic(BinaryReader reader) => new EmailStoreDiagnostic(
-        reader.ReadString(), reader.ReadString(), (EmailStoreDiagnosticSeverity)reader.ReadInt32(),
+        reader.ReadString(), reader.ReadString(), (OfficeDiagnosticSeverity)reader.ReadInt32(),
         ReadNullableString(reader), ReadNullableString(reader), ReadNullableInt64(reader),
         ReadNullableString(reader), ReadNullableInt64(reader), ReadNullableInt64(reader),
         (EmailDiagnosticDisposition)reader.ReadInt32(), (EmailDataLossRisk)reader.ReadInt32(),

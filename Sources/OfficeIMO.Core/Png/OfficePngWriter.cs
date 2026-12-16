@@ -24,7 +24,8 @@ public enum OfficePngCompression {
 }
 
 /// <summary>
-/// Dependency-free PNG encoder for RGBA raster images.
+/// The PNG codec: a dependency-free encoder for RGBA raster images with PNG-specific control over compression, color
+/// selection and resolution. <see cref="OfficeRasterImageEncoder"/> uses it for <see cref="OfficeImageExportFormat.Png"/>.
 /// </summary>
 public static partial class OfficePngWriter {
     private static readonly byte[] PngSignature = { 137, 80, 78, 71, 13, 10, 26, 10 };

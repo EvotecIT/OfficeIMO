@@ -33,7 +33,7 @@ Describe 'Excel image export cmdlets' {
         $result = Export-OfficeDocumentImage -Path $workbookPath -Sheet Data -Range A1:B2 -OutputPath $outputPath
 
         Test-Path -LiteralPath $outputPath | Should -BeTrue
-        $result.SavedPath | Should -Be ([System.IO.Path]::GetFullPath($outputPath))
+        $result.OutputPath | Should -Be ([System.IO.Path]::GetFullPath($outputPath))
     }
 
     It 'creates a nested output directory and reports the saved chart image path' {
@@ -54,6 +54,6 @@ Describe 'Excel image export cmdlets' {
         $result = Export-OfficeDocumentImage -Path $workbookPath -Sheet Data -Chart $script:exportChartName -OutputPath $outputPath
 
         Test-Path -LiteralPath $outputPath | Should -BeTrue
-        $result.SavedPath | Should -Be ([System.IO.Path]::GetFullPath($outputPath))
+        $result.OutputPath | Should -Be ([System.IO.Path]::GetFullPath($outputPath))
     }
 }

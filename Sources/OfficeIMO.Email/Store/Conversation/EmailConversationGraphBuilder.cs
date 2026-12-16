@@ -58,14 +58,14 @@ internal sealed class EmailConversationGraphBuilder {
                 "EMAIL_STORE_CONVERSATION_ITEM_LIMIT",
                 string.Concat("At least one item was omitted after MaxItems=",
                     _options.MaxItems.ToString(CultureInfo.InvariantCulture), "."),
-                EmailStoreDiagnosticSeverity.Warning));
+                OfficeDiagnosticSeverity.Warning));
         }
         if (_edgeLimitReached) {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_CONVERSATION_EDGE_LIMIT",
                 string.Concat("Additional links were omitted after MaxEdges=",
                     _options.MaxEdges.ToString(CultureInfo.InvariantCulture), "."),
-                EmailStoreDiagnosticSeverity.Warning));
+                OfficeDiagnosticSeverity.Warning));
         }
         bool isComplete = !itemLimitReached && !_edgeLimitReached && !_readIncomplete;
         return new EmailConversationGraph(
@@ -125,7 +125,7 @@ internal sealed class EmailConversationGraphBuilder {
                 "EMAIL_STORE_CONVERSATION_REFERENCE_LIMIT",
                 string.Concat("References exceeded MaxReferencesPerItem=",
                     _options.MaxReferencesPerItem.ToString(CultureInfo.InvariantCulture), "."),
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 reference.Id));
         }
         string? messageId = NormalizeMessageId(summary.MessageId);
@@ -216,7 +216,7 @@ internal sealed class EmailConversationGraphBuilder {
                 _diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_CONVERSATION_INDEX_PARENT_AMBIGUOUS",
                     "Multiple items published the exact parent conversation index; no parent was guessed.",
-                    EmailStoreDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     child.Node.Reference.Id));
             }
         }
@@ -310,7 +310,7 @@ internal sealed class EmailConversationGraphBuilder {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_CONVERSATION_INDEX_INVALID",
                 "ConversationIndex must contain a 22-byte root followed by zero or more 5-byte child blocks.",
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
             return null;
         }
@@ -410,7 +410,7 @@ internal sealed class EmailConversationGraphBuilder {
         Exception exception, string part) => new EmailStoreDiagnostic(
         "EMAIL_STORE_CONVERSATION_ITEM_READ",
         string.Concat("Conversation graph could not read item ", part, ": ", exception.Message),
-        EmailStoreDiagnosticSeverity.Error,
+        OfficeDiagnosticSeverity.Error,
         reference.Id);
 
     private static DateTimeOffset StateTimestamp(NodeState state) =>

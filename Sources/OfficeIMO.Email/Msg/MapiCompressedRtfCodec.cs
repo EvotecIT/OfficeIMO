@@ -51,7 +51,7 @@ internal static class MapiCompressedRtfCodec {
             if (rawSize != contentsLength) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_RTF_SIZE_MISMATCH",
                     "The uncompressed RTF content contains bytes beyond its declared raw size; they were ignored.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             }
             result = MsgBinary.Slice(source, HeaderLength, checked((int)rawSize));
             return true;
@@ -214,7 +214,7 @@ internal static class MapiCompressedRtfCodec {
     }
 
     private static void AddError(IList<EmailDiagnostic> diagnostics, string code, string message, string location) {
-        diagnostics.Add(new EmailDiagnostic(code, message, EmailDiagnosticSeverity.Error, location));
+        diagnostics.Add(new EmailDiagnostic(code, message, OfficeDiagnosticSeverity.Error, location));
     }
 
     private readonly struct Match {

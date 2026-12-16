@@ -193,7 +193,7 @@ Paragraph edits include alignment, before/after spacing, margins, first-line or
 hanging indents, explicit absolute/multiple line spacing, and ordinary left tabs.
 For native center/right paragraphs, use tab settings with
 `WithParagraphAlignment()`; the tab origin must remain `-paragraph.Margins.Left`
-and the source default interval must be retained. Use `lineHeightFactor: 1` for explicit single
+and the source default interval must be retained. Use `OfficeLineSpacing.Multiple(1)` for explicit single
 spacing. The support contract defines native units and representability limits.
 Ambiguous source definitions and unsupported directory layouts are refused. The
 [support contract](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Publisher/SUPPORT.md) defines the precise restrictions and qualified
@@ -243,7 +243,7 @@ var header = newsletter.AddMasterPage("Newsletter header");
 newsletter.AddTextFrame(header.Id, OfficeLength.Points(36), OfficeLength.Points(18),
     OfficeLength.Points(600), OfficeLength.Points(30), new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Weekly publication", 16, OfficeColor.Black,
+        new OfficeRichTextRun("Weekly publication", OfficeLength.Points(16), OfficeColor.Black,
             bold: true, fontFamily: "Arial")
     })
 });
@@ -252,7 +252,7 @@ var body = newsletter.AddTextFrame(firstPage.Id, OfficeLength.Points(36), Office
     OfficeLength.Points(300), OfficeLength.Points(160), new[] {
     new OfficeRichTextParagraph(new[] {
         new OfficeRichTextRun("A complete styled story follows its linked frames.",
-            12, OfficeColor.Black, fontFamily: "Arial")
+            OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial")
     })
 });
 var secondPage = newsletter.AddPage(header.Id);
@@ -398,7 +398,7 @@ var frame = publication.Pages[0].TextFrames[0];
 
 publication.ReplaceStoryParagraphs(frame.StoryId, new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Updated publication", 18, OfficeColor.Black,
+        new OfficeRichTextRun("Updated publication", OfficeLength.Points(18), OfficeColor.Black,
             bold: true, fontFamily: "Arial")
     })
 });
@@ -681,14 +681,14 @@ var cell = styledTable.Cells.First();
 publication.SetTableCellFillColor(styledTable.Id, cell.RowIndex,
     cell.ColumnIndex, OfficeColor.FromRgb(192, 224, 192));
 publication.SetTableBorderStyle(styledTable.Id, 0, 0, 0, styledTable.ColumnWidths.Count,
-    new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), 1));
+    new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), OfficeLength.Points(1)));
 ```
 
 ```csharp
 var table = publication.Pages[0].Tables.First(item => item.CanEditCellText);
 publication.ReplaceTableCellParagraphs(table.Id, 0, 0, new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Updated cell", 10, OfficeColor.Black,
+        new OfficeRichTextRun("Updated cell", OfficeLength.Points(10), OfficeColor.Black,
             bold: true, fontFamily: "Arial")
     })
 });
@@ -700,12 +700,12 @@ var addedTable = publication.AddTable(publication.Pages[0].Id, OfficeLength.Poin
 publication.MergeTableCells(addedTable.Id, 0, 0, rowCount: 1, columnCount: 2);
 publication.ReplaceTableCellParagraphs(addedTable.Id, 0, 0, new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Item", 10, OfficeColor.Black, fontFamily: "Arial")
+        new OfficeRichTextRun("Item", OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Arial")
     })
 });
 publication.SetTableCellFillColor(addedTable.Id, 0, 0, OfficeColor.FromRgb(192, 224, 192));
 publication.SetTableBorderStyle(addedTable.Id, 0, 0, 0, addedTable.ColumnCount,
-    new OfficeBorderSide(OfficeColor.Black, 1));
+    new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1)));
 File.WriteAllBytes("table-edited.svg", publication.ToImages(new PublisherImageExportOptions {
     Format = OfficeImageExportFormat.Svg,
     PageSelector = OfficePageSelector.Parse("1")

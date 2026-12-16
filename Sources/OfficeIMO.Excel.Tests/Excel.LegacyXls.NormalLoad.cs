@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.SourceFormat == ExcelFileFormat.Xls);
                 Assert.Equal(sourcePath, document.FilePath);
-                Assert.DoesNotContain(document.LegacyXlsImportDiagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+                Assert.DoesNotContain(document.LegacyXlsImportDiagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
                 Assert.True(document.Sheets[0].TryGetCellText(1, 1, out string? header));
                 Assert.Equal("Name", header);
 

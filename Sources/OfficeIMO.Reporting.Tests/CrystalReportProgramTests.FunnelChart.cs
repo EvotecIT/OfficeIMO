@@ -54,8 +54,8 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new ReportRectangle(16, 8, 250, 135), image.Rectangle);
         Assert.True(OfficePngReader.TryDecode(image.Bytes, out var png));
         Assert.Equal(0, png!.GetPixel(0, 0).A);
-        var earlier = WidestSegment(png, OfficeChartStyle.Default.Palette[0]);
-        var later = WidestSegment(png, OfficeChartStyle.Default.Palette[1]);
+        var earlier = WidestSegment(png, OfficeChartStyle.Default.SeriesPalette[0]);
+        var later = WidestSegment(png, OfficeChartStyle.Default.SeriesPalette[1]);
         Assert.True(earlier.Y < later.Y);
         Assert.InRange(earlier.Width, 75, 135);
         Assert.InRange((double)later.Width / earlier.Width, 2.92, 3.08);
@@ -81,7 +81,7 @@ public sealed partial class CrystalReportProgramTests {
         var zero = plan.Prepare(new ReportData { Tables = { [dataset.Name] = rows } }).Run();
         var zeroImage = Assert.Single(Assert.Single(zero.Pages).Items.OfType<PlacedReportImage>());
         Assert.True(OfficePngReader.TryDecode(zeroImage.Bytes, out png));
-        var firstColor = OfficeChartStyle.Default.Palette[0];
+        var firstColor = OfficeChartStyle.Default.SeriesPalette[0];
         Assert.Equal(0, WidestSegment(png!, firstColor).Width);
         Assert.Contains(Enumerable.Range(0, png!.Height), y => Enumerable.Range((int)(png.Width * .7), (int)(png.Width * .3))
             .Any(x => png.GetPixel(x, y).Equals(firstColor)));
@@ -104,9 +104,18 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void FunnelWidthsAndLabelsIgnoreCartesianAxisSettings() {
-        var ordinary = Render(new OfficeChartLayout(showDataLabels: true, showDataLabelValues: true, showLegend: false));
-        var bounded = Render(new OfficeChartLayout(showDataLabels: true, showDataLabelValues: true, showLegend: false, verticalAxisMaximum: 2)
-            .WithDataLabelsOverMaximum(false).WithLogarithmicValueAxes(null, 10).WithReversedValueAxes(false, true));
+        var ordinary = Render(new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true });
+        var bounded = Render(new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            VerticalAxisMaximum = 2,
+            ShowDataLabelsOverMaximum = false,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10,
+            ReverseHorizontalValueAxis = false,
+            ReverseVerticalValueAxis = true
+        });
 
         Assert.Equal(new[] { "10", "20" }, LabelText(ordinary));
         Assert.Equal(LabelText(ordinary), LabelText(bounded));
@@ -115,9 +124,13 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(stages, Geometry(bounded));
 
         static OfficeDrawing Render(OfficeChartLayout layout) =>
-            OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Stages", null, OfficeChartType.Funnel,
-                new OfficeChartData(["Quoted", "Confirmed"], [new OfficeSeries("Orders", [10, 20])]),
-                OfficeLength.Points(270), OfficeLength.Points(135), OfficeChartStyle.Default, layout), useMinimumCanvas: false);
+            OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Funnel, new OfficeChartData(["Quoted", "Confirmed"], [new OfficeSeries("Orders", [10, 20])])) {
+                Name = "Stages",
+                Width = OfficeLength.Points(270),
+                Height = OfficeLength.Points(135),
+                Style = OfficeChartStyle.Default,
+                Layout = layout
+            }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
 
         static string[] LabelText(OfficeDrawing drawing) => drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToArray();
 
@@ -128,11 +141,14 @@ public sealed partial class CrystalReportProgramTests {
 
     [Fact]
     public void FunnelZeroStageUsesTheAuthoredLabelBackgroundForContrast() {
-        var snapshot = new OfficeChartSnapshot("Stages", null, OfficeChartType.Funnel,
-            new OfficeChartData(["Quoted"], [new OfficeSeries("Orders", [0])]),
-            OfficeLength.Points(270), OfficeLength.Points(135), new OfficeChartStyle(dataLabelFillColor: OfficeColor.Black),
-            new OfficeChartLayout(showDataLabels: true, showDataLabelValues: true, showLegend: false));
-        var drawing = OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false);
+        var snapshot = new OfficeChartSnapshot(OfficeChartType.Funnel, new OfficeChartData(["Quoted"], [new OfficeSeries("Orders", [0])])) {
+            Name = "Stages",
+            Width = OfficeLength.Points(270),
+            Height = OfficeLength.Points(135),
+            Style = new OfficeChartStyle() { DataLabelFillColor = OfficeColor.Black },
+            Layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true }
+        };
+        var drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
         Assert.DoesNotContain(drawing.Shapes, placement => placement.Shape.Kind == OfficeShapeKind.Polygon);
         Assert.Contains(drawing.Shapes, placement => placement.Shape.FillColor == OfficeColor.Black);
         var label = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>());

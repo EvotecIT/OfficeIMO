@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
                     if (!cellValidationNoticeAdded) {
                         report.Add(
-                            TranslationSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "CellValidations",
                             "List, whole-number, decimal, date, and text-length Excel data validations compile into native Google Sheets range validation rules without materializing empty target cells.");
                         cellValidationNoticeAdded = true;
@@ -93,7 +93,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
                 if (!cellValidationNoticeAdded) {
                     report.Add(
-                        TranslationSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "CellValidations",
                         "List, whole-number, decimal, date, and text-length Excel data validations now compile into native Google Sheets cell validation rules for populated and empty target cells within explicit ranges.");
                     cellValidationNoticeAdded = true;

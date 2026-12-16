@@ -246,7 +246,7 @@ public sealed partial class PowerPointDocument {
                     "image/x-pcx" => ".pcx",
                     "image/x-icon" => ".ico",
                     "image/jp2" => ".jp2",
-                    _ => OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromMimeType(type))
+                    _ => OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromContentType(type))
                 };
                 if (extension.Length < 2) return false;
                 part = Allocate("/ppt/media/image", extension, type, allowUnnumbered: true);

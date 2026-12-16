@@ -5,10 +5,10 @@ namespace OfficeIMO.Tests;
 
 public sealed class DrawingRichTextGrowthTests {
     [Theory]
-    [InlineData(OfficeTextAlignment.Left)]
-    [InlineData(OfficeTextAlignment.Center)]
-    [InlineData(OfficeTextAlignment.Right)]
-    public void NaturalWidthContainsAlignedInkAcrossDrawingCopies(OfficeTextAlignment alignment) {
+    [InlineData(OfficeAlignment.Left)]
+    [InlineData(OfficeAlignment.Center)]
+    [InlineData(OfficeAlignment.Right)]
+    public void NaturalWidthContainsAlignedInkAcrossDrawingCopies(OfficeAlignment alignment) {
         var paragraphs = new[] { Paragraph("ABCD", alignment) };
         var metrics = Metrics();
         double width = OfficeDrawingTextLayout.RequiredParagraphFrameWidth(paragraphs, metrics, default);
@@ -27,12 +27,12 @@ public sealed class DrawingRichTextGrowthTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Left, OfficeTextAreaAlignment.FullWidth, 0, 45)]
-    [InlineData(OfficeTextAlignment.Center, OfficeTextAreaAlignment.FullWidth, -7.5, 37.5)]
-    [InlineData(OfficeTextAlignment.Right, OfficeTextAreaAlignment.FullWidth, -15, 30)]
-    [InlineData(OfficeTextAlignment.Left, OfficeTextAreaAlignment.Center, -7.5, 37.5)]
-    [InlineData(OfficeTextAlignment.Left, OfficeTextAreaAlignment.Right, -15, 30)]
-    public void CappedUnwrappedInkRetainsParagraphAndAreaAnchor(OfficeTextAlignment alignment,
+    [InlineData(OfficeAlignment.Left, OfficeTextAreaAlignment.FullWidth, 0, 45)]
+    [InlineData(OfficeAlignment.Center, OfficeTextAreaAlignment.FullWidth, -7.5, 37.5)]
+    [InlineData(OfficeAlignment.Right, OfficeTextAreaAlignment.FullWidth, -15, 30)]
+    [InlineData(OfficeAlignment.Left, OfficeTextAreaAlignment.Center, -7.5, 37.5)]
+    [InlineData(OfficeAlignment.Left, OfficeTextAreaAlignment.Right, -15, 30)]
+    public void CappedUnwrappedInkRetainsParagraphAndAreaAnchor(OfficeAlignment alignment,
         OfficeTextAreaAlignment area, double expectedLeft, double expectedRight) {
         var drawing = new OfficeDrawing(30, 24).AddRichTextParagraphs(new[] { Paragraph("ABCD", alignment) },
             0, 0, 30, 24, area, wrapText: false);
@@ -49,7 +49,7 @@ public sealed class DrawingRichTextGrowthTests {
 
     [Fact]
     public void WrappedJustificationReservesInkBeforeDistributingWhitespace() {
-        var drawing = new OfficeDrawing(65, 100).AddRichTextParagraphs(new[] { Paragraph("AB CD EF GH", OfficeTextAlignment.Justify) },
+        var drawing = new OfficeDrawing(65, 100).AddRichTextParagraphs(new[] { Paragraph("AB CD EF GH", OfficeAlignment.Justify) },
             0, 0, 65, 100);
         var text = Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>()); text.NormalizeHorizontalPaint = true;
         var metrics = Metrics(); var layout = OfficeDrawingTextLayout.CreateWithMetrics(text, 65, 100, metrics);
@@ -67,7 +67,7 @@ public sealed class DrawingRichTextGrowthTests {
             (body, _, _, _) => (trailing || body?.StartsWith("f", StringComparison.Ordinal) != true ? 0D : -3D,
                 (body?.Length ?? 0) * 10D + (trailing && body?.EndsWith("f", StringComparison.Ordinal) == true ? 3D : 0D)));
         // The interior f has no bearing at either unwrapped outer edge.
-        var paragraphs = new[] { Paragraph("A f Z", trailing ? OfficeTextAlignment.Right : OfficeTextAlignment.Left) };
+        var paragraphs = new[] { Paragraph("A f Z", trailing ? OfficeAlignment.Right : OfficeAlignment.Left) };
         double natural = OfficeDrawingTextLayout.RequiredParagraphFrameWidth(paragraphs, metrics, default);
         Assert.Equal(50, natural);
         var drawing = new OfficeDrawing(20, 100).AddRichTextParagraphs(paragraphs, 0, 0, 20, 100);
@@ -84,8 +84,8 @@ public sealed class DrawingRichTextGrowthTests {
         Assert.Equal(complete.Lines[0].OffsetX, shortFrame.Lines[0].OffsetX);
     }
 
-    private static OfficeRichTextParagraph Paragraph(string body, OfficeTextAlignment alignment) =>
-        new(new[] { new OfficeRichTextRun(body, 12, OfficeColor.Black) }, alignment);
+    private static OfficeRichTextParagraph Paragraph(string body, OfficeAlignment alignment) =>
+        new(new[] { new OfficeRichTextRun(body, OfficeLength.Points(12), OfficeColor.Black) }, alignment);
 
     private static OfficeDrawingTextMetrics Metrics() => new((text, _, _, _) => (text?.Length ?? 0) * 10D,
         (_, _, _, _) => new OfficeTextPaintBounds(-8, 2),

@@ -45,8 +45,8 @@ internal static class EpubPdfExport {
         var diagnostics = new List<OfficeDiagnostic>();
         foreach (EpubDiagnostic diagnostic in book.Diagnostics) {
             OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
-                EpubDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                EpubDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                 _ => OfficeDiagnosticSeverity.Information
             };
             diagnostics.Add(new OfficeDiagnostic(diagnostic.Code, severity, diagnostic.Message, diagnostic.Path, "OfficeIMO.Epub",
@@ -67,8 +67,8 @@ internal static class EpubPdfExport {
         foreach ((string? chapter, PdfConversionReport report) in reports) {
             foreach (PdfConversionWarning warning in report.Warnings) {
                 OfficeDiagnosticSeverity severity = warning.Severity switch {
-                    PdfConversionWarningSeverity.Error => OfficeDiagnosticSeverity.Error,
-                    PdfConversionWarningSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                     _ => OfficeDiagnosticSeverity.Information
                 };
                 string location = chapter == null ? warning.Source : chapter + ": " + warning.Source;

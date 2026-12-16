@@ -62,7 +62,7 @@ public sealed class MsgMalformedInputTests {
 
         Assert.Equal("survives", result.Document.Subject);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MSG_NAMEID_GUID_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class MsgMalformedInputTests {
         Assert.Equal("standard data survives", result.Document.Subject);
         Assert.Contains(result.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MSG_NAMEID_PROPERTY_INDEX_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]

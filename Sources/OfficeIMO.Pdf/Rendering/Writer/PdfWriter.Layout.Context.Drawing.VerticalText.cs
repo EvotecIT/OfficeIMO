@@ -11,7 +11,7 @@ internal static partial class PdfWriter {
             IOfficeTextShapingProvider? provider = currentOpts.TextShapingProviderSnapshot;
             if (provider == null || (_suppressCanvasAccessibilityWrappers && !_suppressCanvasActualTextChildren) ||
                 text.WrapText || text.ShrinkToFit || text.HasPadding ||
-                text.HasParagraphIndent || text.Alignment != OfficeTextAlignment.Center ||
+                text.HasParagraphIndent || text.Alignment != OfficeAlignment.Center ||
                 text.VerticalAlignment != OfficeTextVerticalAlignment.Top ||
                 text.Font.IsUnderline || text.Font.IsStrikethrough ||
                 text.UnderlineStyle != OfficeTextDecorationStyle.None ||

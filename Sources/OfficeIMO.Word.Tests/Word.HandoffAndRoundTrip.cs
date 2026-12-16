@@ -114,7 +114,7 @@ public partial class Word {
     public void HandoffAndRoundTrip_SplitFinalSectionInheritsHeaderWithoutBodySectionProperties() {
         using var fixture = WordDocument.Create();
         _ = fixture.PageSetup.Header;
-        fixture.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("Inherited header");
+        fixture.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Inherited header");
         fixture.AddParagraph("First section");
         fixture.AddSection();
         fixture.AddParagraph("Final section");
@@ -141,7 +141,7 @@ public partial class Word {
             Assert.Equal(2, pieces.Count);
             using var reopened = WordDocument.Load(new MemoryStream(pieces[1].ToBytes()));
             Assert.Equal("Final section", Assert.Single(reopened.Paragraphs).Text);
-            WordHeader? header = Assert.Single(reopened.Sections).PageSetup.GetHeader(WordHeaderFooterType.Default);
+            WordHeader? header = Assert.Single(reopened.Sections).PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
             Assert.NotNull(header);
             Assert.Equal("Inherited header", Assert.Single(header!.Paragraphs).Text);
         } finally {

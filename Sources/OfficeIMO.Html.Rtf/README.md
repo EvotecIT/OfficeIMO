@@ -28,7 +28,7 @@ For a page meant for print review, select the print profile and a style:
 
 ```csharp
 string reviewHtml = rtf.ToHtml(
-    new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.Report });
+    new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeHtmlStyle.Report });
 ```
 
 The default options publish untrusted RTF safely: a complete, styled page without private metadata or embedded images, and only web and mail links. Set `ImageExportMode = OfficeImageExportMode.Embedded` to include images. `CreateRoundTripProfile()` emits a complete HTML document with trusted private metadata and embedded payloads for editable HTML/RTF workflows. The document shell retains resource tables and document-level settings; set `DocumentOutput.Shell = OfficeHtmlShell.Fragment` when the consumer requires a fragment. No profile enables script execution or remote browser behavior. `DocumentOutput` also sets the title, language, stylesheet delivery and newlines. Conversion results retain per-construct preserved, simplified, omitted, and rejected diagnostics.

@@ -7,7 +7,7 @@ public class DrawingRichTextParagraphIndentTests {
     [Fact]
     public void OriginalPublicConstructorRemainsAvailableToCompiledConsumers() {
         Assert.NotNull(typeof(OfficeRichTextRun).GetConstructor(new[] {
-            typeof(string), typeof(double), typeof(OfficeColor), typeof(bool), typeof(bool), typeof(bool),
+            typeof(string), typeof(OfficeLength), typeof(OfficeColor), typeof(bool), typeof(bool), typeof(bool),
             typeof(string), typeof(bool), typeof(OfficeColor?), typeof(OfficeTextDecorationStyle),
             typeof(OfficeTextDecorationStyle), typeof(OfficeTextBaseline)
         }));
@@ -16,8 +16,8 @@ public class DrawingRichTextParagraphIndentTests {
     [Fact]
     public void IndentationOnTheRunAfterAHardBreakAppliesToThatParagraph() {
         var runs = new[] {
-            new OfficeRichTextRun("Plain\n", 12D, OfficeColor.Black),
-            new OfficeRichTextRun("Indented content", 12D, OfficeColor.Black)
+            new OfficeRichTextRun("Plain\n", OfficeLength.Points(12D), OfficeColor.Black),
+            new OfficeRichTextRun("Indented content", OfficeLength.Points(12D), OfficeColor.Black)
                 .WithParagraphIndent(new OfficeTextParagraphIndent(24D, 36D))
         };
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(runs,
@@ -31,7 +31,7 @@ public class DrawingRichTextParagraphIndentTests {
     [Fact]
     public void UnwrappedShrinkToFitIncludesAndScalesParagraphIndentation() {
         var runs = new[] {
-            new OfficeRichTextRun("123456789", 10D, OfficeColor.Black)
+            new OfficeRichTextRun("123456789", OfficeLength.Points(10D), OfficeColor.Black)
                 .WithParagraphIndent(OfficeTextParagraphIndent.FirstLine(20D))
         };
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(runs,
@@ -48,11 +48,11 @@ public class DrawingRichTextParagraphIndentTests {
     [Fact]
     public void MixedParagraphIndentsSurviveDrawingCloneAndLayout() {
         var runs = new[] {
-            new OfficeRichTextRun("Plain\n", 12D, OfficeColor.Black),
-            new OfficeRichTextRun("\n", 12D, OfficeColor.Black).WithParagraphIndent(new OfficeTextParagraphIndent(24D, 36D)),
-            new OfficeRichTextRun("Marker wrapped content\n", 12D, OfficeColor.Black),
-            new OfficeRichTextRun("\n", 12D, OfficeColor.Black).WithParagraphIndent(new OfficeTextParagraphIndent(48D, 48D)),
-            new OfficeRichTextRun("Markerless", 12D, OfficeColor.Black)
+            new OfficeRichTextRun("Plain\n", OfficeLength.Points(12D), OfficeColor.Black),
+            new OfficeRichTextRun("\n", OfficeLength.Points(12D), OfficeColor.Black).WithParagraphIndent(new OfficeTextParagraphIndent(24D, 36D)),
+            new OfficeRichTextRun("Marker wrapped content\n", OfficeLength.Points(12D), OfficeColor.Black),
+            new OfficeRichTextRun("\n", OfficeLength.Points(12D), OfficeColor.Black).WithParagraphIndent(new OfficeTextParagraphIndent(48D, 48D)),
+            new OfficeRichTextRun("Markerless", OfficeLength.Points(12D), OfficeColor.Black)
         };
         OfficeDrawingRichText text = new OfficeDrawingRichText(runs, 0D, 0D, 180D, 140D).Clone();
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(text.Runs,

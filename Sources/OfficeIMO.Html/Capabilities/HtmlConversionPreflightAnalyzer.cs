@@ -25,7 +25,7 @@ internal static class HtmlConversionPreflightAnalyzer {
                 ComponentName,
                 omitted ? HtmlConversionDiagnosticCodes.ContentOmitted : HtmlConversionDiagnosticCodes.ContentApproximated,
                 feature + " is predicted to be " + (omitted ? "omitted" : "approximated") + " by the " + target + " target.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source: evidence.Location?.Selector,
                 detail: "target=" + target + "; feature=" + feature + "; occurrences=" + evidence.Count,
                 lossKind: omitted ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation,

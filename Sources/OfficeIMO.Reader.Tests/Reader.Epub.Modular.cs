@@ -316,7 +316,7 @@ public sealed partial class ReaderEpubModularTests {
             Assert.All(document.Chapters, chapter => Assert.False(string.IsNullOrWhiteSpace(chapter.Text)));
             Assert.Contains(document.Diagnostics, diagnostic =>
                 diagnostic.Code == "epub.chapter.raw-html-total-limit" &&
-                diagnostic.Severity == EpubDiagnosticSeverity.Warning);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         } finally {
             if (File.Exists(epubPath)) File.Delete(epubPath);
         }

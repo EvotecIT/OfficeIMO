@@ -423,9 +423,9 @@ public sealed class ReaderEmailStoreModularTests {
             Assert.True(result.Succeeded);
             Assert.Contains(result.StoreDiagnostics,
                 diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID" &&
-                    diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(result.ItemDiagnostics,
-                diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(result.StoreDiagnostics.Count + result.ItemDiagnostics.Count,
                 result.Diagnostics.Count);
         } finally {

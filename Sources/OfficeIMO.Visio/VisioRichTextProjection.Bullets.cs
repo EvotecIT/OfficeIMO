@@ -31,7 +31,7 @@ internal sealed partial class VisioRichTextProjection {
         }
         distance *= scale;
         if (!Finite(distance) || !Finite(position + distance)) return false;
-        double size = firstRun.FontSize;
+        double size = firstRun.FontSize.ToPoints();
         if (Cell(row, "BulletFontSize") != null) {
             if (!TryParagraphNumber(row, "BulletFontSize", out double nativeSize)) return false;
             // Native inches for absolute sizes; negative cached values are ratios (−1 = 100%).
@@ -53,7 +53,7 @@ internal sealed partial class VisioRichTextProjection {
                 }
             } else if (font != null) family = Font(font, document, family);
         }
-        var run = new OfficeRichTextRun(text, size, firstRun.Color, firstRun.Bold, firstRun.Italic, fontFamily: family);
+        var run = new OfficeRichTextRun(text, OfficeLength.Points(size), firstRun.Color, firstRun.Bold, firstRun.Italic, fontFamily: family);
         label = OfficeTextParagraphLabel.AtPosition(run, position, textPosition: position + distance);
         return true;
     }

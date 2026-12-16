@@ -448,7 +448,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(9D, margin.Font.Size, 3);
         Assert.True((margin.Font.Style & OfficeFontStyle.Italic) != 0);
         Assert.Equal(OfficeColor.Red, margin.Color);
-        Assert.Equal(OfficeTextAlignment.Right, margin.Alignment);
+        Assert.Equal(OfficeAlignment.Right, margin.Alignment);
     }
 
     [Fact]
@@ -654,7 +654,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(margin.Font.IsBold);
         Assert.True(margin.Font.IsItalic);
         Assert.Equal(OfficeColor.Blue, margin.Color);
-        Assert.Equal(OfficeTextAlignment.Right, margin.Alignment);
+        Assert.Equal(OfficeAlignment.Right, margin.Alignment);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.PageMarginContentUnsupported);
     }
 

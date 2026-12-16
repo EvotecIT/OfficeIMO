@@ -89,8 +89,7 @@ public sealed partial class HtmlRenderingTests {
         long decodedBytes = long.Parse(loaded.Detail!.Split('=')[2], System.Globalization.CultureInfo.InvariantCulture);
         long fontBudget = decodedBytes;
         if (!face!.Program.IsOpenTypeCff
-            && OfficeTrueTypeFont.TryLoadFontFamily("math", out string? sourcePath) != null
-            && sourcePath != null) {
+            && OfficeTrueTypeFont.TryLoadFontFamily("math")?.SourcePath is string sourcePath) {
             fontBudget = Math.Max(fontBudget, new FileInfo(sourcePath).Length);
         }
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='40'>"

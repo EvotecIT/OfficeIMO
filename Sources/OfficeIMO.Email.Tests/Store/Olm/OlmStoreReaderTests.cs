@@ -143,7 +143,7 @@ public sealed class OlmStoreReaderTests {
         EmailStoreReadResult result = Read(archive);
 
         Assert.Equal(1, result.Store.ItemCount);
-        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID" && diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+        Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_OLM_XML_INVALID" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

@@ -71,7 +71,7 @@ public partial class PowerPointImageExportTests {
 
     private static OfficeRasterImage ReadSvgOutput(OfficeImageExportResult result) {
         Assert.Equal(OfficeImageExportFormat.Svg, result.Format);
-        Assert.True(OfficeSvgDrawingReader.TryRead(result.Bytes, out OfficeDrawing? drawing, out int unsupportedFeatures),
+        Assert.True(OfficeSvgDrawingReader.TryRead(result.Bytes, null, out OfficeDrawing? drawing, out int unsupportedFeatures),
             "Exported SVG must be readable by the shared SVG reader.");
         Assert.Equal(0, unsupportedFeatures);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!, result.Width / drawing!.Width, OfficeColor.White);

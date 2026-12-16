@@ -307,7 +307,7 @@ public static partial class ExcelHtmlConverterExtensions {
                 "OfficeIMO.Excel.Html",
                 HtmlConversionDiagnosticCodes.ContentOmitted,
                 "Worksheet '" + sheetName + "' exported " + exportedColumns.ToString(CultureInfo.InvariantCulture) + " of " + totalColumns.ToString(CultureInfo.InvariantCulture) + " used columns.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "excel:sheet:" + sheetName + ":columns",
                 lossKind: OfficeConversionLossKind.Omission));
             body.Append("<p class=\"officeimo-diagnostic\">Columns truncated: ")
@@ -321,7 +321,7 @@ public static partial class ExcelHtmlConverterExtensions {
                 "OfficeIMO.Excel.Html",
                 HtmlConversionDiagnosticCodes.ContentOmitted,
                 "Worksheet '" + sheetName + "' exported " + exportedRows.ToString(CultureInfo.InvariantCulture) + " of " + totalRows.ToString(CultureInfo.InvariantCulture) + " used rows.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "excel:sheet:" + sheetName + ":rows",
                 lossKind: OfficeConversionLossKind.Omission));
             body.Append("<p class=\"officeimo-diagnostic\">Rows truncated: ")
@@ -549,7 +549,7 @@ public static partial class ExcelHtmlConverterExtensions {
                     "OfficeIMO.Excel.Html",
                     HtmlConversionDiagnosticCodes.ContentOmitted,
                     "Chart data snapshot for '" + label + "' was unavailable; semantic chart data was omitted.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "excel:chart:" + chart.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                     lossKind: OfficeConversionLossKind.Omission));
                 body.Append("<div class=\"officeimo-diagnostic\">Chart data snapshot unavailable; visual review may still render drawing geometry.</div>");
@@ -570,7 +570,7 @@ public static partial class ExcelHtmlConverterExtensions {
                 "OfficeIMO.Excel.Html",
                 HtmlConversionDiagnosticCodes.ContentOmitted,
                 "Chart '" + label + "' could not be drawn; its data table is shown instead.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "excel:chart:" + chart.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                 lossKind: OfficeConversionLossKind.Approximation));
             return false;
@@ -732,7 +732,7 @@ public static partial class ExcelHtmlConverterExtensions {
                     "OfficeIMO.Excel.Html",
                     HtmlConversionDiagnosticCodes.ContentOmitted,
                     "Image bytes for '" + label + "' were unavailable and the image preview was omitted.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "excel:image:" + image.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                     lossKind: OfficeConversionLossKind.Omission));
             }
@@ -797,8 +797,8 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("<div class=\"officeimo-visual-page\" data-officeimo-visual-owner=\"OfficeIMO.Core\">");
         body.Append(svg);
         body.Append("</div>");
-        foreach (IGrouping<string, OfficeImageExportDiagnostic> group in result.Diagnostics.GroupBy(CreateDiagnosticGroupKey)) {
-            OfficeImageExportDiagnostic diagnostic = group.First();
+        foreach (IGrouping<string, OfficeDiagnostic> group in result.Diagnostics.GroupBy(CreateDiagnosticGroupKey)) {
+            OfficeDiagnostic diagnostic = group.First();
             int count = group.Count();
             diagnostics.Add(ToHtmlDiagnostic(diagnostic, count));
             body.Append("<p class=\"officeimo-diagnostic\">")

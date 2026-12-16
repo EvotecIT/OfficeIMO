@@ -18,7 +18,7 @@ public static partial class ExcelHtmlConverterExtensions {
                 "OfficeIMO.Excel.Html",
                 HtmlConversionDiagnosticCodes.ExcelPivotReviewApproximated,
                 "Pivot table '" + pivot.Name + "' was exported as inert review metadata; refresh, drill, caches, slicers, and timelines remain native workbook behavior.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "excel:pivot:" + pivot.Name,
                 lossKind: OfficeConversionLossKind.Approximation));
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-feature=\"pivot-table\" data-officeimo-pivot-name=\"")

@@ -1389,7 +1389,7 @@ namespace OfficeIMO.Tests {
                 item.Code == "font-family-substitution" &&
                 item.Details.TryGetValue("fontFamily", out string? family) &&
                 family == sourceFamily);
-            Assert.Equal(PdfConversionWarningSeverity.Information, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
             Assert.Equal(targetFamily, diagnostic.Details["resolvedFontFamily"]);
             Assert.Equal(bool.TrueString, diagnostic.Details["plannedSubstitution"]);
             Assert.False(diagnostic.Details.ContainsKey("fallbackSlot"));
@@ -1721,13 +1721,11 @@ namespace OfficeIMO.Tests {
                 new OfficeIMO.Drawing.OfficeFontFaceCollection()
                     .Add(
                         "Scoped Metric",
-                        CreateFontWithLineMetrics(800, -200, 'A'),
-                        OfficeIMO.Drawing.OfficeFontStyle.Regular,
+                        CreateFontWithLineMetrics(800, -200, 'A'), OfficeFontFaceDescriptor.FromStyle(OfficeIMO.Drawing.OfficeFontStyle.Regular),
                         onlyA)
                     .Add(
                         "Scoped Metric",
-                        CreateFontWithLineMetrics(1200, -400, 'B'),
-                        OfficeIMO.Drawing.OfficeFontStyle.Regular,
+                        CreateFontWithLineMetrics(1200, -400, 'B'), OfficeFontFaceDescriptor.FromStyle(OfficeIMO.Drawing.OfficeFontStyle.Regular),
                         onlyB));
             var saveOptions = new WordPdfExportOptions()
                 .RenderingProfile(profile);

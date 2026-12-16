@@ -349,7 +349,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void ReportUnsupportedGridValue(string source, string detail) {
-        _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridValueUnsupported, "A grid property value used a deterministic fallback.", HtmlDiagnosticSeverity.Warning, source, detail);
+        _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridValueUnsupported, "A grid property value used a deterministic fallback.", OfficeDiagnosticSeverity.Warning, source, detail);
     }
 
     private enum GridTrackKind {

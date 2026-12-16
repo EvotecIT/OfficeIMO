@@ -16,7 +16,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Creates a trusted editable round-trip export with document structure and private review metadata enabled.
         /// </summary>
-        public static WordHtmlExportOptions CreateDocumentRoundTripProfile(OfficeVisualThemeKind style = OfficeVisualThemeKind.Report) =>
+        public static WordHtmlExportOptions CreateDocumentRoundTripProfile(OfficeHtmlStyle style = OfficeHtmlStyle.Report) =>
             new WordHtmlExportOptions {
                 ExportProfile = WordHtmlExportProfile.DocumentRoundTrip,
                 Style = style,
@@ -33,7 +33,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Creates a print-oriented review export with section, header, footer, and generated print styling.
         /// </summary>
-        public static WordHtmlExportOptions CreatePrintReviewProfile(OfficeVisualThemeKind style = OfficeVisualThemeKind.WordLike) =>
+        public static WordHtmlExportOptions CreatePrintReviewProfile(OfficeHtmlStyle style = OfficeHtmlStyle.WordLike) =>
             new WordHtmlExportOptions {
                 ExportProfile = WordHtmlExportProfile.PrintReview,
                 Style = style,
@@ -60,7 +60,7 @@ namespace OfficeIMO.Word.Html {
         /// Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on. For a semantic document
         /// without a <see cref="Theme"/>, WordLike leaves tables as the Word document formats them; the other styles format them too.
         /// </summary>
-        public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.WordLike;
+        public OfficeHtmlStyle Style { get; set; } = OfficeHtmlStyle.WordLike;
 
         /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
         public OfficeTheme? Theme { get; set; }
@@ -300,7 +300,7 @@ namespace OfficeIMO.Word.Html {
             RejectCulture("Word to HTML");
             if (Progress != null) throw new ArgumentException("Word to HTML reports no progress, so Progress must stay null.", nameof(Progress));
             if (!Enum.IsDefined(typeof(WordHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
-            if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+            if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
             if (ImageExportMode is not (OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded or OfficeImageExportMode.Files))
                 throw new ArgumentOutOfRangeException(nameof(ImageExportMode), ImageExportMode, "Word to HTML writes images as Auto, Embedded or Files.");
             if (MaxDocumentElements < 1) throw new ArgumentOutOfRangeException(nameof(MaxDocumentElements));

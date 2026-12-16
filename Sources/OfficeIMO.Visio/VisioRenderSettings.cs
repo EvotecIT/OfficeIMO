@@ -17,7 +17,7 @@ namespace OfficeIMO.Visio {
         internal bool ResolveConnectorLabelOverlaps { get; set; } = true;
         internal int Supersampling { get; set; } = 3;
         internal IOfficeRasterImageCodec? ImageCodec { get; set; }
-        internal ICollection<OfficeImageExportDiagnostic>? ImageDiagnostics { get; set; }
+        internal ICollection<OfficeDiagnostic>? ImageDiagnostics { get; set; }
         internal string? ImageDiagnosticSource { get; set; }
     }
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.Visio {
         internal bool ResolveConnectorLabelOverlaps { get; set; } = true;
         internal bool IncludeXmlDeclaration { get; set; }
         internal IOfficeRasterImageCodec? ImageCodec { get; set; }
-        internal ICollection<OfficeImageExportDiagnostic>? ImageDiagnostics { get; set; }
+        internal ICollection<OfficeDiagnostic>? ImageDiagnostics { get; set; }
         internal string? ImageDiagnosticSource { get; set; }
         internal CancellationToken CancellationToken { get; set; }
     }

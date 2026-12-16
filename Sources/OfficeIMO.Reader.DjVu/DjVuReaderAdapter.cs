@@ -68,12 +68,13 @@ internal static class DjVuReaderAdapter {
 
     /// <summary>Encodes one page image as PNG within the remaining allowance.</summary>
     private static byte[] EncodePage(OfficeRasterImage image, long maximumBytes, PageImageTime? time, CancellationToken token) {
-        if (time == null) return OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, null, maximumBytes, token);
+        var options = new OfficeRasterEncodingOptions { MaxEncodedBytes = maximumBytes };
+        if (time == null) return OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, token);
         TimeSpan remaining = time.Remaining(token);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(remaining);
         try {
-            return time.Charge(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, null, maximumBytes, deadline.Token));
+            return time.Charge(() => OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options, deadline.Token));
         } catch (OperationCanceledException exception) when (!token.IsCancellationRequested && deadline.IsCancellationRequested) {
             throw time.Exceeded(exception);
         }
@@ -143,7 +144,7 @@ internal static class DjVuReaderAdapter {
             metadata.Add(new OfficeDocumentMetadataEntry { Id = "djvu-page-" + page.Number + "-text-status", Category = "djvu", Name = "stored-text-status", Value = text.Status.ToString(), ValueType = "string", SourceObjectId = page.Id, Location = location });
             metadata.Add(new OfficeDocumentMetadataEntry { Id = "djvu-page-" + page.Number + "-rotation", Category = "djvu", Name = "source-rotation-degrees", Value = page.Rotation.ToString(CultureInfo.InvariantCulture), ValueType = "number", SourceObjectId = page.Id, Location = location });
             if (text.Status == DjVuTextStatus.Corrupt) diagnostics.Add(new OfficeDocumentDiagnostic {
-                Code = "djvu.text.corrupt", Message = text.Diagnostic ?? "Stored DjVu text is corrupt.", Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Code = "djvu.text.corrupt", Message = text.Diagnostic ?? "Stored DjVu text is corrupt.", Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Parsing, Source = "OfficeIMO.DjVu", IsRecoverable = true, Location = location });
             OfficeDocumentAsset? asset = null;
             if (options.ImageMode == ReaderDjVuImageMode.AllPages || options.ImageMode == ReaderDjVuImageMode.MissingTextPages && missing) {
@@ -173,7 +174,7 @@ internal static class DjVuReaderAdapter {
                     Region = new OfficeDocumentRegion { Width = page.DisplayWidth * 72.0 / page.Dpi, Height = page.DisplayHeight * 72.0 / page.Dpi } };
                 assets.Add(asset);
                 foreach (var diagnostic in rendered.Diagnostics) diagnostics.Add(new OfficeDocumentDiagnostic { Code = diagnostic.Code, Message = diagnostic.Message,
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning, Category = OfficeDocumentDiagnosticCategory.Content, Source = "OfficeIMO.DjVu", IsRecoverable = true, Location = location });
+                    Severity = OfficeDiagnosticSeverity.Warning, Category = OfficeDocumentDiagnosticCategory.Content, Source = "OfficeIMO.DjVu", IsRecoverable = true, Location = location });
             }
             OfficeDocumentOcrCandidate? candidate = null;
             if (missing) {
@@ -195,7 +196,7 @@ internal static class DjVuReaderAdapter {
                 DestinationPageNumber = bookmark.PageNumber, Location = new ReaderLocation { Path = source.Path, SourceBlockKind = "outline" } });
         }
         if (document.BookmarkDiagnostic != null) diagnostics.Add(new OfficeDocumentDiagnostic { Code = "djvu.outline.corrupt",
-            Message = document.BookmarkDiagnostic, Severity = OfficeDocumentDiagnosticSeverity.Warning,
+            Message = document.BookmarkDiagnostic, Severity = OfficeDiagnosticSeverity.Warning,
             Category = OfficeDocumentDiagnosticCategory.Parsing, Source = "OfficeIMO.DjVu", IsRecoverable = true });
         var result = DocumentReaderEngine.CreateRichDocumentResult(chunks, ReaderInputKind.DjVu, source,
             new[] { "officeimo.djvu.stored-text", "officeimo.djvu.pages", "officeimo.djvu.display-geometry" }, blocks, Array.Empty<ReaderTable>(), pages, assets, links);

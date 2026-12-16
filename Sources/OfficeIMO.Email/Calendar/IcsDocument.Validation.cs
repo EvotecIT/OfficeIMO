@@ -14,13 +14,13 @@ public sealed partial class IcsDocument {
         if (_calendars.Count == 0) {
             issues.Add(new ContentLineValidationIssue("ICAL_ROOT_REQUIRED",
                 "The iCalendar document must contain at least one VCALENDAR root.",
-                ContentLineValidationSeverity.Error, "VCALENDAR"));
+                OfficeDiagnosticSeverity.Error, "VCALENDAR"));
         }
         foreach (ContentLineComponent calendar in _calendars) {
             if (!string.Equals(calendar.Name, "VCALENDAR", StringComparison.OrdinalIgnoreCase)) {
                 issues.Add(new ContentLineValidationIssue("ICAL_ROOT_INVALID",
                     "Every iCalendar document root must be VCALENDAR.",
-                    ContentLineValidationSeverity.Error, calendar.Name));
+                    OfficeDiagnosticSeverity.Error, calendar.Name));
             }
             var definedTimeZones = new HashSet<string>(StringComparer.Ordinal);
             ValidatePropertyGroups(calendar, issues);
@@ -34,7 +34,7 @@ public sealed partial class IcsDocument {
             ContentLineProperty? version = calendar.GetFirstProperty("VERSION");
             if (version != null && !string.Equals(version.Value, "2.0", StringComparison.Ordinal)) {
                 issues.Add(Issue("ICAL_VERSION_UNSUPPORTED", "VCALENDAR VERSION must be 2.0.",
-                    ContentLineValidationSeverity.Error, calendar, version));
+                    OfficeDiagnosticSeverity.Error, calendar, version));
             }
             foreach (ContentLineComponent timeZone in calendar.Components.Where(component =>
                 string.Equals(component.Name, "VTIMEZONE", StringComparison.OrdinalIgnoreCase))) {
@@ -43,7 +43,7 @@ public sealed partial class IcsDocument {
                         !definedTimeZones.Add(timeZoneId.Value)) {
                         issues.Add(Issue("ICAL_TIMEZONE_ID_DUPLICATE",
                             "VTIMEZONE TZID must be unique within one VCALENDAR.",
-                            ContentLineValidationSeverity.Error, timeZone, timeZoneId));
+                            OfficeDiagnosticSeverity.Error, timeZone, timeZoneId));
                     }
                 }
             }
@@ -65,13 +65,13 @@ public sealed partial class IcsDocument {
         if (depth > ContentLineComponent.MaxTraversalDepth) {
             issues.Add(Issue("ICAL_COMPONENT_DEPTH_EXCEEDED",
                 "The mutable iCalendar component graph exceeds the supported nesting depth.",
-                ContentLineValidationSeverity.Error, component));
+                OfficeDiagnosticSeverity.Error, component));
             return;
         }
         if (!active.Add(component)) {
             issues.Add(Issue("ICAL_COMPONENT_GRAPH_CYCLE",
                 "The mutable iCalendar component graph contains a cycle.",
-                ContentLineValidationSeverity.Error, component));
+                OfficeDiagnosticSeverity.Error, component));
             return;
         }
         try {
@@ -90,7 +90,7 @@ public sealed partial class IcsDocument {
                     if (string.IsNullOrWhiteSpace(timeZoneId.Value)) {
                         issues.Add(Issue("ICAL_TIMEZONE_ID_INVALID",
                             "VTIMEZONE TZID must contain a non-empty identifier.",
-                            ContentLineValidationSeverity.Error, component, timeZoneId));
+                            OfficeDiagnosticSeverity.Error, component, timeZoneId));
                     }
                 }
                 if (!component.Components.Any(child =>
@@ -98,7 +98,7 @@ public sealed partial class IcsDocument {
                     string.Equals(child.Name, "DAYLIGHT", StringComparison.OrdinalIgnoreCase))) {
                     issues.Add(Issue("ICAL_TIMEZONE_OBSERVANCE_REQUIRED",
                         "VTIMEZONE requires at least one STANDARD or DAYLIGHT observance.",
-                        ContentLineValidationSeverity.Error, component));
+                        OfficeDiagnosticSeverity.Error, component));
                 }
             } else if (name == "VALARM") {
                 ValidateSingle(component, "ACTION", required: true, issues);
@@ -116,7 +116,7 @@ public sealed partial class IcsDocument {
                     ValidateSingle(component, "SUMMARY", required: true, issues);
                     if (!component.GetProperties("ATTENDEE").Any())
                         issues.Add(Issue("ICAL_ALARM_ATTENDEE_REQUIRED", "An EMAIL VALARM requires ATTENDEE.",
-                            ContentLineValidationSeverity.Error, component, propertyName: "ATTENDEE"));
+                            OfficeDiagnosticSeverity.Error, component, propertyName: "ATTENDEE"));
                 }
             }
 
@@ -136,25 +136,25 @@ public sealed partial class IcsDocument {
                         if (!seenParts.Add(part.Name) && reportedDuplicateParts.Add(part.Name)) {
                             issues.Add(Issue("ICAL_RRULE_PART_DUPLICATE",
                                 "RRULE " + part.Name.ToUpperInvariant() + " must not occur more than once.",
-                                ContentLineValidationSeverity.Error, component, ruleProperty));
+                                OfficeDiagnosticSeverity.Error, component, ruleProperty));
                         }
                     }
                     if (!RecurrenceFrequencies.Contains(rule.Frequency!))
                         issues.Add(Issue("ICAL_RRULE_FREQUENCY_INVALID", "RRULE FREQ is not a registered frequency.",
-                            ContentLineValidationSeverity.Error, component, ruleProperty));
+                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
                     if (rule.GetValue("COUNT") != null && rule.GetValue("UNTIL") != null)
                         issues.Add(Issue("ICAL_RRULE_COUNT_UNTIL_CONFLICT", "RRULE cannot contain both COUNT and UNTIL.",
-                            ContentLineValidationSeverity.Error, component, ruleProperty));
+                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
                     if (rule.GetValue("COUNT") != null && !rule.Count.HasValue)
                         issues.Add(Issue("ICAL_RRULE_COUNT_INVALID", "RRULE COUNT must be a positive integer.",
-                            ContentLineValidationSeverity.Error, component, ruleProperty));
+                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
                     if (rule.GetValue("INTERVAL") != null && !rule.Interval.HasValue)
                         issues.Add(Issue("ICAL_RRULE_INTERVAL_INVALID", "RRULE INTERVAL must be a positive integer.",
-                            ContentLineValidationSeverity.Error, component, ruleProperty));
+                            OfficeDiagnosticSeverity.Error, component, ruleProperty));
                     ValidateRegisteredRecurrenceParts(component, ruleProperty, rule, issues);
                     ValidateRecurrenceUntil(component, ruleProperty, rule, issues);
                 } catch (FormatException exception) {
-                    issues.Add(Issue("ICAL_RRULE_INVALID", exception.Message, ContentLineValidationSeverity.Error,
+                    issues.Add(Issue("ICAL_RRULE_INVALID", exception.Message, OfficeDiagnosticSeverity.Error,
                         component, ruleProperty));
                 }
             }
@@ -183,14 +183,14 @@ public sealed partial class IcsDocument {
                     }
                     if (!valid) {
                         issues.Add(Issue("ICAL_TEMPORAL_VALUE_INVALID", "The temporal property value is invalid.",
-                            ContentLineValidationSeverity.Error, component, property));
+                            OfficeDiagnosticSeverity.Error, component, property));
                     } else if (temporalName == "EXDATE") {
                         ValidateExceptionDateRepresentation(component, property, issues);
                     } else if (UtcTimestampPropertyNames.Contains(temporalName) &&
                                temporalValue.Kind != IcsTemporalValueKind.UtcDateTime) {
                         issues.Add(Issue("ICAL_TEMPORAL_VALUE_UTC_REQUIRED",
                             temporalName + " must contain a UTC DATE-TIME value.",
-                            ContentLineValidationSeverity.Error, component, property));
+                            OfficeDiagnosticSeverity.Error, component, property));
                     }
                 }
             }
@@ -231,7 +231,7 @@ public sealed partial class IcsDocument {
             if (identifiers.Add(identifier.Value)) continue;
             issues.Add(Issue("ICAL_COMPONENT_UID_DUPLICATE",
                 "Primary calendar components without RECURRENCE-ID must not reuse a UID within one VCALENDAR.",
-                ContentLineValidationSeverity.Error, component, identifier));
+                OfficeDiagnosticSeverity.Error, component, identifier));
         }
     }
 
@@ -253,7 +253,7 @@ public sealed partial class IcsDocument {
             string message = name == "VALARM"
                 ? "VALARM must be nested in VEVENT or VTODO."
                 : name + " is nested under an invalid parent component.";
-            issues.Add(Issue(code, message, ContentLineValidationSeverity.Error, component));
+            issues.Add(Issue(code, message, OfficeDiagnosticSeverity.Error, component));
         }
     }
 
@@ -302,7 +302,7 @@ public sealed partial class IcsDocument {
             if (IsValidUtcOffset(property.Value)) continue;
             issues.Add(Issue("ICAL_TIMEZONE_OFFSET_INVALID",
                 propertyName + " must contain an RFC 5545 UTC-OFFSET value.",
-                ContentLineValidationSeverity.Error, component, property));
+                OfficeDiagnosticSeverity.Error, component, property));
         }
     }
 
@@ -332,7 +332,7 @@ public sealed partial class IcsDocument {
         if (startIsDate != endpointIsDate) {
             issues.Add(Issue("ICAL_TEMPORAL_ENDPOINT_TYPE_MISMATCH",
                 endpointName + " must use the same DATE or DATE-TIME value type as DTSTART.",
-                ContentLineValidationSeverity.Error, component, endpointProperty));
+                OfficeDiagnosticSeverity.Error, component, endpointProperty));
             return;
         }
 
@@ -341,7 +341,7 @@ public sealed partial class IcsDocument {
         if (startIsUtc != endpointIsUtc) {
             issues.Add(Issue("ICAL_TEMPORAL_ENDPOINT_REPRESENTATION_MISMATCH",
                 endpointName + " must use UTC if and only if DTSTART uses UTC.",
-                ContentLineValidationSeverity.Error, component, endpointProperty));
+                OfficeDiagnosticSeverity.Error, component, endpointProperty));
             return;
         }
 
@@ -351,7 +351,7 @@ public sealed partial class IcsDocument {
         if (comparable && endpoint.CompareClockTo(start) <= 0) {
             issues.Add(Issue("ICAL_TEMPORAL_ENDPOINT_ORDER_INVALID",
                 endpointName + " must be later than DTSTART.",
-                ContentLineValidationSeverity.Error, component, endpointProperty));
+                OfficeDiagnosticSeverity.Error, component, endpointProperty));
         }
     }
 
@@ -366,7 +366,7 @@ public sealed partial class IcsDocument {
                     string.IsNullOrWhiteSpace(parameter.Values[0]))) {
                     issues.Add(Issue("ICAL_PARAMETER_CARDINALITY",
                         "TZID must occur at most once and contain exactly one non-empty value.",
-                        ContentLineValidationSeverity.Error, component, property));
+                        OfficeDiagnosticSeverity.Error, component, property));
                 }
                 foreach (ContentLineParameter timeZone in timeZones) {
                     foreach (string timeZoneId in timeZone.Values) {
@@ -374,7 +374,7 @@ public sealed partial class IcsDocument {
                         if (!definedTimeZones.Contains(timeZoneId))
                             issues.Add(Issue("ICAL_TIMEZONE_DEFINITION_MISSING",
                                 "TZID '" + timeZoneId + "' has no matching VTIMEZONE definition in this VCALENDAR.",
-                                ContentLineValidationSeverity.Warning, component, property));
+                                OfficeDiagnosticSeverity.Warning, component, property));
                     }
                 }
             }
@@ -422,7 +422,7 @@ public sealed partial class IcsDocument {
         if (!TryParseRecurrenceUntil(untilText, out IcsTemporalValue until)) {
             issues.Add(Issue("ICAL_RRULE_UNTIL_INVALID",
                 "RRULE UNTIL must contain a valid DATE or DATE-TIME value.",
-                ContentLineValidationSeverity.Error, component, ruleProperty));
+                OfficeDiagnosticSeverity.Error, component, ruleProperty));
             return;
         }
 
@@ -442,7 +442,7 @@ public sealed partial class IcsDocument {
         if (until.Kind != expectedKind) {
             issues.Add(Issue("ICAL_RRULE_UNTIL_TYPE_MISMATCH",
                 "RRULE UNTIL must use the DATE or DATE-TIME form required by DTSTART.",
-                ContentLineValidationSeverity.Error, component, ruleProperty));
+                OfficeDiagnosticSeverity.Error, component, ruleProperty));
         }
     }
 
@@ -482,7 +482,7 @@ public sealed partial class IcsDocument {
             if (!valid) {
                 issues.Add(Issue("ICAL_ALARM_TRIGGER_INVALID",
                     "VALARM TRIGGER must contain a duration or a UTC DATE-TIME value.",
-                    ContentLineValidationSeverity.Error, component, trigger));
+                    OfficeDiagnosticSeverity.Error, component, trigger));
             }
         }
     }
@@ -495,7 +495,7 @@ public sealed partial class IcsDocument {
             if (parent.GetFirstProperty("DTSTART") == null) {
                 issues.Add(Issue("ICAL_ALARM_TRIGGER_START_REQUIRED",
                     "A START-relative VALARM TRIGGER requires DTSTART on its parent component.",
-                    ContentLineValidationSeverity.Error, alarm, trigger));
+                    OfficeDiagnosticSeverity.Error, alarm, trigger));
             }
             return;
         }
@@ -508,7 +508,7 @@ public sealed partial class IcsDocument {
         if (!hasExplicitEnd && !hasDerivedEnd) {
             issues.Add(Issue("ICAL_ALARM_TRIGGER_END_REQUIRED",
                 "An END-relative VALARM TRIGGER requires an explicit end or DTSTART with DURATION on its parent component.",
-                ContentLineValidationSeverity.Error, alarm, trigger));
+                OfficeDiagnosticSeverity.Error, alarm, trigger));
         }
     }
 
@@ -523,7 +523,7 @@ public sealed partial class IcsDocument {
             string missingProperty = durations.Length > 0 ? "REPEAT" : "DURATION";
             issues.Add(Issue("ICAL_ALARM_REPEAT_PAIR_REQUIRED",
                 "VALARM DURATION and REPEAT must occur together.",
-                ContentLineValidationSeverity.Error, component, propertyName: missingProperty));
+                OfficeDiagnosticSeverity.Error, component, propertyName: missingProperty));
         }
 
         foreach (ContentLineProperty duration in durations) {
@@ -532,7 +532,7 @@ public sealed partial class IcsDocument {
             if (hasForbiddenValueParameter || !ValidatePositiveDuration(duration.Value)) {
                 issues.Add(Issue("ICAL_ALARM_DURATION_INVALID",
                     "VALARM DURATION must contain a positive RFC duration and cannot declare VALUE.",
-                    ContentLineValidationSeverity.Error, component, duration));
+                    OfficeDiagnosticSeverity.Error, component, duration));
             }
         }
 
@@ -545,7 +545,7 @@ public sealed partial class IcsDocument {
             if (hasForbiddenValueParameter || !validInteger) {
                 issues.Add(Issue("ICAL_ALARM_REPEAT_INVALID",
                     "VALARM REPEAT must contain a non-negative integer and cannot declare VALUE.",
-                    ContentLineValidationSeverity.Error, component, repeat));
+                    OfficeDiagnosticSeverity.Error, component, repeat));
             }
         }
     }
@@ -555,7 +555,7 @@ public sealed partial class IcsDocument {
         ContentLineProperty[] durations = component.GetProperties("DURATION").ToArray();
         if (durations.Length > 1) {
             issues.Add(Issue("ICAL_PROPERTY_CARDINALITY", "DURATION must not occur more than once.",
-                ContentLineValidationSeverity.Error, component, durations[1]));
+                OfficeDiagnosticSeverity.Error, component, durations[1]));
         }
         if (durations.Length > 0) {
             string componentName = component.Name.ToUpperInvariant();
@@ -564,12 +564,12 @@ public sealed partial class IcsDocument {
                 issues.Add(Issue("ICAL_DURATION_END_CONFLICT",
                     component.Name + " cannot contain both DURATION and " +
                     (componentName == "VEVENT" ? "DTEND." : "DUE."),
-                    ContentLineValidationSeverity.Error, component, durations[0]));
+                    OfficeDiagnosticSeverity.Error, component, durations[0]));
             }
             if (componentName == "VTODO" && component.GetFirstProperty("DTSTART") == null) {
                 issues.Add(Issue("ICAL_DURATION_START_REQUIRED",
                     "VTODO DURATION requires DTSTART.",
-                    ContentLineValidationSeverity.Error, component, durations[0]));
+                    OfficeDiagnosticSeverity.Error, component, durations[0]));
             }
         }
         foreach (ContentLineProperty duration in durations) {
@@ -578,7 +578,7 @@ public sealed partial class IcsDocument {
             if (hasForbiddenValueParameter || !ValidatePositiveDuration(duration.Value)) {
                 issues.Add(Issue("ICAL_DURATION_INVALID",
                     component.Name + " DURATION must contain a positive RFC duration and cannot declare VALUE.",
-                    ContentLineValidationSeverity.Error, component, duration));
+                    OfficeDiagnosticSeverity.Error, component, duration));
             }
             ContentLineProperty? startProperty = component.GetFirstProperty("DTSTART");
             if (startProperty != null &&
@@ -586,7 +586,7 @@ public sealed partial class IcsDocument {
                 start.Kind == IcsTemporalValueKind.Date && duration.Value.IndexOf('T') >= 0) {
                 issues.Add(Issue("ICAL_DURATION_DATE_START_INVALID",
                     component.Name + " with a DATE DTSTART requires a day- or week-based DURATION.",
-                    ContentLineValidationSeverity.Error, component, duration));
+                    OfficeDiagnosticSeverity.Error, component, duration));
             }
         }
     }
@@ -676,10 +676,10 @@ public sealed partial class IcsDocument {
         ContentLineProperty[] properties = component.GetProperties(propertyName).ToArray();
         if (required && properties.Length == 0)
             issues.Add(Issue("ICAL_PROPERTY_REQUIRED", propertyName + " is required.",
-                ContentLineValidationSeverity.Error, component, propertyName: propertyName));
+                OfficeDiagnosticSeverity.Error, component, propertyName: propertyName));
         if (properties.Length > 1)
             issues.Add(Issue("ICAL_PROPERTY_CARDINALITY", propertyName + " must not occur more than once.",
-                ContentLineValidationSeverity.Error, component, properties[1]));
+                OfficeDiagnosticSeverity.Error, component, properties[1]));
     }
 
     private static void ValidateUniqueIdentifierValues(ContentLineComponent component,
@@ -687,7 +687,7 @@ public sealed partial class IcsDocument {
         foreach (ContentLineProperty identifier in component.GetProperties("UID")) {
             if (!string.IsNullOrWhiteSpace(identifier.Value)) continue;
             issues.Add(Issue("ICAL_UID_INVALID", "UID must contain a non-empty globally unique identifier.",
-                ContentLineValidationSeverity.Error, component, identifier));
+                OfficeDiagnosticSeverity.Error, component, identifier));
         }
     }
 
@@ -697,12 +697,12 @@ public sealed partial class IcsDocument {
             if (string.IsNullOrEmpty(property.Group)) continue;
             issues.Add(Issue("ICAL_PROPERTY_GROUP_FORBIDDEN",
                 "iCalendar properties cannot use vCard-style group prefixes.",
-                ContentLineValidationSeverity.Error, component, property));
+                OfficeDiagnosticSeverity.Error, component, property));
         }
     }
 
     private static ContentLineValidationIssue Issue(string code, string message,
-        ContentLineValidationSeverity severity, ContentLineComponent component,
+        OfficeDiagnosticSeverity severity, ContentLineComponent component,
         ContentLineProperty? property = null, string? propertyName = null) =>
         new ContentLineValidationIssue(code, message, severity, component.Name,
             property?.Name ?? propertyName);

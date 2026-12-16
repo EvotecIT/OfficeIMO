@@ -43,7 +43,7 @@ public sealed class WordChartProjectionReviewClosureTests {
     public void Snapshot_RejectsNondefaultScatterAxisSides(bool xAxis) {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Scatter,            new OfficeChartData(new[] { "A", "B" }, new[] {
-                new OfficeSeries("Values", new[] { 3D, 4D }, new[] { 1D, 2D })
+                new OfficeSeries("Values", new[] { 3D, 4D }) { XValues = new[] { 1D, 2D } }
             }));
         Assert.True(chart.TryGetOfficeSnapshot(out _));
         WordChartXml.Edit(document, chart, space => {
@@ -58,8 +58,11 @@ public sealed class WordChartProjectionReviewClosureTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.ColumnClustered,            new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Primary", new[] { 3D, 4D }),
-                new OfficeSeries("Secondary", new[] { 5D, 6D }, null, null, null, true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Secondary", new[] { 5D, 6D }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             }));
         static C.ValueAxis Secondary(C.ChartSpace space) => space.Descendants<C.ValueAxis>()
             .Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right);

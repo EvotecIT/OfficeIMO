@@ -32,7 +32,7 @@ public sealed class HtmlDiagnosticReport : IReadOnlyList<HtmlDiagnostic> {
     /// <summary>
     /// Indicates whether any captured diagnostic has error severity.
     /// </summary>
-    public bool HasErrors => _diagnostics.Any(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
+    public bool HasErrors => _diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>
     /// Adds an existing diagnostic instance to the report.
@@ -64,7 +64,7 @@ public sealed class HtmlDiagnosticReport : IReadOnlyList<HtmlDiagnostic> {
         string component,
         string code,
         string message,
-        HtmlDiagnosticSeverity severity = HtmlDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         string? source = null,
         string? detail = null,
         OfficeConversionLossKind lossKind = OfficeConversionLossKind.None) {
@@ -85,7 +85,7 @@ public sealed class HtmlDiagnosticReport : IReadOnlyList<HtmlDiagnostic> {
         string component,
         string code,
         string message,
-        HtmlDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string? source,
         string? detail,
         OfficeConversionLossKind lossKind,

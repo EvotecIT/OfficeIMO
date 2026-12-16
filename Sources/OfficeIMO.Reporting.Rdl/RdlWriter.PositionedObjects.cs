@@ -373,7 +373,7 @@ internal sealed partial class RdlWriter {
                 data = png;
                 mime = "image/png";
             } else if (info.Format is OfficeImageFormat.Png or OfficeImageFormat.Jpeg) {
-                mime = info.MimeType;
+                mime = info.ContentType;
             } else {
                 throw new ReportException("RDL_EXPORT_CRYSTAL_IMAGE", name, "The Crystal picture has no qualified RDL image encoding.");
             }

@@ -38,7 +38,7 @@ public partial class InvoiceStandardsTests {
             ? "<schema xmlns='http://purl.oclc.org/dsdl/schematron' queryBinding='xslt2'><pattern><rule context='Invoice'><assert id='test' test='true()'>ok</assert></rule></pattern></schema>"
             : "<xsl:stylesheet xmlns:xsl='http://www.w3.org/1999/XSL/Transform' version='2.0'><xsl:template match='/'><schematron-output xmlns='http://purl.oclc.org/dsdl/svrl'><fired-rule context='Invoice'/></schematron-output></xsl:template></xsl:stylesheet>");
         IReadOnlyList<InvoiceDiagnostic> diagnostics = await runner.RunAsync(Encoding.UTF8.GetBytes("<Invoice/>"), source, compile,
-            new Dictionary<string, InvoiceDiagnosticSeverity>(), CancellationToken.None,
+            new Dictionary<string, OfficeDiagnosticSeverity>(), CancellationToken.None,
             ruleProcessStarted: () => { foreach (string path in System.IO.Directory.EnumerateFiles(runtime.Directory, "*.jar", SearchOption.AllDirectories)) File.WriteAllText(path, "changed after verification"); });
         Assert.Empty(diagnostics);
     }

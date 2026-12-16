@@ -8,8 +8,8 @@ public partial class WordSection {
     private const int WStory = OfficeXmlNamespaces.WordprocessingML;
     private bool _ownedStoriesLoaded;
 
-    internal bool HasRunningStoryReference(string element, WordHeaderFooterType kind) {
-        string token = kind is WordHeaderFooterType.First ? "first" : kind is WordHeaderFooterType.Even ? "even" : "default";
+    internal bool HasRunningStoryReference(string element, OfficeHeaderFooterKind kind) {
+        string token = kind is OfficeHeaderFooterKind.First ? "first" : kind is OfficeHeaderFooterKind.Even ? "even" : "default";
         foreach (OfficeXmlNode reference in SectionNode.Children(WStory, element)) {
             if (reference.Attribute(WStory, "type") == token) return true;
         }

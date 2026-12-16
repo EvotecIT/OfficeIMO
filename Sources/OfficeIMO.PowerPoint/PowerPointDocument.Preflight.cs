@@ -126,7 +126,7 @@ namespace OfficeIMO.PowerPoint {
             // A horizontal or vertical line has no extent across its direction; only a line without length is invalid.
             bool line = IsLineGeometry(shape);
             if (line ? bounds.Width.ToEmus() <= 0L && bounds.Height.ToEmus() <= 0L : bounds.Width.ToEmus() <= 0L || bounds.Height.ToEmus() <= 0L) {
-                findings.Add(CreateFinding(PowerPointDeckPreflightSeverity.Error, "layout-invalid-bounds",
+                findings.Add(CreateFinding(OfficeDiagnosticSeverity.Error, "layout-invalid-bounds",
                     "Shape has a non-positive width or height.", slideIndex, shapeIndex, shape, bounds));
                 return;
             }
@@ -143,7 +143,7 @@ namespace OfficeIMO.PowerPoint {
                 if (allowedDecorativeBleed) {
                     return;
                 }
-                findings.Add(CreateFinding(PowerPointDeckPreflightSeverity.Error, "layout-shape-off-slide",
+                findings.Add(CreateFinding(OfficeDiagnosticSeverity.Error, "layout-shape-off-slide",
                     "Shape extends beyond its slide or group canvas.", slideIndex, shapeIndex, shape, bounds));
             }
         }
@@ -157,7 +157,7 @@ namespace OfficeIMO.PowerPoint {
 
             if (textBox.Width.ToPoints() <= 0D || textBox.Height.ToPoints() <= 0D) return;
             double authoredFontSize = ResolveFontSize(textBox, options.DefaultFontSize.ToPoints());
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             // Inspect the same paragraph flow, native fitting and mixed-run metrics used
             // by image/PDF export instead of a second plain-text wrapping approximation.
             // With PDF text measurement selected, the fonts are the ones PDF export measures with.
@@ -176,13 +176,13 @@ namespace OfficeIMO.PowerPoint {
 
             if (options.DetectTextOverflow && clipped &&
                 textBox.TextAutoFit != PowerPointTextAutoFit.Shape) {
-                findings.Add(CreateFinding(PowerPointDeckPreflightSeverity.Error, "text-clipped",
+                findings.Add(CreateFinding(OfficeDiagnosticSeverity.Error, "text-clipped",
                     "Measured text does not fit inside the authored text box.", slideIndex, shapeIndex, textBox,
                     textBox.Bounds, resolvedFontSize));
             }
 
             if (options.DetectUnreadableFontReduction && resolvedFontSize < options.MinimumReadableFontSize.ToPoints()) {
-                findings.Add(CreateFinding(PowerPointDeckPreflightSeverity.Warning, "text-unreadable-font-reduction",
+                findings.Add(CreateFinding(OfficeDiagnosticSeverity.Warning, "text-unreadable-font-reduction",
                     "Text fit resolves to " + resolvedFontSize.ToString("0.##", CultureInfo.InvariantCulture) +
                     " pt, below the configured " +
                     options.MinimumReadableFontSize.ToPoints().ToString("0.##", CultureInfo.InvariantCulture) +
@@ -221,14 +221,14 @@ namespace OfficeIMO.PowerPoint {
             IList<PowerPointDeckPreflightFinding> findings) {
             try {
                 if (string.IsNullOrWhiteSpace(picture.ContentType)) {
-                    findings.Add(CreateFinding(PowerPointDeckPreflightSeverity.Error, "asset-missing-image-part",
+                    findings.Add(CreateFinding(OfficeDiagnosticSeverity.Error, "asset-missing-image-part",
                         "Picture does not resolve to an embedded image part.", slideIndex, shapeIndex, picture,
                         picture.Bounds));
                 }
             } catch (Exception exception) when (exception is ArgumentOutOfRangeException ||
                                                 exception is KeyNotFoundException ||
                                                 exception is InvalidOperationException) {
-                findings.Add(CreateFinding(PowerPointDeckPreflightSeverity.Error, "asset-broken-image-relationship",
+                findings.Add(CreateFinding(OfficeDiagnosticSeverity.Error, "asset-broken-image-relationship",
                     "Picture relationship cannot be resolved: " + exception.Message, slideIndex, shapeIndex,
                     picture, picture.Bounds));
             }
@@ -271,7 +271,7 @@ namespace OfficeIMO.PowerPoint {
                     string rightLabel = string.IsNullOrWhiteSpace(right.Name)
                         ? "shape " + rightIndex.ToString(CultureInfo.InvariantCulture)
                         : "'" + right.Name + "'";
-                    findings.Add(CreateFinding(PowerPointDeckPreflightSeverity.Warning, "layout-shape-collision",
+                    findings.Add(CreateFinding(OfficeDiagnosticSeverity.Warning, "layout-shape-collision",
                         "Shape significantly overlaps " + rightLabel + ".", slideIndex,
                         containingShapeIndex ?? leftIndex, left,
                         leftBounds));
@@ -293,32 +293,32 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
                 bool spacingReported = false;
                 for (int index = 0; index < snapshot.Diagnostics.Count; index++) {
-                    OfficeImageExportDiagnostic diagnostic = snapshot.Diagnostics[index];
-                    PowerPointDeckPreflightSeverity severity = diagnostic.Severity switch {
-                        OfficeImageExportDiagnosticSeverity.Error => PowerPointDeckPreflightSeverity.Error,
-                        OfficeImageExportDiagnosticSeverity.Warning => PowerPointDeckPreflightSeverity.Warning,
-                        _ => PowerPointDeckPreflightSeverity.Info
+                    OfficeDiagnostic diagnostic = snapshot.Diagnostics[index];
+                    OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
+                        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                        _ => OfficeDiagnosticSeverity.Information
                     };
                     // Tracking is kept in the file; only the preview approximates it. That says nothing about the
                     // deck, so it is reported once per slide as information rather than once per text frame.
                     if (diagnostic.Code == "powerpoint-character-spacing-approximated") {
                         if (spacingReported) continue;
                         spacingReported = true;
-                        severity = PowerPointDeckPreflightSeverity.Info;
+                        severity = OfficeDiagnosticSeverity.Information;
                     }
                     findings.Add(new PowerPointDeckPreflightFinding(severity,
                         "VisualSnapshot." + diagnostic.Code, diagnostic.Message, slideIndex,
-                        shapeName: diagnostic.Source));
+                        shapeName: diagnostic.Location));
                 }
             } catch (Exception exception) when (exception is ArgumentException ||
                                                 exception is InvalidOperationException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } ||
                                                 exception is NotSupportedException) {
-                findings.Add(new PowerPointDeckPreflightFinding(PowerPointDeckPreflightSeverity.Error,
+                findings.Add(new PowerPointDeckPreflightFinding(OfficeDiagnosticSeverity.Error,
                     "visual-snapshot-failed", "Shared visual snapshot failed: " + exception.Message, slideIndex));
             }
         }
 
-        private static PowerPointDeckPreflightFinding CreateFinding(PowerPointDeckPreflightSeverity severity,
+        private static PowerPointDeckPreflightFinding CreateFinding(OfficeDiagnosticSeverity severity,
             string code, string message, int slideIndex, int shapeIndex, PowerPointShape shape,
             PowerPointLayoutBox bounds, double? resolvedFontSize = null) =>
             new PowerPointDeckPreflightFinding(severity, code, message, slideIndex, shapeIndex, shape.Id,

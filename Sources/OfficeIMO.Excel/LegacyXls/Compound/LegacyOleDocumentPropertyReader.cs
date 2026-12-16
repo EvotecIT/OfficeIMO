@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
             workbook.MutableUnsupportedFeatures.Add(feature);
             if (options.ReportUnsupportedContent) {
                 workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     feature.Code,
                     feature.Description,
                     detailCode: feature.DetailCode));
@@ -219,7 +219,7 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
 
         private static void AddPropertyWarning(LegacyXlsWorkbook workbook, string streamName, Exception exception) {
             workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "xls-ole-properties-unreadable",
                 string.Format(CultureInfo.InvariantCulture, "The OLE document property stream '{0}' could not be read. {1}", streamName, exception.Message)));
         }

@@ -9,6 +9,8 @@ internal static class OfficeTextDecorationGeometry {
     public static OfficeShape CreateHorizontalBand(double width, double thickness,
         OfficeTextDecorationStyle style, OfficeColor color) {
         int commandCount = GetCommandCount(width, thickness, style);
+        thickness *= OfficeTextDecorationStyles.ThicknessScale(style);
+        style = OfficeTextDecorationStyles.Pattern(style);
         double height = style == OfficeTextDecorationStyle.Double || style == OfficeTextDecorationStyle.Wavy ? thickness * 3D : thickness;
         var commands = new List<OfficePathCommand>(commandCount);
         if (style == OfficeTextDecorationStyle.Single || style == OfficeTextDecorationStyle.Double) {
@@ -45,8 +47,10 @@ internal static class OfficeTextDecorationGeometry {
             throw new ArgumentOutOfRangeException(nameof(width));
         if (double.IsNaN(thickness) || double.IsInfinity(thickness) || thickness <= 0D)
             throw new ArgumentOutOfRangeException(nameof(thickness));
-        if (!Enum.IsDefined(typeof(OfficeTextDecorationStyle), style) || style == OfficeTextDecorationStyle.None || style == OfficeTextDecorationStyle.Words)
+        if (!OfficeTextDecorationStyles.IsDefined(style) || style == OfficeTextDecorationStyle.None || style == OfficeTextDecorationStyle.Words)
             throw new ArgumentOutOfRangeException(nameof(style));
+        thickness *= OfficeTextDecorationStyles.ThicknessScale(style);
+        style = OfficeTextDecorationStyles.Pattern(style);
         double height = style == OfficeTextDecorationStyle.Double || style == OfficeTextDecorationStyle.Wavy ? thickness * 3D : thickness;
         if (double.IsInfinity(height) || double.IsInfinity(thickness * 6D))
             throw new ArgumentOutOfRangeException(nameof(thickness));

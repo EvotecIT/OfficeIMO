@@ -67,6 +67,6 @@ public sealed class PublisherMasterContentTests {
     private static uint[] Owned(PublisherPage page) => page.Shapes.Select(shape => shape.Id).Concat(page.Pictures.Select(picture => picture.Id))
         .Concat(page.TextFrames.Select(frame => frame.Id)).Distinct().ToArray();
     private static OfficeRichTextParagraph[] Paragraph(string text) => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 18, OfficeColor.Black, fontFamily: "Arial") })
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(18), OfficeColor.Black, fontFamily: "Arial") })
     };
 }

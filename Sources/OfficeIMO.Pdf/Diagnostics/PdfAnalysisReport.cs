@@ -55,11 +55,11 @@ public sealed class PdfAnalysisReport {
 
     /// <summary>True when the analysis found an error-level diagnostic.</summary>
     public bool HasErrors => Diagnostics.Findings.Any(
-        static finding => finding.Severity == PdfDiagnosticSeverity.Error);
+        static finding => finding.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>True when the analysis found a warning-level diagnostic.</summary>
     public bool HasWarnings => Diagnostics.Findings.Any(
-        static finding => finding.Severity == PdfDiagnosticSeverity.Warning);
+        static finding => finding.Severity == OfficeDiagnosticSeverity.Warning);
 
     /// <summary>
     /// True when the PDF is readable and has no error-level diagnostic.

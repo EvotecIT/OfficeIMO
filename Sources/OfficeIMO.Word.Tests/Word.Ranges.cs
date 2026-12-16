@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
                 Assert.Empty(document.ValidateDocument());
                 Assert.Equal("Order 34/12 shipped", WordPartXml.Body(document).Elements<Paragraph>().First().InnerText);
                 Assert.Equal("Cell 78/56", document.Tables[0].Rows[0].Cells[0].Paragraphs[0].Xml().InnerText);
-                Assert.Contains("Header 12/90", document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs.Select(p => p.Xml().InnerText));
+                Assert.Contains("Header 12/90", document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs.Select(p => p.Xml().InnerText));
                 Assert.Contains("Note 22/11", document.FootNotes.Select(note => string.Concat(note.Paragraphs!.Select(p => p.Xml().InnerText).Distinct())));
             }
         }
@@ -358,7 +358,7 @@ namespace OfficeIMO.Tests {
                 WordRange section = document.Find("This is 1").Ranges.Single();
                 Assert.Throws<InvalidOperationException>(() => page.ExtendTo(section).Replace("x"));
                 // Word does not allow comments in headers.
-                WordParagraph header = document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default)!.Paragraphs.First(p => p.Text.Length > 0);
+                WordParagraph header = document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs.First(p => p.Text.Length > 0);
                 Assert.Throws<InvalidOperationException>(() => header.GetRange().AddComment("A", "A", "x"));
 
                 Assert.Equal(before, WordPartXml.Body(document).InnerText);

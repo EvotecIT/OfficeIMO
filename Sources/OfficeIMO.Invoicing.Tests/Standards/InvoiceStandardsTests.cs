@@ -95,7 +95,7 @@ public partial class InvoiceStandardsTests {
         InvoiceValidationReport report = await new InvoiceValidator(Bundle(), Runner()).ValidateAsync(xml, InvoiceSpecificationRelease.En16931_1_3_16);
         Assert.Equal(schemaErrors ? InvoiceValidationStatus.Invalid : InvoiceValidationStatus.Passed, report.SchemaStatus);
         Assert.Equal(schemaErrors ? InvoiceValidationStatus.NotRun : InvoiceValidationStatus.Invalid, report.BusinessRulesStatus);
-        Assert.Contains(report.Diagnostics, d => d.Code == "INV-DIAGNOSTICS-TRUNCATED" && d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(report.Diagnostics, d => d.Code == "INV-DIAGNOSTICS-TRUNCATED" && d.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(report.Diagnostics, d => d.Code == "INV-SCHEMA-ENGINE" || d.Code == "INV-RULES-ENGINE");
         Assert.InRange(report.Diagnostics.Count, 1, 1000);
     }

@@ -17,7 +17,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             AddReportNoticeOnce(
                 report,
-                TranslationSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "Lists",
                 "A Word list item did not expose an ordered-vs-bulleted classification, so Google Docs export currently falls back to a bullet preset for that paragraph.");
 
@@ -53,14 +53,14 @@ namespace OfficeIMO.Word.GoogleDocs {
                 case "ODDPAGE":
                     AddReportNoticeOnce(
                         report,
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "SectionBreaks",
                         "Word even-page and odd-page section breaks currently fall back to Google Docs NEXT_PAGE section breaks.");
                     return "NEXT_PAGE";
                 default:
                     AddReportNoticeOnce(
                         report,
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "SectionBreaks",
                         $"Word section break type '{sectionBreakType}' is not mapped directly yet, so Google Docs export currently falls back to NEXT_PAGE.");
                     return "NEXT_PAGE";
@@ -418,7 +418,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 if (hasDifferentPaperSize) {
                     AddReportNoticeOnce(
                         batch.Report,
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "SectionLayout",
                         "Google Docs uses one document-wide page size. The first Word section's paper size is preserved, while later sections with a different paper size retain their orientation and margins but use that document-wide size.");
                 }
@@ -672,7 +672,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
         private static void AddReportNoticeOnce(
             TranslationReport report,
-            TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string feature,
             string message) {
             if (report.Notices.Any(notice =>

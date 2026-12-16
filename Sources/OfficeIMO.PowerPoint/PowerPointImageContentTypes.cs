@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            OfficeImageFormat format = OfficeImageInfo.FromMimeType(For(type));
+            OfficeImageFormat format = OfficeImageInfo.FromContentType(For(type));
             return OfficeImageInfo.GetDefaultExtension(format == OfficeImageFormat.Unknown ? OfficeImageFormat.Png : format);
         }
 

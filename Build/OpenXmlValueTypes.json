@@ -377,6 +377,11 @@
     "Oval": "oval",
     "Arrow": "arrow"
   },
+  "OfficeLineMarkerSize": {
+    "Small": "sm",
+    "Medium": "med",
+    "Large": "lg"
+  },
   "OfficePageOrientation": {
     "Portrait": "portrait",
     "Landscape": "landscape"
@@ -829,6 +834,15 @@
     "ThaiDistributed": "thaiDist"
   },
   "PowerPointTextDirection": {
+    "Horizontal": "horz",
+    "Vertical": "vert",
+    "Vertical270": "vert270",
+    "WordArtVertical": "wordArtVert",
+    "EastAsianVertical": "eaVert",
+    "MongolianVertical": "mongolianVert",
+    "WordArtVerticalRightToLeft": "wordArtVertRtl"
+  },
+  "OfficeDrawingTextDirection": {
     "Horizontal": "horz",
     "Vertical": "vert",
     "Vertical270": "vert270",

@@ -12,14 +12,6 @@ public enum OfficeVisioVisualProjectionKind {
     Sequence
 }
 
-/// <summary>Identifies the severity of a native Visio projection diagnostic.</summary>
-public enum OfficeVisioVisualDiagnosticSeverity {
-    /// <summary>Informational fidelity detail.</summary>
-    Information,
-    /// <summary>A source semantic could not be represented exactly.</summary>
-    Warning
-}
-
 /// <summary>Identifies a stable native Visio projection diagnostic category.</summary>
 public enum OfficeVisioVisualDiagnosticCode {
     /// <summary>A renderer-only watermark was not projected.</summary>
@@ -116,7 +108,7 @@ public enum OfficeVisioVisualEntityKind {
 public sealed class OfficeVisioVisualDiagnostic {
     internal OfficeVisioVisualDiagnostic(
         OfficeVisioVisualDiagnosticCode code,
-        OfficeVisioVisualDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeVisioVisualEntityKind entityKind,
         string? entityId,
         string? feature,
@@ -132,7 +124,7 @@ public sealed class OfficeVisioVisualDiagnostic {
     /// <summary>Gets the stable diagnostic code.</summary>
     public OfficeVisioVisualDiagnosticCode Code { get; }
     /// <summary>Gets the diagnostic severity.</summary>
-    public OfficeVisioVisualDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Gets the associated entity kind.</summary>
     public OfficeVisioVisualEntityKind EntityKind { get; }
     /// <summary>Gets the associated source entity id.</summary>

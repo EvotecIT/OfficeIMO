@@ -44,7 +44,7 @@ internal sealed class HtmlRenderBoxStyle {
     internal OfficeFontFaceDescriptor FontDescriptor = OfficeFontFaceDescriptor.Regular;
     internal OfficeColor DecorationColor = OfficeColor.Black;
     internal OfficeColor Color = OfficeColor.Black;
-    internal OfficeTextAlignment Alignment;
+    internal OfficeAlignment Alignment;
     // text-align: justify keeps the start alignment above for lines that are not
     // justified. TextAlignLast is null for auto (justified lines end at start).
     internal bool JustifyText;
@@ -53,10 +53,10 @@ internal sealed class HtmlRenderBoxStyle {
     // text-justify: none on this element; its word separators are not stretched.
     internal bool TextJustifyNone;
     // text-align-last as computed, before text-justify: none turns a justified last line off.
-    internal OfficeTextAlignment? ComputedTextAlignLast;
+    internal OfficeAlignment? ComputedTextAlignLast;
     // left, center or right from a -webkit- text-align keyword, which also aligns child blocks.
     internal string LegacyBlockAlign = string.Empty;
-    internal OfficeTextAlignment? TextAlignLast;
+    internal OfficeAlignment? TextAlignLast;
     // auto, inter-word or inter-character; none clears JustifyText instead.
     internal string TextJustifyMode = "auto";
     internal double LineHeight;

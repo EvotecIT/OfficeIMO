@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsHyperlink hyperlink = Assert.Single(sheet.Hyperlinks);
             Assert.Equal(1, hyperlink.StartRow);
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
             LegacyXlsHyperlink hyperlink = Assert.Single(Assert.Single(legacy.Worksheets).Hyperlinks);
             Assert.Equal("Open OfficeIMO XLS docs", hyperlink.Tooltip);
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
             Assert.Equal(2, legacy.Worksheets.Count);
             LegacyXlsHyperlink hyperlink = Assert.Single(legacy.Worksheets[0].Hyperlinks);
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
             LegacyXlsHyperlink hyperlink = Assert.Single(Assert.Single(legacy.Worksheets).Hyperlinks);
             Assert.True(hyperlink.IsExternal);
@@ -156,7 +156,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
             LegacyXlsHyperlink hyperlink = Assert.Single(Assert.Single(legacy.Worksheets).Hyperlinks);
             Assert.True(hyperlink.IsExternal);
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-HYPERLINK-UNSUPPORTED");
             LegacyXlsHyperlink hyperlink = Assert.Single(Assert.Single(legacy.Worksheets).Hyperlinks);
             Assert.True(hyperlink.IsExternal);
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsHyperlink hyperlink = Assert.Single(Assert.Single(legacy.Worksheets).Hyperlinks);
             Assert.True(hyperlink.IsExternal);
             Assert.Equal(@"..\Docs\Budget.pdf", hyperlink.Target);
@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(legacy.Diagnostics, d => d.Code == "XLS-BIFF-FEATURE-COMMENT-UNSUPPORTED");
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsComment comment = Assert.Single(sheet.Comments);
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.NotNull(legacy.Protection);
             Assert.True(legacy.Protection!.IsProtected);
             Assert.Equal("CAFE", legacy.Protection.LegacyPasswordHash);
@@ -331,7 +331,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             Assert.NotNull(legacySheet.PageSetup);
             Assert.Equal(0.25d, legacySheet.PageSetup!.LeftMargin);
@@ -640,7 +640,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             Assert.NotNull(legacySheet.PageSetup);
             Assert.True(legacySheet.PageSetup!.PrintHeadings);
@@ -679,7 +679,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             LegacyXlsPageBreak rowBreak = Assert.Single(legacySheet.RowPageBreaks);
             Assert.Equal(3, rowBreak.Position);
@@ -728,7 +728,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             LegacyXlsPageBreak rowBreak = Assert.Single(legacySheet.RowPageBreaks);
             Assert.Equal(3, rowBreak.Position);
@@ -750,7 +750,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             Assert.Equal(150U, legacySheet.ZoomScale);
 
@@ -777,7 +777,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             Assert.NotNull(legacySheet.PageSetup);
             Assert.Equal("&LLeft &P&L&E Again&CQuarterly&RConfidential", legacySheet.PageSetup!.HeaderText);
@@ -811,7 +811,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(5, legacy.DefinedNames.Count);
             Assert.Contains(legacy.DefinedNames, name => name.Name == "DataRange" && name.Reference == "'Names'!$A$1:$B$2" && name.LocalSheetIndex == null);
             Assert.Contains(legacy.DefinedNames, name => name.Name == "HiddenCell" && name.Reference == "'Names'!$C$3" && name.LocalSheetIndex == 0 && name.Hidden);
@@ -857,7 +857,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             Assert.Equal((ushort)2, legacySheet.AutoFilterDropDownCount);
             Assert.Equal(2, legacySheet.AutoFilterCriteria.Count);
@@ -913,7 +913,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             LegacyXlsAutoFilterCriteria criteria = Assert.Single(legacySheet.AutoFilterCriteria);
             Assert.Equal(0U, criteria.ColumnId);
@@ -963,7 +963,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             LegacyXlsAutoFilterCriteria criteria = Assert.Single(legacySheet.AutoFilterCriteria);
             LegacyXlsAutoFilterCondition condition = Assert.Single(criteria.Conditions);
@@ -1009,7 +1009,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             Assert.Equal((ushort)1, legacySheet.AutoFilterDropDownCount);
             LegacyXlsAutoFilterCriteria criteria = Assert.Single(legacySheet.AutoFilterCriteria);
@@ -1061,7 +1061,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet legacySheet = Assert.Single(legacy.Worksheets);
             Assert.Equal((ushort)2, legacySheet.AutoFilterDropDownCount);
             Assert.Equal(2, legacySheet.AutoFilterCriteria.Count);
@@ -1129,7 +1129,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Data", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Imported"));
@@ -1162,7 +1162,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Data", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Imported"));
@@ -1226,7 +1226,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(legacy.Diagnostics, diagnostic => diagnostic.Code == "xls-biff-xf-short");
             Assert.Empty(legacy.CellFormats);
             Assert.Contains(Assert.Single(legacy.Worksheets).Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Imported"));
@@ -1242,7 +1242,7 @@ namespace OfficeIMO.Tests {
                 PreserveExternalWorkbookLinks = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Data", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Imported"));
@@ -1406,7 +1406,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsDataValidation validation = Assert.Single(sheet.DataValidations);
             Assert.Equal(LegacyXlsDataValidationType.WholeNumber, validation.Type);
@@ -1455,7 +1455,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsDataValidation validation = Assert.Single(sheet.DataValidations);
             Assert.Equal(LegacyXlsDataValidationType.Decimal, validation.Type);
@@ -1562,7 +1562,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsDataValidation validation = Assert.Single(sheet.DataValidations);
             Assert.Equal(LegacyXlsDataValidationType.List, validation.Type);
@@ -1656,7 +1656,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Open"));
             Assert.Contains(sheet.Cells, cell => cell.Row == 2 && cell.Column == 1 && Equals(cell.Value, "Closed"));
@@ -1711,7 +1711,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(2, legacy.Worksheets.Count);
             LegacyXlsWorksheet optionsSheet = legacy.Worksheets[0];
             Assert.Equal("Options", optionsSheet.Name);
@@ -1769,7 +1769,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(legacy.DefinedNames, name => name.Name == "StatusOptions" && name.Reference == "'NamedListValidation'!$A$1:$A$3" && name.LocalSheetIndex == null);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Open"));
@@ -1828,7 +1828,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(legacy.DefinedNames, name => name.Name == "StatusOptions" && name.Reference == "'LocalNamedListValidation'!$A$1:$A$3" && name.LocalSheetIndex == 0);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsDataValidation validation = Assert.Single(sheet.DataValidations);
@@ -1881,7 +1881,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsDataValidationCollectionRecord collectionRecord = Assert.Single(sheet.DataValidationCollections);
             Assert.Equal("TypedValidation", collectionRecord.SheetName);
@@ -1997,7 +1997,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsDataValidation validation = Assert.Single(sheet.DataValidations);
             Assert.Equal(LegacyXlsDataValidationType.Custom, validation.Type);
@@ -2044,7 +2044,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Validation", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Validated"));
@@ -2109,7 +2109,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsConditionalFormatting conditionalFormatting = Assert.Single(sheet.ConditionalFormattings);
             Assert.Equal(LegacyXlsConditionalFormattingType.CellIs, conditionalFormatting.Type);
@@ -2163,7 +2163,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             LegacyXlsConditionalFormatting conditionalFormatting = Assert.Single(sheet.ConditionalFormattings);
             Assert.Equal(LegacyXlsConditionalFormattingType.CellIs, conditionalFormatting.Type);
@@ -2401,7 +2401,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             LegacyXlsWorksheet sheet = Assert.Single(legacy.Worksheets);
             Assert.Equal("Conditional", sheet.Name);
             Assert.Contains(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1 && Equals(cell.Value, "Formatted"));

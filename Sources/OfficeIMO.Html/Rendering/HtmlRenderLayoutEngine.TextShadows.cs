@@ -79,7 +79,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.TextShadowValueUnsupported,
                     "A CSS text shadow was omitted.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     element == null ? source : HtmlRenderStyleResolver.DescribeSource(element),
                     "text-shadow=" + style.UnsupportedTextShadow,
                     OfficeConversionLossKind.Omission);
@@ -93,7 +93,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.TextShadowLayerLimit,
                 "CSS text-shadow layers beyond the configured per-element limit were omitted.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 element == null ? source : HtmlRenderStyleResolver.DescribeSource(element),
                 "layers=" + style.TextShadowLayerCount.ToString(CultureInfo.InvariantCulture)
                     + ";limit=" + _options.MaxTextShadowLayers.ToString(CultureInfo.InvariantCulture),

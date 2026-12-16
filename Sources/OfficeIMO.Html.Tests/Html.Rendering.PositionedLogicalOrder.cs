@@ -312,6 +312,6 @@ public sealed partial class HtmlRenderingTests {
 
     private static HtmlRenderText PositionedLogicalSyntheticText(string text, int paintOrder, int? logicalOrder) =>
         new(text, 0D, 0D, 100D, 20D, new OfficeFontInfo("Arial", 16D), OfficeColor.Black,
-            OfficeTextAlignment.Left, 20D, paintOrder, linkUri: null, source: null, semanticRole: null,
+            OfficeAlignment.Left, 20D, paintOrder, linkUri: null, source: null, semanticRole: null,
             layoutY: null, semanticNodeId: null, textAdvanceWidth: null, logicalTextOrder: logicalOrder);
 }

@@ -182,14 +182,14 @@ public static class EmailHtmlExportExtensions {
         diagnostics.Select(diagnostic => new OfficeDiagnostic(
             diagnostic.Code,
             diagnostic.Severity switch {
-                EmailDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                EmailDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                 _ => OfficeDiagnosticSeverity.Information
             },
             diagnostic.Message,
             diagnostic.Location,
             "Email",
-            diagnostic.Severity == EmailDiagnosticSeverity.Information ? OfficeConversionLossKind.None
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information ? OfficeConversionLossKind.None
                 : diagnostic.Code == "EMAIL_BODY_RTF_PROJECTED" ? OfficeConversionLossKind.Approximation
                 : OfficeConversionLossKind.Omission));
 
@@ -202,7 +202,7 @@ public static class EmailHtmlExportExtensions {
             if (url != null) return url;
             if (reference.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) return reference;
             diagnostics.Add(new EmailDiagnostic("EMAIL_HTML_RESOURCE_UNRESOLVED",
-                "A resource reference has no saved local resource.", EmailDiagnosticSeverity.Warning, reference));
+                "A resource reference has no saved local resource.", OfficeDiagnosticSeverity.Warning, reference));
             return null;
         };
         var htmlOptions = HtmlLoadOptions.UntrustedDefaults;

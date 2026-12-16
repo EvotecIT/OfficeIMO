@@ -11,7 +11,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void WarningDiagnosticIsTypedApproximationAndParticipatesInStrictLossPolicy() {
         var warning = new IWorkDiagnostic(
-            IWorkDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "IWORK_APPROXIMATION_TEST",
             "A source feature was approximated.",
             lossKind: OfficeConversionLossKind.Approximation);
@@ -38,7 +38,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("IWORK_TABLE_CELL_DECODE")]
     public void MissingOrUnprojectedContentIsTypedAsOmission(string code) {
         var warning = new IWorkDiagnostic(
-            IWorkDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             code,
             "Source content was not represented.");
         var report = new IWorkConversionReport(
@@ -616,7 +616,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal(3, result.Value.Sections.Count);
         Assert.Contains(result.Value.Sections[0].PageSetup.Header.Paragraphs,
             paragraph => paragraph.Text == "First header");
-        Assert.Null(result.Value.Sections[1].PageSetup.GetHeader(WordHeaderFooterType.Default));
+        Assert.Null(result.Value.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
         Assert.Contains(result.Value.Sections[2].PageSetup.Header.Paragraphs,
             paragraph => paragraph.Text == "Second header");
         Assert.Contains(result.Value.Sections[2].PageSetup.Footer.Paragraphs,

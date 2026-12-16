@@ -55,7 +55,7 @@ namespace OfficeIMO.PowerPoint {
     /// </summary>
     public sealed class PowerPointDeckPlanDiagnostic {
         internal PowerPointDeckPlanDiagnostic(int index, PowerPointDeckPlanSlideKind kind, string title,
-            PowerPointDeckPlanDiagnosticSeverity severity, string code, string message) {
+            OfficeDiagnosticSeverity severity, string code, string message) {
             Index = index;
             Kind = kind;
             Title = title;
@@ -82,7 +82,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Diagnostic severity.
         /// </summary>
-        public PowerPointDeckPlanDiagnosticSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>
         ///     Stable machine-readable diagnostic code.
@@ -116,7 +116,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static string CreateMessage(IReadOnlyList<PowerPointDeckPlanDiagnostic> diagnostics) {
             IEnumerable<PowerPointDeckPlanDiagnostic> errors = diagnostics.Where(diagnostic =>
-                diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             return "Deck plan contains rendering errors: " + string.Join("; ",
                 errors.Select(diagnostic => diagnostic.Code + " on slide " + diagnostic.Index + " (" +
                                             diagnostic.Title + "): " + diagnostic.Message));

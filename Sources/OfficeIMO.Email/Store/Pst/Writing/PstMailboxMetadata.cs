@@ -76,7 +76,7 @@ internal static class PstMailboxMetadata {
         if (kept.Count == 0) return;
         diagnostics.Add(new EmailDiagnostic("EMAIL_STORE_PST_APPLE_MAIL_BOOKKEEPING",
             "Apple Mail kept these values for its own use, and the PST item does not have them: " +
-            string.Join(", ", kept) + ".", EmailDiagnosticSeverity.Information, "source-metadata/emlx"));
+            string.Join(", ", kept) + ".", OfficeDiagnosticSeverity.Information, "source-metadata/emlx"));
     }
 
     /// <summary>Reports mailbox flags, such as flagged or answered, that a PST item would lose.</summary>

@@ -1,7 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>Controls whether a conversion may continue when content loss is known.</summary>
-public enum OfficeConversionLossPolicy {
+internal enum OfficeConversionLossPolicy {
     /// <summary>Reject conversion when known content would be omitted.</summary>
     Block,
 

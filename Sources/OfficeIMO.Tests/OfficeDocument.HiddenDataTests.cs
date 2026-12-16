@@ -74,7 +74,7 @@ public sealed class OfficeDocumentHiddenDataTests {
             case ".docx":
                 using (var stream = new MemoryStream()) {
                     using (WordDocument document = WordDocument.Create(stream)) {
-                        document.Properties.Creator = "Private Author";
+                        document.Properties.Author = "Private Author";
                         document.AddParagraph("Shared text");
                         document.Save();
                     }
@@ -98,21 +98,21 @@ public sealed class OfficeDocumentHiddenDataTests {
         switch (Path.GetExtension(path)) {
             case ".docx":
                 using (WordDocument document = WordDocument.Create(path)) {
-                    document.Properties.Creator = "Private Author";
+                    document.Properties.Author = "Private Author";
                     document.AddParagraph("Shared text");
                     document.Save();
                 }
                 break;
             case ".xlsx":
                 using (ExcelDocument document = ExcelDocument.Create(path)) {
-                    document.Properties.Creator = "Private Author";
+                    document.Properties.Author = "Private Author";
                     document.AddSheet("Data").Cell(1, 1).Value("Shared text");
                     document.Save();
                 }
                 break;
             case ".pptx":
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
-                    presentation.Properties.Creator = "Private Author";
+                    presentation.Properties.Author = "Private Author";
                     presentation.AddSlide();
                     presentation.Save();
                 }

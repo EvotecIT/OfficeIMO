@@ -178,7 +178,7 @@ internal static class OfficeXmlPackageSignatureService {
             certificates = parsedCertificates.ToArray();
         } catch (Exception exception) when (exception is FormatException or CryptographicException or InvalidDataException) {
             foreach (X509Certificate2 certificate in parsedCertificates) certificate.Dispose();
-            findings.Add(new SecurityFinding(SecurityFindingSeverity.Error, "XmlSignerCertificateMalformed", exception.Message));
+            findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error, "XmlSignerCertificateMalformed", exception.Message));
             return new OfficeXmlPackageSignatureResult(signatureId, OfficePackageSignatureValidationState.Failed,
                 OfficePackageSignatureValidationState.NotPresent, OfficePackageSignatureValidationState.NotPresent,
                 options.ValidateCertificateTrust, entries, findings);

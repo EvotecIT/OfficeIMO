@@ -40,13 +40,13 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         public OfficeIMO.Pdf.PdfConversionWarning ToConversionWarning() =>
             new OfficeIMO.Pdf.PdfConversionWarning("OfficeIMO.Word.Pdf", Code, Source, Message,
-                OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning, ResolveLossKind());
+                OfficeDiagnosticSeverity.Warning, ResolveLossKind());
 
         // These paths skip content, whereas wrapping, font substitution and chart
         // appearance fallbacks retain content with reduced fidelity. Both PDF and
         // image acceptance policies must see the same distinction.
         private OfficeIMO.OfficeConversionLossKind ResolveLossKind() => Code switch {
-            "native-body-chart-unsupported" or
+            "unsupported-chart" or
             "native-body-content-control-unsupported" or
             "native-body-element-unsupported" or
             "native-body-embedded-document-unsupported" or

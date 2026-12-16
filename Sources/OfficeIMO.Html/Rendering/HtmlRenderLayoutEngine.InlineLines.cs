@@ -35,13 +35,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal double ResolveAvailableWidth(double width) => HasExplicitPlacement
             ? AvailableWidth : Math.Max(0.01D, width - _indent);
 
-        internal double ResolveAlignmentOffset(OfficeTextAlignment alignment, double width) {
+        internal double ResolveAlignmentOffset(OfficeAlignment alignment, double width) {
             if (_indent == 0D) return ResolveLineOffset(alignment, ResolveAvailableWidth(width), Width);
             // An indent can exceed the line width. Preserve the signed space for
             // alignment so RTL text overflows towards inline-end, not the right.
             double remaining = (HasExplicitPlacement ? _availableWidth : width) - _indent - Width;
-            if (alignment == OfficeTextAlignment.Right) return remaining;
-            if (alignment == OfficeTextAlignment.Center) return remaining / 2D;
+            if (alignment == OfficeAlignment.Right) return remaining;
+            if (alignment == OfficeAlignment.Center) return remaining / 2D;
             return 0D;
         }
 

@@ -25,7 +25,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(rendered.NativeDiagnostics, diagnostic =>
             diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
             && diagnostic.Source == "https://assets.example.test/hidden.png"
-            && diagnostic.Severity == HtmlDiagnosticSeverity.Info
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Information
             && diagnostic.LossKind == OfficeConversionLossKind.None);
     }
 
@@ -50,7 +50,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(rendered.NativeDiagnostics, diagnostic =>
             diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
             && diagnostic.Source == "unused.png"
-            && diagnostic.Severity == HtmlDiagnosticSeverity.Info
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Information
             && diagnostic.LossKind == OfficeConversionLossKind.None);
     }
 
@@ -86,13 +86,13 @@ public sealed partial class HtmlRenderingTests {
         HtmlDiagnostic unused = Assert.Single(rendered.NativeDiagnostics, diagnostic =>
             diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
             && diagnostic.Source == "unused.png");
-        Assert.Equal(HtmlDiagnosticSeverity.Info, unused.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, unused.Severity);
         Assert.Equal(OfficeConversionLossKind.None, unused.LossKind);
 
         HtmlDiagnostic used = Assert.Single(rendered.NativeDiagnostics, diagnostic =>
             diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
             && diagnostic.Source == "used.png");
-        Assert.Equal(HtmlDiagnosticSeverity.Warning, used.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, used.Severity);
         Assert.Equal(OfficeConversionLossKind.Omission, used.LossKind);
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
     }
@@ -121,7 +121,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlDiagnostic missing = Assert.Single(rendered.NativeDiagnostics, diagnostic =>
             diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
             && diagnostic.Detail == "https://assets.example.test/b/logo.png");
-        Assert.Equal(HtmlDiagnosticSeverity.Info, missing.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, missing.Severity);
         Assert.Equal(OfficeConversionLossKind.None, missing.LossKind);
     }
 

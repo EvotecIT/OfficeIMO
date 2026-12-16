@@ -74,7 +74,7 @@ public sealed class XpsRadialExteriorSpreadTests {
     internal static void AssertDirectSvgMatches(XpsPage page, OfficeRasterImage expected, (int, int)[] points) {
         var svg = page.ToSvg();
         Assert.Empty(svg.Diagnostics);
-        Assert.True(OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg.Svg), out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg.Svg), null, out var drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         var actual = OfficeDrawingRasterRenderer.Render(drawing!, background: OfficeColor.White);
         foreach (var xy in points) {

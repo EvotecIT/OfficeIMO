@@ -133,7 +133,7 @@ public static partial class OfficeDocumentStructuredExtractor {
         internal void AddLimitDiagnostic(string code, int limit, string noun) {
             if (!_limitCodes.Add(code)) return;
             Diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Limit,
                 Code = code,
                 Message = $"Structured extraction reached the configured {noun} limit ({limit.ToString(CultureInfo.InvariantCulture)}).",

@@ -60,11 +60,19 @@ public sealed class DrawingChartSeriesJoinTests {
     [InlineData(false)]
     [InlineData(true)]
     public void JoinedScatterSafelyClipsOppositeFiniteExtremes(bool diagonal) {
-        var series = new OfficeSeries("Series", diagonal ? new[] { -double.MaxValue, double.MaxValue } : new[] { 5d, 5d },
-            new[] { -double.MaxValue, double.MaxValue }, Ink, null, showMarkers: false)
-            .WithSeriesStyle(Paint(OfficeStrokeLineJoin.Bevel));
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, series, 2, new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 10, verticalAxisMinimum: 0, verticalAxisMaximum: 10));
+        var series = new OfficeSeries("Series", diagonal ? new[] { -double.MaxValue, double.MaxValue } : new[] { 5d, 5d }) {
+            XValues = new[] { -double.MaxValue, double.MaxValue },
+            Color = Ink,
+            ShowMarkers = false,
+            SeriesStyle = Paint(OfficeStrokeLineJoin.Bevel)
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, series, 2, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 10,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 10
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>(), candidate => SeriesInk(candidate.Drawing).Any());
         OfficeDrawingShape path = Assert.Single(SeriesInk(group.Drawing));
         Assert.Equal(2, path.Shape.PathCommands.Count);
@@ -90,9 +98,12 @@ public sealed class DrawingChartSeriesJoinTests {
             "The series boundary must be closed so its first vertex receives a closing join.");
         Assert.Equal(!noFill, Shapes(drawing).Any(shape => shape.Shape.FillColor == Ink));
 
-        var series = new OfficeSeries("Series", new[] { 2d, 8d, 2d, 6d }, null, Ink, null, false)
-            .WithSeriesStyle(new OfficeChartPointStyle(fillColor: Ink, showOutline: false, outlineJoin: OfficeStrokeLineJoin.Bevel));
-        OfficeDrawing filled = Render(kind, series, 4, new OfficeChartLayout(showLegend: false));
+        var series = new OfficeSeries("Series", new[] { 2d, 8d, 2d, 6d }) {
+            Color = Ink,
+            ShowMarkers = false,
+            SeriesStyle = new OfficeChartPointStyle(fillColor: Ink, showOutline: false, outlineJoin: OfficeStrokeLineJoin.Bevel)
+        };
+        OfficeDrawing filled = Render(kind, series, 4, new OfficeChartLayout() { ShowLegend = false });
         Assert.Empty(SeriesInk(filled));
         Assert.Contains(Shapes(filled), shape => shape.Shape.FillColor == Ink);
     }
@@ -127,18 +138,29 @@ public sealed class DrawingChartSeriesJoinTests {
 
     private static OfficeDrawing Render(OfficeChartType kind, double[] values, OfficeStrokeLineJoin? join,
         bool bounded = false, bool noFill = true) {
-        var series = new OfficeSeries("Series", values, Enumerable.Range(0, values.Length).Select(index => (double)index),
-            Ink, null, showMarkers: false).WithSeriesStyle(Paint(join, noFill));
-        var layout = bounded ? new OfficeChartLayout(showLegend: false, horizontalAxisMinimum: 0,
-            horizontalAxisMaximum: values.Length - 1, verticalAxisMinimum: 0, verticalAxisMaximum: 10)
-            : new OfficeChartLayout(showLegend: false);
+        var series = new OfficeSeries("Series", values) {
+            XValues = Enumerable.Range(0, values.Length).Select(index => (double)index).ToArray(),
+            Color = Ink,
+            ShowMarkers = false,
+            SeriesStyle = Paint(join, noFill)
+        };
+        var layout = bounded ? new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = values.Length - 1,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 10
+        }
+            : new OfficeChartLayout() { ShowLegend = false };
         return Render(kind, series, values.Length, layout);
     }
 
     private static OfficeDrawing Render(OfficeChartType kind, OfficeSeries series, int count, OfficeChartLayout layout) =>
-        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, kind,
-            new OfficeChartData(Enumerable.Range(0, count).Select(index => index.ToString()), new[] { series }),
-            global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300), layout: layout));
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(Enumerable.Range(0, count).Select(index => index.ToString()), new[] { series })) {
+            Width = global::OfficeIMO.OfficeLength.Points(400),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = layout
+        });
 
     private static IEnumerable<OfficeDrawingShape> SeriesInk(OfficeDrawing drawing) =>
         Shapes(drawing).Where(shape => shape.Shape.StrokeColor == Ink);

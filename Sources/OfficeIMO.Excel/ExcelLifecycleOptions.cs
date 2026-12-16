@@ -29,6 +29,12 @@ namespace OfficeIMO.Excel {
     }
 
     /// <summary>Controls access, persistence, and package behavior when loading an Excel workbook.</summary>
+    /// <remarks>
+    /// Worksheet cells load on first use, and the <see cref="DocumentLoadOptions.OnReport"/> report adds each worksheet's
+    /// findings as it is loaded, so read <see cref="OfficeConversionReport.Diagnostics"/> after reading the cells. For a
+    /// complete check up front, call <see cref="ExcelDocument.ValidateDocument"/>, which parses every worksheet and reports
+    /// structural errors.
+    /// </remarks>
     public sealed partial class ExcelLoadOptions : DocumentLoadOptions {
         /// <summary>Cancellation for one snapshotted load, including buffering and native projection.</summary>
         internal CancellationToken LoadCancellationToken {
@@ -46,6 +52,14 @@ namespace OfficeIMO.Excel {
             copy.AllowedContentTypes = new HashSet<string>(AllowedContentTypes, StringComparer.OrdinalIgnoreCase);
             return copy;
         }
+
+        /// <summary>
+        /// Package resource limits and active-content policy. Null keeps the default package handling.
+        /// </summary>
+        public OfficePackageSecurityOptions? PackageSecurity { get; set; }
+
+        /// <summary>Captures same-source structural package observations during the load without executing content.</summary>
+        public bool CaptureSourcePackageSecurity { get; set; }
 
         /// <summary>Default maximum complete source size (512 MiB).</summary>
         public static long DefaultMaxInputBytes => 512L * 1024L * 1024L;

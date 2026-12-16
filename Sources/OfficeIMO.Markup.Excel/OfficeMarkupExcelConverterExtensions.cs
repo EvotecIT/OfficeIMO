@@ -120,7 +120,7 @@ public static class OfficeMarkupExcelConverterExtensions {
     }
 
     private static OfficeMarkupDiagnostic Omitted(OfficeMarkupBlock block) => new OfficeMarkupDiagnostic(
-        OfficeMarkupDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity.Warning,
         $"{block.Kind} markup is omitted from Excel output.",
         block,
         OfficeConversionLossKind.Omission);

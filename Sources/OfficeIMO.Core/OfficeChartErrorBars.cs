@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>How an error bar's length is calculated.</summary>
 public enum OfficeChartErrorBarValueType {

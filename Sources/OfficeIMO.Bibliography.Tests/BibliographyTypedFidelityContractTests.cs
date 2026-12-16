@@ -4,14 +4,14 @@ namespace OfficeIMO.Bibliography.Tests;
 
 public sealed class BibliographyTypedFidelityContractTests {
     [Theory]
-    [InlineData(BibliographyConversionAction.Mapped, BibliographyDiagnosticSeverity.Information, OfficeConversionLossKind.None)]
-    [InlineData(BibliographyConversionAction.PreservedExtension, BibliographyDiagnosticSeverity.Information, OfficeConversionLossKind.None)]
-    [InlineData(BibliographyConversionAction.Approximated, BibliographyDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation)]
-    [InlineData(BibliographyConversionAction.Omitted, BibliographyDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission)]
-    [InlineData(BibliographyConversionAction.Mapped, BibliographyDiagnosticSeverity.Error, OfficeConversionLossKind.Failure)]
+    [InlineData(BibliographyConversionAction.Mapped, OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None)]
+    [InlineData(BibliographyConversionAction.PreservedExtension, OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None)]
+    [InlineData(BibliographyConversionAction.Approximated, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation)]
+    [InlineData(BibliographyConversionAction.Omitted, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission)]
+    [InlineData(BibliographyConversionAction.Mapped, OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Failure)]
     public void ReportProjectsExactLossCategoryIntoTheCommonContract(
         BibliographyConversionAction action,
-        BibliographyDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeConversionLossKind expected) {
         var report = new BibliographyConversionReport();
         report.Add(new BibliographyConversionDiagnostic(
@@ -35,7 +35,7 @@ public sealed class BibliographyTypedFidelityContractTests {
     public void BlankLegacyCodeRemainsReadableThroughTypedAndComposedReports(string code) {
         var report = new BibliographyConversionReport();
         report.Add(new BibliographyConversionDiagnostic(
-            code, BibliographyDiagnosticSeverity.Warning, "Source field omitted.", BibliographyConversionAction.Omitted));
+            code, OfficeDiagnosticSeverity.Warning, "Source field omitted.", BibliographyConversionAction.Omitted));
 
         Assert.Equal(code, Assert.Single(report.NativeDiagnostics).Code);
         OfficeDiagnostic typed = Assert.Single(report.Diagnostics);

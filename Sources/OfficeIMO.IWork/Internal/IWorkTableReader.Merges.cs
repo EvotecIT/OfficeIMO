@@ -111,7 +111,7 @@ internal static partial class IWorkTableReader {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_MERGE_UNSUPPORTED"
                 && diagnostic.RecordIdentifier == model.Identifier)) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_TABLE_MERGE_UNSUPPORTED",
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_TABLE_MERGE_UNSUPPORTED",
             "An iWork table contains a malformed or unsupported merged range; editable reconstruction is incomplete.",
             model.EntryPath, model.Identifier));
     }

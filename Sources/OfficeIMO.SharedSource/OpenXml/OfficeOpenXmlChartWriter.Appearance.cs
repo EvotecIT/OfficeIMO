@@ -39,8 +39,9 @@ namespace OfficeIMO.OpenXml.Internal {
 
         internal static void MaterializeDefaultSeriesColor(OfficeXmlNode element,
             OfficeChartType kind, int seriesIndex) {
-            var appearance = new OfficeSeries(string.Empty, Array.Empty<double>(), null,
-                OfficeChartStyle.Default.GetSeriesColor(seriesIndex));
+            var appearance = new OfficeSeries(string.Empty, Array.Empty<double>()) {
+                Color = OfficeChartStyle.Default.GetSeriesColor(seriesIndex)
+            };
             ApplySharedSeriesShapeStyle(element, appearance, kind, null);
             SetAutomaticSeriesColor(element, true, kind);
         }
