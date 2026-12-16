@@ -17,10 +17,7 @@ namespace OfficeIMO.Word.Html {
             string beforeCss = SpacingCss(before);
             string afterCss = SpacingCss(after);
             // Word's single line is the body font's own line height, not the theme's.
-            string bodyFont = !string.IsNullOrWhiteSpace(options.FontFamily)
-                ? options.FontFamily!
-                : ResolveStyleFont(document, document.ResolveBuiltInStyleId("Normal")) ?? string.Empty;
-            string? lineHeight = LineHeightCss(DefaultLineSpacing(document), WordLineHeight.GetSingleLineRatio(bodyFont.Length == 0 ? null : bodyFont));
+            string? lineHeight = LineHeightCss(DefaultLineSpacing(document), WordLineHeight.GetSingleLineRatio(GetStyledBodyFont(document, options)));
             // The document shells space paragraphs through these custom properties, so override them as well as the rules.
             var css = new StringBuilder(":root{--office-paragraph-before:").Append(beforeCss)
                 .Append(";--office-paragraph-after:").Append(afterCss);
@@ -28,11 +25,25 @@ namespace OfficeIMO.Word.Html {
                 css.Append(";--office-line-spacing:").Append(lineHeight);
             }
             css.Append('}');
+            // The document shell's stylesheet spaces body text under its body class, so the rules name it too, and come
+            // after it. A paragraph in a list item, such as a note's, keeps no margin.
             if (lineHeight != null) {
-                css.Append("body{line-height:").Append(lineHeight).Append('}');
+                css.Append("body,body.officeimo-html{line-height:").Append(lineHeight).Append('}');
             }
-            css.Append("p{margin-top:").Append(beforeCss).Append(";margin-bottom:").Append(afterCss).Append('}');
+            css.Append("p,body.officeimo-html p{margin-top:").Append(beforeCss).Append(";margin-bottom:").Append(afterCss).Append('}')
+                .Append("body.officeimo-html li p{margin:0}");
             return css.ToString();
+        }
+
+        /// <summary>
+        /// The font the page's stylesheet gives the body: the export's own font, otherwise the default paragraph style's.
+        /// The body can carry another font directly, when most runs name it.
+        /// </summary>
+        private static string? GetStyledBodyFont(WordDocument document, WordHtmlExportOptions options) {
+            if (!string.IsNullOrWhiteSpace(options.FontFamily)) {
+                return options.FontFamily;
+            }
+            return ResolveStyleFont(document, document.ResolveBuiltInStyleId("Normal"));
         }
 
         /// <summary>The spacing in twips before and after a paragraph of the default paragraph style outside a table.</summary>

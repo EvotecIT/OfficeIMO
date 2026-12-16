@@ -3,6 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
-  "description": "Word to HTML paragraph spacing follows Word: the page's paragraph rule carries the spacing of the document's default paragraph style rather than the theme's 8pt, a paragraph writes the spacing its own style, its table style or the document defaults give it where that differs, and a spacing set directly to zero is written rather than dropped.",
+  "description": "Word to HTML paragraph spacing follows Word: the page's paragraph rule carries the spacing of the document's default paragraph style rather than the theme's 8pt, in every visual theme, a paragraph writes the spacing its own style, its table style or the document defaults give it where that differs, and a spacing set directly to zero is written rather than dropped.",
   "pr": 4556
 }

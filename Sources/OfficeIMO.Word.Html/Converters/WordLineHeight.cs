@@ -59,11 +59,12 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         internal static double GetParagraphSingleLineRatio(WordParagraph paragraph) {
             double? tallest = null;
+            // Only the font is resolved: every paragraph is measured, so the rest of the formatting would cost for nothing.
             foreach (WordParagraph run in paragraph.GetRuns()) {
-                double ratio = GetSingleLineRatio(run.EffectiveFormatting.FontFamily);
+                double ratio = GetSingleLineRatio(WordEffectiveFormatting.ResolveFontFamily(run));
                 if (tallest is not { } current || ratio > current) tallest = ratio;
             }
-            return tallest ?? GetSingleLineRatio(paragraph.EffectiveFormatting.FontFamily);
+            return tallest ?? GetSingleLineRatio(WordEffectiveFormatting.ResolveFontFamily(paragraph));
         }
 
         /// <summary>The CSS <c>line-height</c> number for Word's <paramref name="multiple"/> line spacing in a line of <paramref name="singleLineRatio"/>.</summary>

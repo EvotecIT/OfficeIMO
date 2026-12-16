@@ -20,7 +20,7 @@ public partial class HtmlWordToHtml {
 
         var html = new HtmlParser().ParseDocument(output);
         string css = string.Concat(html.QuerySelectorAll("style").Select(_ => _.TextContent));
-        Assert.Contains("p{margin-top:0;margin-bottom:6pt}", css, StringComparison.Ordinal);
+        Assert.Contains("p,body.officeimo-html p{margin-top:0;margin-bottom:6pt}", css, StringComparison.Ordinal);
         Assert.Contains("--office-paragraph-after:6pt", css, StringComparison.Ordinal);
         Assert.DoesNotContain("margin", InlineStyle(FindParagraph(html, "Body")), StringComparison.Ordinal);
         Assert.Contains("margin-bottom:0", InlineStyle(FindParagraph(html, "Tight")), StringComparison.Ordinal);
@@ -41,9 +41,56 @@ public partial class HtmlWordToHtml {
 
         var html = new HtmlParser().ParseDocument(output);
         string css = string.Concat(html.QuerySelectorAll("style").Select(_ => _.TextContent));
-        Assert.Contains("body{line-height:1.1499}", css, StringComparison.Ordinal);
+        Assert.Contains("body,body.officeimo-html{line-height:1.1499}", css, StringComparison.Ordinal);
         Assert.DoesNotContain("line-height", InlineStyle(FindParagraph(html, "Body")), StringComparison.Ordinal);
         Assert.Contains("line-height:2.2998", InlineStyle(FindParagraph(html, "Cell")), StringComparison.Ordinal);
+    }
+
+    // The visual themes space body text under the shell's body class, so the page's rules name it too, and come later.
+    [Fact]
+    public void WordToHtml_ParagraphSpacing_OverridesTheVisualThemesRules() {
+        using WordDocument document = LoadSpacingDocument();
+
+        string output = document.ToHtml(new WordHtmlExportOptions { Style = OfficeIMO.Drawing.OfficeVisualThemeKind.Report });
+
+        var html = new HtmlParser().ParseDocument(output);
+        string css = string.Concat(html.QuerySelectorAll("style").Select(_ => _.TextContent));
+        int themeRule = css.IndexOf("14px", StringComparison.Ordinal);
+        Assert.True(themeRule >= 0, "The theme's paragraph rule is expected in the page.");
+        Assert.True(css.IndexOf("p,body.officeimo-html p{margin-top:0;margin-bottom:6pt}", StringComparison.Ordinal) > themeRule);
+        Assert.True(css.IndexOf("body,body.officeimo-html{line-height:1.1499}", StringComparison.Ordinal) > themeRule);
+    }
+
+    // Most runs name Calibri, so the body carries it, and spaces its lines in Calibri's single line, not the default
+    // paragraph style's Times New Roman. A paragraph in Times New Roman then spaces its own.
+    [Fact]
+    public void WordToHtml_LineSpacing_FollowsTheBodysOwnFont() {
+        using WordDocument document = LoadFontDocument(
+            ("First", "Calibri"), ("Second", "Calibri"), ("Third", "Calibri"), ("Roman", null));
+
+        string output = document.ToHtml(new WordHtmlExportOptions());
+
+        var html = new HtmlParser().ParseDocument(output);
+        string css = string.Concat(html.QuerySelectorAll("style").Select(_ => _.TextContent));
+        Assert.Contains("body,body.officeimo-html{line-height:1.1499}", css, StringComparison.Ordinal);
+        string body = html.Body?.GetAttribute("style") ?? string.Empty;
+        Assert.Contains("Calibri", body, StringComparison.Ordinal);
+        Assert.Contains("line-height:1.2207", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("line-height", InlineStyle(FindParagraph(html, "First")), StringComparison.Ordinal);
+        Assert.Contains("line-height:1.1499", InlineStyle(FindParagraph(html, "Roman")), StringComparison.Ordinal);
+    }
+
+    // Word's single line follows the paragraph's own font, so one in a taller font than the body's writes its line height.
+    [Fact]
+    public void WordToHtml_LineSpacing_FollowsTheParagraphsOwnFont() {
+        using WordDocument document = LoadFontDocument(("Most of the text is in the default font", null), ("Calibri", "Calibri"));
+
+        string output = document.ToHtml(new WordHtmlExportOptions());
+
+        var html = new HtmlParser().ParseDocument(output);
+        Assert.DoesNotContain("line-height", html.Body?.GetAttribute("style") ?? string.Empty, StringComparison.Ordinal);
+        Assert.DoesNotContain("line-height", InlineStyle(FindParagraph(html, "Most of the text is in the default font")), StringComparison.Ordinal);
+        Assert.Contains("line-height:1.2207", InlineStyle(FindParagraph(html, "Calibri")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -86,6 +133,28 @@ public partial class HtmlWordToHtml {
                     new StyleParagraphProperties(new SpacingBetweenLines { After = "0", Line = "480", LineRule = LineSpacingRuleValues.Auto })) {
                     Type = StyleValues.Table, StyleId = "Grid"
                 });
+        }
+        input.Position = 0;
+        return WordDocument.Load(input);
+    }
+
+    // Times New Roman by default, with each paragraph's run in the font given, or the default where none is.
+    private static WordDocument LoadFontDocument(params (string Text, string? Font)[] paragraphs) {
+        var input = new MemoryStream();
+        using (WordprocessingDocument package = WordprocessingDocument.Create(input, WordprocessingDocumentType.Document, true)) {
+            MainDocumentPart main = package.AddMainDocumentPart();
+            main.Document = new Document(new Body(paragraphs.Select(_ => {
+                var run = new Run(new Text(_.Text));
+                if (_.Font != null) {
+                    run.PrependChild(new RunProperties(new RunFonts { Ascii = _.Font, HighAnsi = _.Font }));
+                }
+                return new Paragraph(run);
+            })));
+            main.AddNewPart<StyleDefinitionsPart>().Styles = new Styles(
+                new DocDefaults(
+                    new RunPropertiesDefault(new RunPropertiesBaseStyle(new RunFonts { Ascii = "Times New Roman", HighAnsi = "Times New Roman" })),
+                    new ParagraphPropertiesDefault(new ParagraphPropertiesBaseStyle(new SpacingBetweenLines { After = "120" }))),
+                new Style(new StyleName { Val = "Normal" }) { Type = StyleValues.Paragraph, StyleId = "Normal", Default = true });
         }
         input.Position = 0;
         return WordDocument.Load(input);

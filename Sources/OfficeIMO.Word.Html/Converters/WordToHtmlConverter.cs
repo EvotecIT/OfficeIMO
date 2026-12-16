@@ -246,6 +246,27 @@ namespace OfficeIMO.Word.Html {
                 : null;
             string? normalStyleFont = dominantRunFont == null ? null : ResolveStyleFont(document, document.ResolveBuiltInStyleId("Normal"));
             if (dominantRunFont != null) bodyStyles.Add($"font-family:{FontFamilyCss(dominantRunFont)}");
+            // The spacing the page's paragraph rule gives a p, and the line spacing and line height its body rule gives,
+            // when the page has the rules.
+            (int Before, int After)? pageParagraphSpacing = null;
+            WordLineSpacing? pageLineSpacing = null;
+            double? pageLineHeight = null;
+            if (options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+                pageParagraphSpacing = DefaultParagraphSpacing(document);
+                pageLineSpacing = DefaultLineSpacing(document);
+                if (pageLineSpacing.Value.MultipleValue is double pageMultiple && pageMultiple > 0) {
+                    double styledLineHeight = WordLineHeight.ToCssLineHeight(pageMultiple,
+                        WordLineHeight.GetSingleLineRatio(GetStyledBodyFont(document, options)));
+                    pageLineHeight = dominantRunFont == null
+                        ? styledLineHeight
+                        : WordLineHeight.ToCssLineHeight(pageMultiple, WordLineHeight.GetSingleLineRatio(dominantRunFont));
+                    // The stylesheet spaces lines in the default paragraph style's font; a body that carries another
+                    // font spaces them in its own.
+                    if (pageLineHeight.Value != styledLineHeight) {
+                        bodyStyles.Add("line-height:" + pageLineHeight.Value.ToString("0.####", CultureInfo.InvariantCulture));
+                    }
+                }
+            }
             // The page colour (w:background) fills the canvas behind the drawn pages, as Word shows it.
             if (options.IncludeSectionMetadata && document.Settings.BackgroundColor is { } pageColor) bodyStyles.Add("background-color:#" + pageColor.ToRgbHex().ToLowerInvariant());
             if (bodyStyles.Count > 0) {
@@ -1192,13 +1213,12 @@ namespace OfficeIMO.Word.Html {
             bool lastCodeCheckInTableCell = false;
             bool lastCodeCheckResult = false;
             WordParagraph? lastNonPlainParagraph = null;
-            // The spacing the page's paragraph rule gives a p, and the line spacing its body rule gives, when the page has the rules.
-            (int Before, int After)? pageParagraphSpacing = null;
-            WordLineSpacing? pageLineSpacing = null;
-            if (options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
-                pageParagraphSpacing = DefaultParagraphSpacing(document);
-                pageLineSpacing = DefaultLineSpacing(document);
-            }
+
+            // Word's single line follows a paragraph's own font, so a paragraph in a font whose line is taller or
+            // shorter than the body's writes its own line height, even with the page's line spacing.
+            bool FontChangesLineHeight(WordParagraph para) =>
+                pageLineHeight is double page && pageLineSpacing?.MultipleValue is double multiple &&
+                WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para)) != page;
 
             bool IsCodeParagraph(WordParagraph para, bool inTableCell = false) {
                 if (ReferenceEquals(para, lastCodeCheck) && inTableCell == lastCodeCheckInTableCell) return lastCodeCheckResult;
@@ -1328,6 +1348,9 @@ namespace OfficeIMO.Word.Html {
                     return false;
                 }
                 if (pageLineSpacing is { } pageLine && ParagraphLineSpacing(para) != pageLine) {
+                    return false;
+                }
+                if (FontChangesLineHeight(para)) {
                     return false;
                 }
 
@@ -1506,10 +1529,11 @@ namespace OfficeIMO.Word.Html {
                         }
                     }
                     WordLineSpacing? lineSpacing = para.LineSpacing;
-                    // Line spacing the paragraph inherits is written where it differs from the page's, which a
-                    // heading's own line-height replaces.
+                    // Line spacing the paragraph inherits is written where it, or the paragraph's font, gives another
+                    // line height than the page's, which a heading's own line-height replaces.
                     if (lineSpacing == null && pageLineSpacing is { } pageLine && level == 0 &&
-                        ParagraphLineSpacing(para) is var inheritedLine && inheritedLine != pageLine) {
+                        ParagraphLineSpacing(para) is var inheritedLine &&
+                        (inheritedLine != pageLine || FontChangesLineHeight(para))) {
                         lineSpacing = inheritedLine;
                     }
                     if (lineSpacing is WordLineSpacing { MultipleValue: double multiple } && multiple > 0) {
