@@ -81,7 +81,7 @@ Describe 'PowerPoint content workflows through the module' {
         try {
             $first = Add-OfficePowerPointSlide -Document $document -Title 'First' -PassThru
             Add-OfficePowerPointSlide -Document $document -Title 'Second'
-            $edited = Set-OfficePowerPointSlide 1 -Document $document -Title 'Updated' -Background Accent2 -Transition Fade -PassThru
+            $edited = Set-OfficePowerPointSlide 1 -Document $document -Title 'Updated' -BackgroundColor Accent2 -Transition Fade -PassThru
             [object]::ReferenceEquals($first, $edited) | Should -BeTrue
             (Get-OfficePowerPointSlide -Document $document -Slide 1 -Summary).Title | Should -Be 'Updated'
             (Get-OfficePowerPointSlide -Document $document -Slide 2 -Summary).Title | Should -Be 'Second'

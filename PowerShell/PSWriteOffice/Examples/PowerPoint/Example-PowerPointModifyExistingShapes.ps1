@@ -10,8 +10,8 @@ $initialRows = @(
 
 New-OfficePowerPoint -Path $path {
     PowerPointSlide -Title 'Release readiness' {
-        PowerPointTextBox 'Status marker: Draft release' -X 70 -Y 110 -Width 420 -Height 45
-        PowerPointTable -InputObject $initialRows -X 70 -Y 180 -Width 500 -Height 170
+        PowerPointTextBox 'Status marker: Draft release' -Left 70 -Top 110 -Width 420 -Height 45
+        PowerPointTable -InputObject $initialRows -Left 70 -Top 180 -Width 500 -Height 170
     }
 }
 
@@ -22,7 +22,7 @@ Open-OfficePowerPoint -Path $path {
             PowerPointText 'Ready for launch' -Color Success
         }
     $table = Get-OfficePowerPointShape -Text 'Risk' -Kind Table | Select-Object -First 1
-    $table | Add-OfficePowerPointTableRow -Value 'Latency', 'Investigating'
+    $table | Add-OfficePowerPointTableRow -InputObject 'Latency', 'Investigating'
     $table | Set-OfficePowerPointTableCell -Row 2 -Column 2 -Content {
         PowerPointParagraph {
             PowerPointText 'Mitigating' -Color Warning -Link 'https://example.org/risk'

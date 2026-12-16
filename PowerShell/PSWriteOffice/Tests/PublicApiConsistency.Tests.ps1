@@ -118,7 +118,7 @@ Describe 'PSWriteOffice public API consistency' {
             $completion.CompletionMatches.CompletionText | Should -Contain 'RebeccaPurple'
             $completion.CompletionMatches.CompletionText | Should -Contain 'Red'
         } finally {
-            Close-OfficeWord -Document $document -Confirm:$false
+            Close-OfficeWord -Document $document
         }
     }
 

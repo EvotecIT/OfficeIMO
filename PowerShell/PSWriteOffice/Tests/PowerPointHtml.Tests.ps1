@@ -18,7 +18,7 @@ Describe 'PowerPoint HTML output controls' {
         try {
             $null = [OfficeIMO.PowerPoint.PowerPointSlideSizeFluent]::Size($presentation.SlideSize, [OfficeIMO.OfficeLength]::Points(160), [OfficeIMO.OfficeLength]::Points(100))
             $slide = $presentation.AddSlide()
-            Add-OfficePowerPointTextBox -Slide $slide -Text 'Visible slide content' -X 10 -Y 10 -Width 140 -Height 50 -ErrorAction Stop
+            Add-OfficePowerPointTextBox -Slide $slide -Text 'Visible slide content' -Left 10 -Top 10 -Width 140 -Height 50 -ErrorAction Stop
             $slide.AddRectangle([OfficeIMO.OfficeLength]::Points(500), [OfficeIMO.OfficeLength]::Points(500), [OfficeIMO.OfficeLength]::Points(20), [OfficeIMO.OfficeLength]::Points(20), 'Outside slide bounds') | Out-Null
 
             Save-OfficePowerPoint -Document $presentation -ErrorAction Stop

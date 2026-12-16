@@ -6,7 +6,7 @@ $presentation = New-OfficePowerPoint -Path $path
 
 $intro = Add-OfficePowerPointSlide -Document $presentation -TemplateLayout 1 -PassThru
 Set-OfficePowerPointSlide -Slide $intro -Title 'Executive Summary'
-Add-OfficePowerPointTextBox -Slide $intro -Text 'Quarterly revenue and margin summary' -X 80 -Y 150 -Width 360 -Height 60
+Add-OfficePowerPointTextBox -Slide $intro -Text 'Quarterly revenue and margin summary' -Left 80 -Top 150 -Width 360 -Height 60
 Set-OfficePowerPointNotes -Slide $intro -Text 'Use this for board prep.'
 
 $closing = Add-OfficePowerPointSlide -Document $presentation -TemplateLayout 1 -PassThru

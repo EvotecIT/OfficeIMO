@@ -50,7 +50,7 @@ Describe 'QR codes and barcodes' {
         $path = Join-Path $TestDrive 'codes.pptx'
         New-OfficePowerPoint -Path $path {
             PowerPointSlide -Title 'Slides' { PowerPointBarcode 'https://evotec.xyz/talks' }
-            PowerPointSlide -Title 'Contact' { PowerPointBarcode 'https://evotec.xyz' -X 20cm -Y 12cm -Width 3cm }
+            PowerPointSlide -Title 'Contact' { PowerPointBarcode 'https://evotec.xyz' -Left 20cm -Top 12cm -Width 3cm }
         } | Out-Null
 
         $presentation = [OfficeIMO.PowerPoint.PowerPointDocument]::Load($path)

@@ -38,15 +38,15 @@ Describe 'PowerPointShapeEditing workflows' {
 
         $slide = $presentation.AddSlide(0, 1)
         Set-OfficePowerPointSlide -Slide $slide -Title 'Status Update'
-        $shape = Add-OfficePowerPointShape -Slide $slide -Type Rectangle -X 40 -Y 40 -Width 200 -Height 80 -FillColor '#DDEEFF' -OutlineColor '#1F4E79' -OutlineWidth 1 -PassThru
+        $shape = Add-OfficePowerPointShape -Slide $slide -Type Rectangle -Left 40 -Top 40 -Width 200 -Height 80 -FillColor '#DDEEFF' -StrokeColor '#1F4E79' -StrokeWidth 1 -StrokeDashStyle Dash -Rotation 15 -AltText 'Status frame' -PassThru
 
         $rows = @(
             [PSCustomObject]@{ Item = 'Alpha'; Qty = 10 }
             [PSCustomObject]@{ Item = 'Beta'; Qty = 20 }
         )
-        $table = Add-OfficePowerPointTable -Slide $slide -InputObject $rows -X 40 -Y 140 -Width 360 -Height 200 -PassThru
-        $image = Add-OfficePowerPointImage -Slide $slide -Path $imagePath -X 420 -Y 40 -Width 120 -Height 90 -PassThru
-        $bullets = Add-OfficePowerPointList -Slide $slide -Items 'Wins','Risks','Next Steps' -BulletChar '*' -X 420 -Y 150 -Width 250 -Height 200 -PassThru
+        $table = Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 40 -Top 140 -Width 360 -Height 200 -PassThru
+        $image = Add-OfficePowerPointImage -Slide $slide -Path $imagePath -Left 420 -Top 40 -Width 120 -Height 90 -PassThru
+        $bullets = Add-OfficePowerPointList -Slide $slide -Items 'Wins','Risks','Next Steps' -BulletChar '*' -Left 420 -Top 150 -Width 250 -Height 200 -PassThru
         Set-OfficePowerPointNotes -Slide $slide -Text 'Keep this under five minutes.'
 
         $presentation.GetType().FullName | Should -Be 'OfficeIMO.PowerPoint.PowerPointDocument'
@@ -58,7 +58,9 @@ Describe 'PowerPointShapeEditing workflows' {
         $slide.Shapes.Count | Should -BeGreaterThan 0
         @($slide.Tables).Count | Should -BeGreaterThan 0
         $table.Rows.Count | Should -BeGreaterThan 0
-        $shape | Should -Not -BeNullOrEmpty
+        $shape.StrokeDashStyle | Should -Be ([OfficeIMO.Drawing.OfficeStrokeDashStyle]::Dash)
+        $shape.Rotation | Should -Be 15
+        $shape.AltText | Should -Be 'Status frame'
         $slide.Images.Count | Should -BeGreaterThan 0
         $image | Should -Not -BeNullOrEmpty
         $bullets.Paragraphs.Count | Should -Be 3
@@ -68,7 +70,7 @@ Describe 'PowerPointShapeEditing workflows' {
         $notes = Get-OfficePowerPointNotes -Slide $slide
         $notes.Text | Should -Be 'Keep this under five minutes.'
         $notes.HasNotes | Should -BeTrue
-        $slideSummary = Get-OfficePowerPointSlide -Document $presentation -Slide ($slide.Index + 1) -Summary
+        $slideSummary = Get-OfficePowerPointSlide -Document $presentation -Slide $slide -Summary
         $slideSummary.Title | Should -Be 'Status Update'
         $slideSummary.HasNotes | Should -BeTrue
         $slideSummary.NotesText | Should -Be 'Keep this under five minutes.'
@@ -137,12 +139,12 @@ Describe 'PowerPointShapeEditing workflows' {
         $presentation = New-OfficePowerPoint -Path $path
         try {
             $slide = $presentation.AddSlide(0, 1)
-            $textBox = Add-OfficePowerPointTextBox -Slide $slide -Text 'Metadata status' -X 80 -Y 80 -Width 300 -Height 50 -PassThru
+            $textBox = Add-OfficePowerPointTextBox -Slide $slide -Text 'Metadata status' -Left 80 -Top 80 -Width 300 -Height 50 -PassThru
             $textBox.Name = 'Status.Primary'
             $rows = @(
                 [PSCustomObject]@{ Metric = 'Risk'; State = 'Open' }
             )
-            $table = Add-OfficePowerPointTable -Slide $slide -InputObject $rows -X 80 -Y 160 -Width 420 -Height 120 -PassThru
+            $table = Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 80 -Top 160 -Width 420 -Height 120 -PassThru
             $table.Name = 'Status.Table'
 
             $byName = Get-OfficePowerPointShape -Document $presentation -Name 'Status.*' -Kind TextBox
@@ -164,9 +166,9 @@ Describe 'PowerPointShapeEditing workflows' {
         $presentation = New-OfficePowerPoint -Path $path
         try {
             $slide = $presentation.AddSlide(0, 1)
-            $shape1 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.One' -Type Rectangle -X 40 -Y 80 -Width 80 -Height 40 -PassThru
-            $shape2 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.Two' -Type Rectangle -X 180 -Y 140 -Width 80 -Height 40 -PassThru
-            $shape3 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.Three' -Type Rectangle -X 320 -Y 200 -Width 80 -Height 40 -PassThru
+            $shape1 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.One' -Type Rectangle -Left 40 -Top 80 -Width 80 -Height 40 -PassThru
+            $shape2 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.Two' -Type Rectangle -Left 180 -Top 140 -Width 80 -Height 40 -PassThru
+            $shape3 = Add-OfficePowerPointShape -Slide $slide -Name 'Kpi.Three' -Type Rectangle -Left 320 -Top 200 -Width 80 -Height 40 -PassThru
 
             @($shape1, $shape2, $shape3) | Set-OfficePowerPointShapeLayout -Alignment Top
             $shape1.Top.ToPoints() | Should -Be $shape2.Top.ToPoints()
@@ -236,7 +238,7 @@ Describe 'PowerPointShapeEditing workflows' {
         $layoutPlaceholder = $layoutPlaceholders | Where-Object { $_.PlaceholderType } | Select-Object -First 1
         if ($layoutPlaceholder) {
             $layoutPlaceholderType = $layoutPlaceholder.PlaceholderType.ToString()
-            $boundsBox = Set-OfficePowerPointLayoutPlaceholder -Document $presentation -TemplateLayout $selectedLayout -Type $layoutPlaceholderType -Index $layoutPlaceholder.PlaceholderIndex -X 48 -Y 36 -Width 620 -Height 180 -PassThru
+            $boundsBox = Set-OfficePowerPointLayoutPlaceholder -Document $presentation -TemplateLayout $selectedLayout -Type $layoutPlaceholderType -Index $layoutPlaceholder.PlaceholderIndex -Left 48 -Top 36 -Width 620 -Height 180 -PassThru
             $boundsBox.Left.ToPoints() | Should -Be 48
             $boundsBox.Top.ToPoints() | Should -Be 36
             $boundsBox.Width.ToPoints() | Should -Be 620
@@ -323,7 +325,7 @@ Describe 'PowerPointShapeEditing workflows' {
 
         $slide1 = $presentation.AddSlide(0, 1)
         Set-OfficePowerPointSlide -Slide $slide1 -Title 'Quarterly Overview'
-        Add-OfficePowerPointTextBox -Slide $slide1 -Text 'Revenue and margin summary' -X 80 -Y 150 -Width 320 -Height 60 | Out-Null
+        Add-OfficePowerPointTextBox -Slide $slide1 -Text 'Revenue and margin summary' -Left 80 -Top 150 -Width 320 -Height 60 | Out-Null
         Set-OfficePowerPointNotes -Slide $slide1 -Text 'Reuse this for the board deck.'
 
         $slide2 = $presentation.AddSlide(0, 1)
@@ -370,19 +372,19 @@ Describe 'PowerPointShapeEditing workflows' {
         $source = New-OfficePowerPoint -Path $sourcePath
         $sourceSlide = $source.AddSlide(0, 1)
         Set-OfficePowerPointSlide -Slide $sourceSlide -Title 'FY24 Imported'
-        Add-OfficePowerPointTextBox -Slide $sourceSlide -Text 'FY24 details from source' -X 80 -Y 150 -Width 320 -Height 60 | Out-Null
+        Add-OfficePowerPointTextBox -Slide $sourceSlide -Text 'FY24 details from source' -Left 80 -Top 150 -Width 320 -Height 60 | Out-Null
         Set-OfficePowerPointNotes -Slide $sourceSlide -Text 'FY24 source notes'
         Save-OfficePowerPoint -Document $source
 
         $target = New-OfficePowerPoint -Path $targetPath
         $introSlide = $target.AddSlide(0, 1)
         Set-OfficePowerPointSlide -Slide $introSlide -Title 'FY24 Overview'
-        Add-OfficePowerPointTextBox -Slide $introSlide -Text 'FY24 summary for leadership' -X 80 -Y 150 -Width 320 -Height 60 | Out-Null
+        Add-OfficePowerPointTextBox -Slide $introSlide -Text 'FY24 summary for leadership' -Left 80 -Top 150 -Width 320 -Height 60 | Out-Null
         Set-OfficePowerPointNotes -Slide $introSlide -Text 'FY24 note for intro'
 
         $resultsSlide = $target.AddSlide(0, 1)
         Set-OfficePowerPointSlide -Slide $resultsSlide -Title 'FY24 Results'
-        Add-OfficePowerPointTextBox -Slide $resultsSlide -Text 'FY24 results body' -X 80 -Y 150 -Width 320 -Height 60 | Out-Null
+        Add-OfficePowerPointTextBox -Slide $resultsSlide -Text 'FY24 results body' -Left 80 -Top 150 -Width 320 -Height 60 | Out-Null
 
         $introSection = Add-OfficePowerPointSection -Document $target -Name 'Intro' -Slide 1 -PassThru
         $introSection.Name | Should -Be 'Intro'
@@ -397,7 +399,7 @@ Describe 'PowerPointShapeEditing workflows' {
         ($sections | Where-Object Name -eq 'Intro').SlideIndices | Should -Contain 0
         ($sections | Where-Object Name -eq 'Deep Dive').SlideIndices | Should -Contain 1
 
-        $replacements = Update-OfficePowerPointText -Document $target -OldValue 'FY24' -NewValue 'FY25' -IncludeNotes -PassThru
+        $replacements = Update-OfficePowerPointText -Document $target -Pattern 'FY24' -Replacement 'FY25' -IncludeNotes -PassThru
         $replacements | Should -BeGreaterThan 0
 
         $importedSlide = Import-OfficePowerPointSlide -Document $target -LiteralPath $sourcePath -SourceSlide 1 -Position 2 -PassThru
@@ -431,7 +433,7 @@ Describe 'PowerPointShapeEditing workflows' {
             ($sectionInfo | Where-Object Name -eq 'Intro').SlideIndices | Should -Contain 1
             ($sectionInfo | Where-Object Name -eq 'Deep Dive').SlideIndices | Should -Contain 2
 
-            $updatedReplacements = Update-OfficePowerPointText -Document $reloaded -OldValue 'FY24' -NewValue 'FY26' -PassThru
+            $updatedReplacements = Update-OfficePowerPointText -Document $reloaded -Pattern 'FY24' -Replacement 'FY26' -PassThru
             $updatedReplacements | Should -BeGreaterThan 0
         } finally {
             if ($reloaded) {

@@ -23,7 +23,7 @@ New-OfficeWord -Path $path {
                 WordText 'Checklist'
             }
 
-            WordImage -Path $imagePath -Width 36 -Height 36 -Description 'Status icon'
+            WordImage -Path $imagePath -Width 36 -Height 36 -AltText 'Status icon'
 
             WordList {
                 WordListItem 'Confirm issue coverage'

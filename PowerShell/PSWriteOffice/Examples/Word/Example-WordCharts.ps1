@@ -24,7 +24,7 @@ New-OfficeWord -Path $docPath {
     Add-OfficeWordChart -Type Pie -InputObject $rows -Category Region -Value Revenue -Title 'Regional Revenue Mix' -FitToPageWidth -WidthFraction 0.70
 
     Add-OfficeWordParagraph -Text 'Line chart with two series'
-    Add-OfficeWordChart -Type Line -InputObject $trend -Category Month -Value Sales, Profit -Legend -XAxisTitle 'Month' -YAxisTitle 'Value' -SeriesColor '#1f77b4', '#ff7f0e'
+    Add-OfficeWordChart -Type Line -InputObject $trend -Category Month -Value Sales, Profit -Legend -CategoryAxisTitle 'Month' -ValueAxisTitle 'Value' -SeriesColor '#1f77b4', '#ff7f0e'
 
     Add-OfficeWordParagraph -Text 'Pie chart anchored inside a table cell'
     Add-OfficeWordTable -InputObject $tableRows -Style 'GridTable1LightAccent1' {

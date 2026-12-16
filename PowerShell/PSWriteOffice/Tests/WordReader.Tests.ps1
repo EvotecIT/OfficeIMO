@@ -24,7 +24,8 @@ Describe 'Word reader helpers' {
             $pageFieldType = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.Word' -TypeName 'OfficeIMO.Word.WordFieldType' -Name 'Page'
             $null = $paragraph.AddField($pageFieldType)
         } finally {
-            Close-OfficeWord -Document $doc -Save
+            Save-OfficeWord -Document $doc
+            Close-OfficeWord -Document $doc
         }
 
         $matches = Get-OfficeWordParagraph -Path $path -Pattern 'Hello' -SimpleMatch
@@ -101,7 +102,7 @@ Describe 'Word reader helpers' {
                 Add-OfficeWordText -Text 'See '
                 Add-OfficeWordText -Text 'Example' -Link 'https://example.org/docs'
                 Add-OfficeWordText -Text ' and '
-                Add-OfficeWordText -Text 'Summary' -Anchor 'Summary'
+                Add-OfficeWordText -Text 'Summary' -LinkBookmark 'Summary'
             }
 
             Add-OfficeWordParagraph {
@@ -113,7 +114,7 @@ Describe 'Word reader helpers' {
         $links = Get-OfficeWordHyperlink -Path $path
         $links.Count | Should -Be 2
 
-        $external = Get-OfficeWordHyperlink -Path $path -Url 'https://example.org/*'
+        $external = Get-OfficeWordHyperlink -Path $path -Uri 'https://example.org/*'
         $external.Count | Should -Be 1
         $external[0].Text | Should -Be 'Example'
 

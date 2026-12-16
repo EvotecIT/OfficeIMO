@@ -28,7 +28,7 @@ try {
         PowerPointColumn -Title 'Column 1' { PowerPointParagraph 'The layout engine places this content.' }
         PowerPointColumn -Title 'Column 2' { PowerPointParagraph 'Both columns share the document theme.' }
     }
-    Set-OfficePowerPointSlide -Slide $grid -Background '#F4F7FB'
+    Set-OfficePowerPointSlide -Slide $grid -BackgroundColor '#F4F7FB'
 
     $imageSlide = Add-OfficePowerPointSlide -Document $document -Title 'Image background' -PassThru
     Set-OfficePowerPointSlide -Slide $imageSlide -BackgroundImage $BackgroundImage -Transition Fade

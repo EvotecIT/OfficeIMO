@@ -329,7 +329,7 @@ Describe 'ChartForgeX visual artifacts' {
         } | Out-Null
         New-OfficePowerPoint -Path $powerPointPath {
             $slide = PowerPointSlide -PassThru
-            $visual | Add-OfficePowerPointImage -Slide $slide -X 36 -Y 54 | Out-Null
+            $visual | Add-OfficePowerPointImage -Slide $slide -Left 36 -Top 54 | Out-Null
         } | Out-Null
         Test-Path $wordPath | Should -BeTrue
         Test-Path $excelPath | Should -BeTrue

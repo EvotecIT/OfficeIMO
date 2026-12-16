@@ -202,7 +202,8 @@ Describe 'Word DSL surface' {
             $table.Rows[1].Cells[0].Paragraphs[0].Text = 'Inserted table'
             $table.Rows[1].Cells[1].Paragraphs[0].Text = 'Ready'
 
-            Close-OfficeWord -Document $document -Save
+            Save-OfficeWord -Document $document
+            Close-OfficeWord -Document $document
             $document = $null
         } finally {
             if ($null -ne $document) {
@@ -1098,7 +1099,7 @@ Describe 'Word DSL surface' {
 
         $document = New-OfficeWord -Path $path
         try {
-            $chart = $rows | Add-OfficeWordChart -Document $document -Type Line -Category Month -Value Sales, Profit -Legend -XAxisTitle 'Month' -YAxisTitle 'Value' -Title 'Monthly Trend' -PassThru
+            $chart = $rows | Add-OfficeWordChart -Document $document -Type Line -Category Month -Value Sales, Profit -Legend -CategoryAxisTitle 'Month' -ValueAxisTitle 'Value' -Title 'Monthly Trend' -PassThru
             $chart.Title | Should -Be 'Monthly Trend'
             Save-OfficeWord -Document $document | Out-Null
         } finally {
@@ -1460,7 +1461,7 @@ Describe 'Word DSL surface' {
                 $createdLink = WordText -Text 'Example' -Link 'https://example.org' -Tooltip 'External link' -NoHistory -Bold -Size 16px -Font Arial -Color Navy -PassThru
                 $createdLink.GetType().FullName | Should -Be 'OfficeIMO.Word.WordHyperlink'
                 WordText ' or jump to '
-                WordText -Text 'Summary' -Anchor 'Summary' -NoLinkStyle -Italic
+                WordText -Text 'Summary' -LinkBookmark 'Summary' -NoLinkStyle -Italic
             }
 
             WordParagraph {
@@ -1471,7 +1472,7 @@ Describe 'Word DSL surface' {
             WordParagraph {
                 WordText 'Run link' -Link 'https://example.org/run' -Tooltip 'Run tooltip'
                 WordText ' and '
-                WordText 'run anchor' -Anchor Summary
+                WordText 'run anchor' -LinkBookmark Summary
             }
         } | Out-Null
 
@@ -1571,7 +1572,7 @@ Describe 'Word DSL surface' {
             }
 
             WordParagraph {
-                WordText -Text 'Jump FY24' -Anchor 'FY24Summary' -Tooltip 'FY24 anchor'
+                WordText -Text 'Jump FY24' -LinkBookmark 'FY24Summary' -Tooltip 'FY24 anchor'
             }
 
             WordParagraph {
@@ -1580,7 +1581,7 @@ Describe 'Word DSL surface' {
             }
         } | Out-Null
 
-        $replacements = Update-OfficeWordText -Path $path -OldValue 'FY24' -NewValue 'FY25' -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip -PassThru
+        $replacements = Update-OfficeWordText -Path $path -Pattern 'FY24' -Replacement 'FY25' -IncludeHyperlinkUri -IncludeHyperlinkAnchor -IncludeHyperlinkTooltip -PassThru
         $replacements | Should -BeGreaterThan 0
 
         $document = Open-OfficeWord -Path $path -ReadOnly
@@ -1616,7 +1617,7 @@ Describe 'Word DSL surface' {
             $editable.Dispose()
         }
 
-        $replacements = Update-OfficeWordText -Path $path -OldValue 'FY24' -NewValue 'FY25' -IncludeHyperlinkUri -PassThru
+        $replacements = Update-OfficeWordText -Path $path -Pattern 'FY24' -Replacement 'FY25' -IncludeHyperlinkUri -PassThru
         $replacements | Should -Be 2
 
         $document = Open-OfficeWord -Path $path -ReadOnly
@@ -1635,7 +1636,7 @@ Describe 'Word DSL surface' {
         try {
             $document.AddParagraph('FY24 live document') | Out-Null
 
-            Update-OfficeWordText -Document $document -OldValue 'FY24' -NewValue 'FY25' -WhatIf -PassThru | Should -BeNullOrEmpty
+            Update-OfficeWordText -Document $document -Pattern 'FY24' -Replacement 'FY25' -WhatIf -PassThru | Should -BeNullOrEmpty
 
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY24' -SimpleMatch).Count | Should -Be 1
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY25' -SimpleMatch).Count | Should -Be 0
@@ -1651,7 +1652,7 @@ Describe 'Word DSL surface' {
         try {
             $document.AddParagraph('FY24 tracked document') | Out-Null
 
-            Update-OfficeWordText -Document $document -OldValue 'FY24' -NewValue 'FY25' -WhatIf -PassThru | Should -BeNullOrEmpty
+            Update-OfficeWordText -Document $document -Pattern 'FY24' -Replacement 'FY25' -WhatIf -PassThru | Should -BeNullOrEmpty
 
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY24' -SimpleMatch).Count | Should -Be 1
             (Get-OfficeWordParagraph -Document $document -Pattern 'FY25' -SimpleMatch).Count | Should -Be 0
@@ -1671,7 +1672,7 @@ Describe 'Word DSL surface' {
             $docOne.AddParagraph('First tracked document') | Out-Null
             $docTwo.AddParagraph('Second tracked FY24 document') | Out-Null
 
-            Update-OfficeWordText -Document $docTwo -OldValue 'FY24' -NewValue 'FY25' -PassThru | Should -Be 1
+            Update-OfficeWordText -Document $docTwo -Pattern 'FY24' -Replacement 'FY25' -PassThru | Should -Be 1
 
             Save-OfficeWord -Document $docOne
             Save-OfficeWord -Document $docTwo
@@ -1711,7 +1712,8 @@ Describe 'Word DSL surface' {
             { Close-OfficeWord -Document $nullDocument } | Should -Throw
 
             { $doc.AddParagraph('Still tracked after null guard') | Out-Null } | Should -Not -Throw
-            Close-OfficeWord -Document $doc -Save
+            Save-OfficeWord -Document $doc
+            Close-OfficeWord -Document $doc
         } finally {
             if ($null -ne $doc) {
                 try {
@@ -1737,7 +1739,7 @@ Describe 'Word DSL surface' {
             WordParagraph {
                 $image = WordImage -Path $imagePath -Width 32 -Height 32 -PassThru
                 $image |
-                    Set-OfficeWordImage -Width 48 -Height 24 -Title 'Status Logo' -Description 'Logo alt text' -HorizontalFlip -Rotation 5 -PassThru |
+                    Set-OfficeWordImage -Width 48 -Height 24 -Title 'Status Logo' -AltText 'Logo alt text' -HorizontalFlip -Rotation 5 -PassThru |
                     Should -Not -BeNullOrEmpty
                 $image | Set-OfficeWordImage -Opacity 0.35
                 $image.Opacity | Should -Be 0.35
@@ -1745,16 +1747,16 @@ Describe 'Word DSL surface' {
             }
 
             WordParagraph {
-                $shape = WordShape -Type RoundRectangle -Width 144 -Height 36 -FillColor '#DDEEFF' -StrokeColor '#1F4E79' -StrokeWidth 1 -Title 'Callout' -Description 'Callout shape' -PassThru
+                $shape = WordShape -Type RoundRectangle -Width 144 -Height 36 -FillColor '#DDEEFF' -StrokeColor '#1F4E79' -StrokeWidth 1 -Title 'Callout' -AltText 'Callout shape' -PassThru
                 $shape |
-                    Set-OfficeWordShape -X 32px -Y 12pt -Width 2in -Height 0.5in -FillColor LightBlue -StrokeColor '#1F4E79' -StrokeWidth 1pt -Stroked:$false -Rotation 2 -ZIndex 3 -PassThru |
+                    Set-OfficeWordShape -Left 32px -Top 12pt -Width 2in -Height 0.5in -FillColor LightBlue -StrokeColor '#1F4E79' -StrokeWidth 1pt -Stroked:$false -Rotation 2 -ZIndex 3 -PassThru |
                     Should -Not -BeNullOrEmpty
                 $shape.FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('ADD8E6'))
                 $shape.Width.ToPoints() | Should -Be 144
                 $shape.Height.ToPoints() | Should -Be 36
                 $shape.Left.ToPoints() | Should -Be 24
                 $shape.Stroked | Should -BeFalse
-                $shape | Set-OfficeWordShape -X $null -Y $null -StrokeWidth $null
+                $shape | Set-OfficeWordShape -Left $null -Top $null -StrokeWidth $null
                 $shape.Left | Should -BeNullOrEmpty
                 $shape.Top | Should -BeNullOrEmpty
                 $shape.StrokeWidth | Should -BeNullOrEmpty
@@ -1832,7 +1834,8 @@ Describe 'Word DSL surface' {
                 Get-OfficeWordTableCell -Row 2 -Column 2 |
                 Set-OfficeWordTableCell -Text 'Investigating'
 
-            Close-OfficeWord -Document $document -Save
+            Save-OfficeWord -Document $document
+            Close-OfficeWord -Document $document
             $document = $null
         } finally {
             if ($null -ne $document) {
@@ -1859,9 +1862,7 @@ Describe 'Word DSL surface' {
 
         New-OfficeWord -Path $path {
             $table = WordTable -InputObject $rows -Style TableGrid -PassThru
-            $table |
-                Get-OfficeWordTableCell -Row 1 -Column 1 |
-                Set-OfficeWordTableCell -Text 'Merged risk header' -MergeRight 1
+            Set-OfficeWordTableCell -Table $table -Row 1 -Column 1 -Text 'Merged risk header' -ColumnSpan 2
         } | Out-Null
 
         $document = Open-OfficeWord -Path $path
@@ -1876,7 +1877,8 @@ Describe 'Word DSL surface' {
             $row.Cells[0].Paragraphs[0].Text | Should -Be 'Mitigation plan'
             $row.Cells[1].Paragraphs[0].Text | Should -Be ''
 
-            Close-OfficeWord -Document $document -Save
+            Save-OfficeWord -Document $document
+            Close-OfficeWord -Document $document
             $document = $null
         } finally {
             if ($null -ne $document) {
@@ -1913,7 +1915,8 @@ Describe 'Word DSL surface' {
                 Add-OfficeWordListItem -Text 'Final approval' -PassThru
             $item.Text | Should -Be 'Final approval'
 
-            Close-OfficeWord -Document $document -Save
+            Save-OfficeWord -Document $document
+            Close-OfficeWord -Document $document
             $document = $null
         } finally {
             if ($null -ne $document) {
@@ -1943,7 +1946,7 @@ Describe 'Word DSL surface' {
             $textParagraph = WordParagraph -Text 'Initial' -PassThru
             $textItem = @($textParagraph.GetRuns())[0]
             $textItem |
-                Set-OfficeWordText -Text 'Styled text' -Bold:$true -Italic:$true -Underline Single -Color '#C00000' -Size 14 -Font 'Aptos' -Highlight Yellow -CapsStyle SmallCaps -Strikethrough:$true -Style Heading2Char -PassThru |
+                Set-OfficeWordText -Text 'Styled text' -Bold:$true -Italic:$true -Underline Single -Color '#C00000' -Size 14 -Font 'Aptos' -BackgroundColor Yellow -CapsStyle SmallCaps -Strikethrough:$true -Style Heading2Char -PassThru |
                 Should -Not -BeNullOrEmpty
         } | Out-Null
 
@@ -1983,7 +1986,7 @@ Describe 'Word DSL surface' {
 
         New-OfficeWord -Path $path {
             WordParagraph -Text 'Report callouts'
-            $textBox = WordTextBox -Text 'Service posture is stable' -Width 7cm -Height 2cm -X 1cm -Y 1cm -HorizontalAlignment Center -AutoFitToTextSize -PassThru
+            $textBox = WordTextBox -Text 'Service posture is stable' -Width 7cm -Height 2cm -Left 1cm -Top 1cm -HorizontalAlignment Center -AutoFitToTextSize -PassThru
             $textBox.Width.ToCentimeters() | Should -BeGreaterThan 6.9
             $textBox.Height.ToCentimeters() | Should -BeGreaterThan 1.9
             $textBox.AutoFitToTextSize | Should -BeTrue

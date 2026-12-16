@@ -22,7 +22,7 @@ New-OfficePowerPoint -Path $targetPath -Force -PassThru {
     Add-OfficePowerPointSection -Name 'Intro' -Slide 1
     Add-OfficePowerPointSection -Name 'Results' -Slide 2
     Rename-OfficePowerPointSection -Name 'Results' -NewName 'Deep Dive'
-    Update-OfficePowerPointText -OldValue 'FY24' -NewValue 'FY25'
+    Update-OfficePowerPointText -Pattern 'FY24' -Replacement 'FY25'
     Copy-OfficePowerPointSlide -Slide 1 -Position 2
     Import-OfficePowerPointSlide -LiteralPath $sourcePath -SourceSlide 1 -Position 2
 }
