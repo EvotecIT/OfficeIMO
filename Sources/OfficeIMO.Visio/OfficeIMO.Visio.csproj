@@ -64,6 +64,7 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="OfficeIMO.Visio.Tests" />
+        <InternalsVisibleTo Include="OfficeIMO.Examples" />
         <InternalsVisibleTo Include="OfficeIMO.Visio.ChartForgeX" />
         <InternalsVisibleTo Include="OfficeIMO.Visio.Pdf" />
     </ItemGroup>

@@ -67,7 +67,7 @@ foreach (var fixture in manifest.RootElement.GetProperty("fixtures").EnumerateAr
         Require(read[i].Entry.RawName == entries[i].GetProperty("name").GetString(), "Memory read name mismatch");
         Require(Hash(read[i].Data.ToArray()) == entries[i].GetProperty("sha256").GetString(), "Memory read payload mismatch");
     }
-    var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(readerArchiveOptions: new() { ZipLegacyCodePage = codePage }).Build();
+    var reader = new OfficeDocumentReaderBuilder().AddPlainTextHandlers().AddArchiveHandler(new() { ZipLegacyCodePage = codePage }).Build();
     var chunks = reader.Enumerate(path, new() { ComputeHashes = false }).ToArray();
     Require(chunks.Any(c => c.Text.Contains("Zażółć")) && chunks.All(c => !(c.Warnings?.Any() ?? false)), "Reader payload mismatch");
     using var oracleInput = File.OpenRead(path);

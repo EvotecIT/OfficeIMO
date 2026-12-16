@@ -9,7 +9,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <Compile Include="../OfficeIMO.Visio/Gallery/VisioGallerySamples.cs" Link="Visio/VisioGallerySamples.cs" />
         <ProjectReference Include="../OfficeIMO.Project/OfficeIMO.Project.csproj" />
         <ProjectReference Include="../OfficeIMO.Workflows/OfficeIMO.Workflows.csproj" />
         <ProjectReference Include="../OfficeIMO.Access/OfficeIMO.Access.csproj" />
