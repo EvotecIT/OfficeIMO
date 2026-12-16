@@ -11,7 +11,7 @@ Creates native Markdown HTML document, styling and resource-link settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownHtmlOptions [-LoadOptions <MarkdownLoadOptions>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-Style <MarkdownHtmlStyle>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-AssetMode <MarkdownAssetMode>] [-Title <string>] [-RawHtmlHandling <MarkdownRawHtmlHandling>] [-ExternalLinksRel <string>] [-ExternalLinksReferrerPolicy <string>] [-ImagesReferrerPolicy <string>] [-IncludeAnchorLinks] [-GitHubTaskListHtml] [-GitHubFootnoteHtml] [-ExternalLinksTargetBlank] [-RestrictHttpLinksToBaseOrigin] [-RestrictHttpImagesToBaseOrigin] [-BlockExternalHttpImages] [-ImagesLoadingLazy] [-ImagesDecodingAsync] [-AllowedHttpLinkHost <string[]>] [-AllowedHttpImageHost <string[]>] [<CommonParameters>]
+New-OfficeMarkdownHtmlOptions [-LoadOptions <MarkdownLoadOptions>] [-Theme <OfficeThemeInput>] [-Shell <OfficeHtmlShell>] [-Style <OfficeHtmlStyle>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-AssetMode <MarkdownAssetMode>] [-Title <string>] [-RawHtmlHandling <MarkdownRawHtmlHandling>] [-ExternalLinksRel <string>] [-ExternalLinksReferrerPolicy <string>] [-ImagesReferrerPolicy <string>] [-IncludeAnchorLinks] [-GitHubTaskListHtml] [-GitHubFootnoteHtml] [-ExternalLinksTargetBlank] [-RestrictHttpLinksToBaseOrigin] [-RestrictHttpImagesToBaseOrigin] [-BlockExternalHttpImages] [-ImagesLoadingLazy] [-ImagesDecodingAsync] [-AllowedHttpLinkHost <string[]>] [-AllowedHttpImageHost <string[]>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -335,10 +335,10 @@ Accept wildcard characters: False
 Native Style setting.
 
 ```yaml
-Type: MarkdownHtmlStyle
+Type: OfficeHtmlStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: Plain, Clean, GithubLight, GithubDark, GithubAuto, ChatLight, ChatDark, ChatAuto, Word
+Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report, Clean, GitHubLight, GitHubDark, ChatLight, ChatDark, ChatAuto
 
 Required: False
 Position: named

@@ -11,12 +11,12 @@ Adds one styled run inside a PDF paragraph or running header/footer, or a standa
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <PdfTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficePdfText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Add-OfficePdfText [-Text] <string> -Document <PdfDocument> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <PdfTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
+Add-OfficePdfText [-Text] <string> -Document <PdfDocument> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [-TabLeader <PdfTabLeaderStyle>] [-TabAlignment <PdfTabAlignment>] [-Link <string>] [-LinkBookmark <string>] [-LinkContents <string>] [-Alignment <OfficeAlignment>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -68,7 +68,7 @@ Accept wildcard characters: False
 Run baseline.
 
 ```yaml
-Type: PdfTextBaseline
+Type: OfficeTextBaseline
 Parameter Sets: Context, Document
 Aliases: None
 Possible values: Normal, Superscript, Subscript

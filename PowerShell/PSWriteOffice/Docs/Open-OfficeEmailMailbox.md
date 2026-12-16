@@ -34,7 +34,7 @@ Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult
 ## PARAMETERS
 
 ### -AsResult
-Return the mailbox read result with diagnostics.
+Return the load report with diagnostics instead of the mailbox.
 
 ```yaml
 Type: SwitchParameter
@@ -107,7 +107,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Email.EmailMailbox`
-- `OfficeIMO.Email.EmailMailboxReadResult`
+- `OfficeIMO.Email.EmailLoadReport`
 
 ## RELATED LINKS
 

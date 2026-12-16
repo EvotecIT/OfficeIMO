@@ -11,7 +11,7 @@ Adds plain or rich native text to the active PDF canvas.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePdfCanvasText [-Text] <string> -X <OfficeLength> -Y <OfficeLength> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-LineHeight <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <PdfTextBaseline>] [<CommonParameters>]
+Add-OfficePdfCanvasText [-Text] <string> -X <OfficeLength> -Y <OfficeLength> [-Width <OfficeLength>] [-Height <OfficeLength>] [-Alignment <OfficeAlignment>] [-LineHeight <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [<CommonParameters>]
 ```
 
 ### Content
@@ -74,7 +74,7 @@ Accept wildcard characters: False
 Baseline for this content.
 
 ```yaml
-Type: PdfTextBaseline
+Type: OfficeTextBaseline
 Parameter Sets: Text
 Aliases: None
 Possible values: Normal, Superscript, Subscript

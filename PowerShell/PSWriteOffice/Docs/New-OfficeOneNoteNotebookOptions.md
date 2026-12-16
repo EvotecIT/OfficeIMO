@@ -6,7 +6,7 @@ schema: 2.0.0
 ---
 # New-OfficeOneNoteNotebookOptions
 ## SYNOPSIS
-Creates native OneNoteNotebookReaderOptions settings for document operations.
+Creates native OneNoteLoadOptions notebook settings for document operations.
 
 ## SYNTAX
 ### Default (Default)
@@ -132,7 +132,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.OneNote.OneNoteNotebookReaderOptions`
+- `OfficeIMO.OneNote.OneNoteLoadOptions`
 
 ## RELATED LINKS
 

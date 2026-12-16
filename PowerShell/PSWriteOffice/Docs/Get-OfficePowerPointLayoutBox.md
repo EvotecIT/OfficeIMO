@@ -135,7 +135,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.PowerPoint.PowerPointLayoutBox`
+- `OfficeIMO.OfficeRect`
 
 ## RELATED LINKS
 

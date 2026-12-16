@@ -11,7 +11,7 @@ Inserts a live page number (optionally 'of total') inside Set-OfficePdfHeader or
 ## SYNTAX
 ### Context (Default)
 ```powershell
-Add-OfficePdfPageNumber [-IncludeTotal] [-Separator <string>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <PdfTextBaseline>] [<CommonParameters>]
+Add-OfficePdfPageNumber [-IncludeTotal] [-Separator <string>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-BackgroundColor <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Baseline <OfficeTextBaseline>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -53,7 +53,7 @@ Accept wildcard characters: False
 Baseline for this operation.
 
 ```yaml
-Type: PdfTextBaseline
+Type: OfficeTextBaseline
 Parameter Sets: Context
 Aliases: None
 Possible values: Normal, Superscript, Subscript

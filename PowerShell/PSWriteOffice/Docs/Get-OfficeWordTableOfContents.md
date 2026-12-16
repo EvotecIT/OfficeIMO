@@ -107,7 +107,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Word.WordTableOfContent`
+- `OfficeIMO.Word.WordTableOfContents`
 
 ## RELATED LINKS
 

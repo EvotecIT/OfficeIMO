@@ -11,12 +11,12 @@ Reads a native EML, EMLX, MSG, or TNEF artifact with bounded diagnostics.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Open-OfficeEmail [-Path] <string> [-LoadOptions <EmailLoadOptions>] [-StoreOptions <EmailStoreReaderOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeEmail [-Path] <string> [-LoadOptions <EmailLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Open-OfficeEmail -LiteralPath <string> [-LoadOptions <EmailLoadOptions>] [-StoreOptions <EmailStoreReaderOptions>] [-AsResult] [<CommonParameters>]
+Open-OfficeEmail -LiteralPath <string> [-LoadOptions <EmailLoadOptions>] [-AsResult] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -34,7 +34,7 @@ Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult
 ## PARAMETERS
 
 ### -AsResult
-Return the read result with diagnostics and consumed byte count.
+Return the load report with diagnostics and consumed byte count instead of the message.
 
 ```yaml
 Type: SwitchParameter
@@ -97,22 +97,6 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -StoreOptions
-Optional Apple Mail EMLX envelope, metadata, attachment, and size limits.
-
-```yaml
-Type: EmailStoreReaderOptions
-Parameter Sets: Path, LiteralPath
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### CommonParameters
 This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable, -InformationAction, -InformationVariable, -OutVariable, -OutBuffer, -PipelineVariable, -Verbose, -WarningAction, and -WarningVariable. For more information, see [about_CommonParameters](http://go.microsoft.com/fwlink/?LinkID=113216).
 
@@ -123,8 +107,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ## OUTPUTS
 
 - `OfficeIMO.Email.EmailDocument`
-- `OfficeIMO.Email.EmailReadResult`
-- `OfficeIMO.Email.Store.EmailStoreReadResult`
+- `OfficeIMO.Email.EmailLoadReport`
 
 ## RELATED LINKS
 

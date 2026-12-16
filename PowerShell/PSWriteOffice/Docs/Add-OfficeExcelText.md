@@ -11,7 +11,7 @@ Adds a styled rich-text run to the enclosing cell or comment.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeExcelText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <ExcelUnderlineStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-VerticalAlignment <ExcelVerticalTextAlignment>] [<CommonParameters>]
+Add-OfficeExcelText [-Text] <string> [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-VerticalAlignment <OfficeTextBaseline>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -167,10 +167,10 @@ Accept wildcard characters: False
 Apply or clear underline styling across the target row span.
 
 ```yaml
-Type: ExcelUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: Single, Double, SingleAccounting, DoubleAccounting, None
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named
@@ -183,10 +183,10 @@ Accept wildcard characters: False
 Normal, superscript or subscript positioning for the text run.
 
 ```yaml
-Type: ExcelVerticalTextAlignment
+Type: OfficeTextBaseline
 Parameter Sets: Default
 Aliases: None
-Possible values: Baseline, Superscript, Subscript
+Possible values: Normal, Superscript, Subscript
 
 Required: False
 Position: named

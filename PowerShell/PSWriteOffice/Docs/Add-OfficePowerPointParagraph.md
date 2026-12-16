@@ -11,7 +11,7 @@ Adds a plain or rich paragraph backed by native content before layout.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficePowerPointParagraph [-Text] <string> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <PowerPointUnderlineStyle>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
+Add-OfficePowerPointParagraph [-Text] <string> [-Alignment <OfficeAlignment>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-PassThru] [-Slide <PowerPointSlideSelector>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Column <Int32>] [-Span <Int32>] [<CommonParameters>]
 ```
 
 ### Content
@@ -311,10 +311,10 @@ Accept wildcard characters: False
 Gets or sets the native underline style.
 
 ```yaml
-Type: PowerPointUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Text
 Aliases: None
-Possible values: None, Words, Single, Double, Heavy, Dotted, HeavyDotted, Dash, DashHeavy, DashLong, DashLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, Wavy, WavyHeavy, WavyDouble
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

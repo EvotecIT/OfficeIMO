@@ -11,7 +11,7 @@ Updates paragraph style, spacing, indentation, and pagination hints.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeWordParagraph [[-Paragraph] <WordParagraph>] [-Style <WordParagraphStyles>] [-StyleId <string>] [-Alignment <OfficeAlignment>] [-CharacterAlignment <WordVerticalCharacterAlignment>] [-IndentationBefore <OfficeLength>] [-IndentationAfter <OfficeLength>] [-IndentationFirstLine <OfficeLength>] [-IndentationHanging <OfficeLength>] [-LineSpacing <OfficeLength>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-LineSpacingRule <WordLineSpacingRule>] [-PageBreakBefore] [-KeepWithNext] [-KeepLinesTogether] [-AvoidWidowAndOrphan] [-TextDirection <WordTextDirection>] [-BiDi] [-PassThru] [<CommonParameters>]
+Set-OfficeWordParagraph [[-Paragraph] <WordParagraph>] [-Style <WordParagraphStyle>] [-StyleId <string>] [-Alignment <OfficeAlignment>] [-CharacterAlignment <WordVerticalCharacterAlignment>] [-IndentationBefore <OfficeLength>] [-IndentationAfter <OfficeLength>] [-IndentationFirstLine <OfficeLength>] [-IndentationHanging <OfficeLength>] [-LineSpacing <OfficeLength>] [-SpacingBefore <OfficeLength>] [-SpacingAfter <OfficeLength>] [-LineSpacingRule <OfficeLineSpacingRule>] [-PageBreakBefore] [-KeepWithNext] [-KeepLinesTogether] [-AvoidWidowAndOrphan] [-TextDirection <WordTextDirection>] [-BiDi] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -208,10 +208,10 @@ Accept wildcard characters: False
 Line spacing calculation rule.
 
 ```yaml
-Type: WordLineSpacingRule
+Type: OfficeLineSpacingRule
 Parameter Sets: Default
 Aliases: None
-Possible values: Auto, Exact, AtLeast
+Possible values: Multiple, Exact, AtLeast
 
 Required: False
 Position: named
@@ -304,7 +304,7 @@ Accept wildcard characters: False
 Paragraph style to apply.
 
 ```yaml
-Type: WordParagraphStyles
+Type: WordParagraphStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: Normal, Heading1, Heading2, Heading3, Heading4, Heading5, Heading6, Heading7, Heading8, Heading9, ListParagraph, Custom, Title, Subtitle

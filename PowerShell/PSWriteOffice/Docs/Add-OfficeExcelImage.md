@@ -11,17 +11,17 @@ Embeds a file, HTTP image or reusable visual at a worksheet cell or range.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Add-OfficeExcelImage [-Path] <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelImagePlacement>] [-Rotation <double>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
+Add-OfficeExcelImage [-Path] <string> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelDrawingPlacement>] [-Rotation <double>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
 ```
 
 ### Url
 ```powershell
-Add-OfficeExcelImage -Url <uri> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelImagePlacement>] [-Rotation <double>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
+Add-OfficeExcelImage -Url <uri> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelDrawingPlacement>] [-Rotation <double>] [-PassThru] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Title <string>] [<CommonParameters>]
 ```
 
 ### Visual
 ```powershell
-Add-OfficeExcelImage -InputObject <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelImagePlacement>] [-Rotation <double>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
+Add-OfficeExcelImage -InputObject <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelDrawingPlacement>] [-Rotation <double>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -374,7 +374,7 @@ Accept wildcard characters: False
 Movement and resizing behavior of a two-cell anchor.
 
 ```yaml
-Type: ExcelImagePlacement
+Type: ExcelDrawingPlacement
 Parameter Sets: Path, Url, Visual
 Aliases: None
 Possible values: MoveAndSize, MoveOnly, FreeFloating

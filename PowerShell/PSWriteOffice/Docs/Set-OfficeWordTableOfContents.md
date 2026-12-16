@@ -16,7 +16,7 @@ Set-OfficeWordTableOfContents [-Document <WordDocument>] [-Text <string>] [-Text
 
 ### TableOfContents
 ```powershell
-Set-OfficeWordTableOfContents -TableOfContents <WordTableOfContent> [-Text <string>] [-TextNoContent <string>] [-PassThru] [<CommonParameters>]
+Set-OfficeWordTableOfContents -TableOfContents <WordTableOfContents> [-Text <string>] [-TextNoContent <string>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -85,7 +85,7 @@ Accept wildcard characters: False
 Table of contents to update.
 
 ```yaml
-Type: WordTableOfContent
+Type: WordTableOfContents
 Parameter Sets: TableOfContents
 Aliases: None
 Possible values:
@@ -139,7 +139,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Word.WordTableOfContent`
+- `OfficeIMO.Word.WordTableOfContents`
 
 ## RELATED LINKS
 

@@ -11,7 +11,7 @@ Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <PdfPageSize>] [-Orientation <OfficePageOrientation>] [-FallbackPageSize <PdfPageSize>] [-FallbackOrientation <OfficePageOrientation>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-IncludePageNumbers] [-PageNumberFormat <string>] [-DefaultTableBorders] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [-Markup <WordPdfMarkupView>] [<CommonParameters>]
+New-OfficeWordPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <OfficePageSize>] [-Orientation <OfficePageOrientation>] [-FallbackPageSize <OfficePageSize>] [-FallbackOrientation <OfficePageOrientation>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-IncludePageNumbers] [-PageNumberFormat <string>] [-DefaultTableBorders] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [-Markup <WordPdfMarkupView>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -128,7 +128,7 @@ Accept wildcard characters: False
 Fallback physical PDF page size for sections without page settings.
 
 ```yaml
-Type: PdfPageSize
+Type: OfficePageSize
 Parameter Sets: Default
 Aliases: None
 Possible values:
@@ -304,7 +304,7 @@ Accept wildcard characters: False
 PDF page size.
 
 ```yaml
-Type: PdfPageSize
+Type: OfficePageSize
 Parameter Sets: Default
 Aliases: None
 Possible values:

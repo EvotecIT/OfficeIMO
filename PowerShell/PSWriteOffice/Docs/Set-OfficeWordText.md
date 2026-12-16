@@ -11,7 +11,7 @@ Updates styling on Word text.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeWordText [[-Paragraph] <WordParagraph>] [-Text <string>] [-Style <WordCharacterStyles>] [-StyleId <string>] [-Bold] [-Italic] [-Underline <WordUnderlineStyle>] [-Color <OfficeColor>] [-Size <OfficeLength>] [-Font <string>] [-Highlight <WordHighlightColor>] [-Strikethrough] [-DoubleStrikethrough] [-CapsStyle <WordCapsStyle>] [-Spacing <Int32>] [-Outline] [-Shadow] [-Emboss] [-PassThru] [<CommonParameters>]
+Set-OfficeWordText [[-Paragraph] <WordParagraph>] [-Text <string>] [-Style <WordCharacterStyle>] [-StyleId <string>] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Size <OfficeLength>] [-Font <string>] [-Highlight <WordHighlightColor>] [-Strikethrough] [-DoubleStrikethrough] [-CapsStyle <OfficeCapitalization>] [-Spacing <Int32>] [-Outline] [-Shadow] [-Emboss] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -48,10 +48,10 @@ Accept wildcard characters: False
 Capitalization style.
 
 ```yaml
-Type: WordCapsStyle
+Type: OfficeCapitalization
 Parameter Sets: Default
 Aliases: None
-Possible values: None, Caps, SmallCaps
+Possible values: None, AllCaps, SmallCaps
 
 Required: False
 Position: named
@@ -272,7 +272,7 @@ Accept wildcard characters: False
 Character style to apply.
 
 ```yaml
-Type: WordCharacterStyles
+Type: WordCharacterStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: DefaultParagraphFont, Heading1Char, Heading2Char, Heading3Char, Heading4Char, Heading5Char, Heading6Char, Heading7Char, Heading8Char, Heading9Char
@@ -320,10 +320,10 @@ Accept wildcard characters: False
 Underline style to apply.
 
 ```yaml
-Type: WordUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: Single, Words, Double, Thick, Dotted, DottedHeavy, Dash, DashedHeavy, DashLong, DashLongHeavy, DotDash, DashDotHeavy, DotDotDash, DashDotDotHeavy, Wave, WavyHeavy, WavyDouble, None
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

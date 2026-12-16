@@ -290,7 +290,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 - `OfficeIMO.OpenDocument.OdfDocument`
 - `OfficeIMO.OpenDocument.OdtDocument`
 - `OfficeIMO.OpenDocument.OdsDocument`
-- `OfficeIMO.OpenDocument.OdpPresentation`
+- `OfficeIMO.OpenDocument.OdpDocument`
 - `OfficeIMO.OpenDocument.OdgDocument`
 
 ## RELATED LINKS

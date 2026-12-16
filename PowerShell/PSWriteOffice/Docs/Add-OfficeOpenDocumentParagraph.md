@@ -11,7 +11,7 @@ Adds a paragraph to an OpenDocument text document.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeOpenDocumentParagraph [-Text] <string> [-Document <OdtDocument>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OdfTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficeOpenDocumentParagraph [-Text] <string> [-Document <OdtDocument>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -191,10 +191,10 @@ Accept wildcard characters: False
 Native ODF underline line style.
 
 ```yaml
-Type: OdfTextDecorationStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: None, Solid, Dotted, Dash, LongDash, DotDash, DotDotDash, Wave
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

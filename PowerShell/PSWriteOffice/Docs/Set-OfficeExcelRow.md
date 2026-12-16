@@ -11,7 +11,7 @@ Writes values and applies row layout to a worksheet in a DSL block or through th
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Set-OfficeExcelRow [-Row] <int> [[-Values] <Object[]>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-StartColumn <Object>] [-Height <ExcelColumnWidth>] [-ClearHeight] [-AutoFit] [-Hidden] [-Bold] [-Italic] [-Underline] [-WrapText] [-Font <string>] [-BackgroundColor <OfficeColor>] [-FirstColumn <Object>] [-LastColumn <Object>] [-Formula] [-PassThru] [<CommonParameters>]
+Set-OfficeExcelRow [-Row] <int> [[-Values] <Object[]>] [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-StartColumn <Object>] [-Height <OfficeLength>] [-ClearHeight] [-AutoFit] [-Hidden] [-Bold] [-Italic] [-Underline] [-WrapText] [-Font <string>] [-BackgroundColor <OfficeColor>] [-FirstColumn <Object>] [-LastColumn <Object>] [-Formula] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -187,7 +187,7 @@ Accept wildcard characters: False
 Explicit row height in points.
 
 ```yaml
-Type: ExcelColumnWidth
+Type: OfficeLength
 Parameter Sets: Default
 Aliases: None
 Possible values:

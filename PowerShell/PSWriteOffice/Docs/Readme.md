@@ -1085,7 +1085,7 @@ Creates ODT to Word conversion settings.
 Creates native OneNoteLoadOptions settings for document operations.
 
 ### [New-OfficeOneNoteNotebookOptions](New-OfficeOneNoteNotebookOptions.md)
-Creates native OneNoteNotebookReaderOptions settings for document operations.
+Creates native OneNoteLoadOptions notebook settings for document operations.
 
 ### [New-OfficeOpenDocument](New-OfficeOpenDocument.md)
 Creates an ODT, ODS, ODP or ODG model, returning it live or saving a completed content block.

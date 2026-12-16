@@ -165,7 +165,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.Excel.ExcelFormulaInfo`
+- `OfficeIMO.Excel.ExcelFormulaCellInfo`
 
 ## RELATED LINKS
 

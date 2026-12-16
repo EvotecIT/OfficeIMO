@@ -11,17 +11,17 @@ Adds styled text or a hyperlink to the current or given Word paragraph.
 ## SYNTAX
 ### Text (Default)
 ```powershell
-Add-OfficeWordText [-Text] <string[]> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <WordUnderlineStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordText [-Text] <string[]> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Link
 ```powershell
-Add-OfficeWordText [-Text] <string[]> -Link <uri> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <WordUnderlineStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordText [-Text] <string[]> -Link <uri> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
 ```
 
 ### Anchor
 ```powershell
-Add-OfficeWordText [-Text] <string[]> -Anchor <string> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <WordUnderlineStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordText [-Text] <string[]> -Anchor <string> [-Paragraph <WordParagraph>] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Color <OfficeColor>] [-Font <string>] [-Size <OfficeLength>] [-Tooltip <string>] [-NoHistory] [-NoLinkStyle] [-BackgroundColor <OfficeColor>] [-Baseline <OfficeTextBaseline>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -303,10 +303,10 @@ Accept wildcard characters: False
 Underline style.
 
 ```yaml
-Type: WordUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Text, Link, Anchor
 Aliases: None
-Possible values: Single, Words, Double, Thick, Dotted, DottedHeavy, Dash, DashedHeavy, DashLong, DashLongHeavy, DotDash, DashDotHeavy, DotDotDash, DashDotDotHeavy, Wave, WavyHeavy, WavyDouble, None
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

@@ -101,7 +101,7 @@ Dashboard appearance preset from the native Excel chart owner.
 Type: ExcelDashboardChartPreset
 Parameter Sets: Default
 Aliases: None
-Possible values: Comparison, Trend, Contribution, CompactComparison
+Possible values: Comparison, Trend, Contribution, CompactComparison, StatusBreakdown, TopItems, KpiScorecard, VarianceBridge
 
 Required: False
 Position: named

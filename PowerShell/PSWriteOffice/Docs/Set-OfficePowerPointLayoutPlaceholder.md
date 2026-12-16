@@ -11,7 +11,7 @@ Updates a template layout placeholder's geometry, text margins and text style.
 ## SYNTAX
 ### Document (Default)
 ```powershell
-Set-OfficePowerPointLayoutPlaceholder -TemplateLayout <PowerPointLayoutSelector> -Type <PowerPointPlaceholderType> [-Master <int>] [-Index <UInt32>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextMargin <OfficeLength[]>] [-Style <string>] [-Size <OfficeLength>] [-Font <string>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Bold] [-Italic] [-Underline <PowerPointUnderlineStyle>] [-Level <Int32>] [-BulletChar <string>] [-Numbering <PowerPointNumberingScheme>] [-CreateIfMissing] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
+Set-OfficePowerPointLayoutPlaceholder -TemplateLayout <PowerPointLayoutSelector> -Type <PowerPointPlaceholderType> [-Master <int>] [-Index <UInt32>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-TextMargin <OfficeLength[]>] [-Style <string>] [-Size <OfficeLength>] [-Font <string>] [-Color <OfficeColor>] [-Highlight <OfficeColor>] [-Bold] [-Italic] [-Underline <OfficeTextDecorationStyle>] [-Level <Int32>] [-BulletChar <string>] [-Numbering <PowerPointNumberingScheme>] [-CreateIfMissing] [-PassThru] [-Document <PowerPointDocument>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -336,10 +336,10 @@ Accept wildcard characters: False
 Gets or sets the native underline style; None removes underlining.
 
 ```yaml
-Type: PowerPointUnderlineStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Document
 Aliases: None
-Possible values: None, Words, Single, Double, Heavy, Dotted, HeavyDotted, Dash, DashHeavy, DashLong, DashLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, Wavy, WavyHeavy, WavyDouble
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

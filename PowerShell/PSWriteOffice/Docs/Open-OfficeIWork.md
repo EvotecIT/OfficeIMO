@@ -108,7 +108,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.IWork.IWorkSourceDocument`
+- `OfficeIMO.IWork.IWorkDocument`
 
 ## RELATED LINKS
 

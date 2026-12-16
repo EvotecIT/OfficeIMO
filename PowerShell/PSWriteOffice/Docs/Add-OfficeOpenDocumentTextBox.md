@@ -11,7 +11,7 @@ Adds a positioned text box to an OpenDocument presentation slide.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeOpenDocumentTextBox [-Text] <string> [-Slide <OdpSlide>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OdfTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
+Add-OfficeOpenDocumentTextBox [-Text] <string> [-Slide <OdpSlide>] [-X <OfficeLength>] [-Y <OfficeLength>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-Name <string>] [-PassThru] [-Bold] [-Italic] [-Strikethrough] [-Underline <OfficeTextDecorationStyle>] [-Font <string>] [-Size <OfficeLength>] [-Color <OfficeColor>] [-Alignment <OfficeAlignment>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -223,10 +223,10 @@ Accept wildcard characters: False
 Native ODF underline line style.
 
 ```yaml
-Type: OdfTextDecorationStyle
+Type: OfficeTextDecorationStyle
 Parameter Sets: Default
 Aliases: None
-Possible values: None, Solid, Dotted, Dash, LongDash, DotDash, DotDotDash, Wave
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

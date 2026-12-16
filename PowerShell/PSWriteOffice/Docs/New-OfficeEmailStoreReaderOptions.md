@@ -22,7 +22,6 @@ Creates bounded email-store reader settings without requiring .NET constructor s
 ### EXAMPLE 1
 ```powershell
 PS> $options = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxAttachmentsPerItem 100
-Open-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult
 ```
 
 

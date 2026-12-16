@@ -11,7 +11,7 @@ Adds a slide to an OpenDocument presentation and optionally runs nested slide co
 ## SYNTAX
 ### __AllParameterSets
 ```powershell
-Add-OfficeOpenDocumentSlide [[-Name] <string>] [[-Content] <scriptblock>] [-Document <OdpPresentation>] [-PassThru] [<CommonParameters>]
+Add-OfficeOpenDocumentSlide [[-Name] <string>] [[-Content] <scriptblock>] [-Document <OdpDocument>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -49,7 +49,7 @@ Accept wildcard characters: False
 OpenDocument presentation. Omit inside New-OfficeOpenDocument -Content.
 
 ```yaml
-Type: OdpPresentation
+Type: OdpDocument
 Parameter Sets: __AllParameterSets
 Aliases: None
 Possible values:
