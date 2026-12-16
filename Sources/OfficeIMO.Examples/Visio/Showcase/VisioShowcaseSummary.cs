@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
-using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Visio {
     /// <summary>
@@ -133,7 +132,7 @@ namespace OfficeIMO.Visio {
         public void SaveMarkdown(string path) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-            OfficeFileCommit.WriteAllBytes(path, Encoding.UTF8.GetBytes(ToMarkdown()));
+            WriteText(path, ToMarkdown());
         }
 
         /// <summary>
@@ -143,7 +142,7 @@ namespace OfficeIMO.Visio {
         public void SaveJson(string path) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-            OfficeFileCommit.WriteAllBytes(path, Encoding.UTF8.GetBytes(ToJson()));
+            WriteText(path, ToJson());
         }
 
         /// <summary>
@@ -153,7 +152,12 @@ namespace OfficeIMO.Visio {
         public void SaveHtml(string path) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-            OfficeFileCommit.WriteAllBytes(path, Encoding.UTF8.GetBytes(ToHtml()));
+            WriteText(path, ToHtml());
+        }
+
+        private static void WriteText(string path, string content) {
+            byte[] bytes = Encoding.UTF8.GetBytes(content);
+            OfficeFile.Write(path, stream => stream.Write(bytes, 0, bytes.Length));
         }
 
         internal static string GetDisplayName(string relativePath) {
