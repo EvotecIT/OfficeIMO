@@ -29,8 +29,7 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
     [Parameter(Mandatory = true, Position = 0), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
-    /// <summary>The recovered archive to create, in the format the report's OutputFormat names. It must not exist unless
-    /// -Force is given.</summary>
+    /// <summary>The recovered archive to create, in the format the report's OutputFormat names. An existing file is replaced unless -NoClobber is given.</summary>
     [Parameter(Mandatory = true, Position = 1), ValidateNotNullOrEmpty]
     public string OutputPath { get; set; } = string.Empty;
 
@@ -38,9 +37,9 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
     [Parameter]
     public ArchiveFormat? Format { get; set; }
 
-    /// <summary>Replaces an existing destination file.</summary>
+    /// <summary>Fails instead of replacing an existing output file.</summary>
     [Parameter]
-    public SwitchParameter Force { get; set; }
+    public SwitchParameter NoClobber { get; set; }
 
     /// <summary>Encoder effort for the recovered archive.</summary>
     [Parameter]
@@ -57,11 +56,11 @@ public sealed class RepairOfficeArchiveCommand : OfficeCmdlet {
             string destination = ResolveOutputPath(OutputPath);
             if (!ShouldProcess(destination, "Write the members recovered from " + source)) return;
             ArchiveRecoveryResult? report = null;
-            OfficeCompressedFile.Write(destination, Force, output => {
+            OfficeFile.Write(destination, output => {
                 using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                 report = ArchiveRecovery.Recover(input, output, Format, Options,
                     new ArchiveWriterOptions { CompressionLevel = CompressionLevel }, _stop.Token);
-            });
+            }, NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
             WriteObject(report);
         } catch (OperationCanceledException) when (_stop.IsCancellationRequested) {
         } catch (Exception error) when (error is IOException or InvalidDataException or NotSupportedException

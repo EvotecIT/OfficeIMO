@@ -80,7 +80,7 @@ Get-OfficeArchive -LiteralPath .\Site.zip -Verify |
     Select-Object @{ Name = 'Path'; Expression = { $_.Entry.Path } }, Status, IntegrityChecks
 # Expand-OfficeArchive needs a new or empty destination, so a rerun starts from a clean folder.
 Remove-Item -LiteralPath .\Site-copy -Recurse -Force -ErrorAction SilentlyContinue
-Expand-OfficeArchive -LiteralPath .\Site.zip -Destination .\Site-copy
+Expand-OfficeArchive -LiteralPath .\Site.zip -OutputDirectory .\Site-copy
 ```
 
 Source: [PowerShell/PSWriteOffice/Examples/Tasks/Work-WithArchives.ps1](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Tasks/Work-WithArchives.ps1)
@@ -123,7 +123,7 @@ Source: [Build/DocumentationExamples/Tasks/Program.cs](https://github.com/Evotec
 | [`ConvertFrom-OfficeCompressedData`](/api/powershell/convertfrom-officecompresseddata/) | Decompresses one gzip, Zstandard, xz, bzip2, LZ4, lzip, Unix compress, Brotli or LZMA-alone stream. |
 | [`Get-OfficeArchive`](/api/powershell/get-officearchive/) | Summarizes an archive or runs the available integrity checks on its members. |
 | [`Get-OfficeArchiveEntry`](/api/powershell/get-officearchiveentry/) | Lists the members of an archive. |
-| [`Get-OfficeArchiveEntryContent`](/api/powershell/get-officearchiveentrycontent/) | Reads one archive member's content as text, as bytes, or into a file. |
+| [`Get-OfficeArchiveEntryContent`](/api/powershell/get-officearchiveentrycontent/) | Reads one archive member's content as text or as bytes. |
 | [`Expand-OfficeArchive`](/api/powershell/expand-officearchive/) | Extracts verified archive members to a directory. |
 | [`Remove-OfficeArchiveEntry`](/api/powershell/remove-officearchiveentry/) | Removes members from a ZIP, TAR or 7z archive. |
 | [`Rename-OfficeArchiveEntry`](/api/powershell/rename-officearchiveentry/) | Renames one member of a ZIP, TAR or 7z archive. |

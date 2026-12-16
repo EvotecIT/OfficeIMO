@@ -2,7 +2,6 @@ using System.Management.Automation;
 using System.Text;
 using System.Threading;
 using OfficeIMO.Archives;
-using OfficeIMO.Core.Internal;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Archive;
@@ -34,13 +33,13 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
-    /// <summary>The compressed file to create. It must not exist unless -Force is given.</summary>
+    /// <summary>The compressed file to create. An existing file is replaced unless -NoClobber is given.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
     public string OutputPath { get; set; } = string.Empty;
 
-    /// <summary>Replaces an existing destination file.</summary>
+    /// <summary>Fails instead of replacing an existing output file.</summary>
     [Parameter(ParameterSetName = "File")]
-    public SwitchParameter Force { get; set; }
+    public SwitchParameter NoClobber { get; set; }
 
     /// <summary>GZip, Zstandard, Xz, BZip2, Lz4, Lzip or Brotli.</summary>
     [Parameter]
@@ -90,10 +89,10 @@ public sealed class ConvertToOfficeCompressedDataCommand : OfficeCmdlet {
                 string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
                 options.FileName = Path.GetFileName(source);
                 string destination = ResolveOutputPath(OutputPath);
-                OfficeCompressedFile.Write(destination, Force, output => {
+                OfficeFile.Write(destination, output => {
                     using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                     ArchiveCodec.Compress(input, output, Method, options, _stop.Token);
-                });
+                }, NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
                 WriteObject(new FileInfo(destination));
                 return;
             }
@@ -134,13 +133,13 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
     public string LiteralPath { get; set; } = string.Empty;
 
-    /// <summary>The file to create. It must not exist unless -Force is given.</summary>
+    /// <summary>The file to create. An existing file is replaced unless -NoClobber is given.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "File"), ValidateNotNullOrEmpty]
     public string OutputPath { get; set; } = string.Empty;
 
-    /// <summary>Replaces an existing destination file.</summary>
+    /// <summary>Fails instead of replacing an existing output file.</summary>
     [Parameter(ParameterSetName = "File")]
-    public SwitchParameter Force { get; set; }
+    public SwitchParameter NoClobber { get; set; }
 
     /// <summary>The method, when it cannot be detected: Brotli or Lzma.</summary>
     [Parameter]
@@ -176,10 +175,10 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
                 if (ParameterSetName == "File") {
                     string source = OfficePath.ResolveInput(SessionState, LiteralPath, literal: true).Single();
                     string destination = ResolveOutputPath(OutputPath);
-                    OfficeCompressedFile.Write(destination, Force, output => {
+                    OfficeFile.Write(destination, output => {
                         using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
                         ArchiveCodec.Decompress(input, output, options, _stop.Token);
-                    });
+                    }, NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
                     WriteObject(new FileInfo(destination));
                     return;
                 }
@@ -205,19 +204,4 @@ public sealed class ConvertFromOfficeCompressedDataCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void StopProcessing() => _stop.Cancel();
-}
-
-/// <summary>Writes a file beside its destination and publishes it only when the write completes.</summary>
-internal static class OfficeCompressedFile {
-    internal static void Write(string destination, bool force, Action<Stream> write) {
-        if (File.Exists(destination) && !force) throw new IOException("The destination exists. Use -Force to replace it: " + destination);
-        string staged = destination + ".officeimo-" + Guid.NewGuid().ToString("N") + ".tmp";
-        try {
-            using (var output = new FileStream(staged, FileMode.CreateNew, FileAccess.Write)) write(output);
-            // Without -Force a file created meanwhile is kept; with it the old file is replaced in one step.
-            OfficeFile.Publish(staged, destination, force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
-        } finally {
-            if (File.Exists(staged)) File.Delete(staged);
-        }
-    }
 }
