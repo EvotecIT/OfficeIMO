@@ -1,47 +1,46 @@
 using System.Management.Automation;
 using System.Runtime.InteropServices;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Jupyter;
 using OfficeIMO.Jupyter.PowerShell;
 using PSWriteOffice.Foundation;
 
-namespace PSWriteOffice.Cmdlets.Notebook;
+namespace PSWriteOffice.Cmdlets.Jupyter;
 
 /// <summary>Runs selected PowerShell notebook cells in one persistent session and records their outputs.</summary>
 /// <para>Run notebooks whose code you trust. Cells run under your account in a new runspace of the current PowerShell process, so they share its environment variables, process current directory and loaded assemblies but not its variables or functions. Use -Isolation Process or -PowerShellPath to run them in a separate PowerShell process instead. The returned report contains the updated live notebook. Close the notebook when you finish using it.</para>
 /// <para>Use -WhatIf to preview execution and any requested save. Use -Confirm to ask before running the notebook.</para>
 /// <example><summary>Run PowerShell cells and save a separate notebook.</summary><code>
-/// $report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber
+/// $report = Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -OutputPath ./executed.ipynb -NoClobber
 /// if ($null -ne $report) {
 ///     try {
 ///         $report.Cells
 ///     } finally {
-///         $report.Notebook | Close-OfficeNotebook
+///         $report.Notebook | Close-OfficeJupyter
 ///     }
 /// }
 /// </code></example>
 /// <example><summary>Preview execution and ask for confirmation before running.</summary><code>
-/// Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -OutputPath ./reviewed.ipynb -WhatIf
-/// $report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -OutputPath ./reviewed.ipynb -Confirm
+/// Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -OutputPath ./reviewed.ipynb -WhatIf
+/// $report = Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -OutputPath ./reviewed.ipynb -Confirm
 /// if ($null -ne $report) {
-///     $report.Notebook | Close-OfficeNotebook
+///     $report.Notebook | Close-OfficeJupyter
 /// }
 /// </code></example>
 /// <example><summary>Run two selected cells in a live notebook.</summary><code>
-/// $notebook | Invoke-OfficeNotebook -CellIndex 1, 3 -TimeoutSeconds 15
+/// $notebook | Invoke-OfficeJupyter -CellIndex 1, 3 -TimeoutSeconds 15
 /// </code></example>
 /// <example><summary>Run the cells in Windows PowerShell as a separate process.</summary><code>
-/// $report = Invoke-OfficeNotebook -LiteralPath ./lab.ipynb -PowerShellPath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+/// $report = Invoke-OfficeJupyter -LiteralPath ./lab.ipynb -PowerShellPath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
 /// if ($null -ne $report) {
-///     $report.Notebook | Close-OfficeNotebook
+///     $report.Notebook | Close-OfficeJupyter
 /// }
 /// </code></example>
 /// <inputType type="System.String">A path string binds to Path.</inputType>
 /// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
 /// <inputType type="OfficeIMO.Jupyter.JupyterDocument">An open notebook binds to Document.</inputType>
-[Cmdlet(VerbsLifecycle.Invoke, "OfficeNotebook", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
+[Cmdlet(VerbsLifecycle.Invoke, "OfficeJupyter", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(JupyterExecutionReport), typeof(JupyterExecutionEvent))]
-public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
+public sealed class InvokeOfficeJupyterCommand : AsyncPSCmdlet {
     private bool _outputWritten;
 
     /// <summary>Path to one native .ipynb notebook. FileSystem wildcards must resolve to a single file.</summary>
@@ -118,12 +117,12 @@ public sealed class InvokeOfficeNotebookCommand : AsyncPSCmdlet {
             if (paths.Count != 1) throw new PSArgumentException("Select exactly one notebook per path.");
             input = paths[0];
             if (!string.Equals(System.IO.Path.GetExtension(input), ".ipynb", StringComparison.OrdinalIgnoreCase))
-                throw new PSArgumentException("Use Open-OfficeNotebook to import non-.ipynb sources before running them.");
+                throw new PSArgumentException("Use Open-OfficeJupyter to import non-.ipynb sources before running them.");
         }
 
         string? destination = OutputPath == null ? null : OfficePath.ResolveOutput(SessionState, OutputPath, directory: false);
         if (destination != null) {
-            NotebookCmdletPaths.RequireJupyterDestination(destination);
+            JupyterCmdletPaths.RequireJupyterDestination(destination);
             if (_outputWritten) throw new PSArgumentException("Use -OutputPath with one notebook per invocation.");
         } else if (NoClobber || AllowLoss) {
             throw new PSArgumentException("-NoClobber and -AllowLoss require -OutputPath.");

@@ -13,7 +13,7 @@ $childScript = Join-Path $PSScriptRoot 'Invoke-NotebookExecutionChild.ps1'
 
 if ($officeimoWarmModuleLoaded) {
     # Keep the product assembly in the module context that owns its dependencies.
-    $command = Get-Command PSWriteOffice\New-OfficeNotebook -ListImported
+    $command = Get-Command PSWriteOffice\New-OfficeJupyter -ListImported
     $context = [System.Runtime.Loader.AssemblyLoadContext]::GetLoadContext($command.ImplementingType.Assembly)
     $officeimoAssembly = $context.LoadFromAssemblyName([Reflection.AssemblyName]::new('OfficeIMO.Jupyter.PowerShell'))
     $officeimoSessionType = $officeimoAssembly.GetType('OfficeIMO.Jupyter.PowerShell.PowerShellJupyterSession', $true)

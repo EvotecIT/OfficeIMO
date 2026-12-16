@@ -2,18 +2,18 @@ using System.Management.Automation;
 using OfficeIMO.Jupyter;
 using PSWriteOffice.Foundation;
 
-namespace PSWriteOffice.Cmdlets.Notebook;
+namespace PSWriteOffice.Cmdlets.Jupyter;
 
 /// <summary>Atomically saves a live notebook as .ipynb and leaves it open for further editing.</summary>
 /// <example><summary>Save a new notebook or imported source to a new destination.</summary><code>
-/// $notebook | Save-OfficeNotebook -Path ./updated.ipynb -NoClobber -PassThru
+/// $notebook | Save-OfficeJupyter -Path ./updated.ipynb -NoClobber -PassThru
 /// </code></example>
 /// <example><summary>Preserve malformed source fields in a separate archive.</summary><code>
-/// $notebook | Save-OfficeNotebook -Path ./archive.ipynb -NoClobber -PreserveMalformedSource
+/// $notebook | Save-OfficeJupyter -Path ./archive.ipynb -NoClobber -PreserveMalformedSource
 /// </code></example>
-[Cmdlet(VerbsData.Save, "OfficeNotebook", SupportsShouldProcess = true)]
+[Cmdlet(VerbsData.Save, "OfficeJupyter", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo))]
-public sealed class SaveOfficeNotebookCommand : OfficeSaveCmdlet {
+public sealed class SaveOfficeJupyterCommand : OfficeSaveCmdlet {
     /// <summary>Live notebook to save.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
     public JupyterDocument Document { get; set; } = null!;
@@ -38,7 +38,7 @@ public sealed class SaveOfficeNotebookCommand : OfficeSaveCmdlet {
             return;
         }
         destination = ResolveOutputPath(destination!);
-        NotebookCmdletPaths.RequireJupyterDestination(destination);
+        JupyterCmdletPaths.RequireJupyterDestination(destination);
         SaveDocument(destination, "Save Jupyter notebook", () => {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
             return Document.Save(destination, new JupyterSaveOptions {

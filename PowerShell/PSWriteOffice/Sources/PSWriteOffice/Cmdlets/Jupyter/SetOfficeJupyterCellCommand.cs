@@ -1,16 +1,16 @@
 using System.Management.Automation;
 using OfficeIMO.Jupyter;
 
-namespace PSWriteOffice.Cmdlets.Notebook;
+namespace PSWriteOffice.Cmdlets.Jupyter;
 
 /// <summary>Updates cell text or a saved code-cell execution count without running code.</summary>
 /// <para>Supply -Source, -ExecutionCount, or both. Use -ExecutionCount $null to clear the saved count.</para>
 /// <example><summary>Replace the second cell's source and clear its execution count.</summary><code>
-/// $notebook | Get-OfficeNotebookCell -Index 2 | Set-OfficeNotebookCell -Source 'Get-Date' -ExecutionCount $null
+/// $notebook | Get-OfficeJupyterCell -Index 2 | Set-OfficeJupyterCell -Source 'Get-Date' -ExecutionCount $null
 /// </code><para>The second cell must be a code cell.</para></example>
-[Cmdlet(VerbsCommon.Set, "OfficeNotebookCell")]
+[Cmdlet(VerbsCommon.Set, "OfficeJupyterCell")]
 [OutputType(typeof(JupyterCell))]
-public sealed class SetOfficeNotebookCellCommand : PSCmdlet {
+public sealed class SetOfficeJupyterCellCommand : PSCmdlet {
     /// <summary>Cell to edit. Keep its notebook open until the edit is complete.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
     public JupyterCell Cell { get; set; } = null!;

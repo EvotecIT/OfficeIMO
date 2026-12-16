@@ -1,15 +1,15 @@
 using System.Management.Automation;
 using OfficeIMO.Jupyter;
 
-namespace PSWriteOffice.Cmdlets.Notebook;
+namespace PSWriteOffice.Cmdlets.Jupyter;
 
 /// <summary>Attaches saved output or supplied console text to a code cell.</summary>
 /// <example><summary>Record console text captured by the caller.</summary><code>
-/// $cell | Add-OfficeNotebookOutput -Stream stdout -Text 'Lab result'
+/// $cell | Add-OfficeJupyterOutput -Stream stdout -Text 'Lab result'
 /// </code></example>
-[Cmdlet(VerbsCommon.Add, "OfficeNotebookOutput", DefaultParameterSetName = "Stream")]
+[Cmdlet(VerbsCommon.Add, "OfficeJupyterOutput", DefaultParameterSetName = "Stream")]
 [OutputType(typeof(JupyterCell))]
-public sealed class AddOfficeNotebookOutputCommand : PSCmdlet {
+public sealed class AddOfficeJupyterOutputCommand : PSCmdlet {
     /// <summary>Code cell to extend.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
     public JupyterCell Cell { get; set; } = null!;

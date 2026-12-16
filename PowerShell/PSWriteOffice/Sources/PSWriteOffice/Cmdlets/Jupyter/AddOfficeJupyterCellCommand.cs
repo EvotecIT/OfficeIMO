@@ -1,18 +1,20 @@
 using System.Management.Automation;
 using OfficeIMO.Jupyter;
+using PSWriteOffice.Foundation;
 
-namespace PSWriteOffice.Cmdlets.Notebook;
+namespace PSWriteOffice.Cmdlets.Jupyter;
 
 /// <summary>Appends a Markdown, code, or raw cell to a live notebook.</summary>
 /// <example><summary>Append a PowerShell cell and return it for further editing.</summary><code>
-/// $cell = $notebook | Add-OfficeNotebookCell -Kind Code -Language PowerShell -Source 'Get-Date' -PassThru
+/// $cell = $notebook | Add-OfficeJupyterCell -Kind Code -Language PowerShell -Source 'Get-Date' -PassThru
 /// </code></example>
-[Cmdlet(VerbsCommon.Add, "OfficeNotebookCell")]
+[Cmdlet(VerbsCommon.Add, "OfficeJupyterCell")]
+[Alias("JupyterCell")]
 [OutputType(typeof(JupyterCell))]
-public sealed class AddOfficeNotebookCellCommand : PSCmdlet {
-    /// <summary>Live notebook to extend.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public JupyterDocument Document { get; set; } = null!;
+public sealed class AddOfficeJupyterCellCommand : OfficeCmdlet {
+    /// <summary>Live notebook to extend; omission uses the notebook of the enclosing New-OfficeJupyter or Open-OfficeJupyter block.</summary>
+    [Parameter(ValueFromPipeline = true), ValidateNotNull]
+    public JupyterDocument? Document { get; set; }
 
     /// <summary>Kind of cell to append. The cmdlet accepts only Markdown, Code, and Raw. Unknown identifies unsupported kinds read from a notebook.</summary>
     /// <enumValues><value>Markdown</value><value>Code</value><value>Raw</value></enumValues>
@@ -33,12 +35,13 @@ public sealed class AddOfficeNotebookCellCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        JupyterDocument document = ResolveDocument(Document);
         if (Language != null && Kind != JupyterCellKind.Code)
             throw new PSArgumentException("Language applies only to code cells.", nameof(Language));
         JupyterCell cell = Kind switch {
-            JupyterCellKind.Markdown => Document.AddMarkdownCell(Source),
-            JupyterCellKind.Code => Language == null ? Document.AddCodeCell(Source) : Document.AddCodeCell(Source, Language),
-            JupyterCellKind.Raw => Document.AddRawCell(Source),
+            JupyterCellKind.Markdown => document.AddMarkdownCell(Source),
+            JupyterCellKind.Code => Language == null ? document.AddCodeCell(Source) : document.AddCodeCell(Source, Language),
+            JupyterCellKind.Raw => document.AddRawCell(Source),
             _ => throw new PSArgumentException("Choose Markdown, Code, or Raw.", nameof(Kind))
         };
         if (PassThru) WriteObject(cell);

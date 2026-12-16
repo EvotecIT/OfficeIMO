@@ -1,8 +1,8 @@
 using System.Management.Automation;
 
-namespace PSWriteOffice.Cmdlets.Notebook;
+namespace PSWriteOffice.Cmdlets.Jupyter;
 
-internal static class NotebookPosition {
+internal static class JupyterPosition {
     /// <summary>Returns the item at a position that counts from 1.</summary>
     internal static T Get<T>(IReadOnlyList<T> items, int position, string parameter, string kind) =>
         position >= 1 && position <= items.Count ? items[position - 1]

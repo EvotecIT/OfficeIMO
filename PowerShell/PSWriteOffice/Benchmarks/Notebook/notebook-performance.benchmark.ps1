@@ -100,9 +100,9 @@ New-BenchmarkSuite 'pswriteoffice-notebook' {
         }
         Add-BenchmarkOperation ReadCells {
             param($case, $run)
-            $notebook = PSWriteOffice\Open-OfficeNotebook -LiteralPath $case.InputPath
+            $notebook = PSWriteOffice\Open-OfficeJupyter -LiteralPath $case.InputPath
             try {
-                $run.Cells = @($notebook | PSWriteOffice\Get-OfficeNotebookCell | ForEach-Object {
+                $run.Cells = @($notebook | PSWriteOffice\Get-OfficeJupyterCell | ForEach-Object {
                     [pscustomobject]@{ Kind = [string]$_.Kind; Source = $_.Source }
                 })
             } finally {

@@ -1,18 +1,19 @@
 using System.Management.Automation;
 using OfficeIMO.Jupyter;
+using PSWriteOffice.Foundation;
 
-namespace PSWriteOffice.Cmdlets.Notebook;
+namespace PSWriteOffice.Cmdlets.Jupyter;
 
 /// <summary>Moves a cell within a live notebook while keeping its identity and saved content.</summary>
 /// <example><summary>Move the third cell to the beginning.</summary><code>
-/// $notebook | Move-OfficeNotebookCell -Index 3 -DestinationIndex 1
+/// $notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
 /// </code></example>
-[Cmdlet(VerbsCommon.Move, "OfficeNotebookCell")]
+[Cmdlet(VerbsCommon.Move, "OfficeJupyterCell")]
 [OutputType(typeof(JupyterDocument))]
-public sealed class MoveOfficeNotebookCellCommand : PSCmdlet {
-    /// <summary>Live notebook containing the cell.</summary>
-    [Parameter(Mandatory = true, ValueFromPipeline = true), ValidateNotNull]
-    public JupyterDocument Document { get; set; } = null!;
+public sealed class MoveOfficeJupyterCellCommand : OfficeCmdlet {
+    /// <summary>Live notebook containing the cell; omission uses the notebook of the enclosing New-OfficeJupyter or Open-OfficeJupyter block.</summary>
+    [Parameter(ValueFromPipeline = true), ValidateNotNull]
+    public JupyterDocument? Document { get; set; }
 
     /// <summary>Current cell position, starting at 1.</summary>
     [Parameter(Mandatory = true, Position = 0), ValidateRange(1, int.MaxValue)]
@@ -28,9 +29,10 @@ public sealed class MoveOfficeNotebookCellCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        NotebookPosition.Get(Document.Cells, Index, nameof(Index), "cell");
-        NotebookPosition.Get(Document.Cells, DestinationIndex, nameof(DestinationIndex), "cell");
-        Document.MoveCell(Index - 1, DestinationIndex - 1);
-        if (PassThru) WriteObject(Document);
+        JupyterDocument document = ResolveDocument(Document);
+        JupyterPosition.Get(document.Cells, Index, nameof(Index), "cell");
+        JupyterPosition.Get(document.Cells, DestinationIndex, nameof(DestinationIndex), "cell");
+        document.MoveCell(Index - 1, DestinationIndex - 1);
+        if (PassThru) WriteObject(document);
     }
 }

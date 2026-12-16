@@ -9,12 +9,12 @@ Describe 'Positions count from 1' {
         @{ Command = 'Set-OfficeOpenDocumentCell'; Parameter = 'Column'; Others = @{ Row = 1; Value = 'x' } }
         @{ Command = 'Move-OfficePowerPointSection'; Parameter = 'Position'; Others = @{ Name = 'x' } }
         @{ Command = 'Set-OfficePowerPointLayoutPlaceholder'; Parameter = 'Level'; Others = @{ Type = 'Body' } }
-        @{ Command = 'Get-OfficeNotebookCell'; Parameter = 'Index'; Others = @{} }
-        @{ Command = 'Remove-OfficeNotebookCell'; Parameter = 'Index'; Others = @{} }
-        @{ Command = 'Move-OfficeNotebookCell'; Parameter = 'Index'; Others = @{ DestinationIndex = 1 } }
-        @{ Command = 'Move-OfficeNotebookCell'; Parameter = 'DestinationIndex'; Others = @{ Index = 1 } }
-        @{ Command = 'Get-OfficeNotebookOutput'; Parameter = 'Index'; Others = @{} }
-        @{ Command = 'Invoke-OfficeNotebook'; Parameter = 'CellIndex'; Others = @{} }
+        @{ Command = 'Get-OfficeJupyterCell'; Parameter = 'Index'; Others = @{} }
+        @{ Command = 'Remove-OfficeJupyterCell'; Parameter = 'Index'; Others = @{} }
+        @{ Command = 'Move-OfficeJupyterCell'; Parameter = 'Index'; Others = @{ DestinationIndex = 1 } }
+        @{ Command = 'Move-OfficeJupyterCell'; Parameter = 'DestinationIndex'; Others = @{ Index = 1 } }
+        @{ Command = 'Get-OfficeJupyterOutput'; Parameter = 'Index'; Others = @{} }
+        @{ Command = 'Invoke-OfficeJupyter'; Parameter = 'CellIndex'; Others = @{} }
     ) {
         param($Command, $Parameter, $Others)
         $arguments = $Others.Clone()
@@ -38,13 +38,13 @@ Describe 'Positions count from 1' {
         @{ nbformat = 4; nbformat_minor = 5; metadata = @{}; cells = @('one', 'two', 'three' | ForEach-Object {
             @{ id = $_; cell_type = 'markdown'; metadata = @{}; source = $_ }
         }) } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path
-        $notebook = Open-OfficeNotebook $path
+        $notebook = Open-OfficeJupyter $path
         try {
-            ($notebook | Get-OfficeNotebookCell -Index 1).Id | Should -Be 'one'
-            { $notebook | Get-OfficeNotebookCell -Index 4 -ErrorAction Stop } | Should -Throw '*from 1 to 3*'
-            $notebook | Move-OfficeNotebookCell -Index 3 -DestinationIndex 1
-            $notebook | Remove-OfficeNotebookCell -Index 2 -Confirm:$false
-            @($notebook | Get-OfficeNotebookCell).Id -join ',' | Should -Be 'three,two'
-        } finally { $notebook | Close-OfficeNotebook }
+            ($notebook | Get-OfficeJupyterCell -Index 1).Id | Should -Be 'one'
+            { $notebook | Get-OfficeJupyterCell -Index 4 -ErrorAction Stop } | Should -Throw '*from 1 to 3*'
+            $notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
+            $notebook | Remove-OfficeJupyterCell -Index 2 -Confirm:$false
+            @($notebook | Get-OfficeJupyterCell).Id -join ',' | Should -Be 'three,two'
+        } finally { $notebook | Close-OfficeJupyter }
     }
 }
