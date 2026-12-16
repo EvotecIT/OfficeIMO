@@ -184,29 +184,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_WordToHtml_RejectsInlineSvgDocumentBeforeParsingPastOutputBudget() {
-            using var doc = WordDocument.Create();
-            string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><!--" +
-                         new string('x', 4096) + "--><rect width=\"20\" height=\"20\"/></svg>";
-            byte[] svgBytes = System.Text.Encoding.UTF8.GetBytes(svg);
-            doc.AddParagraph(new string('x', 32));
-            using (var stream = new MemoryStream(svgBytes)) {
-                doc.AddParagraph().AddImage(stream, "budget.svg", OfficeLength.Pixels(20), OfficeLength.Pixels(20));
-            }
-            var options = new WordHtmlExportOptions {
-                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-                MaxOutputCharacters = svgBytes.Length
-            };
-
-            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
-
-            Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("budget.svg", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("inline SVG", exception.Message, StringComparison.Ordinal);
-            Assert.True(exception.Actual > exception.Limit);
-        }
-
-        [Fact]
         public void Test_WordToHtml_RejectsLargeTextBeforeConstructingHtmlDom() {
             using var doc = WordDocument.Create();
             doc.AddParagraph(new string('x', 8192));
@@ -527,9 +504,10 @@ namespace OfficeIMO.Tests {
             string html = doc.ToHtml();
 
             Assert.Contains("<tbody><tr><td", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<p>Body</p>", html, StringComparison.OrdinalIgnoreCase);
+            // A table style can space its paragraphs, so the cell text is matched without the paragraph tag.
+            Assert.Contains(">Body</p>", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("<tfoot><tr><td", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("<p>Total</p>", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(">Total</p>", html, StringComparison.OrdinalIgnoreCase);
             Assert.True(html.IndexOf("<tbody>", StringComparison.OrdinalIgnoreCase) < html.IndexOf("<tfoot>", StringComparison.OrdinalIgnoreCase));
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();

@@ -90,6 +90,74 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void WordToHtml_ContextualSpacing_LooksThroughContentControls() {
+            using WordDocument source = WordDocument.Create();
+            foreach (string text in new[] { "First", "Second", "Third", "Fourth" }) {
+                WordParagraph paragraph = source.AddParagraph(text);
+                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.LineSpacingBefore = OfficeLength.Points(12);
+                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.ContextualSpacing = true;
+            }
+            // Second and Third each sit in their own block content control, as form fields do.
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Body body = WordPackageFixture.Body(package);
+                foreach (Paragraph paragraph in body.Elements<Paragraph>().Skip(1).Take(2).ToList()) {
+                    SdtContentBlock content = new();
+                    paragraph.InsertBeforeSelf(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Field" }), content));
+                    paragraph.Remove();
+                    content.Append(paragraph);
+                }
+            });
+
+            string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()));
+
+            Assert.Equal(4, styles.Length);
+            Assert.Contains("margin-top:12pt", styles[0], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:0", styles[0], StringComparison.Ordinal);
+            Assert.Contains("margin-top:0", styles[1], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:0", styles[1], StringComparison.Ordinal);
+            Assert.Contains("margin-top:0", styles[2], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:0", styles[2], StringComparison.Ordinal);
+            Assert.Contains("margin-top:0", styles[3], StringComparison.Ordinal);
+            Assert.Contains("margin-bottom:6pt", styles[3], StringComparison.Ordinal);
+        }
+
+        // A heading Word shows from a compatibility branch inside a content control sits between the two list
+        // paragraphs, so they are not next to each other.
+        [Fact]
+        public void WordToHtml_ContextualSpacing_SeesTheBranchWordShows() {
+            using WordDocument source = WordDocument.Create();
+            foreach (string text in new[] { "First", "Branch", "Last" }) {
+                WordParagraph paragraph = source.AddParagraph(text);
+                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.LineSpacingBefore = OfficeLength.Points(12);
+                paragraph.LineSpacingAfter = OfficeLength.Points(6);
+                paragraph.ContextualSpacing = true;
+            }
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Document root = package.MainDocumentPart!.Document!;
+                if (root.LookupNamespace("w14") == null) {
+                    root.AddNamespaceDeclaration("w14", "http://schemas.microsoft.com/office/word/2010/wordml");
+                }
+                Paragraph branch = WordPackageFixture.Body(package).Elements<Paragraph>().ElementAt(1);
+                branch.ParagraphProperties!.ParagraphStyleId = new ParagraphStyleId { Val = "Heading2" };
+                SdtContentBlock content = new();
+                branch.InsertBeforeSelf(new SdtBlock(new SdtProperties(new SdtAlias { Val = "Field" }), content));
+                branch.Remove();
+                content.Append(new DocumentFormat.OpenXml.AlternateContent(
+                    new DocumentFormat.OpenXml.AlternateContentChoice((Paragraph)branch.CloneNode(true)) { Requires = "w14" },
+                    new DocumentFormat.OpenXml.AlternateContentFallback(branch)));
+            });
+
+            var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions()));
+
+            string StyleOf(string text) => html.QuerySelectorAll("p").Single(_ => _.TextContent == text).GetAttribute("style") ?? string.Empty;
+            Assert.Contains("margin-bottom:6pt", StyleOf("First"), StringComparison.Ordinal);
+            Assert.Contains("margin-top:12pt", StyleOf("Last"), StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void WordToHtml_WithoutContextualSpacing_KeepsSpacingBetweenParagraphsOfTheSameStyle() {
             using WordDocument document = WordDocument.Create();
             foreach (string text in new[] { "First", "Second" }) {
