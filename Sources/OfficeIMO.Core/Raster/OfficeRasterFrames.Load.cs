@@ -61,8 +61,8 @@ public sealed partial class OfficeRasterFrames {
     public static async Task<OfficeRasterFrames> LoadAsync(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
         OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, cancellationToken);
-        byte[] bytes = await OfficeRasterImage.ReadEncodedAsync(stream, effective.MaxEncodedBytes, cancellationToken).ConfigureAwait(false);
-        return LoadCore(bytes, effective);
+        var (bytes, retained) = await OfficeRasterImage.ReadEncodedAsync(stream, effective.MaxEncodedBytes, cancellationToken).ConfigureAwait(false);
+        return LoadCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained));
     }
 
     /// <summary>Attempts to load every frame or page from encoded image bytes.</summary>

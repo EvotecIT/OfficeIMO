@@ -63,8 +63,11 @@ public sealed partial class OfficeRasterImage {
     /// <summary>Returns the image turned and mirrored as an EXIF orientation describes.</summary>
     /// <param name="orientation">Orientation of the stored pixels.</param>
     /// <param name="cancellationToken">Cancels copying.</param>
-    public OfficeRasterImage Orient(OfficeImageOrientation orientation, CancellationToken cancellationToken = default) =>
-        WithMetadata(OfficeRasterTransforms.AutoOrient(this, (int)orientation, cancellationToken));
+    public OfficeRasterImage Orient(OfficeImageOrientation orientation, CancellationToken cancellationToken = default) {
+        OfficeRasterImage result = WithMetadata(OfficeRasterTransforms.AutoOrient(this, (int)orientation, cancellationToken));
+        if (orientation != OfficeImageOrientation.Normal) result.Metadata?.RemoveExifValue(OfficeExifTag.Orientation);
+        return result;
+    }
 
     /// <summary>Returns the image turned upright using the orientation recorded when it was loaded.</summary>
     /// <remarks>

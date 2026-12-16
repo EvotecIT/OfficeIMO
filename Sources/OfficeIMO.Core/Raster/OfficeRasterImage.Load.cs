@@ -66,8 +66,8 @@ public sealed partial class OfficeRasterImage {
     public static async Task<OfficeRasterImage> LoadAsync(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
         OfficeRasterDecodeOptions effective = Effective(options, cancellationToken);
-        byte[] bytes = await ReadEncodedAsync(stream, effective.MaxEncodedBytes, cancellationToken).ConfigureAwait(false);
-        return LoadCore(bytes, effective, cancellationToken);
+        var (bytes, retained) = await ReadEncodedAsync(stream, effective.MaxEncodedBytes, cancellationToken).ConfigureAwait(false);
+        return LoadCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained), cancellationToken);
     }
 
     /// <summary>Attempts to load one frame or page from encoded image bytes.</summary>
@@ -184,33 +184,40 @@ public sealed partial class OfficeRasterImage {
         }
     }
 
-    internal static async Task<byte[]> ReadEncodedAsync(Stream stream, int maxBytes, CancellationToken cancellationToken) {
+    internal static async Task<(byte[] Bytes, long Retained)> ReadEncodedAsync(Stream stream, int maxBytes, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("The source stream must be readable.", nameof(stream));
         long position = stream.CanSeek ? stream.Position : 0L;
         try {
+            cancellationToken.ThrowIfCancellationRequested();
             if (stream.CanSeek) {
-                long remaining = stream.Length - stream.Position;
-                if (remaining <= 0L || remaining > maxBytes) throw new InvalidDataException("The image stream is empty or larger than MaxEncodedBytes.");
-                var buffer = new byte[(int)remaining];
+                if (!OfficeBoundedStreamReader.TryPrepareSeekableRead(stream, maxBytes, out byte[] buffer, out long retained, out bool borrowed)) {
+                    throw new InvalidDataException("The image stream is empty or exceeds the size or memory limit.");
+                }
+                if (borrowed) return (buffer, retained);
                 int offset = 0;
                 while (offset < buffer.Length) {
                     int read = await stream.ReadAsync(buffer, offset, buffer.Length - offset, cancellationToken).ConfigureAwait(false);
                     if (read <= 0) throw new InvalidDataException("The image stream ended before its reported length.");
                     offset += read;
                 }
-                return buffer;
+                return (buffer, retained);
             }
-            using var collected = new MemoryStream();
-            var chunk = new byte[81920];
+            using var collected = new MemoryStream(Math.Min(maxBytes, 64 * 1024));
+            var chunk = new byte[16 * 1024];
             while (true) {
-                int read = await stream.ReadAsync(chunk, 0, chunk.Length, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                int remaining = maxBytes - checked((int)collected.Length);
+                int read = await stream.ReadAsync(chunk, 0, Math.Min(chunk.Length, remaining + 1), cancellationToken).ConfigureAwait(false);
                 if (read <= 0) break;
-                if (collected.Length + read > maxBytes) throw new InvalidDataException("The image stream is larger than MaxEncodedBytes.");
-                collected.Write(chunk, 0, read);
+                if (!OfficeBoundedStreamReader.TryAppend(collected, chunk, read, maxBytes)) {
+                    throw new InvalidDataException("The image stream is larger than MaxEncodedBytes.");
+                }
             }
-            if (collected.Length == 0L) throw new InvalidDataException("The image stream is empty.");
-            return collected.ToArray();
+            if (!OfficeBoundedStreamReader.TryFinish(collected, cancellationToken, out byte[] bytes)) {
+                throw new InvalidDataException("The image stream is empty or exceeds the memory limit.");
+            }
+            return (bytes, 0L);
         } finally {
             if (stream.CanSeek) stream.Position = position;
         }

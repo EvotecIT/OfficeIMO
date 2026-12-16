@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Core"],
+  "description": "Asynchronous image and frame loading counts the memory held by the input stream toward the decoding limit.",
+  "pr": 4565
+}
