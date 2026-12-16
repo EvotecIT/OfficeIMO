@@ -22,20 +22,20 @@ namespace OfficeIMO.Examples.Visio {
             }
 
             VisioConnector intakeReview = page.AddConnector(intake, review, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
-                .PlaceLabelAt(6, 5.2, width: 0.2, height: 0.1);
+                .PlaceLabelAt(OfficeLength.Inches(6), OfficeLength.Inches(5.2), width: OfficeLength.Inches(0.2), height: OfficeLength.Inches(0.1));
             intakeReview.EndArrow = OfficeLineMarkerKind.Triangle;
             intakeReview.Label = "review";
             VisioConnector reviewApprove = page.AddConnector(review, approve, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left })
-                .PlaceLabel(0.55, offsetY: 0.15, width: 0.2, height: 0.1);
+                .PlaceLabel(0.55, offsetY: OfficeLength.Inches(0.15), width: OfficeLength.Inches(0.2), height: OfficeLength.Inches(0.1));
             reviewApprove.EndArrow = OfficeLineMarkerKind.Triangle;
             reviewApprove.Label = "decision";
             VisioConnector approveArchive = page.AddConnector(approve, archive, new VisioConnectorOptions { StartSide = VisioSide.Bottom, EndSide = VisioSide.Top })
-                .PlaceLabel(0.55, offsetX: 0.1, width: 0.2, height: 0.1);
+                .PlaceLabel(0.55, offsetX: OfficeLength.Inches(0.1), width: OfficeLength.Inches(0.2), height: OfficeLength.Inches(0.1));
             approveArchive.EndArrow = OfficeLineMarkerKind.Triangle;
             approveArchive.Label = "store";
 
             page.SelectWithData("CleanUp", "Yes")
-                .ResizeToText(new OfficeFontInfo("Calibri", 11), horizontalPadding: 0.3, verticalPadding: 0.16)
+                .ResizeToText(new OfficeFontInfo("Calibri", 11), horizontalPadding: OfficeLength.Inches(0.3), verticalPadding: OfficeLength.Inches(0.16))
                 .Stroke(Color.FromRgb(0, 120, 212), OfficeLength.Inches(0.02));
 
             page.SelectShapes(shape => shape.Id == "intake" || shape.Id == "review" || shape.Id == "approve")
@@ -47,9 +47,9 @@ namespace OfficeIMO.Examples.Visio {
                 .Stroke(Color.FromRgb(191, 144, 0), OfficeLength.Inches(0.02));
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
-                MaxConnectorLabelWidth = 1.4,
-                FitHorizontalMargin = 0.6,
-                FitVerticalMargin = 0.45
+                MaxConnectorLabelWidth = OfficeLength.Inches(1.4),
+                FitHorizontalMargin = OfficeLength.Inches(0.6),
+                FitVerticalMargin = OfficeLength.Inches(0.45)
             });
             document.Save();
 

@@ -20,7 +20,7 @@ namespace OfficeIMO.Examples.Visio {
             VisioStencilShape wireless = VisioStencils.Network.Search("access-point").First();
             VisioShape accessPoint = page.AddStencilShape(wireless, OfficeLength.Centimeters(19.8), OfficeLength.Centimeters(10.8), "Wi-Fi", "wifi");
             VisioStencilCatalog custom = VisioStencilCatalog.Create("Custom Infrastructure", catalog => catalog
-                .Add("custom.cache", "Cache", "Process", "Infrastructure", 2.2, 1.0, "redis", "memory-store"));
+                .Add("custom.cache", "Cache", "Process", "Infrastructure", OfficeLength.Inches(2.2), OfficeLength.Inches(1.0), "redis", "memory-store"));
             string manifestPath = Path.Combine(folderPath, "Custom Infrastructure.officeimo-visio-stencils.xml");
             custom.Save(manifestPath);
             VisioStencilCatalog reusableCustom = VisioStencilCatalog.Load(manifestPath);

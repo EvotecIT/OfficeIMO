@@ -18,9 +18,9 @@ namespace OfficeIMO.Examples.Visio {
                         .Layout(VisioGraphLayout.Layered)
                         .Direction(VisioGraphDirection.LeftToRight)
                         .PageSize(OfficeLength.Inches(13.5), OfficeLength.Inches(5.7))
-                        .Margins(0.8, 0.85, 0.8, 0.7)
-                        .NodeSize(1.25, 0.72)
-                        .Spacing(0.68, 0.86);
+                        .Margins(OfficeLength.Inches(0.8), OfficeLength.Inches(0.85), OfficeLength.Inches(0.8), OfficeLength.Inches(0.7))
+                        .NodeSize(OfficeLength.Inches(1.25), OfficeLength.Inches(0.72))
+                        .Spacing(OfficeLength.Inches(0.68), OfficeLength.Inches(0.86));
 
                     AddNode(graph, installedCatalog, "users", "Users", VisioGraphNodeKind.External, "Users", "Laptop computer", "PC");
                     AddNode(graph, installedCatalog, "gateway", "API gateway", VisioGraphNodeKind.Emphasis, "API Management Services", "Application Gateway", "Front Doors");

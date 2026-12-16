@@ -19,8 +19,8 @@ namespace OfficeIMO.Examples.Visio {
             page.AddConnector(queue, worker, new VisioConnectorOptions { StartSide = VisioSide.Top, EndSide = VisioSide.Bottom, Label = "consume" });
 
             VisioShape container = page.AddContainer("app-tier", "Application tier", new[] { api, worker, queue }, new VisioContainerOptions {
-                Margin = 0.35,
-                HeadingHeight = 0.4,
+                Margin = OfficeLength.Inches(0.35),
+                HeadingHeight = OfficeLength.Inches(0.4),
                 FillColor = Color.LightCyan,
                 StrokeColor = Color.DodgerBlue
             });

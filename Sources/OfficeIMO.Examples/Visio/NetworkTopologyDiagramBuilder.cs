@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Visio {
             nativeDocument1.NetworkTopologyDiagram("Branch Topology", topology => topology
                     .PageSize(OfficeLength.Inches(12.5), OfficeLength.Inches(9))
                     .Theme(VisioStyleTheme.Technical())
-                    .Spacing(1.35, 1.1)
+                    .Spacing(OfficeLength.Inches(1.35), OfficeLength.Inches(1.1))
                     .Root("internet", "Internet", VisioNetworkNodeKind.Internet)
                     .Firewall("firewall", "Firewall")
                     .Switch("core", "Core Switch")

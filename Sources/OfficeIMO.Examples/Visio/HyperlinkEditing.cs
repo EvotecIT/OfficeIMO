@@ -19,12 +19,12 @@ namespace OfficeIMO.Examples.Visio {
 
             VisioConnector portalToApi = page.AddConnector(portal, api, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left });
             portalToApi.Label = "OpenAPI";
-            portalToApi.PlaceLabel(0.5, 0, 0.25);
+            portalToApi.PlaceLabel(0.5, OfficeLength.Inches(0), OfficeLength.Inches(0.25));
             portalToApi.AddHyperlink("https://example.org/openapi.json", "API contract");
 
             VisioConnector apiToRunbook = page.AddConnector(api, runbook, new VisioConnectorOptions { StartSide = VisioSide.Right, EndSide = VisioSide.Left });
             apiToRunbook.Label = "Escalation";
-            apiToRunbook.PlaceLabel(0.5, 0, 0.25);
+            apiToRunbook.PlaceLabel(0.5, OfficeLength.Inches(0), OfficeLength.Inches(0.25));
             apiToRunbook.AddHyperlink("https://example.org/runbook", "Runbook");
 
             page.SelectWithHyperlinks().Stroke(Color.DodgerBlue, OfficeLength.Inches(0.02));

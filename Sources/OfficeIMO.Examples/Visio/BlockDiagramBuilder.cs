@@ -24,7 +24,7 @@ namespace OfficeIMO.Examples.Visio {
                     .ControlFlow("control", "input")
                     .ControlFlow("control", "memory")
                     .ControlFlow("control", "output", "Control Flow"));
-            document.Pages[0].FitToContent(0.7, 0.55);
+            document.Pages[0].FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
             document.Save();
 
             if (openVisio) {

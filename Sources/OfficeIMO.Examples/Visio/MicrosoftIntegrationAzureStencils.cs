@@ -52,9 +52,9 @@ namespace OfficeIMO.Examples.Visio {
                     .Layout(VisioGraphLayout.Layered)
                     .Direction(VisioGraphDirection.LeftToRight)
                     .PageSize(OfficeLength.Inches(15.5), OfficeLength.Inches(7.6))
-                    .Margins(0.9, 0.9, 0.9, 1.05)
-                    .NodeSize(1.08, 0.82)
-                    .Spacing(1.18, 1.18)
+                    .Margins(OfficeLength.Inches(0.9), OfficeLength.Inches(0.9), OfficeLength.Inches(0.9), OfficeLength.Inches(1.05))
+                    .NodeSize(OfficeLength.Inches(1.08), OfficeLength.Inches(0.82))
+                    .Spacing(OfficeLength.Inches(1.18), OfficeLength.Inches(1.18))
                     .StencilNode("client", "Partner API", stencils["client"])
                     .StencilNode("apim", "API Management", stencils["apim"])
                     .StencilNode("servicebus", "Service Bus", stencils["servicebus"])
@@ -193,7 +193,7 @@ namespace OfficeIMO.Examples.Visio {
         }
 
         private static VisioStencilShape AsDiagramIcon(VisioStencilShape stencil) {
-            double longestSide = Math.Max(stencil.DefaultWidth, stencil.DefaultHeight);
+            double longestSide = Math.Max(stencil.DefaultWidth.ToInches(), stencil.DefaultHeight.ToInches());
             if (longestSide <= 0.88D) {
                 return stencil;
             }
@@ -204,8 +204,8 @@ namespace OfficeIMO.Examples.Visio {
                 stencil.Name,
                 stencil.MasterNameU,
                 stencil.Category,
-                Math.Max(0.42D, stencil.DefaultWidth * scale),
-                Math.Max(0.42D, stencil.DefaultHeight * scale),
+                OfficeLength.Inches(Math.Max(0.42D, stencil.DefaultWidth.ToInches() * scale)),
+                OfficeLength.Inches(Math.Max(0.42D, stencil.DefaultHeight.ToInches() * scale)),
                 stencil.Keywords,
                 stencil.Aliases,
                 stencil.Tags,

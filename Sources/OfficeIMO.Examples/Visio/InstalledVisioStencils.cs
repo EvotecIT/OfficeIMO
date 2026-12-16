@@ -148,7 +148,7 @@ namespace OfficeIMO.Examples.Visio {
                 EndArrow = OfficeLineMarkerKind.Triangle,
                 Label = label
             });
-            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.16, 1.05, 0.28);
+            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, OfficeLength.Inches(0), OfficeLength.Inches(0.16), OfficeLength.Inches(1.05), OfficeLength.Inches(0.28));
             connector.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
                 FontSize = OfficeLength.Points(8.5),
