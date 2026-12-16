@@ -66,14 +66,14 @@ For complete workflows, see the [weekly brief](../Sources/OfficeIMO.Examples/Sho
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfDocument.Create(pdf => pdf.Content(content => content
+PdfDocument review = PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Service review")
         .Paragraph("All scheduled checks passed. Two follow-ups remain open.")
         .Table(new[] {
             new[] { "Task", "Owner", "Due" },
-            new[] { "Rotate certificates", "Platform", "4 Nov" } })))
-    .Meta(title: "Service review", author: "Operations")
-    .Save("Service-review.pdf");
+            new[] { "Rotate certificates", "Platform", "4 Nov" } })));
+review.UpdateProperties(new PdfDocumentProperties { Title = "Service review", Author = "Operations" });
+review.Save("Service-review.pdf");
 ```
 <!-- /powerforge:code -->
 
@@ -738,7 +738,7 @@ var invoiceLines = new List<string[]> { new[] { "Item", "Description", "Amount" 
 for (int line = 1; line <= 120; line++) invoiceLines.Add(new[] { line.ToString(), "Consulting hour", "125.00" });
 invoiceLines.Add(new[] { "Total", "", amount.RunningToken });
 
-PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, style: invoiceStyle)))
+PdfDocument.Create(pdf => pdf.Content(content => content.Table(invoiceLines, new PdfTableOptions { Style = invoiceStyle })))
     .Save("Invoice-lines.pdf");
 ```
 <!-- /powerforge:code -->
