@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
 
@@ -14,7 +15,8 @@ internal sealed partial class OfficeImoAgentService {
         string destination = PreparePdfOutput(outputDirectory, inputs, true, false, "extract-assets", maxOutputCharacters);
         var loadOptions = new PdfLoadOptions {
             Password = PdfPassword(settings),
-            Limits = new PdfReadLimits { MaxInputBytes = settings.MaxInputBytes, MaxPages = settings.MaxPages }
+            MaxInputBytes = settings.MaxInputBytes,
+            Limits = new PdfReadLimits { MaxPages = settings.MaxPages }
         };
         var extractionOptions = new PdfAssetExtractionOptions {
             CompositeSoftMasks = compositeSoftMasks,
@@ -22,7 +24,7 @@ internal sealed partial class OfficeImoAgentService {
             MaxOutputBytes = settings.MaxOutputBytes
         };
 
-        IReadOnlyList<string> files = PdfAssetOutput.WriteDirectory(destination, create => {
+        IReadOnlyList<string> files = WriteAssetDirectory(destination, create => {
             var result = new List<string>();
             for (int index = 0; index < inputs.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -47,6 +49,34 @@ internal sealed partial class OfficeImoAgentService {
             if (!string.Equals(pathToCheck, _pathPolicy.ResolveOutput(pathToCheck), StringComparison.Ordinal)) {
                 throw new UnauthorizedAccessException("The asset output path changed during publication.");
             }
+        }
+    }
+
+    // Several PDFs share one bundle, so the folder is staged beside the destination and published once.
+    private static IReadOnlyList<string> WriteAssetDirectory(string destination,
+        Func<Func<string, Stream>, IReadOnlyList<string>> write, Action<string> validatePath, CancellationToken cancellationToken) {
+        if (Directory.Exists(destination) || File.Exists(destination))
+            throw new IOException("The PDF asset output must be a new directory: " + destination);
+        validatePath(destination);
+        string staging = OfficeTemporaryDirectory.Create(".pdf-assets-", Path.GetDirectoryName(destination)!);
+        try {
+            // The private staging folder keeps owner-only access; the published folder gets the usual permissions.
+            string bundle = Path.Combine(staging, "assets");
+            validatePath(bundle);
+            Directory.CreateDirectory(bundle);
+            IReadOnlyList<string> paths = write(name => {
+                string path = Path.Combine(bundle, name.Replace('/', Path.DirectorySeparatorChar));
+                validatePath(path);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                return new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            });
+            cancellationToken.ThrowIfCancellationRequested();
+            validatePath(bundle);
+            validatePath(destination);
+            OfficeFileCommit.CommitTemporaryDirectory(bundle, destination);
+            return paths;
+        } finally {
+            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
         }
     }
 }

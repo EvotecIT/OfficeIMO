@@ -8,7 +8,7 @@ internal sealed class WorkflowBatchOutput(TextWriter output, TextWriter error, s
 
     public void Report(OfficeBatchItemReport item) {
         lock (_gate) {
-            if (format == "ndjson") output.WriteLine(OfficeBatchReportSerializer.SerializeItemEvent(item));
+            if (format == "ndjson") output.WriteLine(OfficeBatchReport.ToItemEventJson(item));
             if (item.Skipped && !verbose) {
                 string reason = DescribeSkip(item.SkippedReason);
                 _skipped[reason] = _skipped.TryGetValue(reason, out long count) ? count + 1 : 1;
@@ -31,8 +31,8 @@ internal sealed class WorkflowBatchOutput(TextWriter output, TextWriter error, s
             if (result.FailureSummary != null) error.WriteLine("Batch stopped: " + result.FailureSummary);
             if (result.Selected == 0 && !allowEmpty && !result.Cancelled && result.FailureSummary == null)
                 error.WriteLine("No files were selected for conversion. Check the inputs and executable route, or use --allow-empty for an intentionally empty job.");
-            output.WriteLine(format == "ndjson" ? OfficeBatchReportSerializer.SerializeSummaryEvent(result, succeeded)
-                : OfficeBatchReportSerializer.Serialize(report with { Succeeded = succeeded }));
+            output.WriteLine(format == "ndjson" ? OfficeBatchReport.ToSummaryEventJson(result, succeeded)
+                : (report with { Succeeded = succeeded }).ToJson());
         }
     }
 

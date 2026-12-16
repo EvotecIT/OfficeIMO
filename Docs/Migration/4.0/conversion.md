@@ -189,7 +189,11 @@ Leave the format out and the output extension selects it; it used to default to 
 
 ## `officeimo tabular --sheet-index`
 
-Sheets count from 1. Add one to the number you pass; 0 is refused.
+`--sheet` takes a sheet name or a position, and sheets count from 1. A sheet whose name matches the value wins over the position. `--sheet-index` is gone, and 0 is refused.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--sheet-index` | `--sheet` | officeimo tabular schema and tabular convert |
 
 ## Batch checkpoint schema
 
@@ -214,11 +218,63 @@ Commands that write a folder take `--output-directory`; `--output` is for one fi
 
 ## PDF redline password option for the newer PDF
 
-`officeimo pdf redline` names the password variable for the newer PDF `--comparison-password-env`, matching `workflow compare` and the `officeimo_pdf_redline` MCP tool.
+`officeimo pdf redline` names the password variable for the newer PDF `--comparison-password-env`, matching `workflow compare` and the `officeimo_redline_pdf` MCP tool.
 
 | Before | After | Notes |
 | --- | --- | --- |
 | `--new-password-env` | `--comparison-password-env` | officeimo pdf redline |
+
+## MCP tool names start with a verb
+
+Every MCP tool is named `officeimo_<verb>` or `officeimo_<verb>_<object>`, so the PDF tools and the capability list were renamed. Update tool allow-lists and agent prompts that name them.
+
+| Before | After |
+| --- | --- |
+| `officeimo_pdf_compare` | `officeimo_compare_pdf` |
+| `officeimo_pdf_redline` | `officeimo_redline_pdf` |
+| `officeimo_pdf_print_plan` | `officeimo_plan_pdf_print` |
+| `officeimo_pdf_split` | `officeimo_split_pdf` |
+| `officeimo_pdf_ocr` | `officeimo_ocr_pdf` |
+| `officeimo_pdf_ocr_providers` | `officeimo_list_pdf_ocr_providers` |
+| `officeimo_pdf_extract_assets` | `officeimo_extract_pdf_assets` |
+| `officeimo_pdf_export_pages` | `officeimo_export_pdf_pages` |
+| `officeimo_pdf_assemble` | `officeimo_assemble_pdf` |
+| `officeimo_pdf_convert_to_pdfa` | `officeimo_convert_pdf_to_pdfa` |
+| `officeimo_capabilities` | `officeimo_list_capabilities` |
+
+## `officeimo_pdf` split into one tool per operation
+
+Call the tool for the operation and drop the `operation` argument. Each tool takes only the arguments its operation uses: `pages` is required for extraction and `passwordEnvironmentVariable` for decryption.
+
+## PDF comparison and redline MCP tools take paths
+
+Pass the two PDFs as `path` and `comparisonPath`, like the other PDF tools. Inspecting them first is no longer needed.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `sourceId` | `path` | officeimo_compare_pdf and officeimo_redline_pdf |
+| `comparisonSourceId` | `comparisonPath` | officeimo_compare_pdf and officeimo_redline_pdf |
+
+## `--target` chooses the document format in the CLI
+
+`--format` now only chooses how a command prints its result (`text` or `json`). The format of the document a command writes is `--target`, as in `workflow batch` and `markup`. `--format markdown|json` on `read`, `reader read` and `reader folder` is refused with a hint.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--format` | `--target` | read, reader read, reader folder and agent convert |
+| `--output-format` | `--target` | workflow optimize-images |
+
+## `officeimo extract` alias
+
+Use `officeimo read`, or `officeimo reader read`. `archive extract` and `pdf extract` are unchanged.
+
+## `officeimo mailbox --loss-policy`
+
+Migration refuses to publish when known loss would occur. Add `--allow-loss` to accept and report it instead; leave it out for the old `--loss-policy fail`.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--loss-policy report` | `--allow-loss` | officeimo mailbox migrate |
 
 ## `--max-…` options, MCP `max…` arguments and saved-job `max…` keys
 

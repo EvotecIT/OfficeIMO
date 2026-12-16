@@ -13,7 +13,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
         string bundle = ExtractBundle(temporary.Path);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        int exitCode = await ReaderCommand.RunAsync(new[] { "read", bundle + Path.DirectorySeparatorChar, "--format", "json" },
+        int exitCode = await ReaderCommand.RunAsync(new[] { "read", bundle + Path.DirectorySeparatorChar, "--target", "json" },
             Stream.Null, output, error);
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         OfficeDocumentReadResult document = OfficeDocumentReadResult.Parse(output.ToString());
@@ -22,7 +22,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
         Assert.NotEmpty(document.Chunks);
 
         string forbidden = Path.Combine(bundle, "converted.json");
-        exitCode = await ReaderCommand.RunAsync(new[] { "read", bundle, "--format", "json", "--output", forbidden },
+        exitCode = await ReaderCommand.RunAsync(new[] { "read", bundle, "--target", "json", "--output", forbidden },
             Stream.Null, output, error);
         Assert.Equal((int)OfficeImoToolExitCode.OutputFailed, exitCode);
         Assert.False(File.Exists(forbidden));
@@ -36,7 +36,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
         using var output = new StringWriter();
         using var error = new StringWriter();
         int exitCode = await ReaderCommand.RunAsync(new[] {
-            "folder", bundle, "--output-directory", outputDirectory, "--format", "json"
+            "folder", bundle, "--output-directory", outputDirectory, "--target", "json"
         }, Stream.Null, output, error);
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         string saved = Assert.Single(Directory.EnumerateFiles(outputDirectory));
@@ -45,7 +45,7 @@ public sealed class ReaderDirectoryBundleCommandTests {
 
         string boundedOutput = Path.Combine(temporary.Path, "bounded");
         exitCode = await ReaderCommand.RunAsync(new[] {
-            "folder", bundle, "--output-directory", boundedOutput, "--format", "json", "--max-total-bytes", "1"
+            "folder", bundle, "--output-directory", boundedOutput, "--target", "json", "--max-total-bytes", "1"
         }, Stream.Null, output, error);
         Assert.Equal((int)OfficeImoToolExitCode.Success, exitCode);
         Assert.Empty(Directory.EnumerateFiles(boundedOutput));

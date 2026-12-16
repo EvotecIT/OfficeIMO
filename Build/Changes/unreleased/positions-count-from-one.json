@@ -7,7 +7,7 @@
     "OfficeIMO.Tool",
     "PSWriteOffice"
   ],
-  "description": "Rows, columns, sections, list levels, task items and notebook cells count from 1 in every PowerShell command, and so does `officeimo tabular --sheet-index`. `Move-OfficePowerPointSection` takes `-Position`, and notebook execution results carry `CellNumber`.",
+  "description": "Rows, columns, sections, list levels, task items and notebook cells count from 1 in every PowerShell command, and so does `officeimo tabular --sheet`. `Move-OfficePowerPointSection` takes `-Position`, and notebook execution results carry `CellNumber`.",
   "breaking": [
     "conversion/tabular-sheet-index",
     "pswriteoffice/powershell-positions-from-one"

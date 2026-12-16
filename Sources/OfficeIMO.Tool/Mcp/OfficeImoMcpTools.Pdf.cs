@@ -6,12 +6,12 @@ using OfficeIMO.Tool.Agent;
 namespace OfficeIMO.Tool.Mcp;
 
 internal sealed partial class OfficeImoMcpTools {
-    [McpServerTool(Name = "officeimo_pdf_print_plan", Title = "Plan PDF sheets without printing", ReadOnly = true,
+    [McpServerTool(Name = "officeimo_plan_pdf_print", Title = "Plan PDF sheets without printing", ReadOnly = true,
         Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfPrintPlanResult))]
     [Description("Return a bounded sheet-plan summary through the reusable print planner. Enforces PDF printing permissions. No printer queue or device is contacted.")]
     public Task<CallToolResult> PdfPrintPlanAsync(
         [Description("Local source PDF within allowed roots.")] string path,
-        [Description("Optional document-relative page selection, at most10000 pages including repeats.")] string? pages = null,
+        [Description("Optional document-relative page selection, at most 10000 pages including repeats.")] string? pages = null,
         [Description("A4, Letter, Legal, or A3.")] string paper = "A4",
         [Description("auto, portrait, or landscape.")] string orientation = "auto",
         [Description("Source pages per sheet, 1, 2, 4, 6, or 9.")] int pagesPerSheet = 1,
@@ -32,33 +32,90 @@ internal sealed partial class OfficeImoMcpTools {
             customScalePercent, alignment, pageSubset, colorMode, marginLeft, marginTop, marginRight, marginBottom),
             result => "Planned " + result.SheetCount + " sheet(s); no printing was requested.");
 
-    [McpServerTool(Name = "officeimo_pdf_ocr_providers", Title = "List configured PDF OCR providers", ReadOnly = true,
+    [McpServerTool(Name = "officeimo_list_pdf_ocr_providers", Title = "List configured PDF OCR providers", ReadOnly = true,
         Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfOcrProvidersResult))]
     [Description("List the OCR provider ids explicitly registered by the trusted server host. No ambient plugin scanning or installation occurs.")]
     public CallToolResult PdfOcrProviders([Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 2000) =>
         Execute(() => _service.PdfOcrProviders(maxOutputCharacters), result => "Configured " + result.ProviderCount + " OCR provider(s).");
 
-    [McpServerTool(Name = "officeimo_pdf", Title = "Create a separate PDF copy", ReadOnly = false,
+    [McpServerTool(Name = "officeimo_extract_pdf_pages", Title = "Copy selected PDF pages", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
-    [Description("Extract ordered pages, owner-authorized decrypt, fully raster flatten, optimize, or sanitize a PDF through bounded first-party workflows. Requires a separate explicit destination; signatures and mutation permissions retain the engine's policy. Raster output requires acknowledgement of lost native/interactive data. Returns artifact metadata and diagnostic codes, never text.")]
-    public Task<CallToolResult> PdfAsync(
+    [Description("Copy an ordered page selection into a separate PDF. The source is never changed. Returns artifact metadata and diagnostic codes, never text.")]
+    public Task<CallToolResult> ExtractPdfPagesAsync(
         [Description("Local source PDF within allowed roots.")] string path,
         [Description("Separate destination .pdf within allowed roots.")] string outputPath,
-        [Description("extract, decrypt, flatten, optimize, or sanitize.")] string operation,
-        [Description("Ordered document-relative selection, for example last,1-3 or odd. Required for extract; optional for flatten.")] string? pages = null,
-        [Description("Host-admitted environment-variable name containing the source password. Decrypt requires the owner password; passwords never enter tool arguments/results.")] string? passwordEnvironmentVariable = null,
+        [Description("Ordered document-relative selection, for example last,1-3 or odd.")] string pages,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
         [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
-        [Description("Required for flatten: rendered appearances only; text, forms, links, signatures and attachments are omitted.")] bool acknowledgeRasterOutput = false,
-        [Description("Maximum selected pages, 1-10000. Default100.")] int maxPages = 100,
-        [Description("Flatten sampling DPI, 36-600.")] double dpi = 150,
+        [Description("Maximum selected pages, 1-10000.")] int maxPages = 100,
         [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
         [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
-        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, operation,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "extract",
+            Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_decrypt_pdf", Title = "Create an unencrypted PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write an unencrypted copy of a PDF opened with its owner password. Signatures and permissions follow the engine's policy; the source is never changed. Passwords never enter tool arguments or results.")]
+    public Task<CallToolResult> DecryptPdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Host-admitted environment-variable name containing the owner password.")] string passwordEnvironmentVariable,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "decrypt",
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_flatten_pdf", Title = "Create a raster PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Replace each page with its rendered appearance in a separate PDF. Text, forms, links, signatures and attachments are not copied, so the call requires acknowledgeRasterOutput.")]
+    public Task<CallToolResult> FlattenPdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Required: rendered appearances only; text, forms, links, signatures and attachments are omitted.")] bool acknowledgeRasterOutput = false,
+        [Description("Optional document-relative page selection.")] string? pages = null,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum selected pages, 1-10000.")] int maxPages = 100,
+        [Description("Sampling DPI, 36-600.")] double dpi = 150,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "flatten",
             Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, dpi, maxInputBytes, maxOutputBytes, acknowledgeRasterOutput),
             maxOutputCharacters, cancellationToken));
 
-    [McpServerTool(Name = "officeimo_pdf_convert_to_pdfa", Title = "Create a PDF/A copy", ReadOnly = false,
+    [McpServerTool(Name = "officeimo_optimize_pdf", Title = "Create a smaller PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write a smaller copy of a PDF to a separate destination. The source is never changed.")]
+    public Task<CallToolResult> OptimizePdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "optimize",
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_sanitize_pdf", Title = "Create a PDF copy without active content", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write a copy of a PDF without scripts, actions and other active content to a separate destination. The source is never changed.")]
+    public Task<CallToolResult> SanitizePdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "sanitize",
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_convert_pdf_to_pdfa", Title = "Create a PDF/A copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Convert a PDF to PDF/A in a separate explicit destination. Conversion fixes what it can without moving page content and reports its changes; when the source cannot be made compliant it writes nothing and reports the violations by location and object number. Counts are exact; entries are trimmed to maxOutputCharacters and truncated is true when any are left out. Fonts and ICC profiles must be files within allowed roots.")]
     public Task<CallToolResult> ConvertToPdfAAsync(
@@ -82,7 +139,7 @@ internal sealed partial class OfficeImoMcpTools {
             },
             Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
 
-    [McpServerTool(Name = "officeimo_pdf_split", Title = "Split a PDF into separate parts", ReadOnly = false,
+    [McpServerTool(Name = "officeimo_split_pdf", Title = "Split a PDF into separate parts", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Split consecutive pages into a separate explicit output folder, reopen every part, and publish the folder as a unit. A destination containing the source is rejected. A bounded artifact sample may omit files; artifactCount describes the complete output.")]
     public Task<CallToolResult> SplitPdfAsync(
@@ -98,7 +155,7 @@ internal sealed partial class OfficeImoMcpTools {
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.SplitPdfAsync(path, outputDirectory, pagesPerDocument,
             Settings(null, passwordEnvironmentVariable, overwrite, maxParts, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
 
-    [McpServerTool(Name = "officeimo_pdf_ocr", Title = "Create a searchable PDF copy", ReadOnly = false,
+    [McpServerTool(Name = "officeimo_ocr_pdf", Title = "Create a searchable PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = false, OpenWorld = true, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Add searchable text through a provider explicitly registered by the server host. Provider assemblies, executables, model paths and options are trusted startup configuration and cannot be supplied through this tool. Preserves page count and returns bounded metadata; confidence is recognition evidence, not accuracy proof.")]
     public Task<CallToolResult> SearchablePdfAsync(
@@ -119,7 +176,7 @@ internal sealed partial class OfficeImoMcpTools {
             Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, dpi, maxInputBytes, maxOutputBytes),
             language, minimumConfidence, maxOutputCharacters, cancellationToken));
 
-    [McpServerTool(Name = "officeimo_pdf_extract_assets", Title = "Extract PDF assets", ReadOnly = false,
+    [McpServerTool(Name = "officeimo_extract_pdf_assets", Title = "Extract PDF assets", ReadOnly = false,
         Destructive = false, Idempotent = false, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Save images, embedded font programs, ICC profiles, page SVGs, and JSON and HTML reports locally. The destination must be a new folder.")]
     public Task<CallToolResult> ExtractPdfAssetsAsync(
@@ -135,7 +192,7 @@ internal sealed partial class OfficeImoMcpTools {
             compositeSoftMasks, Settings(null, passwordEnvironmentVariable, false, maxPages, 150, maxInputBytes, maxOutputBytes),
             maxOutputCharacters, cancellationToken)));
 
-    [McpServerTool(Name = "officeimo_pdf_export_pages", Title = "Render selected PDF pages", ReadOnly = false,
+    [McpServerTool(Name = "officeimo_export_pdf_pages", Title = "Render selected PDF pages", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Render selected pages into a separate explicit folder through the reusable image-export workflow. Outputs are decoded and validated before publication. Formats: png, jpeg, webp, tiff, svg.")]
     public Task<CallToolResult> ExportPdfPagesAsync(
@@ -151,7 +208,7 @@ internal sealed partial class OfficeImoMcpTools {
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.ExportPdfPagesAsync(path, outputDirectory, format,
             Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, dpi, 268435456, 536870912), maxOutputCharacters, cancellationToken));
 
-    [McpServerTool(Name = "officeimo_pdf_assemble", Title = "Assemble PDF and image files", ReadOnly = false,
+    [McpServerTool(Name = "officeimo_assemble_pdf", Title = "Assemble PDF and image files", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Assemble ordered explicit local PDF/raster-image files into one separate PDF. All source paths and the destination must be within allowed roots. Folder, archive and heterogeneous Office intake remain available through workflow assemble in the CLI.")]
     public Task<CallToolResult> AssemblePdfAsync(
@@ -186,7 +243,7 @@ internal sealed partial class OfficeImoMcpTools {
         catch (FileNotFoundException) { return Error("The selected local input or configured OCR provider assembly was not found."); }
         catch (OperationCanceledException) { throw; }
         catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-            return Error("PDF operation failed (" + exception.GetType().Name + "). Check host configuration and diagnostic codes; no provider message or document text is returned.");
+            return Error("The operation failed (" + exception.GetType().Name + "). Check host configuration and diagnostic codes; no provider message or document text is returned.");
         }
     }
 }

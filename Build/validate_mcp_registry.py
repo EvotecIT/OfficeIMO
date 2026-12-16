@@ -29,6 +29,17 @@ def validate_release_versions(server, plugin_version):
         raise ValueError("Registry, NuGet package and plugin versions must match")
 
 
+def validate_subfolder(server, root=ROOT):
+    subfolder = server.get("repository", {}).get("subfolder")
+    if not subfolder:
+        raise ValueError("Registry metadata must name the repository subfolder of the server")
+    folder = (root / subfolder).resolve()
+    if root.resolve() not in folder.parents or not folder.is_dir():
+        raise ValueError(f"Repository subfolder {subfolder} is not a folder in the repository")
+    if not (folder / "OfficeIMO.Tool.csproj").is_file() or not (folder / "server.json").is_file():
+        raise ValueError(f"Repository subfolder {subfolder} must contain the OfficeIMO.Tool project and server.json")
+
+
 def validate_marker(readme, server):
     marker = f'<!-- mcp-name: {server["name"]} -->'
     markers = [line.strip() for line in readme.splitlines() if "mcp-name:" in line]
@@ -77,6 +88,7 @@ def main():
         with urlopen(SCHEMA_URL, timeout=30) as response:
             schema = json.load(response)
         validate_metadata(server, schema)
+        validate_subfolder(server)
         plugin = json.loads((ROOT / ".agents/plugins/officeimo-document-tools/plugin.json").read_text())
         validate_release_versions(server, plugin["version"])
         mcp = json.loads((ROOT / ".agents/plugins/officeimo-document-tools/mcp.json").read_text())

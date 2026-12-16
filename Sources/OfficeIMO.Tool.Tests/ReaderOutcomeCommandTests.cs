@@ -37,7 +37,7 @@ public sealed class ReaderOutcomeCommandTests {
         await using var standardOutput = new MemoryStream();
         using var standardError = new StringWriter();
         int exitCode = await OfficeImoToolApp.RunAsync([
-            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--format", "json",
+            "reader", "folder", inputRoot, "--output-directory", outputRoot, "--target", "json",
             "--continue-on-error", "--max-total-bytes", "64"
         ], Stream.Null, standardOutput, standardError);
 

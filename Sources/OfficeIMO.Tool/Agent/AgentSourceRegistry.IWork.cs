@@ -1,5 +1,4 @@
 using OfficeIMO.IWork;
-using OfficeIMO.IWork.Internal;
 using OfficeIMO.Tool.Commands.Reader;
 using System.Security.Cryptography;
 
@@ -57,7 +56,7 @@ internal sealed partial class AgentSourceRegistry {
             }, token);
             return source.ComputePackageContentHash();
         }
-        using var input = IWorkContainerReader.OpenPackageFileForRead(path);
+        using var input = OfficeImoToolPathSafety.OpenRegularFileForRead(path);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[64 * 1024]; long total = 0;
         while (true) {

@@ -70,7 +70,7 @@ Read-OfficeDocument -Path .\Planning.one -As Markdown
 ### CLI
 
 ```sh
-officeimo reader read Planning.one --format markdown --output Planning.md
+officeimo reader read Planning.one --target markdown --output Planning.md
 ```
 
 ## Convert a section to PDF
@@ -169,5 +169,5 @@ foreach (ReaderChunk chunk in reader.Enumerate("Planning.one")) {
 ### CLI
 
 ```sh
-officeimo reader folder ./Notebooks --output-directory ./Notebooks-md --format markdown
+officeimo reader folder ./Notebooks --output-directory ./Notebooks-md --target markdown
 ```

@@ -165,7 +165,7 @@ public sealed class WorkflowCommandTests {
     [Theory]
     [InlineData("assemble", "--image-format", "png", "--image-format is not valid with assemble")]
     [InlineData("export-pages", "--format", "webp", "Use --image-format webp")]
-    [InlineData("optimize-images", "--format", "pdf", "Use --output-format pdf")]
+    [InlineData("optimize-images", "--format", "pdf", "Use --target pdf")]
     public async Task InvalidWorkflowOptionsReturnSharedUsageCode(string command, string option, string value, string expected) {
         ToolResult result = await RunAsync(["workflow", command, "source.pdf", option, value, "--output", "result"]);
 

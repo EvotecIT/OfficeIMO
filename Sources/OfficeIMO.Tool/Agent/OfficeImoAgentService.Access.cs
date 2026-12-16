@@ -18,7 +18,7 @@ internal sealed partial class OfficeImoAgentService {
     internal Task<AgentAccessEdit> EditAccessAsync(string path, string outputPath, string editsJson,
         string? previewToken, CancellationToken token) =>
         AccessOutputAsync<AgentAccessEdit>(path, outputPath, directory: false, new AccessLoadOptions(), (document, destination) => {
-            AccessDocument.EnsureOfflineAccessSource(destination);
+            EnsureNotLocked(destination);
             var result = AccessRowBatch.Apply(document, editsJson, destination, token);
             string key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
                 string.Join("\0", path, destination, result.SourceSha256, editsJson))));
@@ -70,8 +70,8 @@ internal sealed partial class OfficeImoAgentService {
                     throw new UnauthorizedAccessException("The Access source or output permission changed.");
                 document.ValidateSourceIdentity(token);
                 if (options.AccessMode == DocumentAccessMode.ReadWrite) {
-                    AccessDocument.EnsureOfflineAccessSource(source);
-                    AccessDocument.EnsureOfflineAccessSource(destination);
+                    EnsureNotLocked(source);
+                    EnsureNotLocked(destination);
                 }
             }
             await CheckOutputAsync().ConfigureAwait(false);
@@ -94,5 +94,10 @@ internal sealed partial class OfficeImoAgentService {
         } catch (Exception error) when (error is InvalidDataException or IOException or InvalidOperationException or ArgumentException) {
             throw new AgentUsageException(error.Message, error);
         }
+    }
+
+    // The edit is staged and then published, so the destination's lock file is checked here as well as by the save.
+    private static void EnsureNotLocked(string path) {
+        if (AccessDocument.IsLocked(path)) throw new IOException("The Access database has a lock file. Close the database before saving changes.");
     }
 }

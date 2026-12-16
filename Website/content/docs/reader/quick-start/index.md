@@ -51,7 +51,7 @@ Read-OfficeDocument -Path .\Policy.docx -As Markdown | Set-Content .\Policy.md
 ### CLI
 
 ```sh
-officeimo read Policy.docx --format markdown --output Policy.md
+officeimo read Policy.docx --target markdown --output Policy.md
 ```
 
 ## Read the full result as JSON
@@ -84,7 +84,7 @@ Read-OfficeDocument -Path .\Handbook.pdf -As Json -Indented | Set-Content .\Hand
 ### CLI
 
 ```sh
-officeimo read Handbook.pdf --format json --output Handbook.json
+officeimo read Handbook.pdf --target json --output Handbook.json
 ```
 
 ## Read from a stream

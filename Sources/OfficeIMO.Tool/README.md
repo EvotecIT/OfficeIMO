@@ -60,7 +60,7 @@ Registry clients place the download-consent flag before the package argument. Th
 officeimo pdf extract-assets artwork.pdf --output-directory artwork-assets
 ```
 
-The new folder contains images, embedded fonts, ICC profiles, page SVGs and matching HTML and JSON reports. The reports record image placement DPI, page boxes in millimetres, spot colorants and font subset status. Use `--preserve-image-format` to keep the standard image extraction behavior. The local MCP tool is `officeimo_pdf_extract_assets`.
+The new folder contains images, embedded fonts, ICC profiles, page SVGs and matching HTML and JSON reports. The reports record image placement DPI, page boxes in millimetres, spot colorants and font subset status. Use `--preserve-image-format` to keep the standard image extraction behavior. The local MCP tool is `officeimo_extract_pdf_assets`.
 
 Pass several input PDFs to write numbered subfolders in input order. Each PDF has its own reports and limits. The output folder appears after the whole batch succeeds.
 
@@ -340,11 +340,11 @@ officeimo mailbox verify ./Migrated
 
 Planning checks the source catalog and destination without writing files or reading message payloads. The migration
 stages its output and publishes the bundle after verification. The JSON result reports whether it published and
-how many items it inspected, wrote, or skipped. The default `--loss-policy fail` refuses publication when known
-loss would occur. Choose `report` to accept reported loss.
+how many items it inspected, wrote, or skipped. Publication is refused when known loss would occur; add
+`--allow-loss` to accept and report it.
 
 After an interruption, use `migrate --resume` if the checkpoint directory reported by `plan` or the published
-bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. Keep the checkpoint
+bundle exists. Reuse the same source, destination, `--allow-loss`, and `--max-items`. Keep the checkpoint
 until the migration completes. If both the checkpoint and destination are absent, rerun `migrate` without
 `--resume`. The verification command checks the published bundle against its manifest and returns exit code 1
 when reconciliation fails.
@@ -418,11 +418,11 @@ officeimo convert analysis.zpln analysis.pdf
 # Extract other documents to Markdown or JSON through OfficeIMO.Reader
 officeimo convert workbook.xlsx workbook.md
 officeimo convert report.docx report.json
-officeimo read settings.yaml --format json --output settings.reader.json
+officeimo read settings.yaml --target json --output settings.reader.json
 
 # Extract to standard output or a file
-officeimo read report.docx --format markdown
-officeimo extract report.docx --format markdown --output report.md
+officeimo read report.docx --target markdown
+officeimo read report.docx --target markdown --output report.md
 
 # Return a compact JSON inspection result
 officeimo inspect deck.pptx
@@ -457,7 +457,7 @@ officeimo workflow optimize-images input.docx --analyze
 officeimo workflow optimize-images input.docx --output optimized.docx --mode both --dpi 144 --quality 85
 
 # Process an explicit batch; each output is independently staged and reopened
-officeimo workflow optimize-images first.docx second.docx --output-directory optimized --output-format pdf --mode both
+officeimo workflow optimize-images first.docx second.docx --output-directory optimized --target pdf --mode both
 
 # Export selected PDF pages to validated images
 officeimo workflow export-pages report.pdf --output-directory .\report-pages --pages 1-3,last --image-format png
@@ -491,18 +491,18 @@ The positional destination is optional for supported Office and Draw inputs to P
 
 When both files are data formats, `convert` runs the structured-data route and reports each loss on standard error; `--require-no-loss` refuses to publish lossy output. `--select`, `--columns`, `--root-name`, `--sheet` and `--range` set the row path, the table columns and their order, the XML root name, and the XLSX worksheet and range.
 
-Markdown destinations, and JSON destinations for sources without a data route, are semantic Reader projections rather than fixed-layout renderings. They use the same handlers as `officeimo reader read` and support every input format reported by `officeimo reader capabilities`. For the Reader JSON of a data file, use `officeimo read <file> --format json`.
+Markdown destinations, and JSON destinations for sources without a data route, are semantic Reader projections rather than fixed-layout renderings. They use the same handlers as `officeimo reader read` and support every input format reported by `officeimo reader capabilities`. For the Reader JSON of a data file, use `officeimo read <file> --target json`.
 
 `officeimo reader read` accepts iWork directory bundles with `.pages`, `.numbers`, or `.key` extensions as individual documents. Folder discovery also keeps each bundle intact. Export files and asset directories must be outside the source bundle; reported size and content hashes describe the bounded captured package. These Reader outputs are semantic extraction, with the same rendering limits as other Reader routes.
 
 Apple-to-OOXML and Apple-to-PDF conversion accept ZIP files and local directory packages and returns JSON with typed fidelity diagnostics, producer/projection facts, source snapshot SHA-256, coverage, and publication status. Defaults reject partial editable reconstruction and previews without known complete coverage. Use `--iwork-mode auto|editable|visual`, `--allow-partial`, `--allow-incomplete-preview`, and `--normalize-worksheet-names` only when those acceptance choices fit the task. `--max-input-bytes` and `--max-output-bytes` bound conversion. Directory-package checksums describe a private transport ZIP, identified by `snapshotKind = DirectoryPackage`. Root replacement and changes to file membership or content prevent publication. The destination must be outside the source package and separate from its members. Native permission-scoped directory intake remains outside this local-filesystem contract. PDF requires complete editable reconstruction and retains both source and PDF-stage evidence. To choose a Keynote PDF layout, pass `--keynote-pdf-layout notes` for notes pages or `--keynote-pdf-layout slides` to omit speaker notes with a diagnostic. Previews, partial editable output, and other unaccepted PDF omissions prevent publication.
 
-All `convert`, `read`, `extract`, `reader` and `agent convert` destinations are protected from accidental replacement. Pass `--force` explicitly when an existing output file should be replaced.
+All `convert`, `read`, `reader` and `agent convert` destinations are protected from accidental replacement. Pass `--force` explicitly when an existing output file should be replaced.
 
 ## Export folders with a report
 
 ```sh
-officeimo reader folder ./documents --output-directory ./extracted --format json --continue-on-error
+officeimo reader folder ./documents --output-directory ./extracted --target json --continue-on-error
 ```
 
 `--format` selects the files written to the output directory. With
@@ -521,7 +521,7 @@ writes the error on stderr only.
 
 - For Microsoft Project, run `officeimo convert Delivery.mpp Delivery.xml` to export Project XML or `officeimo convert Delivery.mpp Delivery.xlsx` for four tables of stored values and a sheet of transfer notes. For a Gantt report with stored dates run `officeimo convert Delivery.mpp Delivery.pdf` or use `.html`, `.docx` or `.pptx` as the output extension. MPT and MPX inputs support the same targets. MPX stores a symbol without a currency code. Supply the code for XML export with `officeimo convert Plan.mpx Plan.xml --project-currency EUR` or the MCP option `projectCurrencyCode`. Use `officeimo convert Delivery.xml Copy.mpp` to create an MPP14 file from representable Project XML. For an older generation, use `officeimo convert Delivery.xml Copy.mpp --project-format mpp12`. The MCP tool `officeimo_convert` accepts the same choice in `projectFormat`. Supported values are `mpp14` (default), `mpp12`, `mpp9` and `mpp8`. Native creation stops on any fidelity loss. Project 98 application readback remains unverified. Review export warnings before using XML for interchange.
 - `officeimo convert` selects a route from the shared conversion catalog by input and output extension and runs it through the same registration as `OfficeIMO.Workflows` and the `officeimo_convert` MCP tool. `officeimo convert --help` lists the routes; the [conversion route catalog](../../Docs/Compatibility/generated/conversion-routes.md) marks them in its Hosts column. Apple-to-OOXML and Apple-to-PDF destinations use `OfficeIMO.Workflows.IWork`, and Markdown/JSON destinations use OfficeIMO.Reader. Email PDF renders the styled message (subject, sender, recipients, date, HTML or plain body, inline images and the attachment list) through the HTML-to-PDF engine; `--text-only` writes the Reader text projection instead.
-- `officeimo read` and `officeimo extract` are convenient aliases for `officeimo reader read`.
+- `officeimo read` is a shortcut for `officeimo reader read`; `--target markdown|json` chooses the document format.
 - `officeimo inspect` is a convenient alias for `officeimo agent inspect`.
 - `officeimo mailbox` plans, runs, resumes and verifies offline PST migrations to Thunderbird Local Folders.
 - `officeimo tabular` lists workbook sheets, reports reader schemas, and converts CSV, TSV, XLSX, XLSB, or XLS tabular data.
@@ -627,7 +627,7 @@ Removal preserves the input format, keeps malformed carriers by default, and rou
 Tabular conversion writes through an atomic sibling staging file and refuses to replace an
 existing destination unless `--force` is supplied. Workbook output is limited to `.xlsx`,
 `.xlsb`, and `.xls`; CSV and TSV are supported as delimited output. Select a workbook sheet
-with `--sheet <name>` or `--sheet-index <number>`, where 1 is the first sheet. Recognized `.tsv` inputs always
+with `--sheet <name|number>`: a sheet name, or a position where 1 is the first sheet. Recognized `.tsv` inputs always
 use a tab unless `--delimiter` explicitly overrides it. `--delimiter` controls input parsing;
 `--output-delimiter` independently controls CSV or TSV serialization, whose default comes
 from the output extension. Sheet-list and schema output escape backslashes and control
@@ -764,17 +764,25 @@ The server exposes:
 - `officeimo_search_email`
 - `officeimo_fetch`
 - `officeimo_convert` — Markdown or Reader JSON, iWork packages, data files, and every catalog route the CLI runs, selected by the source and output extensions. The output extension selects the format; pass `format` only to confirm it or to ask for `reader-json`, and a format that does not fit the extension is refused. `json` from YAML, TOML, CSV, TSV, XML, JSONL or XLSX is the data itself; `reader-json` is the Reader document.
-- `officeimo_capabilities`
-- `officeimo_pdf` — extract, decrypt, raster flatten, optimize, or sanitize into a separate PDF
-- `officeimo_pdf_convert_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget
-- `officeimo_pdf_split` — validated consecutive parts in an explicit destination folder
-- `officeimo_pdf_assemble` — ordered explicit PDF and raster-image files
-- `officeimo_pdf_export_pages` — selected page images in an explicit destination folder
-- `officeimo_pdf_ocr_providers` — provider ids registered by the server host
-- `officeimo_pdf_ocr` — searchable copy through a registered provider
-- `officeimo_pdf_print_plan` — bounded sheet geometry without printer submission
-- `officeimo_pdf_compare` — selected-page rendered comparison saved as a standalone HTML report
-- `officeimo_pdf_redline` — word-level text changes marked on a copy of the newer PDF, with an optional JSON change list and HTML report
+- `officeimo_list_capabilities`
+- `officeimo_export_images` — pages, slides or worksheets of Word, Excel, PowerPoint, PDF, Visio, OpenDocument, RTF, email and EPUB files as PNG, JPEG, WebP, TIFF or SVG images in a new folder
+- `officeimo_extract_pdf_pages` — an ordered page selection copied into a separate PDF
+- `officeimo_decrypt_pdf` — an unencrypted copy, opened with the owner password
+- `officeimo_flatten_pdf` — a raster copy of the rendered pages
+- `officeimo_optimize_pdf` — a smaller copy
+- `officeimo_sanitize_pdf` — a copy without scripts, actions and other active content
+- `officeimo_convert_pdf_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget
+- `officeimo_split_pdf` — validated consecutive parts in an explicit destination folder
+- `officeimo_assemble_pdf` — ordered explicit PDF and raster-image files
+- `officeimo_extract_pdf_assets` — images, fonts, ICC profiles, page SVGs and reports in a new folder
+- `officeimo_export_pdf_pages` — selected page images in an explicit destination folder
+- `officeimo_list_pdf_ocr_providers` — provider ids registered by the server host
+- `officeimo_ocr_pdf` — searchable copy through a registered provider
+- `officeimo_plan_pdf_print` — bounded sheet geometry without printer submission
+- `officeimo_compare_pdf` — selected-page rendered comparison saved as a standalone HTML report
+- `officeimo_redline_pdf` — word-level text changes marked on a copy of the newer PDF, with an optional JSON change list and HTML report
+
+Every tool name starts with a verb: `officeimo_<verb>` or `officeimo_<verb>_<object>`.
 
 Tool results contain a short text summary plus compact structured content. The server does not publish duplicate resources containing full documents or mailbox contents.
 
@@ -886,14 +894,12 @@ moves carry the old text. `--changes` writes every change as JSON with page
 numbers and page rectangles on both sides; `--report` writes a side-by-side HTML
 comparison. `--algorithm patience|histogram` changes the word alignment and
 `--ignore-case` ignores letter case. PDFs without a text layer are refused; run
-`officeimo pdf ocr` first. The MCP tool `officeimo_pdf_redline` takes the
-`sourceId` values from inspection and the same outputs.
+`officeimo pdf ocr` first. The MCP tool `officeimo_redline_pdf` takes the two
+PDFs as `path` and `comparisonPath` and the same outputs.
 
-For MCP, inspect both PDFs first and pass their returned `sourceId` values to
-`officeimo_pdf_compare` as `sourceId` and `comparisonSourceId`, with an explicit
-separate `outputPath` ending in `.html`. Optional `expectedPages` and `actualPages`
-use the same selectors. Source ids are rechecked before capture and publication;
-changed sources require inspecting again. Both sources and the output remain
+For MCP, pass both PDFs to `officeimo_compare_pdf` as `path` and `comparisonPath`,
+with an explicit separate `outputPath` ending in `.html`. Optional `expectedPages`
+and `actualPages` use the same selectors. Both sources and the output remain
 within the host's allowed roots. `overwrite` explicitly permits replacing an
 existing report. Password variable names must be admitted by the trusted server
 host. The response contains bounded artifact metadata, not the embedded gallery.

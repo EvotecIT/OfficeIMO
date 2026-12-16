@@ -20,12 +20,12 @@ Usage:
                                      [--take <1-25>] [--max-items-scanned <1-10000>]
                                      [--max-decoded-bytes <1-67108864>] [--max-searchable-characters <1-2000000>]
                                      [--max-output-characters <512-64000>] [mailbox filters as above]
-  officeimo agent convert <path> --output <file> [--format <markdown|json|reader-json|extension>] [--force]
+  officeimo agent convert <path> --output <file> [--target <markdown|json|reader-json|extension>] [--force]
   officeimo agent capabilities [--extension <.ext>] [--operation create|read|edit|preserve|inspect|validate|remove|search|fetch|convert|export]
                                 [--cursor <n>] [--conversion-cursor <n>] [--max-output-characters <512-64000>]
 
-convert takes the format from the output extension; --format must match it. JSON is the data of a YAML, TOML,
-CSV, TSV, XML, JSON Lines or XLSX file and the Reader result of any other document. Use --format reader-json for the Reader
+convert takes the format from the output extension; --target must match it. JSON is the data of a YAML, TOML,
+CSV, TSV, XML, JSON Lines or XLSX file and the Reader result of any other document. Use --target reader-json for the Reader
 result of a data file.
 
 Output is one compact JSON object. Inspect or search first, then fetch selected results.

@@ -173,3 +173,5 @@ OfficeIMO.OfficeConversionOptions.MarkdownPdf.get -> OfficeIMO.Markdown.Pdf.Mark
 OfficeIMO.OfficeConversionOptions.ExcelPdf.get -> OfficeIMO.Excel.Pdf.ExcelPdfExportOptions?
 static OfficeIMO.OfficeConverter.GetExtension(OfficeIMO.OfficeDocumentFormat format) -> string!
 static OfficeIMO.OfficeConverter.GetFormat(string! extension) -> OfficeIMO.OfficeDocumentFormat
+static OfficeIMO.OfficeBatchReport.ToItemEventJson(OfficeIMO.OfficeBatchItemReport! item) -> string!
+static OfficeIMO.OfficeBatchReport.ToSummaryEventJson(OfficeIMO.OfficeBatchSummary! summary, bool succeeded) -> string!

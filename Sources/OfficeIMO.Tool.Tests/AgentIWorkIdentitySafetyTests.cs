@@ -1,61 +1,10 @@
 using System.Runtime.InteropServices;
-using OfficeIMO.Pdf;
 using OfficeIMO.Tool.Agent;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
 
 public sealed partial class AgentIWorkConversionTests {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Pdf_comparison_rejects_native_source_ids_before_opening_replacement_fifos(bool comparisonSource) {
-        if (OperatingSystem.IsWindows()) return;
-        using var files = new Files();
-        var service = new OfficeImoAgentService(new AgentPathPolicy([files.Root]));
-        string nativeId = (await service.InspectAsync(files.Input)).SourceId;
-        string pdf = files.Output("pdf");
-        PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(180)))).Save(pdf);
-        string pdfId = (await service.InspectAsync(pdf)).SourceId;
-        File.Delete(files.Input);
-        Assert.Equal(0, CreateIdentityFifo(files.Input, 0x180));
-
-        var failure = await CompleteWithoutFifoWriter(files.Input, () =>
-            service.ComparePdfAsync(comparisonSource ? pdfId : nativeId,
-                comparisonSource ? nativeId : pdfId, files.Output("html"), new PdfWorkflowSettings()));
-        Assert.Contains("Select one local PDF file", Assert.IsType<AgentUsageException>(failure).Message);
-        Assert.False(File.Exists(files.Output("html")));
-    }
-
-    [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task Pdf_comparison_reauthorizes_native_source_paths_before_identity_reads(bool directoryPackage,
-        bool comparisonSource) {
-        if (OperatingSystem.IsWindows()) return;
-        using var files = new Files(directoryPackage);
-        using var outside = new Files(directoryPackage);
-        var service = new OfficeImoAgentService(new AgentPathPolicy([files.Root]));
-        string nativeId = (await service.InspectAsync(files.Input)).SourceId;
-        string pdf = files.Output("pdf");
-        PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(180)))).Save(pdf);
-        string pdfId = (await service.InspectAsync(pdf)).SourceId;
-        if (directoryPackage) {
-            Directory.Delete(files.Input, true);
-            Directory.CreateSymbolicLink(files.Input, outside.Input);
-        } else {
-            File.Delete(files.Input);
-            File.CreateSymbolicLink(files.Input, outside.Input);
-        }
-
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ComparePdfAsync(
-            comparisonSource ? pdfId : nativeId, comparisonSource ? nativeId : pdfId,
-            files.Output("html"), new PdfWorkflowSettings()));
-        Assert.False(File.Exists(files.Output("html")));
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

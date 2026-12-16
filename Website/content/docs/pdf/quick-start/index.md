@@ -106,7 +106,7 @@ Read-OfficeDocument -Path .\Service-review.pdf -As Text
 ### CLI
 
 ```sh
-officeimo read Service-review.pdf --format markdown
+officeimo read Service-review.pdf --target markdown
 ```
 
 ## Next steps

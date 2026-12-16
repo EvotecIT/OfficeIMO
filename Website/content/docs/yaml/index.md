@@ -76,7 +76,7 @@ Close-OfficeYaml -Document $document
 Extract a YAML file as Markdown or Reader JSON, with one path and value per entry:
 
 ```sh
-officeimo read deployment.yaml --format json
+officeimo read deployment.yaml --target json
 ```
 
 ## Validate YAML files
