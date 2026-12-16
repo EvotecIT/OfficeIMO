@@ -185,7 +185,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Gets or sets the default background color. Automatic color reads as <see langword="null"/>.</summary>
+        /// <summary>Gets or sets the default background color. Automatic color reads as <see langword="null"/>; a theme colour resolves against the document theme.</summary>
         public OfficeColor? BackgroundColor {
             get => Helpers.ParseNativeColor(_document.SettingsDocumentRoot.WChild("background").WAttr("color"));
             set {
@@ -195,7 +195,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode document = _document.SettingsDocumentRoot;
                 if (document.Exists) {
                     WordSettingsXml.EnsureChild(document, "background", WDocumentView.Order)
-                        .SetAttribute(W, "color", value?.ToRgbHex());
+                        .SetAttribute(W, "color", value.HasValue ? WordRunColor.Resolve(value.Value, _document).ToRgbHex() : null);
                 }
                 MarkChanged();
             }

@@ -55,7 +55,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Replaces literal text in the slide's textboxes and, by default, its table cells.
+        ///     Replaces text in the slide's textboxes and, by default, its table cells; options can select regular-expression matching.
         /// </summary>
         /// <param name="text">Text to find.</param>
         /// <param name="replacement">Replacement text; <c>null</c> removes each match.</param>
@@ -67,7 +67,6 @@ namespace OfficeIMO.PowerPoint {
         /// </remarks>
         public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
-            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
             int count = 0;
 
             foreach (PowerPointTextBox textBox in TextBoxes) {
@@ -87,7 +86,7 @@ namespace OfficeIMO.PowerPoint {
             if (options?.IncludeNotes == true && !PartRef.RelatedPart(PowerPointPartRef.NotesSlideRelationshipType).IsNone) {
                 string notesText = Notes.Text ?? string.Empty;
                 int occurrences = 0;
-                string updated = OfficeTextSearch.Replace(notesText, text, replacement, OfficeTextSearch.GetComparison(options), options.WholeWords, ref occurrences);
+                string updated = OfficeTextSearch.Replace(notesText, text, replacement, options, ref occurrences);
                 if (occurrences > 0) {
                     Notes.Text = updated;
                     count += occurrences;

@@ -5,11 +5,11 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointParagraph {
         /// <summary>
-        /// Replaces literal text in the paragraph's runs.
+        /// Replaces text in the paragraph's runs.
         /// </summary>
-        /// <param name="text">Text to find.</param>
-        /// <param name="replacement">Replacement text. Pass <c>null</c> to remove each match.</param>
-        /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case, inside or across words.</param>
+        /// <param name="text">Text to find, or a regular expression when <paramref name="options"/> asks for one.</param>
+        /// <param name="replacement">Replacement text; a regular-expression replacement may refer to captured groups. Pass <c>null</c> to remove each match.</param>
+        /// <param name="options">Comparison settings. <c>null</c> matches literally and ordinally, ignoring case, inside or across words.</param>
         /// <returns>The number of replaced matches.</returns>
         /// <remarks>
         /// A match can span adjacent text runs and stops at line breaks and dynamic fields.
@@ -17,8 +17,7 @@ namespace OfficeIMO.PowerPoint {
         /// </remarks>
         public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
-            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
-            StringComparison comparison = OfficeTextSearch.GetComparison(options);
+            if (OfficeTextSearch.IsRegularExpression(options)) OfficeTextSearch.CreateRegex(text, options);
             bool wholeWords = options?.WholeWords == true;
             int count = 0;
 
@@ -42,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
                 string? following = wholeWords && next.Is(OfficeXmlNamespaces.DrawingML, "fld") ? next.ChildText(OfficeXmlNamespaces.DrawingML, "t") : null;
                 string[] texts = runs.Select(item => item.ChildText(OfficeXmlNamespaces.DrawingML, "t") ?? string.Empty).ToArray();
                 string?[] updated = new string?[texts.Length];
-                count += PowerPointRunReplace.Plan(texts, text, replacement, comparison, wholeWords, preceding, following, updated);
+                count += PowerPointRunReplace.Plan(texts, text, replacement, options, preceding, following, updated);
                 // Assigning text may insert native line breaks.
                 for (int index = 0; index < updated.Length; index++) {
                     if (updated[index] is { } value) RunFor(runs[index]).Text = value;

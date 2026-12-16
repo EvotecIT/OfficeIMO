@@ -194,10 +194,11 @@ namespace OfficeIMO.Word {
         public string? Scheme => Uri?.Scheme;
 
         /// <summary>
-        /// Gets or sets the display text for the hyperlink.
+        /// Gets or sets the display text for the hyperlink. Reading joins the text of every run in the link; setting replaces
+        /// the text of the first run.
         /// </summary>
         public string Text {
-            get => WordParagraph.ReadVisibleText(ElementNode.WChild("r").WChild("t"));
+            get => WordParagraph.ReadVisibleText(ElementNode);
             set {
                 OfficeXmlNode run = ElementNode.WChild("r");
                 OfficeXmlNode text = run.WChild("t");
