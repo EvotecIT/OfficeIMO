@@ -1,5 +1,9 @@
 {
   "kind": "fixed",
-  "packages": ["OfficeIMO.Word.Html", "OfficeIMO.Word.Pdf"],
+  "packages": [
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Pdf"
+  ],
+  "pr": 4558,
   "description": "Word to HTML labels footnotes and endnotes as Word does, from each section's or the document's number format, start and restart: endnotes default to lower-roman, and custom marks such as a typed asterisk replace the number without taking one. Word to PDF now draws chicago note marks (*, †, ‡, §) instead of falling back to decimal."
 }
