@@ -15,7 +15,7 @@ namespace OfficeIMO.Word.Html {
                 Kerned = kerned;
             }
 
-            /// <summary>Whether the document sets kerning anywhere; when it does not, kerning is left to the browser.</summary>
+            /// <summary>Whether the styles set kerning; when they do not, only a run's own properties can kern it.</summary>
             internal bool Used { get; }
 
             /// <summary>Whether the document's Normal text is kerned.</summary>
@@ -36,8 +36,23 @@ namespace OfficeIMO.Word.Html {
         /// The document-wide hyphenation rule. Browsers hyphenate only text whose language they know,
         /// which the document language on the html element gives them.
         /// </summary>
-        private static string GetDocumentTypographyCss(WordDocument document) =>
-            DocumentHyphenates(document) ? "body{-webkit-hyphens:auto;hyphens:auto}" : string.Empty;
+        private static string GetDocumentTypographyCss(WordDocument document, WordHtmlExportOptions options) =>
+            options.DocumentOutput.Shell == OfficeHtmlShell.Document && DocumentHyphenates(document)
+                ? "body{-webkit-hyphens:auto;hyphens:auto}"
+                : string.Empty;
+
+        private const string ManualHyphensCss = "-webkit-hyphens:manual;hyphens:manual";
+
+        /// <summary>Whether a paragraph keeps manual hyphenation in a document that hyphenates automatically.</summary>
+        private static bool KeepsManualHyphens(WordParagraph paragraph) =>
+            DocumentHyphenates(paragraph._document) && SuppressesHyphenation(paragraph);
+
+        /// <summary>Keeps a list item, definition or caption out of the document's automatic hyphenation when its paragraph suppresses it.</summary>
+        private static void ApplyManualHyphens(IDocument htmlDoc, IElement element, WordParagraph paragraph) {
+            if (!KeepsManualHyphens(paragraph)) return;
+            string? style = element.GetAttribute("style");
+            SetOutputAttribute(htmlDoc, element, "style", string.IsNullOrEmpty(style) ? ManualHyphensCss : style!.TrimEnd(';') + ";" + ManualHyphensCss, "Paragraph:hyphenation");
+        }
 
         /// <summary>
         /// Browsers kern by default and Word does not unless asked. Once a kerned run stands out against
@@ -68,7 +83,7 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static string? GetRunKerningCss(IDocument htmlDoc, WordParagraph run) {
             KerningBaseline baseline = KerningBaselines.GetValue(htmlDoc, _ => ReadKerningBaseline(run._document));
-            if (!baseline.Used) return null;
+            if (!baseline.Used && !run.RunPropertiesNode().WChild("kern").Exists) return null;
             bool kerned = IsKerned(WordRunFormatting.EnumerateEffectiveRunPropertySources(run));
             if (kerned == baseline.Kerned) return null;
             if (kerned) baseline.KernedRunWritten = true;
@@ -77,9 +92,8 @@ namespace OfficeIMO.Word.Html {
 
         private static KerningBaseline ReadKerningBaseline(WordDocument document) {
             OfficeXmlNode styles = WordRunFormatting.GetStylesRoot(document);
-            bool used = styles.DescendantElements().Any(element => element.IsW("kern")) ||
-                document.DocumentNode().DescendantElements().Any(element => element.IsW("kern"));
-            if (!used) return new KerningBaseline(false, false);
+            // A story's runs (body, headers, notes) can kern only through the styles or their own properties.
+            if (!styles.DescendantElements().Any(element => element.IsW("kern"))) return new KerningBaseline(false, false);
             var sources = new List<OfficeXmlNode>();
             foreach (OfficeXmlNode style in WordRunFormatting.GetStyleChain(styles, document.ResolveBuiltInStyleId("Normal"), "paragraph")) {
                 OfficeXmlNode properties = style.WChild("rPr");

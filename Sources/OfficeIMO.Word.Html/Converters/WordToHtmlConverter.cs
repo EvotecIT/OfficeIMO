@@ -1317,6 +1317,10 @@ namespace OfficeIMO.Word.Html {
                     (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
                     return false;
                 }
+                // So can suppressed hyphenation.
+                if (KeepsManualHyphens(para)) {
+                    return false;
+                }
 
                 StringBuilder? text = null;
                 foreach (OfficeXmlNode child in WordConverterNodes.ChildNodesIncludingMarkup(paragraph)) {
@@ -1409,9 +1413,8 @@ namespace OfficeIMO.Word.Html {
                 }
                 // Inline paragraph styles: alignment, shading background, and paragraph borders
                 List<string> pStyles = new();
-                if (DocumentHyphenates(document) && SuppressesHyphenation(para)) {
-                    pStyles.Add("-webkit-hyphens:manual");
-                    pStyles.Add("hyphens:manual");
+                if (KeepsManualHyphens(para)) {
+                    pStyles.Add(ManualHyphensCss);
                 }
                 var alignCss = GetTextAlignCss(para.Alignment);
                 if (!string.IsNullOrEmpty(alignCss)) {
@@ -1647,6 +1650,7 @@ namespace OfficeIMO.Word.Html {
             void AppendDefinitionListItem(IElement definitionList, WordParagraph para) {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
+                ApplyManualHyphens(htmlDoc, item, para);
                 if (para.BiDi) {
                     SetOutputAttribute(item, "dir", "rtl", "ListItem:direction");
                 }
@@ -1676,6 +1680,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(figCaption, "class", GetSafeStyleClassName(captionParagraph.StyleId), "FigureCaption:class");
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
+                ApplyManualHyphens(htmlDoc, figCaption, captionParagraph);
                 AppendRuns(figCaption, captionParagraph);
                 LayOutTabs(figCaption, captionParagraph, 0, 0);
                 figure.AppendChild(figCaption);
@@ -1691,6 +1696,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(caption, "class", GetSafeStyleClassName(captionParagraph.StyleId), "TableCaption:class");
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
+                ApplyManualHyphens(htmlDoc, caption, captionParagraph);
                 AppendRuns(caption, captionParagraph);
                 LayOutTabs(caption, captionParagraph, 0, 0);
                 tableElement.AppendChild(caption);
@@ -2188,6 +2194,7 @@ namespace OfficeIMO.Word.Html {
 
                 var li = CreateOutputElement(htmlDoc, "li");
                 ApplyBookmarkId(li, paragraph);
+                ApplyManualHyphens(htmlDoc, li, paragraph);
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 AppendRuns(li, paragraph);
@@ -2514,6 +2521,7 @@ namespace OfficeIMO.Word.Html {
                                     SetOutputAttribute(figCap, "class", GetSafeStyleClassName(captionPara.StyleId), "FigureCaption:class");
                                     paragraphStyles.Add(captionPara.StyleId!);
                                 }
+                                ApplyManualHyphens(htmlDoc, figCap, captionPara);
                                 AppendRuns(figCap, captionPara);
                                 LayOutTabs(figCap, captionPara, 0, 0);
                                 figure.AppendChild(figCap);
@@ -2529,6 +2537,7 @@ namespace OfficeIMO.Word.Html {
                                     SetOutputAttribute(figCap, "class", GetSafeStyleClassName(paragraph.StyleId), "FigureCaption:class");
                                     paragraphStyles.Add(paragraph.StyleId!);
                                 }
+                                ApplyManualHyphens(htmlDoc, figCap, paragraph);
                                 AppendRuns(figCap, paragraph);
                                 LayOutTabs(figCap, paragraph, 0, 0);
                                 figure.AppendChild(figCap);

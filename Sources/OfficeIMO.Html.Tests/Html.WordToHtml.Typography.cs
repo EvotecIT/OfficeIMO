@@ -1,4 +1,6 @@
 using AngleSharp.Html.Parser;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Html;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Html;
 using Xunit;
@@ -59,5 +61,69 @@ public class HtmlWordToHtmlTypography {
         document.AddParagraph("Plain text");
 
         Assert.DoesNotContain("font-kerning", document.ToHtml(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void InheritedAndListSuppressionKeepsManualHyphens() {
+        using var document = WordDocument.Create();
+        document.Settings.AutoHyphenation = true;
+        document.Styles["Normal"].SuppressAutoHyphens = true;
+        document.AddParagraph("Inherited suppression");
+        WordList list = document.AddList(WordListStyle.Bulleted);
+        list.AddItem("Listed suppression");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+
+        Assert.Equal("-webkit-hyphens:manual;hyphens:manual", html.QuerySelector("p")!.GetAttribute("style"));
+        Assert.Contains("hyphens:manual", html.QuerySelector("li")!.GetAttribute("style") ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FragmentLeavesTheHostBodyHyphenationAlone() {
+        using var document = WordDocument.Create();
+        document.Settings.AutoHyphenation = true;
+        document.AddParagraph("Hyphenated text");
+        var options = new WordHtmlExportOptions();
+        options.DocumentOutput.Shell = OfficeHtmlShell.Fragment;
+        options.DocumentOutput.DefaultStyles = OfficeHtmlStyleDelivery.Inline;
+
+        Assert.DoesNotContain("hyphens:auto", document.ToHtml(options), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void KernedHeaderRunIsKernedWhenOnlyTheHeaderKerns() {
+        using var document = WordDocument.Create();
+        // Styles without kerning, as some producers write them.
+        foreach (string styleId in document.Styles.Where(style => !style.IsDefault).Select(style => style.StyleId).ToList()) {
+            document.Styles.Remove(styleId);
+        }
+        document.AddParagraph("Body text");
+        WordParagraph kerned = document.Sections[0].PageSetup.Header.AddParagraph("AV header");
+        kerned.FontSize = OfficeLength.Points(20);
+        kerned.KerningMinimumFontSize = OfficeLength.Points(14);
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeHeadersAndFooters = true }));
+
+        Assert.Equal("font-kerning:none", html.Body!.GetAttribute("style"));
+        var span = Assert.Single(html.QuerySelectorAll("span[style*='font-kerning']"));
+        Assert.Equal("AV header", span.TextContent);
+    }
+
+    [Fact]
+    public void KernedTextBesideANoteReferenceIsKerned() {
+        using var document = WordDocument.Create();
+        WordParagraph reference = document.AddParagraph("Body ").AddFootNote("Note").Paragraph;
+        reference.Edit(paragraph => {
+            Run run = paragraph.Descendants<Run>().Single(candidate => candidate.GetFirstChild<FootnoteReference>() != null);
+            run.RemoveAllChildren<RunProperties>();
+            run.PrependChild(new RunProperties(new Kern { Val = 28U }, new FontSize { Val = "40" }));
+            run.AppendChild(new Text("AV kerned"));
+        });
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+
+        var span = Assert.Single(html.QuerySelectorAll("p span[style*='font-kerning']"));
+        Assert.Equal("AV kerned", span.TextContent);
+        Assert.Contains("font-kerning:normal", span.GetAttribute("style"), StringComparison.Ordinal);
     }
 }
