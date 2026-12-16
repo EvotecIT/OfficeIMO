@@ -39,6 +39,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelReportKpi", DefaultParameterSetName = "Default")]
 [Alias("ExcelReportKpi")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelReportKpiCommand : PSCmdlet {
     /// <summary>Objects, dictionaries or native tabular data supplied directly or through the pipeline.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0, ValueFromPipeline = true)]

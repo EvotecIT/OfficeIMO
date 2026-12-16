@@ -31,6 +31,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Writes long notes into column F and refits only columns E and F, leaving the widths of the rest as designed.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeExcelAutoFit", DefaultParameterSetName = "Default")]
+[OutputType(typeof(void))]
 public sealed class InvokeOfficeExcelAutoFitCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

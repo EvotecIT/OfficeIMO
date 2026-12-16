@@ -15,6 +15,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Lists the styles recommended for workbooks also opened in web and mobile spreadsheet apps.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelTableStyle", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelTableStyleCompatibilityInfo))]
 public sealed class GetOfficeExcelTableStyleCommand : PSCmdlet
 {
     /// <summary>Compatibility profile used to evaluate table styles.</summary>
@@ -28,7 +29,7 @@ public sealed class GetOfficeExcelTableStyleCommand : PSCmdlet
     /// <inheritdoc />
     protected override void ProcessRecord()
     {
-        foreach (var name in ExcelTableStyleCatalog.GetNames())
+        foreach (ExcelTableStyle name in System.Enum.GetValues(typeof(ExcelTableStyle)))
         {
             var info = ExcelTableStyleCatalog.Analyze(name, Profile);
             if (RecommendedOnly.IsPresent && !info.IsRecommended)

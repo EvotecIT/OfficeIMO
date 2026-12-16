@@ -39,6 +39,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelText", DefaultParameterSetName = "Default")]
 [Alias("ExcelText")]
+[OutputType(typeof(ExcelRichTextRun))]
 public sealed class AddOfficeExcelTextCommand : PSCmdlet {
     /// <summary>Comment text.</summary>
     [Parameter(ParameterSetName = "Default", Mandatory = true, Position = 0)]

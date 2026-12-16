@@ -24,10 +24,10 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Lists the defined names that refer to #REF! after sheets were deleted, so they can be repaired or removed.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelNamedRange", DefaultParameterSetName = "Document")]
+[OutputType(typeof(ExcelNamedRangeInfo))]
 public sealed class GetOfficeExcelNamedRangeCommand : AsyncPSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Optional named range to retrieve.</summary>
@@ -37,7 +37,6 @@ public sealed class GetOfficeExcelNamedRangeCommand : AsyncPSCmdlet {
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter()]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector? Sheet { get; set; }
 
     /// <summary>Literal workbook paths, including FileInfo.FullName and provider PSPath.</summary>

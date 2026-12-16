@@ -33,6 +33,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelTableOfContents", DefaultParameterSetName = "Default")]
 [Alias("ExcelTableOfContents")]
+[OutputType(typeof(ExcelDocument))]
 public sealed class AddOfficeExcelTableOfContentsCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
@@ -82,15 +83,15 @@ public sealed class AddOfficeExcelTableOfContentsCommand : PSCmdlet {
     protected override void ProcessRecord() {
         var document = ExcelCommandTargets.Document(Document);
         string name = Name ?? "TOC";
-        document.AddTableOfContents(sheetName: name, placeFirst: !NoMoveFirst, withHyperlinks: !NoHyperlinks, includeNamedRanges: IncludeNamedRanges, includeHiddenNamedRanges: IncludeHiddenNamedRanges, styled: !NoStyle);
+        var toc = document.AddTableOfContents(sheetName: name, placeFirst: !NoMoveFirst, withHyperlinks: !NoHyperlinks, includeNamedRanges: IncludeNamedRanges, includeHiddenNamedRanges: IncludeHiddenNamedRanges, styled: !NoStyle);
         if (BackLink) {
             if (BackLinkAddress != null) {
-                var (row, column) = ExcelHostExtensions.ResolveCellAddress(null, null, BackLinkAddress);
-                document.AddBackLinksToToc(name, row, column, BackLinkText ?? "← TOC");
+                var (row, column) = ExcelHostHelpers.ParseCellAddress(BackLinkAddress);
+                document.AddBackLinksToToc(toc.Name, row, column, BackLinkText ?? "← TOC");
             } else foreach (var sheet in document.Sheets) {
-                if (sheet.Name == name) continue;
+                if (ReferenceEquals(sheet, toc) || sheet.Name == toc.Name) continue;
                 var (_, _, endRow, _) = ExcelA1.ParseRange(sheet.UsedRange.Address);
-                sheet.SetInternalLink(Math.Max(1, endRow + 2), 1, document[name], "A1", BackLinkText ?? "← TOC");
+                sheet.SetInternalLink(Math.Max(1, endRow + 2), 1, toc, "A1", new ExcelHyperlinkOptions { Display = BackLinkText ?? "← TOC" });
             }
         }
         if (PassThru) WriteObject(document);

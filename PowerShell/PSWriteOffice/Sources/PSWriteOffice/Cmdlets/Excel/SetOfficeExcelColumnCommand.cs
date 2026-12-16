@@ -31,6 +31,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Formats the Amount column of the Orders table as currency and colours the Status column cells by their text.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelColumn", DefaultParameterSetName = "Column")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
     /// <summary>1-based column index.</summary>
     [Parameter(ParameterSetName = "Column", Mandatory = true, Position = 0)]
@@ -171,12 +172,12 @@ public sealed class SetOfficeExcelColumnCommand : PSCmdlet {
         if (NumberFormat != null) range.NumberFormat(NumberFormat);
         if (Style.HasValue) {
             string format = Style.Value switch {
-                OfficeExcelColumnStylePreset.Integer => ExcelNumberFormats.Get(ExcelNumberPreset.Integer), OfficeExcelColumnStylePreset.Text => ExcelNumberFormats.Get(ExcelNumberPreset.Text), OfficeExcelColumnStylePreset.Percent => ExcelNumberFormats.Get(ExcelNumberPreset.Percent, Decimals),
-                OfficeExcelColumnStylePreset.Currency => ExcelNumberFormats.Get(ExcelNumberPreset.Currency, Decimals, Culture ?? CultureInfo.CurrentCulture),
+                OfficeExcelColumnStylePreset.Integer => ExcelHostHelpers.NumberFormat(ExcelNumberPreset.Integer), OfficeExcelColumnStylePreset.Text => ExcelHostHelpers.NumberFormat(ExcelNumberPreset.Text), OfficeExcelColumnStylePreset.Percent => ExcelHostHelpers.NumberFormat(ExcelNumberPreset.Percent, Decimals),
+                OfficeExcelColumnStylePreset.Currency => ExcelHostHelpers.NumberFormat(ExcelNumberPreset.Currency, Decimals, Culture ?? CultureInfo.CurrentCulture),
                 OfficeExcelColumnStylePreset.Date => Pattern ?? "yyyy-mm-dd", OfficeExcelColumnStylePreset.DateTime => Pattern ?? "yyyy-mm-dd hh:mm:ss",
-                OfficeExcelColumnStylePreset.Time => ExcelNumberFormats.Get(ExcelNumberPreset.Time), OfficeExcelColumnStylePreset.DurationHours => ExcelNumberFormats.Get(ExcelNumberPreset.DurationHours),
+                OfficeExcelColumnStylePreset.Time => ExcelHostHelpers.NumberFormat(ExcelNumberPreset.Time), OfficeExcelColumnStylePreset.DurationHours => ExcelHostHelpers.NumberFormat(ExcelNumberPreset.DurationHours),
                 OfficeExcelColumnStylePreset.NumberFormat => NumberFormat ?? throw new PSArgumentException("NumberFormat is required for the NumberFormat preset."),
-                _ => ExcelNumberFormats.Get(ExcelNumberPreset.Decimal, Decimals)
+                _ => ExcelHostHelpers.NumberFormat(ExcelNumberPreset.Decimal, Decimals)
             };
             range.NumberFormat(format);
         }

@@ -9,24 +9,24 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <summary>Creates Excel rendering settings for Export-OfficeDocumentImage and ConvertTo-OfficeDocumentImage.</summary>
 /// <example>
 /// <summary>Render a sheet with gridlines</summary>
-/// <code>$image = New-OfficeExcelImageOptions -ShowGridlines
+/// <code>$image = New-OfficeExcelImageExportOptions -ShowGridlines
 /// Export-OfficeDocumentImage -Path .\Reports\Q3-Sales.xlsx -Sheet Summary -OutputPath .\Images\Q3-Summary.png -Options $image</code>
 /// <para>Renders the Summary sheet to PNG with gridlines shown.</para>
 /// </example>
 /// <example>
 /// <summary>Render dashboard sheets for a status page</summary>
-/// <code>$image = New-OfficeExcelImageOptions -Content Charts, Images, ConditionalFormatting
+/// <code>$image = New-OfficeExcelImageExportOptions -Content Charts, Images, ConditionalFormatting
 /// Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -Sheet Dashboard -OutputDirectory .\Site\Images -Scale 2 -Options $image</code>
 /// <para>Renders the dashboard at double scale with charts and images, so the PNG stays sharp when embedded in a web page.</para>
 /// </example>
 /// <example>
 /// <summary>Render print areas, split at manual page breaks, including hidden sheets</summary>
-/// <code>$image = New-OfficeExcelImageOptions -Scope PrintArea -PageBreaks Manual -HiddenContent Sheets
+/// <code>$image = New-OfficeExcelImageExportOptions -Scope PrintArea -PageBreaks Manual -HiddenContent Sheets
 /// Export-OfficeDocumentImage -Path .\Reports\Operations.xlsx -OutputDirectory .\Print -Options $image</code>
 /// </example>
-[Cmdlet(VerbsCommon.New, "OfficeExcelImageOptions", DefaultParameterSetName = "Default")]
+[Cmdlet(VerbsCommon.New, "OfficeExcelImageExportOptions", DefaultParameterSetName = "Default")]
 [OutputType(typeof(ExcelImageExportOptions))]
-public sealed class NewOfficeExcelImageOptionsCommand : OfficeImageOptionsCommandBase<ExcelImageExportOptions> {
+public sealed class NewOfficeExcelImageExportOptionsCommand : OfficeImageOptionsCommandBase<ExcelImageExportOptions> {
     /// <summary>Renders worksheet gridlines; explicit false hides them.</summary>
     [Parameter(ParameterSetName = "Default")]
     public SwitchParameter ShowGridlines { get; set; }

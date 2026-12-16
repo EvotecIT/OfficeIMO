@@ -15,10 +15,10 @@ $data = @(
 New-OfficeExcel -Path $workbookPath {
     Add-OfficeExcelSheet -Name 'Service Review' -Content {
         Set-OfficeExcelRow -Row 1 -Values 'Service', 'Status', 'Incidents', 'Owner'
-        Add-OfficeExcelTable -InputObject $data -Name 'ServiceStatus' -TableStyle 'TableStyleMedium4'
+        Add-OfficeExcelTable -InputObject $data -Name 'ServiceStatus' -Style 'TableStyleMedium4'
         Set-OfficeExcelCell -Address 'E2' -Formula '=SUM(ServiceStatus[Incidents])'
         Set-OfficeExcelCell -Address 'E1' -Value 'Total incidents'
-        Set-OfficeExcelColumn -Column 1, 2, 3, 4, 5 -AutoFit
+        Invoke-OfficeExcelAutoFit -Column 1, 2, 3, 4, 5
     }
 }
 

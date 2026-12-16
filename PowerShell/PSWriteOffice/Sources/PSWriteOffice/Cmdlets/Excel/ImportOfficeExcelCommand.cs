@@ -41,11 +41,11 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Reads every worksheet of each branch workbook (each row carries its WorksheetName) and writes one consolidated workbook.</para>
 /// </example>
 [Cmdlet(VerbsData.Import, "OfficeExcel", DefaultParameterSetName = "Document")]
+[OutputType(typeof(PSObject), typeof(System.Collections.Hashtable), typeof(System.Data.DataTable), typeof(System.Data.IDataReader))]
 public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
     [Parameter(ParameterSetName = "PathTable", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Worksheet name, one-based position or native worksheet object. Native worksheet objects need -Document or an enclosing Excel content block. Multi-sheet commands also accept wildcard names.</summary>
@@ -54,7 +54,6 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Uri")]
     [Parameter(ParameterSetName = "Document")]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector[]? Sheet { get; set; }
 
     /// <summary>Writes data without a header row.</summary>
@@ -130,7 +129,7 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
     /// <inheritdoc />
     protected override async Task ProcessRecordAsync() {
         if (!ParameterSetName.StartsWith("Document", StringComparison.Ordinal) && Sheet?.Any(selector => selector.Sheet != null) == true) throw new PSArgumentException("Native worksheet objects require their caller-owned -Document or enclosing Excel content block.");
-        if (Culture != null && ExcelRuntimePreflight.InspectCurrent().GlobalizationInvariantMode) WriteWarning("Culture-aware Excel parsing is affected by globalization-invariant mode.");
+        if (Culture != null && ExcelHostHelpers.IsGlobalizationInvariant()) WriteWarning("Culture-aware Excel parsing is affected by globalization-invariant mode.");
         if (ParameterSetName.StartsWith("Uri", StringComparison.Ordinal)) {
             if (Table != null) {
                 var document = await ExcelDocumentService.LoadDocumentAsync(Uri!, readOnly: true, allowHttp: AllowHttp, allowPrivateNetworkAddresses: AllowPrivateNetworkAddresses, cancellationToken: CancelToken).ConfigureAwait(false);
@@ -145,7 +144,7 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
         } else {
             bool literal = ParameterSetName.StartsWith("LiteralPath", StringComparison.Ordinal);
             foreach (string path in OfficePath.ResolveInputs(this, literal ? LiteralPath : Path, literal)) {
-                if (Table == null) await Emit(ExcelDocument.OpenReader(path, Options()), null).ConfigureAwait(false);
+                if (Table == null) await Emit(ExcelDocument.OpenReader(path, Options(), ReadCancellation), null).ConfigureAwait(false);
                 else {
                     var document = ExcelDocumentService.LoadDocument(path, readOnly: true, autoSave: false);
                     await ImportDocument(document, ownsDocument: true).ConfigureAwait(false);
@@ -157,9 +156,10 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
         NumericAsDecimal = NumericAsDecimal, UseCachedFormulaResult = FormulaMode == OfficeExcelFormulaMode.CachedValue,
         Culture = Culture ?? CultureInfo.InvariantCulture, HasHeaderRow = !NoHeader, A1Range = Range,
         InferSchema = As is ExcelImportOutput.DataReader or ExcelImportOutput.DataTable,
-        SchemaSampleRows = SchemaSampleRows, MaxDataReaderChunkRows = ChunkRows,
-        CancellationToken = As == ExcelImportOutput.DataReader ? System.Threading.CancellationToken.None : CancelToken
+        SchemaSampleRows = SchemaSampleRows, MaxDataReaderChunkRows = ChunkRows
     };
+    // A returned data reader outlives this command, so only eager output observes the command's cancellation.
+    private System.Threading.CancellationToken ReadCancellation => As == ExcelImportOutput.DataReader ? System.Threading.CancellationToken.None : CancelToken;
     private async Task ImportDocument(ExcelDocument document, bool ownsDocument = false) {
         try {
         var options = Options();
@@ -176,7 +176,7 @@ public sealed class ImportOfficeExcelCommand : AsyncPSCmdlet {
             selection = sheets.Select(sheet => OfficeSheetSelector.From(sheet.Name)).ToArray();
         }
         // The native reader retains its own tabular source; caller-owned workbooks are never disposed here.
-        await Emit(document.CreateDataReader(options), selection, ownsDocument ? document : null).ConfigureAwait(false);
+        await Emit(document.CreateDataReader(options, ReadCancellation), selection, ownsDocument ? document : null).ConfigureAwait(false);
         } catch { if (ownsDocument) document.Dispose(); throw; }
     }
     private Task Emit(ExcelWorkbookDataReader reader, OfficeSheetSelector[]? selection, IDisposable? ownedDocument = null) {

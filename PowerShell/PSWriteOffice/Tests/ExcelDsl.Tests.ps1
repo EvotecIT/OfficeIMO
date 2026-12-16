@@ -2822,7 +2822,7 @@ Describe 'Excel DSL surface' {
                 Add-OfficeExcelConditionalFormat -Range 'C2:C4' -IconSet ThreeTrafficLights1
                 Add-OfficeExcelChart -Table 'Sales' -Address A6 -Type ColumnClustered -Title 'Sales'
                 Add-OfficeExcelImage -Address 'I1' -Path $imagePath -Width 64px -Height 64px
-                Set-OfficeExcelHyperlink -Address 'A2' -Url 'https://example.org' -Display 'Example'
+                Set-OfficeExcelHyperlink -Address 'A2' -Uri 'https://example.org' -Display 'Example'
                 Add-OfficeExcelComment -Address 'B2' -Text 'Check sales' -Author Alice -Initials AA
                 $script:contextComments = @(Get-OfficeExcelComment -TextContains sales)
                 Add-OfficeExcelSparkline -DataRange 'B2:B4' -LocationRange 'H2:H4' -Type Column
@@ -3902,8 +3902,8 @@ Describe 'Excel DSL surface' {
         $numericMatch.Count | Should -Be 1
         $numericMatch[0].Value | Should -BeOfType ([double])
         $numericMatch[0].Value | Should -Be 12
-        Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern 'Draft' -Replacement 'Ready' -PassThru | Should -Be 2
-        Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern '12' -Replacement 'Twelve' -PassThru | Should -Be 0
+        Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern 'Draft' -Replacement 'Ready' | Should -Be 2
+        Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern '12' -Replacement 'Twelve' | Should -Be 0
         Edit-OfficeExcelRow -Path $path -Sheet 'Data' -ScriptBlock {
             param($row)
             if ($row.CellByHeader('Name').Value -eq 'Ada') {
@@ -3932,7 +3932,19 @@ Describe 'Excel DSL surface' {
         $matches.Count | Should -Be 2
         @($matches | ForEach-Object { $_.Address }) | Should -Contain 'A1'
         @($matches | ForEach-Object { $_.Address }) | Should -Contain 'XFD1048576'
-        Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern 'Draft' -Replacement 'Ready' -PassThru | Should -Be 2
+        Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern 'Draft' -Replacement 'Ready' | Should -Be 2
+    }
+
+    It 'expands regex capture groups in the replacement text' {
+        $path = Join-Path $TestDrive 'ExcelRegexReplacement.xlsx'
+        New-OfficeExcel -Path $path {
+            Add-OfficeExcelSheet -Name 'Data' -Content {
+                Set-OfficeExcelCell -Address 'A1' -Value 'Ticket 42 open'
+            }
+        }
+
+        Update-OfficeExcelText -Path $path -Sheet 'Data' -Pattern 'Ticket (\d+)' -Replacement 'Case #$1' | Should -Be 1
+        (Find-OfficeExcel -Path $path -Sheet 'Data' -Pattern 'Case' | Select-Object -First 1).Value | Should -Be 'Case #42 open'
     }
 
     It 'counts threaded comments in workbook summaries' {
@@ -4265,7 +4277,7 @@ Describe 'Excel DSL surface' {
         $errorBars.PreviousSibling.LocalName | Should -Be 'trendline'
     }
 
-    It 'exports readable collection values and handles failing script properties' {
+    It 'exports readable collection values and skips failing properties' {
         $path = Join-Path $TestDrive 'ExportOfficeExcelPowerShellProjection.xlsx'
         $row = [PSCustomObject]@{
             Name = 'Alpha'
@@ -4279,15 +4291,6 @@ Describe 'Excel DSL surface' {
         $imported[0].Name | Should -Be 'Alpha'
         $imported[0].Tags | Should -Be 'one, two'
         $imported[0].PSObject.Properties.Name | Should -Not -Contain 'Broken'
-
-        $strictPath = Join-Path $TestDrive 'ExportOfficeExcelPowerShellProjectionStrict.xlsx'
-        { $row | Export-OfficeExcel -Path $strictPath -FlattenOptions @{ PropertyConversionErrorAction = 'Stop' } -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage "*Unable to read PowerShell property 'Broken'*"
-
-        $placeholderPath = Join-Path $TestDrive 'ExportOfficeExcelPowerShellProjectionPlaceholder.xlsx'
-        $row | Export-OfficeExcel -Path $placeholderPath -FlattenOptions @{ IncludeUnreadableProperties = $true }
-        $placeholder = @(Import-OfficeExcel -Path $placeholderPath -Sheet 'Sheet1')
-        $placeholder[0].Broken | Should -BeLike 'Property export failed:*boom*'
 
         if (-not ('PSWriteOffice.Tests.ExcelClrProjectionRow' -as [type])) {
             Add-Type -TypeDefinition @'
@@ -4310,25 +4313,6 @@ namespace PSWriteOffice.Tests {
         $clrImported[0].Name | Should -Be 'Alpha'
         $clrImported[0].Tags | Should -Be 'one, two'
         $clrImported[0].PSObject.Properties.Name | Should -Not -Contain 'Broken'
-
-        $clrStrictPath = Join-Path $TestDrive 'ExportOfficeExcelClrProjectionStrict.xlsx'
-        { $clrRow | Export-OfficeExcel -Path $clrStrictPath -FlattenOptions @{ PropertyConversionErrorAction = 'Stop' } -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage "*Unable to read CLR property 'Broken'*"
-
-        $clrPlaceholderPath = Join-Path $TestDrive 'ExportOfficeExcelClrProjectionPlaceholder.xlsx'
-        $clrRow | Export-OfficeExcel -Path $clrPlaceholderPath -FlattenOptions @{ IncludeUnreadableProperties = $true }
-        $clrPlaceholder = @(Import-OfficeExcel -Path $clrPlaceholderPath -Sheet 'Sheet1')
-        $clrPlaceholder[0].Broken | Should -BeLike 'Property export failed:*boom*'
-    }
-
-    It 'applies strict property conversion to columns found only in later rows' {
-        $path = Join-Path $TestDrive 'ExportOfficeExcelFirstRowProjection.xlsx'
-        $first = [PSCustomObject]@{ Name = 'Alpha' }
-        $second = [PSCustomObject]@{ Name = 'Beta' }
-        $second | Add-Member -MemberType ScriptProperty -Name Broken -Value { throw 'later-only property was evaluated' }
-
-        { @($first, $second) | Export-OfficeExcel -Path $path -Sheet 'Data' -FlattenOptions @{ PropertyConversionErrorAction = 'Stop' } -ErrorAction Stop } |
-            Should -Throw -ExpectedMessage "*Unable to read PowerShell property 'Broken'*"
     }
 
     It 'sets category date-axis scale values through the chart axis cmdlet' {
@@ -4435,8 +4419,8 @@ namespace PSWriteOffice.Tests {
             Add-OfficeExcelSheet -Name 'Data' -Content {
                 Set-OfficeExcelCell -Address 'A1' -Value 'Reference'
                 Set-OfficeExcelCell -Address 'B1' -Value 'Host'
-                Set-OfficeExcelHyperlink -DisplayMode Smart -Address 'A2' -Url 'https://datatracker.ietf.org/doc/html/rfc7208'
-                Set-OfficeExcelHyperlink -DisplayMode Host -Address 'B2' -Url 'https://learn.microsoft.com/office/open-xml/'
+                Set-OfficeExcelHyperlink -DisplayMode Smart -Address 'A2' -Uri 'https://datatracker.ietf.org/doc/html/rfc7208'
+                Set-OfficeExcelHyperlink -DisplayMode Host -Address 'B2' -Uri 'https://learn.microsoft.com/office/open-xml/'
                 Add-OfficeExcelImage -Address 'D2' -Path $imagePath -Width 32px -Height 32px
                 Add-OfficeExcelImage -Address 'E2' -Path $imagePath -Width 24px -Height 24px
             }
@@ -4470,7 +4454,7 @@ namespace PSWriteOffice.Tests {
 
         $document = Open-OfficeExcel -Path $path
         try {
-            { Add-OfficeExcelImage -Document $document -Sheet 'Data' -Address 'A1' -Url $imageUrl } | Should -Throw '*HTTP or HTTPS*'
+            { Add-OfficeExcelImage -Document $document -Sheet 'Data' -Address 'A1' -Uri $imageUrl } | Should -Throw '*HTTP or HTTPS*'
             $document['Data'].Images.Count | Should -Be 0
         } finally {
             $document | Close-OfficeExcel
@@ -4623,8 +4607,8 @@ namespace PSWriteOffice.Tests {
                 Set-OfficeExcelCell -Address 'D2' -Value 'rfc5321'
                 Set-OfficeExcelCell -Address 'D3' -Value 'rfc1035'
 
-                Set-OfficeExcelHyperlink -Header 'RFC' -Table 'LinksTable' -UrlScript { param($text) "https://datatracker.ietf.org/doc/html/$text" } -DisplayScript { param($text) "Open $text" }
-                Set-OfficeExcelHyperlink -Range 'D2:D3' -UrlScript { param($text) "https://datatracker.ietf.org/doc/html/$text" }
+                Set-OfficeExcelHyperlink -Header 'RFC' -Table 'LinksTable' -UriScript { param($text) "https://datatracker.ietf.org/doc/html/$text" } -DisplayScript { param($text) "Open $text" }
+                Set-OfficeExcelHyperlink -Range 'D2:D3' -UriScript { param($text) "https://datatracker.ietf.org/doc/html/$text" }
             }
         } | Out-Null
 
@@ -4633,7 +4617,7 @@ namespace PSWriteOffice.Tests {
             for ($index = 0; $index -lt $sources.Count; $index++) {
                 Set-OfficeExcelCell -Sheet Summary -Address "F$($index + 2)" -Value $sources[$index]
             }
-            Set-OfficeExcelHyperlink -Sheet Summary -Range 'F2:F8' -UrlScript {
+            Set-OfficeExcelHyperlink -Sheet Summary -Range 'F2:F8' -UriScript {
                 param($text)
                 if ([string]::IsNullOrWhiteSpace($text)) { throw 'A blank source reached the mapper.' }
                 switch ($text) {

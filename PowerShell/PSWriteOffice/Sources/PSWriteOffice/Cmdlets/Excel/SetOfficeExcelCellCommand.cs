@@ -60,6 +60,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Users can change the quantity in B1, while B2 stays locked and its formula is hidden from the formula bar.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelCell", DefaultParameterSetName = "Address")]
+[OutputType(typeof(ExcelCell))]
 public sealed class SetOfficeExcelCellCommand : PSCmdlet {
     /// <summary>A1 address of the target cell.</summary>
     [Parameter(ParameterSetName = "Address", Mandatory = true, Position = 0)]
@@ -147,7 +148,7 @@ public sealed class SetOfficeExcelCellCommand : PSCmdlet {
     protected override void ProcessRecord() {
         if (GradientFrom.HasValue != GradientTo.HasValue) throw new PSArgumentException("Supply both GradientFrom and GradientTo.");
         var sheet = ExcelSheetResolver.ResolveTarget(this, Document, Sheet);
-        var (row, column) = ExcelHostExtensions.ResolveCellAddress(Row, Column == null ? null : ExcelCommandTargets.Column(Column), Address);
+        var (row, column) = ExcelHostHelpers.ResolveCellAddress(Row, Column == null ? null : ExcelCommandTargets.Column(Column), Address);
         var cell = sheet.Cell(row, column);
         object? value = OfficeArgumentValue.Unwrap(Value);
         if (value is ScriptBlock content) cell.RichText(ExcelRichTextRunService.ReadContent(content));

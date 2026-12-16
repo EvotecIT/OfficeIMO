@@ -14,8 +14,8 @@ New-OfficeExcel -Path $path {
         Set-OfficeExcelCell -Address 'D2' -Value 'rfc5321'
         Set-OfficeExcelCell -Address 'D3' -Value 'rfc1035'
 
-        Set-OfficeExcelHyperlink -Header 'RFC' -Table 'LinksTable' -UrlScript { param($text) "https://datatracker.ietf.org/doc/html/$text" } -DisplayScript { param($text) "Open $text" }
-        Set-OfficeExcelHyperlink -Range 'D2:D3' -UrlScript { param($text) "https://datatracker.ietf.org/doc/html/$text" }
+        Set-OfficeExcelHyperlink -Header 'RFC' -Table 'LinksTable' -UriScript { param($text) "https://datatracker.ietf.org/doc/html/$text" } -DisplayScript { param($text) "Open $text" }
+        Set-OfficeExcelHyperlink -Range 'D2:D3' -UriScript { param($text) "https://datatracker.ietf.org/doc/html/$text" }
     }
 }
 

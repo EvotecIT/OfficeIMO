@@ -45,6 +45,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Copies the Site template sheet once per site, names each copy after the site and fills its markers from the site record.</para>
 /// </example>
 [Cmdlet(VerbsLifecycle.Invoke, "OfficeExcelTemplate", DefaultParameterSetName = "Values")]
+[OutputType(typeof(int))]
 public sealed class InvokeOfficeExcelTemplateCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

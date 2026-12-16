@@ -38,6 +38,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelPivotTable", DefaultParameterSetName = "Range")]
 [Alias("ExcelPivotTable")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class AddOfficeExcelPivotTableCommand : PSCmdlet
 {
 
@@ -376,7 +377,7 @@ public sealed class AddOfficeExcelPivotTableCommand : PSCmdlet
             authoredOptions.FieldListSortAscending = fieldListSortAscending;
             authoredOptions.CustomListSort = customListSort;
             ExcelSheet source = SourceSheet == null ? sheet : SourceSheet.Resolve(sheet.Document.Sheets, s => s.Name);
-            string range = Table != null ? source.GetTableRange(Table) ?? throw new PSArgumentException("Table does not exist on the source worksheet.") : Range ?? source.UsedRange.Address;
+            string range = Table != null ? ExcelHostHelpers.TryGetTableRange(source, Table) ?? throw new PSArgumentException("Table does not exist on the source worksheet.") : Range ?? source.UsedRange.Address;
             sheet.AddPivotTable(source, range, Address, options: authoredOptions);
         }
     }

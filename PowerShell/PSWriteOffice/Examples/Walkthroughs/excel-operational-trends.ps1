@@ -14,7 +14,7 @@ New-OfficeExcel -Path .\operational-trends.xlsx -Theme Modern -SaveOptions @{ Ev
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Requests received and resolved, August and September 2026.'
 
-        ExcelTable $weeks -Address A4 -Name Workload -TableStyle TableStyleMedium2 -CalculatedColumn @{
+        ExcelTable $weeks -Address A4 -Name Workload -Style TableStyleMedium2 -CalculatedColumn @{
             'Net change' = '[@Received]-[@Resolved]'
         }
         ExcelChart -Table Workload -Type Line -Address A13 -Title 'Received and resolved requests' `

@@ -50,6 +50,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelConditionalFormat", DefaultParameterSetName = "RuleRange")]
 [Alias("ExcelConditionalFormat")]
+[OutputType(typeof(ExcelConditionalFormattingInfo))]
 public sealed class AddOfficeExcelConditionalFormatCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

@@ -31,6 +31,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Compares the ledger with the bank statement range by range, ignoring case and stray spaces, and writes the differences to a review workbook.</para>
 /// </example>
 [Cmdlet(VerbsData.Compare, "OfficeExcelRange", DefaultParameterSetName = "Path")]
+[OutputType(typeof(ExcelRangeDifference))]
 public sealed class CompareOfficeExcelRangeCommand : PSCmdlet {
     /// <summary>Path to the workbook containing the reference values.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0)]

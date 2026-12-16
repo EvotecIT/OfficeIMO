@@ -23,16 +23,15 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Finds the threaded comments left by the finance reviewer and exports them as a review list.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeExcelComment", DefaultParameterSetName = "Document")]
+[OutputType(typeof(PSObject), typeof(ExcelThreadedCommentInfo))]
 public sealed class GetOfficeExcelCommentCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter()]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector[]? Sheet { get; set; }
 
     /// <summary>A1 cell range on the selected worksheet.</summary>

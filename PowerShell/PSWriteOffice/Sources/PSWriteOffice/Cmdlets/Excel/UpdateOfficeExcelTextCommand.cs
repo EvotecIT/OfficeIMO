@@ -19,26 +19,26 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// </example>
 /// <example>
 /// <summary>Rename hosts after a migration</summary>
-/// <code>$changed = Update-OfficeExcelText -Path .\Reports\Inventory.xlsx -Sheet Servers, Services -Pattern '^SRV-(\d+)$' -Replacement 'NW-APP-$1' -PassThru
+/// <code>$changed = Update-OfficeExcelText -Path .\Reports\Inventory.xlsx -Sheet Servers, Services -Pattern '^SRV-(\d+)$' -Replacement 'NW-APP-$1'
 /// "Renamed $changed cells"</code>
 /// <para>Uses a regular expression to rename the old SRV hosts to the new naming scheme on the inventory sheets and reports how many cells changed.</para>
 /// </example>
 /// <example>
 /// <summary>Replace placeholders inside a block</summary>
 /// <code>Open-OfficeExcel -Path .\Templates\Quote.xlsx {
-///     Update-OfficeExcelText -Pattern '{{Customer}}' -Replacement 'Northwind Traders' -SimpleMatch
-///     Update-OfficeExcelText -Pattern '{{Date}}' -Replacement (Get-Date -Format 'yyyy-MM-dd') -SimpleMatch
+///     $null = Update-OfficeExcelText -Pattern '{{Customer}}' -Replacement 'Northwind Traders' -SimpleMatch
+///     $null = Update-OfficeExcelText -Pattern '{{Date}}' -Replacement (Get-Date -Format 'yyyy-MM-dd') -SimpleMatch
 /// }</code>
 /// <para>Fills a template and replaces its placeholder text in the same Open-OfficeExcel block.</para>
 /// </example>
 [Cmdlet(VerbsData.Update, "OfficeExcelText", SupportsShouldProcess = true, DefaultParameterSetName = "Document")]
+[OutputType(typeof(int))]
 public sealed class UpdateOfficeExcelTextCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
-    [Alias("FilePath")]
     public string[] Path { get; set; } = Array.Empty<string>();
 
-    /// <summary>Date or DateTime number format pattern.</summary>
+    /// <summary>Text to find: a regular expression, or literal text with SimpleMatch.</summary>
     [Parameter(Mandatory = true, Position = 1)]
     public string Pattern { get; set; } = null!;
 
@@ -49,7 +49,6 @@ public sealed class UpdateOfficeExcelTextCommand : PSCmdlet {
     /// <summary>Worksheet name, one-based position or native worksheet object. Multi-sheet commands also accept wildcard names.</summary>
     [Parameter()]
     [OfficeSheetTransformation]
-    [Alias("WorksheetName")]
     public OfficeSheetSelector[]? Sheet { get; set; }
 
     /// <summary>A1 cell range on the selected worksheet.</summary>
@@ -67,10 +66,6 @@ public sealed class UpdateOfficeExcelTextCommand : PSCmdlet {
     /// <summary>Open the saved file in its registered application after a local block completes.</summary>
     [Parameter()]
     public SwitchParameter Show { get; set; }
-
-    /// <summary>Emits the native result after the operation.</summary>
-    [Parameter()]
-    public SwitchParameter PassThru { get; set; }
 
     /// <summary>Literal workbook paths, including FileInfo.FullName and provider PSPath.</summary>
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true, ValueFromPipelineByPropertyName = true)]
@@ -90,7 +85,7 @@ public sealed class UpdateOfficeExcelTextCommand : PSCmdlet {
             foreach (var sheet in ExcelSheetResolver.ResolveMany(scope.Document, Sheet, Document == null && !scope.OwnsDocument ? ExcelDslContext.Current?.CurrentSheet : null)) count += ReplaceInSheet(sheet);
             scope.SaveIfOwned();
             if (Show && scope.OwnsDocument) FileOpenService.Open(scope.Document.FilePath!);
-            if (PassThru) WriteObject(count);
+            WriteObject(count);
         }
     }
     private int ReplaceInSheet(ExcelSheet sheet) {
@@ -123,7 +118,7 @@ public sealed class UpdateOfficeExcelTextCommand : PSCmdlet {
                 Pattern,
                 match => {
                     count++;
-                    return Replacement;
+                    return match.Result(Replacement);
                 },
                 options);
             replacements = count;

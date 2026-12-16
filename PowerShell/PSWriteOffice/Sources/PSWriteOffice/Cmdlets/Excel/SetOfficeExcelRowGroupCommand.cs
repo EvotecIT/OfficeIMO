@@ -32,6 +32,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Groups and collapses the detail rows of each region with the summary row above them, so the sheet opens showing only the regional totals.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelRowGroup", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelRowGroupCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

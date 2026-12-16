@@ -14,7 +14,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 public sealed partial class ExportOfficeExcelCommand {
     private bool CanExportReaderDirectly(bool isAppendingToExistingSheet)
     {
-        return !isAppendingToExistingSheet && ExcludeProperty is not { Length: > 0 };
+        return !isAppendingToExistingSheet && !SelectsColumns;
     }
 
     private bool TryExportObjectsThroughOfficeImoObjectPath(
@@ -77,7 +77,7 @@ public sealed partial class ExportOfficeExcelCommand {
             dataStartRow == 1 &&
             StartColumn == 1 &&
             string.IsNullOrWhiteSpace(Title) &&
-            ExcludeProperty is not { Length: > 0 } &&
+            !SelectsColumns &&
             !AutoFit.IsPresent &&
             !AutoFitFormattedColumn.IsPresent &&
             !ColumnFormatRequiresMaterializedCells(columnFormatPlan) &&
@@ -242,7 +242,7 @@ public sealed partial class ExportOfficeExcelCommand {
         var table = ExcelTabularInputService.ToDataTable(
             new object?[] { sourceTable },
             sourceTable.TableName,
-            copyExistingTables: ExcludeProperty is { Length: > 0 },
+            copyExistingTables: SelectsColumns,
             normalizerOptions: CreateNormalizerOptions());
         return ApplyExcludedColumns(table);
     }
@@ -273,7 +273,7 @@ public sealed partial class ExportOfficeExcelCommand {
             document.RemoveSheet(WorksheetName);
         }
 
-        return document.GetOrCreateSheet(WorksheetName, ExcelSheetNameValidationMode.Sanitize);
+        return document.GetOrAddSheet(WorksheetName);
     }
 
     private DataTable BuildDataTable()
@@ -281,7 +281,7 @@ public sealed partial class ExportOfficeExcelCommand {
         var table = ExcelTabularInputService.ToDataTable(
             _input,
             TableName,
-            copyExistingTables: ExcludeProperty is { Length: > 0 },
+            copyExistingTables: SelectsColumns,
             normalizerOptions: CreateNormalizerOptions());
         return ApplyExcludedColumns(table);
     }
@@ -296,34 +296,13 @@ public sealed partial class ExportOfficeExcelCommand {
             DictionaryKeyValueSeparator = DictionaryKeyValueSeparator,
             MaxCollectionItems = MaxCollectionItems,
             MaxNestingDepth = MaxNestingDepth,
-            IncludeUnexportableProperties = IncludeUnexportableProperties.IsPresent,
-            PropertyErrorAction = PropertyConversionErrorAction,
-            PropertyErrorCallback = PropertyConversionErrorAction == ActionPreference.Continue
-                ? (name, exception) => WriteWarning($"Skipping property '{name}' because it could not be read: {exception.Message}")
-                : null,
             UnexportablePropertyValueFactory = static (_, exception) => $"Property export failed: {exception.Message}"
         };
     }
 
-    private DataTable ApplyExcludedColumns(DataTable table)
-    {
-        if (ExcludeProperty is { Length: > 0 })
-        {
-            var excluded = new HashSet<string>(
-                ExcludeProperty.Where(static p => !string.IsNullOrWhiteSpace(p)).Select(static p => p.Trim()),
-                StringComparer.OrdinalIgnoreCase);
+    private DataTable ApplyExcludedColumns(DataTable table) => ExcelHostHelpers.SelectColumns(table, Property, ExcludeProperty);
 
-            foreach (DataColumn column in table.Columns.Cast<DataColumn>().ToArray())
-            {
-                if (excluded.Contains(column.ColumnName))
-                {
-                    table.Columns.Remove(column);
-                }
-            }
-        }
-
-        return table;
-    }
+    private int[] SelectColumns(IReadOnlyList<string> columns) => ExcelHostHelpers.SelectColumns(columns, Property, ExcludeProperty);
 
     /// <summary>Saves and closes the workbook, warns about lost content and returns the written path.</summary>
     private string SaveWorkbook(ExcelDocument document, string path, ExcelSaveOptions? options) {
@@ -353,7 +332,7 @@ public sealed partial class ExportOfficeExcelCommand {
 
         if (!NoTable.IsPresent && !appendRawRows)
         {
-            var range = sheet.AddTable(table, new OfficeIMO.Excel.ExcelTableOptions { AutoFit = false, UseDefaultHeaderlessColumnNames = true, IncludeHeaders = includeHeaders, Name = tableName, Style = style, IncludeAutoFilter = !NoAutoFilter.IsPresent }, row: startRow, column: StartColumn).Range!;
+            var range = ExcelHostHelpers.AddTable(sheet, table, new OfficeIMO.Excel.ExcelTableOptions { AutoFit = false, IncludeHeaders = includeHeaders, Name = tableName, Style = style, IncludeAutoFilter = !NoAutoFilter.IsPresent }, startRow, StartColumn).Range!;
             ApplyTableStyleOptions(sheet, range, style);
             return range;
         }

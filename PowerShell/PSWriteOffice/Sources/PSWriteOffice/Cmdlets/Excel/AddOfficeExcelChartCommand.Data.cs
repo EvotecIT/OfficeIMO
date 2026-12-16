@@ -132,19 +132,8 @@ public sealed partial class AddOfficeExcelChartCommand {
         return new OfficeChartData(categories, series);
     }
 
-    /// <summary>
-    /// Reads one column of numbers in a single pass; a blank, nonnumeric or nonfinite cell reads as null. A table whose
-    /// rows still wait for the direct writer answers from those rows, so charting it leaves them there.
-    /// </summary>
+    /// <summary>Reads one column of numbers in a single pass; a blank, nonnumeric or nonfinite cell reads as null.</summary>
     private static double?[] ReadNumbers(ExcelSheet sheet, int firstRow, int lastRow, int column) {
-        if (sheet.TryReadDeferredColumnTexts(column, firstRow, lastRow, numbersReadAsNumbers: true, out string?[] texts)) {
-            var numbers = new double?[texts.Length];
-            for (int i = 0; i < numbers.Length; i++) {
-                if (TryNumber(texts[i], out double number)) numbers[i] = number;
-            }
-            return numbers;
-        }
-
         var cells = sheet.GetCellValueSnapshots(column, firstRow, lastRow);
         var values = new double?[cells.Count];
         for (int i = 0; i < values.Length; i++) {
@@ -183,12 +172,8 @@ public sealed partial class AddOfficeExcelChartCommand {
 
     private static string ReadText(ExcelSheet sheet, int row, int column) => ReadTexts(sheet, row, row, column)[0];
 
-    /// <summary>Reads one column's cell texts, from the rows of a table still waiting for the direct writer when they hold them.</summary>
+    /// <summary>Reads one column's cell texts.</summary>
     private static string[] ReadTexts(ExcelSheet sheet, int firstRow, int lastRow, int column) {
-        if (sheet.TryReadDeferredColumnTexts(column, firstRow, lastRow, numbersReadAsNumbers: false, out string?[] deferred)) {
-            return deferred.Select(text => text ?? string.Empty).ToArray();
-        }
-
         return Enumerable.Range(firstRow, lastRow - firstRow + 1)
             .Select(row => sheet.TryGetCellText(row, column, out string text) ? text : string.Empty).ToArray();
     }

@@ -29,6 +29,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Prefixes every input name of the pricing model with in_ so inputs are easy to tell apart from calculations.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Rename, "OfficeExcelNamedRange", DefaultParameterSetName = "Default")]
+[OutputType(typeof(bool))]
 public sealed class RenameOfficeExcelNamedRangeCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

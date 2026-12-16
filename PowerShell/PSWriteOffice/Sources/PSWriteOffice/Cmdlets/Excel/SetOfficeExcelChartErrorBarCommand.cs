@@ -33,6 +33,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Removes every error bar of the first series.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelChartErrorBar", DefaultParameterSetName = "Index")]
+[OutputType(typeof(ExcelChart))]
 public sealed class SetOfficeExcelChartErrorBarCommand : PSCmdlet {
     /// <summary>Chart to update.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]

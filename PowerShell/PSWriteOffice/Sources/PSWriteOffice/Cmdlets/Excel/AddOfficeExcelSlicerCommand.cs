@@ -28,12 +28,13 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <example>
 /// <summary>Add a slicer that filters a table</summary>
 /// <code>Open-OfficeExcel -Path .\Reports\Sales-2026.xlsx {
-///     ExcelSlicer -Table Sales -SourceName Region -Worksheet Dashboard -Row 2 -Column 8
+///     ExcelSlicer -Table Sales -SourceName Region -Sheet Dashboard -Row 2 -Column 8
 /// }</code>
 /// <para>Places a Region slicer on the Dashboard sheet; choosing regions in Excel filters the Sales table.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeExcelSlicer", DefaultParameterSetName = "Default")]
 [Alias("ExcelSlicer")]
+[OutputType(typeof(ExcelPivotInteractionInfo), typeof(ExcelPackagePartInfo))]
 public sealed class AddOfficeExcelSlicerCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]
@@ -54,9 +55,10 @@ public sealed class AddOfficeExcelSlicerCommand : PSCmdlet {
     [Parameter(ParameterSetName = "Table", Mandatory = true)]
     public string Table { get; set; } = null!;
 
-    /// <summary>Worksheet that shows the table slicer.</summary>
+    /// <summary>Worksheet that shows the table slicer: a name, one-based position or native worksheet object.</summary>
     [Parameter(ParameterSetName = "Table", Mandatory = true)]
-    public string Worksheet { get; set; } = null!;
+    [OfficeSheetTransformation]
+    public OfficeSheetSelector Sheet { get; set; } = null!;
 
     /// <summary>One-based row of the slicer's top-left corner.</summary>
     [Parameter(ParameterSetName = "Table")]
@@ -91,7 +93,7 @@ public sealed class AddOfficeExcelSlicerCommand : PSCmdlet {
     protected override void ProcessRecord() {
         var document = ExcelCommandTargets.Document(Document);
         if (ParameterSetName == "Table") {
-            var slicer = document.AddSlicer(Table, SourceName!, Worksheet, new ExcelSlicerViewOptions { Name = Name, Row = Row, Column = Column, Caption = Caption });
+            var slicer = document.AddSlicer(Table, SourceName!, Sheet.Resolve(document.Sheets, s => s.Name).Name, new ExcelSlicerViewOptions { Name = Name, Row = Row, Column = Column, Caption = Caption });
             if (PassThru) WriteObject(slicer);
             return;
         }

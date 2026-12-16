@@ -49,6 +49,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Accepts amounts from 0 to 25,000 and no longer allows empty cells.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelValidation", DefaultParameterSetName = "Range")]
+[OutputType(typeof(ExcelDataValidationInfo))]
 public sealed class SetOfficeExcelValidationCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ValueFromPipeline = true)]

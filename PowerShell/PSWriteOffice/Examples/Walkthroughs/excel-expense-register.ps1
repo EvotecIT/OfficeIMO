@@ -13,7 +13,7 @@ New-OfficeExcel -Path .\expense-register.xlsx -Theme Modern -SaveOptions @{ Eval
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Pick a category and status from the list in each cell. The total follows the table.'
 
-        ExcelTable $expenses -Address A4 -Name Expenses -TableStyle TableStyleMedium2 -ColumnFormat @{
+        ExcelTable $expenses -Address A4 -Name Expenses -Style TableStyleMedium2 -ColumnFormat @{
             Date = 'd mmm yyyy'
             Amount = '#,##0.00'
         }

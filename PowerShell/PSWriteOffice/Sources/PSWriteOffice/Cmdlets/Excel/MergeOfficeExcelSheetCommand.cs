@@ -133,7 +133,7 @@ public sealed class MergeOfficeExcelSheetCommand : OfficeCmdlet {
             OverwriteExistingCells = OverwriteExistingCells.IsPresent
         };
         if (Address != null) {
-            var (row, column) = ExcelHostExtensions.ResolveCellAddress(null, null, Address);
+            var (row, column) = ExcelHostHelpers.ParseCellAddress(Address);
             if (row > 1048576 || column > 16384) throw new ArgumentOutOfRangeException(nameof(Address), "The target cell is outside worksheet bounds.");
             options.TargetStartRow = row;
             options.TargetStartColumn = column;

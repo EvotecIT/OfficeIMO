@@ -13,7 +13,7 @@ New-OfficeExcel -Path .\training-matrix.xlsx -Theme Modern -SaveOptions @{ Evalu
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Three required modules. Change a status and the counts follow.'
 
-        ExcelTable $training -Address A4 -Name Training -TableStyle TableStyleMedium2 -CalculatedColumn @{
+        ExcelTable $training -Address A4 -Name Training -Style TableStyleMedium2 -CalculatedColumn @{
             Completed = 'COUNTIF(Training[@[Service basics]:[Recovery]],"Complete")'
         }
         ExcelValidation B5:D9 -Type List -Values 'Not started', 'Scheduled', 'Complete'

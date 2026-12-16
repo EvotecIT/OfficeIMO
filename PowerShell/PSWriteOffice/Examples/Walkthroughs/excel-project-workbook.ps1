@@ -12,7 +12,7 @@ New-OfficeExcel -Path .\project-workbook.xlsx -Theme Modern -SaveOptions @{ Eval
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Days planned and used by workstream. The Summary sheet reads this table.'
 
-        ExcelTable $delivery -Address A4 -Name Delivery -TableStyle TableStyleMedium2 -CalculatedColumn @{
+        ExcelTable $delivery -Address A4 -Name Delivery -Style TableStyleMedium2 -CalculatedColumn @{
             Remaining = '[@Planned]-[@Used]'
         }
         Set-OfficeExcelColumn A -Width 22

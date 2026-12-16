@@ -12,7 +12,7 @@ New-OfficeExcel -Path .\workforce-rota.xlsx -Theme Modern -SaveOptions @{ Evalua
         Set-OfficeExcelRow 1 -Height 34
         Set-OfficeExcelCell A2 'Week of 21 September 2026. D is desk, R is remote, a dash is a day off.'
 
-        ExcelTable $rota -Address A4 -Name Rota -TableStyle TableStyleMedium2 -NoAutoFilter -CalculatedColumn @{
+        ExcelTable $rota -Address A4 -Name Rota -Style TableStyleMedium2 -NoAutoFilter -CalculatedColumn @{
             'Desk days' = 'COUNTIF(Rota[@[Mon]:[Fri]],"D")'
         }
         ExcelValidation B5:F8 -Type List -Values D, R, '-' -NoBlank

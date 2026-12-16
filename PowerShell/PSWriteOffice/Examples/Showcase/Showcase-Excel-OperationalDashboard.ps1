@@ -73,8 +73,8 @@ New-OfficeExcel -Path $path {
         Set-OfficeExcelCell -Address 'G4' -Value 'Risk Services'
         Set-OfficeExcelCell -Address 'H4' -Formula 'COUNTIF(Services!F2:F9,"Risk")' -NumberFormat '0'
 
-        ExcelTable -InputObject $legend -Name 'StatusLegend' -Address A7 -TableStyle 'TableStyleMedium4'
-        ExcelTable -InputObject $statusMix -Name 'StatusMix' -Address F7 -TableStyle 'TableStyleMedium4'
+        ExcelTable -InputObject $legend -Name 'StatusLegend' -Address A7 -Style 'TableStyleMedium4'
+        ExcelTable -InputObject $statusMix -Name 'StatusMix' -Address F7 -Style 'TableStyleMedium4'
         Set-OfficeExcelColumn -Column 4 -AutoFit
         ExcelChart -Range 'F7:G10' -Address I7 -Type Doughnut -Title 'Status Mix' -Width 440px -Height 260px -PassThru |
             Set-OfficeExcelChartLegend -Position Right -PassThru |
@@ -93,13 +93,13 @@ New-OfficeExcel -Path $path {
     }
 
     ExcelSheet 'Services' {
-        ExcelTable -InputObject $serviceRows -Name 'ServiceHealth' -Address A1 -TableStyle 'TableStyleMedium9'
+        ExcelTable -InputObject $serviceRows -Name 'ServiceHealth' -Address A1 -Style 'TableStyleMedium9'
         Set-OfficeExcelSheetView -FreezeRows 1
         ExcelValidation -Type List -Range 'F2:F50' -Values 'Healthy','Watch','Risk'
         ExcelConditionalFormat -Range 'B2:B9' -StartColor '#F8696B' -EndColor '#63BE7B'
         ExcelConditionalFormat -DataBar -Range 'C2:C9' -Color '#5B9BD5'
         ExcelConditionalFormat -Range 'B2:B9' -IconSet ThreeTrafficLights1
-        Set-OfficeExcelHyperlink -Header 'Evidence' -Table 'ServiceHealth' -UrlScript { param($text) "https://evotec.xyz/docs/$text" } -DisplayScript { param($text) "Open $text" }
+        Set-OfficeExcelHyperlink -Header 'Evidence' -Table 'ServiceHealth' -UriScript { param($text) "https://evotec.xyz/docs/$text" } -DisplayScript { param($text) "Open $text" }
         ExcelPivotTable -Range 'A1:F9' -Address 'J1' -Name 'ServiceStatusPivot' -RowField Status -DataField Incidents -DataDisplayName 'Total Incidents' -Style PivotStyleMedium9 -RefreshOnOpen
         ExcelChart -Range 'A1:B9' -Address A12 -Type BarClustered -Title 'Service health score (0-100)' -Width 760px -Height 340px -PassThru |
             Set-OfficeExcelChartLegend -Position Bottom -PassThru |
@@ -110,7 +110,7 @@ New-OfficeExcel -Path $path {
     }
 
     ExcelSheet 'Trend' {
-        ExcelTable -InputObject $trend -Name 'TrendData' -Address A1 -TableStyle 'TableStyleMedium2'
+        ExcelTable -InputObject $trend -Name 'TrendData' -Address A1 -Style 'TableStyleMedium2'
         Set-OfficeExcelSheetView -FreezeRows 1
         Set-OfficeExcelCell -Address 'F1' -Value 'Six-month trends'
         Set-OfficeExcelCell -Address 'F2' -Value 'Availability (%)'
@@ -119,7 +119,7 @@ New-OfficeExcel -Path $path {
         ExcelSparkline -DataRange 'C2:C7' -LocationRange 'G3'
         Set-OfficeExcelCell -Address 'F4' -Value 'Automation (%)'
         ExcelSparkline -DataRange 'D2:D7' -LocationRange 'G4'
-        ExcelTable -InputObject ($trend | Select-Object Month, Incidents) -Name 'IncidentTrend' -Address J1 -TableStyle 'TableStyleMedium2'
+        ExcelTable -InputObject ($trend | Select-Object Month, Incidents) -Name 'IncidentTrend' -Address J1 -Style 'TableStyleMedium2'
         ExcelChart -Range 'J1:K7' -Address A10 -Type Line -Title 'Recorded incidents by month' -Width 780px -Height 340px -PassThru |
             Set-OfficeExcelChartLegend -Position Bottom -PassThru |
             Set-OfficeExcelChartDataLabel -ShowValue -Position Top -PassThru |
@@ -129,7 +129,7 @@ New-OfficeExcel -Path $path {
     }
 
     ExcelSheet 'Owner Summary' {
-        ExcelTable -InputObject $ownerSummary -Name 'OwnerSummary' -Address A1 -TableStyle 'TableStyleMedium5'
+        ExcelTable -InputObject $ownerSummary -Name 'OwnerSummary' -Address A1 -Style 'TableStyleMedium5'
         ExcelConditionalFormat -DataBar -Range 'D2:D20' -Color '#ED7D31'
         ExcelConditionalFormat -Range 'C2:C20' -IconSet ThreeTrafficLights1
         Set-OfficeExcelHeader -Center 'Owner summary'

@@ -30,6 +30,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Starts from the data-table print preset, repeats the header row on every page and limits printing to the table area with narrow margins.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeExcelPageSetup", DefaultParameterSetName = "Default")]
+[OutputType(typeof(ExcelSheet))]
 public sealed class SetOfficeExcelPageSetupCommand : PSCmdlet {
     /// <summary>Caller-owned workbook; omission uses the enclosing Excel content block.</summary>
     [Parameter(ParameterSetName = "Default", ValueFromPipeline = true)]

@@ -27,6 +27,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Writes a Markdown binding report for review and stops before generating the monthly reports if any marker is unbound.</para>
 /// </example>
 [Cmdlet(VerbsDiagnostic.Test, "OfficeExcelTemplate", DefaultParameterSetName = "Document")]
+[OutputType(typeof(ExcelTemplateBindingReport), typeof(bool))]
 public sealed class TestOfficeExcelTemplateCommand : PSCmdlet {
     /// <summary>Workbook paths resolved with filesystem wildcard support.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]

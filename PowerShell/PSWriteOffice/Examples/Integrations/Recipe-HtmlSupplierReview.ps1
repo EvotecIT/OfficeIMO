@@ -103,7 +103,7 @@ New-OfficeExcel -Path $xlsx {
         Set-OfficeExcelCell -Address A1 -Value 'Supplier offers / USD per unit'
         Set-OfficeExcelRow -Row 1 -Height 30 -Bold -Font 'Carlito'
         Set-OfficeExcelCell -Address A2 -Value 'Editable numeric values; freight and tax excluded.'
-        ExcelTable -InputObject $offers -Address A4 -Name SupplierOffers -TableStyle TableStyleMedium2
+        ExcelTable -InputObject $offers -Address A4 -Name SupplierOffers -Style TableStyleMedium2
         for ($row = 5; $row -lt 5 + $offers.Count; $row++) {
             # Keep each quote's decimal places visible rather than rounding every price to cents.
             $priceText = $offers[$row - 5].UnitPriceUsd.ToString($priceTextFormat, [Globalization.CultureInfo]::InvariantCulture)
