@@ -1,0 +1,5 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Word.Html"],
+  "description": "Word to HTML floats drop caps at the start of the paragraph they open, at the height of their dropped lines, instead of writing the large letter on a line of its own. Margin drop caps hang before the text."
+}
