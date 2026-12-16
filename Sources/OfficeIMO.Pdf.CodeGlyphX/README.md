@@ -13,11 +13,12 @@ dotnet add package OfficeIMO.Pdf.CodeGlyphX
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.CodeGlyphX;
 
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Invoice 2026-0042")
         .Paragraph("Pay online:")
-        .AddQrCode("https://pay.example.com/inv/2026-0042", alignment: OfficeAlignment.Right)))
+        .QrCode("https://pay.example.com/inv/2026-0042", alignment: OfficeAlignment.Right)))
     .Save("Invoice.pdf");
 ```
 
@@ -27,12 +28,13 @@ PdfDocument.Create(pdf => pdf.Content(content => content
 using CodeGlyphX;
 using OfficeIMO;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.CodeGlyphX;
 
-content.AddBarcode(SymbolFormat.Gs1Code128, "(01)09501101530003(17)261231");
-content.AddBarcode(SymbolFormat.DataMatrix, "SN-0042-PL", options => options.Width = OfficeLength.Millimeters(15));
+content.Barcode(SymbolFormat.Gs1Code128, "(01)09501101530003(17)261231");
+content.Barcode(SymbolFormat.DataMatrix, "SN-0042-PL", options => options.Width = OfficeLength.Millimeters(15));
 ```
 
-Any CodeGlyphX `SymbolFormat` works. The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText` and `AlternativeText`; the defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
+Any CodeGlyphX `SymbolFormat` works. The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText`, `AltText`, `AltTextTitle` and `Decorative`; the defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
 
 ## Place a code at a page position
 

@@ -1,7 +1,7 @@
 using global::CodeGlyphX;
 using OfficeIMO.CodeGlyphX;
 
-namespace OfficeIMO.Excel;
+namespace OfficeIMO.Excel.CodeGlyphX;
 
 /// <summary>Adds CodeGlyphX QR codes and barcodes to worksheets as SVG pictures with a PNG fallback.</summary>
 public static class ExcelBarcodeExtensions {
@@ -34,7 +34,7 @@ public static class ExcelBarcodeExtensions {
     public static ExcelImage AddBarcode(this ExcelSheet sheet, string cell, SymbolFormat format, string payload, Action<OfficeBarcodeOptions>? configure = null) {
         if (sheet == null) throw new ArgumentNullException(nameof(sheet));
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, configure);
-        return sheet.AddImage(cell, rendering.Svg, CreateImageOptions(rendering));
+        return MarkDecorative(sheet.AddImage(cell, rendering.Svg, CreateImageOptions(rendering)), rendering);
     }
 
     /// <summary>Adds a barcode of any CodeGlyphX symbology anchored at a one-based row and column and returns the picture.</summary>
@@ -48,13 +48,19 @@ public static class ExcelBarcodeExtensions {
     public static ExcelImage AddBarcode(this ExcelSheet sheet, int row, int column, SymbolFormat format, string payload, Action<OfficeBarcodeOptions>? configure = null) {
         if (sheet == null) throw new ArgumentNullException(nameof(sheet));
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, configure);
-        return sheet.AddImage(row, column, rendering.Svg, CreateImageOptions(rendering));
+        return MarkDecorative(sheet.AddImage(row, column, rendering.Svg, CreateImageOptions(rendering)), rendering);
     }
 
     private static ExcelImageOptions CreateImageOptions(OfficeBarcodeRendering rendering) => new ExcelImageOptions {
         Width = rendering.Width,
         Height = rendering.Height,
-        AltText = rendering.AlternativeText,
+        AltText = rendering.Decorative ? null : rendering.AltText,
+        AltTextTitle = rendering.AltTextTitle,
         LockAspectRatio = true
     };
+
+    private static ExcelImage MarkDecorative(ExcelImage image, OfficeBarcodeRendering rendering) {
+        if (rendering.Decorative) image.Decorative = true;
+        return image;
+    }
 }

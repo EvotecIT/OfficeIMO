@@ -15,6 +15,7 @@ Give the code a layout box and it takes the largest size that fits, centered in 
 ```csharp
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.CodeGlyphX;
 
 using var presentation = PowerPointDocument.Create("Talk.pptx");
 PowerPointSlide slide = presentation.AddSlide();
@@ -38,11 +39,12 @@ Both return the `PowerPointImage` for links, animation and other picture setting
 using CodeGlyphX;
 using OfficeIMO;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.CodeGlyphX;
 
 slide.AddBarcode(SymbolFormat.Code128, "TICKET-7781", box);
 ```
 
-Any CodeGlyphX `SymbolFormat` works. In a box, linear barcodes fill its width and height; two-dimensional codes keep their proportions. The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText` and `AlternativeText`; the defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
+Any CodeGlyphX `SymbolFormat` works. In a box, linear barcodes fill its width and height; two-dimensional codes keep their proportions. The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText`, `AltText`, `AltTextTitle` and `Decorative`; the defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
 
 ## Output
 

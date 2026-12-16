@@ -13,7 +13,7 @@ Install the adapter for the format you write; it brings this package and CodeGly
 | [`OfficeIMO.Word.CodeGlyphX`](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Word.CodeGlyphX/README.md) | `document.AddQrCode("https://evotec.xyz")`, `paragraph.AddBarcode(SymbolFormat.Code128, "ORD-42")` |
 | [`OfficeIMO.Excel.CodeGlyphX`](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Excel.CodeGlyphX/README.md) | `sheet.AddQrCode("B2", "https://evotec.xyz")` |
 | [`OfficeIMO.PowerPoint.CodeGlyphX`](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.PowerPoint.CodeGlyphX/README.md) | `slide.AddQrCode("https://evotec.xyz", box)` |
-| [`OfficeIMO.Pdf.CodeGlyphX`](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.CodeGlyphX/README.md) | `content.AddQrCode("https://evotec.xyz")`, `canvas.QrCode(...)` |
+| [`OfficeIMO.Pdf.CodeGlyphX`](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Pdf.CodeGlyphX/README.md) | `content.QrCode("https://evotec.xyz")`, `canvas.QrCode(...)` |
 
 `AddBarcode` takes any CodeGlyphX `SymbolFormat`. Word, Excel and PowerPoint receive an SVG picture with a PNG fallback, the form Office itself writes; PDF receives vector paths.
 
@@ -29,7 +29,9 @@ Every call takes an optional `Action<OfficeBarcodeOptions>`:
 | `Color`, `BackgroundColor` | Black on white. Literal, opaque colors only, so every format shows the same contrast. |
 | `ErrorCorrection` | Chosen by CodeGlyphX. QR codes only. |
 | `HumanReadableText` | On for linear barcodes, using CodeGlyphX's readable text with check digits. Other symbologies have none. |
-| `AlternativeText` | The symbology and the payload, for example `QR Code: https://evotec.xyz`. |
+| `AltText` | The symbology and the payload, for example `QR Code: https://evotec.xyz`. |
+| `AltTextTitle` | None. |
+| `Decorative` | Off. When on, the code is marked decorative and no alternative text is written. |
 
 Invalid options and payloads throw before anything is added to the document.
 
@@ -48,7 +50,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.CodeGlyphX;
 
 QrCode qr = QR.Encode("https://evotec.xyz");
-OfficeDrawing drawing = qr.ToOfficeDrawing(new QrSvgRenderOptions {
+OfficeDrawing drawing = qr.ToDrawing(new QrSvgRenderOptions {
     ModuleSize = 8,
     QuietZone = 4
 });
@@ -64,7 +66,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.CodeGlyphX;
 
 BitMatrix modules = DataMatrixEncoder.Encode("ORDER-1234");
-OfficeDrawing drawing = modules.ToOfficeDrawing(new MatrixSvgRenderOptions());
+OfficeDrawing drawing = modules.ToDrawing(new MatrixSvgRenderOptions());
 ```
 
 ## Linear barcode with searchable text
@@ -76,13 +78,9 @@ using OfficeIMO.Drawing;
 using OfficeIMO.CodeGlyphX;
 
 Barcode1D barcode = BarcodeEncoder.Encode(BarcodeType.Code128, "ORDER-1234");
-OfficeDrawing drawing = barcode.ToOfficeDrawing(
-    out int unsupportedFeatures,
-    new BarcodeSvgRenderOptions { LabelText = "ORDER-1234" });
-
-if (unsupportedFeatures != 0) {
-    Console.WriteLine($"The SVG import used {unsupportedFeatures} fallback(s).");
-}
+OfficeDrawing drawing = barcode.ToDrawing(new BarcodeSvgRenderOptions { LabelText = "ORDER-1234" });
 ```
+
+`ToDrawing` throws `NotSupportedException` when the CodeGlyphX SVG uses a feature the drawing importer cannot keep, such as an embedded logo, so a returned drawing is always the complete symbol.
 
 The extension methods use the same neutral route available without this package: render SVG with CodeGlyphX, then pass its UTF-8 bytes to `OfficeSvgDrawingReader.TryRead`.

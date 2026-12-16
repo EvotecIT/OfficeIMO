@@ -13,6 +13,7 @@ dotnet add package OfficeIMO.Word.CodeGlyphX
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Word;
+using OfficeIMO.Word.CodeGlyphX;
 
 using var document = WordDocument.Create("Flyer.docx");
 document.AddParagraph("Scan for the event agenda:");
@@ -30,6 +31,7 @@ Pass a CodeGlyphX `SymbolFormat` for any other symbology: `Code128`, `Gs1Code128
 using CodeGlyphX;
 using OfficeIMO;
 using OfficeIMO.Word;
+using OfficeIMO.Word.CodeGlyphX;
 
 paragraph.AddBarcode(SymbolFormat.Code128, "ORD-2026-0042", options => {
     options.Width = OfficeLength.Millimeters(60);
@@ -37,7 +39,7 @@ paragraph.AddBarcode(SymbolFormat.Code128, "ORD-2026-0042", options => {
 });
 ```
 
-The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText` and `AlternativeText`. The defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
+The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText`, `AltText`, `AltTextTitle` and `Decorative`. The defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
 
 ## Output
 

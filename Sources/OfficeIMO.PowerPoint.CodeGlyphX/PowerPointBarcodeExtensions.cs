@@ -2,7 +2,7 @@ using global::CodeGlyphX;
 using OfficeIMO.Drawing;
 using OfficeIMO.CodeGlyphX;
 
-namespace OfficeIMO.PowerPoint;
+namespace OfficeIMO.PowerPoint.CodeGlyphX;
 
 /// <summary>Adds CodeGlyphX QR codes and barcodes to slides as SVG pictures with a PNG fallback.</summary>
 public static class PowerPointBarcodeExtensions {
@@ -64,7 +64,12 @@ public static class PowerPointBarcodeExtensions {
     private static PowerPointImage Place(PowerPointSlide slide, OfficeBarcodeRendering rendering, OfficeLength left, OfficeLength top) {
         using var stream = new MemoryStream(rendering.Svg, writable: false);
         PowerPointImage picture = slide.AddImage(stream, left, top, rendering.Width, rendering.Height);
-        picture.AltText = rendering.AlternativeText;
+        if (rendering.Decorative) {
+            picture.Decorative = true;
+        } else {
+            picture.AltText = rendering.AltText;
+            if (rendering.AltTextTitle != null) picture.AltTextTitle = rendering.AltTextTitle;
+        }
         return picture;
     }
 }

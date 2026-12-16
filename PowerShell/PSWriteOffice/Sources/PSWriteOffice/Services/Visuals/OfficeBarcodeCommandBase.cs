@@ -58,6 +58,6 @@ public abstract class OfficeBarcodeCommandBase : PSCmdlet {
         if (BackgroundColor.HasValue) options.BackgroundColor = BackgroundColor.Value;
         if (ErrorCorrection.HasValue) options.ErrorCorrection = ErrorCorrection;
         if (NoHumanReadableText) options.HumanReadableText = false;
-        if (AlternativeText != null) options.AlternativeText = AlternativeText;
+        if (AlternativeText != null) options.AltText = AlternativeText;
     }
 }

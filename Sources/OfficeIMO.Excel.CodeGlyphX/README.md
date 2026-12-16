@@ -13,6 +13,7 @@ dotnet add package OfficeIMO.Excel.CodeGlyphX
 ```csharp
 using OfficeIMO;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.CodeGlyphX;
 
 using var workbook = ExcelDocument.Create("Catalog.xlsx");
 ExcelSheet sheet = workbook.AddSheet("Products");
@@ -29,12 +30,13 @@ The code is anchored at the given cell, or at a one-based row and column with `A
 using CodeGlyphX;
 using OfficeIMO;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.CodeGlyphX;
 
 sheet.AddBarcode("C4", SymbolFormat.Ean, "590123412345");
 sheet.AddBarcode(10, 2, SymbolFormat.DataMatrix, "SN-0042-PL", options => options.Width = OfficeLength.Millimeters(15));
 ```
 
-Any CodeGlyphX `SymbolFormat` works. The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText` and `AlternativeText`; the defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
+Any CodeGlyphX `SymbolFormat` works. The optional callback sets `Width`, `Height`, `QuietZone`, `Color`, `BackgroundColor`, QR `ErrorCorrection`, linear `HumanReadableText`, `AltText`, `AltTextTitle` and `Decorative`; the defaults are listed in [OfficeIMO.CodeGlyphX](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.CodeGlyphX/README.md#options).
 
 ## Output
 

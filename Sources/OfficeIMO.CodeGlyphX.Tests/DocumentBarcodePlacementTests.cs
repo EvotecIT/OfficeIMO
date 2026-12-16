@@ -1,11 +1,15 @@
 using CodeGlyphX;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
+using OfficeIMO.Excel.CodeGlyphX;
 using OfficeIMO.Excel.Pdf;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.CodeGlyphX;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.CodeGlyphX;
 using OfficeIMO.PowerPoint.Pdf;
 using OfficeIMO.Word;
+using OfficeIMO.Word.CodeGlyphX;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 
@@ -90,7 +94,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
         var box = new OfficeRect(OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(4), OfficeLength.Inches(2));
         using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddQrCode(payload, box, options => options.AlternativeText = "Guest Wi-Fi");
+            slide.AddQrCode(payload, box, options => options.AltText = "Guest Wi-Fi");
             presentation.Save();
         }
 
@@ -123,7 +127,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
             .Margin(OfficeLength.Inches(0.25))
             .Content(content => content
                 .Paragraph("Label")
-                .AddBarcode(format, payload))));
+                .Barcode(format, payload))));
 
         using PdfDocument pdf = PdfDocument.Load(new MemoryStream(bytes));
         Assert.Empty(pdf.Images.Extract());
