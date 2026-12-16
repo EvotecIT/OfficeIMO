@@ -408,10 +408,10 @@ internal static class PdfImageExportEngine {
                     try {
                         return OfficeDrawingSvgExporter.ToSvgBytes(
                             drawing,
-                            scale,
-                            OfficeSvgSizeUnit.Pixel,
+                            options.GetSvgRootScale(scale),
+                            options.SvgSizeUnit,
                             fallbackCodec,
-                            resourceIdPrefix: null,
+                            resourceIdPrefix: options.SvgResourceIdPrefix,
                             maximumUtf8Bytes: maximumBytes,
                             cancellationToken: cancellationToken, maximumRasterPixels: options.MaxRasterPixels,
                             diagnosticSink: diagnostics, diagnosticSource: source);
@@ -420,8 +420,8 @@ internal static class PdfImageExportEngine {
                     }
                 },
                 cancellationToken);
-            width = Scaled(drawing.Width, scale);
-            height = Scaled(drawing.Height, scale);
+            width = options.GetSvgReportedDimension(drawing.Width * scale);
+            height = options.GetSvgReportedDimension(drawing.Height * scale);
         } else {
             if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
             cancellationToken.ThrowIfCancellationRequested();
@@ -544,9 +544,6 @@ internal static class PdfImageExportEngine {
         }
         return diagnostics.AsReadOnly();
     }
-
-    private static int Scaled(double value, double scale) =>
-        Math.Max(1, checked((int)OfficeRasterScaleLimiter.CeilingPixels(value * scale)));
 
     internal static OfficeDrawing AddBackground(OfficeDrawing drawing, OfficeColor color) {
         var composed = new OfficeDrawing(drawing.Width, drawing.Height) { SvgTextAsPaths = drawing.SvgTextAsPaths };

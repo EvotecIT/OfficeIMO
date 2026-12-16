@@ -303,6 +303,19 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     /// <summary>
     /// Resolves the raster scale for a surface measured in logical units, after the output size limits, preserving aspect ratio.
     /// </summary>
+    internal double GetSvgRootScale(double scale) =>
+        // Point-sized roots keep the physical size of the pixel output: 96 pixels are 72 points.
+        SvgSizeUnit == OfficeSvgSizeUnit.Point ? scale * 72D / 96D : scale;
+
+    /// <summary>
+    /// The size an SVG reader sees for a root of <paramref name="pixels"/> CSS pixels: pixel roots are whole pixels,
+    /// point roots keep their exact physical size, which a reader converts to the nearest CSS pixel.
+    /// </summary>
+    internal int GetSvgReportedDimension(double pixels) =>
+        (int)Math.Max(1D, SvgSizeUnit == OfficeSvgSizeUnit.Point
+            ? Math.Min(int.MaxValue, Math.Round(pixels))
+            : OfficeRasterScaleLimiter.CeilingPixels(pixels));
+
     internal double GetEffectiveScale(double logicalWidth, double logicalHeight) {
         if (logicalWidth <= 0D || double.IsNaN(logicalWidth) || double.IsInfinity(logicalWidth)) {
             throw new ArgumentOutOfRangeException(nameof(logicalWidth));

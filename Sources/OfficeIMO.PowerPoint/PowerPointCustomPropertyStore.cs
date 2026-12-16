@@ -80,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
             ulong number => ("ui8", number.ToString(CultureInfo.InvariantCulture)),
             double number when !double.IsNaN(number) && !double.IsInfinity(number) => ("r8", number.ToString("R", CultureInfo.InvariantCulture)),
             float number when !float.IsNaN(number) && !float.IsInfinity(number) => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
-            decimal number => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
+            decimal number => ("decimal", number.ToString(CultureInfo.InvariantCulture)),
             DateTime date => ("filetime", (date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date).ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture)),
             byte[] bytes => ("blob", Convert.ToBase64String(bytes)),
             _ when property.NumberInteger is long number => ("i8", number.ToString(CultureInfo.InvariantCulture)),
@@ -99,7 +99,9 @@ namespace OfficeIMO.PowerPoint {
                 case "i8": case "ui4": case "uint": case "ui8":
                     if (long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long large)) return large;
                     return ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong unsignedLarge) ? unsignedLarge : text;
-                case "r4": case "r8": case "decimal":
+                case "decimal":
+                    return decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out decimal exact) ? exact : text;
+                case "r4": case "r8":
                     return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) ? number : text;
                 case "bool":
                     return text.Trim() is "true" or "1" ? true : text.Trim() is "false" or "0" ? false : text;

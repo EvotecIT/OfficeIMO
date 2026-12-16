@@ -83,8 +83,8 @@ internal static class OfficeChartImageExporter {
             svgDrawing.AddShape(background, 0D, 0D);
             svgDrawing.AddDrawing(drawing, 0D, 0D);
             double scale = options.GetEffectiveScale(svgDrawing.Width, svgDrawing.Height);
-            byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(svgDrawing, scale, OfficeSvgSizeUnit.Pixel,
-                imageCodec: null, resourceIdPrefix: null, maximumUtf8Bytes: options.MaxOutputBytes,
+            byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(svgDrawing, options.GetSvgRootScale(scale), options.SvgSizeUnit,
+                imageCodec: null, resourceIdPrefix: options.SvgResourceIdPrefix, maximumUtf8Bytes: options.MaxOutputBytes,
                 cancellationToken);
             if (!OfficeImageReader.TryIdentifyByContent(svgBytes, ".svg", out OfficeImageInfo svgInfo)) {
                 throw new InvalidDataException("The rendered chart SVG dimensions could not be identified.");

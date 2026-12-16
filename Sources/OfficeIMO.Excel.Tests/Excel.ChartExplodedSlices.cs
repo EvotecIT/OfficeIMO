@@ -173,6 +173,37 @@ public sealed class ExcelChartExplodedSlicesTests {
         Assert.True(CountPixels(styled.Bytes, red) > 0);
     }
 
+    [Fact]
+    public void ChartSvgUsesTheSharedSizeUnitAndResourcePrefix() {
+        using var document = ExcelDocument.Create();
+        ExcelChart chart = document.AddSheet("Results").AddChart(OfficeChartType.Pie, new OfficeChartData(new[] { "A", "B" }, new[] {
+                new OfficeSeries("Values", new[] { 3d, 5d })
+            }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 1, Title = "Scoped" });
+
+        OfficeImageExportResult pixels = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        OfficeImageExportResult points = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions {
+            Format = OfficeImageExportFormat.Svg,
+            SvgSizeUnit = OfficeSvgSizeUnit.Point
+        });
+
+        Assert.Matches("<svg[^>]* width=\"[0-9.]+pt\"", System.Text.Encoding.UTF8.GetString(points.Bytes));
+        OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+        if (font?.SourcePath is { Length: > 0 } fontPath) {
+            chart.TitleTextStyle(fontFamily: "Chart Scope Font");
+            var scoped = new OfficeIMO.OfficeChartImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                SvgResourceIdPrefix = "chart-a-"
+            };
+            scoped.Fonts.Add("Chart Scope Font", File.ReadAllBytes(fontPath));
+            Assert.Contains("chart-a-Chart Scope Font", System.Text.Encoding.UTF8.GetString(chart.ToImage(scoped).Bytes));
+        }
+        Assert.Equal(pixels.Width, points.Width);
+        Assert.Equal(pixels.Height, points.Height);
+        OfficeImageInfo info = OfficeImageReader.Identify(points.Bytes);
+        Assert.Equal(info.Width, points.Width);
+        Assert.Equal(info.Height, points.Height);
+    }
+
     private static int CountPixels(byte[] png, OfficeColor color) {
         Assert.True(OfficeRasterImageDecoder.TryDecode(png, out OfficeRasterImage? image));
         byte[] pixels = image!.GetPixels();

@@ -26,6 +26,24 @@ namespace OfficeIMO.Tests {
                 slide.ToImage(cancellationToken: new System.Threading.CancellationToken(canceled: true)).Bytes);
         }
 
+        [Fact]
+        public void PowerPointSlideSvgUsesTheSharedSizeUnit() {
+            using var package = new MemoryStream();
+            using PowerPointDocument presentation = PowerPointDocument.Create(package);
+            presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160), OfficeIMO.OfficeLength.Points(90));
+            PowerPointSlide slide = presentation.AddSlide();
+            slide.BackgroundColor = OfficeColor.Parse("123456");
+
+            OfficeImageExportResult points = slide.ToImage(new PowerPointImageExportOptions {
+                Format = OfficeImageExportFormat.Svg,
+                SvgSizeUnit = OfficeSvgSizeUnit.Point
+            });
+
+            Assert.Matches("<svg[^>]* width=\"160pt\"", System.Text.Encoding.UTF8.GetString(points.Bytes));
+            OfficeImageInfo info = OfficeImageReader.Identify(points.Bytes);
+            Assert.Equal((info.Width, info.Height), (points.Width, points.Height));
+        }
+
         [Theory]
         [InlineData(OfficeImageExportFormat.Jpeg, OfficeImageFormat.Jpeg)]
         [InlineData(OfficeImageExportFormat.Tiff, OfficeImageFormat.Tiff)]

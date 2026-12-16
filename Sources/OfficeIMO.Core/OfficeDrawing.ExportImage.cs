@@ -48,9 +48,6 @@ public sealed partial class OfficeDrawing {
     public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Image(options, "Drawing", () => ExportImage(options, cancellationToken));
 
-    private static int SvgPixelDimension(double pixels, bool pointRoot) =>
-        (int)Math.Max(1D, pointRoot ? Math.Min(int.MaxValue, Math.Round(pixels)) : OfficeRasterScaleLimiter.CeilingPixels(pixels));
-
     internal OfficeImageExportResult ExportImage(OfficeImageExportOptions? options, CancellationToken cancellationToken) {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
         OfficeImageExportFormat format = effective.Format;
@@ -70,16 +67,11 @@ public sealed partial class OfficeDrawing {
                     drawing._elements.Insert(0, background);
                 }
                 double scale = effective.GetEffectiveScale(Width, Height);
-                // Point-sized roots keep the physical size of the pixel output: 96 pixels are 72 points.
-                double rootScale = effective.SvgSizeUnit == OfficeSvgSizeUnit.Point ? scale * 72D / 96D : scale;
-                byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, rootScale, effective.SvgSizeUnit, codec,
+                byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, effective.GetSvgRootScale(scale), effective.SvgSizeUnit, codec,
                     resourceIdPrefix: effective.SvgResourceIdPrefix, maximumUtf8Bytes: effective.MaxOutputBytes, cancellationToken: token,
                     maximumRasterPixels: effective.MaxRasterPixels, diagnosticSink: diagnostics, diagnosticSource: source);
-                // Report the size an SVG reader sees: pixel roots are whole pixels, point roots keep their exact
-                // physical size, which a reader converts to the nearest CSS pixel.
-                bool pointRoot = effective.SvgSizeUnit == OfficeSvgSizeUnit.Point;
-                return effective.EnsureAccepted(new OfficeImageExportResult(format, SvgPixelDimension(Width * scale, pointRoot),
-                    SvgPixelDimension(Height * scale, pointRoot), svg, source: source, diagnostics: diagnostics));
+                return effective.EnsureAccepted(new OfficeImageExportResult(format, effective.GetSvgReportedDimension(Width * scale),
+                    effective.GetSvgReportedDimension(Height * scale), svg, source: source, diagnostics: diagnostics));
             }
             if (!format.IsRaster()) throw new ArgumentOutOfRangeException(nameof(options), "The selected image format is not supported.");
             var plan = OfficeRasterExportPlanner.Resolve(Width, Height, format, effective, source);
