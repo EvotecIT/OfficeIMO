@@ -74,14 +74,19 @@ namespace OfficeIMO.Access {
 
         // Staging consumers also check the original and the final filename, including numbered copies.
         internal static void EnsureOfflineAccessSource(string path) {
-            CheckSidecar(path);
-            if (File.Exists(path)) CheckSidecar(OfficePathIdentity.ResolvePhysicalPath(path));
+            if (IsLocked(path)) throw new IOException("The Access database has a lock file. Close the database before saving changes.");
         }
 
-        private static void CheckSidecar(string path) {
-            string sidecar = Path.ChangeExtension(path, Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? ".ldb" : ".laccdb");
-            if (File.Exists(sidecar)) throw new IOException("The Access database has a lock file. Close the database before saving changes.");
+        /// <summary>Returns whether Access has the database open, which it shows with a lock file (.ldb for .mdb, .laccdb otherwise)
+        /// next to the database, or next to the file a link to it points to. Saving refuses a locked source or destination.</summary>
+        /// <param name="path">The database path; it doesn't have to exist.</param>
+        public static bool IsLocked(string path) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            return HasSidecar(path) || (File.Exists(path) && HasSidecar(OfficePathIdentity.ResolvePhysicalPath(path)));
         }
+
+        private static bool HasSidecar(string path) =>
+            File.Exists(Path.ChangeExtension(path, Path.GetExtension(path).Equals(".mdb", StringComparison.OrdinalIgnoreCase) ? ".ldb" : ".laccdb"));
 
         private void ValidateOfflineSource(string path, AccessLockedInput source, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
