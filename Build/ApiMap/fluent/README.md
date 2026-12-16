@@ -5,8 +5,8 @@
 One row per exported member and overload of every authoring receiver, with its proposed 4.0 form under the [#3344](https://github.com/EvotecIT/OfficeIMO/issues/3344) maps. 
 Built from the Release assemblies for net10.0, netstandard2.0. Treatments and flags are described in [the ledger tool's README](../FluentLedger/README.md).
 
-- net10.0: 7309 public types, 2003 authoring receivers, 35728 members
-- netstandard2.0: 7253 public types, 1983 authoring receivers, 35420 members
+- net10.0: 7309 public types, 2003 authoring receivers, 35729 members
+- netstandard2.0: 7253 public types, 1983 authoring receivers, 35421 members
 
 ## Treatments by package
 
@@ -167,7 +167,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Security](OfficeIMO.Security.json) |  | 3 |  |  |  |  |  | 1 |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Toml](OfficeIMO.Toml.json) |  | 30 |  | 6 | 9 |  | 9 | 28 | 4 | 40 |  | 2 | 14 |  | 3 | 145 |
 | [OfficeIMO.Toml.Configuration](OfficeIMO.Toml.Configuration.json) |  | 2 |  |  |  |  | 6 | 2 |  |  |  |  | 2 |  |  | 12 |
-| [OfficeIMO.Visio](OfficeIMO.Visio.json) |  | 569 | 10 | 3 | 202 |  | 71 | 113 | 32 | 225 |  | 974 | 29 |  | 6 | 2234 |
+| [OfficeIMO.Visio](OfficeIMO.Visio.json) |  | 569 | 10 | 3 | 203 |  | 71 | 113 | 32 | 225 |  | 974 | 29 |  | 6 | 2235 |
 | [OfficeIMO.Visio.ChartForgeX](OfficeIMO.Visio.ChartForgeX.json) |  | 21 |  |  |  |  |  | 4 |  | 5 |  |  |  |  |  | 30 |
 | [OfficeIMO.Visio.Pdf](OfficeIMO.Visio.Pdf.json) |  | 6 |  |  |  |  |  | 2 | 6 |  |  | 17 |  |  |  | 31 |
 | [OfficeIMO.Word](OfficeIMO.Word.json) |  | 768 | 82 |  | 248 |  | 192 | 84 | 23 | 487 |  | 1205 | 40 |  | 5 | 3134 |
@@ -185,7 +185,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Xps.Pdf](OfficeIMO.Xps.Pdf.json) |  | 3 |  |  |  |  |  | 2 | 6 |  |  |  | 2 |  |  | 13 |
 | [OfficeIMO.Yaml](OfficeIMO.Yaml.json) |  | 75 | 14 | 6 | 14 |  | 5 | 32 | 5 | 51 |  | 12 | 19 |  | 2 | 235 |
 | [OfficeIMO.Yaml.Configuration](OfficeIMO.Yaml.Configuration.json) |  | 2 |  |  |  |  | 6 | 2 |  |  |  |  | 2 |  |  | 12 |
-| **All** | 29 | 11163 | 290 | 118 | 2004 | 115 | 1110 | 2687 | 958 | 3703 | 847 | 10790 | 1791 |  | 123 | 35728 |
+| **All** | 29 | 11163 | 290 | 118 | 2005 | 115 | 1110 | 2687 | 958 | 3703 | 847 | 10790 | 1791 |  | 123 | 35729 |
 
 ## Decisions by reason
 

@@ -431,7 +431,7 @@ Duplication settings, including the copy name and the offsets, go in the options
 
 ## Diagram builder `PageSize` takes lengths
 
-All diagram builders take the page size as `OfficeLength`. Their other numbers (positions, gaps, callout sizes) are inches.
+All diagram builders take the page size as `OfficeLength`, like their other lengths (see the diagram builder lengths entry).
 
 | Before | After |
 | --- | --- |
@@ -460,3 +460,122 @@ Byte payload properties are named `Bytes` across the libraries.
 | Before | After |
 | --- | --- |
 | `Data` | `Bytes` |
+
+## Diagram builder margins, spacing, sizes and callouts take lengths
+
+The architecture, block, dependency, flowchart, graph, network, network topology, org chart, sequence, swimlane and timeline builders take every length as `OfficeLength`. Optional lengths are `null` by default and keep the same defaults as before, in inches. Wrap a number in `OfficeLength.Inches(...)`, or use centimeters, millimeters or points directly.
+
+```csharp
+// Before
+document.Flowchart("Flow", flow => flow
+    .Spacing(0.6)
+    .Title("Order flow", height: 0.5)
+    .Callout("review", "Check totals", VisioSide.Right, 0.4));
+
+// After
+document.Flowchart("Flow", flow => flow
+    .Spacing(OfficeLength.Inches(0.6))
+    .Title("Order flow", height: OfficeLength.Inches(0.5))
+    .Callout("review", "Check totals", VisioSide.Right, OfficeLength.Centimeters(1)));
+```
+
+## Diagram layout options, placements and callout records use lengths
+
+Layout options, `VisioGraphPlacement`, `VisioGraphRoute.Points`, `VisioNetworkCalloutRecord` (`PinX`, `PinY`, `Gap`, `Width`, `Height`) and `VisioCalloutOptions` (`Width`, `Height`, `RouteOffset`) are `OfficeLength`. `VisioCalloutOptions` sizes are physical now: they no longer follow the page's display unit, so `Width = OfficeLength.Inches(2.2)` is 2.2 inches on a metric page too.
+
+```csharp
+// Before
+new VisioFlowchartLayoutOptions { ProcessWidth = 2.6 };
+new VisioCalloutOptions { Width = 2.4, Height = 0.7 };
+
+// After
+new VisioFlowchartLayoutOptions { ProcessWidth = OfficeLength.Inches(2.6) };
+new VisioCalloutOptions { Width = OfficeLength.Inches(2.4), Height = OfficeLength.Inches(0.7) };
+```
+
+## Stencil default sizes, connection points and gallery options use lengths
+
+Stencil default sizes, connection point positions and source sizes, package load defaults, gallery layout and the master's stencil default size are `OfficeLength`. A stencil's default size is physical: `DefaultUnit` only records the unit the source catalog used, and a stencil without one is read as inches instead of following the page's display unit. Connection point `DirX` and `DirY` stay numbers because they are direction components.
+
+```csharp
+// Before
+builder.Add("custom.cache", "Cache", "Database", "Custom", 1.4, 0.8, "redis");
+double width = stencil.DefaultWidth;
+
+// After
+builder.Add("custom.cache", "Cache", "Database", "Custom", OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "redis");
+double width = stencil.DefaultWidth.ToInches();
+```
+
+## Stencil usage and family profiles report lengths
+
+Placed and source default sizes in stencil profiles are `OfficeLength`. Call `ToInches()` or `ToCentimeters()` where a number is needed. The text profile output is unchanged.
+
+| Before | After |
+| --- | --- |
+| `profile.PlacedWidthMaximum` | `profile.PlacedWidthMaximum.ToInches()` |
+
+## Visio layout and relayout helpers take `OfficeLength`
+
+Margins, spacings, paddings, minimum and maximum sizes, search steps and offsets in the layout helpers and their options are `OfficeLength` values instead of numbers in inches. Optional length parameters default to null and keep the documented defaults, so `FitToContent()` still uses a 0.5 inch margin.
+
+`VisioDiagramPolishOptions` (`FitHorizontalMargin`, `FitVerticalMargin`, `ShapeHorizontalPadding`, `ShapeVerticalPadding`, `MinShapeWidth`, `MinShapeHeight`, `ConnectorLabelHorizontalPadding`, `ConnectorLabelVerticalPadding`, `MinConnectorLabelWidth`, `MinConnectorLabelHeight`, `MaxConnectorLabelWidth`, `ConnectorLabelStep`, `ConnectorRoutingObstaclePadding`, `ShapeOverlapStep`), `VisioFitToContentOptions` margins, `VisioSelectionLayoutOptions` spacings, `VisioWholeDiagramRelayoutOptions.LayerSpacing` and `NodeSpacing`, `VisioSwimlaneRelayoutOptions.ActivityGap` and `RoutingPadding`, and `VisioDiagramQualityOptions.PageBoundsTolerance` follow the same rule.
+
+Fractions along a connector (`positionStep`, `ConnectorLabelPositionStep`) and overlap ratios stay numbers.
+
+```csharp
+// Before
+page.FitToContent(0.7, 0.55);
+selection.RelayoutAsGrid(columns: 3, horizontalSpacing: 0.4);
+new VisioDiagramPolishOptions { FitHorizontalMargin = 0.6 };
+
+// After
+page.FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));
+selection.RelayoutAsGrid(columns: 3, horizontalSpacing: OfficeLength.Centimeters(1));
+new VisioDiagramPolishOptions { FitHorizontalMargin = OfficeLength.Inches(0.6) };
+```
+
+## Visio connector labels, routes and waypoints take `OfficeLength`
+
+Connector label offsets, pins and box sizes, routing offsets, clearances and padding, and waypoint coordinates are `OfficeLength` values. The position along the connector stays a number from 0 to 1. Optional lengths default to null and keep the documented defaults: a 1.25 by 0.3 inch label box, a 0.35 inch self-loop clearance and 0.15 inch obstacle padding.
+
+```csharp
+// Before
+connector.PlaceLabel(0.25, offsetY: 0.2, width: 1.4);
+connector.RouteThrough(VisioConnectorWaypoint.At(3, 2));
+
+// After
+connector.PlaceLabel(0.25, offsetY: OfficeLength.Inches(0.2), width: OfficeLength.Inches(1.4));
+connector.RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(3), OfficeLength.Inches(2)));
+```
+
+## Visio text blocks, connection points, containers, data graphics and page layout cells use `OfficeLength`
+
+Text block margins, pins and sizes, connection point coordinates, container margins and heading heights, data-graphic gaps and item sizes, the data-graphic legend position and width, the page view center, and the page connector spacing and layout grid cells are `OfficeLength` values. `TextAngle`, `BackgroundTransparency`, the connection point direction (`DirX`, `DirY`), `ViewScale` and data-graphic values stay numbers.
+
+Container margins and heading heights and data-graphic sizes used to be read in the page's default unit. They are now physical lengths, so pass `OfficeLength.Centimeters(...)` where you used centimeter numbers on a metric page. `ConnectorSpacing` and `LayoutGridSizing` no longer take a unit argument; the cells are written in the page's `DefaultUnit`, like the print margins.
+
+```csharp
+// Before
+style.LeftMargin = 0.1;
+page.ConnectorSpacing(8, 10, VisioMeasurementUnit.Millimeters);
+new VisioContainerOptions { Margin = 1.27 }; // centimeters on a metric page
+
+// After
+style.LeftMargin = OfficeLength.Inches(0.1);
+page.DefaultUnit = VisioMeasurementUnit.Millimeters;
+page.ConnectorSpacing(OfficeLength.Millimeters(8), OfficeLength.Millimeters(10));
+new VisioContainerOptions { Margin = OfficeLength.Centimeters(1.27) };
+```
+
+## Visio inspection snapshots report `OfficeLength`
+
+Lengths in `VisioDocument.Inspect()` snapshots are `OfficeLength` values. Angles, connector label positions and connection point directions stay numbers. The snapshot text and the Visio reader's topology JSON still write these values as inches.
+
+```csharp
+// Before
+double width = snapshot.Pages[0].Shapes[0].Width;
+
+// After
+double width = snapshot.Pages[0].Shapes[0].Width.ToInches();
+```
