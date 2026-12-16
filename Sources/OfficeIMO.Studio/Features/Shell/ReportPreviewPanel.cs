@@ -35,7 +35,6 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
     private readonly Button _next;
     private readonly List<Button> _save = [];
     private ReportDocument? _report;
-    private string? _dataPath;
     private int _pageCount;
     private int _page;
     private bool _disposed;
@@ -115,7 +114,6 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         token.ThrowIfCancellationRequested();
         await ShowAsync(1, token, report).ConfigureAwait(true);
         _pageCount = pages;
-        _dataPath = path;
     }
 
     private async Task ShowAsync(int page, CancellationToken token, ReportDocument? replacement = null) {
@@ -151,26 +149,32 @@ internal sealed class ReportPreviewPanel : StackPanel, IDisposable {
         var path = OfficeStorageIdentity.GetLocalPath(file) ?? throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
         if (!string.Equals(System.IO.Path.GetExtension(path), "." + extension, StringComparison.OrdinalIgnoreCase))
             throw new IOException(_localizer.Get("Provenance.Status.SelectFile"));
-        // The converter loads the definition and the previewed data file again, and checks the guard before publishing.
-        var report = OfficeReportExportOptions.UntrustedDefaults;
-        report.DataPath = _dataPath;
-        report.ExcelLayout = ReportExcelLayout.Pages;
-        var options = new OfficeConversionOptions {
-            RouteOptions = report, FileConflict = OfficeFileConflictPolicy.Rename, PublicationGuard = _publicationGuard
-        };
-        OfficeWorkflow.RegisterConversions();
-        var saved = await Task.Run(() => OfficeConverter.ConvertAsync(_definition, path, options, token), token).ConfigureAwait(true);
+        // Saves the previewed snapshot, so a data file changed or removed after the preview does not change the output.
+        var snapshot = _report!;
+        var saved = await Task.Run(async () => {
+            string temporary = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, System.IO.Path.GetRandomFileName());
+            try {
+                OfficeConversionReport conversion = await (extension switch {
+                    "xlsx" => snapshot.SaveAsExcelAsync(temporary, new ReportExcelExportOptions { Layout = ReportExcelLayout.Pages }, token),
+                    _ => snapshot.SaveAsPdfAsync(temporary, new ReportPdfExportOptions(), token)
+                }).ConfigureAwait(false);
+                string published = await OfficeFilePublisher.PublishAsync(temporary, path, OfficeFileConflictPolicy.Rename, _publicationGuard,
+                    token).ConfigureAwait(false);
+                return (Report: conversion, Path: published);
+            } finally {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
+        }, token).ConfigureAwait(true);
         if (_disposed) return;
-        _status.Text = System.IO.Path.GetFileName(saved.OutputPath);
-        if (saved.Diagnostics.Count != 0) {
+        _status.Text = System.IO.Path.GetFileName(saved.Path);
+        if (saved.Report.Diagnostics.Count != 0) {
             _status.Text += "\n" + _localizer.Get("Conversion.Job.CompletedWithWarnings") + ": "
-                + string.Join(", ", saved.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal));
+                + string.Join(", ", saved.Report.Diagnostics.Select(diagnostic => diagnostic.Code).Distinct(StringComparer.Ordinal));
         }
     }
 
     private void ClearPreview() {
         _report = null;
-        _dataPath = null;
         _page = _pageCount = 0;
         (_image.Source as Bitmap)?.Dispose();
         _image.Source = null;
