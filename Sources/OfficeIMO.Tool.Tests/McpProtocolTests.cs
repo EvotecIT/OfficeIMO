@@ -131,7 +131,7 @@ public sealed class McpProtocolTests {
             Assert.True(File.Exists(Path.Combine(assetOutput, "pages", "0001.svg")));
 
             async Task<CallToolResult> ExtractAssets(string outputDirectory, long maxOutputBytes) =>
-                await client.CallToolAsync("officeimo_pdf_extract_assets", new Dictionary<string, object?> {
+                await client.CallToolAsync("officeimo_extract_pdf_assets", new Dictionary<string, object?> {
                     ["path"] = assetSource, ["outputDirectory"] = outputDirectory, ["maxOutputBytes"] = maxOutputBytes
                 }, cancellationToken: timeout.Token);
         } finally {
@@ -163,32 +163,37 @@ public sealed class McpProtocolTests {
         var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
         Assert.Equal(
             new[] {
-                "officeimo_capabilities",
+                "officeimo_assemble_pdf",
                 "officeimo_check_accessibility",
+                "officeimo_compare_pdf",
                 "officeimo_convert",
+                "officeimo_convert_pdf_to_pdfa",
+                "officeimo_decrypt_pdf",
                 "officeimo_edit_access",
                 "officeimo_export_access",
+                "officeimo_export_images",
+                "officeimo_export_pdf_pages",
                 "officeimo_export_report",
                 "officeimo_extract_onenote_files",
+                "officeimo_extract_pdf_assets",
+                "officeimo_extract_pdf_pages",
                 "officeimo_fetch",
+                "officeimo_flatten_pdf",
                 "officeimo_inspect",
                 "officeimo_inspect_email",
                 "officeimo_inspect_hidden_data",
                 "officeimo_inspect_report",
-                "officeimo_pdf",
-                "officeimo_pdf_assemble",
-                "officeimo_pdf_compare",
-                "officeimo_pdf_convert_to_pdfa",
-                "officeimo_pdf_export_pages",
-                "officeimo_pdf_extract_assets",
-                "officeimo_pdf_ocr",
-                "officeimo_pdf_ocr_providers",
-                "officeimo_pdf_print_plan",
-                "officeimo_pdf_redline",
-                "officeimo_pdf_split",
+                "officeimo_list_capabilities",
+                "officeimo_list_pdf_ocr_providers",
+                "officeimo_ocr_pdf",
+                "officeimo_optimize_pdf",
+                "officeimo_plan_pdf_print",
+                "officeimo_redline_pdf",
                 "officeimo_remove_hidden_data",
+                "officeimo_sanitize_pdf",
                 "officeimo_search",
-                "officeimo_search_email"
+                "officeimo_search_email",
+                "officeimo_split_pdf"
             },
             tools.Select(tool => tool.Name).OrderBy(name => name, StringComparer.Ordinal).ToArray());
         Assert.Contains("untrusted data", client.ServerInstructions, StringComparison.Ordinal);
@@ -228,7 +233,7 @@ public sealed class McpProtocolTests {
         }
 
         CallToolResult result = await client.CallToolAsync(
-            "officeimo_capabilities",
+            "officeimo_list_capabilities",
             new Dictionary<string, object?> {
                 ["extension"] = ".pst",
                 ["maxOutputCharacters"] = 1200

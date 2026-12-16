@@ -32,16 +32,12 @@ public sealed class PdfSelectedComparisonCommandTests {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             await using McpTestServer server = await McpTestServer.StartAsync(serverOptions, timeout.Token);
             McpClient client = server.Client;
-            var inspectedExpected = await client.CallToolAsync("officeimo_inspect", new Dictionary<string, object?> { ["path"] = first }, cancellationToken: timeout.Token);
-            var inspectedActual = await client.CallToolAsync("officeimo_inspect", new Dictionary<string, object?> { ["path"] = second }, cancellationToken: timeout.Token);
-            string expectedId = inspectedExpected.StructuredContent!.Value.GetProperty("sourceId").GetString()!;
-            string actualId = inspectedActual.StructuredContent!.Value.GetProperty("sourceId").GetString()!;
             string mcp = Path.Combine(root, "mcp.html");
             Dictionary<string, object?> arguments = new() {
-                ["sourceId"] = expectedId, ["comparisonSourceId"] = actualId, ["outputPath"] = mcp,
+                ["path"] = first, ["comparisonPath"] = second, ["outputPath"] = mcp,
                 ["expectedPages"] = "4,2", ["actualPages"] = "3,2,1", ["maxOutputCharacters"] = 1000
             };
-            var result = await client.CallToolAsync("officeimo_pdf_compare", arguments, cancellationToken: timeout.Token);
+            var result = await client.CallToolAsync("officeimo_compare_pdf", arguments, cancellationToken: timeout.Token);
             Assert.False(result.IsError, Text(result)); Assert.True(File.Exists(mcp));
             Assert.True(result.StructuredContent!.Value.GetRawText().Length <= 1000);
             Assert.DoesNotContain("data:image", Text(result));
@@ -50,18 +46,9 @@ public sealed class PdfSelectedComparisonCommandTests {
                 // Windows symbolic-link creation requires separate host privilege.
                 string alias = Path.Combine(root, "source-alias.html"); File.CreateSymbolicLink(alias, second);
                 arguments["outputPath"] = alias; arguments["overwrite"] = true;
-                Assert.True((await client.CallToolAsync("officeimo_pdf_compare", arguments, cancellationToken: timeout.Token)).IsError);
+                Assert.True((await client.CallToolAsync("officeimo_compare_pdf", arguments, cancellationToken: timeout.Token)).IsError);
             }
             Assert.Equal(before, File.ReadAllBytes(first)); Assert.Equal(before, File.ReadAllBytes(second));
-            PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(160), global::OfficeIMO.OfficeLength.Points(190)))).Save(second);
-            string stale = Path.Combine(root, "stale.html"); arguments["outputPath"] = stale;
-            Assert.True((await client.CallToolAsync("officeimo_pdf_compare", arguments, cancellationToken: timeout.Token)).IsError);
-            Assert.False(File.Exists(stale));
-            var refreshedActual = await client.CallToolAsync("officeimo_inspect", new Dictionary<string, object?> { ["path"] = second }, cancellationToken: timeout.Token);
-            arguments["comparisonSourceId"] = refreshedActual.StructuredContent!.Value.GetProperty("sourceId").GetString()!;
-            PdfDocument.Create(document => document.Page(page => page.Size(global::OfficeIMO.OfficeLength.Points(170), global::OfficeIMO.OfficeLength.Points(200)))).Save(first);
-            Assert.True((await client.CallToolAsync("officeimo_pdf_compare", arguments, cancellationToken: timeout.Token)).IsError);
-            Assert.False(File.Exists(stale));
         } finally { Directory.Delete(root, true); }
     }
     private static string Text(CallToolResult result) => string.Join("\n", result.Content.OfType<TextContentBlock>().Select(block => block.Text));

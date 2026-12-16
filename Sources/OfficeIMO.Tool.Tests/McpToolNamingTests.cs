@@ -1,0 +1,24 @@
+using System.Text.RegularExpressions;
+using OfficeIMO.Tool.Agent;
+using OfficeIMO.Tool.Mcp;
+using Xunit;
+
+namespace OfficeIMO.Tool.Tests;
+
+public sealed class McpToolNamingTests {
+    // Saved prompts and agent configurations call tools by name, so every name reads officeimo_<verb>[_<object>].
+    private static readonly HashSet<string> Verbs = new(StringComparer.Ordinal) {
+        "assemble", "check", "compare", "convert", "decrypt", "edit", "export", "extract", "fetch", "flatten", "inspect",
+        "list", "ocr", "optimize", "plan", "redline", "remove", "sanitize", "search", "split"
+    };
+
+    [Fact]
+    public void EveryToolNameStartsWithAVerb() {
+        var tools = McpToolRegistration.Create(new OfficeImoMcpTools(new OfficeImoAgentService(new AgentPathPolicy([Path.GetTempPath()]))));
+        Assert.NotEmpty(tools);
+        foreach (string name in tools.Select(tool => tool.ProtocolTool.Name)) {
+            Assert.Matches(new Regex("^officeimo_[a-z]+(_[a-z0-9]+)*$"), name);
+            Assert.True(Verbs.Contains(name.Split('_')[1]), name + " does not start with a verb.");
+        }
+    }
+}

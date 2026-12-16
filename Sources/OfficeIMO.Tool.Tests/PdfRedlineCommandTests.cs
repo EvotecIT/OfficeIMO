@@ -86,13 +86,10 @@ public sealed class PdfRedlineCommandTests {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
             await using McpTestServer server = await McpTestServer.StartAsync(serverOptions, timeout.Token);
             McpClient client = server.Client;
-            string Id(CallToolResult inspected) => inspected.StructuredContent!.Value.GetProperty("sourceId").GetString()!;
-            string oldId = Id(await client.CallToolAsync("officeimo_inspect", new Dictionary<string, object?> { ["path"] = first }, cancellationToken: timeout.Token));
-            string newId = Id(await client.CallToolAsync("officeimo_inspect", new Dictionary<string, object?> { ["path"] = second }, cancellationToken: timeout.Token));
             string output = Path.Combine(root, "redline.pdf"), changes = Path.Combine(root, "changes.json");
 
-            CallToolResult result = await client.CallToolAsync("officeimo_pdf_redline", new Dictionary<string, object?> {
-                ["sourceId"] = oldId, ["comparisonSourceId"] = newId, ["outputPath"] = output, ["changesPath"] = changes
+            CallToolResult result = await client.CallToolAsync("officeimo_redline_pdf", new Dictionary<string, object?> {
+                ["path"] = first, ["comparisonPath"] = second, ["outputPath"] = output, ["changesPath"] = changes
             }, cancellationToken: timeout.Token);
 
             Assert.False(result.IsError, Text(result));
@@ -102,8 +99,8 @@ public sealed class PdfRedlineCommandTests {
             Assert.Single(PdfDocument.Load(File.ReadAllBytes(output)).Inspect().Annotations, static annotation => annotation.Subtype == "Highlight");
             Assert.Contains("\"newText\": \"long\"", File.ReadAllText(changes), StringComparison.Ordinal);
 
-            CallToolResult intoSource = await client.CallToolAsync("officeimo_pdf_redline", new Dictionary<string, object?> {
-                ["sourceId"] = oldId, ["comparisonSourceId"] = newId, ["outputPath"] = second, ["overwrite"] = true
+            CallToolResult intoSource = await client.CallToolAsync("officeimo_redline_pdf", new Dictionary<string, object?> {
+                ["path"] = first, ["comparisonPath"] = second, ["outputPath"] = second, ["overwrite"] = true
             }, cancellationToken: timeout.Token);
             Assert.True(intoSource.IsError);
             Assert.Contains("separate from every source", Text(intoSource), StringComparison.Ordinal);

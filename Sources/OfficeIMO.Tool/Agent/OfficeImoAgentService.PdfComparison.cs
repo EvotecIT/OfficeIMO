@@ -3,7 +3,7 @@ using OfficeIMO.Workflows;
 namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
-    internal async Task<AgentPdfWorkflowResult> ComparePdfAsync(string sourceId, string comparisonSourceId,
+    internal async Task<AgentPdfWorkflowResult> ComparePdfAsync(string path, string comparisonPath,
         string outputPath, PdfWorkflowSettings settings, string? actualPages = null,
         string? comparisonPasswordEnvironmentVariable = null, int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) {
@@ -13,11 +13,12 @@ internal sealed partial class OfficeImoAgentService {
             MaxInputBytes = settings.MaxInputBytes, MaxOutputBytes = settings.MaxOutputBytes
         };
         actualSettings.Validate();
-        string input = ResolveRegisteredPdfInput(sourceId, cancellationToken);
-        string actual = ResolveRegisteredPdfInput(comparisonSourceId, cancellationToken);
+        string input = ResolvePdfInput(path);
+        string actual = ResolvePdfInput(comparisonPath);
         void VerifySources(CancellationToken token) {
-            _ = ResolveRegisteredPdfInput(sourceId, token);
-            _ = ResolveRegisteredPdfInput(comparisonSourceId, token);
+            token.ThrowIfCancellationRequested();
+            _ = ResolvePdfInput(path);
+            _ = ResolvePdfInput(comparisonPath);
         }
         OfficeWorkflowStreamInput Source(string path) => new(Path.GetFileName(path), token => {
             VerifySources(token);
@@ -35,11 +36,5 @@ internal sealed partial class OfficeImoAgentService {
         return PdfResult("compare", result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
             result.OutputPath is null ? [] : [new AgentPdfArtifact { Path = result.OutputPath, SizeBytes = result.OutputBytes }],
             result.Diagnostics, maxOutputCharacters, summary: result.Summary);
-    }
-
-    private string ResolveRegisteredPdfInput(string sourceId, CancellationToken token) {
-        // Authorize and check the type before registry resolution can read content.
-        string input = ResolvePdfInput(_registry.GetRegisteredPath(sourceId));
-        return ResolvePdfInput(_registry.Resolve(sourceId, input, token).Path);
     }
 }

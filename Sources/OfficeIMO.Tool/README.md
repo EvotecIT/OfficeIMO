@@ -764,7 +764,7 @@ The server exposes:
 - `officeimo_search_email`
 - `officeimo_fetch`
 - `officeimo_convert` — Markdown or Reader JSON, iWork packages, data files, and every catalog route the CLI runs, selected by the source and output extensions. The output extension selects the format; pass `format` only to confirm it or to ask for `reader-json`, and a format that does not fit the extension is refused. `json` from YAML, TOML, CSV, TSV, XML, JSONL or XLSX is the data itself; `reader-json` is the Reader document.
-- `officeimo_capabilities`
+- `officeimo_list_capabilities`
 - `officeimo_pdf` — extract, decrypt, raster flatten, optimize, or sanitize into a separate PDF
 - `officeimo_pdf_convert_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget
 - `officeimo_pdf_split` — validated consecutive parts in an explicit destination folder
