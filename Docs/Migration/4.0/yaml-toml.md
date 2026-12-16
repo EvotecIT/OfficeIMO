@@ -101,3 +101,27 @@ document.Save(path, new YamlSaveOptions { Reformat = true, MappingIndent = 4 });
 ## `TomlDocument.Load` accepts a cancellation token
 
 `TomlDocument.Load(path or stream, options = null, cancellationToken = default)` checks the token while reading. Calls compile unchanged.
+
+## TOML `Parse` takes a token and `ParseUtf8` is `Load`
+
+`TomlDocument.Load(ReadOnlyMemory<byte> bytes, options, cancellationToken)` reads UTF-8 bytes, next to the path and stream loads. `Parse(string text, options, cancellationToken)` names its first parameter `text`.
+
+| Before | After |
+| --- | --- |
+| `TomlDocument.ParseUtf8(bytes)` | `TomlDocument.Load(bytes)` |
+
+## YAML and TOML input limits are bounded
+
+`MaxInputBytes` is a `long` with a 256 MiB default instead of `long?` with no limit; `UntrustedDefaults` keeps 16 MiB. `long.MaxValue` turns the limit off.
+
+## YAML formatting is a save option
+
+Format YAML by parsing it and saving with `YamlSaveOptions { Reformat = true }`. `QuoteStyle` (`YamlStyle.None`, `SingleQuoted` or `DoubleQuoted`) replaces `Quotes`, `NewLine` replaces `LineEnding`, `MappingIndent`/`SequenceIndent`/`SequenceDashOffset` replace `IndentWidth` and `SequenceIndentation`, and `FinalNewline` keeps its name.
+
+| Before | After |
+| --- | --- |
+| `YamlFormatter.Format(text, new YamlFormatOptions { Quotes = YamlQuoteStyle.Double })` | `YamlDocument.Parse(text).ToYaml(new YamlSaveOptions { Reformat = true, QuoteStyle = YamlStyle.DoubleQuoted })` |
+
+## `YamlDocument.Parse` names its first parameter `text`
+
+Named arguments `yaml:` become `text:`.

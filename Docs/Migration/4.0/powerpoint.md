@@ -75,7 +75,21 @@ brief.Identity("Contoso").PaletteStyle(PowerPointPaletteStyle.SplitComplementary
 
 ## PowerPoint shape titles
 
-The accessibility title has the fluent method `AccessibilityTitle(...)`, so `Title(...)` on a chart sets the chart title. Assigning `shape.Title` is unchanged.
+The accessible title of a shape is `AltTextTitle`, set with the property or the fluent `AltTextTitle(...)`, so `Title` on a chart is the visible chart title (null removes it). Accessibility reports name the fields `AltText` and `AltTextTitle`.
+
+| Before | After |
+| --- | --- |
+| `shape.Title` | `shape.AltTextTitle` |
+| `info.Title` | `info.AltTextTitle` |
+| `info.Description` | `info.AltText` |
+
+```csharp
+// Before
+picture.Title = "Revenue chart";
+
+// After
+picture.AltTextTitle = "Revenue chart";
+```
 
 ## Composing a PowerPoint presentation in one block
 
@@ -114,8 +128,8 @@ The values and the text layout they write are unchanged. `WordArtLeftToRight` al
 
 | Before | After |
 | --- | --- |
-| `PowerPointTextDirection.EastAsianVetical` | `PowerPointTextDirection.EastAsianVertical` |
-| `PowerPointTextDirection.WordArtLeftToRight` | `PowerPointTextDirection.WordArtVerticalRightToLeft` |
+| `PowerPointTextDirection.EastAsianVetical` | `OfficeDrawingTextDirection.EastAsianVertical` |
+| `PowerPointTextDirection.WordArtLeftToRight` | `OfficeDrawingTextDirection.WordArtVerticalRightToLeft` |
 | `ExcelDrawingTextOrientation.WordArtLeftToRight` | `ExcelDrawingTextOrientation.WordArtVerticalRightToLeft` |
 
 ## PowerPoint conversion save settings
@@ -195,3 +209,400 @@ Read `ContentType`, like `WordImage.ContentType` and `ExcelImage.ContentType`; i
 ## `PowerPointDocument.InspectReviewComments`
 
 The overloads with and without a token are one method with `CancellationToken cancellationToken = default`. Calls compile unchanged.
+
+## PowerPoint layout boxes are `OfficeRect`
+
+Slide geometry uses the shared `OfficeRect`. The split, column and inset helpers are extension methods on `OfficeRect`, and `slide.GetContentBox()` returns the content area below the title.
+
+```csharp
+// Before
+PowerPointLayoutBox box = presentation.SlideSize.GetContentBox();
+
+// After
+OfficeRect box = slide.GetContentBox();
+```
+
+## PowerPoint fills and strokes use the shared drawing types
+
+Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `StrokeWidth`, `StrokeDashStyle` (`OfficeStrokeDashStyle`) and `StrokeOpacity`; fills use `FillOpacity` from 0 to 1 instead of a transparency percentage. Arrowheads are the `StartArrow` and `EndArrow` properties with `OfficeLineMarkerSize` widths and lengths.
+
+```csharp
+// Before
+shape.OutlineColor = "1F4E79";
+shape.FillTransparency = 25;
+
+// After
+shape.StrokeColor = OfficeColor.Parse("1F4E79");
+shape.FillOpacity = 0.75;
+```
+
+## PowerPoint connectors
+
+`PowerPointConnectionShape` is `PowerPointConnector`. Add one between two shapes with `AddConnector(from, to, options)` or between two points with the coordinate form; the routing is `OfficeConnectorKind`.
+
+```csharp
+// Before
+PowerPointConnectionShape line = slide.AddConnector(first, second, PowerPointConnectorKind.Elbow);
+
+// After
+PowerPointConnector line = slide.AddConnector(first, second, new PowerPointConnectorOptions { Kind = OfficeConnectorKind.Elbow });
+```
+
+## Shape lookup and arrangement
+
+`slide.GetShape(name, comparison)` is the one lookup by name. Resize a shape with `Resize(width, height)`; `BringForward` and `SendBackward` move it one step in the z-order. The slide-level align, distribute, stack and grid helpers are internal; group children, bounds and `Ungroup` are members of `PowerPointGroupShape`.
+
+```csharp
+// Before
+PowerPointShape? logo = slide.GetShapeByName("Logo");
+logo?.SetSize(width, height);
+
+// After
+PowerPointShape? logo = slide.GetShape("Logo");
+logo?.Resize(width, height);
+```
+
+## Text direction uses `OfficeDrawingTextDirection`
+
+Text box and table cell text direction is the shared `OfficeDrawingTextDirection`.
+
+```csharp
+// Before
+box.TextDirection = PowerPointTextDirection.Vertical270;
+
+// After
+box.TextDirection = OfficeDrawingTextDirection.Vertical270;
+```
+
+## SmartArt uses `OfficeDiagramKind`
+
+`AddSmartArt(kind, nodeTexts, bounds)` takes the shared `OfficeDiagramKind`, the node texts and an optional `OfficeRect`. `PowerPointSmartArtType` is internal; `NodeTexts` lists and edits the node texts.
+
+```csharp
+// Before
+slide.AddSmartArt(PowerPointSmartArtType.BasicProcess, left, top, width, height);
+
+// After
+slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Plan", "Build" }, new OfficeRect(left, top, width, height));
+```
+
+## PowerPoint charts use the shared chart types
+
+Data label templates are `OfficeChartDataLabelTemplate`, and accessibility settings are the `AltText`, `AltTextTitle`, `Decorative` and `IncludeDataSummary` properties of `OfficeChartOptions`. `SetSeriesTrendline` takes an `OfficeChartTrendline`, and null removes it. Axis methods take an optional `OfficeChartAxisGroup` for the secondary axes, and `logBase` replaces the `logScale` flag. `AddChart` rejects options written for another format.
+
+```csharp
+// Before
+chart.ClearSeriesTrendline(0);
+chart.SetValueAxisScale(1, 1000, logScale: true);
+
+// After
+chart.SetSeriesTrendline(0, null);
+chart.SetValueAxisScale(1, 1000, logBase: 10);
+```
+
+## Comments are slide members
+
+Comments belong to the slide: `slide.AddComment(text, author)` adds a modern comment, `slide.AddClassicComment(text, author)` a classic one, and `Comments` and `ClassicComments` list them.
+
+```csharp
+// Before
+presentation.AddModernComment(slide, author, "Check this");
+var comments = presentation.GetModernComments(slide);
+
+// After
+slide.AddComment("Check this", author);
+var comments = slide.Comments;
+```
+
+## Slide visibility, order and notes
+
+Set `slide.Hidden` instead of calling `Hide()` and `Show()`. `MoveSlide(index, newIndex)` moves a slide in the presentation or a custom show. Speaker notes are `slide.Notes.Text`, and reading it no longer adds an empty notes slide. `PowerPointSignatureReport` is `PowerPointSignatureInfo`.
+
+```csharp
+// Before
+slide.Hide();
+string notes = slide.GetSpeakerNotesText();
+
+// After
+slide.Hidden = true;
+string notes = slide.Notes.Text;
+```
+
+## OLE objects are embedded objects
+
+`PowerPointOleObject` is `PowerPointEmbeddedObject`; the slide methods follow the same name.
+
+```csharp
+// Before
+PowerPointOleObject ole = slide.AddOleObject(path, progId);
+
+// After
+PowerPointEmbeddedObject embedded = slide.AddEmbeddedObject(path, progId);
+```
+
+## Slide shape collections are read-only lists
+
+The typed shape collections on a slide return `IReadOnlyList<T>`. Add and remove shapes through the slide methods.
+
+```csharp
+// Before
+List<PowerPointTable> tables = slide.Tables.ToList();
+
+// After
+IReadOnlyList<PowerPointTable> tables = slide.Tables;
+```
+
+## Reports return JSON instead of saving it
+
+Write `report.ToJson()` wherever it belongs. The HTML capability gallery is internal tooling.
+
+```csharp
+// Before
+report.SaveJson(path);
+
+// After
+File.WriteAllText(path, report.ToJson());
+```
+
+## Preflight limits start with `Max`
+
+Preflight limit options use the `Max` prefix.
+
+```csharp
+// Before
+options.MaximumDecorativeBleed = OfficeLength.Points(12);
+
+// After
+options.MaxDecorativeBleed = OfficeLength.Points(12);
+```
+
+## One `InspectAnimations`
+
+Pass the cancellation token to `InspectAnimations` rather than through the options.
+
+```csharp
+// Before
+slide.InspectAnimations(new PowerPointAnimationInspectionOptions { CancellationToken = token });
+
+// After
+slide.InspectAnimations(cancellationToken: token);
+```
+
+## Text alignment, underline and theme colours use the shared types
+
+Paragraph and cell alignment is `OfficeAlignment`, run underline is `OfficeTextDecorationStyle`, and theme colours are read and written by `OfficeColorRole` as `OfficeColor` (`GetThemeColor` returns `OfficeColor?`). Line spacing is one `OfficeLineSpacing` (multiple or exact). Add a run with `AddText` and set its properties; `ClickAction` and `HoverAction` describe run actions.
+
+| Before | After |
+| --- | --- |
+| `PowerPointThemeColor.Dark1` | `OfficeColorRole.Text` |
+| `PowerPointThemeColor.Light1` | `OfficeColorRole.Background` |
+| `PowerPointThemeColor.Dark2` | `OfficeColorRole.TextMuted` |
+| `PowerPointThemeColor.Light2` | `OfficeColorRole.Background2` |
+| `PowerPointTextAlignment.Justified` | `OfficeAlignment.Justify` |
+| `PowerPointUnderlineStyle.Heavy` | `OfficeTextDecorationStyle.Thick` |
+
+```csharp
+// Before
+paragraph.Alignment = PowerPointTextAlignment.Justified;
+paragraph.LineSpacingMultiplier = 1.2;
+string? accent = presentation.GetThemeColor(PowerPointThemeColor.Accent1);
+
+// After
+paragraph.Alignment = OfficeAlignment.Justify;
+paragraph.LineSpacing = OfficeLineSpacing.Multiple(1.2);
+OfficeColor? accent = presentation.GetThemeColor(OfficeColorRole.Accent1);
+```
+
+## Lists, strikethrough and fields
+
+`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format.
+
+```csharp
+// Before
+paragraph.AddField("1", "slidenum", null, run => run.Bold = true);
+
+// After
+paragraph.AddField("slidenum", "1").Bold = true;
+```
+
+## `AddImage` takes a path, stream or bytes
+
+`AddImage` accepts a path, a stream or bytes and detects the format from the content. Position it with lengths or an `OfficeRect`, and set alt text, title, decorative and hyperlink through `PowerPointImageOptions`. `ReplaceImage(path|Stream|byte[])` swaps the picture and returns it.
+
+```csharp
+// Before
+slide.AddImage(stream, OfficeImageFormat.Png, left, top, width, height);
+picture.UpdateImage(newStream, OfficeImageFormat.Png);
+
+// After
+slide.AddImage(stream, left, top, width, height, new PowerPointImageOptions { AltText = "Logo" });
+picture.ReplaceImage(newStream);
+```
+
+## Picture crop, fit and bytes
+
+`Crop` is an `OfficeImageSourceCrop` property with fractions from 0 to 1; set `OfficeImageSourceCrop.None` to remove it. `ToBytes()` and `OpenRead()` read the stored picture, and `FitToBox(crop)` fits the image into the shape's current box. `PowerPointImage` is sealed.
+
+```csharp
+// Before
+picture.Crop(10, 0, 10, 0);
+byte[] bytes = picture.GetImageBytes();
+
+// After
+picture.Crop = new OfficeImageSourceCrop(0.1, 0, 0.1, 0);
+byte[] bytes = picture.ToBytes();
+```
+
+## Media is a shape with a poster image
+
+`PowerPointMedia` derives from `PowerPointShape`, and `slide.Images` lists pictures only. Read the media with `ToBytes()` or `OpenRead()`, replace it with `ReplaceData(path|Stream|byte[])`, and change the poster frame with `ReplacePosterImage`.
+
+```csharp
+// Before
+byte[] video = media.GetData();
+media.UpdateData(stream);
+
+// After
+byte[] video = media.ToBytes();
+media.ReplaceData(stream);
+```
+
+## Slide background colours and crop
+
+Background colours are `OfficeColor?` and the picture crop is one `OfficeImageSourceCrop` named `ImageCrop`. `GetBackground(maxImageBytes)` limits the picture bytes it reads; 0 reads them all.
+
+```csharp
+// Before
+string? color = slide.GetBackground().Color;
+double left = background.ImageCropLeft;
+
+// After
+OfficeColor? color = slide.GetBackground().Color;
+double left = background.ImageCrop.Left;
+```
+
+## Slide image export
+
+The callback overloads of `ToImages` are gone; use the list it returns or `SaveAsImages`. `ToImagesAsync` and `ToImageAsync` return `OfficeConversionResult<T>`, with the images in `Value` and the diagnostics in `Report`.
+
+```csharp
+// Before
+presentation.ToImages(results.Add, options);
+OfficeImageExportResult image = await slide.ToImageAsync(options);
+
+// After
+results.AddRange(presentation.ToImages(options));
+OfficeImageExportResult image = (await slide.ToImageAsync(options)).Value;
+```
+
+## Design briefs and layout content take `OfficeColor`
+
+Brand accents, palette overrides and the colours of metrics, cards, logos, capability sections and image annotations are `OfficeColor` values instead of hex strings. Use `OfficeColor.Parse("1F4E79")` where the value comes from text.
+
+```csharp
+// Before
+var brief = PowerPointDesignBrief.FromBrand("1F4E79", "q3-review");
+var card = new PowerPointCardContent("Risks", items, "C00000");
+
+// After
+var brief = PowerPointDesignBrief.FromBrand(OfficeColor.Parse("1F4E79"), "q3-review");
+var card = new PowerPointCardContent("Risks", items, OfficeColor.Parse("C00000"));
+```
+
+## Layout and story content use `AltText`
+
+Image assets, layout images and charts, and chart story content name their accessible description `AltText`, like shapes do.
+
+```csharp
+// Before
+string text = asset.AlternativeText;
+
+// After
+string text = asset.AltText;
+```
+
+## `AddTable` takes `PowerPointTableOptions`
+
+`PowerPointTableOptions` derives from `OfficeTableOptions` and adds the position, size, style name or id and the header, total and banding flags. Pass it to any `AddTable`; omitted geometry uses the content frame below the title. Apply a preset with `table.ApplyStyle(preset)` and a named style with `table.ApplyStyle(nameOrId)`, which throws when the presentation has no such style.
+
+```csharp
+// Before
+PowerPointTable table = slide.AddTable(3, 4, "Medium Style 2 - Accent 1", left, top, width, height);
+slide.AddTable(rows, columns, includeHeaders: true, left, top, width, height);
+
+// After
+PowerPointTable table = slide.AddTable(3, 4, new PowerPointTableOptions {
+    Left = left, Top = top, Width = width, Height = height, Style = "Medium Style 2 - Accent 1"
+});
+slide.AddTable(rows, columns, new PowerPointTableOptions { Left = left, Top = top, Width = width, Height = height });
+```
+
+## Table cell spans and sizes
+
+`RowSpan` and `ColumnSpan` report a merged cell; merge a range with `table.MergeCells(...)`. Read sizes from `table.Columns[index].Width` and `table.Rows[index].Height`.
+
+```csharp
+// Before
+(int rows, int columns) span = cell.Merge;
+OfficeLength width = table.GetColumnWidth(0);
+
+// After
+int rows = cell.RowSpan;
+OfficeLength? width = table.Columns[0].Width;
+```
+
+## Master and layout `AddImage` takes an `OfficeRect`
+
+Masters and layouts have one `AddImage` per input, taking the box as an `OfficeRect` and the same `PowerPointImageOptions` as slides. The format is detected from the content.
+
+```csharp
+// Before
+master.AddImage("logo.png", left, top, width, height);
+
+// After
+master.AddImage("logo.png", new OfficeRect(left, top, width, height));
+```
+
+## Background images detect their format
+
+Setting a background image from a stream detects the format from the content, like `AddImage`. A background snapshot returns its image through `ToBytes()` and `OpenRead()`, which return null when the background is not an image.
+
+```csharp
+// Before
+slide.BackgroundImage(stream, OfficeImageFormat.Png);
+byte[]? image = slide.GetBackground().ImageBytes;
+
+// After
+slide.BackgroundImage(stream);
+byte[]? image = slide.GetBackground().ToBytes();
+```
+
+## `RequireAlternativeText` is `RequireAltText`
+
+The option matches the `AltText` property it checks. Behaviour is unchanged.
+
+| Before | After |
+| --- | --- |
+| `RequireAlternativeText` | `RequireAltText` |
+
+```csharp
+// Before
+new PowerPointAccessibilityOptions { RequireAlternativeText = false }
+
+// After
+new PowerPointAccessibilityOptions { RequireAltText = false }
+```
+
+## Shadow and glow take `opacity`
+
+Effect strength is an opacity from 0 to 1, like `FillOpacity` and `StrokeOpacity`. Use `opacity = (100 - transparencyPercent) / 100`; the written markup is unchanged.
+
+```csharp
+// Before
+shape.Shadow(OfficeColor.Black, transparencyPercent: 40);
+shape.Glow(accent, radius, transparencyPercent: 25);
+
+// After
+shape.Shadow(OfficeColor.Black, opacity: 0.6);
+shape.Glow(accent, radius, opacity: 0.75);
+```

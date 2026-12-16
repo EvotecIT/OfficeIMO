@@ -94,3 +94,41 @@ OfficeDocumentReadResult result = diagram.ToOfficeDocumentReadResult(readerOptio
 // After
 OfficeDocumentReadResult result = diagram.ReadDocument(options: options);
 ```
+
+## Reader batch and JSON helpers are one entry point each
+
+Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the result for JSON. `OfficeDocumentReadResult.Parse(json)` reads that JSON back. `ToMarkdown`/`ToMarkdownAsync` on the reader are removed; use `ConvertToMarkdown`.
+
+| Before | After |
+| --- | --- |
+| `reader.ReadDocumentJson(path)` | `reader.ReadDocument(path).ToJson()` |
+| `OfficeDocumentReadResult.Deserialize(json)` | `OfficeDocumentReadResult.Parse(json)` |
+
+## Reader lengths are `Length` and `SourceLength`
+
+The values are unchanged and the JSON property names stay `lengthBytes` and `sourceLengthBytes`.
+
+| Before | After |
+| --- | --- |
+| `asset.LengthBytes` | `asset.Length` |
+
+## Reader asset hashing and naming helpers are internal
+
+Asset file names come from `OfficeDocumentAssetMaterializer.GetFileName(asset)`, and `asset.PayloadHashMatches(out actualHash)` is now a method on `OfficeDocumentAsset`; the hash, naming and dimension helpers were plumbing for the readers.
+
+## Reader format options are `Reader{Format}Options` and own their settings
+
+The TOML, XML and YAML reader options follow the `Reader{Format}Options` naming. Legacy XLS and DOC import settings moved from separate handler parameters to `ReaderExcelOptions.LegacyImport` and `ReaderWordOptions.LegacyImport`, archive traversal to `ReaderArchiveOptions.Traversal`, and EPUB load settings to `ReaderEpubOptions.LoadOptions`. Handler registration methods name their options parameter `options`, and `replaceExisting` defaults to false.
+
+| Before | After |
+| --- | --- |
+| `new TomlReadOptions()` | `new ReaderTomlOptions()` |
+| `AddExcelHandler(excel, legacy)` | `AddExcelHandler(new ReaderExcelOptions { LegacyImport = legacy })` |
+
+## Reader asset payloads are opt-in
+
+`IncludeAssetPayloads` replaces both names and defaults to false, so read results carry asset metadata without the bytes. Set it to true when you need `PayloadBytes`. Image OCR candidates are still emitted; running OCR on them needs `IncludeAssetPayloads = true`, otherwise OCR reports `ocr-asset-payload-missing`.
+
+| Before | After |
+| --- | --- |
+| `new ReaderOptions { IncludeImagePayloads = true }` | `new ReaderOptions { IncludeAssetPayloads = true }` |

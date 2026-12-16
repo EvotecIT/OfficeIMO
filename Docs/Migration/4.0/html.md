@@ -377,3 +377,11 @@ The options passed to `HtmlConversionDocument.Load` and `Parse` are named `HtmlL
 ## HTML selectors, render pages and archives take one optional token
 
 Each is one method with `CancellationToken cancellationToken = default` last. Calls compile unchanged.
+
+## HTML render items use `AltText`
+
+The constructor parameters are `altText` as well.
+
+## `HtmlDocument` is created by the parser
+
+Parse HTML to get a document; the constructor was used only by the parser.

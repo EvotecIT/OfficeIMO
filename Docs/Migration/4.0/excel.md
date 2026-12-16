@@ -507,3 +507,375 @@ using var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { FileCon
 ## Excel inspection, column definitions and pivot materialization take one optional token last
 
 Each is a single method with `CancellationToken cancellationToken = default` last. `MaterializePivotTable(name, options, referenceDate, cancellationToken)` now takes `referenceDate` before the token; calls that passed the token positionally name it.
+
+## Excel 2016 charts are `ExcelChart` objects
+
+Pass `OfficeChartType.Funnel`, `Waterfall`, `BoxWhisker`, `Treemap`, `Sunburst`, `Histogram` or `Pareto` to `AddChart`; the result is an `ExcelChart` whose `IsExcel2016Chart` is true. `ExcelSheet.Charts` and `GetChart` include these charts. Use `At` to move one; the series, axis, label and style members throw `NotSupportedException` for them, and changing an existing chart's layout is no longer offered.
+
+| Before | After |
+| --- | --- |
+| `sheet.ModernCharts` | `sheet.Charts.Where(chart => chart.IsExcel2016Chart)` |
+| `sheet.GetModernChart(name)` | `sheet.GetChart(name)` |
+| `ExcelModernChartType.Funnel` | `OfficeChartType.Funnel` |
+| `modernChart.Placement(row, column, width, height)` | `chart.At(cell)` |
+
+```csharp
+// Before
+ExcelModernChart chart = sheet.AddChart(ExcelModernChartType.Treemap, data);
+
+// After
+ExcelChart chart = sheet.AddChart(OfficeChartType.Treemap, data);
+```
+
+## Funnel, waterfall, histogram and Pareto charts use the Excel 2016 format
+
+These chart types are now written as native Excel 2016 charts. Set `ExcelChartOptions.UseClassicChart` to keep the calculated classic chart that older Excel versions open and the PDF, HTML and image exports draw; `Histogram`, `Funnel` and `Waterfall` settings apply to that classic chart.
+
+```csharp
+// Before
+sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { Histogram = { BinCount = 3 } });
+
+// After
+sheet.AddChart(OfficeChartType.Histogram, data, new ExcelChartOptions { UseClassicChart = true, Histogram = { BinCount = 3 } });
+```
+
+## Chart series indexes are zero-based plot positions
+
+A series index is the series' zero-based position in plot order, the order Excel draws and lists them. It no longer matches the native `c:idx` value, which differs from the position in charts saved by Excel and other tools. Point indexes are `int`.
+
+## Chart data labels take one `OfficeChartDataLabelTemplate`
+
+Put the shown values, position, number format, separator, leader lines, text and box settings in one `OfficeChartDataLabelTemplate`; properties left null keep the chart's current setting. Series can be chosen by index or by name, and a point index labels one point. Callouts are value labels with a position and leader lines.
+
+```csharp
+// Before
+chart.SetSeriesDataLabels(0, showValue: true).SetSeriesDataLabelTextStyle(0, fontSize: OfficeLength.Points(9), bold: true);
+
+// After
+chart.SetSeriesDataLabels(0, new OfficeChartDataLabelTemplate { ShowValue = true, FontSize = OfficeLength.Points(9), Bold = true });
+```
+
+## `SetSeriesMarkerByName` is a `SetSeriesMarker` overload
+
+Pass the series name to `SetSeriesMarker`.
+
+| Before | After |
+| --- | --- |
+| `SetSeriesMarkerByName(name, …)` | `SetSeriesMarker(name, …)` |
+
+## Point colours use `SetDataPointStyle`
+
+Describe the point's fill and outline with `OfficeChartPointStyle`; null restores the series colours. The style replaces the point's previous overrides.
+
+```csharp
+// Before
+chart.SetDataPointColor(0, 2, fillColor: OfficeColor.Parse("C00000"));
+
+// After
+chart.SetDataPointStyle(0, 2, new OfficeChartPointStyle(OfficeColor.Parse("C00000")));
+```
+
+## Trendlines take an `OfficeChartTrendline`
+
+Build the trendline with `OfficeChartTrendline` (forecast periods are its `Forward` and `Backward`); pass null to remove the series' trendlines.
+
+```csharp
+// Before
+chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, displayEquation: true);
+chart.ClearSeriesTrendline(1);
+
+// After
+chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true));
+chart.SetSeriesTrendline(1, null);
+```
+
+## `ExcelChartInfo` and `TryGetSnapshot` are internal
+
+`TryGetOfficeSnapshot` returns the chart's data and presentation as the shared `OfficeChartSnapshot`; its `Data` replaces `TryGetData`.
+
+## Chart alternative text and the decorative flag are properties
+
+Set `AltText`, `AltTextTitle` or `Decorative`; the fluent `AltText`, `AltTextTitle` and `Decorative` methods set the same properties.
+
+| Before | After |
+| --- | --- |
+| `chart.Decorative()` | `chart.Decorative = true` |
+| `chart.IsDecorative` | `chart.Decorative` |
+| `chart.AltText(description, title)` | `chart.AltText(description).AltTextTitle(title)` |
+
+## `ApplyStylePreset` takes an `ExcelChartStylePreset`
+
+Pass `new ExcelChartStylePreset(styleId, colorStyleId)`, or nothing for the default style.
+
+| Before | After |
+| --- | --- |
+| `chart.ApplyStylePreset(251, 10)` | `chart.ApplyStylePreset(new ExcelChartStylePreset(251, 10))` |
+
+## Report chart helpers are `AddDashboardChart` presets
+
+Pick the look with `ExcelDashboardChartOptions.Preset`. `ExcelDashboardChartOptions` now derives from `ExcelChartOptions`, which is no longer sealed, so placement, size, title, cache and accessibility settings are the chart options' own.
+
+| Before | After |
+| --- | --- |
+| `AddRevenueTrendChart` | `Preset = ExcelDashboardChartPreset.Trend` |
+| `AddStatusBreakdownChart` | `Preset = ExcelDashboardChartPreset.StatusBreakdown` |
+| `AddTopNBarChart` | `Preset = ExcelDashboardChartPreset.TopItems` |
+| `AddVarianceColumnChart` | `Preset = ExcelDashboardChartPreset.Comparison` |
+| `AddKpiScorecardChart` | `Preset = ExcelDashboardChartPreset.KpiScorecard` |
+| `AddContributionChart` | `Preset = ExcelDashboardChartPreset.Contribution` |
+| `AddVarianceWaterfallChart` | `Preset = ExcelDashboardChartPreset.VarianceBridge` |
+
+```csharp
+// Before
+sheet.AddRevenueTrendChart("A1:B5", row: 1, column: 5, title: "Revenue");
+
+// After
+sheet.AddDashboardChart(new ExcelDashboardChartOptions { Preset = ExcelDashboardChartPreset.Trend, Range = "A1:B5", Row = 1, Column = 5, Title = "Revenue" });
+```
+
+## `ExcelDashboardOptions.AddChart` is `IncludeChart`
+
+The flag is named for what it controls.
+
+| Before | After |
+| --- | --- |
+| `AddChart = false` | `IncludeChart = false` |
+
+## `ExcelChart.ToImageAsync` returns the image with its report
+
+Read the image from `Value` and the conversion report from `Report`; the report is no longer passed to `OnReport`.
+
+```csharp
+// Before
+OfficeImageExportResult image = await chart.ToImageAsync();
+
+// After
+OfficeImageExportResult image = (await chart.ToImageAsync()).Value;
+```
+
+## Formula analysis merges into `InspectFormulas`
+
+`InspectFormulas` returns one report that also lists each formula's `Functions` and `References` and flags `IsVolatile` and `HasExternalReference`, with totals for each. `AnalyzeFormulas`, `ExcelFormulaAnalysisReport` and `ExcelFormulaInfo` are removed.
+
+```csharp
+// Before
+var report = document.AnalyzeFormulas();
+
+// After
+var report = document.InspectFormulas();
+```
+
+## Named range reads
+
+`ExcelDocument.GetNamedRanges(scope, includeBuiltIn, includeHidden)` and `ExcelSheet.GetNamedRanges(includeBuiltIn, includeHidden)` return `ExcelNamedRangeInfo` items, replacing `GetAllNamedRanges` and `ListNamedRanges`. `ExcelNamedRangeInfo.BuiltIn` is now `IsBuiltIn`.
+
+## One set of workbook inspection types
+
+`ExcelWorkbookInfo` and `ExcelWorksheetInfo` hold the same `...Info` types the live API returns (tables, named ranges, validations, filters), so the duplicate snapshot types are removed. `ExcelWorksheetInfo.AutoFilters` lists every filter. `ExcelCellStyleInfo.FillGradientStops` is a list of `OfficeGradientStop`.
+
+## Values read by workbook inspection
+
+Validation `Type` keeps Excel's spelling instead of lower case, a table without the header attribute reports `HasHeaderRow = true` as Excel does, and `TotalsRowShown` comes from the table's totals row count.
+
+## `SetNamedRange` is one method
+
+Call `SetNamedRange(name, range, save, hidden, validationMode)`; the overloads that differed only in which of these they took are removed.
+
+## Find and replace
+
+`ExcelSheet.ReplaceAll(text, replacement, OfficeTextSearchOptions?)` and the new `ExcelDocument.ReplaceAll` return the number of replacements. Set `MatchCase = false` in the options instead of calling `ReplaceIgnoreCase`.
+
+```csharp
+// Before
+sheet.ReplaceIgnoreCase("draft", "final");
+
+// After
+int count = sheet.ReplaceAll("draft", "final", new OfficeTextSearchOptions { MatchCase = false });
+```
+
+## Remote workbook settings
+
+The HTTP settings of `ExcelHttpLoadOptions` move into `Remote`, an `OfficeRemoteLoadOptions` shared with the other formats. Defaults: 100 MiB, 100 seconds, 10 redirects.
+
+## Excel load limits
+
+`MaxInputBytes` is a `long` that is never null (default 512 MiB) and also limits XLSB packages, so `MaxPackageBytes` is removed. `MaxLegacyInputBytes` still caps binary XLS and XML Spreadsheet 2003 input.
+
+## Excel loading reports or refuses lossy imports
+
+`ExcelLoadOptions.LossPolicy` decides what happens when a converted input loses content on load. The default, `OfficeLossPolicy.Report`, loads the workbook and lists the loss in the load report; `OfficeLossPolicy.Fail` refuses the load with `OfficeConversionException`.
+
+## Cancellation for data readers and tables
+
+`OpenReader`, `CreateDataReader` and `AddTable` take `CancellationToken cancellationToken = default` as their last argument. `ExcelReaderOptions.CancellationToken` and `ExcelTableOptions.CancellationToken` are removed.
+
+```csharp
+// Before
+using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { CancellationToken = token });
+
+// After
+using var reader = ExcelDocument.OpenReader(path, cancellationToken: token);
+```
+
+## Worksheet image properties
+
+Image settings are properties: `AltText`, `AltTextTitle` and `Decorative` (setting alternative text clears `Decorative`), `LockAspectRatio`, `Width` and `Height`, `Crop` (an `OfficeImageSourceCrop`), `Rotation`, `HorizontalFlip` and `VerticalFlip`. `Length` and `OpenRead()` read the embedded picture. `ExcelImageOptions` uses the same names; `ContentType` and `LeaveOpen` are removed because the format is detected and streams stay open. Image bytes added without a size use the picture's own size, as files and streams already did.
+
+| Before | After |
+| --- | --- |
+| `image.Description` | `image.AltText` |
+| `image.Title` | `image.AltTextTitle` |
+| `image.IsDecorative` | `image.Decorative` |
+| `image.Decorative()` | `image.Decorative = true` |
+| `image.IsAspectRatioLocked` | `image.LockAspectRatio` |
+| `image.CropLeftRatio` | `image.Crop.Left` |
+| `image.RotationDegrees` | `image.Rotation` |
+| `image.FlipHorizontal` | `image.HorizontalFlip` |
+| `image.FlipVertical` | `image.VerticalFlip` |
+
+## Replacing images detects the format
+
+`ExcelImage.ReplaceImage(bytes)` and the header and footer `SetImage` read the picture format from the bytes; the content type argument is removed. `SetImageFromUrlAsync` is now `SetImageAsync(Uri, width, height, OfficeRemoteLoadOptions?, cancellationToken)`.
+
+## Typed cell style read-back
+
+`ExcelCellStyleInfo` returns typed values: `FontColor`, `FillColor` and the pattern and gradient colours are `OfficeColor?`, `FillPatternType` is `ExcelPatternType?`, `HorizontalAlignment` and `VerticalAlignment` are the Excel alignment enums, `FontName` is `FontFamily`, `TextIndent` is `Indent` and `VerticalTextAlignment` is `Baseline`. `ExcelBorderSideInfo.Color` and `ExcelWorksheetInfo.TabColor` are `OfficeColor?`; the ARGB strings are removed.
+
+```csharp
+// Before
+string? argb = style.FontColorArgb;
+
+// After
+OfficeColor? color = style.FontColor;
+```
+
+## Underline and baseline use the shared enums
+
+`ExcelUnderlineStyle` is replaced by `OfficeTextDecorationStyle` (Excel supports `Single`, `Double`, `SingleAccounting` and `DoubleAccounting`; other values throw `NotSupportedException`), and `ExcelVerticalTextAlignment` by `OfficeTextBaseline`.
+
+| Before | After |
+| --- | --- |
+| `ExcelUnderlineStyle.Single` | `OfficeTextDecorationStyle.Single` |
+| `ExcelVerticalTextAlignment.Superscript` | `OfficeTextBaseline.Superscript` |
+| `ExcelVerticalTextAlignment.Baseline` | `OfficeTextBaseline.Normal` |
+
+## Cell and range formatting properties
+
+`ExcelCell` and `ExcelRange` expose `NumberFormat`, `Bold`, `Italic`, `Underline`, `UnderlineStyle`, `Strikethrough`, `Baseline`, `FontFamily`, `FontSize`, `FontColor`, `HorizontalAlignment`, `VerticalAlignment`, `WrapText`, `ShrinkToFit`, `TextRotation`, `Indent`, `Locked` and `FormulaHidden` as properties; reading a range returns its first cell. The fluent methods keep these names. `cell.Color(...)` is now `cell.FontColor(...)` and `cell.Underline(style)` is `cell.UnderlineStyle(style)`.
+
+| Before | After |
+| --- | --- |
+| `cell.Color(...)` | `cell.FontColor(color)` |
+| `cell.Underline(style)` | `cell.UnderlineStyle(style)` |
+
+```csharp
+// Before
+sheet.Range("A1:C1").Bold().Color(OfficeColor.Red);
+
+// After
+var header = sheet.Range("A1:C1");
+header.Bold = true;
+header.FontColor = OfficeColor.Red;
+```
+
+## Row heights are lengths
+
+`RowHeight`, `DefaultRowHeight` and `ExcelRowLayoutOptions.Height` take `OfficeLength` (points) instead of `ExcelColumnWidth`. `ExcelSheet.DefaultRowHeight` and `ExcelRowInfo.Height` read back an `OfficeLength?`.
+
+```csharp
+// Before
+sheet.RowHeight(1, ExcelColumnWidth.Points(30));
+
+// After
+sheet.RowHeight(1, OfficeLength.Points(30));
+```
+
+## Tables are edited through `ExcelTable`
+
+`ExcelTable` has settable `Style`, `ShowFirstColumn`, `ShowLastColumn`, `ShowRowStripes` and `ShowColumnStripes`, reads `Name`, `HasHeaderRow`, `HasTotalsRow` and `Columns`, and `Remove()` deletes the table. The sheet methods that took a table name (`SetTableTotals`, `ClearTableTotals`, `GetTableRange`, `RenameTable`, `SetTableSchema`, `ResizeTable`) and `ExcelRange.CreateTable` are removed; add tables with `ExcelSheet.AddTable`.
+
+## Default table style
+
+Tables added without a style use `TableStyleMedium2`, Excel's own default, instead of `TableStyleMedium9`. Pass the style to keep the earlier look.
+
+## Active sheet
+
+Read or set `ExcelDocument.ActiveSheet` or `ActiveSheetIndex`.
+
+```csharp
+// Before
+document.SetActiveWorksheet("Summary");
+
+// After
+document.ActiveSheet = document.GetSheet("Summary");
+```
+
+## Sheet copy, import, move and merge
+
+Sheet operations take the `ExcelSheet` and use the `Sheet` noun: `DuplicateSheet`, `ImportSheet`, `MoveSheet`, `MergeSheets` and `CompareSheets`. The options and result types are `ExcelSheetImportOptions`, `ExcelSheetMergeOptions` and `ExcelSheetMergeResult`. `RemoveSheet` returns whether a sheet was removed.
+
+| Before | After |
+| --- | --- |
+| `document.CopyWorksheet("Data", ...)` | `document.DuplicateSheet(document.GetSheet("Data"), "Data copy")` |
+| `document.MoveSheet("Data", 0)` | `document.MoveSheet(sheet, 0)` |
+
+## Hyperlinks
+
+`SetHyperlink(cell, Uri, ExcelHyperlinkOptions?)` and `SetInternalLink(cell, targetSheet, targetA1, options?)` replace the string overloads; `Display`, `Tooltip`, `Style` and `KeepCellValue` move into `ExcelHyperlinkOptions`. `RemoveHyperlink` removes a link. `SetHyperlinkReference`, `SetHyperlinkSmart`, `SetHyperlinkHost` and `LinkCellsToInternalSheets` are removed.
+
+```csharp
+// Before
+sheet.SetHyperlink("A1", "https://example.com", "Docs");
+
+// After
+sheet.SetHyperlink("A1", new Uri("https://example.com"), new ExcelHyperlinkOptions { Display = "Docs" });
+```
+
+## Comments
+
+`AddComment(cell, text, author, initials)` and `AddComment(cell, runs, author, initials)` replace `SetComment` and `SetCommentRichText` and return the live `ExcelComment`, whose `Text`, `RichTextRuns` and `Author` can be changed and whose `Remove()` deletes it. The author defaults to `OfficeIMO` when omitted. `GetComments` and `FindComments` still list `ExcelCommentInfo` records.
+
+## Header, footer and margin names
+
+`DifferentOddEven` is `DifferentOddAndEvenPages`, and the header and footer margins are `HeaderDistance` and `FooterDistance`.
+
+## Workbook and table protection
+
+`UnprotectWorkbook(ExcelWorkbookProtectionOptions?)` removes all protection when called without options and otherwise only the parts the options select. `ProtectTableEditing` is removed; call `Protect(ExcelSheetProtectionOptions.TableEditing(password))`.
+
+## Drawing collections
+
+`ExcelSheet.Shapes`, `Connectors`, `Images` and `TopLevelDrawings` return read-only lists. Use `Add...` and `Remove()` to change them.
+
+## Shape, connector and group names
+
+Shapes and connectors use the shared drawing names: `ShapeType` (was `Preset`), `AltText` and `AltTextTitle` (were `Description` and `Title`), `StrokeColor`, `StrokeWidth` and `StrokeDashStyle` (were `Outline...` on shapes and `Line...` and `DashStyle` on connectors), `HasStroke`, `Rotation`, and `StartSite` and `EndSite` for connection sites. `ExcelConnectorKind` is `OfficeConnectorKind`, `ExcelImagePlacement` is `ExcelDrawingPlacement`, `GroupDrawings` is `GroupShapes`, and `ExcelShapeOptions.TextRuns` is a read-only list. Shapes also gain `HorizontalFlip`, `VerticalFlip` and `TextDirection`.
+
+| Before | After |
+| --- | --- |
+| `options.Preset` | `options.ShapeType` |
+| `options.OutlineColor` | `options.StrokeColor` |
+| `connector.LineWidth` | `connector.StrokeWidth` |
+| `options.StartConnectionSite` | `options.StartSite` |
+| `shape.Description` | `shape.AltText` |
+| `shape.RotationDegrees` | `shape.Rotation` |
+
+## Worksheet and range images return their report
+
+`ToImageAsync` and `ToImagesAsync` on `ExcelRange`, `ExcelSheet` and `ExcelDocument` return `OfficeConversionResult<...>`: read the image from `Value` and the report from `Report`. The report is no longer passed to `OnReport`.
+
+```csharp
+// Before
+OfficeImageExportResult image = await sheet.ToImageAsync();
+
+// After
+OfficeImageExportResult image = (await sheet.ToImageAsync()).Value;
+```
+
+## `RequireAlternativeText` is `RequireAltText`
+
+The accessibility option matches the `AltText` name used by pictures, charts and shapes, and PowerPoint's option of the same name.
+
+| Before | After |
+| --- | --- |
+| `new ExcelAccessibilityOptions { RequireAlternativeText = false }` | `new ExcelAccessibilityOptions { RequireAltText = false }` |

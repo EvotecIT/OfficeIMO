@@ -25,20 +25,20 @@ OfficeColor color = OfficeColor.Parse("#336699", OfficeColorSyntax.Hex);
 
 ## Image codecs and format helpers are internal
 
-The individual codecs, renderers and format helpers are internal; use the format entry point instead. Format settings for the raster encoder go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`.
+The individual codecs, renderers and format helpers are internal; use the format entry point instead. Raster images load and save through `OfficeRasterImage` and `OfficeRasterFrames`, and format settings for saving go in `OfficeRasterEncodingOptions.Png`, `Jpeg`, `Tiff` and `Webp`.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `OfficePngReader` | `OfficeRasterImageDecoder.Decode(...)` | Or `DecodeFrames(...)`. |
-| `OfficeJpegCodec` | `OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)` | Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`. |
-| `OfficeWebpCodec` | `OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)` | Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`. |
-| `OfficeTiffCodec` | `OfficeRasterImageDecoder.Decode(...), OfficeRasterImageEncoder.Encode(...)` | Read with `Decode(...)` or `DecodeFrames(...)`, write with `Encode(...)` or `EncodeTo(...)`. A TIFF page is `OfficeRasterDecodeOptions.FrameIndex`. |
+| `OfficePngReader` | `OfficeRasterImage.Load(...)` | Or `OfficeRasterFrames.Load(...)` for every frame. |
+| `OfficeJpegCodec` | `OfficeRasterImage.Load(...), image.Save(...)` | Read with `OfficeRasterImage.Load(...)` or `OfficeRasterFrames.Load(...)`, write with `image.Save(...)` or `image.ToBytes(...)`. |
+| `OfficeWebpCodec` | `OfficeRasterImage.Load(...), image.Save(...)` | Read with `OfficeRasterImage.Load(...)` or `OfficeRasterFrames.Load(...)`, write with `image.Save(...)` or `image.ToBytes(...)`. |
+| `OfficeTiffCodec` | `OfficeRasterImage.Load(...), image.Save(...)` | Read with `OfficeRasterImage.Load(...)` or `OfficeRasterFrames.Load(...)`, write with `image.Save(...)` or `image.ToBytes(...)`. A TIFF page is `OfficeRasterDecodeOptions.FrameIndex`. |
 | `OfficeJpegDecodeOptions` | `OfficeRasterDecodeOptions` |  |
 | `OfficeJpegDecodeOptions.HighQualityChroma` | `OfficeRasterDecodeOptions.JpegHighQualityChroma` |  |
 | `OfficeJpegDecodeOptions.AllowTruncated` | `OfficeRasterDecodeOptions.JpegAllowTruncatedData` |  |
 | `OfficeJpegDecodeOptions.IgnoreExifOrientation` | `OfficeRasterDecodeOptions.ApplyExifOrientation` | The meaning is inverted: `IgnoreExifOrientation = true` becomes `ApplyExifOrientation = false`. |
-| `OfficeTiffCodec.EncodePages(...)` | `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Tiff, options)` |  |
-| `OfficeIconEncoder.Encode(...)` | `OfficeRasterImageEncoder.EncodeFrames(images, OfficeImageExportFormat.Icon, options)` |  |
+| `OfficeTiffCodec.EncodePages(...)` | `new OfficeRasterFrames(frames).Save(stream, OfficeImageExportFormat.Tiff, options)` |  |
+| `OfficeIconEncoder.Encode(...)` | `new OfficeRasterFrames(frames).Save(stream, OfficeImageExportFormat.Icon, options)` |  |
 | `OfficeDrawingRasterRenderer.Render(drawing, ...)` | `drawing.ToRasterImage(options)` |  |
 | `ToPng(...)` | `drawing.ToImage(OfficeImageExportFormat.Png).Bytes` |  |
 | `OfficeRasterCanvas` | `OfficeDrawing` | Build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. The same applies to the other renderers below. |
@@ -61,7 +61,7 @@ The individual codecs, renderers and format helpers are internal; use the format
 | `OfficeTextIntegrityInspector.Inspect(...)` | `OfficeTextIntegrityReview.Inspect(...).Report` |  |
 | `HtmlCssTokenizer.Tokenize(...)` | `HtmlCssSyntaxParser.ParseStyleSheet(...).Tokens` |  |
 | `LatexTokenizer.Tokenize(...)` | `LatexDocument.Parse(...).Tokens` |  |
-| `MarkdownTranscriptPreparation` | `MarkdownRendererPresets.CreateIntelligenceXTranscript(...)` | Or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`. |
+| `MarkdownTranscriptPreparation` | `IntelligenceXMarkdownRenderer.CreateTranscript(...)` | Or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`. |
 | `OneNotePageTraversal.Flatten(...)` | `notebook.GetPageReferences()` | Or `section.GetPageReferences()`. |
 
 ## Drawing shapes
@@ -88,7 +88,7 @@ The methods work on every image export options type and keep the same arguments.
 
 ## Shared legacy import types move to `OfficeIMO.Legacy`
 
-Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherwise unchanged.
+Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix. `LegacyImportLimits.MaxInputBytes` and `MaxResourceBytes` are now `long`, like `MaxInputBytes` on the load options.
 
 | Before | After |
 | --- | --- |
@@ -96,6 +96,14 @@ Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherw
 | `OfficeLegacyInertContentKind` | `LegacyInertContentKind` |
 | `OfficeLegacyImportLimits` | `LegacyImportLimits` |
 | `OfficeLegacyImportReport` | `LegacyImportReport` |
+
+## The legacy input limit is `MaxInputBytes` on the import and load options
+
+Set the source size limit with `MaxInputBytes` on the options instead of on their nested `Limits`: `new WordProcessorImportOptions { Limits = new LegacyImportLimits { MaxInputBytes = 1_000_000 } }` becomes `new WordProcessorImportOptions { MaxInputBytes = 1_000_000 }`. The same applies to `SpreadsheetImportOptions` and `CrystalReportLoadOptions`. Publisher already read only `PublisherLoadOptions.MaxInputBytes`. `LegacyImportLimits` keeps the text, record, item, stream and image limits.
+
+| Before | After |
+| --- | --- |
+| `Limits = new LegacyImportLimits { MaxInputBytes = 1_000_000 }` | `MaxInputBytes = 1_000_000` |
 
 ## Text and cell vertical alignment
 
@@ -115,7 +123,7 @@ Word table cells, PowerPoint text, RTF table cells, PDF text boxes, stamps and t
 
 ## Core drawing, image and text helpers take one optional cancellation token
 
-Each method that had an overload without a token and one with it is now a single method with `CancellationToken cancellationToken = default` last. `ToSvg` and `ToSvgBytes` are one method each with optional `scale`, `sizeUnit`, `imageCodec` and `resourceIdPrefix`; `OfficeRasterResampler.Resize` takes optional `mode` and `colorSpace`. Calls without a token compile unchanged; `OfficeImageExportResult.Save(path, fileConflict)` also accepts a token now.
+Each method that had an overload without a token and one with it is now a single method with `CancellationToken cancellationToken = default` last. `ToSvg` and `ToSvgBytes` are one method each with optional `scale`, `sizeUnit`, `imageCodec` and `resourceIdPrefix`; Calls without a token compile unchanged; `OfficeImageExportResult.Save(path, fileConflict)` also accepts a token now.
 
 ## Core image methods take the token last
 
@@ -124,9 +132,6 @@ The cancellation token is the last parameter, after `out` and optional arguments
 | Before | After |
 | --- | --- |
 | `OfficeImageReader.TryValidateContent(data, fileName, cancellationToken, out info)` | `OfficeImageReader.TryValidateContent(data, fileName, out info, cancellationToken)` |
-| `OfficePngWriter.Encode(image, cancellationToken, compression)` | `OfficePngWriter.Encode(image, compression, cancellationToken)` |
-| `OfficePngWriter.EncodeTo(image, stream, cancellationToken, compression)` | `OfficePngWriter.EncodeTo(image, stream, compression, cancellationToken)` |
-| `frames.Resize(options, cancellationToken, additionalRetainedBytes)` | `frames.Resize(options, additionalRetainedBytes, cancellationToken)` |
 | `frames.Transform(transform, outputSize, cancellationToken, additionalRetainedBytes)` | `frames.Transform(transform, outputSize, additionalRetainedBytes, cancellationToken)` |
 
 ## Provenance providers receive the cancellation token
@@ -253,7 +258,7 @@ Drawing images and links use the accessibility names of the document engines. Im
 
 ## `OfficeImagePngConverter` is internal
 
-Export or convert to `OfficeImageExportFormat.Png` through the format's image export, or write raw pixels with `OfficePngWriter`, the PNG codec.
+Export or convert to `OfficeImageExportFormat.Png` through the format's image export, or load the image with `OfficeRasterImage.Load` and write it with `image.ToBytes(OfficeImageExportFormat.Png)`.
 
 ## AI image and document payload names
 
@@ -405,17 +410,20 @@ byte[] svg = drawing.ToImage(new OfficeImageExportOptions {
 }).Bytes;
 ```
 
-## `OfficeRasterImageDecoder` has one shape per operation
+## Raster images load through `OfficeRasterImage.Load`
 
-`Decode(bytes|stream, options = null, cancellationToken = default)`, `DecodeFrames(...)`, `TryDecode(bytes|stream, out image, options = null, cancellationToken = default)` and `TryDecodeFrames(bytes|stream, out frames, options = null, cancellationToken = default)` are the decode methods. The overloads with `out OfficeRasterDecodeInfo` are gone: a decoded image or frame set carries its evidence in `DecodeInfo`, and `Decode` reports a failure as `OfficeRasterDecodeException` (with `DecodeInfo`) when no codec can read the format, otherwise `InvalidDataException`. The `maxFrames` argument is `OfficeRasterDecodeOptions.MaxFrames` (1 to 4096, default 256). `TryDecodeRgba32` and `ReadEncodedBytes` are internal; use `TryDecode` and `OfficeRasterImage.GetPixels()`.
+`OfficeRasterImageDecoder` is internal. `OfficeRasterImage.Load(path|stream|bytes, options = null, cancellationToken = default)`, `LoadAsync(path|stream, ...)` and `TryLoad(bytes, out image, options = null, cancellationToken = default)` load one frame or page; `OfficeRasterFrames.Load`, `LoadAsync` and `TryLoad` load all of them. The overloads with `out OfficeRasterDecodeInfo` are gone: a loaded image or frame set carries its evidence in `DecodeInfo`, and `Load` reports a failure as `OfficeRasterDecodeException` (with `DecodeInfo`) when no codec can read the format, otherwise `InvalidDataException`. The `maxFrames` argument is `OfficeRasterDecodeOptions.MaxFrames` (1 to 4096, default 256). `TryDecodeRgba32` and `ReadEncodedBytes` are gone; use `TryLoad` and `CopyPixels`, `GetPixelRow` or `GetPixels()`.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `OfficeRasterImageDecoder.TryDecode(bytes, options, out image)` | `OfficeRasterImageDecoder.TryDecode(bytes, out image, options)` |  |
-| `OfficeRasterImageDecoder.TryDecode(bytes, options, out image, out info)` | `OfficeRasterImageDecoder.TryDecode(bytes, out image, options)` | Read `image.DecodeInfo` on success; call `Decode` to get the failure reason as an exception. |
-| `OfficeRasterImageDecoder.Decode(bytes, options, out info)` | `OfficeRasterImageDecoder.Decode(bytes, options).DecodeInfo` |  |
-| `OfficeRasterImageDecoder.DecodeFrames(bytes, options, maxFrames: 8)` | `OfficeRasterImageDecoder.DecodeFrames(bytes, new OfficeRasterDecodeOptions { MaxFrames = 8 })` |  |
-| `OfficeRasterImageDecoder.TryDecodeFrames(bytes, options, out frames, out info, maxFrames)` | `OfficeRasterImageDecoder.TryDecodeFrames(bytes, out frames, options)` |  |
+| `OfficeRasterImageDecoder.Decode(bytes, options)` | `OfficeRasterImage.Load(bytes, options)` |  |
+| `OfficeRasterImageDecoder.Decode(stream, options)` | `OfficeRasterImage.Load(stream, options)` |  |
+| `OfficeRasterImageDecoder.TryDecode(bytes, options, out image)` | `OfficeRasterImage.TryLoad(bytes, out image, options)` |  |
+| `OfficeRasterImageDecoder.TryDecode(bytes, options, out image, out info)` | `OfficeRasterImage.TryLoad(bytes, out image, options)` | Read `image.DecodeInfo` on success; call `Load` to get the failure reason as an exception. |
+| `OfficeRasterImageDecoder.Decode(bytes, options, out info)` | `OfficeRasterImage.Load(bytes, options).DecodeInfo` |  |
+| `OfficeRasterImageDecoder.DecodeFrames(bytes, options, maxFrames: 8)` | `OfficeRasterFrames.Load(bytes, new OfficeRasterDecodeOptions { MaxFrames = 8 })` |  |
+| `OfficeRasterImageDecoder.TryDecodeFrames(bytes, options, out frames, out info, maxFrames)` | `OfficeRasterFrames.TryLoad(bytes, out frames, options)` |  |
+| `OfficeRasterImageDecoder.TryDecodeRgba32(bytes, out pixels, out width, out height)` | `OfficeRasterImage.TryLoad(bytes, out image)` | Then `image.GetPixels()`, `CopyPixels(span)` or `GetPixelRow(y)`. |
 
 ```csharp
 // Before
@@ -424,7 +432,7 @@ if (!OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions { C
     throw new NotSupportedException(info.Diagnostic);
 
 // After
-OfficeRasterImage image = OfficeRasterImageDecoder.Decode(bytes, cancellationToken: token);
+OfficeRasterImage image = OfficeRasterImage.Load(bytes, cancellationToken: token);
 OfficeImageFormat format = image.DecodeInfo!.Format;
 ```
 
@@ -448,11 +456,11 @@ if (OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing) && drawing!.
 
 ## Image decoding, SVG reading and optimization take the cancellation token as an argument
 
-The options no longer hold a token. Pass it as the last argument of the call that uses them: `OfficeRasterImageDecoder` methods, `OfficeSvgDrawingReader.TryRead`, `IsWithinSafetyLimits`, `InspectContentSafety` and `RemoveSelectedContent`, `OfficeImageOptimizer.Optimize(bytes, request, fileName, cancellationToken)`, `OfficeImageReader.NormalizeForEmbedding`, `OfficeImagePngConverter.TryConvertToPng(bytes, options, out png, out info, cancellationToken)` and `OfficeRasterContainerInspector.TryInspect`.
+The options no longer hold a token. Pass it as the last argument of the call that uses them: `OfficeRasterImage.Load` and `TryLoad`, `OfficeSvgDrawingReader.TryRead`, `IsWithinSafetyLimits`, `InspectContentSafety` and `RemoveSelectedContent`, `OfficeImageOptimizer.Optimize(bytes, request, fileName, cancellationToken)`, `OfficeImageReader.NormalizeForEmbedding`, `OfficeImagePngConverter.TryConvertToPng(bytes, options, out png, out info, cancellationToken)` and `OfficeRasterImage.TryInspect`.
 
 | Before | After |
 | --- | --- |
-| `new OfficeRasterDecodeOptions { CancellationToken = token }` | `OfficeRasterImageDecoder.Decode(bytes, options, token)` |
+| `new OfficeRasterDecodeOptions { CancellationToken = token }` | `OfficeRasterImage.Load(bytes, options, token)` |
 | `new OfficeImageOptimizationRequest(width, height) { CancellationToken = token }` | `OfficeImageOptimizer.Optimize(bytes, request, fileName, token)` |
 
 ```csharp
@@ -465,17 +473,18 @@ var result = OfficeImageOptimizer.Optimize(bytes,
     new OfficeImageOptimizationRequest(800, 600), cancellationToken: token);
 ```
 
-## `OfficeRasterImageEncoder` reads its output ceiling and metadata from the options
+## Raster images save through `OfficeRasterImage.Save`, with the output limit and metadata on the options
 
-`Encode(image, format, options = null, cancellationToken = default)` returns the bytes, `EncodeTo(image, format, Stream|IBufferWriter<byte>, options = null, cancellationToken = default)` writes them (the buffer-writer overload is .NET only) and `EncodeFrames(images, format, options = null, cancellationToken = default)` writes TIFF pages or icon entries. The `maxEncodedBytes` argument is `OfficeRasterEncodingOptions.MaxEncodedBytes` (default 128 MiB). `EncodeWithMetadata` and `OfficeRasterEncodingResult` are gone: set `OfficeRasterEncodingOptions.Metadata`, and set `RequireMetadataPreservation` to make encoding throw where the result's `RequireMetadataPreservation()` did. `ApplyForEncoding` is internal; use `OfficeImageMetadata.Apply` on bytes that are already encoded. Image exports write their own metadata, so `OfficeImageExportOptions.RasterEncoding.Metadata` must stay null.
+`OfficeRasterImageEncoder` is internal. `image.ToBytes(format, options = null, cancellationToken = default)` returns the bytes, `image.Save(path, options = null, cancellationToken = default)` picks the format from the file extension, `image.Save(stream, format, options = null, cancellationToken = default)` writes to a stream, and `SaveAsync` does both asynchronously. `OfficeRasterFrames.Save` and `ToBytes` write TIFF pages or icon entries. SVG, or an extension without a raster encoder, throws `NotSupportedException`. The `maxEncodedBytes` argument is `OfficeRasterEncodingOptions.MaxEncodedBytes` (default 128 MiB). `EncodeWithMetadata` and `OfficeRasterEncodingResult` are gone: set `OfficeRasterEncodingOptions.Metadata` (for example to the loaded image's `Metadata`), and set `RequireMetadataPreservation` to make encoding throw where the result's `RequireMetadataPreservation()` did. The `IBufferWriter<byte>` overload is gone; write to a stream. `ApplyForEncoding` is internal; use `OfficeImageMetadata.Apply` on bytes that are already encoded. Image exports write their own metadata, so `OfficeImageExportOptions.RasterEncoding.Metadata` must stay null.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `OfficeRasterImageEncoder.Encode(image, format, options, maxEncodedBytes, cancellationToken)` | `OfficeRasterImageEncoder.Encode(image, format, new OfficeRasterEncodingOptions { MaxEncodedBytes = maxEncodedBytes }, cancellationToken)` |  |
-| `OfficeRasterImageEncoder.EncodeTo(image, format, stream, options, maxEncodedBytes, cancellationToken)` | `OfficeRasterImageEncoder.EncodeTo(image, format, stream, options, cancellationToken)` | Set `options.MaxEncodedBytes`. |
-| `OfficeRasterImageEncoder.EncodeFrames(images, format, options, maxEncodedBytes, cancellationToken)` | `OfficeRasterImageEncoder.EncodeFrames(images, format, options, cancellationToken)` | Set `options.MaxEncodedBytes`. |
-| `OfficeRasterImageEncoder.EncodeWithMetadata(image, format, metadata, options).EncodedBytes` | `OfficeRasterImageEncoder.Encode(image, format, options)` | Set `options.Metadata = metadata`. |
-| `OfficeRasterImageEncoder.EncodeWithMetadata(frames, format, metadata, options)` | `OfficeRasterImageEncoder.EncodeFrames(images, format, options)` | Pass the frame images and set `options.Metadata = metadata`. |
+| `OfficeRasterImageEncoder.Encode(image, format, options)` | `image.ToBytes(format, options)` |  |
+| `OfficeRasterImageEncoder.Encode(image, format, options, maxEncodedBytes, cancellationToken)` | `image.ToBytes(format, new OfficeRasterEncodingOptions { MaxEncodedBytes = maxEncodedBytes }, cancellationToken)` |  |
+| `OfficeRasterImageEncoder.EncodeTo(image, format, stream, options, maxEncodedBytes, cancellationToken)` | `image.Save(stream, format, options, cancellationToken)` | Set `options.MaxEncodedBytes`. |
+| `OfficeRasterImageEncoder.EncodeFrames(images, format, options, maxEncodedBytes, cancellationToken)` | `new OfficeRasterFrames(frames).ToBytes(format, options, cancellationToken)` | Set `options.MaxEncodedBytes`. |
+| `OfficeRasterImageEncoder.EncodeWithMetadata(image, format, metadata, options).EncodedBytes` | `image.ToBytes(format, options)` | Set `options.Metadata = metadata`. |
+| `OfficeRasterImageEncoder.EncodeWithMetadata(frames, format, metadata, options)` | `frames.ToBytes(format, options)` | Set `options.Metadata = metadata`. |
 | `result.RequireMetadataPreservation()` | `OfficeRasterEncodingOptions.RequireMetadataPreservation = true` |  |
 
 ```csharp
@@ -484,9 +493,75 @@ byte[] jpeg = OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExpo
     new OfficeRasterEncodingOptions(), cancellationToken: token).RequireMetadataPreservation();
 
 // After
-byte[] jpeg = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Jpeg,
+byte[] jpeg = image.ToBytes(OfficeImageExportFormat.Jpeg,
     new OfficeRasterEncodingOptions { Metadata = metadata, RequireMetadataPreservation = true }, token);
 ```
+
+## `OfficeRasterImage` resizes, transforms, filters and draws text itself
+
+The static helper classes are internal; their operations are methods of the image. Processing methods return a new image and leave the source unchanged, and copy its `Metadata` to the result. Filters are `OfficeRasterFilter` values passed to `image.Apply(filter)`. `DrawText` changes the image it is called on. The working-set planning helpers (`PlanResize`, `GetResizeWorkingSetBytes`, `Estimate...AdditionalWorkingBytes`, `GetRotatedSize`, `GetSkewedSize`) are internal; the operations check their memory before allocating.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeRasterResampler.Resize(image, width, height, mode, colorSpace)` | `image.Resize(width, height, new OfficeRasterResizeOptions { ResamplingMode = mode, ColorSpace = colorSpace })` |  |
+| `OfficeRasterResampler.Resize(image, new OfficeRasterResizeOptions { Width = w, Height = h, Fit = fit })` | `image.Resize(w, h, new OfficeRasterResizeOptions { Fit = fit })` |  |
+| `OfficeRasterResampler.Transform(image, transform, width, height, background)` | `image.Transform(transform, width, height, background)` |  |
+| `OfficeRasterTransforms.Crop(image, x, y, width, height)` | `image.Crop(x, y, width, height)` |  |
+| `OfficeRasterTransforms.Rotate(image, degrees, background)` | `image.Rotate(degrees, background)` |  |
+| `OfficeRasterTransforms.Flip(image, horizontal, vertical)` | `image.Flip(horizontal, vertical)` |  |
+| `OfficeRasterTransforms.Skew(image, degreesX, degreesY, background)` | `image.Skew(degreesX, degreesY, background)` |  |
+| `OfficeRasterTransforms.AutoOrient(image, orientation)` | `image.Orient((OfficeImageOrientation)orientation)` | `image.AutoOrient()` uses the orientation recorded at load. |
+| `OfficeRasterTransforms.MaskEllipse(image, x, y, width, height)` | `image.MaskEllipse(x, y, width, height)` |  |
+| `OfficeRasterTransforms.MaskPolygon(image, points)` | `image.MaskPolygon(points)` |  |
+| `OfficeRasterTransforms.MaskRoundedRectangle(image, radius)` | `image.MaskRoundedRectangle(radius)` |  |
+| `OfficeRasterFilters.GaussianBlur(image, sigma)` | `image.Apply(OfficeRasterFilter.GaussianBlur(sigma))` | Every `OfficeRasterFilters` method has an `OfficeRasterFilter` factory with the same name and arguments. |
+| `OfficeRasterText.Draw(image, text, x, y, width, height, color, options)` | `image.DrawText(text, x, y, width, height, color, options)` |  |
+| `OfficeRasterText.Measure(text, options, wrapWidth)` | `OfficeRasterImage.MeasureText(text, options, wrapWidth)` |  |
+
+```csharp
+// Before
+OfficeRasterImage image = OfficeRasterImageDecoder.Decode(File.ReadAllBytes("photo.jpg"));
+OfficeRasterImage small = OfficeRasterResampler.Resize(image, 800, 600, OfficeRasterResamplingMode.Bicubic);
+small = OfficeRasterFilters.GaussianSharpen(small, 1);
+OfficeImageFileWriter.WriteAllBytes("photo.png", OfficeRasterImageEncoder.Encode(small, OfficeImageExportFormat.Png));
+
+// After
+OfficeRasterImage image = OfficeRasterImage.Load("photo.jpg");
+image.Resize(800, 600)
+    .Apply(OfficeRasterFilter.GaussianSharpen(1))
+    .Save("photo.png");
+```
+
+## `OfficeImageFileWriter`, `OfficePngWriter` and `OfficeRasterContainerInspector` are internal
+
+`image.Save(path)` writes the file in one step, like `OfficeImageFileWriter.WriteAllBytes` did. PNG output is `image.ToBytes(OfficeImageExportFormat.Png, options)` with the PNG settings in `OfficeRasterEncodingOptions.Png`. `OfficeRasterImage.Inspect` and `TryInspect` read the format, canvas and frame list without decoding pixels.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `OfficeImageFileWriter.WriteAllBytes(path, OfficeRasterImageEncoder.Encode(image, format))` | `image.Save(path)` | The extension selects the format. |
+| `OfficeImageFileWriter.WriteAllBytesAsync(path, bytes)` | `image.SaveAsync(path)` |  |
+| `OfficePngWriter.Encode(image, compression)` | `image.ToBytes(OfficeImageExportFormat.Png, new OfficeRasterEncodingOptions { Png = { Compression = compression } })` |  |
+| `OfficePngWriter.EncodeTo(image, stream, compression)` | `image.Save(stream, OfficeImageExportFormat.Png, options)` |  |
+| `OfficePngWriter.EncodeRgba(width, height, rgba)` | `OfficeRasterImage.FromRgba32(width, height, rgba).ToBytes(OfficeImageExportFormat.Png)` |  |
+| `OfficeRasterContainerInspector.TryInspect(bytes, out container)` | `OfficeRasterImage.TryInspect(bytes, out container)` |  |
+| `OfficeRasterContainerInspector.TryInspect(bytes, options, out container, cancellationToken)` | `OfficeRasterImage.TryInspect(bytes, out container, options, cancellationToken)` |  |
+
+## `OfficeRasterResizeOptions` no longer holds the size, and stretches by default
+
+The size is an argument of `Resize(width, height, options)`; pass zero for one dimension to keep the aspect ratio. `Fit` defaults to `Stretch`, which returns exactly the requested size; set `Fit = OfficeImageFit.Contain` for the old default. `OfficeRasterFrames.Resize(percentage)` is `Scale(percentage)`, and the `additionalRetainedBytes` argument of the frame resize is gone.
+
+| Before | After |
+| --- | --- |
+| `frames.Resize(new OfficeRasterResizeOptions { Width = w, Height = h })` | `frames.Resize(w, h, new OfficeRasterResizeOptions { Fit = OfficeImageFit.Contain })` |
+| `frames.Resize(50)` | `frames.Scale(50)` |
+
+## Per-format encoder settings share `OfficeImageEncodeOptions`, and `OfficeJpegMetadata` is internal
+
+`OfficePngEncodeOptions`, `OfficeJpegEncodeOptions`, `OfficeTiffEncodeOptions` and `OfficeWebpEncodeOptions` derive from `OfficeImageEncodeOptions`, which holds `Format`, `DpiX` and `DpiY`. JPEG metadata segments are written from `OfficeRasterEncodingOptions.Metadata`, the same `OfficeImageMetadata` every format uses, so the JPEG-only `OfficeJpegMetadata` and `OfficeJpegEncodeOptions.Metadata` are internal.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `new OfficeJpegEncodeOptions { Metadata = new OfficeJpegMetadata(exif, xmp, icc) }` | `new OfficeRasterEncodingOptions { Metadata = metadata }` | Set `ExifProfile`, `XmpProfile` and `IccProfile` on an `OfficeImageMetadata`, or use a loaded image's `Metadata`. |
 
 ## `OfficeTrueTypeFont` loading
 
