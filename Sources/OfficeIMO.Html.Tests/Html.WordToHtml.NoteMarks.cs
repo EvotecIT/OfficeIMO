@@ -82,5 +82,40 @@ public class HtmlWordToHtmlNoteMarks {
             html.QuerySelectorAll("section.footnotes li").Select(_ => _.GetAttribute("style")));
     }
 
+    [Fact]
+    public void EachCustomMarkEndsAtTheNextReferenceInItsRun() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Marks");
+        paragraph.AddFootNote("starred");
+        paragraph.AddFootNote("daggered");
+        var references = paragraph.Node().ModelDescendants("footnoteReference").ToList();
+        var run = references[0].Parent;
+        references[0].SetAttribute(WordXml.W, "customMarkFollows", "1");
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("*");
+        references[1].Remove();
+        run.Append(references[1]).SetAttribute(WordXml.W, "customMarkFollows", "1");
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("†");
+
+        IDocument html = Parse(document);
+
+        Assert.Equal(new[] { "*", "†" }, html.QuerySelectorAll("sup > a").Select(_ => _.TextContent));
+        Assert.Equal("Marks*†", html.QuerySelector("p")!.TextContent);
+    }
+
+    [Fact]
+    public void CustomMarkLineBreaksStayInsideTheListMarker() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Custom");
+        paragraph.AddFootNote("note");
+        var reference = paragraph.Node().ModelDescendants("footnoteReference").First();
+        reference.SetAttribute(WordXml.W, "customMarkFollows", "1");
+        var run = reference.Parent;
+        run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("*\n;color:red;");
+
+        IDocument html = Parse(document);
+
+        Assert.Equal("list-style-type:'*\\A ;color:red; '", html.QuerySelector("section.footnotes li")!.GetAttribute("style"));
+    }
+
     private static IDocument Parse(WordDocument document) => new HtmlParser().ParseDocument(document.ToHtml());
 }

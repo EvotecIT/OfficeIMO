@@ -681,9 +681,10 @@ namespace OfficeIMO.Word.Html {
                             options)
                         : null;
 
+                    // A custom note mark is written as the note's link, not again as text.
+                    HashSet<OfficeXmlNode>? customMarkTexts = WordNoteLabels.CustomMarkTexts(container);
                     bool IncludeVisibleRunElement(OfficeXmlNode element) {
-                        // A custom note mark is written as the note's link, not again as text.
-                        if (WordNoteLabels.IsCustomMarkText(element)) return false;
+                        if (customMarkTexts != null && customMarkTexts.Contains(element)) return false;
                         if (visibleRunChildren == null || element.Equals(container)) return true;
                         OfficeXmlNode directChild = element;
                         while (directChild.Parent.Exists && !directChild.Parent.Equals(container))

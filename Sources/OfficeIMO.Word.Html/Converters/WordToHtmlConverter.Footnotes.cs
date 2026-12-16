@@ -340,10 +340,9 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static void SetNoteListMark(IDocument htmlDoc, IElement li, string label, int number, string kind) {
             if (label == number.ToString(System.Globalization.CultureInfo.InvariantCulture)) return;
-            string escaped = label.Replace("\\", "\\\\").Replace("'", "\\'");
             // Numbers and letters end with a period like the list's own marks; symbols stand alone.
             string suffix = label.Length > 0 && char.IsLetterOrDigit(label[label.Length - 1]) ? ". " : " ";
-            SetOutputAttribute(htmlDoc, li, "style", "list-style-type:'" + escaped + suffix + "'", kind + ":mark");
+            SetOutputAttribute(htmlDoc, li, "style", "list-style-type:" + global::OfficeIMO.Html.OfficeHtmlText.QuoteCssString(label + suffix), kind + ":mark");
         }
 
         /// <summary>

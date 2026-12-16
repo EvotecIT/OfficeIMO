@@ -51,23 +51,42 @@ internal sealed class WordNoteLabels {
     internal static bool HasCustomMark(OfficeXmlNode reference) =>
         WordXml.ParseBoolean(reference.WAttr("customMarkFollows")) == true;
 
-    /// <summary>The mark typed after a custom-mark reference: the text that follows it in its run.</summary>
+    /// <summary>
+    /// The mark typed after a custom-mark reference: the text that follows it in its run, up to the
+    /// next note reference.
+    /// </summary>
     internal static string CustomMarkText(OfficeXmlNode reference) {
         var text = new StringBuilder();
         for (OfficeXmlNode sibling = reference.NextSibling; sibling.Exists; sibling = sibling.NextSibling) {
+            if (IsNoteReference(sibling)) break;
             if (sibling.IsW("t")) text.Append(sibling.InnerText);
         }
         return text.ToString();
     }
 
-    /// <summary>Whether a run's text is the typed mark of a custom-mark reference before it in the run.</summary>
-    internal static bool IsCustomMarkText(OfficeXmlNode element) {
-        if (!element.IsW("t")) return false;
-        for (OfficeXmlNode sibling = element.PreviousSibling; sibling.Exists; sibling = sibling.PreviousSibling) {
-            if ((sibling.IsW("footnoteReference") || sibling.IsW("endnoteReference")) && HasCustomMark(sibling)) return true;
+    /// <summary>
+    /// The run text elements under <paramref name="container"/> that are the typed marks of custom-mark
+    /// references, found in one pass over each run; null when there are none.
+    /// </summary>
+    internal static HashSet<OfficeXmlNode>? CustomMarkTexts(OfficeXmlNode container) {
+        HashSet<OfficeXmlNode>? marks = null;
+        if (container.IsW("r")) CollectCustomMarkTexts(container, ref marks);
+        foreach (OfficeXmlNode element in container.DescendantElements()) {
+            if (element.IsW("r")) CollectCustomMarkTexts(element, ref marks);
         }
-        return false;
+        return marks;
     }
+
+    private static void CollectCustomMarkTexts(OfficeXmlNode run, ref HashSet<OfficeXmlNode>? marks) {
+        bool inMark = false;
+        for (OfficeXmlNode child = run.FirstChild; child.Exists; child = child.NextSibling) {
+            if (IsNoteReference(child)) inMark = HasCustomMark(child);
+            else if (inMark && child.IsW("t")) (marks ??= new HashSet<OfficeXmlNode>()).Add(child);
+        }
+    }
+
+    private static bool IsNoteReference(OfficeXmlNode element) =>
+        element.IsW("footnoteReference") || element.IsW("endnoteReference");
 
     /// <summary>
     /// The label of the next numbered reference. Word permits a zero start: decimal shows 0, and the
