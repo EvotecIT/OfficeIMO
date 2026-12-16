@@ -30,10 +30,7 @@ internal static partial class OfficeRasterImageDecoder {
     internal static bool TryDecodeFrames(byte[]? bytes, OfficeRasterDecodeOptions? options,
         out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info) {
         frames = null;
-        var effective = options ?? new OfficeRasterDecodeOptions();
-        effective.Validate();
-        effective.CancellationToken.ThrowIfCancellationRequested();
-        if (effective.FrameIndex != 0) throw new ArgumentException("All-frame decoding requires FrameIndex zero.", nameof(options));
+        OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, default, allFrames: true);
         var selected = effective.WithAdditionalRetainedManagedBytes(0L);
         selected.FrameLossPolicy = OfficeRasterFrameLossPolicy.UseSelectedFrame;
         if (!TryDecode(bytes, selected, out OfficeRasterImage? first, out info) || first == null) return false;

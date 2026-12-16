@@ -84,9 +84,7 @@ namespace OfficeIMO.Drawing {
         internal static bool TryDecodeFrames(Stream stream, OfficeRasterDecodeOptions? options, out OfficeRasterFrames? frames,
             out OfficeRasterDecodeInfo info) {
             ArgumentNullException.ThrowIfNull(stream);
-            OfficeRasterDecodeOptions effective = options ?? new OfficeRasterDecodeOptions();
-            effective.Validate();
-            if (effective.FrameIndex != 0) throw new ArgumentException("All-frame decoding requires FrameIndex zero.", nameof(options));
+            OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, default, allFrames: true);
             long position = stream.CanSeek ? stream.Position : 0L;
             try {
                 if (!OfficeBoundedStreamReader.TryRead(stream, effective.MaxEncodedBytes, effective.CancellationToken,

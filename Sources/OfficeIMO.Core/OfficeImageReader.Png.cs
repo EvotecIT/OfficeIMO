@@ -10,7 +10,8 @@ public static partial class OfficeImageReader {
         byte[] data,
         CancellationToken cancellationToken,
         out OfficeImageInfo info,
-        out OfficePngContainerValidation pngValidation) {
+        out OfficePngContainerValidation pngValidation,
+        long retainedManagedBytes = 0L) {
         info = new OfficeImageInfo(OfficeImageFormat.Unknown, 0, 0);
         pngValidation = default;
         byte[] signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
@@ -25,7 +26,7 @@ public static partial class OfficeImageReader {
         int width = ReadInt32BigEndian(data, 16);
         int height = ReadInt32BigEndian(data, 20);
         if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out _) ||
-            !OfficePngContainerValidation.TryCreate(data, cancellationToken, out pngValidation)) {
+            !OfficePngContainerValidation.TryCreate(data, cancellationToken, out pngValidation, retainedManagedBytes)) {
             return false;
         }
         double dpiX = 96.0;

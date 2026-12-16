@@ -20,10 +20,12 @@ internal static partial class OfficePngReader {
     internal static bool TryGetFrameCount(
         byte[]? bytes,
         CancellationToken cancellationToken,
-        out int frameCount) {
+        out int frameCount,
+        long retainedManagedBytes = 0L) {
         frameCount = 0;
         try {
-            return OfficePngContainerValidator.TryValidate(bytes, cancellationToken, out frameCount, out _);
+            return OfficePngContainerValidator.TryValidate(bytes, cancellationToken, int.MaxValue, long.MaxValue,
+                out frameCount, out _, out _, retainedManagedBytes);
         } catch (OperationCanceledException) {
             throw;
         } catch {

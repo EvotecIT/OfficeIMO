@@ -25,7 +25,7 @@ public sealed partial class OfficeRasterFrames {
 #pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
     public static OfficeRasterFrames Load(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
-        OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, cancellationToken);
+        OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, cancellationToken, allFrames: true);
         byte[] bytes = OfficeRasterImage.ReadEncoded(stream, effective, out long retained);
         return LoadCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained));
     }
@@ -38,7 +38,8 @@ public sealed partial class OfficeRasterFrames {
 #pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
     public static OfficeRasterFrames Load(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
-        return LoadCore(OfficeRasterImage.GetArray(bytes), OfficeRasterImage.Effective(options, cancellationToken));
+        byte[] array = OfficeRasterImage.ReadEncoded(bytes, options, cancellationToken, out OfficeRasterDecodeOptions effective, allFrames: true);
+        return LoadCore(array, effective);
     }
 
     /// <summary>Reads an image file asynchronously and loads every frame or page.</summary>
@@ -60,7 +61,7 @@ public sealed partial class OfficeRasterFrames {
 #pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
     public static async Task<OfficeRasterFrames> LoadAsync(Stream stream, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
-        OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, cancellationToken);
+        OfficeRasterDecodeOptions effective = OfficeRasterImage.Effective(options, cancellationToken, allFrames: true);
         var (bytes, retained) = await OfficeRasterImage.ReadEncodedAsync(stream, effective.MaxEncodedBytes, cancellationToken).ConfigureAwait(false);
         return LoadCore(bytes, effective.WithAdditionalRetainedManagedBytes(retained));
     }
@@ -73,8 +74,8 @@ public sealed partial class OfficeRasterFrames {
     /// <param name="cancellationToken">Cancels decoding.</param>
     public static bool TryLoad(ReadOnlyMemory<byte> bytes, out OfficeRasterFrames? frames, OfficeRasterDecodeOptions? options = null,
         CancellationToken cancellationToken = default) {
-        if (!OfficeRasterImageDecoder.TryDecodeFrames(OfficeRasterImage.GetArray(bytes), OfficeRasterImage.Effective(options, cancellationToken),
-                out frames, out OfficeRasterDecodeInfo info) || frames == null) {
+        if (!OfficeRasterImage.TryReadEncoded(bytes, options, cancellationToken, out byte[] array, out OfficeRasterDecodeOptions effective, allFrames: true) ||
+            !OfficeRasterImageDecoder.TryDecodeFrames(array, effective, out frames, out OfficeRasterDecodeInfo info) || frames == null) {
             frames = null;
             return false;
         }

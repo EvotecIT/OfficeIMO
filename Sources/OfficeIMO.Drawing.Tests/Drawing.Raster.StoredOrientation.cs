@@ -4,6 +4,46 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public partial class DrawingRasterTests {
+    [Fact]
+    public void RasterMemorySlicesIncludeTheirBackingArrayInEveryBudget() {
+        byte[] encoded = new OfficeRasterImage(2, 2).ToBytes(OfficeImageExportFormat.Png);
+        byte[] storage = new byte[2 * 1024 * 1024];
+        encoded.CopyTo(storage, 1);
+        ReadOnlyMemory<byte> slice = storage.AsMemory(1, encoded.Length);
+        var options = new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - storage.Length };
+        Assert.False(OfficeRasterImage.TryLoad(slice, out _, options));
+        Assert.False(OfficeRasterFrames.TryLoad(slice, out _, options));
+        Assert.False(OfficeRasterImage.TryInspect(slice, out _, options));
+        Assert.Throws<InvalidDataException>(() => OfficeRasterImage.Load(slice, options));
+        Assert.Throws<InvalidDataException>(() => OfficeRasterFrames.Load(slice, options));
+        Assert.Throws<InvalidDataException>(() => OfficeRasterImage.Inspect(slice, options));
+        Assert.True(OfficeRasterImage.TryLoad(encoded, out _, options));
+        Assert.Equal(2, OfficeRasterImage.Load(slice).Width);
+        Assert.Single(OfficeRasterFrames.Load(slice));
+        Assert.Single(OfficeRasterImage.Inspect(slice).Frames);
+    }
+
+    [Fact]
+    public void OversizeRasterInputIsRejectedBeforeAccessingPayload() {
+        using var owner = new UnreadableImageMemory();
+        ReadOnlyMemory<byte> input = owner.Slice;
+        var options = new OfficeRasterDecodeOptions { MaxEncodedBytes = 1 };
+        Assert.False(OfficeRasterImage.TryLoad(input, out _, options));
+        Assert.False(OfficeRasterFrames.TryLoad(input, out _, options));
+        Assert.False(OfficeRasterImage.TryInspect(input, out _, options));
+        Assert.Throws<InvalidDataException>(() => OfficeRasterImage.Load(input, options));
+        Assert.Throws<InvalidDataException>(() => OfficeRasterFrames.Load(input, options));
+        Assert.Throws<InvalidDataException>(() => OfficeRasterImage.Inspect(input, options));
+    }
+
+    private sealed class UnreadableImageMemory : System.Buffers.MemoryManager<byte> {
+        public ReadOnlyMemory<byte> Slice => CreateMemory(3).Slice(1);
+        public override Span<byte> GetSpan() => throw new InvalidOperationException("The payload was read.");
+        public override System.Buffers.MemoryHandle Pin(int elementIndex = 0) => throw new NotSupportedException();
+        public override void Unpin() { }
+        protected override void Dispose(bool disposing) { }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

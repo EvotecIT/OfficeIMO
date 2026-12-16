@@ -58,7 +58,7 @@ internal static class OfficeBoundedStreamReader {
                 return true;
             }
             if (!TryGetRetainedMemoryStreamBytes(memoryStream, out retainedManagedBytes) ||
-                !IsSeekableMemoryCopyWithinLimit(retainedManagedBytes, remaining)) return false;
+                !IsMemoryCopyWithinLimit(retainedManagedBytes, remaining)) return false;
         }
         bytes = new byte[(int)remaining];
         return true;
@@ -84,26 +84,16 @@ internal static class OfficeBoundedStreamReader {
             bytes = retainedBuffer;
             return true;
         }
-        if (!IsFinalCopyWithinLimit(retainedBuffer.LongLength, payloadLength)) return false;
+        if (!IsMemoryCopyWithinLimit(retainedBuffer.LongLength, payloadLength)) return false;
         bytes = new byte[payloadLength];
         CopyWithCancellation(retainedBuffer, bytes, cancellationToken);
         return true;
     }
 
-    internal static bool IsFinalCopyWithinLimit(long retainedBufferBytes, long payloadBytes) {
+    internal static bool IsMemoryCopyWithinLimit(long retainedBufferBytes, long payloadBytes) {
         if (retainedBufferBytes < 0L || payloadBytes < 0L || payloadBytes > retainedBufferBytes) return false;
         try {
             return checked(retainedBufferBytes + 24L + payloadBytes + 24L) <=
-                   OfficeRasterGuards.MaxDecodedBytes;
-        } catch (OverflowException) {
-            return false;
-        }
-    }
-
-    internal static bool IsSeekableMemoryCopyWithinLimit(long retainedStreamBytes, long payloadBytes) {
-        if (retainedStreamBytes < 0L || payloadBytes < 0L || payloadBytes > retainedStreamBytes) return false;
-        try {
-            return checked(retainedStreamBytes + 24L + payloadBytes + 24L) <=
                    OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;

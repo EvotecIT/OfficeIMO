@@ -950,10 +950,10 @@ public partial class DrawingTests {
 
         Assert.True(success);
         Assert.Equal(source, result);
-        Assert.True(OfficeBoundedStreamReader.IsFinalCopyWithinLimit(
+        Assert.True(OfficeBoundedStreamReader.IsMemoryCopyWithinLimit(
             OfficeRasterGuards.MaxEncodedBytes,
             OfficeRasterGuards.MaxEncodedBytes - 48L));
-        Assert.False(OfficeBoundedStreamReader.IsFinalCopyWithinLimit(
+        Assert.False(OfficeBoundedStreamReader.IsMemoryCopyWithinLimit(
             OfficeRasterGuards.MaxEncodedBytes,
             OfficeRasterGuards.MaxEncodedBytes - 47L));
 #if DRAWING_PERFORMANCE_EVIDENCE && NET8_0_OR_GREATER
@@ -973,11 +973,11 @@ public partial class DrawingTests {
 
         Assert.Same(source, result);
         Assert.Equal(stream.Length, stream.Position);
-        Assert.False(OfficeBoundedStreamReader.IsSeekableMemoryCopyWithinLimit(
+        Assert.False(OfficeBoundedStreamReader.IsMemoryCopyWithinLimit(
             OfficeRasterGuards.MaxEncodedBytes,
             OfficeRasterGuards.MaxEncodedBytes));
-        Assert.True(OfficeBoundedStreamReader.IsSeekableMemoryCopyWithinLimit(
-            retainedStreamBytes: 64 * 1024,
+        Assert.True(OfficeBoundedStreamReader.IsMemoryCopyWithinLimit(
+            retainedBufferBytes: 64 * 1024,
             payloadBytes: 64 * 1024));
 
         using var hiddenCapacity = new MemoryStream(capacity: 80 * 1024);

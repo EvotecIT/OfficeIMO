@@ -41,7 +41,8 @@ public sealed partial class OfficeRasterImage {
 #pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
     public static OfficeRasterImage Load(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
-        return LoadCore(GetArray(bytes), Effective(options, cancellationToken), cancellationToken);
+        byte[] array = ReadEncoded(bytes, options, cancellationToken, out OfficeRasterDecodeOptions effective);
+        return LoadCore(array, effective, cancellationToken);
     }
 
     /// <summary>Reads an image file asynchronously and loads one frame or page.</summary>
@@ -78,13 +79,13 @@ public sealed partial class OfficeRasterImage {
     /// <param name="cancellationToken">Cancels decoding.</param>
     public static bool TryLoad(ReadOnlyMemory<byte> bytes, out OfficeRasterImage? image, OfficeRasterDecodeOptions? options = null,
         CancellationToken cancellationToken = default) {
-        byte[] array = GetArray(bytes);
-        if (!OfficeRasterImageDecoder.TryDecode(array, Effective(options, cancellationToken), out image, out OfficeRasterDecodeInfo info) || image == null) {
+        if (!TryReadEncoded(bytes, options, cancellationToken, out byte[] array, out OfficeRasterDecodeOptions effective) ||
+            !OfficeRasterImageDecoder.TryDecode(array, effective, out image, out OfficeRasterDecodeInfo info) || image == null) {
             image = null;
             return false;
         }
         image.DecodeInfo = info;
-        image.Metadata = ReadMetadata(array, info, cancellationToken);
+        image.Metadata = ReadMetadata(array, image, info, effective, cancellationToken);
         return true;
     }
 
@@ -121,7 +122,8 @@ public sealed partial class OfficeRasterImage {
 #pragma warning disable RS0026 // Overloads differ by the required source type; optional parameters stay last.
     public static OfficeRasterContainerInfo Inspect(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options = null, CancellationToken cancellationToken = default) {
 #pragma warning restore RS0026
-        return InspectCore(GetArray(bytes), Effective(options, cancellationToken), cancellationToken);
+        byte[] array = ReadEncoded(bytes, options, cancellationToken, out OfficeRasterDecodeOptions effective);
+        return InspectCore(array, effective, cancellationToken);
     }
 
     /// <summary>Attempts to read the format, canvas size and frame or page list from encoded bytes without decoding pixels.</summary>
@@ -131,8 +133,11 @@ public sealed partial class OfficeRasterImage {
     /// <param name="options">Limits and codec policy.</param>
     /// <param name="cancellationToken">Cancels inspection.</param>
     public static bool TryInspect(ReadOnlyMemory<byte> bytes, out OfficeRasterContainerInfo? container, OfficeRasterDecodeOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeRasterContainerInspector.TryInspect(GetArray(bytes), Effective(options, cancellationToken), out container, cancellationToken);
+        CancellationToken cancellationToken = default) {
+        container = null;
+        return TryReadEncoded(bytes, options, cancellationToken, out byte[] array, out OfficeRasterDecodeOptions effective) &&
+            OfficeRasterContainerInspector.TryInspect(array, effective, out container, cancellationToken);
+    }
 
     private static OfficeRasterContainerInfo InspectCore(byte[] bytes, OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
         if (!OfficeRasterContainerInspector.TryInspect(bytes, options, out OfficeRasterContainerInfo? container, cancellationToken) || container == null) {
@@ -146,14 +151,15 @@ public sealed partial class OfficeRasterImage {
             throw OfficeRasterImageDecoder.DecodeException(info);
         }
         image.DecodeInfo = info;
-        image.Metadata = ReadMetadata(bytes, info, cancellationToken);
+        image.Metadata = ReadMetadata(bytes, image, info, options, cancellationToken);
         return image;
     }
 
-    internal static OfficeRasterDecodeOptions Effective(OfficeRasterDecodeOptions? options, CancellationToken cancellationToken) {
+    internal static OfficeRasterDecodeOptions Effective(OfficeRasterDecodeOptions? options, CancellationToken cancellationToken, bool allFrames = false) {
         OfficeRasterDecodeOptions effective = options.WithCancellation(cancellationToken) ?? new OfficeRasterDecodeOptions();
         effective.Validate();
-        cancellationToken.ThrowIfCancellationRequested();
+        effective.CancellationToken.ThrowIfCancellationRequested();
+        if (allFrames && effective.FrameIndex != 0) throw new ArgumentException("All-frame decoding requires FrameIndex zero.", nameof(options));
         return effective;
     }
 
@@ -163,12 +169,34 @@ public sealed partial class OfficeRasterImage {
             useAsync ? FileOptions.Asynchronous | FileOptions.SequentialScan : FileOptions.SequentialScan);
     }
 
-    internal static byte[] GetArray(ReadOnlyMemory<byte> bytes) {
-        if (MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment) && segment.Array != null &&
-            segment.Offset == 0 && segment.Count == segment.Array.Length) {
-            return segment.Array;
+    internal static byte[] ReadEncoded(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options,
+        CancellationToken cancellationToken, out OfficeRasterDecodeOptions effective, bool allFrames = false) {
+        if (!TryReadEncoded(bytes, options, cancellationToken, out byte[] array, out effective, allFrames)) {
+            throw new InvalidDataException("The image is empty or exceeds the size or memory limit.");
         }
-        return bytes.ToArray();
+        return array;
+    }
+
+    internal static bool TryReadEncoded(ReadOnlyMemory<byte> bytes, OfficeRasterDecodeOptions? options,
+        CancellationToken cancellationToken, out byte[] array, out OfficeRasterDecodeOptions effective, bool allFrames = false) {
+        effective = Effective(options, cancellationToken, allFrames);
+        array = Array.Empty<byte>();
+        if (bytes.IsEmpty || bytes.Length > effective.MaxEncodedBytes) return false;
+
+        // A custom memory owner may expose only the slice length. Count at least that much while copying.
+        long retained = bytes.Length;
+        if (MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment) && segment.Array != null) {
+            if (segment.Offset == 0 && segment.Count == segment.Array.Length) {
+                array = segment.Array;
+                return true;
+            }
+            retained = segment.Array.LongLength;
+        }
+        if (effective.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - retained ||
+            !OfficeBoundedStreamReader.IsMemoryCopyWithinLimit(effective.RetainedManagedBytes + retained, bytes.Length)) return false;
+        effective = effective.WithAdditionalRetainedManagedBytes(retained);
+        array = bytes.ToArray();
+        return true;
     }
 
     internal static byte[] ReadEncoded(Stream stream, OfficeRasterDecodeOptions options, out long retainedManagedBytes) {
@@ -223,11 +251,18 @@ public sealed partial class OfficeRasterImage {
         }
     }
 
-    private static OfficeImageMetadata? ReadMetadata(byte[] bytes, OfficeRasterDecodeInfo info, CancellationToken cancellationToken) {
+    private static OfficeImageMetadata? ReadMetadata(byte[] bytes, OfficeRasterImage image, OfficeRasterDecodeInfo info,
+        OfficeRasterDecodeOptions options, CancellationToken cancellationToken) {
         if (info.Format == OfficeImageFormat.Unknown || !OfficeRasterImageFormats.GetCapabilities(info.Format).CanReadMetadata) return null;
         OfficeImageMetadata metadata;
         try {
-            metadata = OfficeImageMetadata.Read(bytes, cancellationToken);
+            long retained = checked(options.RetainedManagedBytes + (long)image.Width * image.Height * 4L);
+            long available = OfficeRasterGuards.MaxDecodedBytes - retained - bytes.LongLength - 64 * 1024L;
+            // Keep the decoded pixels when optional profiles and their temporary copies would exceed the budget.
+            if (available <= 0) return null;
+            if (info.Format != OfficeImageFormat.Png && info.Format != OfficeImageFormat.Tiff &&
+                available < bytes.LongLength * 4L) return null;
+            metadata = OfficeImageMetadata.ReadIdentified(bytes, info.Format, retained, cancellationToken);
         } catch (Exception ex) when (ex is FormatException or InvalidDataException or NotSupportedException or ArgumentException) {
             // The pixels decoded; metadata the reader cannot parse is left out rather than failing the load.
             return null;

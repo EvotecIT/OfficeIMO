@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Core"],
+  "description": "Image loading and inspection check the encoded size before copying a slice and count its backing array toward the memory limit. PNG metadata uses the remaining budget.",
+  "pr": 4565
+}

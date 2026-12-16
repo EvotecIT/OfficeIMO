@@ -632,7 +632,7 @@ internal static class OfficeRasterContainerInspector {
             imageInfo = new OfficeImageInfo(identified ? OfficeImageFormat.Heic : OfficeImageFormat.Unknown, width, height);
             return identified;
         }
-        return OfficeImageReader.TryIdentifyByContent(bytes, null, options.CancellationToken, out imageInfo, out pngValidation);
+        return OfficeImageReader.TryIdentifyByContent(bytes, null, options.CancellationToken, out imageInfo, out pngValidation, options.RetainedManagedBytes);
     }
 
     private static OfficeRasterContainerInfo CreateStatic(

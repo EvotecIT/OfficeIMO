@@ -60,7 +60,7 @@ public sealed partial class OfficeRasterImage {
 
     /// <summary>EXIF, XMP, IPTC and ICC profiles and resolution read from the loaded file, or null.</summary>
     /// <remarks>
-    /// Loading fills this when the source format carries metadata. When loading applied the EXIF orientation to the pixels,
+    /// Loading fills this when the source carries readable metadata that fits the remaining memory budget. When loading applied the EXIF orientation to the pixels,
     /// the orientation tag is removed here. Processing methods copy it to their result. Saving writes it only when
     /// <see cref="OfficeRasterEncodingOptions.Metadata"/> is set, for example to this value.
     /// </remarks>

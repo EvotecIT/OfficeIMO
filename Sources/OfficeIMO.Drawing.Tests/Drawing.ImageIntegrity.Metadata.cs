@@ -324,6 +324,38 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void PngCompressedTextCountsRetainedInputDuringInspection() {
+        byte[] png = EncodeUntaggedMetadataPng(new OfficeRasterImage(2, 2, OfficeColor.White));
+        byte[] compressed = OfficeZlibCodec.Compress(Encoding.ASCII.GetBytes(new string('x', 768 * 1024)));
+        byte[] data = InsertPngChunkBefore(png, "IDAT", "zTXt", Encoding.ASCII.GetBytes("Comment\0\0").Concat(compressed).ToArray());
+        var options = new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 256 * 1024 };
+        Assert.True(OfficeRasterImage.TryInspect(data, out _));
+        Assert.False(OfficeRasterImage.TryInspect(data, out _, options));
+        Assert.False(OfficeRasterImage.TryLoad(data, out _, options));
+        Assert.False(OfficeRasterFrames.TryLoad(data, out _, options));
+    }
+
+    [Fact]
+    public void PngAutomaticMetadataRespectsRemainingMemoryAfterDecoding() {
+        byte[] png = EncodeUntaggedMetadataPng(new OfficeRasterImage(2, 2, OfficeColor.White));
+        var metadata = new OfficeImageMetadata { XmpProfile = Encoding.ASCII.GetBytes(new string('x', 768 * 1024)) };
+        byte[] data = OfficeImageMetadata.Apply(png, metadata);
+        Assert.NotNull(OfficeRasterImage.Load(data).Metadata?.XmpProfile);
+        var options = new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 1024 * 1024 };
+        Assert.Null(OfficeRasterImage.Load(data, options).Metadata?.XmpProfile);
+        Assert.True(OfficeRasterImage.TryLoad(data, out var decoded, options));
+        Assert.Null(decoded!.Metadata?.XmpProfile);
+    }
+
+    [Fact]
+    public void AllFramesValidateOptionsEvenWhenInputIsEmpty() {
+        var options = new OfficeRasterDecodeOptions { FrameIndex = 1 };
+        Assert.Throws<ArgumentException>(() => OfficeRasterFrames.TryLoad(ReadOnlyMemory<byte>.Empty, out _, options));
+        Assert.Throws<ArgumentException>(() => OfficeRasterFrames.Load(ReadOnlyMemory<byte>.Empty, options));
+        Assert.Throws<OperationCanceledException>(() => OfficeRasterFrames.TryLoad(ReadOnlyMemory<byte>.Empty, out _, options, new CancellationToken(true)));
+    }
+
+    [Fact]
     public void PngContainerValidatesTextKeywordsAndCompressedTextStreams() {
         byte[] png = EncodeUntaggedMetadataPng(new OfficeRasterImage(1, 1, OfficeColor.White));
         byte[] compressed = OfficeZlibCodec.Compress(Encoding.UTF8.GetBytes("OfficeIMO"));

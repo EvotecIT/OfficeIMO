@@ -27,7 +27,7 @@ internal static partial class OfficeRasterImageDecoder {
             }
             if (stream is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> buffer) &&
                 ReferenceEquals(buffer.Array, bytes)) {
-                if (!OfficeBoundedStreamReader.IsFinalCopyWithinLimit(bytes.LongLength, bytes.LongLength)) {
+                if (!OfficeBoundedStreamReader.IsMemoryCopyWithinLimit(bytes.LongLength, bytes.LongLength)) {
                     throw new InvalidDataException("Encoded image copy exceeds the managed working-memory limit.");
                 }
                 additionallyRetainedBytes = bytes.LongLength;
