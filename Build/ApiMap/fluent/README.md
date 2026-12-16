@@ -5,8 +5,8 @@
 One row per exported member and overload of every authoring receiver, with its proposed 4.0 form under the [#3344](https://github.com/EvotecIT/OfficeIMO/issues/3344) maps. 
 Built from the Release assemblies for net10.0, netstandard2.0. Treatments and flags are described in [the ledger tool's README](../FluentLedger/README.md).
 
-- net10.0: 7298 public types, 2001 authoring receivers, 35776 members
-- netstandard2.0: 7242 public types, 1980 authoring receivers, 35458 members
+- net10.0: 7298 public types, 2001 authoring receivers, 35778 members
+- netstandard2.0: 7242 public types, 1980 authoring receivers, 35460 members
 
 ## Treatments by package
 
@@ -175,7 +175,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Word.ChartForgeX](OfficeIMO.Word.ChartForgeX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Word.CodeGlyphX](OfficeIMO.Word.CodeGlyphX.json) |  |  |  |  |  |  | 4 |  |  |  |  |  |  |  |  | 4 |
 | [OfficeIMO.Word.GoogleDocs](OfficeIMO.Word.GoogleDocs.json) |  | 148 |  | 1 |  |  |  | 23 | 1 | 12 |  |  | 3 |  |  | 188 |
-| [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 78 | 1 | 2 | 1 |  | 12 | 9 | 15 | 14 |  | 109 | 1 |  |  | 242 |
+| [OfficeIMO.Word.Html](OfficeIMO.Word.Html.json) |  | 79 | 1 | 2 | 1 |  | 12 | 9 | 15 | 14 |  | 110 | 1 |  |  | 244 |
 | [OfficeIMO.Word.Markdown](OfficeIMO.Word.Markdown.json) |  | 61 |  | 1 |  |  | 2 | 11 | 12 | 1 |  |  | 1 |  |  | 89 |
 | [OfficeIMO.Word.OpenDocument](OfficeIMO.Word.OpenDocument.json) |  | 10 |  |  |  |  |  | 4 | 12 |  |  |  |  |  |  | 26 |
 | [OfficeIMO.Word.Pdf](OfficeIMO.Word.Pdf.json) |  | 16 |  |  | 2 | 2 |  | 4 | 17 | 3 |  | 56 | 4 |  |  | 104 |
@@ -186,7 +186,7 @@ Built from the Release assemblies for net10.0, netstandard2.0. Treatments and fl
 | [OfficeIMO.Xps.Pdf](OfficeIMO.Xps.Pdf.json) |  | 3 |  |  |  |  |  | 2 | 6 |  |  |  | 2 |  |  | 13 |
 | [OfficeIMO.Yaml](OfficeIMO.Yaml.json) |  | 75 | 14 | 7 | 14 |  | 5 | 32 | 5 | 51 |  | 12 | 19 |  | 2 | 236 |
 | [OfficeIMO.Yaml.Configuration](OfficeIMO.Yaml.Configuration.json) |  | 2 |  |  |  |  | 6 | 2 |  |  |  |  | 2 |  |  | 12 |
-| **All** | 29 | 11186 | 290 | 148 | 2007 | 115 | 1099 | 2694 | 960 | 3712 | 847 | 10782 | 1790 |  | 117 | 35776 |
+| **All** | 29 | 11187 | 290 | 148 | 2007 | 115 | 1099 | 2694 | 960 | 3712 | 847 | 10783 | 1790 |  | 117 | 35778 |
 
 ## Decisions by reason
 
@@ -213,7 +213,7 @@ What PowerForge.Generators produces for each member once its receiver is marked 
 
 | Form | Rows | Receivers | Examples |
 | --- | ---: | ---: | --- |
-| `generated` | 11186 | 1479 | `OfficeAiIntelligenceXOptions.AccountId`, `OfficeAiIntelligenceXOptions.ApiKey`, `OfficeAiIntelligenceXOptions.AuthStore`, `OfficeAiIntelligenceXOptions.CopilotOptions`, `OfficeAiIntelligenceXOptions.Endpoint`, `OfficeAiIntelligenceXOptions.LoadCodexAuthJson` |
+| `generated` | 11187 | 1479 | `OfficeAiIntelligenceXOptions.AccountId`, `OfficeAiIntelligenceXOptions.ApiKey`, `OfficeAiIntelligenceXOptions.AuthStore`, `OfficeAiIntelligenceXOptions.CopilotOptions`, `OfficeAiIntelligenceXOptions.Endpoint`, `OfficeAiIntelligenceXOptions.LoadCodexAuthJson` |
 | `generated-configure` | 270 | 143 | `BibliographyContributor.Name`, `OfficeVisualConversionResult.Artifact`, `OfficeDrawing.Fonts`, `OfficeDrawingShape.Shape`, `OfficeSvgDrawingReaderOptions.Fonts`, `EmailDocument.Body` |
 | `generated-collection` | 211 | 93 | `AdfDocument.Content`, `AdfNode.Content`, `AdfNode.Marks`, `BibliographyDate.NativeFields`, `BibliographyItem.Contributors`, `BibliographyItem.Dates` |
 | `configure` | 148 | 103 | `AdfHtmlExportOptions.ExtensionResolver`, `AdfLoadOptions.OnReport`, `AdfMarkdownExportOptions.ExtensionResolver`, `HtmlAdfExportOptions.LocalIdFactory`, `MarkdownAdfExportOptions.LocalIdFactory`, `ArchiveExtractionOptions.IncludeFile` |
