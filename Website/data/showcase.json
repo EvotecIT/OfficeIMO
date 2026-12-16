@@ -3168,7 +3168,7 @@
       ],
       "source_path": "Sources/OfficeIMO.Tool/Commands/Reader/ReaderCommand.cs",
       "generator_switch": "--powerpoint-design-brief",
-      "run_command": "officeimo reader read - --name design-brief.pptx --format json",
+      "run_command": "officeimo reader read - --name design-brief.pptx --target json",
       "downloads": [
         {
           "label": "JSON",
@@ -9762,7 +9762,7 @@
       "sourceRoot": "documents",
       "source": "PowerPoint-Design-Brief.reader.public.json",
       "destination": "reader/design-brief.reader.json",
-      "generator": "officeimo reader read - --name design-brief.pptx --format json",
+      "generator": "officeimo reader read - --name design-brief.pptx --target json",
       "evidence": "Schema-versioned Reader result generated from the downloadable PPTX."
     },
     {

@@ -9,7 +9,7 @@ layout: docs
 ```shell
 dotnet tool install --global OfficeIMO.Tool
 officeimo convert report.docx
-officeimo read report.docx --format markdown
+officeimo read report.docx --target markdown
 officeimo hidden-data remove proposal.docx
 ```
 
@@ -35,7 +35,7 @@ officeimo hidden-data remove proposal.docx
 | Area | What it does |
 |---|---|
 | `convert` | Converts one file; the input and output extensions select the route |
-| `read`, `extract`, `reader` | Extract documents or folders as Markdown or JSON |
+| `read`, `reader` | Extract documents or folders as Markdown or JSON |
 | `inspect`, `agent` | Return compact, bounded JSON for inspection, search and fetch |
 | `tabular` | List worksheets, report column schemas and convert CSV, TSV and workbooks |
 | `workflow` | Batch conversion, saved jobs, page images, assembly, comparison, print plans and printing |

@@ -86,7 +86,7 @@ Read-OfficeDocument -Path .\saved-page.mhtml -As Text
 ### CLI
 
 ```sh
-officeimo reader read saved-page.mhtml --format markdown --output saved-page.md
+officeimo reader read saved-page.mhtml --target markdown --output saved-page.md
 ```
 
 ## Convert an MHTML file to PDF

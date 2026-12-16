@@ -72,7 +72,7 @@ try {
 
 Conversion targets PDF/A-2b, 2u, 3b, 3u, 4 or 4f. It fixes what it can without moving anything on the page and lists every change in `Report.Changes`. When something cannot be made compliant without changing the content, nothing is produced and `PdfAConversionException.Report.Violations` lists every reason by location and object number. `ToPdfA` returns the converted document instead of writing it, and `SaveAsPdfAAsync` writes without blocking.
 
-The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO.Workflows`, as `officeimo pdf convert-to-pdfa` in the command-line tool, and as the `officeimo_pdf_convert_to_pdfa` MCP tool.
+The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO.Workflows`, as `officeimo pdf convert-to-pdfa` in the command-line tool, and as the `officeimo_convert_pdf_to_pdfa` MCP tool.
 
 ## Print a PDF
 

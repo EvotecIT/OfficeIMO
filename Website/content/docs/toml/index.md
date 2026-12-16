@@ -80,7 +80,7 @@ Close-OfficeToml -Document $document
 ### CLI
 
 ```sh
-officeimo read Cargo.toml --format json
+officeimo read Cargo.toml --target json
 ```
 
 ## Stream a large lock file

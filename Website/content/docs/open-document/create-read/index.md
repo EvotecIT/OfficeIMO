@@ -197,7 +197,7 @@ When you do not know the kind in advance, `OdfDocument.Load(path)` returns the m
 
 ```sh
 officeimo read report.odt
-officeimo read budget.ods --format json --output budget.json
+officeimo read budget.ods --target json --output budget.json
 ```
 
 ## Edit a file and keep the rest of the package

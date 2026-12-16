@@ -156,7 +156,7 @@ officeimo convert handbook.pdf handbook.md --assets handbook-assets
 `--assets <directory>` writes embedded images and other assets beside the Markdown. JSON output uses the `officeimo.document.read-result` schema described in [Extract and inspect](/docs/cli/extract-and-inspect/#reader-json). For a data file such as YAML, TOML, XML, CSV or XLSX, a `.json` destination converts the data instead; use `read` to get its Reader JSON:
 
 ```shell
-officeimo read settings.yaml --format json --output settings.reader.json
+officeimo read settings.yaml --target json --output settings.reader.json
 ```
 
 ## Apple Pages, Numbers and Keynote
@@ -196,17 +196,17 @@ officeimo tabular convert pipe-delimited.csv output.csv --delimiter '|' --output
 officeimo tabular convert legacy.xls modern.xlsx
 ```
 
-Workbook input can be XLSX, XLSM, XLTX, XLTM, XLAM, XLSB or XLS; workbook output is XLSX, XLSB or XLS. Select a sheet with `--sheet <name>` or `--sheet-index <number>`, where 1 is the first sheet; a sheet that does not exist exits with code `2`, and the error lists the sheets the workbook has. `.tsv` input always uses a tab unless `--delimiter` overrides it, and `--output-delimiter` controls CSV or TSV output independently. `--no-header` treats the first row as data. Existing destinations require `--force`.
+Workbook input can be XLSX, XLSM, XLTX, XLTM, XLAM, XLSB or XLS; workbook output is XLSX, XLSB or XLS. Select a sheet with `--sheet <name|number>`: a name, or a position where 1 is the first sheet, used when no sheet has that name; a sheet that does not exist exits with code `2`, and the error lists the sheets the workbook has. `.tsv` input always uses a tab unless `--delimiter` overrides it, and `--output-delimiter` controls CSV or TSV output independently. `--no-header` treats the first row as data. Existing destinations require `--force`.
 
 ## Word image optimization
 
 ```shell
 officeimo workflow optimize-images input.docx --analyze
 officeimo workflow optimize-images input.docx --output optimized.docx --mode both --dpi 144 --quality 85
-officeimo workflow optimize-images first.docx second.docx --output-directory optimized --output-format pdf --mode both
+officeimo workflow optimize-images first.docx second.docx --output-directory optimized --target pdf --mode both
 ```
 
-`--analyze` reports embedded images without writing a file. Each output is staged and reopened before publication. The JSON result (`officeimo.workflow.optimize-images.v1`) has one entry per input under `files`, with the output path, byte counts and image diagnostics; `--format text` prints one summary line per file instead. `--output-format docx|doc|pdf` chooses the copies' format for `--output-directory`; with `--output`, the file extension chooses it.
+`--analyze` reports embedded images without writing a file. Each output is staged and reopened before publication. The JSON result (`officeimo.workflow.optimize-images.v1`) has one entry per input under `files`, with the output path, byte counts and image diagnostics; `--format text` prints one summary line per file instead. `--target docx|doc|pdf` chooses the copies' format for `--output-directory`; with `--output`, the file extension chooses it.
 
 ## Related
 

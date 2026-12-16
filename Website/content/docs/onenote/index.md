@@ -93,7 +93,7 @@ $section.Pages | Select-Object Title, CreatedUtc, LastModifiedUtc
 ### CLI
 
 ```sh
-officeimo reader read Planning.one --format markdown --output Planning.md
+officeimo reader read Planning.one --target markdown --output Planning.md
 ```
 
 ## Add a note to an existing page

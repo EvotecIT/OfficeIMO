@@ -43,7 +43,7 @@ Read-OfficeDocument -Path .\statement.pdf -As Text -ByPage
 ### CLI
 
 ```sh
-officeimo read statement.pdf --format markdown --output statement.md
+officeimo read statement.pdf --target markdown --output statement.md
 ```
 
 ## Read pages, paragraphs, and tables
@@ -77,7 +77,7 @@ Read-OfficeDocument -Path .\statement.pdf -As Tables
 ### CLI
 
 ```sh
-officeimo read statement.pdf --format json --output statement.json
+officeimo read statement.pdf --target json --output statement.json
 ```
 
 ## Convert PDF tables to Excel

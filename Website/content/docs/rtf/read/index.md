@@ -54,7 +54,7 @@ Read-OfficeDocument -Path .\note.rtf -As Text
 ### CLI
 
 ```sh
-officeimo reader read note.rtf --format markdown --output note.md
+officeimo reader read note.rtf --target markdown --output note.md
 ```
 
 ## Read uploaded RTF safely
@@ -156,5 +156,5 @@ Read-OfficeDocument -Path .\policy.rtf
 ### CLI
 
 ```sh
-officeimo reader read policy.rtf --format json --output policy.json
+officeimo reader read policy.rtf --target json --output policy.json
 ```

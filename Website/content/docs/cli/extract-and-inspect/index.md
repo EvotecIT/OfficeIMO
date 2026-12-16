@@ -8,18 +8,18 @@ The extraction commands turn documents into Markdown or structured JSON for sear
 
 ## Extract one document
 
-`officeimo read` and `officeimo extract` are the same command, a shortcut for `officeimo reader read`. Output goes to standard output unless you pass `--output`; an existing output file is refused unless you add `--force`:
+`officeimo read` is a shortcut for `officeimo reader read`; `--target markdown|json` chooses the document format. Output goes to standard output unless you pass `--output`; an existing output file is refused unless you add `--force`:
 
 ```shell
-officeimo read report.docx --format markdown
-officeimo extract report.docx --format markdown --output report.md
-officeimo extract handbook.pdf --format json --output handbook.json --assets handbook-assets
+officeimo read report.docx --target markdown
+officeimo read report.docx --target markdown --output report.md
+officeimo read handbook.pdf --target json --output handbook.json --assets handbook-assets
 ```
 
 Read from standard input with `-`, and give the stream a name so the reader can pick the right handler:
 
 ```shell
-cat report.docx | officeimo read - --name report.docx --format markdown
+cat report.docx | officeimo read - --name report.docx --target markdown
 ```
 
 `--max-input-bytes` bounds the input size. `--assets <directory>` writes embedded images and other assets to a folder.
@@ -27,8 +27,8 @@ cat report.docx | officeimo read - --name report.docx --format markdown
 ## Extract a folder
 
 ```shell
-officeimo reader folder ./contracts --output-directory ./contracts-md --format markdown
-officeimo reader folder ./archive --output-directory ./archive-json --format json --concurrency 4 --max-files 5000
+officeimo reader folder ./contracts --output-directory ./contracts-md --target markdown
+officeimo reader folder ./archive --output-directory ./archive-json --target json --concurrency 4 --max-files 5000
 ```
 
 Each source becomes `<file name>.md` or `<file name>.reader.json` in the output folder, for example `report.docx.md`. Existing files in the output folder are refused unless you add `--force`. Use `--no-recursive`, `--max-files`, `--max-total-bytes` and `--max-input-bytes` to bound the run. Apple `.pages`, `.numbers` and `.key` directory packages are read as single documents.
@@ -71,7 +71,7 @@ The text form prints one line per handler with its identifier and extensions. Th
 
 ## Reader JSON
 
-JSON output, from `read --format json`, `reader folder --format json` or `convert <input> <output>.json` for a source without a data route, uses one versioned envelope. For YAML, TOML, XML, CSV and other data files, `convert` writes [converted data](/docs/cli/convert/#structured-data) instead, so use `read --format json` for their Reader JSON:
+JSON output, from `read --target json`, `reader folder --target json` or `convert <input> <output>.json` for a source without a data route, uses one versioned envelope. For YAML, TOML, XML, CSV and other data files, `convert` writes [converted data](/docs/cli/convert/#structured-data) instead, so use `read --target json` for their Reader JSON:
 
 ```json
 {
@@ -249,9 +249,9 @@ officeimo mailbox verify ./Migrated
 
 `plan` reports the source folder count and checkpoint location without writing files. `migrate` publishes after
 checking the staged output. After an interruption, use `migrate --resume` if the checkpoint directory or the
-published bundle exists. Reuse the same source, destination, `--loss-policy`, and `--max-items`. If both the
+published bundle exists. Reuse the same source, destination, `--allow-loss`, and `--max-items`. If both the
 checkpoint and destination are absent, rerun `migrate` without `--resume`. Known fidelity loss blocks publication
-by default. Choose `--loss-policy report` to accept and report omissions. `verify` reports whether the published
+by default. Add `--allow-loss` to accept and report omissions. `verify` reports whether the published
 bundle matches its manifest.
 
 The commands return JSON with `schema` and `result` fields. PowerShell exposes the same operations through

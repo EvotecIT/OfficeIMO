@@ -199,5 +199,5 @@ The Reader turns a Markdown file into normalized Markdown or JSON chunks for sea
 ### CLI
 
 ```sh
-officeimo reader read README.md --format json --output README.json
+officeimo reader read README.md --target json --output README.json
 ```
