@@ -22,7 +22,7 @@ public static class WordRtfWorkflowExtensions {
     /// <param name="text">Text or pattern to find.</param>
     /// <param name="replacement">Replacement text.</param>
     /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case.</param>
-    public static RtfWordWorkflowResult<int> ReplaceAll(
+    public static RtfWordWorkflowResult<int> ReplaceAllWithWord(
         this RtfDocument document,
         string text,
         string replacement,

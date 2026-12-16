@@ -639,12 +639,12 @@
       ],
       "new": [
         "WordRtfWorkflowExtensions.MailMerge",
-        "WordRtfWorkflowExtensions.FindAndReplace",
+        "WordRtfWorkflowExtensions.ReplaceAllWithWord",
         "UpdateFields",
         "Merge",
         "Compare"
       ],
-      "replacement": "The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult(\"Contoso Ltd.\", \"Contoso Europe\")` becomes `rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")`. The overloads that took `RtfReadResult` are gone; the `RtfDocument` overloads cover a loaded document, and Word conversion evidence includes its read diagnostics.",
+      "replacement": "The `OfficeIMO.Word.Rtf` workflow extensions on `RtfDocument` drop the `Result` suffix and return the same `RtfWordWorkflowResult<T>`: `rtf.FindAndReplaceResult(\"Contoso Ltd.\", \"Contoso Europe\")` becomes `rtf.ReplaceAllWithWord(\"Contoso Ltd.\", \"Contoso Europe\")`. The overloads that took `RtfReadResult` are gone; the `RtfDocument` overloads cover a loaded document, and Word conversion evidence includes its read diagnostics.",
       "renames": [
         {
           "old": "MailMergeResult(...)",
@@ -652,7 +652,7 @@
         },
         {
           "old": "FindAndReplaceResult(...)",
-          "new": "FindAndReplace(...)"
+          "new": "ReplaceAllWithWord(...)"
         },
         {
           "old": "UpdateFieldsResult(...)",

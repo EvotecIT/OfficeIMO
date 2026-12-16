@@ -1069,13 +1069,13 @@
       ],
       "new": [
         "WordDocument.ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options)",
-        "RtfDocument.ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options)"
+        "RtfDocument.ReplaceAllWithWord(string text, string replacement, OfficeTextSearchOptions? options)"
       ],
-      "replacement": "Replace text with `document.ReplaceAll(text, replacement, options)`, which covers the body, headers, footers, notes and tables; `OfficeTextSearchOptions` selects case, whole words and regular expressions. The static paragraph-list overload is gone. The global `StringExtensions` class that extended `System.String` is internal. The `OfficeIMO.Word.Rtf` workflow `rtf.FindAndReplace(find, replace, comparison)` is `rtf.ReplaceAll(text, replacement, options)`; pass `new OfficeTextSearchOptions { MatchCase = true }` for a case-sensitive comparison.",
+      "replacement": "Replace text with `document.ReplaceAll(text, replacement, options)`, which covers the body, headers, footers, notes and tables; `OfficeTextSearchOptions` selects case, whole words and regular expressions. The static paragraph-list overload is gone. The global `StringExtensions` class that extended `System.String` is internal. The `OfficeIMO.Word.Rtf` workflow `rtf.FindAndReplace(find, replace, comparison)` is `rtf.ReplaceAllWithWord(text, replacement, options)`, named apart from the RTF model's own literal `ReplaceAll`; pass `new OfficeTextSearchOptions { MatchCase = true }` for a case-sensitive comparison.",
       "renames": [
         {
           "old": "rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")",
-          "new": "rtf.ReplaceAll(\"Contoso Ltd.\", \"Contoso Europe\")"
+          "new": "rtf.ReplaceAllWithWord(\"Contoso Ltd.\", \"Contoso Europe\")"
         }
       ]
     },

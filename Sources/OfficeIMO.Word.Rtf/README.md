@@ -23,7 +23,7 @@ Supported text, tabs, breaks, images and note references retain their order when
 ## Run Word workflows from RTF
 
 ```csharp
-RtfWordWorkflowResult<int> result = rtf.ReplaceAll(
+RtfWordWorkflowResult<int> result = rtf.ReplaceAllWithWord(
     "Contoso Ltd.",
     "Contoso Europe");
 
