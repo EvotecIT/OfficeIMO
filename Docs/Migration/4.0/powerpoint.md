@@ -224,7 +224,16 @@ OfficeRect box = slide.GetContentBox();
 
 ## PowerPoint fills and strokes use the shared drawing types
 
-Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `StrokeWidth`, `StrokeDashStyle` (`OfficeStrokeDashStyle`) and `StrokeOpacity`; fills use `FillOpacity` from 0 to 1 instead of a transparency percentage. Arrowheads are the `StartArrow` and `EndArrow` properties with `OfficeLineMarkerSize` widths and lengths.
+Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `StrokeWidth`, `StrokeDashStyle` (`OfficeStrokeDashStyle`) and `StrokeOpacity`; fills use `FillOpacity` from 0 to 1 instead of a transparency percentage. Arrowheads are the `StartArrow` and `EndArrow` properties with `OfficeLineMarkerSize` widths and lengths. Import `OfficeIMO.Drawing`. Use `OfficeShapeFill.LinearGradient` for a linear gradient and `PathGradient` with an `OfficeGradientPathShape` for a circle, rectangle or shape. Pass `rotateWithShape` when creating a gradient and `tile` when calling `OfficeShapeFill.Picture`. Create a pattern with `OfficeShapeFill.Patterned` and an `OfficePresetPatternType`.
+
+| Before | After |
+| --- | --- |
+| `PowerPointFillKind.Pattern` | `OfficeShapeFillKind.Pattern` |
+| `gradient.Stops` | `fill.GradientStops` |
+| `gradient.RotateWithShape` | `fill.RotateWithShape` |
+| `pattern.Foreground` | `fill.Color` |
+| `pattern.Background` | `fill.BackgroundColor` |
+| `picture.Tile` | `fill.Tile` |
 
 ```csharp
 // Before
@@ -416,7 +425,7 @@ OfficeColor? accent = presentation.GetThemeColor(OfficeColorRole.Accent1);
 
 ## Lists, strikethrough and fields
 
-`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format.
+`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format. Inside a slide composition block, replace `slide.Bullets(items)` with `slide.List(items)`.
 
 ```csharp
 // Before

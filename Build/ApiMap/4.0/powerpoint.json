@@ -581,7 +581,9 @@
         "PowerPointShape.OutlineDash",
         "PowerPointShape.OutlineTransparency",
         "PowerPointShape.FillTransparency",
-        "PowerPointLineDashStyle"
+        "PowerPointLineDashStyle",
+        "PowerPointGradientType",
+        "PowerPointPatternType"
       ],
       "new": [
         "OfficeShapeFill",
@@ -589,14 +591,44 @@
         "StrokeWidth",
         "StrokeDashStyle",
         "StrokeOpacity",
-        "FillOpacity"
+        "FillOpacity",
+        "OfficeGradientPathShape",
+        "OfficePresetPatternType",
+        "OfficeGradientStop",
+        "OfficeShapeFillKind"
       ],
-      "replacement": "Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `StrokeWidth`, `StrokeDashStyle` (`OfficeStrokeDashStyle`) and `StrokeOpacity`; fills use `FillOpacity` from 0 to 1 instead of a transparency percentage. Arrowheads are the `StartArrow` and `EndArrow` properties with `OfficeLineMarkerSize` widths and lengths.",
+      "replacement": "Shape and table cell fills are `OfficeShapeFill`. Strokes use `StrokeColor`, `StrokeWidth`, `StrokeDashStyle` (`OfficeStrokeDashStyle`) and `StrokeOpacity`; fills use `FillOpacity` from 0 to 1 instead of a transparency percentage. Arrowheads are the `StartArrow` and `EndArrow` properties with `OfficeLineMarkerSize` widths and lengths. Import `OfficeIMO.Drawing`. Use `OfficeShapeFill.LinearGradient` for a linear gradient and `PathGradient` with an `OfficeGradientPathShape` for a circle, rectangle or shape. Pass `rotateWithShape` when creating a gradient and `tile` when calling `OfficeShapeFill.Picture`. Create a pattern with `OfficeShapeFill.Patterned` and an `OfficePresetPatternType`.",
       "example": {
         "language": "csharp",
         "before": "shape.OutlineColor = \"1F4E79\";\nshape.FillTransparency = 25;",
         "after": "shape.StrokeColor = OfficeColor.Parse(\"1F4E79\");\nshape.FillOpacity = 0.75;"
-      }
+      },
+      "renames": [
+        {
+          "old": "PowerPointFillKind.Pattern",
+          "new": "OfficeShapeFillKind.Pattern"
+        },
+        {
+          "old": "gradient.Stops",
+          "new": "fill.GradientStops"
+        },
+        {
+          "old": "gradient.RotateWithShape",
+          "new": "fill.RotateWithShape"
+        },
+        {
+          "old": "pattern.Foreground",
+          "new": "fill.Color"
+        },
+        {
+          "old": "pattern.Background",
+          "new": "fill.BackgroundColor"
+        },
+        {
+          "old": "picture.Tile",
+          "new": "fill.Tile"
+        }
+      ]
     },
     {
       "id": "powerpoint-connectors",
@@ -924,15 +956,17 @@
         "AddBullets",
         "startAt",
         "PowerPointTextRun.StrikeStyle",
-        "PowerPointParagraph.AddField(text, type, fieldId, configure)"
+        "PowerPointParagraph.AddField(text, type, fieldId, configure)",
+        "PowerPointSlideScope.Bullets"
       ],
       "new": [
         "AddList",
         "start",
         "StrikethroughStyle",
-        "AddField(type, displayText = null, fieldId = null)"
+        "AddField(type, displayText = null, fieldId = null)",
+        "PowerPointSlideScope.List"
       ],
-      "replacement": "`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format.",
+      "replacement": "`AddBullets` is `AddList`, numbered list methods take `start`, and `StrikeStyle` is `StrikethroughStyle`. `AddField(type, displayText)` takes the field type first and returns the field run to format. Inside a slide composition block, replace `slide.Bullets(items)` with `slide.List(items)`.",
       "example": {
         "language": "csharp",
         "before": "paragraph.AddField(\"1\", \"slidenum\", null, run => run.Bold = true);",

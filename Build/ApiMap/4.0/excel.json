@@ -1240,6 +1240,31 @@
       }
     },
     {
+      "id": "excel-chart-error-bars",
+      "title": "Set or clear series error bars",
+      "action": "merge",
+      "old": [
+        "ExcelChart.SetSeriesErrorBars",
+        "ExcelChart.ClearSeriesErrorBars"
+      ],
+      "new": [
+        "ExcelChart.SetSeriesErrorBars",
+        "ExcelChart.GetSeriesErrorBars",
+        "OfficeChartErrorBars"
+      ],
+      "replacement": "Pass an `OfficeChartErrorBars` instance after the series index or name. Setting one direction preserves the other. Passing `null` clears both directions. To remove just one direction, first read `GetSeriesErrorBars`, keep the entries for the other direction, clear the series and reapply the entries you kept.",
+      "renames": [
+        {
+          "old": "chart.SetSeriesErrorBars(0, OfficeChartErrorBarValueType.Percentage, 5)",
+          "new": "chart.SetSeriesErrorBars(0, new OfficeChartErrorBars(OfficeChartErrorBarValueType.Percentage, 5))"
+        },
+        {
+          "old": "chart.ClearSeriesErrorBars(\"Sales\")",
+          "new": "chart.SetSeriesErrorBars(\"Sales\", null)"
+        }
+      ]
+    },
+    {
       "id": "excel-chart-snapshot-internal",
       "title": "`ExcelChartInfo` and `TryGetSnapshot` are internal",
       "action": "internalize",
@@ -1877,7 +1902,7 @@
         "ExcelShape.StrokeColor",
         "ExcelConnector.StrokeColor"
       ],
-      "replacement": "Shapes and connectors use the shared drawing names: `ShapeType` (was `Preset`), `AltText` and `AltTextTitle` (were `Description` and `Title`), `StrokeColor`, `StrokeWidth` and `StrokeDashStyle` (were `Outline...` on shapes and `Line...` and `DashStyle` on connectors), `HasStroke`, `Rotation`, and `StartSite` and `EndSite` for connection sites. `ExcelConnectorKind` is `OfficeConnectorKind`, `ExcelImagePlacement` is `ExcelDrawingPlacement`, `GroupDrawings` is `GroupShapes`, and `ExcelShapeOptions.TextRuns` is a read-only list. Shapes also gain `HorizontalFlip`, `VerticalFlip` and `TextDirection`.",
+      "replacement": "Shapes and connectors use the shared drawing names: `ShapeType` (was `Preset`), `AltText` and `AltTextTitle` (were `Description` and `Title`), `StrokeColor`, `StrokeWidth` and `StrokeDashStyle` (were `Outline...` on shapes and `Line...` and `DashStyle` on connectors), `HasStroke`, `Rotation`, and `StartSite` and `EndSite` for connection sites. `ExcelConnectorKind` is `OfficeConnectorKind`, `ExcelImagePlacement` is `ExcelDrawingPlacement`, `GroupDrawings` is `GroupShapes`, and `ExcelShapeOptions.TextRuns` is a read-only list. Shapes also gain `HorizontalFlip`, `VerticalFlip` and `TextDirection`. For multiple rich text runs, pass the complete list to `TextRuns` in one call.",
       "renames": [
         {
           "old": "options.Preset",
@@ -1902,6 +1927,22 @@
         {
           "old": "shape.RotationDegrees",
           "new": "shape.Rotation"
+        },
+        {
+          "old": "options.EndConnectionSite",
+          "new": "options.EndSite"
+        },
+        {
+          "old": "options.OutlineDashStyle",
+          "new": "options.StrokeDashStyle"
+        },
+        {
+          "old": "shape.HasOutline",
+          "new": "shape.HasStroke"
+        },
+        {
+          "old": "options.TextRun(run)",
+          "new": "options.TextRuns(new[] { run })"
         }
       ]
     },

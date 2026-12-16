@@ -44,6 +44,7 @@
     "excel/excel-chart-series-marker-by-name",
     "excel/excel-chart-point-style",
     "excel/excel-chart-trendline",
+    "excel/excel-chart-error-bars",
     "excel/excel-chart-snapshot-internal",
     "excel/excel-chart-alt-text-properties",
     "excel/excel-chart-style-preset",

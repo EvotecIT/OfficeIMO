@@ -587,6 +587,15 @@ chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Li
 chart.SetSeriesTrendline(1, null);
 ```
 
+## Set or clear series error bars
+
+Pass an `OfficeChartErrorBars` instance after the series index or name. Setting one direction preserves the other. Passing `null` clears both directions. To remove just one direction, first read `GetSeriesErrorBars`, keep the entries for the other direction, clear the series and reapply the entries you kept.
+
+| Before | After |
+| --- | --- |
+| `chart.SetSeriesErrorBars(0, OfficeChartErrorBarValueType.Percentage, 5)` | `chart.SetSeriesErrorBars(0, new OfficeChartErrorBars(OfficeChartErrorBarValueType.Percentage, 5))` |
+| `chart.ClearSeriesErrorBars("Sales")` | `chart.SetSeriesErrorBars("Sales", null)` |
+
 ## `ExcelChartInfo` and `TryGetSnapshot` are internal
 
 `TryGetOfficeSnapshot` returns the chart's data and presentation as the shared `OfficeChartSnapshot`; its `Data` replaces `TryGetData`.
@@ -847,7 +856,7 @@ sheet.SetHyperlink("A1", new Uri("https://example.com"), new ExcelHyperlinkOptio
 
 ## Shape, connector and group names
 
-Shapes and connectors use the shared drawing names: `ShapeType` (was `Preset`), `AltText` and `AltTextTitle` (were `Description` and `Title`), `StrokeColor`, `StrokeWidth` and `StrokeDashStyle` (were `Outline...` on shapes and `Line...` and `DashStyle` on connectors), `HasStroke`, `Rotation`, and `StartSite` and `EndSite` for connection sites. `ExcelConnectorKind` is `OfficeConnectorKind`, `ExcelImagePlacement` is `ExcelDrawingPlacement`, `GroupDrawings` is `GroupShapes`, and `ExcelShapeOptions.TextRuns` is a read-only list. Shapes also gain `HorizontalFlip`, `VerticalFlip` and `TextDirection`.
+Shapes and connectors use the shared drawing names: `ShapeType` (was `Preset`), `AltText` and `AltTextTitle` (were `Description` and `Title`), `StrokeColor`, `StrokeWidth` and `StrokeDashStyle` (were `Outline...` on shapes and `Line...` and `DashStyle` on connectors), `HasStroke`, `Rotation`, and `StartSite` and `EndSite` for connection sites. `ExcelConnectorKind` is `OfficeConnectorKind`, `ExcelImagePlacement` is `ExcelDrawingPlacement`, `GroupDrawings` is `GroupShapes`, and `ExcelShapeOptions.TextRuns` is a read-only list. Shapes also gain `HorizontalFlip`, `VerticalFlip` and `TextDirection`. For multiple rich text runs, pass the complete list to `TextRuns` in one call.
 
 | Before | After |
 | --- | --- |
@@ -857,6 +866,10 @@ Shapes and connectors use the shared drawing names: `ShapeType` (was `Preset`), 
 | `options.StartConnectionSite` | `options.StartSite` |
 | `shape.Description` | `shape.AltText` |
 | `shape.RotationDegrees` | `shape.Rotation` |
+| `options.EndConnectionSite` | `options.EndSite` |
+| `options.OutlineDashStyle` | `options.StrokeDashStyle` |
+| `shape.HasOutline` | `shape.HasStroke` |
+| `options.TextRun(run)` | `options.TextRuns(new[] { run })` |
 
 ## Worksheet and range images return their report
 
