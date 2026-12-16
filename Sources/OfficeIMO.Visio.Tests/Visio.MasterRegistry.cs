@@ -31,6 +31,32 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void RegisterMasterBySizeCreatesAReusableMasterWithoutAPageShape() {
+            string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
+            try {
+                VisioDocument document = VisioDocument.Create(filePath);
+                VisioMaster master = document.RegisterMaster("Approval", OfficeLength.Inches(2), OfficeLength.Inches(1),
+                    shape => shape.FillColor = OfficeColor.LightYellow);
+
+                Assert.Equal(2, master.Shape.Width.ToInches(), 6);
+                Assert.Equal(1, master.Shape.Height.ToInches(), 6);
+                Assert.Same(master, document.GetMaster("Approval"));
+                Assert.Throws<ArgumentOutOfRangeException>(() => document.RegisterMaster("Empty", OfficeLength.Inches(0), OfficeLength.Inches(1)));
+
+                VisioPage page = document.AddPage("Page-1");
+                page.AddShape("Approval", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1), "Approve");
+                document.Save();
+
+                VisioShape loaded = Assert.Single(VisioDocument.Load(filePath).Pages[0].Shapes);
+                Assert.Equal("Approval", loaded.Master?.NameU);
+                Assert.Equal("Approve", loaded.Text);
+                Assert.Equal(OfficeColor.LightYellow, loaded.Master?.Shape.FillColor);
+            } finally {
+                if (File.Exists(filePath)) File.Delete(filePath);
+            }
+        }
+
+        [Fact]
         public void RegisterMasterPreservesDistinctMastersWithDuplicateNameU() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioMaster first = new("1", "DuplicateName", new VisioShape("1", OfficeLength.Inches(0), OfficeLength.Inches(0), OfficeLength.Inches(1), OfficeLength.Inches(1), string.Empty) { NameU = "DuplicateName" });

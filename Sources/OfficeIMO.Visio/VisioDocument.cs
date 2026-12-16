@@ -593,6 +593,28 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>
+        /// Registers a new master of the given size without placing a shape on a page first.
+        /// </summary>
+        /// <param name="nameU">Universal name the master is reused by.</param>
+        /// <param name="width">Default width of shapes dropped from the master.</param>
+        /// <param name="height">Default height of shapes dropped from the master.</param>
+        /// <param name="configure">Sets the master shape's text, fill, stroke, data and connection points.</param>
+        /// <param name="id">Master identifier; a new one is generated when omitted.</param>
+        /// <returns>The registered master.</returns>
+#pragma warning disable RS0026 // The shape overload and the size overload differ by their required parameters.
+        public VisioMaster RegisterMaster(string nameU, OfficeLength width, OfficeLength height, Action<VisioShape>? configure = null, string? id = null) {
+#pragma warning restore RS0026
+            ArgumentException.ThrowIfNullOrWhiteSpace(nameU);
+            double widthInches = width.ToInches(), heightInches = height.ToInches();
+            if (!(widthInches > 0) || double.IsInfinity(widthInches)) throw new ArgumentOutOfRangeException(nameof(width), "Use a positive master width.");
+            if (!(heightInches > 0) || double.IsInfinity(heightInches)) throw new ArgumentOutOfRangeException(nameof(height), "Use a positive master height.");
+
+            VisioShape blueprint = new("1", widthInches / 2, heightInches / 2, widthInches, heightInches, string.Empty) { NameU = nameU };
+            configure?.Invoke(blueprint);
+            return RegisterMaster(nameU, blueprint, id);
+        }
+
+        /// <summary>
         /// Attempts to find a registered master by NameU.
         /// </summary>
         public bool TryGetMaster(string nameU, out VisioMaster? master) {
