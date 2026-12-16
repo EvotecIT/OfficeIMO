@@ -118,7 +118,7 @@ namespace OfficeIMO.Examples.Markdown {
             var md = MarkdownDocument.Create();
             md.FrontMatter(new { title = "Domain Detective — Mail Classification", date = DateTimeOffset.Now.ToString("u") });
             md.AddHeading("Executive Summary", 1);
-            md.AddTableOfContents(new MarkdownTocOptions {
+            var topToc = md.AddTableOfContents(new MarkdownTocOptions {
                 Ordered = false,
                 IncludeTitle = false,
                 Collapsible = true,
@@ -272,7 +272,7 @@ namespace OfficeIMO.Examples.Markdown {
             var vMd = MarkdownDocument.Create();
             bool firstTocSkipped = false;
             foreach (var b in md.Blocks) {
-                if (!firstTocSkipped && b is TocPlaceholderBlock) { firstTocSkipped = true; continue; }
+                if (!firstTocSkipped && ReferenceEquals(b, topToc)) { firstTocSkipped = true; continue; }
                 vMd.Add(b);
             }
             var htmlPathCollapsible = Path.Combine(mdFolder, "DomainDetective.Report.Top.Collapsible.html");

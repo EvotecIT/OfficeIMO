@@ -20,7 +20,7 @@ Lead {{**Bold** core}} tail
 """;
 
             var options = CreateReaderOptions();
-            var result = OfficeIMO.Markdown.MarkdownReader.ParseWithSyntaxTree(markdown, options);
+            var result = MarkdownDocument.Parse(markdown, options).ParseInfo!;
             var html = result.Document.ToHtml(new MarkdownHtmlExportOptions {
                 DocumentOutput = { Title = "Custom extension sample" },
                 Style = OfficeHtmlStyle.GitHubLike

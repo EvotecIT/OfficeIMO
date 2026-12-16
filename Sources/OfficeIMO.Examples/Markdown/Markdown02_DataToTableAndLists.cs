@@ -84,7 +84,7 @@ namespace OfficeIMO.Examples.Markdown {
             };
             var opts = new OfficeTableOptions();
             opts.Include.UnionWith(new[] { "Host", "Score", "DMARC" });
-            opts.Order.AddRange(new[] { "Host", "DMARC", "Score" });
+            foreach (var column in new[] { "Host", "DMARC", "Score" }) opts.Order.Add(column);
             opts.HeaderRenames["DMARC"] = "DMARC Policy";
 
             var md = MarkdownDocument.Create();
