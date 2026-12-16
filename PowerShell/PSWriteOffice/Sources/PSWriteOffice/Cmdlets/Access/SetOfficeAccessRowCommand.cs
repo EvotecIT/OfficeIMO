@@ -10,7 +10,7 @@ namespace PSWriteOffice.Cmdlets.Access;
 ///   <summary>Update the contact with key 12 in the open document.</summary>
 ///   <code>$table | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }</code>
 /// </example>
-[Cmdlet(VerbsCommon.Set, "OfficeAccessRow", SupportsShouldProcess = true)]
+[Cmdlet(VerbsCommon.Set, "OfficeAccessRow")]
 [OutputType(typeof(AccessTable))]
 public sealed class SetOfficeAccessRowCommand : OfficeCmdlet {
     /// <summary>Local table with an Int32 or AutoNumber primary key.</summary>
@@ -32,7 +32,6 @@ public sealed class SetOfficeAccessRowCommand : OfficeCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var table = ResolveDocument(Table);
-        if (!ShouldProcess(table.Name, $"Update Access row {Key}")) return;
         table.EditRows(new[] { AccessRowEdit.Update(Key, AccessPowerShellInput.ToRow(table, InputObject)) });
         if (PassThru) WriteObject(table);
     }

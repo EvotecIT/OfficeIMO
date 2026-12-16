@@ -11,6 +11,7 @@ namespace PSWriteOffice.Cmdlets.Project;
 ///   <code>$project | Close-OfficeProject</code>
 /// </example>
 [Cmdlet(VerbsCommon.Close, "OfficeProject", DefaultParameterSetName = "Document")]
+[OutputType(typeof(void))]
 public sealed class CloseOfficeProjectCommand : PSCmdlet {
     /// <summary>Project to inspect or change.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = "Document")]

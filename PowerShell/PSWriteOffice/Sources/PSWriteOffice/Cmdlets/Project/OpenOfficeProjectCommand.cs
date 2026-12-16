@@ -43,19 +43,27 @@ public sealed class OpenOfficeProjectCommand : OfficeLifecycleCmdlet<ProjectDocu
     [Parameter]
     public SwitchParameter ReadOnly { get; set; }
 
-    /// <summary>Maximum source size in bytes.</summary>
+    /// <summary>Native load options or a hashtable of their properties, such as MaxInputBytes and MaxTasks.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(ProjectLoadOptions)), ValidateNotNull]
+    public ProjectLoadOptions? LoadOptions { get; set; }
+
+    /// <summary>Loads with the engine's limits for files from outside. These open read-only. Use -LoadOptions instead to set the limits yourself.</summary>
     [Parameter]
-    [ValidateRange(1L, int.MaxValue)]
-    public long MaxInputBytes { get; set; } = 67108864;
+    public SwitchParameter Untrusted { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
+        if (Untrusted.IsPresent && LoadOptions != null) throw new PSArgumentException("Use either -Untrusted or -LoadOptions.");
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath"))
-            RunDocument(path, false, false, source => ProjectDocument.Load(source!, new ProjectLoadOptions {
-                AccessMode = ReadOnly ? DocumentAccessMode.ReadOnly : DocumentAccessMode.ReadWrite,
-                PersistenceMode = DocumentPersistenceMode.Explicit, MaxInputBytes = MaxInputBytes
-            }), (document, destination, allowLoss) => document.Save(destination, new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
+            RunDocument(path, false, false, source => ProjectDocument.Load(source!, BuildLoadOptions()), (document, destination, allowLoss) => document.Save(destination, new ProjectSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail }));
     }
+    private ProjectLoadOptions BuildLoadOptions() {
+        ProjectLoadOptions options = Untrusted.IsPresent ? ProjectLoadOptions.UntrustedDefaults : LoadOptions?.Clone() ?? new ProjectLoadOptions();
+        if (ReadOnly.IsPresent) options.AccessMode = DocumentAccessMode.ReadOnly;
+        options.PersistenceMode = DocumentPersistenceMode.Explicit;
+        return options;
+    }
+
     /// <inheritdoc />
     protected override void InvokeContent(ProjectDocument document) {
         using (OfficeDocumentContext.Push(document)) Content!.InvokeReturnAsIs();

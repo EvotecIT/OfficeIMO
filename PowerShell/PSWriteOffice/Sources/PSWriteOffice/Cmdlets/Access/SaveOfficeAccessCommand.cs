@@ -21,8 +21,12 @@ public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
     [Parameter(Position = 0)]
     public string? Path { get; set; }
 
-    /// <summary>Explicitly accept reported native-save loss.</summary>
+    /// <summary>Explicitly accept reported native-save loss. Overrides SaveOptions.</summary>
     [Parameter] public SwitchParameter AllowLoss { get; set; }
+
+    /// <summary>Native save options or a hashtable of their properties, such as Format and Profile.</summary>
+    [Parameter, OfficeOptionsTransformation(typeof(AccessSaveOptions)), ValidateNotNull]
+    public AccessSaveOptions? SaveOptions { get; set; }
 
     /// <summary>Return the preflight assessment and leave the destination untouched.</summary>
     [Parameter]
@@ -32,10 +36,10 @@ public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
     protected override void ProcessRecord() {
         if (Assess && (PassThru || ReportVariable != null))
             throw new PSArgumentException("Assess returns the assessment without saving, so it can't be combined with PassThru or ReportVariable.");
-        var options = new AccessSaveOptions {
-            LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-            FileConflict = FileConflict
-        };
+        AccessSaveOptions options = SaveOptions?.Clone() ?? new AccessSaveOptions { LossPolicy = OfficeLossPolicy.Fail };
+        if (SaveOptions == null || MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss)))
+            options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
+        options.FileConflict = FileConflict;
         string? destination = Path ?? Document.FilePath;
         if (string.IsNullOrWhiteSpace(destination)) {
             if (Assess) WriteObject(Document.AssessSave(options));
