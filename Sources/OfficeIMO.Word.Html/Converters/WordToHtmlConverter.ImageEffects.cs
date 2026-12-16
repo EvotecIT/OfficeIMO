@@ -101,16 +101,9 @@ namespace OfficeIMO.Word.Html {
             SetOutputAttribute(owner, frame, "style",
                 "display:inline-block;overflow:hidden;vertical-align:bottom;width:" + FormatImageEffectNumber(width) + "px;height:" + FormatImageEffectNumber(height) + "px",
                 "Image:crop");
-            // An inline SVG can carry its own paint styles (fill, stroke, color) on its root; keep them and replace only geometry.
-            string geometry = "display:block;max-width:none;width:" + FormatImageEffectNumber(fullWidth) + "px;height:" + FormatImageEffectNumber(fullHeight) +
-                "px;margin:" + FormatImageEffectNumber(-top * fullHeight) + "px 0 0 " + FormatImageEffectNumber(-left * fullWidth) + "px";
-            string[] ownDeclarations = (image.GetAttribute("style") ?? string.Empty)
-                .Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(_ => _.Trim())
-                .Where(_ => _.Length > 0 && !IsCropGeometryDeclaration(_))
-                .ToArray();
             SetOutputAttribute(owner, image, "style",
-                ownDeclarations.Length == 0 ? geometry : string.Join(";", ownDeclarations) + ";" + geometry, "Image:crop");
+                "display:block;max-width:none;width:" + FormatImageEffectNumber(fullWidth) + "px;height:" + FormatImageEffectNumber(fullHeight) +
+                "px;margin:" + FormatImageEffectNumber(-top * fullHeight) + "px 0 0 " + FormatImageEffectNumber(-left * fullWidth) + "px", "Image:crop");
             frame.AppendChild(image);
             return frame;
         }
@@ -145,14 +138,6 @@ namespace OfficeIMO.Word.Html {
                 SetOutputAttribute(owner, channel, "type", "table", "Image:duotone");
                 SetOutputAttribute(owner, channel, "tableValues", FormatImageEffectNumber(from / 255D) + " " + FormatImageEffectNumber(to / 255D), "Image:duotone");
             }
-        }
-
-        private static bool IsCropGeometryDeclaration(string declaration) {
-            int colon = declaration.IndexOf(':');
-            string property = (colon < 0 ? declaration : declaration.Substring(0, colon)).Trim().ToLowerInvariant();
-            // Size limits are geometry too: a kept max-height would hold the picture smaller than its crop frame.
-            return property is "display" or "width" or "height" or "min-width" or "min-height" or "max-width" or "max-height" or "margin" ||
-                property.StartsWith("margin-", StringComparison.Ordinal);
         }
 
         private static void AppendStyles(IDocument owner, IElement element, List<string> styles) {

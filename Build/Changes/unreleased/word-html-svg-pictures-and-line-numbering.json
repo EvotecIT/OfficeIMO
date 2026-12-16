@@ -1,0 +1,8 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML writes embedded SVG pictures as `img` data URIs with their alt text and size instead of inlining their markup, so scripts, event handlers, `foreignObject` content and `javascript:` links in an SVG no longer reach the page and SVG ids no longer collide. Sections that number their lines now report `word-line-numbering-omitted`, since HTML cannot keep Word's line numbers."
+}

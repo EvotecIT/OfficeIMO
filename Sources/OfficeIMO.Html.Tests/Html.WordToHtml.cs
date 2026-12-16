@@ -184,29 +184,6 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_WordToHtml_RejectsInlineSvgDocumentBeforeParsingPastOutputBudget() {
-            using var doc = WordDocument.Create();
-            string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"><!--" +
-                         new string('x', 4096) + "--><rect width=\"20\" height=\"20\"/></svg>";
-            byte[] svgBytes = System.Text.Encoding.UTF8.GetBytes(svg);
-            doc.AddParagraph(new string('x', 32));
-            using (var stream = new MemoryStream(svgBytes)) {
-                doc.AddParagraph().AddImage(stream, "budget.svg", OfficeLength.Pixels(20), OfficeLength.Pixels(20));
-            }
-            var options = new WordHtmlExportOptions {
-                DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
-                MaxOutputCharacters = svgBytes.Length
-            };
-
-            OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => doc.ConvertToHtmlWithEvidence(options));
-
-            Assert.Equal("word-html-output-limit-exceeded", exception.Code);
-            Assert.Contains("budget.svg", HtmlWordLimitSource.Of(exception), StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("inline SVG", exception.Message, StringComparison.Ordinal);
-            Assert.True(exception.Actual > exception.Limit);
-        }
-
-        [Fact]
         public void Test_WordToHtml_RejectsLargeTextBeforeConstructingHtmlDom() {
             using var doc = WordDocument.Create();
             doc.AddParagraph(new string('x', 8192));

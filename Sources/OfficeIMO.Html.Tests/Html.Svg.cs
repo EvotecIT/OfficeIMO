@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             W.Run outside = Assert.Single(main.Document.Body!.Descendants<W.Run>(), run => run.InnerText == "Outside SVG");
             Assert.Equal("123456", outside.RunProperties!.Color!.Val!.Value);
             string back = doc.ToHtml();
-            Assert.Contains("<svg", back, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("src=\"data:image/svg+xml;base64,", back, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             Assert.Single(doc.Images);
             string back = doc.ToHtml();
-            Assert.Contains("<svg", back, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("src=\"data:image/svg+xml;base64,", back, StringComparison.Ordinal);
         }
 
         [Fact]
