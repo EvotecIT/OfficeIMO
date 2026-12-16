@@ -24,6 +24,42 @@ public class HtmlWordToHtmlDropCaps {
     }
 
     [Fact]
+    public void InitialJoinsTheFirstTextAfterAnEmptyRun() {
+        using var document = WordDocument.Create();
+        AddDropCap(document, "drop", "O");
+        document.AddParagraph("").AddText("nce more");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        Assert.Equal("Once more", Assert.Single(html.QuerySelectorAll("p")).TextContent);
+        Assert.Equal("O", html.QuerySelector(".word-drop-cap")!.TextContent);
+    }
+
+    [Fact]
+    public void FramedListItemsAndHeadingsKeepTheirRoles() {
+        using var document = WordDocument.Create();
+        SetFrame(document.AddList(WordListStyle.Bulleted).AddItem("List item"), "drop");
+        document.AddParagraph("After the list");
+        AddDropCap(document, "drop", "Title").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("After the heading");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        Assert.Equal("List item", Assert.Single(html.QuerySelectorAll("li")).TextContent);
+        Assert.Equal("Title", Assert.Single(html.QuerySelectorAll("h1")).TextContent);
+    }
+
+    [Fact]
+    public void AnUnnumberedInitialSeparatesTwoListGroups() {
+        using var document = WordDocument.Create();
+        var list = document.AddList(WordListStyle.Bulleted);
+        list.AddItem("First");
+        AddDropCap(document, "drop", "S");
+        list.AddItem("econd");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        Assert.Equal(new[] { "First", "Second" }, html.QuerySelectorAll("ul").Select(item => item.TextContent));
+    }
+
+    [Fact]
     public void MarginDropCapHangsBeforeTheText() {
         using var document = WordDocument.Create();
         AddDropCap(document, "margin", "O");

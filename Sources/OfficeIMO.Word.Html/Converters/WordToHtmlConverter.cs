@@ -2506,13 +2506,18 @@ namespace OfficeIMO.Word.Html {
                             idx = nextDistinctIndex;
                             continue;
                         }
-                        // The letters move only into a paragraph that writes text, and only from a frame
-                        // that needs neither a bookmark target nor block-level text box placement.
+                        // A frame with its own structural role must keep its block in the output.
                         if (IsDropCapFrame(paragraph) && !HasStructuralBookmark(paragraph) &&
+                            GetCachedListInfo(paragraph) == null && !IsNumberedHeading(paragraph) &&
+                            !IsBlockQuoteParagraph(paragraph, 0) && !IsDefinitionListParagraph(paragraph) &&
+                            !IsCaptionParagraph(paragraph) && !IsCodeParagraph(paragraph) &&
+                            !IsHorizontalRuleParagraph(paragraph) && !paragraph.GetRuns().Any(HasGraphicContent) &&
                             !paragraph.Node().ModelDescendants("txbxContent").Any() && nextDistinctIndex < elements.Count &&
                             elements[nextDistinctIndex] is WordParagraph droppedInto &&
                             !IsCaptionParagraph(droppedInto) && !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto) &&
-                            !string.IsNullOrWhiteSpace(droppedInto.Text)) {
+                            droppedInto.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text))) {
+                            CloseLists();
+                            activeDefinitionList = null;
                             pendingDropCap = paragraph;
                             dropCapOwner = droppedInto;
                             continue;
