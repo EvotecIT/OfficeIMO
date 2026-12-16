@@ -18,8 +18,8 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (directories.Length > 1 || directories.Length == 1 && _inputs.Count != 1)
             throw new PSArgumentException("Select one directory or a set of files for an OCR batch.");
         string? sourceDirectory = directories.SingleOrDefault();
-        if (sourceDirectory != null && (OfficePathIdentity.IsSameOrDescendant(outputDirectory, sourceDirectory) ||
-            OfficePathIdentity.IsSameOrDescendant(sourceDirectory, outputDirectory)))
+        if (sourceDirectory != null && (OfficeFile.IsSameOrInside(outputDirectory, sourceDirectory) ||
+            OfficeFile.IsSameOrInside(sourceDirectory, outputDirectory)))
             throw new PSArgumentException("OCR input and output directory trees must not overlap.");
         OfficeBatchExecutor.EnsureNoLinks(outputDirectory);
         int maximum = MaxFiles == 0 ? int.MaxValue - 1 : MaxFiles;

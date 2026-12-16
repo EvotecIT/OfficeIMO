@@ -19,7 +19,7 @@ internal static class OfficeDocumentImageSource {
     };
 
     internal static OfficeDocumentFormat Format(string path) {
-        OfficeDocumentFormat format = OfficeConverter.FormatForExtension(Path.GetExtension(path));
+        OfficeDocumentFormat format = OfficeConverter.GetFormat(Path.GetExtension(path));
         if (format is not (OfficeDocumentFormat.Word or OfficeDocumentFormat.Excel or OfficeDocumentFormat.PowerPoint
             or OfficeDocumentFormat.Pdf or OfficeDocumentFormat.Visio or OfficeDocumentFormat.Html))
             throw new PSArgumentException("The source has no native document image exporter: " + path);

@@ -71,7 +71,7 @@ internal static partial class ExcelDocumentService
         using var document = ExcelDocument.Load(Path.GetFullPath(sourcePath), new ExcelLoadOptions {
             AccessMode = DocumentAccessMode.ReadWrite, PersistenceMode = DocumentPersistenceMode.Explicit
         });
-        OfficeFileOutput.Write(Path.GetFullPath(destinationPath), overwrite, temporaryPath => document.SaveCopy(temporaryPath));
+        OfficeFile.Save(destinationPath, temporaryPath => document.SaveCopy(temporaryPath), overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
     }
 
     public static ExcelDocument LoadDocument(string filePath, bool readOnly, bool autoSave, string? password = null)

@@ -42,6 +42,9 @@ namespace OfficeIMO.Excel {
             set => XlsbImportOptions.CancellationToken = value;
         }
 
+        /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
+        public ExcelLoadOptions Clone() => Snapshot();
+
         internal ExcelLoadOptions Snapshot() {
             var copy = (ExcelLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();

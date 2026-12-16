@@ -4698,7 +4698,7 @@
         {
           "title": "Save a legacy .mdb copy",
           "description": "Writes the same model as an Access 2003 database for an older line-of-business tool.",
-          "code": "Save-OfficeAccess -Document $database -Path .\\Export\\Contacts.mdb -AllowLoss -Force -PassThru"
+          "code": "Save-OfficeAccess -Document $database -Path .\\Export\\Contacts.mdb -AllowLoss -PassThru"
         }
       ]
     },

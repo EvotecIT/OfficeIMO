@@ -2,10 +2,8 @@ using System.Management.Automation;
 using System.Security;
 using OfficeIMO;
 using OfficeIMO.Excel;
-using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
-using OfficeIMO.Internal;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
 
@@ -129,7 +127,7 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         string? outputPath = ImageOutputPath == null ? null : OfficePath.ResolveOutput(SessionState, ImageOutputPath, directory: false);
         string? outputDirectory = ImageOutputDirectory == null ? null : OfficePath.ResolveOutput(SessionState, ImageOutputDirectory, directory: true);
         OfficeImageExportFormat encoding = ResolveEncoding(outputPath);
-        if (outputPath != null) outputPath = OfficeImageExportPath.NormalizeFile(outputPath, encoding);
+        if (outputPath != null) outputPath = WithImageExtension(outputPath, encoding);
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
         OfficeDocumentImageOptions options = OfficeDocumentImageOptions.Capture(engine, Options, formats);
         foreach (OfficeDocumentFormat format in formats) {
@@ -155,12 +153,12 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         IReadOnlyList<Source> sources = _sources;
         if (request.Save && outputDirectory != null) {
             // The same file selected twice is one input, as in a conversion batch.
-            sources = _sources.GroupBy(source => source.Path == null ? (object)source : OfficePathIdentity.GetPathIdentityKey(source.Path))
-                .Select(same => same.First()).ToArray();
+            var seen = new HashSet<string>(OfficeFile.PathComparer);
+            sources = _sources.Where(source => source.Path == null || seen.Add(source.Path)).ToArray();
             request.Stems = new OfficeOutputStems(outputDirectory, RenameOutputs);
             for (int index = 0; index < sources.Count; index++) {
                 Source source = sources[index];
-                source.Preferred = OfficePortableFileName.SanitizeBaseName(System.IO.Path.GetFileNameWithoutExtension(
+                source.Preferred = OfficeFile.ToSafeFileName(System.IO.Path.GetFileNameWithoutExtension(
                     source.Path ?? (source.Document == null ? "source.html" : OfficeLiveDocumentSource.Create(source.Document).Path ?? "source")));
                 source.Name = source.Path ?? source + " (input " + (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) + ")";
                 source.Stem = request.Stems.Claim(source.Name, source.Preferred);
@@ -213,6 +211,16 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         } finally { (owned as IDisposable)?.Dispose(); }
     }
 
+    /// <summary>Adds the format's extension to a path without one and refuses an extension of another format.</summary>
+    private static string WithImageExtension(string path, OfficeImageExportFormat format) {
+        string extension = System.IO.Path.GetExtension(path);
+        if (string.IsNullOrEmpty(extension)) return path + format.GetFileExtension();
+        if (!format.HasFileExtension(extension))
+            throw new PSArgumentException("Output path extension '" + extension + "' does not match the selected " + format + " format. Use "
+                + format.GetFileExtension() + " or omit the extension.");
+        return path;
+    }
+
     /// <summary>Returns the image with an OutputPath property naming the file the save wrote.</summary>
     private static PSObject WithOutputPath(OfficeImageExportResult image, OfficeConversionReport report) {
         var item = PSObject.AsPSObject(image);
@@ -224,10 +232,10 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         OfficeImageExportResult image = images[index];
         string number = (index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (source.Format == OfficeDocumentFormat.Excel && (request.Range != null || request.Chart != null))
-            return OfficePortableFileName.SanitizeBaseName((image.Source ?? image.Name ?? number).Replace('!', '-'));
+            return OfficeFile.ToSafeFileName((image.Source ?? image.Name ?? number).Replace('!', '-'));
         if (request.Chart == null) return number;
-        return images.Count == 1 ? OfficePortableFileName.SanitizeBaseName(image.Name ?? number)
-            : OfficePortableFileName.SanitizeBaseName(image.Name ?? "Chart", 119 - number.Length) + "-" + number;
+        return images.Count == 1 ? OfficeFile.ToSafeFileName(image.Name ?? number)
+            : OfficeFile.ToSafeFileName(image.Name ?? "Chart", 119 - number.Length) + "-" + number;
     }
 
     private sealed class RenderRequest {

@@ -2891,3 +2891,4 @@ static OfficeIMO.Word.WordWatermarkOptionsFluent.Width(this OfficeIMO.Word.WordW
 OfficeIMO.Word.Legacy.WordProcessorImportOptions.MaxInputBytes.get -> long
 OfficeIMO.Word.Legacy.WordProcessorImportOptions.MaxInputBytes.set -> void
 static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.MaxInputBytes(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, long value) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!
+OfficeIMO.Word.WordLoadOptions.Clone() -> OfficeIMO.Word.WordLoadOptions!

@@ -88,8 +88,12 @@ public class OfficeConversionReport {
     /// <summary>Gets whether the report describes an approximation, omission, failure or unassessed content.</summary>
     public virtual bool HasLoss => Diagnostics.Any(static d => d.LossKind != OfficeConversionLossKind.None);
 
-    /// <summary>Attaches file metadata to a separate report, preserving its runtime type and native evidence.</summary>
-    internal OfficeConversionReport WithOutputPath(string path) {
+    /// <summary>
+    /// Returns a copy of the report that names <paramref name="path"/> as the written file, for output first written elsewhere and then
+    /// moved into place. The copy keeps the runtime type, diagnostics and native evidence.
+    /// </summary>
+    public OfficeConversionReport WithOutputPath(string path) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var copy = (OfficeConversionReport)MemberwiseClone();
         copy.OutputPath = path;
         copy._outputFiles = null;

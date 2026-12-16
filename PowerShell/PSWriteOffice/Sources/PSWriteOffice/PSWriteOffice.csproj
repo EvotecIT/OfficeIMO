@@ -12,10 +12,15 @@
     <Copyright>(c) Przemyslaw Klys @ Evotec. All rights reserved.</Copyright>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NoWarn>$(NoWarn);CS0436</NoWarn><!-- WP9-TEMP: remove with the engine InternalsVisibleTo grants -->
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="PowerShellStandard.Library" Version="5.1.1" PrivateAssets="all" />
     <InternalsVisibleTo Include="PSWriteOffice.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Invariant round-trip number and value text, shared as source with the engines that write text formats. -->
+    <Compile Include="$(OfficeIMORoot)Sources\OfficeIMO.SharedSource\Numerics\*.cs" Link="SharedSource\Numerics\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup Condition=" '$(TargetFramework)' == 'net472' ">
     <Reference Include="System.Net.Http" />

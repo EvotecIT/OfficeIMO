@@ -72,8 +72,8 @@ internal static class OfficeDocumentImageRenderer {
                         ?? allSheets.Where(sheet => !sheet.Hidden || (options.Excel.HiddenContent & ExcelHiddenContent.Sheets) != 0);
                     var charts = chartSheets.Select(sheet => sheet.GetChart(chart)
                         ?? throw new PSArgumentException("Chart '" + chart + "' does not exist on sheet '" + sheet.Name + "'.")).ToArray();
-                    OfficeImageExportBatchProcessor.ForEachOrdered(charts, 1,
-                        (item, _, cancellation) => item.ToImage(ChartOptions(options.Excel, format), cancellation), results.Add, token, options.Excel);
+                    RenderCharts(charts, chart, "the workbook", (item, cancellation) => item.ToImage(ChartOptions(options.Excel, format), cancellation),
+                        results, token, options.Excel);
                 }
                 break;
             case VisioDocument visio:
@@ -88,7 +88,7 @@ internal static class OfficeDocumentImageRenderer {
 
     /// <summary>Carries the shared settings captured for the document format into the chart image options.</summary>
     private static OfficeChartImageExportOptions ChartOptions(OfficeImageExportOptions source, OfficeImageExportFormat format) {
-        OfficeChartImageExportOptions options = source.CopySharedImageExportOptionsTo(new OfficeChartImageExportOptions());
+        var options = new OfficeChartImageExportOptions(source);
         options.Format = format;
         // The page or sheet selection picked the charts; one chart is one image.
         options.PageSelector = null;
@@ -101,7 +101,17 @@ internal static class OfficeDocumentImageRenderer {
         Func<TChart, CancellationToken, OfficeImageExportResult> render, List<OfficeImageExportResult> results,
         CancellationToken token, OfficeImageExportOptions options) {
         if (charts.Length == 0) throw new PSArgumentException("Chart '" + requested + "' does not exist in " + location + ".");
-        OfficeImageExportBatchProcessor.ForEachOrdered(charts, 1, (item, _, cancellation) => render(item, cancellation),
-            results.Add, token, options);
+        // One image per chart, under the same output count and raster budget as the document export.
+        if (charts.Length > options.MaxOutputs)
+            throw new PSArgumentException("The selection has " + charts.Length + " charts, more than MaxOutputs (" + options.MaxOutputs + ").");
+        long pixels = 0;
+        foreach (TChart item in charts) {
+            token.ThrowIfCancellationRequested();
+            OfficeImageExportResult image = render(item, token);
+            pixels += (long)image.Width * image.Height;
+            if (pixels > options.MaxTotalRasterPixels)
+                throw new PSArgumentException("The chart images exceed MaxTotalRasterPixels (" + options.MaxTotalRasterPixels + ").");
+            results.Add(image);
+        }
     }
 }

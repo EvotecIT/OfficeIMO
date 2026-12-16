@@ -24,6 +24,13 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
     [Parameter]
     public SwitchParameter PassThru { get; set; }
 
+    /// <summary>Refuse to replace an existing file. Without it the save replaces the file.</summary>
+    [Parameter]
+    public SwitchParameter NoClobber { get; set; }
+
+    /// <summary>The conflict policy -NoClobber selects, for commands that pass save options to the engine.</summary>
+    protected OfficeFileConflictPolicy FileConflict => NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace;
+
     /// <summary>Saves one document after ShouldProcess and applies the shared output rule.</summary>
     /// <param name="destination">Resolved destination path.</param>
     /// <param name="action">What ShouldProcess describes.</param>
@@ -33,6 +40,8 @@ public abstract class OfficeSaveCmdlet : OfficeCmdlet {
         if (!ShouldProcess(destination, action)) return;
         int stored = _reports.Count;
         try {
+            if (NoClobber.IsPresent && (File.Exists(destination) || Directory.Exists(destination)))
+                throw new IOException("'" + destination + "' already exists. Leave out -NoClobber to replace it.");
             OfficeConversionReport report = save();
             StoreReport(report);
             if (report.HasLoss) WriteWarning(LossWarning(destination, report) + " Use -ReportVariable to keep the full report.");

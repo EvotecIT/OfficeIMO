@@ -52,7 +52,7 @@ public sealed class NewOfficeRtfCommand : OfficeCmdlet {
             if (Content != null) { using (OfficeDocumentContext.Push(document)) Content.InvokeReturnAsIs(); }
             else foreach (string paragraph in _paragraphs) document.AddParagraph(paragraph);
             PdfCommandUtilities.EnsureDirectory(output!);
-            OfficeIMO.Core.Internal.OfficeFileOutput.Write(output!, Force, temporary => document.Save(temporary));
+            OfficeFile.Save(output!, temporary => document.Save(temporary), Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
         } finally { document.Dispose(); }
         if (Show) OfficeShow.Open(output!);
         if (PassThru) WriteObject(new FileInfo(output!));

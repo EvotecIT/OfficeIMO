@@ -21,10 +21,6 @@ public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
     [Parameter(Position = 0)]
     public string? Path { get; set; }
 
-    /// <summary>Replace an existing destination through the canonical atomic writer.</summary>
-    [Parameter]
-    public SwitchParameter Force { get; set; }
-
     /// <summary>Explicitly accept reported native-save loss.</summary>
     [Parameter] public SwitchParameter AllowLoss { get; set; }
 
@@ -38,7 +34,7 @@ public sealed class SaveOfficeAccessCommand : OfficeSaveCmdlet {
             throw new PSArgumentException("Assess returns the assessment without saving, so it can't be combined with PassThru or ReportVariable.");
         var options = new AccessSaveOptions {
             LossPolicy = AllowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-            FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
+            FileConflict = FileConflict
         };
         string? destination = Path ?? Document.FilePath;
         if (string.IsNullOrWhiteSpace(destination)) {

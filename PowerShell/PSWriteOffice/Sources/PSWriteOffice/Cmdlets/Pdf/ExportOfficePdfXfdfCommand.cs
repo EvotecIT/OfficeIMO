@@ -45,7 +45,7 @@ public sealed partial class ExportOfficePdfXfdfCommand : PSCmdlet {
             string xml = document.Forms.ExportXfdf();
             if (output == null) { WriteObject(xml); continue; }
             PdfCommandUtilities.EnsureDirectory(output);
-            OfficeFileOutput.Write(output, !NoClobber.IsPresent, temporary => File.WriteAllText(temporary, xml, new UTF8Encoding(false)));
+            OfficeFile.Write(output, stream => { byte[] bytes = new UTF8Encoding(false).GetBytes(xml); stream.Write(bytes, 0, bytes.Length); }, NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
             if (PassThru) WriteObject(new FileInfo(output));
         }
     }

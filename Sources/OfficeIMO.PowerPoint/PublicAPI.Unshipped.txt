@@ -2312,3 +2312,4 @@ static OfficeIMO.PowerPoint.PowerPointTextRunFluent.UnderlineStyle(this OfficeIM
 static OfficeIMO.PowerPoint.PowerPointTextSearchOptionsFluent.MatchMode(this OfficeIMO.PowerPoint.PowerPointTextSearchOptions! powerPointTextSearchOptions, OfficeIMO.OfficeTextMatchMode value) -> OfficeIMO.PowerPoint.PowerPointTextSearchOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, OfficeIMO.PowerPoint.PowerPointShape? value) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
 static OfficeIMO.PowerPoint.PowerPointTimelineOptionsFluent.Trigger(this OfficeIMO.PowerPoint.PowerPointTimelineOptions! powerPointTimelineOptions, System.Action<OfficeIMO.PowerPoint.PowerPointShape!>! configure) -> OfficeIMO.PowerPoint.PowerPointTimelineOptions!
+OfficeIMO.PowerPoint.PowerPointLoadOptions.Clone() -> OfficeIMO.PowerPoint.PowerPointLoadOptions!

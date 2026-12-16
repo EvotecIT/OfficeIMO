@@ -29,10 +29,6 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
     [Parameter]
     public SwitchParameter AllowLoss { get; set; }
 
-    /// <summary>Replace an existing destination.</summary>
-    [Parameter]
-    public SwitchParameter Force { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string? destination = Path ?? Document.FilePath;
@@ -44,7 +40,7 @@ public sealed class SaveOfficeProjectCommand : OfficeSaveCmdlet {
         var options = new ProjectSaveOptions {
             Format = Format,
             LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-            FileConflict = Force.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
+            FileConflict = FileConflict
         };
         SaveDocument(destination, "Save project", () => {
             try {

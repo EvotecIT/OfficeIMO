@@ -74,12 +74,12 @@ public sealed partial class ConvertOfficeDocumentCommand {
         using var input = new MemoryStream(TextEncoding.GetBytes(text), writable: false);
         if (outputText) {
             using var output = new MemoryStream();
-            OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeConverter.FormatForExtension(sourceExtension),
-                output, OfficeConverter.FormatForExtension(targetExtension), options, CancelToken);
+            OfficeConversionReport report = await OfficeConverter.ConvertAsync(input, OfficeConverter.GetFormat(sourceExtension),
+                output, OfficeConverter.GetFormat(targetExtension), options, CancelToken);
             SetSummary(report);
             WriteObject(TextEncoding.GetString(output.ToArray()));
         } else {
-            OfficeConversionReport report = await ConvertFileOutputAsync(outputPath!, () => OfficeConverter.ConvertAsync(input, OfficeConverter.FormatForExtension(sourceExtension),
+            OfficeConversionReport report = await ConvertFileOutputAsync(outputPath!, () => OfficeConverter.ConvertAsync(input, OfficeConverter.GetFormat(sourceExtension),
                 outputPath!, options, CancelToken));
             SetSummary(report);
             WriteObject(report);
@@ -108,7 +108,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
                     text = OfficeImageExporter.ExportText(review, target, options, token, out _);
                 } else {
                     using var output = new MemoryStream();
-                    await OfficeConverter.ConvertAsync(input, output, OfficeConverter.FormatForExtension(target), options, token);
+                    await OfficeConverter.ConvertAsync(input, output, OfficeConverter.GetFormat(target), options, token);
                     text = TextEncoding.GetString(output.ToArray());
                 }
                 Interlocked.Increment(ref completed);

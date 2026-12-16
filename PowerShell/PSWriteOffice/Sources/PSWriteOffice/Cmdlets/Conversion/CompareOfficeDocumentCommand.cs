@@ -164,7 +164,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
         _cancel.Token.ThrowIfCancellationRequested();
         return ShouldProcess(output, action);
     }
-    private void WriteArtifact(string output, Action<string> write) => OfficeFileOutput.Write(output, overwrite: true, temporary => {
+    private void WriteArtifact(string output, Action<string> write) => OfficeFile.Save(output, temporary => {
         _cancel.Token.ThrowIfCancellationRequested();
         write(temporary);
         _cancel.Token.ThrowIfCancellationRequested();

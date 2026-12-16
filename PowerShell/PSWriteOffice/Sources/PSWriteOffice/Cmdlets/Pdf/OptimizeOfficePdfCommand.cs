@@ -151,7 +151,7 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
                     Kinds = OfficeHiddenDataKind.ActiveContent | OfficeHiddenDataKind.Attachments
                 });
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
-                OfficeIMO.Core.Internal.OfficeFileOutput.Write(pair.Output, !NoClobber, temporary => File.WriteAllBytes(temporary, result.ToArray()));
+                OfficeFile.Write(pair.Output, stream => { byte[] bytes = result.ToArray(); stream.Write(bytes, 0, bytes.Length); }, NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
                 WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
             } else {
                 var result = document.Optimization.Apply(new PdfOptimizationOptions {

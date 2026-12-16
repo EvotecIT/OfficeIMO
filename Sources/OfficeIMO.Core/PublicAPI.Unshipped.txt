@@ -3367,3 +3367,15 @@ const OfficeIMO.OfficeDiagnosticCodes.GeometryOutsidePage = "geometry-outside-pa
 const OfficeIMO.OfficeDiagnosticCodes.ActivationNotProjected = "activation-not-projected" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.BranchDividerNotProjected = "branch-divider-not-projected" -> string!
 const OfficeIMO.OfficeDiagnosticCodes.NodeShapeNormalized = "node-shape-normalized" -> string!
+OfficeIMO.OfficeFile
+static OfficeIMO.OfficeFile.IsSameOrInside(string! path, string! folder) -> bool
+static OfficeIMO.OfficeFile.IsSamePath(string! path, string! otherPath) -> bool
+static OfficeIMO.OfficeFile.PathComparer.get -> System.Collections.Generic.IEqualityComparer<string!>!
+static OfficeIMO.OfficeFile.Publish(string! completedPath, string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace) -> string!
+static OfficeIMO.OfficeFile.Save(string! path, System.Action<string!>! save, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace) -> string!
+static OfficeIMO.OfficeFile.Write(string! path, System.Action<System.IO.Stream!>! write, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
+static OfficeIMO.OfficeFile.WriteAsync(string! path, System.Func<System.IO.Stream!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>! write, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Replace, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
+OfficeIMO.OfficeConversionReport.WithOutputPath(string! path) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeFile.ToSafeFileName(string! name, int maxLength = 120) -> string!
+OfficeIMO.OfficePackageSecurityOptions.Clone() -> OfficeIMO.OfficePackageSecurityOptions!
+OfficeIMO.OfficeChartImageExportOptions.OfficeChartImageExportOptions(OfficeIMO.OfficeImageExportOptions! shared) -> void

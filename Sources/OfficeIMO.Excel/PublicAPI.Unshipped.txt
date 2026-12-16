@@ -3005,3 +3005,4 @@ static OfficeIMO.Excel.ExcelAccessibilityOptionsFluent.RequireAltText(this Offic
 OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.MaxInputBytes.get -> long
 OfficeIMO.Excel.Legacy.SpreadsheetImportOptions.MaxInputBytes.set -> void
 static OfficeIMO.Excel.Legacy.SpreadsheetImportOptionsFluent.MaxInputBytes(this OfficeIMO.Excel.Legacy.SpreadsheetImportOptions! spreadsheetImportOptions, long value) -> OfficeIMO.Excel.Legacy.SpreadsheetImportOptions!
+OfficeIMO.Excel.ExcelLoadOptions.Clone() -> OfficeIMO.Excel.ExcelLoadOptions!

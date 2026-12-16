@@ -5,7 +5,7 @@ namespace PSWriteOffice.Foundation;
 /// <summary>Resolves filesystem provider paths without interpreting literal bracket characters as wildcards.</summary>
 public static class OfficePath {
     /// <summary>Compares physical filesystem identities, including directory aliases and links.</summary>
-    public static bool AreEquivalent(string left, string right) => OfficeIMO.Internal.OfficePathIdentity.AreEquivalent(left, right);
+    public static bool AreEquivalent(string left, string right) => OfficeIMO.OfficeFile.IsSamePath(left, right);
 
     /// <summary>Reads literal input paths when object pipeline binding precedes LiteralPath property binding.</summary>
     internal static IReadOnlyList<string>? GetPipelineLiteralPaths(object input) {

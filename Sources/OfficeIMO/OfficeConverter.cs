@@ -252,6 +252,20 @@ public static partial class OfficeConverter {
         return guard is IOfficeStagingGuard staging ? staging.EnsureStagingDirectoryAllowedAsync(directory, token) : Task.CompletedTask;
     }
 
+    /// <summary>The document format a file extension names, such as <see cref="OfficeDocumentFormat.Word"/> for <c>.docx</c>.</summary>
+    /// <param name="extension">An extension with or without the dot, or a file path.</param>
+    /// <returns>The format, or <see cref="OfficeDocumentFormat.Unknown"/> when the extension names none.</returns>
+    public static OfficeDocumentFormat GetFormat(string extension) {
+        ArgumentException.ThrowIfNullOrWhiteSpace(extension);
+        string value = Path.GetExtension(extension);
+        if (string.IsNullOrEmpty(value)) value = extension.StartsWith(".", StringComparison.Ordinal) ? extension : "." + extension;
+        return FormatForExtension(value);
+    }
+
+    /// <summary>The extension a conversion writes for a target format, such as <c>.docx</c> for <see cref="OfficeDocumentFormat.Word"/>.</summary>
+    /// <exception cref="NotSupportedException">The format has no single output extension.</exception>
+    public static string GetExtension(OfficeDocumentFormat format) => DefaultExtension(format);
+
     internal static string DefaultExtension(OfficeDocumentFormat format) => format switch {
         OfficeDocumentFormat.Word => ".docx", OfficeDocumentFormat.Excel => ".xlsx", OfficeDocumentFormat.PowerPoint => ".pptx",
         OfficeDocumentFormat.Pdf => ".pdf", OfficeDocumentFormat.Markdown => ".md", OfficeDocumentFormat.Html => ".html",

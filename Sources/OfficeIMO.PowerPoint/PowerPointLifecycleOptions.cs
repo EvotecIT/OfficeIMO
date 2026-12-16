@@ -28,6 +28,9 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Controls access, persistence, and package behavior when loading a PowerPoint presentation.</summary>
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointLoadOptions : DocumentLoadOptions {
+        /// <summary>Returns an independent copy, so one call can change it without changing the options another call uses.</summary>
+        public PowerPointLoadOptions Clone() => Snapshot();
+
         internal PowerPointLoadOptions Snapshot() {
             var copy = (PowerPointLoadOptions)MemberwiseClone();
             copy.PackageSecurity = PackageSecurity?.Snapshot();

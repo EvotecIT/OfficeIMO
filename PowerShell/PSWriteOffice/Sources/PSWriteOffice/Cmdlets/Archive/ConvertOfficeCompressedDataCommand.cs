@@ -215,8 +215,7 @@ internal static class OfficeCompressedFile {
         try {
             using (var output = new FileStream(staged, FileMode.CreateNew, FileAccess.Write)) write(output);
             // Without -Force a file created meanwhile is kept; with it the old file is replaced in one step.
-            OfficeFileCommit.CommitTemporaryFileAtomically(staged, destination,
-                force ? OfficeFileCommit.ConflictPolicy.Replace : OfficeFileCommit.ConflictPolicy.FailIfExists);
+            OfficeFile.Publish(staged, destination, force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
         } finally {
             if (File.Exists(staged)) File.Delete(staged);
         }

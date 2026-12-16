@@ -46,7 +46,7 @@ public sealed partial class ExportOfficePdfLayoutOverlayCommand : OfficeCmdlet {
             var result = new OfficeImageExportResult(Format, size?.Width ?? checked((int)Math.Ceiling(drawing!.Width * Scale)),
                 size?.Height ?? checked((int)Math.Ceiling(drawing!.Height * Scale)), bytes, $"Page {Page} layout", $"{item.Input}#page={Page}");
             PdfCommandUtilities.EnsureDirectory(item.Output);
-            OfficeFileOutput.Write(item.Output, !NoClobber.IsPresent, temporary => File.WriteAllBytes(temporary, bytes));
+            OfficeFile.Write(item.Output, stream => stream.Write(bytes, 0, bytes.Length), NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace);
             if (PassThru) WriteObject(result);
         }
     }

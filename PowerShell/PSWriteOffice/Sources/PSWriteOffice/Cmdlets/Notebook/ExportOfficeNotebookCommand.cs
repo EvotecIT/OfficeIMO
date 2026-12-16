@@ -106,9 +106,9 @@ public sealed class ExportOfficeNotebookCommand : AsyncPSCmdlet {
         try {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
             OfficeConversionReport? report = null;
-            await OfficeFileCommit.WriteAtomicallyAsync(destination, async (stream, token) => {
+            await OfficeFile.WriteAsync(destination, async (stream, token) => {
                 report = await write(stream, token).ConfigureAwait(false);
-            }, CancelToken, NotebookCmdletPaths.ConflictPolicy(NoClobber.IsPresent)).ConfigureAwait(false);
+            }, NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, CancelToken).ConfigureAwait(false);
             WriteObject(report!.WithOutputPath(destination));
         } catch (Exception error) when (error is not (OperationCanceledException or PipelineStoppedException or ActionPreferenceStopException)) {
             WriteError(OfficeError.Create(error, "notebook-export-failed", destination));

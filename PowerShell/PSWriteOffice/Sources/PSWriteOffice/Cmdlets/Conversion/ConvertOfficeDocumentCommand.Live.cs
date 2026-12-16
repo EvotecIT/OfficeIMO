@@ -47,12 +47,12 @@ public sealed partial class ConvertOfficeDocumentCommand {
         OfficeConversionReport report;
         if (outputText) {
             using var output = new MemoryStream();
-            report = await OfficeConverter.ConvertAsync(input, OfficeConverter.FormatForExtension(source.Extension), output,
-                OfficeConverter.FormatForExtension(target.Extension), options, CancelToken);
+            report = await OfficeConverter.ConvertAsync(input, OfficeConverter.GetFormat(source.Extension), output,
+                OfficeConverter.GetFormat(target.Extension), options, CancelToken);
             SetSummary(report);
             WriteObject(TextEncoding.GetString(output.ToArray()));
         } else {
-            report = await ConvertFileOutputAsync(outputPath!, () => OfficeConverter.ConvertAsync(input, OfficeConverter.FormatForExtension(source.Extension), outputPath!, options, CancelToken));
+            report = await ConvertFileOutputAsync(outputPath!, () => OfficeConverter.ConvertAsync(input, OfficeConverter.GetFormat(source.Extension), outputPath!, options, CancelToken));
             SetSummary(report);
             WriteObject(report);
             OpenPublishedOutput(report);

@@ -11,6 +11,19 @@ namespace OfficeIMO;
 /// rendering settings belong on this type so every chart owner reads them the same way.
 /// </remarks>
 public sealed class OfficeChartImageExportOptions : OfficeImageExportOptions {
+    /// <summary>Creates chart image options with the defaults.</summary>
+    public OfficeChartImageExportOptions() { }
+
+    /// <summary>
+    /// Creates chart image options that start from the shared image settings of another export, such as the sheet or slide options that
+    /// selected the chart: format, scale, quality, fonts, limits and output policy. The chart's own width and height stay unset.
+    /// </summary>
+    /// <param name="shared">The options to copy the shared settings from.</param>
+    public OfficeChartImageExportOptions(OfficeImageExportOptions shared) {
+        ArgumentNullException.ThrowIfNull(shared);
+        shared.CopySharedImageExportOptionsTo(this);
+    }
+
     /// <summary>Output width in pixels. Null uses the width of the chart's frame or anchor in its document at <see cref="OfficeImageExportOptions.Scale"/>.</summary>
     public int? Width { get; set; }
 

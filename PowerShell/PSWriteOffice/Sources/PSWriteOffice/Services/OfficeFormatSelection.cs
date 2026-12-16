@@ -11,7 +11,7 @@ internal sealed class OfficeFormatSelection {
     private OfficeFormatSelection(OfficeDocumentFormat? family, string? extension) { _family = family; _extension = extension; }
 
     /// <summary>Uses the converter's native default only when the caller selected a format family.</summary>
-    internal string Extension => _extension ?? OfficeConverter.DefaultExtension(_family!.Value);
+    internal string Extension => _extension ?? OfficeConverter.GetExtension(_family!.Value);
     internal OfficeDocumentFormat? Family => _family;
     internal string? PhysicalExtension => _extension;
 
@@ -39,7 +39,7 @@ internal sealed class OfficeFormatSelection {
 
     internal bool Matches(string extension) {
         if (_extension != null) return string.Equals(extension, _extension, StringComparison.OrdinalIgnoreCase);
-        OfficeDocumentFormat converterFamily = OfficeConverter.FormatForExtension(extension);
+        OfficeDocumentFormat converterFamily = OfficeConverter.GetFormat(extension);
         if (converterFamily == OfficeDocumentFormat.Notebook || _family == OfficeDocumentFormat.Notebook)
             return converterFamily == _family;
         string kind = ReaderCommandUtilities.Reader.DetectKind("document" + extension).ToString();

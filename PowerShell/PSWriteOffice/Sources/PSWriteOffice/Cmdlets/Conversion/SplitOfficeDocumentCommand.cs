@@ -125,7 +125,7 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
         if (bookmarks && !ByBookmark.IsPresent) throw new PSArgumentException("ByBookmark must be enabled.");
         if (NoClobber && AutoRename) throw new PSArgumentException("NoClobber and AutoRename cannot be combined.");
         _selections = Page?.Select(page => OfficePageRange.From(page).Selection).ToArray();
-        if (Prefix != null && (Prefix != OfficePortableFileName.SanitizeBaseName(Prefix) || string.IsNullOrWhiteSpace(Prefix)))
+        if (Prefix != null && (Prefix != OfficeFile.ToSafeFileName(Prefix) || string.IsNullOrWhiteSpace(Prefix)))
             throw new PSArgumentException("Prefix must be a portable file-name base without directory components.");
         _destination = OfficePath.ResolveOutput(SessionState, OutputDirectory, directory: true);
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
@@ -155,12 +155,12 @@ public sealed class SplitOfficeDocumentCommand : AsyncPSCmdlet {
         string[] sources = _paths.ToArray();
         var stems = new OfficeOutputStems(destination, AutoRename);
         var selected = new List<(string Source, string Preferred, string Stem)>();
-        foreach (string path in sources.GroupBy(OfficePathIdentity.GetPathIdentityKey).Select(same => same.First())) {
-            if (OfficeConverter.FormatForExtension(System.IO.Path.GetExtension(path)) != OfficeDocumentFormat.Pdf) {
+        foreach (string path in sources.GroupBy(path => path, OfficeFile.PathComparer).Select(same => same.First())) {
+            if (OfficeConverter.GetFormat(System.IO.Path.GetExtension(path)) != OfficeDocumentFormat.Pdf) {
                 WriteError(OfficeError.Create(new NotSupportedException("Native splitting currently supports PDF files."), "split-unsupported", path));
                 continue;
             }
-            string preferred = prefix ?? OfficePortableFileName.SanitizeBaseName(System.IO.Path.GetFileNameWithoutExtension(path));
+            string preferred = prefix ?? OfficeFile.ToSafeFileName(System.IO.Path.GetFileNameWithoutExtension(path));
             if (string.IsNullOrWhiteSpace(preferred)) preferred = "document";
             selected.Add((path, preferred, stems.Claim(path, preferred)));
         }

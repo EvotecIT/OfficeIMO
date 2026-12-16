@@ -32,7 +32,7 @@ public sealed partial class NewOfficePdfSignatureCommand : PSCmdlet, IDisposable
             var preparation = document.Security.PrepareExternalSignature(options, _stop.Token);
             _stop.Token.ThrowIfCancellationRequested();
             PdfCommandUtilities.EnsureDirectory(item.Output);
-            OfficeFileOutput.Write(item.Output, true, temporary => File.WriteAllBytes(temporary, preparation.PreparedPdf));
+            OfficeFile.Write(item.Output, stream => stream.Write(preparation.PreparedPdf, 0, preparation.PreparedPdf.Length));
             WriteObject(PassThru ? preparation : new FileInfo(item.Output));
         }
     }

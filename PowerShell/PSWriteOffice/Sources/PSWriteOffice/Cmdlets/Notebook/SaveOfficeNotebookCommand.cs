@@ -30,10 +30,6 @@ public sealed class SaveOfficeNotebookCommand : OfficeSaveCmdlet {
     [Parameter]
     public SwitchParameter PreserveMalformedSource { get; set; }
 
-    /// <summary>Refuse to replace a destination that already exists.</summary>
-    [Parameter]
-    public SwitchParameter NoClobber { get; set; }
-
     /// <inheritdoc />
     protected override void ProcessRecord() {
         string? destination = Path ?? Document.FilePath;
@@ -47,7 +43,7 @@ public sealed class SaveOfficeNotebookCommand : OfficeSaveCmdlet {
             OfficePath.ValidateDestination(destination, NoClobber.IsPresent);
             return Document.Save(destination, new JupyterSaveOptions {
                 LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail,
-                FileConflict = NoClobber.IsPresent ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
+                FileConflict = FileConflict,
                 PreserveMalformedSource = PreserveMalformedSource.IsPresent
             });
         });
