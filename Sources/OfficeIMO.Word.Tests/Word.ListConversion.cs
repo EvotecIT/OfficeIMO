@@ -49,10 +49,10 @@ namespace OfficeIMO.Tests {
                 var list = document.AddList(WordListStyle.Bulleted);
                 list.AddItem("One");
                 list.AddItem("Two");
-                indent = checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips()));
+                indent = checked((int)(list.Numbering.Levels.First().LeftIndent.ToTwips()));
                 list.ConvertToNumbered();
                 Assert.Equal(NumberFormatValues.Decimal, list.Numbering!.Levels.First().ReadOpenXmlLevel().NumberingFormat!.Val!.Value);
-                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips())));
+                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().LeftIndent.ToTwips())));
                 document.Save();
             }
 
@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "One", "Two" }, list.ListItems.Select(i => i.Text).ToArray());
                 Assert.NotNull(list.Numbering);
                 Assert.Equal(NumberFormatValues.Decimal, list.Numbering!.Levels.First().ReadOpenXmlLevel().NumberingFormat!.Val!.Value);
-                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips())));
+                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().LeftIndent.ToTwips())));
             }
         }
 
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
                 var list = document.AddList(WordListStyle.Numbered);
                 list.AddItem("One");
                 list.AddItem("Two");
-                indent = checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips()));
+                indent = checked((int)(list.Numbering.Levels.First().LeftIndent.ToTwips()));
                 document.Save();
             }
 
@@ -84,7 +84,7 @@ namespace OfficeIMO.Tests {
                 var list = document.Lists.Last();
                 list.ConvertToBulleted();
                 Assert.Equal(NumberFormatValues.Bullet, list.Numbering.Levels.First().ReadOpenXmlLevel().NumberingFormat!.Val!.Value);
-                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips())));
+                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().LeftIndent.ToTwips())));
                 document.Save();
             }
 
@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(new[] { "One", "Two" }, list.ListItems.Select(i => i.Text).ToArray());
                 Assert.NotNull(list.Numbering);
                 Assert.Equal(NumberFormatValues.Bullet, list.Numbering!.Levels.First().ReadOpenXmlLevel().NumberingFormat!.Val!.Value);
-                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().IndentationLeft.ToTwips())));
+                Assert.Equal(indent, checked((int)(list.Numbering.Levels.First().LeftIndent.ToTwips())));
             }
         }
     }

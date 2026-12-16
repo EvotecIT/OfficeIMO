@@ -2892,3 +2892,9 @@ OfficeIMO.Word.Legacy.WordProcessorImportOptions.MaxInputBytes.get -> long
 OfficeIMO.Word.Legacy.WordProcessorImportOptions.MaxInputBytes.set -> void
 static OfficeIMO.Word.Legacy.WordProcessorImportOptionsFluent.MaxInputBytes(this OfficeIMO.Word.Legacy.WordProcessorImportOptions! wordProcessorImportOptions, long value) -> OfficeIMO.Word.Legacy.WordProcessorImportOptions!
 OfficeIMO.Word.WordLoadOptions.Clone() -> OfficeIMO.Word.WordLoadOptions!
+*REMOVED*OfficeIMO.Word.WordListLevel.IndentationLeft.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Word.WordListLevel.IndentationLeft.set -> void
+*REMOVED*static OfficeIMO.Word.WordListLevelFluent.IndentationLeft(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
+OfficeIMO.Word.WordListLevel.LeftIndent.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.WordListLevel.LeftIndent.set -> void
+static OfficeIMO.Word.WordListLevelFluent.LeftIndent(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!

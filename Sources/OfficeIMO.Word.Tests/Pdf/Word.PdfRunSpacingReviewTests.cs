@@ -118,7 +118,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         level.LevelText = "%1.";
         level.LevelJustification = WordListLevelAlignment.Right;
         level.LevelSuffix = WordListLevelSuffix.Tab;
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(54D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(54D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         if (markerScale.HasValue) {
             var properties = new NumberingSymbolRunProperties(new Spacing { Val = markerSpacing }, new CharacterScale { Val = markerScale.Value });

@@ -309,8 +309,8 @@ namespace OfficeIMO.Word {
             return this;
         }
 
-        /// <summary>Gets or sets the physical text indentation for this level.</summary>
-        public OfficeLength IndentationLeft {
+        /// <summary>Gets or sets the distance from the left margin to the list text.</summary>
+        public OfficeLength LeftIndent {
             get => ReadTwips(GetIndentationElement().Attribute(W, "left"));
             set {
                 string twips = checked((int)value.ToTwips()).ToString(CultureInfo.InvariantCulture);
@@ -318,7 +318,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Gets or sets the physical number position for this level.</summary>
+        /// <summary>Gets or sets how far the list marker hangs to the left of the text.</summary>
         public OfficeLength HangingIndent {
             get => ReadTwips(GetIndentationElement().Attribute(W, "hanging"));
             set {

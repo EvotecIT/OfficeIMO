@@ -351,7 +351,7 @@ namespace OfficeIMO.Tests {
             item.AddTabStop(OfficeLength.Points(468), WordTabAlignment.Right);
             item.AddTab();
             item.AddText("9");
-            double levelIndent = list.Numbering.Levels[0].IndentationLeft.ToPoints();
+            double levelIndent = list.Numbering.Levels[0].LeftIndent.ToPoints();
             Assert.True(levelIndent > 0);
 
             IElement box = TabBoxes(document).Single();

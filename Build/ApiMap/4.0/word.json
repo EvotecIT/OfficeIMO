@@ -1104,6 +1104,7 @@
         "WordParagraph.IndentationAfter",
         "WordParagraph.IndentationFirstLine",
         "WordParagraph.IndentationHanging",
+        "WordListLevel.IndentationLeft",
         "WordListLevel.IndentationHanging",
         "WordParagraph.Spacing",
         "WordParagraph.BiDi",
@@ -1130,6 +1131,7 @@
         "IndentStart",
         "IndentEnd",
         "FirstLineIndent",
+        "WordListLevel.LeftIndent",
         "HangingIndent",
         "CharacterSpacing",
         "RightToLeft",
@@ -1168,6 +1170,14 @@
         {
           "old": "paragraph.IndentationFirstLine",
           "new": "paragraph.FirstLineIndent"
+        },
+        {
+          "old": "WordListLevel.IndentationLeft",
+          "new": "WordListLevel.LeftIndent"
+        },
+        {
+          "old": "WordListLevel.IndentationHanging",
+          "new": "WordListLevel.HangingIndent"
         },
         {
           "old": "paragraph.Spacing",

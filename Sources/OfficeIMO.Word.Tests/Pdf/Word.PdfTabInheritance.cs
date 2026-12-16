@@ -198,7 +198,7 @@ public sealed class WordPdfTabInheritanceTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(54D);
         WordNodeXml.Edit<W.Level>(document, level.Node, xml => {
             xml.PreviousParagraphProperties!.InsertAt(new W.Tabs(Tab(listTabPosition, W.TabStopValues.Number)), 0);

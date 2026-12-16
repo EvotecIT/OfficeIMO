@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
                 level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
                 bulletList.AddItem("Wrapped native bullet item with enough body text to flow onto a second line so the generated PDF can prove the continuation aligns with the Word text position.");
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
                 level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 bulletList.AddItem("RegularIndentMarker");
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
                 level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 bulletList.AddItem("RegularStyleFallbackMarker");
@@ -326,9 +326,9 @@ namespace OfficeIMO.Tests {
                 WordList list = document.AddCustomList();
                 list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerLetterDot));
                 list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerRomanDot));
-                list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
+                list.Numbering.Levels[0].LeftIndent = global::OfficeIMO.OfficeLength.Points(36D);
                 list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
-                list.Numbering.Levels[1].IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+                list.Numbering.Levels[1].LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
                 list.Numbering.Levels[1].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 list.AddItem("Lower alpha item");
@@ -809,7 +809,7 @@ namespace OfficeIMO.Tests {
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
                 level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
                 WordNodeXml.Edit<Level>(document, level.Node, xml => xml.LevelJustification = new LevelJustification { Val = justification });
                 numberedList.AddItem(bodyText);
@@ -843,7 +843,7 @@ namespace OfficeIMO.Tests {
                 WordList numberedList = document.AddCustomList();
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
-                level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+                level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
                 level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
                 level.LevelSuffix = suffix;
                 numberedList.AddItem(bodyText);

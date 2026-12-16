@@ -357,7 +357,7 @@ using OfficeIMO.Word;
 using var document = WordDocument.Create();
 WordList list = document.AddCustomList();
 WordListLevel level = list.AddListLevel(1, WordListLevelKind.BulletSquareSymbol, "Arial");
-level.IndentationLeft = OfficeLength.Centimeters(1.25);
+level.LeftIndent = OfficeLength.Centimeters(1.25);
 level.HangingIndent = OfficeLength.Points(18);
 list.AddItem("Review the deployment");
 document.Save("custom-list.docx");

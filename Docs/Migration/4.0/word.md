@@ -587,6 +587,8 @@ Paragraphs, styles, lists, content controls, page numbers, effective formatting 
 | `paragraph.LineSpacingBefore` | `paragraph.SpacingBefore` |
 | `paragraph.IndentationBefore` | `paragraph.IndentStart` |
 | `paragraph.IndentationFirstLine` | `paragraph.FirstLineIndent` |
+| `WordListLevel.IndentationLeft` | `WordListLevel.LeftIndent` |
+| `WordListLevel.IndentationHanging` | `WordListLevel.HangingIndent` |
 | `paragraph.Spacing` | `paragraph.CharacterSpacing` |
 | `paragraph.BiDi` | `paragraph.RightToLeft` |
 | `paragraph.ShadingFillColor` | `paragraph.ParagraphFillColor` |

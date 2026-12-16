@@ -13,7 +13,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = WordListLevelAlignment.Right;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -59,7 +59,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelJustification = WordListLevelAlignment.Left;
         WordNodeXml.Edit<Level>(document, level.Node, xml => {
@@ -121,7 +121,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelJustification = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -162,7 +162,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelJustification = WordListLevelAlignment.Left;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -200,7 +200,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment;
         level.LevelSuffix = suffix;
@@ -246,7 +246,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = WordListLevelAlignment.Right;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -287,7 +287,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
         level.LevelJustification = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -330,7 +330,7 @@ public sealed class PdfListMarkerAnchorTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
+        level.LeftIndent = global::OfficeIMO.OfficeLength.Points(72D);
         level.HangingIndent= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
         level.LevelJustification = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
