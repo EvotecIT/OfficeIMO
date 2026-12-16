@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Email"],
+  "description": "Apple Mail files honor MIME header, part and depth limits, the embedded message setting and temporary attachment storage. Raw preservation in memory includes the length prefix and metadata.",
+  "pr": 4565
+}

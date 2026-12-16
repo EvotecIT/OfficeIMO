@@ -4,6 +4,10 @@ namespace OfficeIMO.Email.Store;
 public sealed class EmailStoreReaderOptions {
     private Encoding _pstPasswordEncoding = Encoding.ASCII;
 
+    // Single-message EMLX loads use the caller's MIME policy during both indexing and materialization.
+    internal EmailLoadOptions? EmlxMessageOptions { get; set; }
+    internal EmailStoreReadResources? EmlxDocumentResources { get; set; }
+
     internal static EmailStoreReaderOptions Defaults { get; } = new EmailStoreReaderOptions();
 
     /// <summary>Creates an independent copy.</summary>

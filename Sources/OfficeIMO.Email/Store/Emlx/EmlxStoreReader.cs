@@ -20,7 +20,7 @@ internal sealed class EmlxStoreReader {
         bool preferStreamingAttachmentContent = false, Func<string, Stream?>? partialPartOpener = null) {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _includeAttachmentContent = includeAttachmentContent;
-        _includeEmbeddedMessages = includeEmbeddedMessages;
+        _includeEmbeddedMessages = includeEmbeddedMessages && options.EmlxMessageOptions?.IncludeEmbeddedMessages != false;
         _resources = resources;
         _preferStreaming = preferStreamingAttachmentContent;
         _partialPartOpener = partialPartOpener;

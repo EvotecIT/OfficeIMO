@@ -151,7 +151,11 @@ public sealed partial class EmailDocument : IDisposable {
     // An EMLX file is one Apple Mail message in a store envelope, so it is read through the store reader and must hold
     // exactly one message.
     private static EmailDocument LoadEmlx(Func<EmailStoreReader, EmailStoreReadResult> read, EmailLoadOptions options, string? filePath) {
-        EmailStoreReadResult result = read(new EmailStoreReader(new EmailStoreReaderOptions {
+        EmailLoadOptions messageOptions = options.Clone();
+        messageOptions.SourceName = null;
+        messageOptions.OnReport = null;
+        var storeOptions = new EmailStoreReaderOptions {
+            EmlxMessageOptions = messageOptions,
             MaxInputBytes = options.MaxInputBytes,
             MaxItemCount = 1,
             MaxPropertiesPerItem = options.MaxMapiPropertyCount,
@@ -162,7 +166,21 @@ public sealed partial class EmailDocument : IDisposable {
             RetainAttachmentContent = options.IncludeAttachmentContent,
             MaxNestedMessageDepth = options.MaxNestedMessageDepth,
             MaxMessageBytes = options.MaxInputBytes
-        }));
+        };
+        if (options.ContentStorage == EmailReadContentStorage.TemporaryFiles && options.IncludeAttachmentContent) {
+            storeOptions.EmlxDocumentResources = new EmailStoreReadResources(storeOptions);
+        }
+        try {
+            EmailStoreReadResult result = read(new EmailStoreReader(storeOptions));
+            return CompleteEmlx(result, options, filePath, storeOptions.EmlxDocumentResources);
+        } catch {
+            storeOptions.EmlxDocumentResources?.Dispose();
+            throw;
+        }
+    }
+
+    private static EmailDocument CompleteEmlx(EmailStoreReadResult result, EmailLoadOptions options, string? filePath,
+        EmailStoreReadResources? resources) {
         EmailDocument[] documents = result.Store.Folders.SelectMany(static folder => folder.Items).Select(static item => item.Document).ToArray();
         var diagnostics = new List<EmailDiagnostic>(result.Diagnostics.Select(static diagnostic => new EmailDiagnostic(
             diagnostic.Code, diagnostic.Message, diagnostic.Severity, diagnostic.Location, diagnostic.Operation,
@@ -176,7 +194,11 @@ public sealed partial class EmailDocument : IDisposable {
             ? documents[0]
             : new EmailDocument { OutlookItemKind = OutlookItemKind.Unknown };
         document.Format = EmailFileFormat.Emlx;
-        return Complete(new EmailReadResult(document, diagnostics.AsReadOnly(), result.BytesRead), options, filePath);
+        if (document.RawSource != null) {
+            document.RawSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
+            diagnostics.RemoveAll(static diagnostic => diagnostic.Code == "EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED");
+        }
+        return Complete(new EmailReadResult(document, diagnostics.AsReadOnly(), result.BytesRead, resources), options, filePath);
     }
 
     /// <summary>Saves the message back to the file it was opened from.</summary>

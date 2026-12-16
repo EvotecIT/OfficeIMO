@@ -5,6 +5,83 @@ using OfficeIMO.Reader.Email;
 namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailParentOnlyReaderContractsTests {
+    private static byte[] AppleMailEnvelope() {
+        const string message = "Subject: parent\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=outer\r\n\r\n" +
+            "--outer\r\nContent-Type: multipart/mixed; boundary=inner\r\n\r\n" +
+            "--inner\r\nContent-Type: text/plain\r\n\r\nbody\r\n--inner--\r\n" +
+            "--outer\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename=child.eml\r\n\r\n" +
+            "Subject: child\r\n\r\nchild text\r\n--outer--\r\n";
+        return Encoding.ASCII.GetBytes(message.Length.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\n" + message);
+    }
+
+    [Theory]
+    [InlineData(nameof(EmailLoadOptions.MaxHeaderBytes))]
+    [InlineData(nameof(EmailLoadOptions.MaxHeaderCount))]
+    [InlineData(nameof(EmailLoadOptions.MaxPartCount))]
+    [InlineData(nameof(EmailLoadOptions.MaxMimeDepth))]
+    public void EmlxRespectsMessageLimits(string limit) {
+        var options = new EmailLoadOptions { SourceName = "parent.emlx" };
+        switch (limit) {
+            case nameof(EmailLoadOptions.MaxHeaderBytes): options.MaxHeaderBytes = 8; break;
+            case nameof(EmailLoadOptions.MaxHeaderCount): options.MaxHeaderCount = 1; break;
+            case nameof(EmailLoadOptions.MaxPartCount): options.MaxPartCount = 1; break;
+            case nameof(EmailLoadOptions.MaxMimeDepth): options.MaxMimeDepth = 1; break;
+        }
+        var error = Assert.Throws<OfficeLimitExceededException>(() => EmailDocument.Load(AppleMailEnvelope(), options));
+        Assert.Equal(limit, error.LimitName);
+    }
+
+    [Fact]
+    public void EmlxPreservesTheEnvelopeIncludingItsMetadata() {
+        byte[] trailer = Encoding.ASCII.GetBytes("\n<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>flags</key><integer>1</integer></dict></plist>");
+        byte[] bytes = AppleMailEnvelope().Concat(trailer).ToArray();
+        OfficeConversionReport? report = null;
+        using var loaded = EmailDocument.Load(bytes, new EmailLoadOptions {
+            SourceName = "parent.emlx", PreserveRawSource = true, OnReport = value => report = value
+        });
+        Assert.Equal(bytes, loaded.RawSource);
+        Assert.NotSame(bytes, loaded.RawSource);
+        Assert.DoesNotContain(Assert.IsType<EmailLoadReport>(report).NativeDiagnostics,
+            diagnostic => diagnostic.Code == "EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED");
+    }
+
+    [Fact]
+    public void EmlxTemporaryAttachmentsBelongToTheLoadedDocument() {
+        using var source = new EmailDocument();
+        source.Body.Text = "body";
+        byte[] payload = { 1, 2, 3 };
+        source.AddAttachment(new EmailAttachment { FileName = "payload.bin", ContentType = "application/octet-stream", Content = payload });
+        byte[] envelope = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Emlx });
+        using var loaded = EmailDocument.Load(envelope, new EmailLoadOptions {
+            SourceName = "message.emlx", ContentStorage = EmailReadContentStorage.TemporaryFiles
+        });
+        EmailAttachment attachment = Assert.Single(loaded.Attachments);
+        Assert.Null(attachment.Content);
+        Assert.NotNull(attachment.ContentSource);
+        using (Stream stream = attachment.OpenContentStream()) {
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            Assert.Equal(payload, copy.ToArray());
+        }
+        loaded.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => attachment.OpenContentStream());
+    }
+
+    [Fact]
+    public async Task EmlxHonorsEmbeddedMessagePolicyForTheWholeLoad() {
+        byte[] envelope = AppleMailEnvelope();
+        using var full = EmailDocument.Load(envelope, new EmailLoadOptions { SourceName = "parent.emlx" });
+        Assert.Equal("child", Assert.Single(full.Attachments).EmbeddedDocument!.Subject);
+        using var stream = new MemoryStream(envelope);
+        int reports = 0;
+        using var parent = await EmailDocument.LoadAsync(stream, new EmailLoadOptions {
+            SourceName = "parent.emlx", IncludeEmbeddedMessages = false, OnReport = _ => reports++
+        });
+        Assert.Equal("parent", parent.Subject);
+        Assert.Null(Assert.Single(parent.Attachments).EmbeddedDocument);
+        Assert.Equal(1, reports);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
