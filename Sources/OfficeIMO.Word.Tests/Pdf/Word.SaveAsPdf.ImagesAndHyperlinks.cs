@@ -46,7 +46,9 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Status";
             using var image = new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(16, 12, OfficeColor.Red)));
-            WordImage picture = table.Rows[1].Cells[0].Paragraphs[0].AddImage(image, OfficeLength.Points(32), OfficeLength.Points(24), new WordImageOptions { FileName = "status.png", 
+            WordImage picture = table.Rows[1].Cells[0].Paragraphs[0].AddImage(
+                image, OfficeLength.Points(32), OfficeLength.Points(24), new WordImageOptions {
+                    FileName = "status.png",
                     Wrapping = wrapping,
                     AltText = altText,
                     Hyperlink = drawingClick ? null : new Uri(target)

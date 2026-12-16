@@ -5,7 +5,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Excel {
     internal static class ExcelHttpWorkbookLoader {
         private const int BufferSize = 81920;
-        
+
         internal static async Task<byte[]> DownloadAsync(
             Uri uri,
             ExcelLoadOptions? options,
