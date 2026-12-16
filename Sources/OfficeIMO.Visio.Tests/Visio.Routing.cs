@@ -17,8 +17,8 @@ namespace OfficeIMO.Tests {
             VisioShape target = page.AddStencilShapeAtPin(VisioStencils.BasicShapes.Get("rectangle"), "target", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
                 .RouteThrough(
-                    VisioConnectorWaypoint.At(4.5, 5),
-                    VisioConnectorWaypoint.At(4.5, 3));
+                    VisioConnectorWaypoint.At(OfficeLength.Inches(4.5), OfficeLength.Inches(5)),
+                    VisioConnectorWaypoint.At(OfficeLength.Inches(4.5), OfficeLength.Inches(3)));
             connector.EndArrow = OfficeLineMarkerKind.Triangle;
             connector.Label = "manual route";
 
@@ -60,10 +60,10 @@ namespace OfficeIMO.Tests {
             VisioConnector loadedConnector = loaded.Pages[0].Connectors.Single();
             Assert.Equal(ConnectorKind.RightAngle, loadedConnector.RoutingKind);
             Assert.Equal(2, loadedConnector.Waypoints.Count);
-            Assert.Equal(4.5, loadedConnector.Waypoints[0].X, 6);
-            Assert.Equal(5, loadedConnector.Waypoints[0].Y, 6);
-            Assert.Equal(4.5, loadedConnector.Waypoints[1].X, 6);
-            Assert.Equal(3, loadedConnector.Waypoints[1].Y, 6);
+            Assert.Equal(4.5, loadedConnector.Waypoints[0].X.ToInches(), 6);
+            Assert.Equal(5, loadedConnector.Waypoints[0].Y.ToInches(), 6);
+            Assert.Equal(4.5, loadedConnector.Waypoints[1].X.ToInches(), 6);
+            Assert.Equal(3, loadedConnector.Waypoints[1].Y.ToInches(), 6);
 
             loaded.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -81,9 +81,9 @@ namespace OfficeIMO.Tests {
             VisioConnector first = page.AddConnector(intake, review, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             VisioConnector second = page.AddConnector(review, archive, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top);
 
-            first.RouteOrthogonal(VisioConnectorRouteStyle.HorizontalThenVertical, 0.25);
+            first.RouteOrthogonal(VisioConnectorRouteStyle.HorizontalThenVertical, OfficeLength.Inches(0.25));
             page.SelectOutgoingConnectors(review)
-                .RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, -0.2)
+                .RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, OfficeLength.Inches(-0.2))
                 .Arrows(null, OfficeLineMarkerKind.Triangle);
 
             Assert.Equal(2, first.Waypoints.Count);
@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                     pageBuilder.AddRectangleAtPin("a", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1.5), OfficeLength.Inches(0.8), "A");
                     pageBuilder.AddRectangleAtPin("b", OfficeLength.Inches(5), OfficeLength.Inches(4), OfficeLength.Inches(1.5), OfficeLength.Inches(0.8), "B");
                     pageBuilder.ConnectIds("a", "b", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => {
-                        connector.RouteThrough(VisioConnectorWaypoint.At(3, 1), VisioConnectorWaypoint.At(3, 4));
+                        connector.RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(3), OfficeLength.Inches(1)), VisioConnectorWaypoint.At(OfficeLength.Inches(3), OfficeLength.Inches(4)));
                         connector.EndArrow(OfficeLineMarkerKind.Triangle);
                         connector.Label("routed");
                     });
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
                 CheckConnectorLabels = false
             }), issue => issue.Kind == "ConnectorCrossesShape" && issue.ShapeId == obstacle.Id && issue.ConnectorId == connector.Id);
 
-            page.RouteConnectorsOrthogonalAroundShapes(padding: 0.12D, maxLanes: 16);
+            page.RouteConnectorsOrthogonalAroundShapes(padding: OfficeLength.Inches(0.12D), maxLanes: 16);
 
             Assert.Equal(ConnectorKind.RightAngle, connector.RoutingKind);
             Assert.Equal(2, connector.Waypoints.Count);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
 
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions {
-                Padding = 0.05D,
+                Padding = OfficeLength.Inches(0.05D),
                 MaxLanes = 16
             });
 
@@ -171,7 +171,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
 
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions {
-                Padding = 0.08D,
+                Padding = OfficeLength.Inches(0.08D),
                 MaxLanes = 16
             });
 
@@ -199,7 +199,7 @@ namespace OfficeIMO.Tests {
 
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions {
                 IncludeBackgroundSurfaces = true,
-                Padding = 0.15D,
+                Padding = OfficeLength.Inches(0.15D),
                 MaxLanes = 16
             });
 
@@ -207,10 +207,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, connector.Waypoints.Count);
             VisioBounds paddedZone = Inflate(zone.GetShapeBounds(), 0.15D);
             Assert.DoesNotContain(connector.Waypoints, waypoint =>
-                waypoint.X > paddedZone.Left.ToInches() &&
-                waypoint.X < paddedZone.Right.ToInches() &&
-                waypoint.Y > paddedZone.Bottom.ToInches() &&
-                waypoint.Y < paddedZone.Top.ToInches());
+                waypoint.X.ToInches() > paddedZone.Left.ToInches() &&
+                waypoint.X.ToInches() < paddedZone.Right.ToInches() &&
+                waypoint.Y.ToInches() > paddedZone.Bottom.ToInches() &&
+                waypoint.Y.ToInches() < paddedZone.Top.ToInches());
             Assert.DoesNotContain(GetRouteSegments(connector), segment => SegmentIntersectsBounds(segment.Start, segment.End, paddedZone));
         }
 
@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
 
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions {
-                Padding = 0.12D,
+                Padding = OfficeLength.Inches(0.12D),
                 MaxLanes = 16
             });
 
@@ -259,7 +259,7 @@ namespace OfficeIMO.Tests {
 
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions {
                 IncludeGroupChildren = true,
-                Padding = 0.12D,
+                Padding = OfficeLength.Inches(0.12D),
                 MaxLanes = 16
             });
 
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
 
             connector.RouteOrthogonalAroundShapes(page.Shapes, new VisioConnectorRoutingOptions {
                 IncludeGroupChildren = true,
-                Padding = 0.12D,
+                Padding = OfficeLength.Inches(0.12D),
                 MaxLanes = 16
             });
 
@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
                 AvoidConnectorCrossings = true,
                 ConnectorCrossingReferences = page.Connectors,
                 PageOptimizationPasses = 3,
-                Padding = 0.15D,
+                Padding = OfficeLength.Inches(0.15D),
                 MaxLanes = 24
             });
 
@@ -400,7 +400,7 @@ namespace OfficeIMO.Tests {
             page.RouteConnectorsOrthogonalAroundShapes(new VisioConnectorRoutingOptions {
                 AvoidConnectorCrossings = true,
                 PageOptimizationPasses = 4,
-                Padding = 0.18D,
+                Padding = OfficeLength.Inches(0.18D),
                 MaxLanes = 28
             });
 
@@ -432,12 +432,12 @@ namespace OfficeIMO.Tests {
             VisioShape decision = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("decision"), "decision", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Decision");
             VisioConnector connector = page.AddConnector(source, decision, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
                 .RouteOrthogonal()
-                .PlaceLabelAt(4.25, 5.35, width: 1.4, height: 0.35);
+                .PlaceLabelAt(OfficeLength.Inches(4.25), OfficeLength.Inches(5.35), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.35));
             connector.Label = "approved";
 
             page.SelectConnectedConnectors(source)
-                .LabelPosition(0.6, offsetY: 0.2, width: 1.5, height: 0.4);
-            connector.PlaceLabelAt(4.25, 5.35, width: 1.4, height: 0.35);
+                .LabelPosition(0.6, offsetY: OfficeLength.Inches(0.2), width: OfficeLength.Inches(1.5), height: OfficeLength.Inches(0.4));
+            connector.PlaceLabelAt(OfficeLength.Inches(4.25), OfficeLength.Inches(5.35), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.35));
 
             document.Save();
 
@@ -466,8 +466,8 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(loadedConnector.LabelPlacement);
             Assert.Equal(4.25, loadedConnector.LabelPlacement!.AbsolutePinX);
             Assert.Equal(5.35, loadedConnector.LabelPlacement.AbsolutePinY);
-            Assert.Equal(1.4, loadedConnector.LabelPlacement.Width);
-            Assert.Equal(0.35, loadedConnector.LabelPlacement.Height);
+            Assert.Equal(1.4, loadedConnector.LabelPlacement.Width.ToInches());
+            Assert.Equal(0.35, loadedConnector.LabelPlacement.Height.ToInches());
 
             VisioDocument fluentDocument = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             fluentDocument
@@ -476,7 +476,7 @@ namespace OfficeIMO.Tests {
                     pageBuilder.AddRectangleAtPin("b", OfficeLength.Inches(5), OfficeLength.Inches(1), OfficeLength.Inches(1.5), OfficeLength.Inches(0.8), "B");
                     pageBuilder.ConnectIds("a", "b", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: route => {
                         route.RouteOrthogonal();
-                        route.Label("yes", 0.7, offsetY: 0.15);
+                        route.Label("yes", 0.7, offsetY: OfficeLength.Inches(0.15));
                     });
                 });
 
@@ -484,7 +484,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("yes", fluentConnector.Label);
             Assert.NotNull(fluentConnector.LabelPlacement);
             Assert.Equal(0.7, fluentConnector.LabelPlacement!.Position);
-            Assert.Equal(0.15, fluentConnector.LabelPlacement.OffsetY);
+            Assert.Equal(0.15, fluentConnector.LabelPlacement.OffsetY.ToInches());
         }
 
         private static XDocument ReadPageXml(string filePath) => PackageEntries.ReadXml(filePath, "visio/pages/page1.xml");
@@ -511,7 +511,7 @@ namespace OfficeIMO.Tests {
             ResolveEndpoint(connector.From, connector.To, connector.FromConnectionPoint, out RoutePoint start);
             ResolveEndpoint(connector.To, connector.From, connector.ToConnectionPoint, out RoutePoint end);
             List<(double X, double Y)> waypoints = connector.Waypoints
-                .Select(waypoint => (X: waypoint.X, Y: waypoint.Y))
+                .Select(waypoint => (X: waypoint.X.ToInches(), Y: waypoint.Y.ToInches()))
                 .ToList();
             List<RoutePoint> points = OfficeGeometry.BuildConnectorPolyline(
                     (start.X, start.Y),
@@ -525,7 +525,7 @@ namespace OfficeIMO.Tests {
 
         private static void ResolveEndpoint(VisioShape shape, VisioShape other, VisioConnectionPoint? connectionPoint, out RoutePoint point) {
             if (connectionPoint != null) {
-                (double x, double y) = GetPagePoint(shape, connectionPoint.X, connectionPoint.Y);
+                (double x, double y) = GetPagePoint(shape, connectionPoint.X.ToInches(), connectionPoint.Y.ToInches());
                 point = new RoutePoint(x, y);
                 return;
             }

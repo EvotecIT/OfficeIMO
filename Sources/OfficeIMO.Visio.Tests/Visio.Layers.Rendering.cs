@@ -229,13 +229,13 @@ public sealed class VisioLayerRenderingTests {
             if (obstacleKind == "label") {
                 obstacle.LinePattern = 0;
                 obstacle.Label = "Hidden label";
-                obstacle.PlaceLabelAt(2, 1.5, width: 1.35, height: 0.34);
+                obstacle.PlaceLabelAt(OfficeLength.Inches(2), OfficeLength.Inches(1.5), width: OfficeLength.Inches(1.35), height: OfficeLength.Inches(0.34));
             }
             page.AddToLayer("Hidden", obstacle);
         }
         VisioConnector connector = page.AddConnector("visible", new OfficePoint(1, 1.5), new OfficePoint(3, 1.5));
         connector.LinePattern = 0; connector.Label = "X";
-        connector.PlaceLabel(0.5, width: 0.4, height: 0.12);
+        connector.PlaceLabel(0.5, width: OfficeLength.Inches(0.4), height: OfficeLength.Inches(0.12));
         connector.TextStyle = new VisioTextStyle { BackgroundColor = OfficeColor.Red, Color = OfficeColor.Transparent };
 
         XDocument visibleSvg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 100D / 96D }));

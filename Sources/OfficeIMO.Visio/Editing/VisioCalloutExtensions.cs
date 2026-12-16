@@ -137,7 +137,7 @@ namespace OfficeIMO.Visio {
             options.GetLeaderStyle().ApplyTo(leader);
 
             if (options.RouteLeader && leader.RoutingKind == ConnectorKind.RightAngle) {
-                leader.RouteOrthogonal(offset: options.RouteOffset);
+                leader.RouteOrthogonalInches(offset: options.RouteOffset);
             }
 
             callout.SetUserCell(VisioSemanticUserCells.CalloutLeaderId, leader.Id, "STR", prompt: "OfficeIMO callout leader connector id");

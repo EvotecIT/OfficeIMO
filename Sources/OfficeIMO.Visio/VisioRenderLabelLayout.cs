@@ -91,7 +91,7 @@ namespace OfficeIMO.Visio {
                 x = placement.AbsolutePinX.Value; y = placement.AbsolutePinY.Value;
             } else {
                 (x, y) = OfficeGeometry.InterpolatePolyline(path, VisioConnectorLabelPlacement.ClampPosition(placement?.Position ?? 0.5D));
-                x += placement?.OffsetX ?? 0D; y += placement?.OffsetY ?? 0D;
+                x += placement?.OffsetXInches ?? 0D; y += placement?.OffsetYInches ?? 0D;
             }
             (double width, double height) = GetLabelDimensions(connector, projection);
             return new VisioRenderConnectorLabelPlacement(x, y, width, height, adjusted: false);
@@ -99,8 +99,8 @@ namespace OfficeIMO.Visio {
 
         private static (double Width, double Height) GetLabelDimensions(VisioConnector connector, VisioRenderProjection projection) {
             double ratio = projection.DrawingToPhysical;
-            double? width = connector.TextStyle?.TextWidth ?? VisioConnectorLabelFrame.ResolvePlacement(connector)?.Width;
-            double? height = connector.TextStyle?.TextHeight ?? VisioConnectorLabelFrame.ResolvePlacement(connector)?.Height;
+            double? width = connector.TextStyle?.TextWidthInches ?? VisioConnectorLabelFrame.ResolvePlacement(connector)?.WidthInches;
+            double? height = connector.TextStyle?.TextHeightInches ?? VisioConnectorLabelFrame.ResolvePlacement(connector)?.HeightInches;
             // Authored/native boxes are drawing units. Only renderer fallbacks and fitting floors are physical inches.
             return (Math.Max(0.6D, width.HasValue ? width.Value * ratio : 1.35D) / ratio,
                 Math.Max(0.18D, height.HasValue ? height.Value * ratio : 0.34D) / ratio);
@@ -132,14 +132,14 @@ namespace OfficeIMO.Visio {
                     height,
                     locPinX,
                     locPinY,
-                    placement.OffsetX * ratio,
-                    placement.OffsetY * ratio);
+                    placement.OffsetXInches * ratio,
+                    placement.OffsetYInches * ratio);
             }
 
             double position = VisioConnectorLabelPlacement.ClampPosition(placement?.Position ?? 0.5D);
             (double x, double y) = OfficeGeometry.InterpolatePolyline(path, position);
-            double offsetX = (placement?.OffsetX ?? 0D) * ratio;
-            double offsetY = (placement?.OffsetY ?? 0D) * ratio;
+            double offsetX = (placement?.OffsetXInches ?? 0D) * ratio;
+            double offsetY = (placement?.OffsetYInches ?? 0D) * ratio;
             return new LabelPlacementSeed(x + offsetX, y + offsetY, position, width, height, locPinX, locPinY, offsetX, offsetY);
         }
 

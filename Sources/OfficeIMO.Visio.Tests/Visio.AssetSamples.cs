@@ -12,8 +12,8 @@ namespace OfficeIMO.Tests {
 
             VisioDocument document = VisioDocument.Create(target);
             VisioPage page = document.AddPage("Page-1", OfficeLength.Centimeters(21), OfficeLength.Centimeters(29.7)).WithUnit(VisioMeasurementUnit.Centimeters);
-            page.ViewCenterX = 4.1233127451916;
-            page.ViewCenterY = 5.8492688900245;
+            page.ViewCenterX = OfficeLength.Inches(4.1233127451916);
+            page.ViewCenterY = OfficeLength.Inches(5.8492688900245);
             document.Save();
 
             using ZipArchive actual = ZipFile.OpenRead(target);
@@ -38,8 +38,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(target);
             document.UseMastersByDefault = true;
             VisioPage page = document.AddPage("Page-1", OfficeLength.Centimeters(29.7), OfficeLength.Centimeters(21)).WithUnit(VisioMeasurementUnit.Centimeters);
-            page.ViewCenterX = 5.8424184863857;
-            page.ViewCenterY = 4.133858091015;
+            page.ViewCenterX = OfficeLength.Inches(5.8424184863857);
+            page.ViewCenterY = OfficeLength.Inches(4.133858091015);
             page.ShapeList.Add(new VisioShape("1") {
                 NameU = "Rectangle",
                 PinX = OfficeLength.Inches(2.047244040636296),

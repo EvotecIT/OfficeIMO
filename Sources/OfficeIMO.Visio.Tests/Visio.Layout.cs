@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(9, before.Right.ToInches());
             Assert.Equal(5.5, before.Top.ToInches());
 
-            page.FitToContent(horizontalMargin: 0.5, verticalMargin: 0.25);
+            page.FitToContent(horizontalMargin: OfficeLength.Inches(0.5), verticalMargin: OfficeLength.Inches(0.25));
 
             OfficeIMO.Visio.VisioShapeBounds after = page.GetContentBounds();
             Assert.Equal(0.5, after.Left.ToInches(), 6);
@@ -64,9 +64,9 @@ namespace OfficeIMO.Tests {
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
                 .RouteThrough(
-                    VisioConnectorWaypoint.At(2, 6),
-                    VisioConnectorWaypoint.At(11, 6))
-                .PlaceLabelAt(12, 6.5, width: 2, height: 0.5);
+                    VisioConnectorWaypoint.At(OfficeLength.Inches(2), OfficeLength.Inches(6)),
+                    VisioConnectorWaypoint.At(OfficeLength.Inches(11), OfficeLength.Inches(6)))
+                .PlaceLabelAt(OfficeLength.Inches(12), OfficeLength.Inches(6.5), width: OfficeLength.Inches(2), height: OfficeLength.Inches(0.5));
             connector.Label = "External label";
 
             OfficeIMO.Visio.VisioShapeBounds shapeOnlyBounds = page.GetContentBounds(includeConnectors: false);
@@ -78,15 +78,15 @@ namespace OfficeIMO.Tests {
             Assert.Equal(13, fullBounds.Right.ToInches());
             Assert.Equal(6.75, fullBounds.Top.ToInches());
 
-            page.FitToContent(horizontalMargin: 0.5, verticalMargin: 0.25);
+            page.FitToContent(horizontalMargin: OfficeLength.Inches(0.5), verticalMargin: OfficeLength.Inches(0.25));
 
             OfficeIMO.Visio.VisioShapeBounds fittedBounds = page.GetContentBounds();
             Assert.Equal(0.5, fittedBounds.Left.ToInches(), 6);
             Assert.Equal(0.25, fittedBounds.Bottom.ToInches(), 6);
             Assert.Equal(12.0, page.Width.ToInches(), 6);
             Assert.Equal(3.75, page.Height.ToInches(), 6);
-            Assert.Equal(0.5, connector.Waypoints[0].X, 6);
-            Assert.Equal(2.75, connector.Waypoints[0].Y, 6);
+            Assert.Equal(0.5, connector.Waypoints[0].X.ToInches(), 6);
+            Assert.Equal(2.75, connector.Waypoints[0].Y.ToInches(), 6);
             Assert.Equal(10.5, connector.LabelPlacement!.AbsolutePinX!.Value, 6);
             Assert.Equal(3.25, connector.LabelPlacement.AbsolutePinY!.Value, 6);
 
@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .RouteThrough(VisioConnectorWaypoint.At(3, 5))
-                .PlaceLabelAt(3, 5.4, width: 1.4, height: 0.4);
+                .RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(3), OfficeLength.Inches(5)))
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(5.4), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.4));
             connector.Label = "Centered";
 
             page.CenterContent();
@@ -110,8 +110,8 @@ namespace OfficeIMO.Tests {
             OfficeIMO.Visio.VisioShapeBounds bounds = page.GetContentBounds();
             Assert.Equal(7, bounds.CenterX.ToInches(), 6);
             Assert.Equal(5, bounds.CenterY.ToInches(), 6);
-            Assert.Equal(7, connector.Waypoints[0].X, 6);
-            Assert.Equal(6.45, connector.Waypoints[0].Y, 6);
+            Assert.Equal(7, connector.Waypoints[0].X.ToInches(), 6);
+            Assert.Equal(6.45, connector.Waypoints[0].Y.ToInches(), 6);
             Assert.Equal(7, connector.LabelPlacement!.AbsolutePinX!.Value, 6);
             Assert.Equal(6.85, connector.LabelPlacement.AbsolutePinY!.Value, 6);
         }
@@ -168,8 +168,8 @@ namespace OfficeIMO.Tests {
             VisioShapeSelection selection = page.SelectWithData("Group", "A");
             selection.RelayoutAsGrid(new VisioSelectionLayoutOptions {
                 Columns = 2,
-                HorizontalSpacing = 0.4,
-                VerticalSpacing = 0.3,
+                HorizontalSpacing = OfficeLength.Inches(0.4),
+                VerticalSpacing = OfficeLength.Inches(0.3),
                 Order = VisioSelectionLayoutOrder.TopLeftToBottomRight
             });
 
@@ -205,7 +205,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(one, two, ConnectorKind.Dynamic);
 
             new VisioShapeSelection(new[] { one, two, three })
-                .RelayoutAsVerticalStack(0.25, routeInternalConnectors: false);
+                .RelayoutAsVerticalStack(OfficeLength.Inches(0.25), routeInternalConnectors: false);
 
             Assert.Equal(2.5, one.PinX.ToInches(), 6);
             Assert.Equal(6.0, one.PinY.ToInches(), 6);
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SelectionRelayoutRejectsNonFiniteSpacing() {
+        public void SelectionRelayoutRejectsNegativeSpacing() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("InvalidSpacing");
             VisioShape one = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "One");
@@ -226,11 +226,11 @@ namespace OfficeIMO.Tests {
 
             ArgumentOutOfRangeException horizontal = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 selection.RelayoutAsGrid(new VisioSelectionLayoutOptions {
-                    HorizontalSpacing = double.NaN
+                    HorizontalSpacing = OfficeLength.Inches(-0.1)
                 }));
             ArgumentOutOfRangeException vertical = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 selection.RelayoutAsGrid(new VisioSelectionLayoutOptions {
-                    VerticalSpacing = double.PositiveInfinity
+                    VerticalSpacing = OfficeLength.Inches(-0.1)
                 }));
 
             Assert.Contains("finite non-negative", horizontal.Message);
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ResizeToTextUsesDeterministicDrawingMeasurement() {
             VisioShape shortShape = new("short", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(0.2), OfficeLength.Inches(0.2), string.Empty);
-            shortShape.ResizeToText(minimumWidth: 0.75, minimumHeight: 0.4);
+            shortShape.ResizeToText(minimumWidth: OfficeLength.Inches(0.75), minimumHeight: OfficeLength.Inches(0.4));
 
             Assert.Equal(0.75, shortShape.Width.ToInches());
             Assert.True(shortShape.Height.ToInches() >= 0.4);
@@ -248,7 +248,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(shortShape.Height.ToInches() / 2, shortShape.LocPinY.ToInches());
 
             VisioShape longShape = new("long", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(0.2), OfficeLength.Inches(0.2), "Very long process label\nwith two lines");
-            longShape.ResizeToText(new OfficeFontInfo("Calibri", 12), horizontalPadding: 0.2, verticalPadding: 0.1);
+            longShape.ResizeToText(new OfficeFontInfo("Calibri", 12), horizontalPadding: OfficeLength.Inches(0.2), verticalPadding: OfficeLength.Inches(0.1));
 
             Assert.True(longShape.Width.ToInches() > 2.0);
             Assert.True(longShape.Height.ToInches() > 0.55);
@@ -266,13 +266,13 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left);
             connector.Label = "Review, approve,\nor return";
             connector
-                .PlaceLabel(0.55, offsetY: 0.2, width: 0.2, height: 0.1)
-                .ResizeLabelToText(new OfficeFontInfo("Calibri", 12), maximumWidth: 1.4);
+                .PlaceLabel(0.55, offsetY: OfficeLength.Inches(0.2), width: OfficeLength.Inches(0.2), height: OfficeLength.Inches(0.1))
+                .ResizeLabelToText(new OfficeFontInfo("Calibri", 12), maximumWidth: OfficeLength.Inches(1.4));
 
             Assert.NotNull(connector.LabelPlacement);
-            Assert.True(connector.LabelPlacement!.Width > 0.2);
-            Assert.True(connector.LabelPlacement.Width <= 1.4);
-            Assert.True(connector.LabelPlacement.Height > 0.4);
+            Assert.True(connector.LabelPlacement!.Width.ToInches() > 0.2);
+            Assert.True(connector.LabelPlacement.Width.ToInches() <= 1.4);
+            Assert.True(connector.LabelPlacement.Height.ToInches() > 0.4);
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -280,8 +280,8 @@ namespace OfficeIMO.Tests {
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioConnector loadedConnector = Assert.Single(loaded.Pages[0].Connectors);
             Assert.NotNull(loadedConnector.LabelPlacement);
-            Assert.Equal(connector.LabelPlacement.Width, loadedConnector.LabelPlacement!.Width, 6);
-            Assert.Equal(connector.LabelPlacement.Height, loadedConnector.LabelPlacement.Height, 6);
+            Assert.Equal(connector.LabelPlacement.Width.ToInches(), loadedConnector.LabelPlacement!.Width.ToInches(), 6);
+            Assert.Equal(connector.LabelPlacement.Height.ToInches(), loadedConnector.LabelPlacement.Height.ToInches(), 6);
         }
 
         [Fact]
@@ -294,12 +294,12 @@ namespace OfficeIMO.Tests {
             connector.Label = "Supercalifragilisticexpialidocious";
 
             connector
-                .PlaceLabel(0.5, width: 0.2, height: 0.1)
-                .ResizeLabelToText(new OfficeFontInfo("Calibri", 12), maximumWidth: 0.8);
+                .PlaceLabel(0.5, width: OfficeLength.Inches(0.2), height: OfficeLength.Inches(0.1))
+                .ResizeLabelToText(new OfficeFontInfo("Calibri", 12), maximumWidth: OfficeLength.Inches(0.8));
 
             Assert.NotNull(connector.LabelPlacement);
-            Assert.True(connector.LabelPlacement!.Width <= 0.8);
-            Assert.True(connector.LabelPlacement.Height > 0.7);
+            Assert.True(connector.LabelPlacement!.Width.ToInches() <= 0.8);
+            Assert.True(connector.LabelPlacement.Height.ToInches() > 0.7);
         }
 
         [Fact]
@@ -319,11 +319,11 @@ namespace OfficeIMO.Tests {
             second.TextStyle = new VisioTextStyle { FontFamily = "Calibri", FontSize = OfficeLength.Points(14) };
 
             new VisioConnectorSelection(new[] { first, second })
-                .ResizeLabelsToText(maximumWidth: 2.0);
+                .ResizeLabelsToText(maximumWidth: OfficeLength.Inches(2.0));
 
-            Assert.True(first.LabelPlacement!.Width >= 0.45);
+            Assert.True(first.LabelPlacement!.Width.ToInches() >= 0.45);
             Assert.True(second.LabelPlacement!.Height > first.LabelPlacement.Height);
-            Assert.True(second.LabelPlacement.Width <= 2.0);
+            Assert.True(second.LabelPlacement.Width.ToInches() <= 2.0);
         }
 
         [Fact]
@@ -335,7 +335,7 @@ namespace OfficeIMO.Tests {
             VisioShape obstacle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Obstacle");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             connector.Label = "covers node";
 
             Assert.Contains(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -363,10 +363,10 @@ namespace OfficeIMO.Tests {
             VisioShape middle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Middle");
             VisioShape right = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Right");
             VisioConnector first = page.AddConnector(left, middle, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 3.4, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(3.4), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             first.Label = "first";
             VisioConnector second = page.AddConnector(middle, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 3.4, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(3.4), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             second.Label = "second";
 
             Assert.Contains(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -396,13 +396,13 @@ namespace OfficeIMO.Tests {
             VisioShape top = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Top");
             VisioShape bottom = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bottom");
             VisioConnector first = page.AddConnector(left, center, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(4, 3.7, width: 1.2, height: 0.35);
+                .PlaceLabelAt(OfficeLength.Inches(4), OfficeLength.Inches(3.7), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.35));
             first.Label = "left-center";
             VisioConnector second = page.AddConnector(center, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(4, 3.7, width: 1.2, height: 0.35);
+                .PlaceLabelAt(OfficeLength.Inches(4), OfficeLength.Inches(3.7), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.35));
             second.Label = "center-right";
             VisioConnector third = page.AddConnector(top, bottom, ConnectorKind.Straight, VisioSide.Bottom, VisioSide.Top)
-                .PlaceLabelAt(4, 3.7, width: 1.2, height: 0.35);
+                .PlaceLabelAt(OfficeLength.Inches(4), OfficeLength.Inches(3.7), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.35));
             third.Label = "top-bottom";
 
             Assert.Contains(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -412,7 +412,7 @@ namespace OfficeIMO.Tests {
             }), issue => issue.Kind == "ConnectorLabelOverlap");
 
             page.ResolveConnectorLabelOverlaps(
-                step: 0.2D,
+                step: OfficeLength.Inches(0.2D),
                 maxAttempts: 10,
                 avoidShapes: false,
                 avoidLabels: true,
@@ -448,10 +448,10 @@ namespace OfficeIMO.Tests {
             VisioShape left = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Left");
             VisioShape right = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Right");
             VisioConnector first = page.AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, width: 1.0, height: 0.3);
+                .PlaceLabel(0.5, width: OfficeLength.Inches(1.0), height: OfficeLength.Inches(0.3));
             first.Label = "first";
             VisioConnector second = page.AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, width: 1.0, height: 0.3);
+                .PlaceLabel(0.5, width: OfficeLength.Inches(1.0), height: OfficeLength.Inches(0.3));
             second.Label = "second";
 
             Assert.Contains(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
@@ -461,7 +461,7 @@ namespace OfficeIMO.Tests {
             }), issue => issue.Kind == "ConnectorLabelOverlap");
 
             page.ResolveConnectorLabelOverlaps(
-                step: 0.25D,
+                step: OfficeLength.Inches(0.25D),
                 maxAttempts: 0,
                 avoidShapes: false,
                 avoidLabels: true,
@@ -472,8 +472,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(0.5D, first.LabelPlacement!.Position, 6);
             Assert.NotEqual(0.5D, second.LabelPlacement!.Position);
-            Assert.Equal(0D, second.LabelPlacement.OffsetX, 6);
-            Assert.Equal(0D, second.LabelPlacement.OffsetY, 6);
+            Assert.Equal(0D, second.LabelPlacement.OffsetX.ToInches(), 6);
+            Assert.Equal(0D, second.LabelPlacement.OffsetY.ToInches(), 6);
             Assert.DoesNotContain(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
                 CheckShapeOverlaps = false,
                 CheckConnectorShapeIntersections = false,
@@ -488,10 +488,10 @@ namespace OfficeIMO.Tests {
             VisioShape left = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Left");
             VisioShape right = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Right");
             VisioConnector first = page.AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, width: 1.0, height: 0.3);
+                .PlaceLabel(0.5, width: OfficeLength.Inches(1.0), height: OfficeLength.Inches(0.3));
             first.Label = "first";
             VisioConnector second = page.AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, width: 1.0, height: 0.3);
+                .PlaceLabel(0.5, width: OfficeLength.Inches(1.0), height: OfficeLength.Inches(0.3));
             second.Label = "second";
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
@@ -504,7 +504,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.NotEqual(0.5D, second.LabelPlacement!.Position);
-            Assert.Equal(0D, second.LabelPlacement.OffsetY, 6);
+            Assert.Equal(0D, second.LabelPlacement.OffsetY.ToInches(), 6);
             Assert.DoesNotContain(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
                 CheckShapeOverlaps = false,
                 CheckConnectorShapeIntersections = false,
@@ -521,7 +521,7 @@ namespace OfficeIMO.Tests {
             VisioShape top = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Top");
             VisioShape bottom = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bottom");
             VisioConnector labeled = page.AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             labeled.Label = "approval";
             VisioConnector crossing = page.AddConnector(top, bottom, ConnectorKind.Straight, VisioSide.Bottom, VisioSide.Top);
 
@@ -536,7 +536,7 @@ namespace OfficeIMO.Tests {
                 issue.ConnectorId == labeled.Id &&
                 issue.OtherConnectorId == crossing.Id);
 
-            page.ResolveConnectorLabelOverlaps(step: 0.18D, maxAttempts: 8);
+            page.ResolveConnectorLabelOverlaps(step: OfficeLength.Inches(0.18D), maxAttempts: 8);
 
             Assert.NotEqual(3, labeled.LabelPlacement!.AbsolutePinX!.Value);
             Assert.False(ConnectorPathIntersectsBounds(crossing, GetConnectorLabelBounds(labeled)));
@@ -559,7 +559,7 @@ namespace OfficeIMO.Tests {
             VisioShape bottom = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bottom");
             VisioConnector labeled = page.AddConnector(left, right,
                     ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             labeled.Label = "approval";
             VisioConnector dynamic = page.AddConnector(top, bottom,
                 ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top);
@@ -586,7 +586,7 @@ namespace OfficeIMO.Tests {
             VisioShape bottom = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bottom");
             VisioConnector dynamicLabel = page.AddConnector(left, right,
                     ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, width: 1.2, height: 0.4);
+                .PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             dynamicLabel.Label = "approval";
             VisioConnector crossing = page.AddConnector(top, bottom,
                 ConnectorKind.Straight, VisioSide.Bottom, VisioSide.Top);
@@ -602,7 +602,7 @@ namespace OfficeIMO.Tests {
                 && issue.ConnectorId == dynamicLabel.Id
                 && issue.OtherConnectorId == crossing.Id);
 
-            dynamicLabel.PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+            dynamicLabel.PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             Assert.Contains(page.AnalyzeVisualQuality(options), issue =>
                 issue.Kind == "ConnectorLabelCrossesConnector"
                 && issue.ConnectorId == dynamicLabel.Id
@@ -618,12 +618,12 @@ namespace OfficeIMO.Tests {
             VisioShape top = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Top");
             VisioShape bottom = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Bottom");
             VisioConnector labeled = page.AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.4));
             labeled.Label = "polished";
             VisioConnector crossing = page.AddConnector(top, bottom, ConnectorKind.Straight, VisioSide.Bottom, VisioSide.Top);
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
-                ConnectorLabelStep = 0.18D,
+                ConnectorLabelStep = OfficeLength.Inches(0.18D),
                 ConnectorLabelMaxAttempts = 8,
                 FitToContent = false
             });
@@ -640,7 +640,7 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.2, height: 0.35);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.35));
             connector.Label = "inside zone";
 
             Assert.True(adornment.IsDiagramAdornment);
@@ -659,7 +659,7 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3, 2, width: 1.3, height: 0.4);
+                .PlaceLabelAt(OfficeLength.Inches(3), OfficeLength.Inches(2), width: OfficeLength.Inches(1.3), height: OfficeLength.Inches(0.4));
             connector.Label = "approval";
 
             Assert.False(VisioSemanticUserCells.IsGeneratedDiagramAdornment(note));
@@ -688,12 +688,12 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, offsetY: 1.45, width: 1.2, height: 0.3);
+                .PlaceLabel(0.5, offsetY: OfficeLength.Inches(1.45), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
             connector.Label = "zone label";
 
             Assert.False(Contains(zone.GetShapeBounds(), GetConnectorLabelBounds(connector)));
 
-            page.ResolveConnectorLabelOverlaps(step: 0.25D, maxAttempts: 8, preferEndpointZones: true);
+            page.ResolveConnectorLabelOverlaps(step: OfficeLength.Inches(0.25D), maxAttempts: 8, preferEndpointZones: true);
 
             Assert.True(Contains(zone.GetShapeBounds(), GetConnectorLabelBounds(connector)));
             Assert.Equal(0D, OverlapArea(GetConnectorLabelBounds(connector), unrelatedZone.GetShapeBounds()), 6);
@@ -710,12 +710,12 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, offsetY: 1.45, width: 1.2, height: 0.3);
+                .PlaceLabel(0.5, offsetY: OfficeLength.Inches(1.45), width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
             connector.Label = "polished zone label";
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
                 PreferConnectorLabelsInsideEndpointZones = true,
-                ConnectorLabelStep = 0.25D,
+                ConnectorLabelStep = OfficeLength.Inches(0.25D),
                 ConnectorLabelMaxAttempts = 8,
                 FitToContent = false
             });
@@ -738,7 +738,7 @@ namespace OfficeIMO.Tests {
                 CheckConnectorLabels = false
             }), issue => issue.Kind == "ShapeOverlap");
 
-            page.ResolveShapeOverlaps(step: 0.25, maxAttempts: 12);
+            page.ResolveShapeOverlaps(step: OfficeLength.Inches(0.25), maxAttempts: 12);
 
             Assert.Equal(2, first.PinX.ToInches());
             Assert.True(
@@ -765,17 +765,17 @@ namespace OfficeIMO.Tests {
             VisioShape obstacle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Obstacle");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(9, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(7, 4, width: 0.2, height: 0.1);
+                .PlaceLabelAt(OfficeLength.Inches(7), OfficeLength.Inches(4), width: OfficeLength.Inches(0.2), height: OfficeLength.Inches(0.1));
             connector.Label = "review and approve";
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
-                MaxConnectorLabelWidth = 1.1,
-                FitHorizontalMargin = 0.5,
-                FitVerticalMargin = 0.25
+                MaxConnectorLabelWidth = OfficeLength.Inches(1.1),
+                FitHorizontalMargin = OfficeLength.Inches(0.5),
+                FitVerticalMargin = OfficeLength.Inches(0.25)
             });
 
-            Assert.True(connector.LabelPlacement!.Width > 0.2);
-            Assert.True(connector.LabelPlacement.Width <= 1.1);
+            Assert.True(connector.LabelPlacement!.Width.ToInches() > 0.2);
+            Assert.True(connector.LabelPlacement.Width.ToInches() <= 1.1);
             Assert.DoesNotContain(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
                 CheckShapeOverlaps = false,
                 CheckConnectorShapeIntersections = false
@@ -798,7 +798,7 @@ namespace OfficeIMO.Tests {
             VisioShape obstacle = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.0, page.DefaultUnit)), "Obstacle");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, page.DefaultUnit)), "Target");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left)
-                .PlaceLabel(0.5, width: 1.0, height: 0.3);
+                .PlaceLabel(0.5, width: OfficeLength.Inches(1.0), height: OfficeLength.Inches(0.3));
             connector.Label = "approved";
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
@@ -825,10 +825,10 @@ namespace OfficeIMO.Tests {
 
             page.PolishDiagram(new VisioDiagramPolishOptions {
                 ResolveShapeOverlaps = true,
-                ShapeOverlapStep = 0.25,
+                ShapeOverlapStep = OfficeLength.Inches(0.25),
                 ShapeOverlapMaxAttempts = 12,
-                FitHorizontalMargin = 0.5,
-                FitVerticalMargin = 0.25
+                FitHorizontalMargin = OfficeLength.Inches(0.5),
+                FitVerticalMargin = OfficeLength.Inches(0.25)
             });
 
             Assert.Equal(0.5, page.GetContentBounds().Left.ToInches(), 6);
@@ -856,13 +856,13 @@ namespace OfficeIMO.Tests {
             VisioShape target = foreground.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, foreground.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, foreground.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, foreground.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5, foreground.DefaultUnit)), "Target");
             VisioConnector connector = foreground.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.Label = "foreground";
-            connector.PlaceLabel(0.5, width: 0.2, height: 0.1);
+            connector.PlaceLabel(0.5, width: OfficeLength.Inches(0.2), height: OfficeLength.Inches(0.1));
 
             document.PolishDiagrams();
 
             Assert.Equal(8, backgroundShape.PinX.ToInches());
             Assert.NotEqual(6, source.PinX.ToInches());
-            Assert.True(connector.LabelPlacement!.Width > 0.2);
+            Assert.True(connector.LabelPlacement!.Width.ToInches() > 0.2);
         }
 
         [Fact]
@@ -889,20 +889,20 @@ namespace OfficeIMO.Tests {
             double pinX;
             double pinY;
             if (placement.PinX.HasValue && placement.PinY.HasValue) {
-                pinX = placement.PinX.Value;
-                pinY = placement.PinY.Value;
+                pinX = placement.PinX.Value.ToInches();
+                pinY = placement.PinY.Value.ToInches();
             } else {
                 Assert.NotNull(connector.From);
                 Assert.NotNull(connector.To);
                 (double startX, double startY) = ResolveEndpoint(connector.From, connector.To, connector.FromConnectionPoint);
                 (double endX, double endY) = ResolveEndpoint(connector.To, connector.From, connector.ToConnectionPoint);
                 double position = Math.Max(0D, Math.Min(1D, placement.Position));
-                pinX = startX + ((endX - startX) * position) + placement.OffsetX;
-                pinY = startY + ((endY - startY) * position) + placement.OffsetY;
+                pinX = startX + ((endX - startX) * position) + placement.OffsetX.ToInches();
+                pinY = startY + ((endY - startY) * position) + placement.OffsetY.ToInches();
             }
 
-            double width = placement.Width;
-            double height = placement.Height;
+            double width = placement.Width.ToInches();
+            double height = placement.Height.ToInches();
             return new OfficeIMO.Visio.VisioShapeBounds(
                 OfficeLength.Inches(pinX - (width / 2D)),
                 OfficeLength.Inches(pinY - (height / 2D)),
@@ -912,7 +912,7 @@ namespace OfficeIMO.Tests {
 
         private static (double X, double Y) ResolveEndpoint(VisioShape shape, VisioShape other, VisioConnectionPoint? connectionPoint) {
             if (connectionPoint != null) {
-                return shape.GetAbsolutePointInches(connectionPoint.X, connectionPoint.Y);
+                return shape.GetAbsolutePointInches(connectionPoint.X.ToInches(), connectionPoint.Y.ToInches());
             }
 
             OfficeIMO.Visio.VisioShapeBounds shapeBounds = shape.GetShapeBounds();
@@ -936,12 +936,12 @@ namespace OfficeIMO.Tests {
             double currentX = startX;
             double currentY = startY;
             foreach (VisioConnectorWaypoint waypoint in connector.Waypoints) {
-                if (SegmentIntersectsBounds(currentX, currentY, waypoint.X, waypoint.Y, bounds)) {
+                if (SegmentIntersectsBounds(currentX, currentY, waypoint.X.ToInches(), waypoint.Y.ToInches(), bounds)) {
                     return true;
                 }
 
-                currentX = waypoint.X;
-                currentY = waypoint.Y;
+                currentX = waypoint.X.ToInches();
+                currentY = waypoint.Y.ToInches();
             }
 
             return SegmentIntersectsBounds(currentX, currentY, endX, endY, bounds);

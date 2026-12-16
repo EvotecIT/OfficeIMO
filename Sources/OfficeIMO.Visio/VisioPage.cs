@@ -113,8 +113,8 @@ namespace OfficeIMO.Visio {
             NameU = name;
             _width = widthInches;
             _height = heightInches;
-            ViewCenterX = widthInches / 2;
-            ViewCenterY = heightInches / 2;
+            ViewCenterXInches = widthInches / 2;
+            ViewCenterYInches = heightInches / 2;
             _shapeCollection = new ShapeCollection(this);
             _connectorCollection = new ConnectorCollection(this);
         }
@@ -153,12 +153,16 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets or sets the horizontal center of the view.
         /// </summary>
-        public double ViewCenterX { get; set; }
+        public OfficeLength ViewCenterX { get => OfficeLength.Inches(ViewCenterXInches); set => ViewCenterXInches = value.ToInches(); }
+
+        internal double ViewCenterXInches { get; set; }
 
         /// <summary>
         /// Gets or sets the vertical center of the view.
         /// </summary>
-        public double ViewCenterY { get; set; }
+        public OfficeLength ViewCenterY { get => OfficeLength.Inches(ViewCenterYInches); set => ViewCenterYInches = value.ToInches(); }
+
+        internal double ViewCenterYInches { get; set; }
 
         /// <summary>
         /// Gets or sets the page width in inches.
@@ -167,7 +171,7 @@ namespace OfficeIMO.Visio {
             get => _width;
             set {
                 _width = value;
-                ViewCenterX = value / 2;
+                ViewCenterXInches = value / 2;
             }
         }
 
@@ -179,7 +183,7 @@ namespace OfficeIMO.Visio {
             get => _height;
             set {
                 _height = value;
-                ViewCenterY = value / 2;
+                ViewCenterYInches = value / 2;
             }
         }
 
@@ -384,44 +388,60 @@ namespace OfficeIMO.Visio {
         public VisioVerticalLineJumpDirection? VerticalLineJumpDirection { get; set; }
 
         /// <summary>
-        /// Gets the horizontal clearance between connectors in inches, if explicitly set.
+        /// Gets the horizontal clearance between connectors, if explicitly set.
         /// </summary>
-        public double? LineToLineX => _lineToLineX;
+        public OfficeLength? LineToLineX => _lineToLineX.HasValue ? OfficeLength.Inches(_lineToLineX.Value) : (OfficeLength?)null;
+
+        internal double? LineToLineXInches => _lineToLineX;
 
         /// <summary>
-        /// Gets the vertical clearance between connectors in inches, if explicitly set.
+        /// Gets the vertical clearance between connectors, if explicitly set.
         /// </summary>
-        public double? LineToLineY => _lineToLineY;
+        public OfficeLength? LineToLineY => _lineToLineY.HasValue ? OfficeLength.Inches(_lineToLineY.Value) : (OfficeLength?)null;
+
+        internal double? LineToLineYInches => _lineToLineY;
 
         /// <summary>
-        /// Gets the horizontal clearance between connectors and shapes in inches, if explicitly set.
+        /// Gets the horizontal clearance between connectors and shapes, if explicitly set.
         /// </summary>
-        public double? LineToNodeX => _lineToNodeX;
+        public OfficeLength? LineToNodeX => _lineToNodeX.HasValue ? OfficeLength.Inches(_lineToNodeX.Value) : (OfficeLength?)null;
+
+        internal double? LineToNodeXInches => _lineToNodeX;
 
         /// <summary>
-        /// Gets the vertical clearance between connectors and shapes in inches, if explicitly set.
+        /// Gets the vertical clearance between connectors and shapes, if explicitly set.
         /// </summary>
-        public double? LineToNodeY => _lineToNodeY;
+        public OfficeLength? LineToNodeY => _lineToNodeY.HasValue ? OfficeLength.Inches(_lineToNodeY.Value) : (OfficeLength?)null;
+
+        internal double? LineToNodeYInches => _lineToNodeY;
 
         /// <summary>
-        /// Gets the horizontal average shape block size in inches, if explicitly set.
+        /// Gets the horizontal average shape block size, if explicitly set.
         /// </summary>
-        public double? LayoutBlockSizeX => _layoutBlockSizeX;
+        public OfficeLength? LayoutBlockSizeX => _layoutBlockSizeX.HasValue ? OfficeLength.Inches(_layoutBlockSizeX.Value) : (OfficeLength?)null;
+
+        internal double? LayoutBlockSizeXInches => _layoutBlockSizeX;
 
         /// <summary>
-        /// Gets the vertical average shape block size in inches, if explicitly set.
+        /// Gets the vertical average shape block size, if explicitly set.
         /// </summary>
-        public double? LayoutBlockSizeY => _layoutBlockSizeY;
+        public OfficeLength? LayoutBlockSizeY => _layoutBlockSizeY.HasValue ? OfficeLength.Inches(_layoutBlockSizeY.Value) : (OfficeLength?)null;
+
+        internal double? LayoutBlockSizeYInches => _layoutBlockSizeY;
 
         /// <summary>
-        /// Gets the horizontal spacing between shapes in inches, if explicitly set.
+        /// Gets the horizontal spacing between shapes, if explicitly set.
         /// </summary>
-        public double? LayoutAvenueSizeX => _layoutAvenueSizeX;
+        public OfficeLength? LayoutAvenueSizeX => _layoutAvenueSizeX.HasValue ? OfficeLength.Inches(_layoutAvenueSizeX.Value) : (OfficeLength?)null;
+
+        internal double? LayoutAvenueSizeXInches => _layoutAvenueSizeX;
 
         /// <summary>
-        /// Gets the vertical spacing between shapes in inches, if explicitly set.
+        /// Gets the vertical spacing between shapes, if explicitly set.
         /// </summary>
-        public double? LayoutAvenueSizeY => _layoutAvenueSizeY;
+        public OfficeLength? LayoutAvenueSizeY => _layoutAvenueSizeY.HasValue ? OfficeLength.Inches(_layoutAvenueSizeY.Value) : (OfficeLength?)null;
+
+        internal double? LayoutAvenueSizeYInches => _layoutAvenueSizeY;
 
         /// <summary>
         /// Gets or sets the print orientation. When null, OfficeIMO keeps Visio's default unless non-default page metadata is required.

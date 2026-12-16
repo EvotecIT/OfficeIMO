@@ -52,7 +52,7 @@ namespace OfficeIMO.Visio.Diagrams {
             ApplyMessageStyle(connector, message.Kind);
             connector.Label = message.Label;
             MessageLabelPlacement label = ResolveParticipantMessageLabelPlacement(page, from, to, message, y, firstMessageY);
-            connector.PlaceLabelAt(label.X, label.Y, label.Width, label.Height);
+            connector.PlaceLabelAtInches(label.X, label.Y, label.Width, label.Height);
             page.AddToLayer(MessageLayer, connector);
         }
 
@@ -214,11 +214,11 @@ namespace OfficeIMO.Visio.Diagrams {
             ApplyMessageStyle(connector, message.Kind);
             connector.Label = message.Label;
             connector.RouteThrough(
-                VisioConnectorWaypoint.At(loopX, y),
-                VisioConnectorWaypoint.At(loopX, lowerY));
+                new VisioConnectorWaypoint(loopX, y),
+                new VisioConnectorWaypoint(loopX, lowerY));
             double labelCenterX = loopX + (direction * (SelfMessageLabelGap + (labelWidth / 2D)));
             double labelCenterY = y - (labelHeight / 2D);
-            connector.PlaceLabelAt(labelCenterX, labelCenterY, labelWidth, labelHeight);
+            connector.PlaceLabelAtInches(labelCenterX, labelCenterY, labelWidth, labelHeight);
             page.AddToLayer(MessageLayer, connector);
         }
 

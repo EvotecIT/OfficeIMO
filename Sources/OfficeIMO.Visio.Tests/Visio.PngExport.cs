@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(start, decision, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
             connector.EndArrow = OfficeLineMarkerKind.Arrow;
             connector.Label = "yes";
-            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.2);
+            connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, OfficeLength.Inches(0), OfficeLength.Inches(0.2));
 
             byte[] png = document.ToImage(new VisioImageExportOptions {
                 Scale = 100D / 96D,
@@ -97,8 +97,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(11),
-                TextWidth = 1.2,
-                TextHeight = 0.42,
+                TextWidth = OfficeLength.Inches(1.2),
+                TextHeight = OfficeLength.Inches(0.42),
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
                 BackgroundTransparency = 0,
                 Color = OfficeColor.Black
@@ -131,12 +131,12 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(10),
-                TextPinX = 0.2,
-                TextPinY = 0.2,
-                TextWidth = 0.8,
-                TextHeight = 0.4,
-                TextLocPinX = 0,
-                TextLocPinY = 0,
+                TextPinX = OfficeLength.Inches(0.2),
+                TextPinY = OfficeLength.Inches(0.2),
+                TextWidth = OfficeLength.Inches(0.8),
+                TextHeight = OfficeLength.Inches(0.4),
+                TextLocPinX = OfficeLength.Inches(0),
+                TextLocPinY = OfficeLength.Inches(0),
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
                 BackgroundTransparency = 0,
                 Color = OfficeColor.Transparent
@@ -163,8 +163,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(18),
-                TextWidth = 0.32,
-                TextHeight = 1.55,
+                TextWidth = OfficeLength.Inches(0.32),
+                TextHeight = OfficeLength.Inches(1.55),
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
                 BackgroundTransparency = 0,
                 Color = OfficeColor.Transparent
@@ -202,8 +202,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(24),
-                TextWidth = 1.6,
-                TextHeight = 0.55,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.55),
                 Color = OfficeColor.FromRgba(220, 38, 38, 128)
             };
 
@@ -237,8 +237,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(24),
-                TextWidth = 1.6,
-                TextHeight = 0.55,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.55),
                 Underline = true,
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
@@ -702,8 +702,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(22),
-                TextWidth = 2.0,
-                TextHeight = 0.5,
+                TextWidth = OfficeLength.Inches(2.0),
+                TextHeight = OfficeLength.Inches(0.5),
                 Color = OfficeColor.Black,
                 FontFamily = "OfficeIMO Supplied Font"
             };
@@ -740,7 +740,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.LinePattern = 0;
             connector.Label = "handoff";
-            connector.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            connector.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
             connector.TextStyle = new VisioTextStyle {
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
                 BackgroundTransparency = 0,
@@ -773,7 +773,7 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.LinePattern = 0;
             connector.Label = "endpoint collision";
-            connector.PlaceLabel(0, width: 1.2, height: 0.3);
+            connector.PlaceLabel(0, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
             connector.TextStyle = new VisioTextStyle {
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
                 BackgroundTransparency = 0,
@@ -805,12 +805,12 @@ namespace OfficeIMO.Tests {
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             connector.LinePattern = 0;
             connector.Label = "locpin";
-            connector.PlaceLabelAt(2, 1.5, width: 0.9, height: 0.4);
+            connector.PlaceLabelAt(OfficeLength.Inches(2), OfficeLength.Inches(1.5), width: OfficeLength.Inches(0.9), height: OfficeLength.Inches(0.4));
             connector.TextStyle = new VisioTextStyle {
-                TextWidth = 0.9,
-                TextHeight = 0.4,
-                TextLocPinX = 0,
-                TextLocPinY = 0,
+                TextWidth = OfficeLength.Inches(0.9),
+                TextHeight = OfficeLength.Inches(0.4),
+                TextLocPinX = OfficeLength.Inches(0),
+                TextLocPinY = OfficeLength.Inches(0),
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
                 BackgroundTransparency = 0,
                 Color = OfficeColor.Transparent
@@ -836,7 +836,7 @@ namespace OfficeIMO.Tests {
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.4, page.DefaultUnit)), string.Empty);
             VisioConnector labeled = page.AddConnector(source, target, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             labeled.Label = "handoff";
-            labeled.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            labeled.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
             labeled.TextStyle = new VisioTextStyle {
                 BackgroundColor = OfficeColor.FromRgb(255, 0, 0),
                 BackgroundTransparency = 0,
@@ -871,13 +871,13 @@ namespace OfficeIMO.Tests {
             VisioShape lowerTarget = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.25, page.DefaultUnit)), string.Empty);
             VisioConnector lower = page.AddConnector(lowerSource, lowerTarget, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             lower.Label = "phase one";
-            lower.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            lower.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             VisioShape upperSource = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.82, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.25, page.DefaultUnit)), string.Empty);
             VisioShape upperTarget = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.82, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.25, page.DefaultUnit)), string.Empty);
             VisioConnector upper = page.AddConnector(upperSource, upperTarget, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
             upper.Label = "phase two";
-            upper.PlaceLabel(0.5, width: 1.2, height: 0.3);
+            upper.PlaceLabel(0.5, width: OfficeLength.Inches(1.2), height: OfficeLength.Inches(0.3));
 
             VisioRenderLabelLayout layout = VisioRenderLabelLayout.Create(page, new VisioRenderLayerVisibility(page, VisioLayerRenderMode.Visible));
             VisioRenderConnectorLabelPlacement lowerPlacement = layout.Resolve(
@@ -2536,8 +2536,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(24),
-                TextWidth = 1.6,
-                TextHeight = 0.55,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.55),
                 Italic = italic,
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
@@ -2558,8 +2558,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(24),
-                TextWidth = 1.6,
-                TextHeight = 0.55,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.55),
                 TextAngle = textAngle,
                 Color = OfficeColor.FromRgb(22, 101, 52)
             };
@@ -2580,8 +2580,8 @@ namespace OfficeIMO.Tests {
             shape.LinePattern = 0;
             shape.TextStyle = new VisioTextStyle {
                 FontSize = OfficeLength.Points(24),
-                TextWidth = 1.6,
-                TextHeight = 0.55,
+                TextWidth = OfficeLength.Inches(1.6),
+                TextHeight = OfficeLength.Inches(0.55),
                 TextAngle = textAngle,
                 BackgroundColor = OfficeColor.FromRgb(220, 38, 38),
                 BackgroundTransparency = 0,

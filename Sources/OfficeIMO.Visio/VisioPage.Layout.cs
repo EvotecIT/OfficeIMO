@@ -16,40 +16,37 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>
-        /// Sets Visio layout grid block sizes and spacing values.
+        /// Sets Visio layout grid block sizes and spacing values. The cells are written in the page's default unit.
         /// </summary>
         /// <param name="blockSize">Horizontal and vertical average shape block size.</param>
         /// <param name="avenueSize">Horizontal and vertical spacing between shapes.</param>
-        /// <param name="unit">Measurement unit for the provided values.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioPage SetLayoutGridSizing(double blockSize, double avenueSize, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            return SetLayoutGridSizing(blockSize, blockSize, avenueSize, avenueSize, unit);
+        internal VisioPage SetLayoutGridSizing(OfficeLength blockSize, OfficeLength avenueSize) {
+            return SetLayoutGridSizing(blockSize, blockSize, avenueSize, avenueSize);
         }
 
         /// <summary>
-        /// Sets individual Visio layout grid block sizes and spacing values.
+        /// Sets individual Visio layout grid block sizes and spacing values. The cells are written in the page's default unit.
         /// </summary>
         /// <param name="blockSizeX">Horizontal average shape block size.</param>
         /// <param name="blockSizeY">Vertical average shape block size.</param>
         /// <param name="avenueSizeX">Horizontal spacing between shapes.</param>
         /// <param name="avenueSizeY">Vertical spacing between shapes.</param>
-        /// <param name="unit">Measurement unit for the provided values.</param>
         [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetLayoutGridSizing(
-            double blockSizeX,
-            double blockSizeY,
-            double avenueSizeX,
-            double avenueSizeY,
-            VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            if (blockSizeX < 0 || blockSizeY < 0 || avenueSizeX < 0 || avenueSizeY < 0) {
+            OfficeLength blockSizeX,
+            OfficeLength blockSizeY,
+            OfficeLength avenueSizeX,
+            OfficeLength avenueSizeY) {
+            if (blockSizeX < OfficeLength.Zero || blockSizeY < OfficeLength.Zero || avenueSizeX < OfficeLength.Zero || avenueSizeY < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(blockSizeX), "Layout grid sizing values must be zero or greater.");
             }
 
-            _layoutBlockSizeX = blockSizeX.ToInches(unit);
-            _layoutBlockSizeY = blockSizeY.ToInches(unit);
-            _layoutAvenueSizeX = avenueSizeX.ToInches(unit);
-            _layoutAvenueSizeY = avenueSizeY.ToInches(unit);
-            _layoutGridUnit = unit;
+            _layoutBlockSizeX = blockSizeX.ToInches();
+            _layoutBlockSizeY = blockSizeY.ToInches();
+            _layoutAvenueSizeX = avenueSizeX.ToInches();
+            _layoutAvenueSizeY = avenueSizeY.ToInches();
+            _layoutGridUnit = DefaultUnit;
             return this;
         }
 
@@ -129,40 +126,37 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>
-        /// Sets page-level connector and connector-to-shape spacing used by Visio routing.
+        /// Sets page-level connector and connector-to-shape spacing used by Visio routing. The cells are written in the page's default unit.
         /// </summary>
         /// <param name="lineToLine">Horizontal and vertical connector-to-connector clearance.</param>
         /// <param name="lineToNode">Horizontal and vertical connector-to-shape clearance.</param>
-        /// <param name="unit">Measurement unit for the provided values.</param>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioPage SetConnectorSpacing(double lineToLine, double lineToNode, VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            return SetConnectorSpacing(lineToLine, lineToLine, lineToNode, lineToNode, unit);
+        internal VisioPage SetConnectorSpacing(OfficeLength lineToLine, OfficeLength lineToNode) {
+            return SetConnectorSpacing(lineToLine, lineToLine, lineToNode, lineToNode);
         }
 
         /// <summary>
-        /// Sets individual page-level connector routing clearances used by Visio.
+        /// Sets individual page-level connector routing clearances used by Visio. The cells are written in the page's default unit.
         /// </summary>
         /// <param name="lineToLineX">Horizontal connector-to-connector clearance.</param>
         /// <param name="lineToLineY">Vertical connector-to-connector clearance.</param>
         /// <param name="lineToNodeX">Horizontal connector-to-shape clearance.</param>
         /// <param name="lineToNodeY">Vertical connector-to-shape clearance.</param>
-        /// <param name="unit">Measurement unit for the provided values.</param>
         [PowerForge.Fluent.FluentMutator]
         internal VisioPage SetConnectorSpacing(
-            double lineToLineX,
-            double lineToLineY,
-            double lineToNodeX,
-            double lineToNodeY,
-            VisioMeasurementUnit unit = VisioMeasurementUnit.Inches) {
-            if (lineToLineX < 0 || lineToLineY < 0 || lineToNodeX < 0 || lineToNodeY < 0) {
+            OfficeLength lineToLineX,
+            OfficeLength lineToLineY,
+            OfficeLength lineToNodeX,
+            OfficeLength lineToNodeY) {
+            if (lineToLineX < OfficeLength.Zero || lineToLineY < OfficeLength.Zero || lineToNodeX < OfficeLength.Zero || lineToNodeY < OfficeLength.Zero) {
                 throw new ArgumentOutOfRangeException(nameof(lineToLineX), "Connector spacing values must be zero or greater.");
             }
 
-            _lineToLineX = lineToLineX.ToInches(unit);
-            _lineToLineY = lineToLineY.ToInches(unit);
-            _lineToNodeX = lineToNodeX.ToInches(unit);
-            _lineToNodeY = lineToNodeY.ToInches(unit);
-            _connectorSpacingUnit = unit;
+            _lineToLineX = lineToLineX.ToInches();
+            _lineToLineY = lineToLineY.ToInches();
+            _lineToNodeX = lineToNodeX.ToInches();
+            _lineToNodeY = lineToNodeY.ToInches();
+            _connectorSpacingUnit = DefaultUnit;
             return this;
         }
 

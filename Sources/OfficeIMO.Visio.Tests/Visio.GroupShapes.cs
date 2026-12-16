@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
             page.ReconnectConnectorStart(connector, promotedChild, VisioSide.Right);
 
             Assert.Same(promotedChild, connector.From);
-            Assert.Equal(promotedChild.Width.ToInches(), connector.FromConnectionPoint!.X, 5);
+            Assert.Equal(promotedChild.Width.ToInches(), connector.FromConnectionPoint!.X.ToInches(), 5);
             Assert.Empty(document.Validate());
 
             document.Save();
@@ -324,8 +324,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Same(middle, connector.From);
             Assert.Same(right, connector.To);
-            Assert.Equal(middle.Width.ToInches(), connector.FromConnectionPoint!.X, 5);
-            Assert.Equal(0, connector.ToConnectionPoint!.X, 5);
+            Assert.Equal(middle.Width.ToInches(), connector.FromConnectionPoint!.X.ToInches(), 5);
+            Assert.Equal(0, connector.ToConnectionPoint!.X.ToInches(), 5);
         }
 
         [Fact]
@@ -367,8 +367,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { incoming, outgoing }, updated.ToArray());
             Assert.Same(promotedChild, incoming.To);
             Assert.Same(promotedChild, outgoing.From);
-            Assert.Equal(0, incoming.ToConnectionPoint!.X, 5);
-            Assert.Equal(promotedChild.Width.ToInches(), outgoing.FromConnectionPoint!.X, 5);
+            Assert.Equal(0, incoming.ToConnectionPoint!.X.ToInches(), 5);
+            Assert.Equal(promotedChild.Width.ToInches(), outgoing.FromConnectionPoint!.X.ToInches(), 5);
             Assert.Same(source, unaffected.From);
             Assert.Same(target, unaffected.To);
             Assert.Empty(document.Validate());
@@ -391,7 +391,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(new[] { startMatch }, updated.ToArray());
             Assert.Same(replacement, startMatch.From);
-            Assert.Equal(0, startMatch.FromConnectionPoint!.Y, 5);
+            Assert.Equal(0, startMatch.FromConnectionPoint!.Y.ToInches(), 5);
             Assert.Same(oldShape, endMatch.To);
             Assert.Null(endMatch.ToConnectionPoint);
         }

@@ -512,8 +512,8 @@ namespace OfficeIMO.Visio {
                 if (pageSheet != null) {
                     page.PageSheetLengthCells = new VisioPageSheetLengthCells(pageSheet, document.CreatePageSheetModel(VisioNamespace, page));
                 }
-                page.ViewCenterX = viewCenterX;
-                page.ViewCenterY = viewCenterY;
+                page.ViewCenterXInches = viewCenterX;
+                page.ViewCenterYInches = viewCenterY;
 
                 string? relIdValue = pageRef.Element(vNs + "Rel")?.Attribute(relNs + "id")?.Value;
                 if (string.IsNullOrEmpty(relIdValue)) {

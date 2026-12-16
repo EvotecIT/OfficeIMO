@@ -12,8 +12,8 @@ namespace OfficeIMO.Tests {
             var theme = VisioStyleTheme.Technical();
             theme.TitleText.FontFamily = "Arial";
             theme.TitleText.FontSize = OfficeLength.Points(22D);
-            theme.TitleText.TopMargin = 0.04D;
-            theme.TitleText.BottomMargin = 0.04D;
+            theme.TitleText.TopMargin = OfficeLength.Inches(0.04D);
+            theme.TitleText.BottomMargin = OfficeLength.Inches(0.04D);
             try {
                 VisioDocument document = VisioDocument.Create(path)
                     .GraphDiagram("Services", graph => graph
@@ -35,8 +35,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("Arial", title.TextStyle!.FontFamily);
                     Assert.Equal(22D, title.TextStyle.FontSize!.Value.ToPoints(), 6);
                     Assert.True(title.TextStyle.Bold);
-                    Assert.Equal(0.04D, title.TextStyle.TopMargin!.Value, 6);
-                    Assert.Equal(0.04D, title.TextStyle.BottomMargin!.Value, 6);
+                    Assert.Equal(0.04D, title.TextStyle.TopMargin!.Value.ToInches(), 6);
+                    Assert.Equal(0.04D, title.TextStyle.BottomMargin!.Value.ToInches(), 6);
                     var bounds = title.GetShapeBounds();
                     Assert.True(bounds.Top.ToInches() <= page.Height.ToInches());
                     Assert.True(bounds.Bottom.ToInches() >= 0);

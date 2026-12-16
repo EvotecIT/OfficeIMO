@@ -274,7 +274,7 @@ Saving stores API placement intent in the reserved `OfficeIMOConnectorLabelPlace
 ```csharp
 VisioConnector connector = document.Pages[0].Connectors[0];
 connector.EndPoint = new OfficePoint(5, 6);
-connector.PlaceLabel(0.25, offsetY: 0.2, width: 1.4, height: 0.35);
+connector.PlaceLabel(0.25, offsetY: OfficeLength.Inches(0.2), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.35));
 document.Save("updated.vsdx");
 ```
 

@@ -11,9 +11,12 @@ namespace OfficeIMO.Visio {
         /// <param name="y">Y coordinate relative to the shape.</param>
         /// <param name="dirX">Directional X component.</param>
         /// <param name="dirY">Directional Y component.</param>
-        public VisioConnectionPoint(double x, double y, double dirX, double dirY) {
-            X = x;
-            Y = y;
+        public VisioConnectionPoint(OfficeLength x, OfficeLength y, double dirX, double dirY) : this(x.ToInches(), y.ToInches(), dirX, dirY) {
+        }
+
+        internal VisioConnectionPoint(double x, double y, double dirX, double dirY) {
+            XInches = x;
+            YInches = y;
             DirX = dirX;
             DirY = dirY;
         }
@@ -23,12 +26,16 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets or sets the X coordinate of the connection point relative to the shape.
         /// </summary>
-        public double X { get; set; }
+        public OfficeLength X { get => OfficeLength.Inches(XInches); set => XInches = value.ToInches(); }
+
+        internal double XInches { get; set; }
 
         /// <summary>
         /// Gets or sets the Y coordinate of the connection point relative to the shape.
         /// </summary>
-        public double Y { get; set; }
+        public OfficeLength Y { get => OfficeLength.Inches(YInches); set => YInches = value.ToInches(); }
+
+        internal double YInches { get; set; }
 
         /// <summary>
         /// Gets or sets the directional X component of the connection point.

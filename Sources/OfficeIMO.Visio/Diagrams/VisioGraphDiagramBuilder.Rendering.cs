@@ -138,9 +138,9 @@ namespace OfficeIMO.Visio.Diagrams {
                 if (_preserveLayout && edge.Route != null) {
                     ApplyPreservedRoute(connector, edge.Route);
                 } else if (selfEdge) {
-                    connector.RouteSelfLoop(clearance: 0.35D + ((routeIndex % 7) * 0.05D));
+                    connector.RouteSelfLoopInches(clearance: 0.35D + ((routeIndex % 7) * 0.05D));
                 } else if (_layout != VisioGraphLayout.Radial) {
-                    connector.RouteOrthogonal(offset: (routeIndex % 7) * 0.05D);
+                    connector.RouteOrthogonalInches(offset: (routeIndex % 7) * 0.05D);
                 }
 
                 if (!string.IsNullOrWhiteSpace(edge.Label)) {
@@ -151,8 +151,8 @@ namespace OfficeIMO.Visio.Diagrams {
                     }
                     labelStyle.FontSizePoints = Math.Max(labelStyle.FontSizePoints ?? 0D, 8.5D);
                     connector.TextStyle = labelStyle;
-                    connector.PlaceLabel(0.5D, offsetY: 0.26D, width: 1.35D, height: 0.32D);
-                    connector.ResizeLabelToText(maximumWidth: 1.5D);
+                    connector.PlaceLabelInches(0.5D, offsetY: 0.26D, width: 1.35D, height: 0.32D);
+                    connector.ResizeLabelToTextInches(maximumWidth: 1.5D);
                 }
 
                 routeIndex++;

@@ -70,10 +70,24 @@ namespace OfficeIMO.Visio {
         }
 
         /// <summary>Adds a compact typed legend for a data-graphic definition.</summary>
+        /// <param name="page">Page that receives the legend.</param>
+        /// <param name="id">Identifier of the legend frame shape.</param>
+        /// <param name="title">Legend title.</param>
+        /// <param name="definition">Data-graphic definition to describe.</param>
+        /// <param name="pinX">Horizontal center of the legend on the page.</param>
+        /// <param name="pinY">Vertical center of the legend on the page.</param>
+        /// <param name="width">Legend width. Defaults to 2.4 inches.</param>
         public static VisioDataGraphicLegend AddDataGraphicLegend(
             this VisioPage page, string id, string title,
+            VisioDataGraphic definition, OfficeLength pinX, OfficeLength pinY,
+            OfficeLength? width = null) {
+            return page.AddDataGraphicLegendInches(id, title, definition, pinX.ToInches(), pinY.ToInches(), width?.ToInches() ?? 2.4D);
+        }
+
+        private static VisioDataGraphicLegend AddDataGraphicLegendInches(
+            this VisioPage page, string id, string title,
             VisioDataGraphic definition, double pinX, double pinY,
-            double width = 2.4D) {
+            double width) {
             ArgumentNullException.ThrowIfNull(page);
             ArgumentNullException.ThrowIfNull(definition);
             ArgumentException.ThrowIfNullOrWhiteSpace(id);

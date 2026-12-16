@@ -103,26 +103,26 @@ public sealed class VisioGeometrySectionContractTests {
     public void HiddenNativeConnectorRetainsCurvedRouteAndLabelWithoutDrawingFallbackLine(string flag, bool historicalHeader) {
         VisioDocument control = LoadXml(ConnectorXml("control"));
         VisioConnector controlConnector = Assert.Single(control.Pages[0].Connectors);
-        controlConnector.PlaceLabel(.5, width: .4, height: .2);
+        controlConnector.PlaceLabel(.5, width: OfficeLength.Inches(.4), height: OfficeLength.Inches(.2));
         var expected = Assert.Single(control.Inspect().Pages[0].Connectors);
-        Assert.True(Math.Abs(expected.LabelResolvedPinY!.Value - 1) > .1);
+        Assert.True(Math.Abs(expected.LabelResolvedPinY!.Value.ToInches() - 1) > .1);
 
         VisioDocument source = LoadXml(ConnectorXml(flag));
         if (historicalHeader) source = WithHistoricalHeader(source);
         foreach (VisioDocument document in new[] { source, LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
             VisioConnector connector = Assert.Single(document.Pages[0].Connectors);
-            connector.PlaceLabel(.5, width: .4, height: .2);
+            connector.PlaceLabel(.5, width: OfficeLength.Inches(.4), height: OfficeLength.Inches(.2));
             connector.EndArrow = OfficeLineMarkerKind.Triangle;
             var snapshot = Assert.Single(document.Inspect().Pages[0].Connectors);
-            Assert.Equal(expected.LabelResolvedPinX!.Value, snapshot.LabelResolvedPinX!.Value, 8);
-            Assert.Equal(expected.LabelResolvedPinY!.Value, snapshot.LabelResolvedPinY!.Value, 8);
+            Assert.Equal(expected.LabelResolvedPinX!.Value.ToInches(), snapshot.LabelResolvedPinX!.Value.ToInches(), 8);
+            Assert.Equal(expected.LabelResolvedPinY!.Value.ToInches(), snapshot.LabelResolvedPinY!.Value.ToInches(), 8);
             byte[] before = document.ToVdx().Value;
             AssertHiddenConnectorRendering(document.Pages[0]);
             Assert.Equal(before, document.ToVdx().Value);
             document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
             AssertHiddenConnectorRendering(document.Pages[1]);
             var copied = Assert.Single(document.Inspect().Pages[1].Connectors);
-            Assert.Equal(snapshot.LabelResolvedPinY!.Value, copied.LabelResolvedPinY!.Value, 8);
+            Assert.Equal(snapshot.LabelResolvedPinY!.Value.ToInches(), copied.LabelResolvedPinY!.Value.ToInches(), 8);
         }
     }
 
@@ -138,7 +138,7 @@ public sealed class VisioGeometrySectionContractTests {
         VisioConnector labelled = page.AddConnector("label", new OfficePoint(2, .25), new OfficePoint(2, 1.75));
         labelled.LinePattern = 0;
         labelled.Label = "X";
-        labelled.PlaceLabel(.5, width: .6, height: .2);
+        labelled.PlaceLabel(.5, width: OfficeLength.Inches(.6), height: OfficeLength.Inches(.2));
         XDocument svg = XDocument.Parse(page.ToSvgText(new VisioImageExportOptions { Scale = 0.5D, ResolveConnectorLabelOverlaps = true }));
         XElement background = Assert.Single(svg.Descendants(Svg + "rect"), e => (string?)e.Attribute("data-officeimo-connector-label-background") == "true");
         // SVG coordinates are rounded to three decimals, including the two independent box edges.
@@ -167,9 +167,9 @@ public sealed class VisioGeometrySectionContractTests {
     [InlineData("NoLine")]
     public void HiddenAuxiliaryGeometryDoesNotReplaceTheSingleVisibleNativeConnectorRoute(string flag) {
         VisioDocument control = LoadXml(ConnectorXml("control"));
-        control.Pages[0].Connectors[0].PlaceLabel(.5, width: .4, height: .2);
+        control.Pages[0].Connectors[0].PlaceLabel(.5, width: OfficeLength.Inches(.4), height: OfficeLength.Inches(.2));
         control.Pages[0].Connectors[0].EndArrow = OfficeLineMarkerKind.Triangle;
-        double expectedY = control.Inspect().Pages[0].Connectors[0].LabelResolvedPinY!.Value;
+        double expectedY = control.Inspect().Pages[0].Connectors[0].LabelResolvedPinY!.Value.ToInches();
         VisioImageExportOptions svgOptions = new() { Scale = 0.5D, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork };
         VisioImageExportOptions pngOptions = new() { Scale = 0.5D, Supersampling = 1, ResolveConnectorLabelOverlaps = false, Content = VisioImageContent.All & ~VisioImageContent.StencilArtwork };
         string[] expectedPaths = SvgPaths(control.Pages[0]);
@@ -180,12 +180,12 @@ public sealed class VisioGeometrySectionContractTests {
         xml.Descendants(Legacy + "Shape").Single().Add(auxiliary);
         VisioDocument source = LoadXml(xml.ToString());
         foreach (VisioDocument document in new[] { source, WithHistoricalHeader(source), LoadXml(source.ToVdx().Value), VisioDocument.Load(new MemoryStream(source.ToBytes())) }) {
-            document.Pages[0].Connectors[0].PlaceLabel(.5, width: .4, height: .2);
+            document.Pages[0].Connectors[0].PlaceLabel(.5, width: OfficeLength.Inches(.4), height: OfficeLength.Inches(.2));
             document.Pages[0].Connectors[0].EndArrow = OfficeLineMarkerKind.Triangle;
             document.DuplicatePage(document.Pages[0], new VisioPageDuplicationOptions { Name = "Copy" });
             byte[] before = document.ToVdx().Value;
             foreach (var page in document.Inspect().Pages)
-                Assert.Equal(expectedY, Assert.Single(page.Connectors).LabelResolvedPinY!.Value, 8);
+                Assert.Equal(expectedY, Assert.Single(page.Connectors).LabelResolvedPinY!.Value.ToInches(), 8);
             foreach (VisioPage page in document.Pages) {
                 Assert.Equal(expectedPaths, SvgPaths(page));
                 Assert.Equal(expectedPng, page.ToImage(pngOptions).Bytes);

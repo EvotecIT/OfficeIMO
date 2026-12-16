@@ -283,7 +283,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void DataGraphicsUsePageUnitsForGeneratedAdornmentGeometry() {
+        public void DataGraphicsUsePhysicalLengthsOnMetricPages() {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"));
             VisioPage page = document.AddPage("Metric Data Graphics", OfficeLength.Centimeters(12), OfficeLength.Centimeters(8)).WithUnit(VisioMeasurementUnit.Centimeters);
             VisioShape service = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Service");
@@ -291,8 +291,8 @@ namespace OfficeIMO.Tests {
             service.SetShapeData("Slo", "80", "SLO", VisioShapeDataType.Number);
 
             VisioDataGraphic graphic = VisioDataGraphic.Create();
-            graphic.Gap = 0.5D;
-            graphic.ItemSpacing = 0.8D;
+            graphic.Gap = OfficeLength.Centimeters(0.5D);
+            graphic.ItemSpacing = OfficeLength.Centimeters(0.8D);
             graphic.Badge("Status");
             graphic.Bar("Slo", maximumValue: 100, label: "SLO");
 
@@ -300,10 +300,10 @@ namespace OfficeIMO.Tests {
             VisioShape badge = generated.Single(shape => shape.GetUserCellValue("OfficeIMO.DataGraphicRole") == "Badge");
             VisioShape bar = generated.Single(shape => shape.GetUserCellValue("OfficeIMO.DataGraphicRole") == "BarBackground");
 
-            Assert.Equal(1.15D / 2.54D, badge.Width.ToInches(), 3);
-            Assert.Equal(0.28D / 2.54D, badge.Height.ToInches(), 3);
-            Assert.Equal(1.1D / 2.54D, bar.Width.ToInches(), 3);
-            Assert.Equal(0.12D / 2.54D, bar.Height.ToInches(), 3);
+            Assert.Equal(1.15D, badge.Width.ToInches(), 3);
+            Assert.Equal(0.28D, badge.Height.ToInches(), 3);
+            Assert.Equal(1.1D, bar.Width.ToInches(), 3);
+            Assert.Equal(0.12D, bar.Height.ToInches(), 3);
             Assert.Equal(0.5D / 2.54D, badge.PinX.ToInches() - service.PinX.ToInches() - (service.Width.ToInches() / 2D) - (badge.Width.ToInches() / 2D), 3);
             Assert.Equal(0.8D / 2.54D, badge.PinY.ToInches() - bar.PinY.ToInches(), 3);
         }
@@ -327,7 +327,7 @@ namespace OfficeIMO.Tests {
             page.ShapeList.Add(group);
 
             VisioDataGraphic graphic = VisioDataGraphic.Create();
-            graphic.Gap = 0.2D;
+            graphic.Gap = OfficeLength.Inches(0.2D);
             VisioShape badge = Assert.Single(page.AddDataGraphics(child, graphic.Badge("Status")));
 
             double childPageX = group.PinX.ToInches() - group.LocPinX.ToInches() + child.PinX.ToInches();

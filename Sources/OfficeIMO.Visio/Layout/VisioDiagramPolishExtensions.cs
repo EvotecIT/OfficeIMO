@@ -40,12 +40,12 @@ namespace OfficeIMO.Visio {
                         continue;
                     }
 
-                    shape.ResizeToText(
+                    shape.ResizeToTextInches(
                         resolvedOptions.ShapeFontInfo,
-                        resolvedOptions.ShapeHorizontalPadding,
-                        resolvedOptions.ShapeVerticalPadding,
-                        resolvedOptions.MinShapeWidth,
-                        resolvedOptions.MinShapeHeight);
+                        resolvedOptions.ShapeHorizontalPaddingInches,
+                        resolvedOptions.ShapeVerticalPaddingInches,
+                        resolvedOptions.MinShapeWidthInches,
+                        resolvedOptions.MinShapeHeightInches);
                 }
             }
 
@@ -55,26 +55,26 @@ namespace OfficeIMO.Visio {
                         continue;
                     }
 
-                    connector.ResizeLabelToText(
+                    connector.ResizeLabelToTextInches(
                         resolvedOptions.ConnectorLabelFontInfo,
-                        resolvedOptions.ConnectorLabelHorizontalPadding,
-                        resolvedOptions.ConnectorLabelVerticalPadding,
-                        resolvedOptions.MinConnectorLabelWidth,
-                        resolvedOptions.MinConnectorLabelHeight,
-                        resolvedOptions.MaxConnectorLabelWidth);
+                        resolvedOptions.ConnectorLabelHorizontalPaddingInches,
+                        resolvedOptions.ConnectorLabelVerticalPaddingInches,
+                        resolvedOptions.MinConnectorLabelWidthInches,
+                        resolvedOptions.MinConnectorLabelHeightInches,
+                        resolvedOptions.MaxConnectorLabelWidthInches);
                 }
             }
 
             if (resolvedOptions.ResolveShapeOverlaps) {
-                page.ResolveShapeOverlaps(
-                    resolvedOptions.ShapeOverlapStep,
+                page.ResolveShapeOverlapsInches(
+                    resolvedOptions.ShapeOverlapStepInches,
                     resolvedOptions.ShapeOverlapMaxAttempts,
                     resolvedOptions.IncludeContainersInShapeOverlapResolution);
             }
 
             if (resolvedOptions.ResolveConnectorShapeIntersections) {
                 page.RouteConnectorsOrthogonalAroundShapes(new VisioConnectorRoutingOptions {
-                    Padding = resolvedOptions.ConnectorRoutingObstaclePadding,
+                    PaddingInches = resolvedOptions.ConnectorRoutingObstaclePaddingInches,
                     MaxLanes = resolvedOptions.ConnectorRoutingMaxLanes,
                     PageOptimizationPasses = resolvedOptions.ConnectorRoutingPageOptimizationPasses,
                     IncludeContainers = resolvedOptions.ConnectorRoutingAvoidContainers,
@@ -86,8 +86,8 @@ namespace OfficeIMO.Visio {
             }
 
             if (resolvedOptions.ResolveConnectorLabelOverlaps) {
-                page.ResolveConnectorLabelOverlaps(
-                    resolvedOptions.ConnectorLabelStep,
+                page.ResolveConnectorLabelOverlapsInches(
+                    resolvedOptions.ConnectorLabelStepInches,
                     resolvedOptions.ConnectorLabelMaxAttempts,
                     resolvedOptions.AvoidConnectorLabelShapeOverlaps,
                     resolvedOptions.AvoidConnectorLabelOverlaps,
@@ -99,22 +99,22 @@ namespace OfficeIMO.Visio {
             }
 
             if (resolvedOptions.FitToContent) {
-                page.FitToContent(resolvedOptions.FitHorizontalMargin, resolvedOptions.FitVerticalMargin, resolvedOptions.ResizePage);
+                page.FitToContentInches(resolvedOptions.FitHorizontalMarginInches, resolvedOptions.FitVerticalMarginInches, resolvedOptions.ResizePage);
             }
 
             return page;
         }
 
         private static void ValidateOptions(VisioDiagramPolishOptions options) {
-            if (options.FitHorizontalMargin < 0D) {
+            if (options.FitHorizontalMarginInches < 0D) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Fit margins cannot be negative.");
             }
 
-            if (options.FitVerticalMargin < 0D) {
+            if (options.FitVerticalMarginInches < 0D) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Fit margins cannot be negative.");
             }
 
-            if (options.ConnectorLabelStep <= 0D || double.IsNaN(options.ConnectorLabelStep) || double.IsInfinity(options.ConnectorLabelStep)) {
+            if (options.ConnectorLabelStepInches <= 0D || double.IsNaN(options.ConnectorLabelStepInches) || double.IsInfinity(options.ConnectorLabelStepInches)) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Connector label step must be a positive finite value.");
             }
 
@@ -137,9 +137,9 @@ namespace OfficeIMO.Visio {
                 throw new ArgumentOutOfRangeException(nameof(options), "Connector label optimization pass count must be at least one.");
             }
 
-            if (options.ConnectorRoutingObstaclePadding < 0D ||
-                double.IsNaN(options.ConnectorRoutingObstaclePadding) ||
-                double.IsInfinity(options.ConnectorRoutingObstaclePadding)) {
+            if (options.ConnectorRoutingObstaclePaddingInches < 0D ||
+                double.IsNaN(options.ConnectorRoutingObstaclePaddingInches) ||
+                double.IsInfinity(options.ConnectorRoutingObstaclePaddingInches)) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Connector routing obstacle padding must be a non-negative finite value.");
             }
 
@@ -151,7 +151,7 @@ namespace OfficeIMO.Visio {
                 throw new ArgumentOutOfRangeException(nameof(options), "Connector routing optimization pass count must be at least one.");
             }
 
-            if (options.ShapeOverlapStep <= 0D || double.IsNaN(options.ShapeOverlapStep) || double.IsInfinity(options.ShapeOverlapStep)) {
+            if (options.ShapeOverlapStepInches <= 0D || double.IsNaN(options.ShapeOverlapStepInches) || double.IsInfinity(options.ShapeOverlapStepInches)) {
                 throw new ArgumentOutOfRangeException(nameof(options), "Shape overlap step must be a positive finite value.");
             }
 

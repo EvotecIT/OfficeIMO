@@ -94,7 +94,7 @@ public sealed class VisioSourceProducerCorpusTests {
                 .Bar("Slo", maximumValue: 100, label: "SLO");
             Assert.NotEmpty(page.AddDataGraphics(target, graphic));
             Assert.Equal(4, page.AddDataGraphicLegend(
-                "corpus-legend", "Imported health", graphic, 11.7, 8.2)
+                "corpus-legend", "Imported health", graphic, OfficeLength.Inches(11.7), OfficeLength.Inches(8.2))
                 .Shapes.Count);
 
             VisioShape inner = page.AddContainer("typed-inner",
@@ -119,8 +119,8 @@ public sealed class VisioSourceProducerCorpusTests {
             page.FitToContent(new VisioFitToContentOptions {
                 IncludeGroupChildren = true,
                 IncludeConnectors = true,
-                HorizontalMargin = 0.3,
-                VerticalMargin = 0.3
+                HorizontalMargin = OfficeLength.Inches(0.3),
+                VerticalMargin = OfficeLength.Inches(0.3)
             });
 
             OfficeImageExportResult png = page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png });

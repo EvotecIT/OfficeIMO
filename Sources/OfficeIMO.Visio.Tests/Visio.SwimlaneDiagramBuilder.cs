@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
             VisioDocument loaded = VisioDocument.Load(filePath);
             loaded
                 .GetPageWith("Fulfillment", page => page.MoveSwimlaneActivity("pick", "sales", "review",
-                    new VisioSwimlaneRelayoutOptions { AvoidShapes = false, ActivityGap = 0.18D }));
+                    new VisioSwimlaneRelayoutOptions { AvoidShapes = false, ActivityGap = OfficeLength.Inches(0.18D) }));
 
             VisioPage page = loaded.Pages[0];
             VisioShape pick = page.Shapes.Single(shape => shape.Id == "pick");

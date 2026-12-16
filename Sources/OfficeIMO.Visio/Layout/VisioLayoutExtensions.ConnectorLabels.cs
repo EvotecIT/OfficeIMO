@@ -7,7 +7,7 @@ namespace OfficeIMO.Visio {
         /// Moves connector label boxes away from page edges, unrelated shapes, and previously placed connector labels.
         /// </summary>
         /// <param name="page">Page whose connector labels should be adjusted.</param>
-        /// <param name="step">Search step in page units, expressed in inches.</param>
+        /// <param name="step">Search step. Defaults to 0.18 inch.</param>
         /// <param name="maxAttempts">Number of search rings to try around the current label position.</param>
         /// <param name="avoidShapes">Whether labels should avoid unrelated non-container shapes.</param>
         /// <param name="avoidLabels">Whether labels should avoid other connector labels.</param>
@@ -16,7 +16,11 @@ namespace OfficeIMO.Visio {
         /// <param name="positionStep">Connector path-position search step, from 0.0 to 1.0.</param>
         /// <param name="maxPositionShifts">Number of positive and negative connector path-position shifts to try.</param>
         /// <param name="optimizationPasses">Number of whole-page label optimization passes to run after the initial placement sweep.</param>
-        public static VisioPage ResolveConnectorLabelOverlaps(this VisioPage page, double step = 0.18D, int maxAttempts = 12, bool avoidShapes = true, bool avoidLabels = true, bool preferEndpointZones = false, bool avoidConnectorPaths = true, double positionStep = 0.08D, int maxPositionShifts = 4, int optimizationPasses = 1) {
+        public static VisioPage ResolveConnectorLabelOverlaps(this VisioPage page, OfficeLength? step = null, int maxAttempts = 12, bool avoidShapes = true, bool avoidLabels = true, bool preferEndpointZones = false, bool avoidConnectorPaths = true, double positionStep = 0.08D, int maxPositionShifts = 4, int optimizationPasses = 1) {
+            return ResolveConnectorLabelOverlapsInches(page, step?.ToInches() ?? 0.18D, maxAttempts, avoidShapes, avoidLabels, preferEndpointZones, avoidConnectorPaths, positionStep, maxPositionShifts, optimizationPasses);
+        }
+
+        internal static VisioPage ResolveConnectorLabelOverlapsInches(this VisioPage page, double step = 0.18D, int maxAttempts = 12, bool avoidShapes = true, bool avoidLabels = true, bool preferEndpointZones = false, bool avoidConnectorPaths = true, double positionStep = 0.08D, int maxPositionShifts = 4, int optimizationPasses = 1) {
             ArgumentNullException.ThrowIfNull(page);
 
             if (step <= 0D || double.IsNaN(step) || double.IsInfinity(step)) {
@@ -322,14 +326,14 @@ namespace OfficeIMO.Visio {
 
             Point pin = placement.AbsolutePinX.HasValue && placement.AbsolutePinY.HasValue
                 ? new Point(placement.AbsolutePinX.Value, placement.AbsolutePinY.Value)
-                : ResolvePathPoint(path, placement.Position).Offset(placement.OffsetX, placement.OffsetY);
+                : ResolvePathPoint(path, placement.Position).Offset(placement.OffsetXInches, placement.OffsetYInches);
             double locPinX = placement.GetLocPinX();
             double locPinY = placement.GetLocPinY();
             bounds = new VisioShapeBounds(
                 pin.X - locPinX,
                 pin.Y - locPinY,
-                pin.X - locPinX + placement.Width,
-                pin.Y - locPinY + placement.Height);
+                pin.X - locPinX + placement.WidthInches,
+                pin.Y - locPinY + placement.HeightInches);
             return true;
         }
 
@@ -376,8 +380,8 @@ namespace OfficeIMO.Visio {
                 placement.AbsolutePinY += candidate.OffsetY;
             } else {
                 placement.Position = VisioConnectorLabelPlacement.ClampPosition(placement.Position + candidate.PositionDelta);
-                placement.OffsetX += candidate.OffsetX;
-                placement.OffsetY += candidate.OffsetY;
+                placement.OffsetXInches += candidate.OffsetX;
+                placement.OffsetYInches += candidate.OffsetY;
             }
 
             return placement;

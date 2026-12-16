@@ -248,12 +248,13 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Moves every selected shape by the provided offset.
         /// </summary>
-        /// <param name="deltaX">Horizontal offset in inches.</param>
-        /// <param name="deltaY">Vertical offset in inches.</param>
-        public VisioShapeSelection MoveBy(double deltaX, double deltaY) {
+        /// <param name="deltaX">Horizontal offset.</param>
+        /// <param name="deltaY">Vertical offset.</param>
+        public VisioShapeSelection MoveBy(OfficeLength deltaX, OfficeLength deltaY) {
+            double deltaXInches = deltaX.ToInches(), deltaYInches = deltaY.ToInches();
             foreach (VisioShape shape in _shapes) {
-                shape.PinXInches += deltaX;
-                shape.PinYInches += deltaY;
+                shape.PinXInches += deltaXInches;
+                shape.PinYInches += deltaYInches;
             }
 
             return this;

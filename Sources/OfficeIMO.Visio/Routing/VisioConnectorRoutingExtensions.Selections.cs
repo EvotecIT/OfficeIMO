@@ -21,8 +21,8 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Connector selection.</param>
         /// <param name="style">Orthogonal route orientation.</param>
-        /// <param name="offset">Optional offset applied to the center routing lane.</param>
-        public static VisioConnectorSelection RouteOrthogonal(this VisioConnectorSelection selection, VisioConnectorRouteStyle style = VisioConnectorRouteStyle.Auto, double offset = 0D) {
+        /// <param name="offset">Optional offset applied to the center routing lane. Defaults to zero.</param>
+        public static VisioConnectorSelection RouteOrthogonal(this VisioConnectorSelection selection, VisioConnectorRouteStyle style = VisioConnectorRouteStyle.Auto, OfficeLength? offset = null) {
             ArgumentNullException.ThrowIfNull(selection);
 
             foreach (VisioConnector connector in selection) {
@@ -37,11 +37,11 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Connector selection.</param>
         /// <param name="obstacles">Shapes that selected connectors should avoid.</param>
-        /// <param name="padding">Padding added around each obstacle while testing route intersections.</param>
+        /// <param name="padding">Padding added around each obstacle while testing route intersections. Defaults to 0.15 inch.</param>
         /// <param name="maxLanes">Number of positive and negative routing lanes to try on each axis.</param>
-        public static VisioConnectorSelection RouteOrthogonalAroundShapes(this VisioConnectorSelection selection, IEnumerable<VisioShape> obstacles, double padding = 0.15D, int maxLanes = 12) {
+        public static VisioConnectorSelection RouteOrthogonalAroundShapes(this VisioConnectorSelection selection, IEnumerable<VisioShape> obstacles, OfficeLength? padding = null, int maxLanes = 12) {
             return selection.RouteOrthogonalAroundShapes(obstacles, new VisioConnectorRoutingOptions {
-                Padding = padding,
+                PaddingInches = padding?.ToInches() ?? 0.15D,
                 MaxLanes = maxLanes
             });
         }
@@ -89,11 +89,11 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Connector selection.</param>
         /// <param name="position">Position along each connector path, from 0.0 to 1.0.</param>
-        /// <param name="offsetX">Horizontal page-coordinate offset.</param>
-        /// <param name="offsetY">Vertical page-coordinate offset.</param>
-        /// <param name="width">Label text box width in page units.</param>
-        /// <param name="height">Label text box height in page units.</param>
-        public static VisioConnectorSelection PlaceLabels(this VisioConnectorSelection selection, double position = 0.5D, double offsetX = 0D, double offsetY = 0D, double width = 1.25D, double height = 0.3D) {
+        /// <param name="offsetX">Horizontal page-coordinate offset. Defaults to zero.</param>
+        /// <param name="offsetY">Vertical page-coordinate offset. Defaults to zero.</param>
+        /// <param name="width">Label text box width. Defaults to 1.25 inches.</param>
+        /// <param name="height">Label text box height. Defaults to 0.3 inch.</param>
+        public static VisioConnectorSelection PlaceLabels(this VisioConnectorSelection selection, double position = 0.5D, OfficeLength? offsetX = null, OfficeLength? offsetY = null, OfficeLength? width = null, OfficeLength? height = null) {
             ArgumentNullException.ThrowIfNull(selection);
 
             foreach (VisioConnector connector in selection) {

@@ -66,8 +66,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             Assert.Equal(expectedFill, connector.TextStyle!.BackgroundColor!.Value.ToString(), ignoreCase: true);
             Assert.Equal(VisioConnectorRerouteBehavior.Never, connector.RerouteBehavior);
             Assert.All(connector.Waypoints, point => {
-                Assert.InRange(point.X, 0D, page.Width.ToInches());
-                Assert.InRange(point.Y, 0D, page.Height.ToInches());
+                Assert.InRange(point.X.ToInches(), 0D, page.Width.ToInches());
+                Assert.InRange(point.Y.ToInches(), 0D, page.Height.ToInches());
             });
             XNamespace ns = "http://www.w3.org/2000/svg";
             var svg = XDocument.Parse(System.Text.Encoding.UTF8.GetString(page.ToImage(new VisioImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes));

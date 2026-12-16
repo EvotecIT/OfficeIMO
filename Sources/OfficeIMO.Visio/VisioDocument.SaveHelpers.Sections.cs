@@ -143,8 +143,8 @@ namespace OfficeIMO.Visio {
                 writer.WriteStartElement("Row", ns);
                 writer.WriteAttributeString("T", "Connection");
                 writer.WriteAttributeString("IX", XmlConvert.ToString(pointIndices[cp]));
-                WriteCell(writer, ns, "X", cp.X);
-                WriteCell(writer, ns, "Y", cp.Y);
+                WriteCell(writer, ns, "X", cp.XInches);
+                WriteCell(writer, ns, "Y", cp.YInches);
                 WriteCell(writer, ns, "DirX", cp.DirX);
                 WriteCell(writer, ns, "DirY", cp.DirY);
                 writer.WriteEndElement();

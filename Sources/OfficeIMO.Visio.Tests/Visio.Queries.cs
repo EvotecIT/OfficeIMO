@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
             VisioShapeSelection selection = page.SelectShapes(shape => shape.Data.ContainsKey("Layer"));
             page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "three", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Three").Data["Layer"] = "A";
 
-            selection.Data("Reviewed", "Yes").MoveBy(1, -1).Size(OfficeLength.Inches(1.5), OfficeLength.Inches(0.75));
+            selection.Data("Reviewed", "Yes").MoveBy(OfficeLength.Inches(1), OfficeLength.Inches(-1)).Size(OfficeLength.Inches(1.5), OfficeLength.Inches(0.75));
 
             Assert.Equal(2, selection.Count);
             Assert.Equal(3, page.ShapesWithData("Layer", "A").Count);

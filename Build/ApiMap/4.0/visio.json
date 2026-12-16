@@ -1240,6 +1240,162 @@
           "new": "Bytes"
         }
       ]
+    },
+    {
+      "id": "visio-layout-lengths-relayout",
+      "title": "Visio layout and relayout helpers take `OfficeLength`",
+      "action": "change",
+      "old": [
+        "VisioLayoutExtensions.FitToContent",
+        "VisioLayoutExtensions.ResolveShapeOverlaps",
+        "VisioLayoutExtensions.ResolveConnectorLabelOverlaps",
+        "VisioLayoutExtensions.RelayoutAsGrid",
+        "VisioLayoutExtensions.RelayoutAsHorizontalStack",
+        "VisioLayoutExtensions.RelayoutAsVerticalStack",
+        "VisioLayoutExtensions.ResizeToText",
+        "VisioLayoutExtensions.ResizeLabelToText",
+        "VisioLayoutExtensions.ResizeLabelsToText",
+        "VisioShapeSelection.MoveBy",
+        "VisioDiagramPolishOptions",
+        "VisioFitToContentOptions",
+        "VisioSelectionLayoutOptions",
+        "VisioWholeDiagramRelayoutOptions",
+        "VisioSwimlaneRelayoutOptions",
+        "VisioDiagramQualityOptions.PageBoundsTolerance"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "Margins, spacings, paddings, minimum and maximum sizes, search steps and offsets in the layout helpers and their options are `OfficeLength` values instead of numbers in inches. Optional length parameters default to null and keep the documented defaults, so `FitToContent()` still uses a 0.5 inch margin.\n\n`VisioDiagramPolishOptions` (`FitHorizontalMargin`, `FitVerticalMargin`, `ShapeHorizontalPadding`, `ShapeVerticalPadding`, `MinShapeWidth`, `MinShapeHeight`, `ConnectorLabelHorizontalPadding`, `ConnectorLabelVerticalPadding`, `MinConnectorLabelWidth`, `MinConnectorLabelHeight`, `MaxConnectorLabelWidth`, `ConnectorLabelStep`, `ConnectorRoutingObstaclePadding`, `ShapeOverlapStep`), `VisioFitToContentOptions` margins, `VisioSelectionLayoutOptions` spacings, `VisioWholeDiagramRelayoutOptions.LayerSpacing` and `NodeSpacing`, `VisioSwimlaneRelayoutOptions.ActivityGap` and `RoutingPadding`, and `VisioDiagramQualityOptions.PageBoundsTolerance` follow the same rule.\n\nFractions along a connector (`positionStep`, `ConnectorLabelPositionStep`) and overlap ratios stay numbers.",
+      "example": {
+        "language": "csharp",
+        "before": "page.FitToContent(0.7, 0.55);\nselection.RelayoutAsGrid(columns: 3, horizontalSpacing: 0.4);\nnew VisioDiagramPolishOptions { FitHorizontalMargin = 0.6 };",
+        "after": "page.FitToContent(OfficeLength.Inches(0.7), OfficeLength.Inches(0.55));\nselection.RelayoutAsGrid(columns: 3, horizontalSpacing: OfficeLength.Centimeters(1));\nnew VisioDiagramPolishOptions { FitHorizontalMargin = OfficeLength.Inches(0.6) };"
+      }
+    },
+    {
+      "id": "visio-layout-lengths-connector-labels",
+      "title": "Visio connector labels, routes and waypoints take `OfficeLength`",
+      "action": "change",
+      "old": [
+        "VisioConnectorLabelPlacement.OffsetX",
+        "VisioConnectorLabelPlacement.OffsetY",
+        "VisioConnectorLabelPlacement.Width",
+        "VisioConnectorLabelPlacement.Height",
+        "VisioConnectorLabelPlacement.PinX",
+        "VisioConnectorLabelPlacement.PinY",
+        "VisioConnectorLabelPlacement.Along",
+        "VisioConnectorLabelPlacement.At",
+        "VisioConnectorRoutingExtensions.PlaceLabel",
+        "VisioConnectorRoutingExtensions.PlaceLabelAt",
+        "VisioConnectorRoutingExtensions.PlaceLabels",
+        "VisioConnectorSelection.LabelPosition",
+        "VisioConnector.Label",
+        "VisioConnectorRoutingExtensions.RouteOrthogonal",
+        "VisioConnectorRoutingExtensions.RouteSelfLoop",
+        "VisioConnectorRoutingExtensions.RouteOrthogonalAroundShapes",
+        "VisioConnectorRoutingExtensions.RouteConnectorsOrthogonalAroundShapes",
+        "VisioConnectorRoutingOptions.Padding",
+        "VisioConnectorWaypoint"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "Connector label offsets, pins and box sizes, routing offsets, clearances and padding, and waypoint coordinates are `OfficeLength` values. The position along the connector stays a number from 0 to 1. Optional lengths default to null and keep the documented defaults: a 1.25 by 0.3 inch label box, a 0.35 inch self-loop clearance and 0.15 inch obstacle padding.",
+      "example": {
+        "language": "csharp",
+        "before": "connector.PlaceLabel(0.25, offsetY: 0.2, width: 1.4);\nconnector.RouteThrough(VisioConnectorWaypoint.At(3, 2));",
+        "after": "connector.PlaceLabel(0.25, offsetY: OfficeLength.Inches(0.2), width: OfficeLength.Inches(1.4));\nconnector.RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(3), OfficeLength.Inches(2)));"
+      }
+    },
+    {
+      "id": "visio-layout-lengths-text-margins",
+      "title": "Visio text blocks, connection points, containers, data graphics and page layout cells use `OfficeLength`",
+      "action": "change",
+      "old": [
+        "VisioTextStyle.LeftMargin",
+        "VisioTextStyle.RightMargin",
+        "VisioTextStyle.TopMargin",
+        "VisioTextStyle.BottomMargin",
+        "VisioTextStyle.TextPinX",
+        "VisioTextStyle.TextPinY",
+        "VisioTextStyle.TextWidth",
+        "VisioTextStyle.TextHeight",
+        "VisioTextStyle.TextLocPinX",
+        "VisioTextStyle.TextLocPinY",
+        "VisioConnectionPoint.X",
+        "VisioConnectionPoint.Y",
+        "VisioContainerOptions.Margin",
+        "VisioContainerOptions.HeadingHeight",
+        "VisioContainerInfo.Margin",
+        "VisioContainerInfo.HeadingHeight",
+        "VisioDataGraphic.Gap",
+        "VisioDataGraphic.ItemSpacing",
+        "VisioDataGraphicItem.Width",
+        "VisioDataGraphicItem.Height",
+        "VisioDataGraphicEditingExtensions.AddDataGraphicLegend",
+        "VisioPage.ViewCenterX",
+        "VisioPage.ViewCenterY",
+        "VisioPage.LineToLineX",
+        "VisioPage.LineToLineY",
+        "VisioPage.LineToNodeX",
+        "VisioPage.LineToNodeY",
+        "VisioPage.LayoutBlockSizeX",
+        "VisioPage.LayoutBlockSizeY",
+        "VisioPage.LayoutAvenueSizeX",
+        "VisioPage.LayoutAvenueSizeY",
+        "VisioPage.ConnectorSpacing",
+        "VisioPage.LayoutGridSizing"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "Text block margins, pins and sizes, connection point coordinates, container margins and heading heights, data-graphic gaps and item sizes, the data-graphic legend position and width, the page view center, and the page connector spacing and layout grid cells are `OfficeLength` values. `TextAngle`, `BackgroundTransparency`, the connection point direction (`DirX`, `DirY`), `ViewScale` and data-graphic values stay numbers.\n\nContainer margins and heading heights and data-graphic sizes used to be read in the page's default unit. They are now physical lengths, so pass `OfficeLength.Centimeters(...)` where you used centimeter numbers on a metric page. `ConnectorSpacing` and `LayoutGridSizing` no longer take a unit argument; the cells are written in the page's `DefaultUnit`, like the print margins.",
+      "example": {
+        "language": "csharp",
+        "before": "style.LeftMargin = 0.1;\npage.ConnectorSpacing(8, 10, VisioMeasurementUnit.Millimeters);\nnew VisioContainerOptions { Margin = 1.27 }; // centimeters on a metric page",
+        "after": "style.LeftMargin = OfficeLength.Inches(0.1);\npage.DefaultUnit = VisioMeasurementUnit.Millimeters;\npage.ConnectorSpacing(OfficeLength.Millimeters(8), OfficeLength.Millimeters(10));\nnew VisioContainerOptions { Margin = OfficeLength.Centimeters(1.27) };"
+      }
+    },
+    {
+      "id": "visio-layout-lengths-inspection",
+      "title": "Visio inspection snapshots report `OfficeLength`",
+      "action": "change",
+      "old": [
+        "VisioInspectionShapeSnapshot.PinX",
+        "VisioInspectionShapeSnapshot.PinY",
+        "VisioInspectionShapeSnapshot.Width",
+        "VisioInspectionShapeSnapshot.Height",
+        "VisioInspectionShapeSnapshot.LineWeight",
+        "VisioInspectionConnectorSnapshot.LabelOffsetX",
+        "VisioInspectionConnectorSnapshot.LabelOffsetY",
+        "VisioInspectionConnectorSnapshot.LabelPinX",
+        "VisioInspectionConnectorSnapshot.LabelPinY",
+        "VisioInspectionConnectorSnapshot.LabelResolvedPinX",
+        "VisioInspectionConnectorSnapshot.LabelResolvedPinY",
+        "VisioInspectionConnectorSnapshot.LabelLocPinX",
+        "VisioInspectionConnectorSnapshot.LabelLocPinY",
+        "VisioInspectionConnectorSnapshot.LabelWidth",
+        "VisioInspectionConnectorSnapshot.LabelHeight",
+        "VisioInspectionConnectorSnapshot.LineWeight",
+        "VisioInspectionMasterSnapshot.Width",
+        "VisioInspectionMasterSnapshot.Height",
+        "VisioInspectionPageSnapshot.Width",
+        "VisioInspectionPageSnapshot.Height",
+        "VisioInspectionWaypointSnapshot.X",
+        "VisioInspectionWaypointSnapshot.Y",
+        "VisioInspectionConnectionPointSnapshot.X",
+        "VisioInspectionConnectionPointSnapshot.Y"
+      ],
+      "new": [
+        "OfficeLength"
+      ],
+      "replacement": "Lengths in `VisioDocument.Inspect()` snapshots are `OfficeLength` values. Angles, connector label positions and connection point directions stay numbers. The snapshot text and the Visio reader's topology JSON still write these values as inches.",
+      "example": {
+        "language": "csharp",
+        "before": "double width = snapshot.Pages[0].Shapes[0].Width;",
+        "after": "double width = snapshot.Pages[0].Shapes[0].Width.ToInches();"
+      }
     }
   ]
 }

@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
                     .Badge("Status").Bar("Slo", maximumValue: 100, label: "SLO");
                 page.AddDataGraphics(target, definition);
                 Assert.NotEmpty(page.GetDataGraphic(target).Shapes);
-                Assert.Equal(4, page.AddDataGraphicLegend("legend", "Health", definition, 8, 6).Shapes.Count);
+                Assert.Equal(4, page.AddDataGraphicLegend("legend", "Health", definition, OfficeLength.Inches(8), OfficeLength.Inches(6)).Shapes.Count);
 
                 VisioShape inner = page.AddContainer("inner", "Inner", new[] { target });
                 VisioShape outer = page.AddContainer("outer", "Outer", new[] { inner });
@@ -293,8 +293,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(15D, childPageBounds.Left.ToInches(), 5);
             Assert.Equal(17D, childPageBounds.Right.ToInches(), 5);
             page.FitToContent(new VisioFitToContentOptions {
-                HorizontalMargin = 0.5D,
-                VerticalMargin = 0.5D,
+                HorizontalMargin = OfficeLength.Inches(0.5D),
+                VerticalMargin = OfficeLength.Inches(0.5D),
                 IncludeGroupChildren = true,
                 IncludeConnectors = false,
                 MoveContent = false
@@ -318,8 +318,8 @@ namespace OfficeIMO.Tests {
             page.ShapeList.Add(group);
             page.AddToContainer(container, member, resizeToFit: false);
             page.RefitContainer(container, new VisioContainerOptions {
-                Margin = 0.2D,
-                HeadingHeight = 0D
+                Margin = OfficeLength.Inches(0.2D),
+                HeadingHeight = OfficeLength.Inches(0D)
             });
             OfficeIMO.Visio.VisioShapeBounds outer =
                 container.GetPageShapeBounds();

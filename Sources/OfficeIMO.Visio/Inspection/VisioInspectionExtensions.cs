@@ -166,18 +166,18 @@ namespace OfficeIMO.Visio {
                 connector.Label,
                 placement != null,
                 placement?.Position,
-                placement?.OffsetX,
-                placement?.OffsetY,
-                placement?.PinX,
-                placement?.PinY,
+                placement?.OffsetXInches,
+                placement?.OffsetYInches,
+                placement?.AbsolutePinX,
+                placement?.AbsolutePinY,
                 labelResolvedPinX,
                 labelResolvedPinY,
                 placement?.GetLocPinX(),
                 placement?.GetLocPinY(),
-                placement?.Width,
-                placement?.Height,
+                placement?.WidthInches,
+                placement?.HeightInches,
                 connector.Waypoints
-                    .Select(waypoint => new VisioInspectionWaypointSnapshot(waypoint.X, waypoint.Y))
+                    .Select(waypoint => new VisioInspectionWaypointSnapshot(waypoint.XInches, waypoint.YInches))
                     .ToList()
                     .AsReadOnly(),
                 connector.LineColor.ToString(),
@@ -198,9 +198,9 @@ namespace OfficeIMO.Visio {
             }
 
             placement = VisioConnectorLabelFrame.ResolvePlacement(connector)!;
-            if (placement.PinX.HasValue && placement.PinY.HasValue) {
-                pinX = placement.PinX.Value;
-                pinY = placement.PinY.Value;
+            if (placement.AbsolutePinX.HasValue && placement.AbsolutePinY.HasValue) {
+                pinX = placement.AbsolutePinX.Value;
+                pinY = placement.AbsolutePinY.Value;
                 return;
             }
 
@@ -210,8 +210,8 @@ namespace OfficeIMO.Visio {
             }
 
             (double x, double y) = OfficeGeometry.InterpolatePolyline(path, placement.Position);
-            pinX = x + placement.OffsetX;
-            pinY = y + placement.OffsetY;
+            pinX = x + placement.OffsetXInches;
+            pinY = y + placement.OffsetYInches;
         }
 
         private static List<(double X, double Y)> BuildConnectorPath(VisioConnector connector) {
@@ -320,7 +320,7 @@ namespace OfficeIMO.Visio {
                 return Array.Empty<VisioInspectionConnectionPointSnapshot>();
             }
             return points
-                .Select((point, index) => new VisioInspectionConnectionPointSnapshot(index, point.SectionIndex, point.X, point.Y, point.DirX, point.DirY))
+                .Select((point, index) => new VisioInspectionConnectionPointSnapshot(index, point.SectionIndex, point.XInches, point.YInches, point.DirX, point.DirY))
                 .ToList()
                 .AsReadOnly();
         }

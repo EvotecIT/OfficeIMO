@@ -44,20 +44,20 @@ namespace OfficeIMO.Visio {
             Label = label;
             HasLabelPlacement = hasLabelPlacement;
             LabelPosition = labelPosition;
-            LabelOffsetX = labelOffsetX;
-            LabelOffsetY = labelOffsetY;
-            LabelPinX = labelPinX;
-            LabelPinY = labelPinY;
-            LabelResolvedPinX = labelResolvedPinX;
-            LabelResolvedPinY = labelResolvedPinY;
-            LabelLocPinX = labelLocPinX;
-            LabelLocPinY = labelLocPinY;
-            LabelWidth = labelWidth;
-            LabelHeight = labelHeight;
+            LabelOffsetXInches = labelOffsetX;
+            LabelOffsetYInches = labelOffsetY;
+            LabelPinXInches = labelPinX;
+            LabelPinYInches = labelPinY;
+            LabelResolvedPinXInches = labelResolvedPinX;
+            LabelResolvedPinYInches = labelResolvedPinY;
+            LabelLocPinXInches = labelLocPinX;
+            LabelLocPinYInches = labelLocPinY;
+            LabelWidthInches = labelWidth;
+            LabelHeightInches = labelHeight;
             Waypoints = waypoints;
             LineColor = lineColor;
             LinePattern = linePattern;
-            LineWeight = lineWeight;
+            LineWeightInches = lineWeight;
             StartArrow = beginArrow;
             EndArrow = endArrow;
             Layers = layers;
@@ -93,34 +93,54 @@ namespace OfficeIMO.Visio {
         public double? LabelPosition { get; }
 
         /// <summary>Relative label X offset, when explicit placement exists.</summary>
-        public double? LabelOffsetX { get; }
+        public OfficeLength? LabelOffsetX => LabelOffsetXInches.HasValue ? OfficeLength.Inches(LabelOffsetXInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelOffsetXInches { get; }
 
         /// <summary>Relative label Y offset, when explicit placement exists.</summary>
-        public double? LabelOffsetY { get; }
+        public OfficeLength? LabelOffsetY => LabelOffsetYInches.HasValue ? OfficeLength.Inches(LabelOffsetYInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelOffsetYInches { get; }
 
         /// <summary>Absolute label X coordinate, when the label is pinned to the page.</summary>
-        public double? LabelPinX { get; }
+        public OfficeLength? LabelPinX => LabelPinXInches.HasValue ? OfficeLength.Inches(LabelPinXInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelPinXInches { get; }
 
         /// <summary>Absolute label Y coordinate, when the label is pinned to the page.</summary>
-        public double? LabelPinY { get; }
+        public OfficeLength? LabelPinY => LabelPinYInches.HasValue ? OfficeLength.Inches(LabelPinYInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelPinYInches { get; }
 
         /// <summary>Resolved page X coordinate for the label pin.</summary>
-        public double? LabelResolvedPinX { get; }
+        public OfficeLength? LabelResolvedPinX => LabelResolvedPinXInches.HasValue ? OfficeLength.Inches(LabelResolvedPinXInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelResolvedPinXInches { get; }
 
         /// <summary>Resolved page Y coordinate for the label pin.</summary>
-        public double? LabelResolvedPinY { get; }
+        public OfficeLength? LabelResolvedPinY => LabelResolvedPinYInches.HasValue ? OfficeLength.Inches(LabelResolvedPinYInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelResolvedPinYInches { get; }
 
         /// <summary>Resolved local X pin inside the label text box.</summary>
-        public double? LabelLocPinX { get; }
+        public OfficeLength? LabelLocPinX => LabelLocPinXInches.HasValue ? OfficeLength.Inches(LabelLocPinXInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelLocPinXInches { get; }
 
         /// <summary>Resolved local Y pin inside the label text box.</summary>
-        public double? LabelLocPinY { get; }
+        public OfficeLength? LabelLocPinY => LabelLocPinYInches.HasValue ? OfficeLength.Inches(LabelLocPinYInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelLocPinYInches { get; }
 
         /// <summary>Explicit label width, when explicit placement exists.</summary>
-        public double? LabelWidth { get; }
+        public OfficeLength? LabelWidth => LabelWidthInches.HasValue ? OfficeLength.Inches(LabelWidthInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelWidthInches { get; }
 
         /// <summary>Explicit label height, when explicit placement exists.</summary>
-        public double? LabelHeight { get; }
+        public OfficeLength? LabelHeight => LabelHeightInches.HasValue ? OfficeLength.Inches(LabelHeightInches.Value) : (OfficeLength?)null;
+
+        internal double? LabelHeightInches { get; }
 
         /// <summary>Explicit connector waypoints.</summary>
         public IReadOnlyList<VisioInspectionWaypointSnapshot> Waypoints { get; }
@@ -132,7 +152,9 @@ namespace OfficeIMO.Visio {
         public int LinePattern { get; }
 
         /// <summary>Connector line weight.</summary>
-        public double LineWeight { get; }
+        public OfficeLength LineWeight => OfficeLength.Inches(LineWeightInches);
+
+        internal double LineWeightInches { get; }
 
         /// <summary>Start arrowhead.</summary>
         public string? StartArrow { get; }
@@ -161,27 +183,27 @@ namespace OfficeIMO.Visio {
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".label", Label);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".hasLabelPlacement", HasLabelPlacement);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelPosition", LabelPosition);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelOffsetX", LabelOffsetX);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelOffsetY", LabelOffsetY);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelPinX", LabelPinX);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelPinY", LabelPinY);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelResolvedPinX", LabelResolvedPinX);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelResolvedPinY", LabelResolvedPinY);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelLocPinX", LabelLocPinX);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelLocPinY", LabelLocPinY);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelWidth", LabelWidth);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelHeight", LabelHeight);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelOffsetX", LabelOffsetXInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelOffsetY", LabelOffsetYInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelPinX", LabelPinXInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelPinY", LabelPinYInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelResolvedPinX", LabelResolvedPinXInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelResolvedPinY", LabelResolvedPinYInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelLocPinX", LabelLocPinXInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelLocPinY", LabelLocPinYInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelWidth", LabelWidthInches);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".labelHeight", LabelHeightInches);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineColor", LineColor);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".linePattern", LinePattern);
-            VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineWeight", LineWeight);
+            VisioInspectionSnapshot.AppendLine(builder, prefix + ".lineWeight", LineWeightInches);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".startArrow", StartArrow);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".endArrow", EndArrow);
             VisioInspectionSnapshot.AppendLine(builder, prefix + ".layers", string.Join(",", Layers));
 
             for (int i = 0; i < Waypoints.Count; i++) {
                 string waypointPrefix = prefix + ".waypoint[" + i.ToString(CultureInfo.InvariantCulture) + "]";
-                VisioInspectionSnapshot.AppendLine(builder, waypointPrefix + ".x", Waypoints[i].X);
-                VisioInspectionSnapshot.AppendLine(builder, waypointPrefix + ".y", Waypoints[i].Y);
+                VisioInspectionSnapshot.AppendLine(builder, waypointPrefix + ".x", Waypoints[i].XInches);
+                VisioInspectionSnapshot.AppendLine(builder, waypointPrefix + ".y", Waypoints[i].YInches);
             }
 
             VisioInspectionShapeSnapshot.AppendShapeData(builder, prefix, ShapeData);

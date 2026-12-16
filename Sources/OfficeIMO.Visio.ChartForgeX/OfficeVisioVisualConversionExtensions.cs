@@ -358,7 +358,7 @@ public static partial class OfficeVisioVisualConversionExtensions {
             page.Height = OfficeLength.Inches(Math.Max(page.Height.ToInches(), height));
             page.CenterContent();
         } else {
-            page.FitToContent(0.5D);
+            page.FitToContent(OfficeLength.Inches(0.5D));
         }
 
         if (envelope.Extensions.Count > 0) {

@@ -113,7 +113,7 @@ public class VisioGraphDiagramDensityTests {
         Assert.Equal(3 * scale, b.PinX.ToInches() - a.PinX.ToInches(), 6);
         Assert.Equal(scale, b.PinY.ToInches() - a.PinY.ToInches(), 6);
         Assert.Contains(Assert.Single(page.Connectors).Waypoints, point =>
-            Math.Abs(point.X - (a.PinX.ToInches() - 2 * scale)) < 1e-6 && Math.Abs(point.Y - (a.PinY.ToInches() - 2 * scale)) < 1e-6);
+            Math.Abs(point.X.ToInches() - (a.PinX.ToInches() - 2 * scale)) < 1e-6 && Math.Abs(point.Y.ToInches() - (a.PinY.ToInches() - 2 * scale)) < 1e-6);
     }
 
     [Fact]

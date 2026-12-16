@@ -22,22 +22,22 @@ internal readonly struct VisioTextFramePlacement {
     internal static VisioTextFramePlacement Resolve(VisioShape shape, double drawingToPhysical, VisioNativeShapeTransform? nativeTransform = null) {
         VisioNativeShapeTransform transform = nativeTransform ?? VisioNativeShapeTransform.Create(shape);
         VisioTextStyle? style = shape.TextStyle;
-        double width = style?.TextWidth ?? shape.WidthInches;
-        double height = style?.TextHeight ?? shape.HeightInches;
+        double width = style?.TextWidthInches ?? shape.WidthInches;
+        double height = style?.TextHeightInches ?? shape.HeightInches;
         // Text-block margins are physical inches even on a scaled drawing. Convert them
         // before composing the inset with the cached drawing-unit frame and local pins.
-        double left = (style?.LeftMargin ?? 0.05D) / drawingToPhysical, right = (style?.RightMargin ?? 0.05D) / drawingToPhysical;
-        double top = (style?.TopMargin ?? 0.03D) / drawingToPhysical, bottom = (style?.BottomMargin ?? 0.03D) / drawingToPhysical;
+        double left = (style?.LeftMarginInches ?? 0.05D) / drawingToPhysical, right = (style?.RightMarginInches ?? 0.05D) / drawingToPhysical;
+        double top = (style?.TopMarginInches ?? 0.03D) / drawingToPhysical, bottom = (style?.BottomMarginInches ?? 0.03D) / drawingToPhysical;
         double angle = style?.TextAngle ?? 0D;
         // Visio's local Y axis points up: a larger top margin moves the content down.
-        var offset = new OfficePoint(width / 2D - (style?.TextLocPinX ?? width / 2D) + (left - right) / 2D,
-            height / 2D - (style?.TextLocPinY ?? height / 2D) + (bottom - top) / 2D);
+        var offset = new OfficePoint(width / 2D - (style?.TextLocPinXInches ?? width / 2D) + (left - right) / 2D,
+            height / 2D - (style?.TextLocPinYInches ?? height / 2D) + (bottom - top) / 2D);
         // MS-VSDX 2.2.8.5.1: subtract the text local pin, reflect in the shape's
         // local axes, rotate by TxtAngle, and finally add TxtPin before going to page.
         OfficePoint rotated = OfficeTransform.Scale(transform.FlipX ? -1 : 1, transform.FlipY ? -1 : 1)
             .Then(OfficeTransform.RotateDegrees(OfficeGeometry.RadiansToDegrees(angle))).TransformPoint(offset);
-        double x = (style?.TextPinX ?? shape.WidthInches / 2D) + rotated.X;
-        double y = (style?.TextPinY ?? shape.HeightInches / 2D) + rotated.Y;
+        double x = (style?.TextPinXInches ?? shape.WidthInches / 2D) + rotated.X;
+        double y = (style?.TextPinYInches ?? shape.HeightInches / 2D) + rotated.Y;
         OfficePoint center = transform.PagePoint(x, y);
         return new VisioTextFramePlacement(center.X, center.Y, width - left - right, height - top - bottom, transform.TextAngle(angle));
     }

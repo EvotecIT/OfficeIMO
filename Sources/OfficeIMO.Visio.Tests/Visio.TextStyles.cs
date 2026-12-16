@@ -38,18 +38,18 @@ namespace OfficeIMO.Tests {
                     Underline = false,
                     HorizontalAlignment = OfficeAlignment.Center,
                     VerticalAlignment = OfficeTextVerticalAlignment.Center,
-                    LeftMargin = 0.08,
-                    RightMargin = 0.09,
-                    TopMargin = 0.1,
-                    BottomMargin = 0.11,
+                    LeftMargin = OfficeLength.Inches(0.08),
+                    RightMargin = OfficeLength.Inches(0.09),
+                    TopMargin = OfficeLength.Inches(0.1),
+                    BottomMargin = OfficeLength.Inches(0.11),
                     BackgroundColor = Color.LightYellow,
                     BackgroundTransparency = 15,
-                    TextPinX = 1.25,
-                    TextPinY = -0.25,
-                    TextWidth = 2.4,
-                    TextHeight = 0.45,
-                    TextLocPinX = 1.2,
-                    TextLocPinY = 0.225,
+                    TextPinX = OfficeLength.Inches(1.25),
+                    TextPinY = OfficeLength.Inches(-0.25),
+                    TextWidth = OfficeLength.Inches(2.4),
+                    TextHeight = OfficeLength.Inches(0.45),
+                    TextLocPinX = OfficeLength.Inches(1.2),
+                    TextLocPinY = OfficeLength.Inches(0.225),
                     TextAngle = 0.25
                 });
 
@@ -106,15 +106,15 @@ namespace OfficeIMO.Tests {
                     Bold = true,
                     HorizontalAlignment = OfficeAlignment.Right,
                     VerticalAlignment = OfficeTextVerticalAlignment.Bottom,
-                    LeftMargin = 0.12,
+                    LeftMargin = OfficeLength.Inches(0.12),
                     BackgroundColor = Color.LightCyan,
                     BackgroundTransparency = 25,
-                    TextPinX = 1.2,
-                    TextPinY = -0.2,
-                    TextWidth = 2.1,
-                    TextHeight = 0.5,
-                    TextLocPinX = 1.05,
-                    TextLocPinY = 0.25,
+                    TextPinX = OfficeLength.Inches(1.2),
+                    TextPinY = OfficeLength.Inches(-0.2),
+                    TextWidth = OfficeLength.Inches(2.1),
+                    TextHeight = OfficeLength.Inches(0.5),
+                    TextLocPinX = OfficeLength.Inches(1.05),
+                    TextLocPinY = OfficeLength.Inches(0.25),
                     TextAngle = 0.15
                 });
             document.Save();
@@ -131,15 +131,15 @@ namespace OfficeIMO.Tests {
             Assert.False(loadedShape.TextStyle.Underline);
             Assert.Equal(OfficeAlignment.Right, loadedShape.TextStyle.HorizontalAlignment);
             Assert.Equal(OfficeTextVerticalAlignment.Bottom, loadedShape.TextStyle.VerticalAlignment);
-            Assert.Equal(0.12, loadedShape.TextStyle.LeftMargin);
+            Assert.Equal(0.12, loadedShape.TextStyle.LeftMargin?.ToInches());
             Assert.Equal(Color.LightCyan, loadedShape.TextStyle.BackgroundColor);
             Assert.Equal(25, loadedShape.TextStyle.BackgroundTransparency);
-            Assert.Equal(1.2, loadedShape.TextStyle.TextPinX);
-            Assert.Equal(-0.2, loadedShape.TextStyle.TextPinY);
-            Assert.Equal(2.1, loadedShape.TextStyle.TextWidth);
-            Assert.Equal(0.5, loadedShape.TextStyle.TextHeight);
-            Assert.Equal(1.05, loadedShape.TextStyle.TextLocPinX);
-            Assert.Equal(0.25, loadedShape.TextStyle.TextLocPinY);
+            Assert.Equal(1.2, loadedShape.TextStyle.TextPinX?.ToInches());
+            Assert.Equal(-0.2, loadedShape.TextStyle.TextPinY?.ToInches());
+            Assert.Equal(2.1, loadedShape.TextStyle.TextWidth?.ToInches());
+            Assert.Equal(0.5, loadedShape.TextStyle.TextHeight?.ToInches());
+            Assert.Equal(1.05, loadedShape.TextStyle.TextLocPinX?.ToInches());
+            Assert.Equal(0.25, loadedShape.TextStyle.TextLocPinY?.ToInches());
             Assert.Equal(0.15, loadedShape.TextStyle.TextAngle);
 
             string savedPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
@@ -225,8 +225,8 @@ namespace OfficeIMO.Tests {
                     FontFamily = "Aptos",
                     FontSize = OfficeLength.Points(24),
                     Baseline = OfficeTextBaseline.Superscript,
-                    TextWidth = 1.25,
-                    TextHeight = 0.6
+                    TextWidth = OfficeLength.Inches(1.25),
+                    TextHeight = OfficeLength.Inches(0.6)
                 });
 
             XDocument svg = XDocument.Parse(document.Pages[0].ToSvgText());
@@ -278,7 +278,7 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Target");
             page.AddConnector(source, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3.25, 4.45, width: 1.4, height: 0.35)
+                .PlaceLabelAt(OfficeLength.Inches(3.25), OfficeLength.Inches(4.45), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.35))
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Aptos",
                     Color = Color.DodgerBlue,
@@ -287,13 +287,13 @@ namespace OfficeIMO.Tests {
                     Underline = true,
                     HorizontalAlignment = OfficeAlignment.Center,
                     VerticalAlignment = OfficeTextVerticalAlignment.Center,
-                    LeftMargin = 0.03,
-                    RightMargin = 0.04,
-                    TopMargin = 0.05,
-                    BottomMargin = 0.06,
+                    LeftMargin = OfficeLength.Inches(0.03),
+                    RightMargin = OfficeLength.Inches(0.04),
+                    TopMargin = OfficeLength.Inches(0.05),
+                    BottomMargin = OfficeLength.Inches(0.06),
                     BackgroundColor = Color.White,
                     BackgroundTransparency = 0,
-                    TextPinX = 9
+                    TextPinX = OfficeLength.Inches(9)
                 })
                 .Label = "Approved";
 
@@ -341,7 +341,7 @@ namespace OfficeIMO.Tests {
             VisioShape source = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Source");
             VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Target");
             page.AddConnector(source, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .PlaceLabelAt(3.25, 4.45, width: 1.4, height: 0.35)
+                .PlaceLabelAt(OfficeLength.Inches(3.25), OfficeLength.Inches(4.45), width: OfficeLength.Inches(1.4), height: OfficeLength.Inches(0.35))
                 .ApplyTextStyle(new VisioTextStyle {
                     FontFamily = "Consolas",
                     Color = Color.Crimson,
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
                     Italic = true,
                     HorizontalAlignment = OfficeAlignment.Right,
                     VerticalAlignment = OfficeTextVerticalAlignment.Bottom,
-                    LeftMargin = 0.07,
+                    LeftMargin = OfficeLength.Inches(0.07),
                     BackgroundColor = Color.LightCyan,
                     BackgroundTransparency = 35
                 })
@@ -368,7 +368,7 @@ namespace OfficeIMO.Tests {
             Assert.False(loadedConnector.TextStyle.Underline);
             Assert.Equal(OfficeAlignment.Right, loadedConnector.TextStyle.HorizontalAlignment);
             Assert.Equal(OfficeTextVerticalAlignment.Bottom, loadedConnector.TextStyle.VerticalAlignment);
-            Assert.Equal(0.07, loadedConnector.TextStyle.LeftMargin);
+            Assert.Equal(0.07, loadedConnector.TextStyle.LeftMargin?.ToInches());
             Assert.Equal(Color.LightCyan, loadedConnector.TextStyle.BackgroundColor);
             Assert.Equal(35, loadedConnector.TextStyle.BackgroundTransparency);
             Assert.Equal(3.25, loadedConnector.LabelPlacement!.AbsolutePinX);

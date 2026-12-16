@@ -426,7 +426,7 @@ namespace OfficeIMO.Visio.Diagrams {
 
                 if (!string.IsNullOrWhiteSpace(link.Label)) {
                     double labelWidth = Math.Max(1.25D, Math.Min(2.2D, link.Label!.Length * 0.14D));
-                    connector.PlaceLabel(0.5D, offsetY: 0.18D, width: labelWidth, height: 0.35D);
+                    connector.PlaceLabelInches(0.5D, offsetY: 0.18D, width: labelWidth, height: 0.35D);
                 }
             }
         }

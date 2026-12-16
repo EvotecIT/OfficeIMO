@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
                     p.AddRectangleAtPin("first", OfficeLength.Inches(2), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "First");
                     p.AddRectangleAtPin("second", OfficeLength.Inches(2.2), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "Second");
                     p.AddRectangleAtPin("third", OfficeLength.Inches(2.4), OfficeLength.Inches(3), OfficeLength.Inches(1.2), OfficeLength.Inches(0.8), "Third");
-                    p.ResolveShapeOverlaps(step: 0.25, maxAttempts: 12);
+                    p.ResolveShapeOverlaps(step: OfficeLength.Inches(0.25), maxAttempts: 12);
                 });
 
             VisioPage page = document.Pages[0];
@@ -162,10 +162,10 @@ namespace OfficeIMO.Tests {
             right.ConnectionPoints.Add(new VisioConnectionPoint(1.75, 1.75, 0, 0));
 
             VisioConnector connector = document.Pages[0].AddConnector(left, right, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
-            Assert.Equal(left.Width.ToInches(), connector.FromConnectionPoint!.X, 5);
-            Assert.Equal(left.Height.ToInches() / 2, connector.FromConnectionPoint.Y, 5);
-            Assert.Equal(0, connector.ToConnectionPoint!.X, 5);
-            Assert.Equal(right.Height.ToInches() / 2, connector.ToConnectionPoint.Y, 5);
+            Assert.Equal(left.Width.ToInches(), connector.FromConnectionPoint!.X.ToInches(), 5);
+            Assert.Equal(left.Height.ToInches() / 2, connector.FromConnectionPoint.Y.ToInches(), 5);
+            Assert.Equal(0, connector.ToConnectionPoint!.X.ToInches(), 5);
+            Assert.Equal(right.Height.ToInches() / 2, connector.ToConnectionPoint.Y.ToInches(), 5);
         }
 
         [Fact]
@@ -390,7 +390,7 @@ namespace OfficeIMO.Tests {
                 page.AddRectangleAtPin("worker", OfficeLength.Inches(8), OfficeLength.Inches(5), OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), "Worker");
                 page.AddRectangleAtPin("audit", OfficeLength.Inches(6), OfficeLength.Inches(1), OfficeLength.Inches(1.2), OfficeLength.Inches(0.7), "Audit");
                 page.AddContainer("runtime", "Runtime", new[] { page.GetShape("ingress")!, page.GetShape("api")!, page.GetShape("worker")! },
-                    new VisioContainerOptions { Margin = 0.2D, HeadingHeight = 0.3D });
+                    new VisioContainerOptions { Margin = OfficeLength.Inches(0.2D), HeadingHeight = OfficeLength.Inches(0.3D) });
                     page.ConnectIds("ingress", "api", fromSide: VisioSide.Top, toSide: VisioSide.Bottom, configure: connector => connector.Label("https"));
                     page.ConnectIds("api", "worker", fromSide: VisioSide.Right, toSide: VisioSide.Left, configure: connector => connector.Label("queue"));
                     page.ConnectIds("worker", "audit", fromSide: VisioSide.Bottom, toSide: VisioSide.Top, configure: connector => connector.Label("events"));
@@ -401,8 +401,8 @@ namespace OfficeIMO.Tests {
             nativeDocument1.GetPageWith("Operations", page => {
                 page.RelayoutContainerMembers(page.GetShape("runtime")!, new VisioSelectionLayoutOptions {
                     Columns = 1,
-                    HorizontalSpacing = 0D,
-                    VerticalSpacing = 0.25D,
+                    HorizontalSpacing = OfficeLength.Inches(0D),
+                    VerticalSpacing = OfficeLength.Inches(0.25D),
                     Order = VisioSelectionLayoutOrder.TopLeftToBottomRight
                 });
                 page.SelectShapes(shape => shape.Id is "ingress" or "api" or "worker").Align(OfficeAlignment.Center);

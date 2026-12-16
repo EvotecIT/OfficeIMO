@@ -32,8 +32,8 @@ namespace OfficeIMO.Visio {
             NameU = nameU;
             ShapeNameU = shapeNameU;
             Text = text;
-            Width = width;
-            Height = height;
+            WidthInches = width;
+            HeightInches = height;
             IsPackageBacked = isPackageBacked;
             StencilId = stencilId;
             StencilName = stencilName;
@@ -67,10 +67,14 @@ namespace OfficeIMO.Visio {
         public string? Text { get; }
 
         /// <summary>Master shape width.</summary>
-        public double Width { get; }
+        public OfficeLength Width => OfficeLength.Inches(WidthInches);
+
+        internal double WidthInches { get; }
 
         /// <summary>Master shape height.</summary>
-        public double Height { get; }
+        public OfficeLength Height => OfficeLength.Inches(HeightInches);
+
+        internal double HeightInches { get; }
 
         /// <summary>Whether the master came from a package-backed stencil or document.</summary>
         public bool IsPackageBacked { get; }

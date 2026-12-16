@@ -115,24 +115,24 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
             throw new PSArgumentException("At least one member shape is required.", nameof(InputObject));
         }
 
-        var options = BuildOptions(page.DefaultUnit);
+        var options = BuildOptions();
         var container = page.AddContainer(Key, Text, shapes, options);
         ApplyTextStyle(container);
         VisioDslContext.Current?.RegisterShape(page, Key, container);
         WritePassThru(container);
     }
 
-    private VisioContainerOptions BuildOptions(VisioMeasurementUnit unit) {
+    private VisioContainerOptions BuildOptions() {
         if (Margin?.ToPoints() < 0 || HeadingHeight?.ToPoints() < 0 || LineWeight?.ToPoints() < 0)
             throw new PSArgumentOutOfRangeException(nameof(Margin), Margin, "Container lengths must be non-negative.");
         var options = new VisioContainerOptions();
 
         if (Margin.HasValue) {
-            options.Margin = ToPageUnits(Margin.Value, unit);
+            options.Margin = Margin.Value;
         }
 
         if (HeadingHeight.HasValue) {
-            options.HeadingHeight = ToPageUnits(HeadingHeight.Value, unit);
+            options.HeadingHeight = HeadingHeight.Value;
         }
 
         if (FillColor.HasValue) {
@@ -161,12 +161,6 @@ public sealed class AddOfficeVisioContainerCommand : OfficeVisioTextCmdlet {
         options.NoRibbon = NoRibbon.IsPresent;
         return options;
     }
-
-    private static double ToPageUnits(OfficeLength length, VisioMeasurementUnit unit) => unit switch {
-        VisioMeasurementUnit.Centimeters => length.ToCentimeters(),
-        VisioMeasurementUnit.Millimeters => length.ToMillimeters(),
-        _ => length.ToInches()
-    };
 
     private void AddInput(object? value) {
         if (value == null) {

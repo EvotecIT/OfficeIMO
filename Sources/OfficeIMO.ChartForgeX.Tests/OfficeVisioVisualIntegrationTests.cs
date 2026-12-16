@@ -915,8 +915,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         VisioShape api = Assert.Single(result.Page.Shapes, shape => shape.Id == "api");
         VisioConnector retry = Assert.Single(result.Page.Connectors, connector => connector.Id == "retry");
-        Assert.Contains(retry.Waypoints, point => point.X > api.PinX.ToInches() + (api.Width.ToInches() / 2D));
-        Assert.Contains(retry.Waypoints, point => point.Y > api.PinY.ToInches() + (api.Height.ToInches() / 2D));
+        Assert.Contains(retry.Waypoints, point => point.X.ToInches() > api.PinX.ToInches() + (api.Width.ToInches() / 2D));
+        Assert.Contains(retry.Waypoints, point => point.Y.ToInches() > api.PinY.ToInches() + (api.Height.ToInches() / 2D));
     }
 
     [Fact]

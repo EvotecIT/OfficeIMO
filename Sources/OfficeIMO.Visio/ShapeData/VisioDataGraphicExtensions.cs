@@ -71,11 +71,10 @@ namespace OfficeIMO.Visio {
         }
 
         private static VisioShape AddBadge(VisioPage page, VisioShape target, VisioDataGraphicItem item, string value, VisioDataGraphic dataGraphic, int itemIndex) {
-            VisioMeasurementUnit unit = page.DefaultUnit;
-            double width = item.Width.ToInches(unit);
-            double height = item.Height.ToInches(unit);
-            double gap = dataGraphic.Gap.ToInches(unit);
-            double spacing = dataGraphic.ItemSpacing.ToInches(unit);
+            double width = item.WidthInches;
+            double height = item.HeightInches;
+            double gap = dataGraphic.GapInches;
+            double spacing = dataGraphic.ItemSpacingInches;
             GetItemCenter(target, itemIndex, width, height, gap, spacing, dataGraphic.Placement, out double x, out double y);
             string id = UniqueId(page, target.Id + "-dg-" + SanitizeId(item.FieldName) + "-" + itemIndex);
             string label = item.FormatText(value);
@@ -94,11 +93,10 @@ namespace OfficeIMO.Visio {
         }
 
         private static IReadOnlyList<VisioShape> AddDataBar(VisioPage page, VisioShape target, VisioDataGraphicItem item, string value, VisioDataGraphic dataGraphic, int itemIndex) {
-            VisioMeasurementUnit unit = page.DefaultUnit;
-            double width = item.Width.ToInches(unit);
-            double height = item.Height.ToInches(unit);
-            double gap = dataGraphic.Gap.ToInches(unit);
-            double spacing = dataGraphic.ItemSpacing.ToInches(unit);
+            double width = item.WidthInches;
+            double height = item.HeightInches;
+            double gap = dataGraphic.GapInches;
+            double spacing = dataGraphic.ItemSpacingInches;
             GetItemCenter(target, itemIndex, width, height, gap, spacing, dataGraphic.Placement, out double x, out double y);
             string baseId = target.Id + "-dg-" + SanitizeId(item.FieldName) + "-" + itemIndex;
             double percent = ResolvePercent(value, item);
@@ -120,7 +118,7 @@ namespace OfficeIMO.Visio {
                 ratio: percent,
                 verticalInset: 0D,
                 minimumHeight: 0D);
-            double fillWidth = Math.Max(0.01D.ToInches(unit), bar.Width);
+            double fillWidth = Math.Max(0.01D, bar.Width);
             double fillCenterX = bar.X + (fillWidth / 2D);
             VisioShape fill = new VisioShape(UniqueId(page, baseId + "-fill"), fillCenterX, y, fillWidth, height, string.Empty) {
                 Name = "Data Graphic Bar Fill",
@@ -131,8 +129,8 @@ namespace OfficeIMO.Visio {
             fill.SetShapeData("Percent", percent.ToString("0.###", CultureInfo.InvariantCulture), "Percent", VisioShapeDataType.Number);
             page.ShapeList.Add(fill);
 
-            double labelGap = 0.12D.ToInches(unit);
-            double labelHeight = 0.22D.ToInches(unit);
+            double labelGap = 0.12D;
+            double labelHeight = 0.22D;
             VisioShape label = new VisioShape(UniqueId(page, baseId + "-label"), x, y + (height / 2D) + labelGap, width, labelHeight, item.FormatText(value)) {
                 Name = "Data Graphic Label",
                 NameU = "Text Box",
@@ -155,20 +153,20 @@ namespace OfficeIMO.Visio {
         }
 
         internal static void ValidateDataGraphic(VisioDataGraphic dataGraphic) {
-            if (double.IsNaN(dataGraphic.Gap) || double.IsInfinity(dataGraphic.Gap) || dataGraphic.Gap < 0D) {
+            if (double.IsNaN(dataGraphic.GapInches) || double.IsInfinity(dataGraphic.GapInches) || dataGraphic.GapInches < 0D) {
                 throw new ArgumentOutOfRangeException(nameof(dataGraphic.Gap), "Data graphic gap must be a finite non-negative number.");
             }
 
-            if (double.IsNaN(dataGraphic.ItemSpacing) || double.IsInfinity(dataGraphic.ItemSpacing) || dataGraphic.ItemSpacing < 0D) {
+            if (double.IsNaN(dataGraphic.ItemSpacingInches) || double.IsInfinity(dataGraphic.ItemSpacingInches) || dataGraphic.ItemSpacingInches < 0D) {
                 throw new ArgumentOutOfRangeException(nameof(dataGraphic.ItemSpacing), "Data graphic item spacing must be a finite non-negative number.");
             }
 
             foreach (VisioDataGraphicItem item in dataGraphic.Items) {
-                if (double.IsNaN(item.Width) || double.IsInfinity(item.Width) || item.Width <= 0D) {
+                if (double.IsNaN(item.WidthInches) || double.IsInfinity(item.WidthInches) || item.WidthInches <= 0D) {
                     throw new ArgumentOutOfRangeException(nameof(item.Width), "Data graphic item width must be a finite positive number.");
                 }
 
-                if (double.IsNaN(item.Height) || double.IsInfinity(item.Height) || item.Height <= 0D) {
+                if (double.IsNaN(item.HeightInches) || double.IsInfinity(item.HeightInches) || item.HeightInches <= 0D) {
                     throw new ArgumentOutOfRangeException(nameof(item.Height), "Data graphic item height must be a finite positive number.");
                 }
 
@@ -286,10 +284,14 @@ namespace OfficeIMO.Visio {
         public VisioDataGraphicPlacement Placement { get; set; } = VisioDataGraphicPlacement.Right;
 
         /// <summary>Distance between the target and the data graphic.</summary>
-        public double Gap { get; set; } = 0.12D;
+        public OfficeLength Gap { get => OfficeLength.Inches(GapInches); set => GapInches = value.ToInches(); }
+
+        internal double GapInches { get; set; } = 0.12D;
 
         /// <summary>Distance between stacked items.</summary>
-        public double ItemSpacing { get; set; } = 0.32D;
+        public OfficeLength ItemSpacing { get => OfficeLength.Inches(ItemSpacingInches); set => ItemSpacingInches = value.ToInches(); }
+
+        internal double ItemSpacingInches { get; set; } = 0.32D;
 
         /// <summary>Optional layer for generated data graphic shapes.</summary>
         public string? LayerName { get; set; } = "Data Graphics";
@@ -313,8 +315,8 @@ namespace OfficeIMO.Visio {
                 MinimumValue = minimumValue,
                 MaximumValue = maximumValue,
                 BarFillStyle = fillStyle,
-                Width = 1.1D,
-                Height = 0.12D
+                WidthInches = 1.1D,
+                HeightInches = 0.12D
             });
             return this;
         }
@@ -341,11 +343,15 @@ namespace OfficeIMO.Visio {
         /// <summary>Optional label prefix. When omitted, the field name is used.</summary>
         public string? Label { get; set; }
 
-        /// <summary>Item width in page units.</summary>
-        public double Width { get; set; } = 1.15D;
+        /// <summary>Item width.</summary>
+        public OfficeLength Width { get => OfficeLength.Inches(WidthInches); set => WidthInches = value.ToInches(); }
 
-        /// <summary>Item height in page units.</summary>
-        public double Height { get; set; } = 0.28D;
+        internal double WidthInches { get; set; } = 1.15D;
+
+        /// <summary>Item height.</summary>
+        public OfficeLength Height { get => OfficeLength.Inches(HeightInches); set => HeightInches = value.ToInches(); }
+
+        internal double HeightInches { get; set; } = 0.28D;
 
         /// <summary>Minimum value for data bars.</summary>
         public double? MinimumValue { get; set; }
@@ -392,10 +398,10 @@ namespace OfficeIMO.Visio {
                 Bold = true,
                 HorizontalAlignment = OfficeAlignment.Center,
                 VerticalAlignment = OfficeTextVerticalAlignment.Center,
-                LeftMargin = 0.03D,
-                RightMargin = 0.03D,
-                TopMargin = 0.01D,
-                BottomMargin = 0.01D
+                LeftMarginInches = 0.03D,
+                RightMarginInches = 0.03D,
+                TopMarginInches = 0.01D,
+                BottomMarginInches = 0.01D
             };
         }
     }

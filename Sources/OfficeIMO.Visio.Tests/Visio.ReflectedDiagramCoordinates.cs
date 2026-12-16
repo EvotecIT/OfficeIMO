@@ -78,9 +78,9 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         VisioPage page = document.Pages[0];
         VisioShape member = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Member");
         VisioShape container = page.AddContainer("container", "Container", new[] { member },
-            new VisioContainerOptions { Margin = 0.2, HeadingHeight = 0 });
+            new VisioContainerOptions { Margin = OfficeLength.Inches(0.2), HeadingHeight = OfficeLength.Inches(0) });
         page.ReparentShape(container, page.GetShape("2")!);
-        page.RefitContainer(container, new VisioContainerOptions { Margin = 0.2, HeadingHeight = 0 });
+        page.RefitContainer(container, new VisioContainerOptions { Margin = OfficeLength.Inches(0.2), HeadingHeight = OfficeLength.Inches(0) });
         foreach (VisioDocument current in Reopenings(document))
             AssertBounds(4.8, 2.3, 7.2, 3.7, current.Pages[0].GetShape("container")!.GetPageShapeBounds());
     }
@@ -99,7 +99,7 @@ public sealed class VisioReflectedDiagramCoordinateTests {
         selection.Align(VisioVerticalAlignment.Top);
         Assert.Equal(expectedTop, leaf.GetPageShapeBounds().Top.ToInches(), 8);
         Assert.Equal(expectedTop, target.GetPageShapeBounds().Top.ToInches(), 8);
-        selection.RelayoutAsGrid(columns: 2, horizontalSpacing: 0.5, verticalSpacing: 0.5, routeInternalConnectors: false);
+        selection.RelayoutAsGrid(columns: 2, horizontalSpacing: OfficeLength.Inches(0.5), verticalSpacing: OfficeLength.Inches(0.5), routeInternalConnectors: false);
         ShapeBounds first = leaf.GetPageShapeBounds(), second = target.GetPageShapeBounds();
         Assert.Equal(expectedLeft, first.Left.ToInches(), 8); Assert.Equal(expectedTop, first.Top.ToInches(), 8);
         Assert.Equal(first.Right.ToInches() + 0.5, second.Left.ToInches(), 8); Assert.Equal(first.CenterY.ToInches(), second.CenterY.ToInches(), 8);

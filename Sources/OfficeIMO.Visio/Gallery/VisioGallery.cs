@@ -213,18 +213,18 @@ namespace OfficeIMO.Visio {
 
             VisioConnector yes = page.AddConnector(review, accept, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
                 .RouteOrthogonal()
-                .PlaceLabel(0.55, offsetY: 0.18)
+                .PlaceLabelInches(0.55, offsetY: 0.18)
                 .ApplyStyle(theme.Connector);
             yes.Label = "yes";
 
             VisioConnector no = page.AddConnector(review, rework, ConnectorKind.Dynamic, VisioSide.Bottom, VisioSide.Top)
-                .RouteOrthogonal(VisioConnectorRouteStyle.VerticalThenHorizontal, -0.2)
-                .PlaceLabel(0.55, offsetX: -0.25)
+                .RouteOrthogonalInches(VisioConnectorRouteStyle.VerticalThenHorizontal, -0.2)
+                .PlaceLabelInches(0.55, offsetX: -0.25)
                 .ApplyStyle(theme.ControlConnector);
             no.Label = "no";
 
             page.AddConnector(rework, archive, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .RouteThrough(VisioConnectorWaypoint.At(6.15, 2.1), VisioConnectorWaypoint.At(6.15, 2.8))
+                .RouteThrough(new VisioConnectorWaypoint(6.15, 2.1), new VisioConnectorWaypoint(6.15, 2.8))
                 .ApplyStyle(theme.ControlConnector);
 
             return document;

@@ -42,8 +42,8 @@ namespace OfficeIMO.Tests {
             internalConnector.HorizontalJumpDirection = VisioHorizontalLineJumpDirection.Up;
             internalConnector.VerticalJumpDirection = VisioVerticalLineJumpDirection.Right;
             internalConnector.RerouteBehavior = VisioConnectorRerouteBehavior.OnCrossover;
-            internalConnector.Waypoints.Add(VisioConnectorWaypoint.At(3.2, 6.7));
-            internalConnector.LabelPlacement = VisioConnectorLabelPlacement.At(3.5, 6.9);
+            internalConnector.Waypoints.Add(VisioConnectorWaypoint.At(OfficeLength.Inches(3.2), OfficeLength.Inches(6.7)));
+            internalConnector.LabelPlacement = VisioConnectorLabelPlacement.At(OfficeLength.Inches(3.5), OfficeLength.Inches(6.9));
             internalConnector.AddHyperlink("https://example.org/route", "Route docs");
             internalConnector.SetShapeData("Owner", "Operations", "Owner", VisioShapeDataType.String);
             internalConnector.Data["Owner"] = "Platform";
@@ -95,8 +95,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(VisioHorizontalLineJumpDirection.Up, connectorCopy.HorizontalJumpDirection);
             Assert.Equal(VisioVerticalLineJumpDirection.Right, connectorCopy.VerticalJumpDirection);
             Assert.Equal(VisioConnectorRerouteBehavior.OnCrossover, connectorCopy.RerouteBehavior);
-            Assert.Equal(4.7, connectorCopy.Waypoints.Single().X, 6);
-            Assert.Equal(5.95, connectorCopy.Waypoints.Single().Y, 6);
+            Assert.Equal(4.7, connectorCopy.Waypoints.Single().X.ToInches(), 6);
+            Assert.Equal(5.95, connectorCopy.Waypoints.Single().Y.ToInches(), 6);
             Assert.Equal(5.0, connectorCopy.LabelPlacement!.AbsolutePinX!.Value, 6);
             Assert.Equal(6.15, connectorCopy.LabelPlacement.AbsolutePinY!.Value, 6);
             Assert.Equal("https://example.org/route", connectorCopy.Hyperlinks.Single().Address);
@@ -255,8 +255,8 @@ namespace OfficeIMO.Tests {
             page.DefaultUnit = VisioMeasurementUnit.Centimeters;
             page.ScaleMeasurementUnit = VisioMeasurementUnit.Centimeters;
             page.ViewScale = 0.75;
-            page.ViewCenterX = 5.5;
-            page.ViewCenterY = 4.25;
+            page.ViewCenterX = OfficeLength.Inches(5.5);
+            page.ViewCenterY = OfficeLength.Inches(4.25);
             page.PageLockDuplicate = true;
             page.DrawingSizeType = VisioDrawingSizeType.FitToDrawingContents;
             page.AutoResizeDrawing = false;
@@ -276,8 +276,8 @@ namespace OfficeIMO.Tests {
             page.VerticalLineJumpDirection = VisioVerticalLineJumpDirection.Right;
             page.PrintOrientation = VisioPagePrintOrientation.Landscape;
             page.Margins(OfficeLength.Inches(0.4), OfficeLength.Inches(0.5), OfficeLength.Inches(0.6), OfficeLength.Inches(0.7));
-            page.ConnectorSpacing(0.2, 0.25, 0.3, 0.35);
-            page.LayoutGridSizing(1.1, 1.2, 0.4, 0.45);
+            page.ConnectorSpacing(OfficeLength.Inches(0.2), OfficeLength.Inches(0.25), OfficeLength.Inches(0.3), OfficeLength.Inches(0.35));
+            page.LayoutGridSizing(OfficeLength.Inches(1.1), OfficeLength.Inches(1.2), OfficeLength.Inches(0.4), OfficeLength.Inches(0.45));
             page.AddLayer("Ops").Color = 4;
 
             VisioShape source = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "source", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Source");
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
             VisioShape target = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("decision"), "target", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Ready?");
             target.LayerNames.Add("Ops");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .RouteThrough(VisioConnectorWaypoint.At(4, 5.5), VisioConnectorWaypoint.At(4, 4.5));
+                .RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(4), OfficeLength.Inches(5.5)), VisioConnectorWaypoint.At(OfficeLength.Inches(4), OfficeLength.Inches(4.5)));
             connector.Label = "route";
             connector.EndArrow = OfficeLineMarkerKind.Triangle;
             connector.LayerNames.Add("Ops");
@@ -323,9 +323,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(VisioVerticalLineJumpDirection.Right, duplicate.VerticalLineJumpDirection);
             Assert.Equal(VisioPagePrintOrientation.Landscape, duplicate.PrintOrientation);
             Assert.Equal(0.4, duplicate.LeftMargin.ToInches(), 6);
-            Assert.Equal(0.25, duplicate.LineToLineY!.Value, 6);
-            Assert.Equal(1.2, duplicate.LayoutBlockSizeY!.Value, 6);
-            Assert.Equal(0.45, duplicate.LayoutAvenueSizeY!.Value, 6);
+            Assert.Equal(0.25, duplicate.LineToLineY!.Value.ToInches(), 6);
+            Assert.Equal(1.2, duplicate.LayoutBlockSizeY!.Value.ToInches(), 6);
+            Assert.Equal(0.45, duplicate.LayoutAvenueSizeY!.Value.ToInches(), 6);
             Assert.Single(duplicate.Layers);
             Assert.Equal("Ops", duplicate.Layers[0].Name);
             Assert.Equal(4, duplicate.Layers[0].Color);
@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("route", connectorCopy.Label);
             Assert.Equal(OfficeLineMarkerKind.Triangle, connectorCopy.EndArrow);
             Assert.Equal(2, connectorCopy.Waypoints.Count);
-            Assert.Equal(4, connectorCopy.Waypoints[0].X, 6);
+            Assert.Equal(4, connectorCopy.Waypoints[0].X.ToInches(), 6);
             Assert.Contains("Ops", connectorCopy.LayerNames);
             Assert.Equal(3, duplicate.Comments.Count);
             Assert.Contains(duplicate.Comments, comment => comment.ShapeId == null && comment.Text == "Page review complete");
@@ -379,7 +379,7 @@ namespace OfficeIMO.Tests {
             VisioShape api = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "api", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "API");
             VisioShape worker = page.AddStencilShapeAtPin(VisioStencils.Flowchart.Get("process"), "worker", OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(7, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), "Worker");
             page.AddConnector(api, worker, ConnectorKind.Dynamic, VisioSide.Right, VisioSide.Left)
-                .RouteThrough(VisioConnectorWaypoint.At(5, 5.4), VisioConnectorWaypoint.At(5, 4.6));
+                .RouteThrough(VisioConnectorWaypoint.At(OfficeLength.Inches(5), OfficeLength.Inches(5.4)), VisioConnectorWaypoint.At(OfficeLength.Inches(5), OfficeLength.Inches(4.6)));
 
             VisioPage duplicate = document.DuplicatePage(page, new VisioPageDuplicationOptions {
                 Name = "Architecture copy",
@@ -451,8 +451,8 @@ namespace OfficeIMO.Tests {
             string duplicatePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx");
             VisioDocument document = VisioDocument.Create(filePath);
             VisioPage page = document.AddPage("Sparse Settings", OfficeLength.Inches(11), OfficeLength.Inches(8.5));
-            page.ConnectorSpacing(0.2, 0.25, 0.3, 0.35);
-            page.LayoutGridSizing(1.1, 1.2, 0.4, 0.45);
+            page.ConnectorSpacing(OfficeLength.Inches(0.2), OfficeLength.Inches(0.25), OfficeLength.Inches(0.3), OfficeLength.Inches(0.35));
+            page.LayoutGridSizing(OfficeLength.Inches(1.1), OfficeLength.Inches(1.2), OfficeLength.Inches(0.4), OfficeLength.Inches(0.45));
             document.Save();
 
             RewritePageSheetCells(filePath, "Sparse Settings", (pageSheet, ns) => {
@@ -461,9 +461,9 @@ namespace OfficeIMO.Tests {
 
             VisioDocument loaded = VisioDocument.Load(filePath);
             VisioPage loadedPage = loaded.Pages.Single(current => current.Name == "Sparse Settings");
-            Assert.Equal(0.2, loadedPage.LineToLineX.GetValueOrDefault(), 6);
+            Assert.Equal(0.2, loadedPage.LineToLineX.GetValueOrDefault().ToInches(), 6);
             Assert.Null(loadedPage.LineToLineY);
-            Assert.Equal(1.1, loadedPage.LayoutBlockSizeX.GetValueOrDefault(), 6);
+            Assert.Equal(1.1, loadedPage.LayoutBlockSizeX.GetValueOrDefault().ToInches(), 6);
             Assert.Null(loadedPage.LayoutBlockSizeY);
 
             loaded.DuplicatePage(loadedPage, new VisioPageDuplicationOptions { Name = "Sparse Settings Copy" });

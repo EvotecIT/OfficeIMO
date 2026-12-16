@@ -532,7 +532,7 @@ namespace OfficeIMO.Visio.Diagrams {
                              bounds.RightInches > page.WidthInches - horizontalMargin ||
                              bounds.TopInches > page.HeightInches - verticalMargin;
             if (overflows) {
-                page.FitToContent(horizontalMargin, verticalMargin);
+                page.FitToContentInches(horizontalMargin, verticalMargin);
             }
         }
 

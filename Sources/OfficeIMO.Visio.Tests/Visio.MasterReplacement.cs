@@ -36,7 +36,7 @@ public sealed partial class VisioMasterReplacementTests {
         child.SetUserCell("Approval", "complete"); child.LayerNames.Add("Review");
         child.AddHyperlink("https://example.org/item"); child.Protection.Deletion();
         child.FillColor = OfficeColor.LightBlue;
-        child.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12), TextWidth = .5, TextPinX = .6 };
+        child.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12), TextWidth = OfficeLength.Inches(.5), TextPinX = OfficeLength.Inches(.6) };
         VisioTextStyle style = child.TextStyle;
         var point = new VisioConnectionPoint(.8, .25, 1, 0); child.ConnectionPoints.Add(point);
         VisioShape target = page.AddRectangleAtPin(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(10, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)));
@@ -57,8 +57,8 @@ public sealed partial class VisioMasterReplacementTests {
         Assert.Equal(masterBefore, MasterDefinition(definitions.GetMaster("Original")));
         double factor = resize ? 2 : 1;
         Assert.Equal(4 * factor, root.Width.ToInches()); Assert.Equal(2 * factor, root.Height.ToInches());
-        Assert.Equal(1.5 * factor, child.Width.ToInches()); Assert.Equal(.8 * factor, point.X);
-        Assert.Equal(.5 * factor, style.TextWidth); Assert.Equal(12, style.FontSize?.ToPoints());
+        Assert.Equal(1.5 * factor, child.Width.ToInches()); Assert.Equal(.8 * factor, point.X.ToInches());
+        Assert.Equal(.5 * factor, style.TextWidth?.ToInches()); Assert.Equal(12, style.FontSize?.ToPoints());
         Assert.NotEqual(originalSvg, page.ToSvgText(RenderOptions()));
 
         foreach (VisioDocument candidate in new[] { document, Reopen(document, format) }) {
@@ -69,9 +69,9 @@ public sealed partial class VisioMasterReplacementTests {
             Assert.Equal("complete", saved.GetUserCellValue("Approval"));
             Assert.Contains("Review", saved.LayerNames); Assert.True(saved.Protection.LockDelete);
             Assert.Equal("https://example.org/item", Assert.Single(saved.Hyperlinks).Address);
-            Assert.Equal(1.5 * factor, saved.Width.ToInches(), 8); Assert.Equal(.5 * factor, saved.TextStyle!.TextWidth);
+            Assert.Equal(1.5 * factor, saved.Width.ToInches(), 8); Assert.Equal(.5 * factor, saved.TextStyle!.TextWidth?.ToInches());
             VisioConnector glue = Assert.Single(candidate.Pages[0].Connectors);
-            Assert.Same(saved, glue.From); Assert.Equal(.8 * factor, glue.FromConnectionPoint!.X, 8);
+            Assert.Same(saved, glue.From); Assert.Equal(.8 * factor, glue.FromConnectionPoint!.X.ToInches(), 8);
             Assert.Equal(connector.StartPoint.X, glue.StartPoint.X, 8); Assert.Equal(connector.StartPoint.Y, glue.StartPoint.Y, 8);
             XElement rendered = XDocument.Parse(candidate.Pages[0].ToSvgText(RenderOptions())).Descendants(Svg + "g")
                 .Single(g => (string?)g.Attribute("data-visio-shape-id") == child.Id);

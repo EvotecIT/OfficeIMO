@@ -582,9 +582,9 @@ namespace OfficeIMO.Visio.Diagrams {
                 VisioNetworkDiagramVisuals.GetConnectorStyle(_theme, link.Kind).ApplyTo(connector);
                 connector.Label = link.Label;
                 ApplyMetadata(connector, link.ShapeData, link.HyperlinkAddress, link.HyperlinkDescription);
-                connector.RouteOrthogonal(offset: (routeIndex % 4) * 0.06);
+                connector.RouteOrthogonalInches(offset: (routeIndex % 4) * 0.06);
                 if (!string.IsNullOrWhiteSpace(link.Label)) {
-                    connector.PlaceLabel(0.5, offsetY: 0.15);
+                    connector.PlaceLabelInches(0.5, offsetY: 0.15);
                 }
 
                 routeIndex++;

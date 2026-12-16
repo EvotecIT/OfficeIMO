@@ -96,8 +96,8 @@ namespace OfficeIMO.Tests {
             VisioConnector retry = Assert.Single(page.Connectors, connector => connector.Id == "retry");
             Assert.Same(worker, retry.From);
             Assert.Same(worker, retry.To);
-            Assert.Contains(retry.Waypoints, point => point.X > worker.PinX.ToInches() + (worker.Width.ToInches() / 2D));
-            Assert.Contains(retry.Waypoints, point => point.Y > worker.PinY.ToInches() + (worker.Height.ToInches() / 2D));
+            Assert.Contains(retry.Waypoints, point => point.X.ToInches() > worker.PinX.ToInches() + (worker.Width.ToInches() / 2D));
+            Assert.Contains(retry.Waypoints, point => point.Y.ToInches() > worker.PinY.ToInches() + (worker.Height.ToInches() / 2D));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

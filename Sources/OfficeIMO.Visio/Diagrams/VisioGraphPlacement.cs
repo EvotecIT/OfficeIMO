@@ -29,9 +29,9 @@ namespace OfficeIMO.Visio.Diagrams {
             ArgumentNullException.ThrowIfNull(points);
             _points = Array.AsReadOnly(points.Select(point => {
                 if (point == null) throw new ArgumentException("Route points cannot be null.", nameof(points));
-                VisioGraphPlacement.RequireFinite(point.X, nameof(points));
-                VisioGraphPlacement.RequireFinite(point.Y, nameof(points));
-                return (point.X, point.Y);
+                VisioGraphPlacement.RequireFinite(point.XInches, nameof(points));
+                VisioGraphPlacement.RequireFinite(point.YInches, nameof(points));
+                return (point.XInches, point.YInches);
             }).ToArray());
             if (_points.Count < 2) throw new ArgumentException("A route requires both endpoints.", nameof(points));
         }

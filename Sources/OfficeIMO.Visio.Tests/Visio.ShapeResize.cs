@@ -25,10 +25,10 @@ public class VisioShapeResizeTests {
         var child = instance.Children[0];
         child.Text = "Edited relation"; child.SetUserCell("Review", "approved");
         child.TextStyle ??= new VisioTextStyle();
-        child.TextStyle.TextWidth = child.Width.ToInches() * .75; child.TextStyle.TextHeight = child.Height.ToInches() * .8;
-        child.TextStyle.TextPinX = child.Width.ToInches() * .6; child.TextStyle.TextPinY = child.Height.ToInches() * .4;
-        child.TextStyle.TextLocPinX = child.Width.ToInches() * .2; child.TextStyle.TextLocPinY = child.Height.ToInches() * .3;
-        child.TextStyle.FontSize = OfficeLength.Points(12); child.TextStyle.LeftMargin = .04;
+        child.TextStyle.TextWidth = OfficeLength.Inches(child.Width.ToInches() * .75); child.TextStyle.TextHeight = OfficeLength.Inches(child.Height.ToInches() * .8);
+        child.TextStyle.TextPinX = OfficeLength.Inches(child.Width.ToInches() * .6); child.TextStyle.TextPinY = OfficeLength.Inches(child.Height.ToInches() * .4);
+        child.TextStyle.TextLocPinX = OfficeLength.Inches(child.Width.ToInches() * .2); child.TextStyle.TextLocPinY = OfficeLength.Inches(child.Height.ToInches() * .3);
+        child.TextStyle.FontSize = OfficeLength.Points(12); child.TextStyle.LeftMargin = OfficeLength.Inches(.04);
         var other = page.AddRectangleAtPin(OfficeLength.Inches(9), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1));
         var connector = page.AddConnector(child, other, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
         connector.EndPoint = new OfficePoint(11, 4);
@@ -37,15 +37,15 @@ public class VisioShapeResizeTests {
         instance = page.GetShape("group")!; child = instance.Children[0]; connector = Assert.Single(page.Connectors);
         VisioConnectionPoint point = connector.FromConnectionPoint!; VisioTextStyle style = child.TextStyle!;
         double originalWidth = instance.Width.ToInches(), originalHeight = instance.Height.ToInches(), childWidth = child.Width.ToInches(), childPin = child.PinX.ToInches();
-        double textWidth = style.TextWidth!.Value, textHeight = style.TextHeight!.Value;
+        double textWidth = style.TextWidth!.Value.ToInches(), textHeight = style.TextHeight!.Value.ToInches();
         OfficePoint before = connector.StartPoint;
         XElement sourceMaster = MasterPart(document);
 
         Assert.Same(instance, page.ResizeShape(instance, OfficeLength.Inches(originalWidth * 2), OfficeLength.Inches(originalHeight * .5)));
         Assert.Same(child, instance.Children[0]); Assert.Same(style, child.TextStyle); Assert.Same(point, connector.FromConnectionPoint);
         Assert.Equal(childWidth * 2, child.Width.ToInches(), 8); Assert.Equal(childPin * 2, child.PinX.ToInches(), 8);
-        Assert.Equal(textWidth * 2, style.TextWidth!.Value, 8); Assert.Equal(textHeight * .5, style.TextHeight!.Value, 8);
-        Assert.Equal(12, style.FontSize?.ToPoints()); Assert.Equal(.04, style.LeftMargin);
+        Assert.Equal(textWidth * 2, style.TextWidth!.Value.ToInches(), 8); Assert.Equal(textHeight * .5, style.TextHeight!.Value.ToInches(), 8);
+        Assert.Equal(12, style.FontSize?.ToPoints()); Assert.Equal(.04, style.LeftMargin?.ToInches());
         Assert.Equal(4, instance.PinX.ToInches()); Assert.Equal(4, instance.PinY.ToInches()); Assert.Equal(.4, instance.Angle);
         double cosine = Math.Cos(instance.Angle), sine = Math.Sin(instance.Angle);
         double localX = (before.X - 4) * cosine + (before.Y - 4) * sine;
@@ -53,14 +53,14 @@ public class VisioShapeResizeTests {
         Assert.Equal(4 + 2 * localX * cosine - .5 * localY * sine, connector.StartPoint.X, 8);
         Assert.Equal(4 + 2 * localX * sine + .5 * localY * cosine, connector.StartPoint.Y, 8);
         Assert.Equal(new OfficePoint(11, 4), connector.EndPoint);
-        Assert.Equal(8, Assert.Single(connector.Waypoints).X); Assert.Equal(7, connector.Waypoints[0].Y);
+        Assert.Equal(8, Assert.Single(connector.Waypoints).X.ToInches()); Assert.Equal(7, connector.Waypoints[0].Y.ToInches());
         Assert.True(XNode.DeepEquals(sourceMaster, MasterPart(document)));
         foreach (var saved in new[] { document, Reopen(document, "xml"), Reopen(document, "openxml") }) {
             var savedPage = saved.Pages.Single(p => p.Name == "Resize");
             var savedChild = savedPage.GetShape(child.Id)!;
             Assert.Equal("Edited relation", savedChild.Text); Assert.Equal("approved", savedChild.GetUserCellValue("Review"));
             Assert.Equal(child.Width.ToInches(), savedChild.Width.ToInches(), 8); Assert.Equal(child.PinX.ToInches(), savedChild.PinX.ToInches(), 8);
-            Assert.Equal(style.TextWidth!.Value, savedChild.TextStyle!.TextWidth!.Value, 8);
+            Assert.Equal(style.TextWidth!.Value.ToInches(), savedChild.TextStyle!.TextWidth!.Value.ToInches(), 8);
             Assert.Equal(connector.StartPoint.X, savedPage.Connectors[0].StartPoint.X, 8);
             Assert.Equal(connector.StartPoint.Y, savedPage.Connectors[0].StartPoint.Y, 8);
             Assert.Equal(child.Id, savedPage.Connectors[0].From!.Id);
@@ -75,19 +75,19 @@ public class VisioShapeResizeTests {
         var document = VisioDocument.Create(); var page = document.AddPage("Page");
         var group = new VisioShape("group", OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(4), "") { Type = "Group" };
         var child = new VisioShape("child", OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), "text") { Angle = Math.PI / 2,
-            TextStyle = new VisioTextStyle { TextAngle = Math.PI / 2, TextPinX = .3, TextPinY = .4, TextLocPinX = .2, TextLocPinY = .1 } };
+            TextStyle = new VisioTextStyle { TextAngle = Math.PI / 2, TextPinX = OfficeLength.Inches(.3), TextPinY = OfficeLength.Inches(.4), TextLocPinX = OfficeLength.Inches(.2), TextLocPinY = OfficeLength.Inches(.1) } };
         group.ChildList.Add(child); page.ShapeList.Add(group);
         page.ResizeShape(group, OfficeLength.Inches(8), OfficeLength.Inches(2));
         Assert.Equal(2, child.PinX.ToInches()); Assert.Equal(1, child.PinY.ToInches());
         Assert.Equal(1, child.Width.ToInches()); Assert.Equal(2, child.Height.ToInches());
         Assert.Equal(.5, child.LocPinX.ToInches()); Assert.Equal(1, child.LocPinY.ToInches());
-        Assert.Equal(.15, child.TextStyle!.TextPinX!.Value, 8); Assert.Equal(.8, child.TextStyle.TextPinY!.Value, 8);
-        Assert.Equal(4, child.TextStyle.TextWidth!.Value); Assert.Equal(.5, child.TextStyle.TextHeight!.Value);
-        Assert.Equal(.4, child.TextStyle.TextLocPinX!.Value, 8); Assert.Equal(.05, child.TextStyle.TextLocPinY!.Value, 8);
+        Assert.Equal(.15, child.TextStyle!.TextPinX!.Value.ToInches(), 8); Assert.Equal(.8, child.TextStyle.TextPinY!.Value.ToInches(), 8);
+        Assert.Equal(4, child.TextStyle.TextWidth?.ToInches()); Assert.Equal(.5, child.TextStyle.TextHeight?.ToInches());
+        Assert.Equal(.4, child.TextStyle.TextLocPinX!.Value.ToInches(), 8); Assert.Equal(.05, child.TextStyle.TextLocPinY!.Value.ToInches(), 8);
         foreach (var reopened in new[] { Reopen(document, "xml"), Reopen(document, "openxml") }) {
             var saved = reopened.Pages[0].Shapes[0].Children[0];
             Assert.Equal(1, saved.Width.ToInches()); Assert.Equal(2, saved.Height.ToInches());
-            Assert.Equal(4, saved.TextStyle!.TextWidth); Assert.Equal(.5, saved.TextStyle.TextHeight);
+            Assert.Equal(4, saved.TextStyle!.TextWidth?.ToInches()); Assert.Equal(.5, saved.TextStyle.TextHeight?.ToInches());
         }
     }
 
@@ -117,14 +117,14 @@ public class VisioShapeResizeTests {
         var root = new VisioShape("group", OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(4), OfficeLength.Inches(4), "") { Type = "Group" };
         root.ChildList.Add(new VisioShape("first", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "valid"));
         var child = new VisioShape("second", OfficeLength.Inches(2), OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(1), "unsupported") { Angle = textFrame ? 0 : .3,
-            TextStyle = new VisioTextStyle { TextAngle = textFrame ? .3 : 0, TextWidth = .7 } };
+            TextStyle = new VisioTextStyle { TextAngle = textFrame ? .3 : 0, TextWidth = OfficeLength.Inches(.7) } };
         root.ChildList.Add(child); page.ShapeList.Add(root);
         byte[] before = document.ToVdx().Value;
         Assert.Throws<NotSupportedException>(() => page.ResizeShape(root, OfficeLength.Inches(8), OfficeLength.Inches(2)));
         Assert.Equal(before, document.ToVdx().Value);
-        Assert.Same(child, root.Children[1]); Assert.Equal(.7, child.TextStyle!.TextWidth);
+        Assert.Same(child, root.Children[1]); Assert.Equal(.7, child.TextStyle!.TextWidth?.ToInches());
         // Uniform scaling supports arbitrary rotations.
-        page.ResizeShape(root, OfficeLength.Inches(8), OfficeLength.Inches(8)); Assert.Equal(2, child.Width.ToInches()); Assert.Equal(1.4, child.TextStyle.TextWidth);
+        page.ResizeShape(root, OfficeLength.Inches(8), OfficeLength.Inches(8)); Assert.Equal(2, child.Width.ToInches()); Assert.Equal(1.4, child.TextStyle.TextWidth?.ToInches());
     }
 
     [Fact]

@@ -118,14 +118,18 @@ namespace OfficeIMO.Visio {
         /// </summary>
         /// <param name="selection">Selection to relayout.</param>
         /// <param name="columns">Number of columns. When zero, OfficeIMO uses a near-square grid.</param>
-        /// <param name="horizontalSpacing">Horizontal spacing between columns in inches.</param>
-        /// <param name="verticalSpacing">Vertical spacing between rows in inches.</param>
+        /// <param name="horizontalSpacing">Horizontal spacing between columns. Defaults to 0.5 inch.</param>
+        /// <param name="verticalSpacing">Vertical spacing between rows. Defaults to 0.5 inch.</param>
         /// <param name="routeInternalConnectors">Whether connectors whose endpoints are both selected should be rerouted orthogonally.</param>
-        public static VisioShapeSelection RelayoutAsGrid(this VisioShapeSelection selection, int columns = 0, double horizontalSpacing = 0.5D, double verticalSpacing = 0.5D, bool routeInternalConnectors = true) {
+        public static VisioShapeSelection RelayoutAsGrid(this VisioShapeSelection selection, int columns = 0, OfficeLength? horizontalSpacing = null, OfficeLength? verticalSpacing = null, bool routeInternalConnectors = true) {
+            return selection.RelayoutAsGridInches(columns, horizontalSpacing?.ToInches() ?? 0.5D, verticalSpacing?.ToInches() ?? 0.5D, routeInternalConnectors);
+        }
+
+        private static VisioShapeSelection RelayoutAsGridInches(this VisioShapeSelection selection, int columns, double horizontalSpacing, double verticalSpacing, bool routeInternalConnectors) {
             return selection.RelayoutAsGrid(new VisioSelectionLayoutOptions {
                 Columns = columns <= 0 ? null : columns,
-                HorizontalSpacing = horizontalSpacing,
-                VerticalSpacing = verticalSpacing,
+                HorizontalSpacingInches = horizontalSpacing,
+                VerticalSpacingInches = verticalSpacing,
                 RouteInternalConnectors = routeInternalConnectors
             });
         }
@@ -173,8 +177,8 @@ namespace OfficeIMO.Visio {
                 int row = index / columns;
                 int column = index % columns;
                 VisioShape shape = ordered[index];
-                double cellLeft = startLeft + SumBefore(columnWidths, column) + (effectiveOptions.HorizontalSpacing * column);
-                double cellTop = startTop - SumBefore(rowHeights, row) - (effectiveOptions.VerticalSpacing * row);
+                double cellLeft = startLeft + SumBefore(columnWidths, column) + (effectiveOptions.HorizontalSpacingInches * column);
+                double cellTop = startTop - SumBefore(rowHeights, row) - (effectiveOptions.VerticalSpacingInches * row);
                 placements[shape] = (cellLeft + columnWidths[column] / 2D, cellTop - rowHeights[row] / 2D);
             }
             foreach (VisioShape shape in ordered.OrderBy(GetShapeDepth)) {
@@ -193,22 +197,22 @@ namespace OfficeIMO.Visio {
         /// Relays out selected shapes as a horizontal row and optionally reroutes internal connectors.
         /// </summary>
         /// <param name="selection">Selection to relayout.</param>
-        /// <param name="spacing">Horizontal spacing between shapes in inches.</param>
+        /// <param name="spacing">Horizontal spacing between shapes. Defaults to 0.5 inch.</param>
         /// <param name="routeInternalConnectors">Whether connectors whose endpoints are both selected should be rerouted orthogonally.</param>
-        public static VisioShapeSelection RelayoutAsHorizontalStack(this VisioShapeSelection selection, double spacing = 0.5D, bool routeInternalConnectors = true) {
+        public static VisioShapeSelection RelayoutAsHorizontalStack(this VisioShapeSelection selection, OfficeLength? spacing = null, bool routeInternalConnectors = true) {
             ArgumentNullException.ThrowIfNull(selection);
 
-            return selection.RelayoutAsGrid(selection.Count, spacing, 0D, routeInternalConnectors);
+            return selection.RelayoutAsGridInches(selection.Count, spacing?.ToInches() ?? 0.5D, 0D, routeInternalConnectors);
         }
 
         /// <summary>
         /// Relays out selected shapes as a vertical stack and optionally reroutes internal connectors.
         /// </summary>
         /// <param name="selection">Selection to relayout.</param>
-        /// <param name="spacing">Vertical spacing between shapes in inches.</param>
+        /// <param name="spacing">Vertical spacing between shapes. Defaults to 0.5 inch.</param>
         /// <param name="routeInternalConnectors">Whether connectors whose endpoints are both selected should be rerouted orthogonally.</param>
-        public static VisioShapeSelection RelayoutAsVerticalStack(this VisioShapeSelection selection, double spacing = 0.5D, bool routeInternalConnectors = true) {
-            return selection.RelayoutAsGrid(1, 0D, spacing, routeInternalConnectors);
+        public static VisioShapeSelection RelayoutAsVerticalStack(this VisioShapeSelection selection, OfficeLength? spacing = null, bool routeInternalConnectors = true) {
+            return selection.RelayoutAsGridInches(1, 0D, spacing?.ToInches() ?? 0.5D, routeInternalConnectors);
         }
 
 
@@ -217,11 +221,11 @@ namespace OfficeIMO.Visio {
                 throw new ArgumentOutOfRangeException(nameof(options.Columns), "Column count cannot be negative.");
             }
 
-            if (!IsFiniteNonNegativeSelectionLayoutValue(options.HorizontalSpacing)) {
+            if (!IsFiniteNonNegativeSelectionLayoutValue(options.HorizontalSpacingInches)) {
                 throw new ArgumentOutOfRangeException(nameof(options.HorizontalSpacing), "Spacing must be a finite non-negative number.");
             }
 
-            if (!IsFiniteNonNegativeSelectionLayoutValue(options.VerticalSpacing)) {
+            if (!IsFiniteNonNegativeSelectionLayoutValue(options.VerticalSpacingInches)) {
                 throw new ArgumentOutOfRangeException(nameof(options.VerticalSpacing), "Spacing must be a finite non-negative number.");
             }
 
@@ -291,7 +295,7 @@ namespace OfficeIMO.Visio {
             foreach (VisioConnector connector in page.Connectors) {
                 if (connector.From != null && connector.To != null &&
                     selectedShapes.Contains(connector.From) && selectedShapes.Contains(connector.To)) {
-                    connector.RouteOrthogonal(style, (routeIndex % 3) * 0.04D);
+                    connector.RouteOrthogonalInches(style, (routeIndex % 3) * 0.04D);
                     routeIndex++;
                 }
             }
@@ -311,8 +315,8 @@ namespace OfficeIMO.Visio {
         private static void MoveConnectorPageCoordinates(IEnumerable<VisioConnector> connectors, double deltaX, double deltaY) {
             foreach (VisioConnector connector in connectors) {
                 foreach (VisioConnectorWaypoint waypoint in connector.Waypoints) {
-                    waypoint.X += deltaX;
-                    waypoint.Y += deltaY;
+                    waypoint.XInches += deltaX;
+                    waypoint.YInches += deltaY;
                 }
 
                 VisioConnectorLabelPlacement? placement = connector.LabelPlacement;
