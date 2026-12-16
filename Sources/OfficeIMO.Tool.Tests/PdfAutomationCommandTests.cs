@@ -121,6 +121,18 @@ public sealed class PdfAutomationCommandTests {
     }
 
     [Fact]
+    public async Task ImageExportReservesSpaceForItsOutputPathBeforePublishing() {
+        using var scope = new DirectoryScope();
+        string source = scope.File("source.pdf");
+        CreatePdf(source, 1);
+        var service = new OfficeImoAgentService(new AgentPathPolicy([scope.Root]));
+        // Non-ASCII characters expand in the JSON reply while the path stays short on disk.
+        string output = scope.File(new string('世', 80));
+        await Assert.ThrowsAsync<AgentUsageException>(() => service.ExportImagesAsync(source, output, maxOutputCharacters: 512));
+        Assert.False(Directory.Exists(output));
+    }
+
+    [Fact]
     public async Task AgentReportsRemainBoundedAndOutsideOutputsAreRejectedBeforeMutation() {
         using var scope = new DirectoryScope();
         string allowed = scope.File("allowed"); Directory.CreateDirectory(allowed);

@@ -49,9 +49,7 @@ internal sealed partial class OfficeImoAgentService {
         if (!File.Exists(input) || !ImageExportExtensions.Contains(extension))
             throw new AgentUsageException("Select one local " + string.Join(", ", ImageExportExtensions) + " file.");
         if (new FileInfo(input).Length > maxInputBytes) throw new AgentUsageException("The input exceeds maxInputBytes.");
-        string destination = _pathPolicy.ResolveOutput(outputDirectory);
-        if (Directory.Exists(destination) || File.Exists(destination)) throw new AgentUsageException("Choose a new output folder.");
-        if (OfficeImoToolPathSafety.IsSameOrChildPath(destination, input)) throw new AgentUsageException("The output folder cannot contain the source.");
+        string destination = PreparePdfOutput(outputDirectory, [input], true, false, "export-images", maxOutputCharacters);
 
         T Configure<T>(T options) where T : OfficeImageExportOptions {
             options.Format = imageFormat;

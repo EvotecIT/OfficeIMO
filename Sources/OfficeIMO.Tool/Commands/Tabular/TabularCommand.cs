@@ -353,7 +353,7 @@ Sheet and schema names escape backslashes and controls as \\, \t, \r, \n, or \uX
         bool inputIsWorkbook = IsWorkbookPath(options.InputPath);
         bool outputIsCsv = options.OutputPath is not null && IsCsvPath(options.OutputPath);
         if (!inputIsWorkbook && options.Sheet is not null) {
-            throw new NotSupportedException("--sheet and --sheet-index apply only to workbook input.");
+            throw new NotSupportedException("--sheet applies only to workbook input.");
         }
         if (!inputIsCsv && options.InputDelimiter.HasValue) {
             throw new NotSupportedException("--delimiter applies only to CSV or TSV input.");
