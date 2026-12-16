@@ -115,7 +115,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="OfficeIMO.Studio" />
     <InternalsVisibleTo Include="OfficeIMO.Studio.Tests" />
-    <InternalsVisibleTo Include="PSWriteOffice" />
     <InternalsVisibleTo Include="OfficeIMO.OneNote.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.OpenDocument.Converters.Tests" />
   </ItemGroup>

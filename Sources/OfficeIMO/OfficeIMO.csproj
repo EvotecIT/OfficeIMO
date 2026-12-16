@@ -50,7 +50,6 @@
     <InternalsVisibleTo Include="OfficeIMO.Studio" />
     <InternalsVisibleTo Include="OfficeIMO.Studio.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Tool.Tests" />
-    <InternalsVisibleTo Include="PSWriteOffice" />
   </ItemGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <IsAotCompatible>true</IsAotCompatible>
