@@ -20,9 +20,9 @@ See **Package references** for the move from `OfficeIMO.Reader.Zip` to `OfficeIM
 
 `OfficeIMO.Reader.Csv.CsvReadOptions` is `ReaderCsvOptions` and `OfficeIMO.Reader.Json.JsonReadOptions` is `ReaderJsonOptions`, so the adapters no longer share a name with the format libraries. Members are unchanged.
 
-## `OfficeDocumentReader.ConvertToMarkdown`
+## Read Markdown from the document result
 
-`reader.ConvertToMarkdown(...)` is `reader.ToMarkdown(...)`, and `ConvertToMarkdownAsync` is `ToMarkdownAsync`, with the same arguments.
+Read the document with the default rich projection. The result’s `Markdown` property contains the Markdown when the reader produces it. Use `reader.ReadDocument(path).Markdown` or `(await reader.ReadDocumentAsync(path)).Markdown`.
 
 ## Reader transport for Access
 
@@ -97,7 +97,7 @@ OfficeDocumentReadResult result = diagram.ReadDocument(options: options);
 
 ## Reader batch and JSON helpers are one entry point each
 
-Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the result for JSON. `OfficeDocumentReadResult.Parse(json)` reads that JSON back. `ToMarkdown`/`ToMarkdownAsync` on the reader are removed; use `ConvertToMarkdown`.
+Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the result for JSON. `OfficeDocumentReadResult.Parse(json)` reads that JSON back. `ToMarkdown`/`ToMarkdownAsync` on the reader are removed; read `Markdown` from the document result.
 
 | Before | After |
 | --- | --- |
@@ -106,7 +106,7 @@ Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the resu
 
 ## Reader lengths are `Length` and `SourceLength`
 
-The values are unchanged and the JSON property names stay `lengthBytes` and `sourceLengthBytes`.
+Read the source length from `result.Source.Length` and an asset’s length from `asset.Length`. Both serialize as `lengthBytes` on their respective objects. A reader chunk exposes `SourceLength`.
 
 | Before | After |
 | --- | --- |
@@ -125,13 +125,13 @@ The TOML, XML and YAML reader options follow the `Reader{Format}Options` naming.
 | `new TomlReadOptions()` | `new ReaderTomlOptions()` |
 | `AddExcelHandler(excel, legacy)` | `AddExcelHandler(new ReaderExcelOptions { LegacyImport = legacy })` |
 
-## Reader asset payloads are opt-in
+## Request image bytes on the image reader
 
-`IncludeAssetPayloads` replaces both names and defaults to false, so read results carry asset metadata without the bytes. Set it to true when you need `PayloadBytes`. Image OCR candidates are still emitted; running OCR on them needs `IncludeAssetPayloads = true`, otherwise OCR reports `ocr-asset-payload-missing`.
+For standalone image inputs set `ReaderImageOptions.IncludeAssetPayloads`, or configure `ReaderAllOptions.Image`. The image reader returns metadata by default. OCR candidates need the bytes for processing. The common `ReaderOptions` has no payload switch.
 
 | Before | After |
 | --- | --- |
-| `new ReaderOptions { IncludeImagePayloads = true }` | `new ReaderOptions { IncludeAssetPayloads = true }` |
+| `new ReaderOptions { IncludeImagePayloads = true }` | `new ReaderImageOptions { IncludeAssetPayloads = true }` |
 
 ## Configure the reader builder in place
 

@@ -3382,3 +3382,13 @@ OfficeIMO.OfficeChartImageExportOptions.OfficeChartImageExportOptions(OfficeIMO.
 static OfficeIMO.OfficeImageReader.KnownExtensions.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.OfficeHiddenDataReport.OutputPath.get -> string?
 OfficeIMO.OfficeHiddenDataReport.Path.get -> string?
+*REMOVED*OfficeIMO.Drawing.OfficeDrawingQualityOptions.OfficeDrawingQualityOptions(double boundsTolerance = 0.01, double overlapTolerance = 0.01, bool detectTextOverlap = true) -> void
+*REMOVED*OfficeIMO.IOfficePublicationGuard.CanPublishAsync(string! path, bool isDirectory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+*REMOVED*OfficeIMO.IOfficeStagingGuard.EnsureStagingDirectoryAllowedAsync(string! directory, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+*REMOVED*static OfficeIMO.Drawing.OfficeDrawingQualityOptions.Default.get -> OfficeIMO.Drawing.OfficeDrawingQualityOptions!
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.BoundsTolerance.set -> void
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.DetectTextOverlap.set -> void
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.OfficeDrawingQualityOptions() -> void
+OfficeIMO.Drawing.OfficeDrawingQualityOptions.OverlapTolerance.set -> void
+OfficeIMO.IOfficePublicationGuard.CanPublishAsync(string! path, bool isDirectory, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+OfficeIMO.IOfficeStagingGuard.EnsureStagingDirectoryAllowedAsync(string! directory, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

@@ -279,7 +279,7 @@ namespace OfficeIMO.GoogleWorkspace {
     /// Indicates that a remote mutation outcome is known, but its caller-provided receipt sink failed.
     /// </summary>
     [Serializable]
-    public sealed class GoogleWorkspaceReceiptPersistenceException : Exception {
+    public sealed class GoogleWorkspaceReceiptPersistenceException : System.IO.IOException {
         /// <summary>Key used when a receipt failure is attached to the original remote-operation exception.</summary>
         public const string ExceptionDataKey = "OfficeIMO.GoogleWorkspace.ReceiptPersistenceFailure";
 

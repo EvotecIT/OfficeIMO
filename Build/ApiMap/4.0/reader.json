@@ -45,17 +45,18 @@
     },
     {
       "id": "reader-to-markdown",
-      "title": "`OfficeDocumentReader.ConvertToMarkdown`",
-      "action": "rename",
+      "title": "Read Markdown from the document result",
+      "action": "change",
       "old": [
         "OfficeDocumentReader.ConvertToMarkdown",
         "OfficeDocumentReader.ConvertToMarkdownAsync"
       ],
       "new": [
-        "OfficeDocumentReader.ToMarkdown",
-        "OfficeDocumentReader.ToMarkdownAsync"
+        "OfficeDocumentReader.ReadDocument",
+        "OfficeDocumentReader.ReadDocumentAsync",
+        "OfficeDocumentReadResult.Markdown"
       ],
-      "replacement": "`reader.ConvertToMarkdown(...)` is `reader.ToMarkdown(...)`, and `ConvertToMarkdownAsync` is `ToMarkdownAsync`, with the same arguments."
+      "replacement": "Read the document with the default rich projection. The result’s `Markdown` property contains the Markdown when the reader produces it. Use `reader.ReadDocument(path).Markdown` or `(await reader.ReadDocumentAsync(path)).Markdown`."
     },
     {
       "id": "reader-transport-for-access",
@@ -223,9 +224,9 @@
         "OfficeDocumentReader.ReadDocument",
         "OfficeDocumentReadResult.ToJson",
         "OfficeDocumentReadResult.Parse",
-        "OfficeDocumentReader.ConvertToMarkdown"
+        "OfficeDocumentReadResult.Markdown"
       ],
-      "replacement": "Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the result for JSON. `OfficeDocumentReadResult.Parse(json)` reads that JSON back. `ToMarkdown`/`ToMarkdownAsync` on the reader are removed; use `ConvertToMarkdown`.",
+      "replacement": "Read with `ReadDocument` or `ReadDocumentsAsync` and call `ToJson()` on the result for JSON. `OfficeDocumentReadResult.Parse(json)` reads that JSON back. `ToMarkdown`/`ToMarkdownAsync` on the reader are removed; read `Markdown` from the document result.",
       "renames": [
         {
           "old": "reader.ReadDocumentJson(path)",
@@ -247,9 +248,10 @@
       ],
       "new": [
         "OfficeDocumentAsset.Length",
-        "OfficeDocumentReadResult.SourceLength"
+        "OfficeDocumentSource.Length",
+        "ReaderChunk.SourceLength"
       ],
-      "replacement": "The values are unchanged and the JSON property names stay `lengthBytes` and `sourceLengthBytes`.",
+      "replacement": "Read the source length from `result.Source.Length` and an asset’s length from `asset.Length`. Both serialize as `lengthBytes` on their respective objects. A reader chunk exposes `SourceLength`.",
       "renames": [
         {
           "old": "asset.LengthBytes",
@@ -307,21 +309,21 @@
     },
     {
       "id": "reader-asset-payloads",
-      "title": "Reader asset payloads are opt-in",
+      "title": "Request image bytes on the image reader",
       "action": "behavior",
       "old": [
         "ReaderOptions.IncludeImagePayloads",
         "ReaderImageOptions.IncludePayload"
       ],
       "new": [
-        "ReaderOptions.IncludeAssetPayloads",
-        "ReaderImageOptions.IncludeAssetPayloads"
+        "ReaderImageOptions.IncludeAssetPayloads",
+        "ReaderAllOptions.Image"
       ],
-      "replacement": "`IncludeAssetPayloads` replaces both names and defaults to false, so read results carry asset metadata without the bytes. Set it to true when you need `PayloadBytes`. Image OCR candidates are still emitted; running OCR on them needs `IncludeAssetPayloads = true`, otherwise OCR reports `ocr-asset-payload-missing`.",
+      "replacement": "For standalone image inputs set `ReaderImageOptions.IncludeAssetPayloads`, or configure `ReaderAllOptions.Image`. The image reader returns metadata by default. OCR candidates need the bytes for processing. The common `ReaderOptions` has no payload switch.",
       "renames": [
         {
           "old": "new ReaderOptions { IncludeImagePayloads = true }",
-          "new": "new ReaderOptions { IncludeAssetPayloads = true }"
+          "new": "new ReaderImageOptions { IncludeAssetPayloads = true }"
         }
       ]
     },

@@ -14,9 +14,9 @@ Configuration methods drop the `Set` prefix and keep the same arguments and retu
 | `paragraph.SetItalic()` | `paragraph.Italic()` |
 | `paragraph.SetFontSize(...)` | `paragraph.FontSize(OfficeLength.Points(12))` |
 | `paragraph.SetColor(...)` | `paragraph.Color(color)` |
-| `paragraph.SetStyle(...)` | `paragraph.Style(WordParagraphStyles.Heading1)` |
+| `paragraph.SetStyle(...)` | `paragraph.Style(WordParagraphStyle.Heading1)` |
 | `WordComment.SetResolved(...)` | `WordComment.Resolved(...)` |
-| `WordDocument.SetVbaProject(...)` | `WordDocument.VbaProject(...)` |
+| `WordDocument.SetVbaProject(...)` | `WordDocument.AddVbaProject(...)` |
 
 ## Composing a Word document in one block
 
@@ -176,7 +176,7 @@ document.SaveAsPdf("Report.pdf", new WordPdfExportOptions { Markup = WordPdfMark
 
 ## Word PDF date fields
 
-`WordPdfExportOptions.DateTimeFieldUpdateOptions` refreshes DATE and TIME fields in the rendered copy only; the `WordDocument` keeps its cached results. Call `document.UpdateFields(options)` before saving if the Word file should carry the refreshed dates.
+`WordPdfExportOptions.DateTimeFields` refreshes DATE and TIME fields in the rendered copy only; the `WordDocument` keeps its cached results. Call `document.UpdateFields(options)` before saving if the Word file should carry the refreshed dates.
 
 ## Read-only Word and PowerPoint documents read seekable streams in place
 
@@ -507,7 +507,7 @@ Word spells hyperlink one way. `WordHyperLink` is `WordHyperlink`, and the `AddH
 
 ## `WordParagraph.ParagraphAlignment`
 
-Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. `WordStyle.ParagraphAlignment` and `WordPageNumber.ParagraphAlignment` keep their names because they say what is aligned.
+Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. Styles and page numbers use `WordStyle.Alignment` and `WordPageNumber.Alignment`.
 
 ## `WordParagraph.GetListStyle()`
 
@@ -530,9 +530,9 @@ options.Save = new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fai
 markup.SaveAsWord(path, options);
 ```
 
-## `ExtractMacros` and `SaveMacros` take an optional size limit
+## Read and save the VBA project
 
-Each pair is one method with an optional `maxBytes`, matching Excel. Calls without a limit compile unchanged; a method group such as `document.ExtractMacros` needs a lambda.
+Use `document.GetVbaProjectBytes(maxBytes)` to read the project or `document.GetVbaProject()?.Save(path, maxBytes)` to save it. Both getters return null when no project is attached. Pass a positive byte limit to bound the read.
 
 ```csharp
 // Before

@@ -33,7 +33,7 @@ public static class OfficeDrawingQualityAnalyzer {
         if (double.IsNaN(canvasWidth) || double.IsInfinity(canvasWidth) || canvasWidth <= 0D) throw new ArgumentOutOfRangeException(nameof(canvasWidth));
         if (double.IsNaN(canvasHeight) || double.IsInfinity(canvasHeight) || canvasHeight <= 0D) throw new ArgumentOutOfRangeException(nameof(canvasHeight));
         cancellationToken.ThrowIfCancellationRequested();
-        options ??= OfficeDrawingQualityOptions.Default;
+        options ??= new OfficeDrawingQualityOptions();
         var issues = new List<OfficeDrawingQualityIssue>();
         var textBoxes = new List<(int Index, string Text, DrawingBounds Bounds)>();
 

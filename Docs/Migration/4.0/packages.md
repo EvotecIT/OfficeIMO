@@ -49,7 +49,7 @@ The archive adapter for OfficeIMO.Reader is renamed and also reads 7z, Cabinet a
 | `ReaderZipOptions` | `ReaderArchiveOptions` |  |
 | `ReaderZipOptions.ReadNestedZipEntries` | `ReaderArchiveOptions.ReadNestedArchives` | Nested archives are no longer limited to `.zip`: 7z, Cabinet, TAR and single compressed files inside an archive are read too, within the same `MaxNestedDepth` and `MaxNestedArchiveBytes`. Set `ReadNestedArchives = false` to keep the top level only. |
 | `OfficeDocumentReaderBuilderZipExtensions.HandlerId` | `OfficeDocumentReaderBuilderArchiveExtensions.HandlerId` | The value changes from `officeimo.reader.zip` to `officeimo.reader.archives`. |
-| `ReaderAllOptions.ZipTraversal` | `ReaderAllOptions.ArchiveTraversal` |  |
+| `ReaderAllOptions.ZipTraversal` | `ReaderAllOptions.Archives` |  |
 | `ReaderAllOptions.Zip` | `ReaderAllOptions.Archives` |  |
 
 ```csharp
@@ -153,7 +153,7 @@ ExcelPackagePartInfo part = workbook.Parts.Add(workbook.Parts.WorkbookUri, relat
 
 ### `ExcelDocument.OpenXmlSdkFallbacks`
 
-Read `ExcelDocument.DeferredPackageOpenings` instead. It lists the same reasons, one per time the workbook opened its full package after a deferred load.
+Remove reads of `ExcelDocument.OpenXmlSdkFallbacks`. The library tracks deferred package openings internally. There is no public replacement.
 
 ### PowerPoint package access
 

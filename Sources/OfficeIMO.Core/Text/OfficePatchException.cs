@@ -7,7 +7,7 @@ namespace OfficeIMO;
 /// patch is malformed, a <c>test</c> fails, a pointer addresses nothing, or the document refuses an edit. The document
 /// is unchanged when it is raised.
 /// </summary>
-public sealed class OfficePatchException : Exception {
+public sealed class OfficePatchException : InvalidOperationException {
     internal OfficePatchException(int operationIndex, string? path, string message, Exception? innerException)
         : base(operationIndex < 0 ? message : "Patch operation " + operationIndex.ToString(CultureInfo.InvariantCulture) + (path is null ? string.Empty : " at '" + path + "'") + " failed: " + message, innerException) {
         OperationIndex = operationIndex;

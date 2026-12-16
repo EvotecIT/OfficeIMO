@@ -253,21 +253,25 @@ internal sealed class AotGeneratedRow {
 file sealed class InMemoryTokenStore : IGoogleWorkspaceTokenStore {
     private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
 
-    public Task StoreAsync<T>(string key, T value) {
+    public Task StoreAsync<T>(string key, T value, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         _values[key] = value;
         return Task.CompletedTask;
     }
 
-    public Task DeleteAsync<T>(string key) {
+    public Task DeleteAsync<T>(string key, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         _values.Remove(key);
         return Task.CompletedTask;
     }
 
-    public Task<T?> GetAsync<T>(string key) {
+    public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         return Task.FromResult(_values.TryGetValue(key, out var value) ? (T?)value : default);
     }
 
-    public Task ClearAsync() {
+    public Task ClearAsync(CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         _values.Clear();
         return Task.CompletedTask;
     }

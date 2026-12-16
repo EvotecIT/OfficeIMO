@@ -607,11 +607,11 @@
         "AsciiDocDocument.ToAsciiDoc",
         "LatexDocument.ToLatex"
       ],
-      "replacement": "`ToAsciiDoc` and `ToLatex` are one method each: `ToAsciiDoc(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default)` and the same shape for LaTeX. The writer mode moves to the options: `ToAsciiDoc(AsciiDocWriterMode.Normalize)` becomes `ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize })`.",
+      "replacement": "`ToAsciiDoc` and `ToLatex` are one method each: `ToAsciiDoc(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default)` and the same shape for LaTeX. The writer mode moves to the options: `ToAsciiDoc(AsciiDocWriterMode.Canonical)` becomes `ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Canonical })`.",
       "example": {
         "language": "csharp",
         "before": "string text = document.ToAsciiDoc(AsciiDocWriterMode.Normalize);",
-        "after": "string text = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize });"
+        "after": "string text = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Canonical });"
       }
     },
     {

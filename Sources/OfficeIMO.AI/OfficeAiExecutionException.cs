@@ -21,7 +21,7 @@ public enum OfficeAiExecutionFailure {
 }
 
 /// <summary>Carries only an allowlisted failure category across the provider boundary, without credentials or response text.</summary>
-public sealed class OfficeAiExecutionException : Exception {
+public sealed class OfficeAiExecutionException : InvalidOperationException {
     /// <summary>Creates a content-free provider failure. Raw exceptions are deliberately not retained.</summary>
     public OfficeAiExecutionException(OfficeAiExecutionFailure failure) : base("Document provider execution failed.") {
         Failure = Enum.IsDefined(failure) ? failure : OfficeAiExecutionFailure.Unknown;

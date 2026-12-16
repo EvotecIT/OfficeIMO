@@ -7,13 +7,13 @@ namespace OfficeIMO.GoogleWorkspace.Auth.GoogleApis {
     /// </summary>
     public interface IGoogleWorkspaceTokenStore {
         /// <summary>Stores or replaces authorization state under a key.</summary>
-        Task StoreAsync<T>(string key, T value);
+        Task StoreAsync<T>(string key, T value, CancellationToken cancellationToken = default);
         /// <summary>Deletes authorization state of the requested type under a key.</summary>
-        Task DeleteAsync<T>(string key);
+        Task DeleteAsync<T>(string key, CancellationToken cancellationToken = default);
         /// <summary>Reads authorization state, returning <see langword="null"/> when the key is absent.</summary>
-        Task<T?> GetAsync<T>(string key);
+        Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default);
         /// <summary>Deletes all authorization state owned by this store.</summary>
-        Task ClearAsync();
+        Task ClearAsync(CancellationToken cancellationToken = default);
     }
 
     /// <summary>
@@ -28,11 +28,11 @@ namespace OfficeIMO.GoogleWorkspace.Auth.GoogleApis {
             _store = store ?? throw new ArgumentNullException(nameof(store));
         }
 
-        /// <inheritdoc cref="IGoogleWorkspaceTokenStore.StoreAsync{T}(string, T)" />
+        /// <inheritdoc cref="IGoogleWorkspaceTokenStore.StoreAsync{T}(string, T, CancellationToken)" />
         public Task StoreAsync<T>(string key, T value) => _store.StoreAsync(key, value);
-        /// <inheritdoc cref="IGoogleWorkspaceTokenStore.DeleteAsync{T}(string)" />
+        /// <inheritdoc cref="IGoogleWorkspaceTokenStore.DeleteAsync{T}(string, CancellationToken)" />
         public Task DeleteAsync<T>(string key) => _store.DeleteAsync<T>(key);
-        /// <inheritdoc cref="IGoogleWorkspaceTokenStore.GetAsync{T}(string)" />
+        /// <inheritdoc cref="IGoogleWorkspaceTokenStore.GetAsync{T}(string, CancellationToken)" />
         public Task<T> GetAsync<T>(string key) => GetRequiredAsync<T>(key);
         /// <inheritdoc cref="IGoogleWorkspaceTokenStore.ClearAsync" />
         public Task ClearAsync() => _store.ClearAsync();

@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Executes a query and returns a bounded, lazily enumerable tabular result.</summary>
         Task<ExcelQueryExecutionResult> ExecuteAsync(
             ExcelQueryExecutionRequest request,
-            CancellationToken cancellationToken);
+            CancellationToken cancellationToken = default);
     }
 
     /// <summary>Tabular rows returned by a caller-owned query host.</summary>

@@ -4,15 +4,15 @@ namespace OfficeIMO.Workflows;
 public sealed class OfficeWorkflowDirectoryInput {
     /// <summary>Creates a folder reader. Enumeration must yield directories before their descendants and must not follow links.</summary>
     /// <param name="enumerate">Enumerates a fresh view on every call, observing recursion, entry, depth, and cancellation limits. The provider owns item references; the runner closes every opened file stream.</param>
-    public OfficeWorkflowDirectoryInput(Func<OfficeWorkflowDirectoryReadOptions, CancellationToken, IAsyncEnumerable<OfficeWorkflowDirectoryEntry>> enumerate) =>
+    public OfficeWorkflowDirectoryInput(Func<OfficeWorkflowDirectoryReadContext, CancellationToken, IAsyncEnumerable<OfficeWorkflowDirectoryEntry>> enumerate) =>
         Enumerate = enumerate ?? throw new ArgumentNullException(nameof(enumerate));
 
     /// <summary>Gets the enumeration factory. The runner enumerates again before publication to reject changed membership.</summary>
-    public Func<OfficeWorkflowDirectoryReadOptions, CancellationToken, IAsyncEnumerable<OfficeWorkflowDirectoryEntry>> Enumerate { get; }
+    public Func<OfficeWorkflowDirectoryReadContext, CancellationToken, IAsyncEnumerable<OfficeWorkflowDirectoryEntry>> Enumerate { get; }
 }
 
 /// <summary>Bounds a provider folder traversal, including directories and unsupported files.</summary>
-public sealed record OfficeWorkflowDirectoryReadOptions(bool IncludeSubdirectories, int MaxEntries, int MaxDepth = 32);
+public sealed record OfficeWorkflowDirectoryReadContext(bool IncludeSubdirectories, int MaxEntries, int MaxDepth = 32);
 
 /// <summary>A relative folder member. A null input denotes a directory; otherwise the input opens the selected file.</summary>
 /// <param name="RelativePath">Portable slash-separated path below the selected folder, without rooted or dot segments.</param>

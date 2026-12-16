@@ -90,6 +90,8 @@ public sealed class SaveCancellationContractTests {
     /// <summary>A save that runs other writing code than a new document in its default format: other options, or a document opened from a file.</summary>
     private sealed record Variant(Func<OfficeOutputOptions?> Options, Func<object>? Document = null);
 
+    private static readonly byte[] Pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
     private static readonly Dictionary<string, Variant> Variants = new(StringComparer.Ordinal) {
         ["Access mdb"] = new(() => new AccessSaveOptions { Format = AccessFileFormat.Mdb }),
         ["Access opened"] = new(() => null, () => Opened("Access")),
@@ -152,8 +154,6 @@ public sealed class SaveCancellationContractTests {
         ["Word opened"] = new(() => null, () => Opened("Word")),
         ["Word doc opened"] = new(() => new WordSaveOptions { Format = WordFileFormat.Doc }, () => Opened("Word", save: new WordSaveOptions { Format = WordFileFormat.Doc }))
     };
-
-    private static readonly byte[] Pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
 
     private static object CreateFor(string name) =>
         Variants.TryGetValue(name, out Variant? variant) && variant.Document != null ? variant.Document() : Documents[name.Split(' ')[0]]();

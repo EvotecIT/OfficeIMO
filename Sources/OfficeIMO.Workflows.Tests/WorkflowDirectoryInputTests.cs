@@ -171,7 +171,7 @@ public sealed class WorkflowDirectoryInputTests {
             [first] = request.SourceDirectories![first], [second] = new(EmptyFolder)
         };
         request.Limits.MaxInputBytes = html.Length;
-        async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> EmptyFolder(OfficeWorkflowDirectoryReadOptions options,
+        async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> EmptyFolder(OfficeWorkflowDirectoryReadContext options,
             [EnumeratorCancellation] CancellationToken token) {
             await Task.CompletedTask;
             token.ThrowIfCancellationRequested();
@@ -203,7 +203,7 @@ public sealed class WorkflowDirectoryInputTests {
             Sources = ["provider://folder/root"], OutputPath = Output,
             SourceDirectories = new Dictionary<string, OfficeWorkflowDirectoryInput> { ["provider://folder/root"] = new(Enumerate) }
         };
-        private async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> Enumerate(OfficeWorkflowDirectoryReadOptions options,
+        private async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> Enumerate(OfficeWorkflowDirectoryReadContext options,
             [EnumeratorCancellation] CancellationToken token) {
             Enumerations++;
             await Task.CompletedTask;

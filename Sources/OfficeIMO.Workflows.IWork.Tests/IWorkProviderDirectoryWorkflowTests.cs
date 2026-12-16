@@ -161,7 +161,7 @@ public sealed class IWorkProviderDirectoryWorkflowTests {
             },
             InputDirectoryPackage = new("source." + _kind, new(Enumerate), new Guard(() => { RootChecks++; return !RootChanged; }), maximumEntries)
         };
-        private async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> Enumerate(OfficeWorkflowDirectoryReadOptions options,
+        private async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> Enumerate(OfficeWorkflowDirectoryReadContext options,
             [EnumeratorCancellation] CancellationToken token) {
             Enumerations++;
             var directories = new HashSet<string>(StringComparer.Ordinal);

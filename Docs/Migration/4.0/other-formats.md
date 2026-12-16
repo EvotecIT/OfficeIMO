@@ -256,7 +256,7 @@ FB2, Mobipocket and Kindle books and comic archives load like every other docume
 | `ComicReader.Import(stream, sourceName, maxInputBytes, sourcePassword, cancellationToken)` | `ComicDocument.Load(stream, new ComicLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes, Password = sourcePassword }, cancellationToken).ToEpub(options, cancellationToken)` |
 | `ComicReader.ImportRar5Volumes(volumes, sourceName, maxInputBytes, cancellationToken)` | `ComicDocument.LoadRar5Volumes(volumes, new ComicLoadOptions { SourceName = sourceName, MaxInputBytes = maxInputBytes }, cancellationToken).ToEpub()` |
 | `imported.Value / imported.Report` | `the returned EpubPublication / the report passed to OnReport` |
-| `Fb2Reader.MaxInputBytes, MobiReader.MaxInputBytes, ComicReader.MaxInputBytes` | `Fb2Document.MaxInputBytes, MobiDocument.MaxInputBytes, ComicDocument.MaxInputBytes` |
+| `Fb2Reader.MaxInputBytes, MobiReader.MaxInputBytes, ComicReader.MaxInputBytes` | `Fb2LoadOptions.MaxInputBytes, MobiLoadOptions.MaxInputBytes, ComicLoadOptions.MaxInputBytes` |
 
 ## OneNote page image options
 

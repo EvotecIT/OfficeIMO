@@ -479,9 +479,9 @@
         "ExcelSheet.FromXml"
       ],
       "new": [
-        "ExcelCsvOptions.ExcelCsvOptions"
+        "ExcelCsvExportOptions"
       ],
-      "replacement": "See **CSV and data conversion** for `ExcelCsvOptions`, the CSV imports and the move of `ExcelSheet.FromXml` and `ToXml` to OfficeIMO.Data.Conversions.Excel."
+      "replacement": "See **CSV and data conversion** for `ExcelCsvExportOptions`, the CSV imports and the move of `ExcelSheet.FromXml` and `ToXml` to OfficeIMO.Data.Conversions.Excel."
     },
     {
       "id": "excel-worksheet-copies-keep-layout-and-print-titles",

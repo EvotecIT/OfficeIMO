@@ -5,5 +5,5 @@ namespace OfficeIMO;
 /// Checks run before and after directory creation; they do not lock filesystem identities against concurrent changes.</remarks>
 public interface IOfficeStagingGuard {
     /// <summary>Throws when staging in the absolute directory is unauthorized. Must honor cancellation.</summary>
-    Task EnsureStagingDirectoryAllowedAsync(string directory, CancellationToken cancellationToken);
+    Task EnsureStagingDirectoryAllowedAsync(string directory, CancellationToken cancellationToken = default);
 }

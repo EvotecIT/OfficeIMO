@@ -252,12 +252,6 @@ OfficeIMO.Workflows.OfficeScanCleanupOptions.MaxDiagnostics.get -> int
 OfficeIMO.Workflows.OfficeScanCleanupOptions.MaxDiagnostics.set -> void
 OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.MaxEntries.get -> int
 OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.OfficeWorkflowDirectoryPackageInput(string! name, OfficeIMO.Workflows.OfficeWorkflowDirectoryInput! directory, OfficeIMO.IOfficePublicationGuard! sourcePublicationGuard, int maxEntries = 10000) -> void
-OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.Deconstruct(out bool IncludeSubdirectories, out int MaxEntries, out int MaxDepth) -> void
-OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxDepth.get -> int
-OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxDepth.init -> void
-OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxEntries.get -> int
-OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxEntries.init -> void
-OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.OfficeWorkflowDirectoryReadOptions(bool IncludeSubdirectories, int MaxEntries, int MaxDepth = 32) -> void
 OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.MaxRetainedBytes.get -> long
 OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.OfficeWorkflowOutputRecoveryStore(string! directory, long maxRetainedBytes = 1073741824) -> void
 OfficeIMO.Workflows.OfficeWorkflowRequest.MaxExtractedPages.get -> int
@@ -486,3 +480,33 @@ OfficeIMO.Workflows.BookProject.Save(string! path, OfficeIMO.Epub.EpubSaveOption
 static OfficeIMO.Workflows.PrintConversionExtensions.WithConversion(this OfficeIMO.Printing.PrintRequest! request, OfficeIMO.OfficeConversionOptions? conversion = null, OfficeIMO.OfficeDocumentFormat? sourceFormat = null) -> OfficeIMO.Printing.PrintRequest!
 OfficeIMO.Workflows.BookProject.Save(System.IO.Stream! stream, OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Epub.EpubSaveReport!
 OfficeIMO.Workflows.BookProject.ToBytes(OfficeIMO.Epub.EpubSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryInput.Enumerate.get -> System.Func<OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions!, System.Threading.CancellationToken, System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Workflows.OfficeWorkflowDirectoryEntry!>!>!
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryInput.OfficeWorkflowDirectoryInput(System.Func<OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions!, System.Threading.CancellationToken, System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Workflows.OfficeWorkflowDirectoryEntry!>!>! enumerate) -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.<Clone>$() -> OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions!
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.Equals(OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions? other) -> bool
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.IncludeSubdirectories.get -> bool
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.IncludeSubdirectories.init -> void
+*REMOVED*override OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.Equals(object? obj) -> bool
+*REMOVED*override OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.GetHashCode() -> int
+*REMOVED*override OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.ToString() -> string!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.operator !=(OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions? left, OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions? right) -> bool
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.operator ==(OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions? left, OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions? right) -> bool
+OfficeIMO.Workflows.OfficeWorkflowDirectoryInput.Enumerate.get -> System.Func<OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext!, System.Threading.CancellationToken, System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Workflows.OfficeWorkflowDirectoryEntry!>!>!
+OfficeIMO.Workflows.OfficeWorkflowDirectoryInput.OfficeWorkflowDirectoryInput(System.Func<OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext!, System.Threading.CancellationToken, System.Collections.Generic.IAsyncEnumerable<OfficeIMO.Workflows.OfficeWorkflowDirectoryEntry!>!>! enumerate) -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.<Clone>$() -> OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext!
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.Deconstruct(out bool IncludeSubdirectories, out int MaxEntries, out int MaxDepth) -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.Equals(OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext? other) -> bool
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.IncludeSubdirectories.get -> bool
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.IncludeSubdirectories.init -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.MaxDepth.get -> int
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.MaxDepth.init -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.MaxEntries.get -> int
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.MaxEntries.init -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.OfficeWorkflowDirectoryReadContext(bool IncludeSubdirectories, int MaxEntries, int MaxDepth = 32) -> void
+override OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.Equals(object? obj) -> bool
+override OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.GetHashCode() -> int
+override OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.ToString() -> string!
+static OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.operator !=(OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext? left, OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext? right) -> bool
+static OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext.operator ==(OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext? left, OfficeIMO.Workflows.OfficeWorkflowDirectoryReadContext? right) -> bool

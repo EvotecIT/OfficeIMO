@@ -114,7 +114,7 @@ internal sealed partial class StudioStorageAccess {
         }
 
         private async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> Enumerate(IStorageFolder root,
-            OfficeWorkflowDirectoryReadOptions options, [EnumeratorCancellation] CancellationToken token) {
+            OfficeWorkflowDirectoryReadContext options, [EnumeratorCancellation] CancellationToken token) {
             ObjectDisposedException.ThrowIf(_disposed, this);
             int count = 0;
             var seen = new HashSet<string>(StringComparer.Ordinal) { Location(root) };

@@ -122,7 +122,9 @@ CSV writers now throw `ArgumentException` before writing when the delimiter, quo
 CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });
 
 // After
-CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });
+var options = new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true };
+using var document = CsvDocument.FromObjects(rows, options);
+document.Save(path, options);
 ```
 
 ## XML from a YAML file with one document

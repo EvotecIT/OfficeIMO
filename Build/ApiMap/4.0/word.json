@@ -38,7 +38,7 @@
         },
         {
           "old": "paragraph.SetStyle(...)",
-          "new": "paragraph.Style(WordParagraphStyles.Heading1)"
+          "new": "paragraph.Style(WordParagraphStyle.Heading1)"
         },
         {
           "old": "WordComment.SetResolved(...)",
@@ -46,7 +46,7 @@
         },
         {
           "old": "WordDocument.SetVbaProject(...)",
-          "new": "WordDocument.VbaProject(...)"
+          "new": "WordDocument.AddVbaProject(...)"
         }
       ]
     },
@@ -385,7 +385,7 @@
       "id": "word-pdf-date-fields",
       "title": "Word PDF date fields",
       "action": "behavior",
-      "replacement": "`WordPdfExportOptions.DateTimeFieldUpdateOptions` refreshes DATE and TIME fields in the rendered copy only; the `WordDocument` keeps its cached results. Call `document.UpdateFields(options)` before saving if the Word file should carry the refreshed dates."
+      "replacement": "`WordPdfExportOptions.DateTimeFields` refreshes DATE and TIME fields in the rendered copy only; the `WordDocument` keeps its cached results. Call `document.UpdateFields(options)` before saving if the Word file should carry the refreshed dates."
     },
     {
       "id": "read-only-word-and-powerpoint-documents-read-seekable-streams-in-place",
@@ -933,7 +933,7 @@
       "new": [
         "WordParagraph.Alignment"
       ],
-      "replacement": "Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. `WordStyle.ParagraphAlignment` and `WordPageNumber.ParagraphAlignment` keep their names because they say what is aligned."
+      "replacement": "Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. Styles and page numbers use `WordStyle.Alignment` and `WordPageNumber.Alignment`."
     },
     {
       "id": "word-paragraph-getliststyle",
@@ -981,7 +981,7 @@
     },
     {
       "id": "word-save-macros",
-      "title": "`ExtractMacros` and `SaveMacros` take an optional size limit",
+      "title": "Read and save the VBA project",
       "action": "merge",
       "old": [
         "WordDocument.ExtractMacros()",
@@ -990,10 +990,11 @@
         "WordDocument.SaveMacros(string, long)"
       ],
       "new": [
-        "WordDocument.ExtractMacros(long?)",
-        "WordDocument.SaveMacros(string, long?)"
+        "WordDocument.GetVbaProjectBytes",
+        "WordDocument.GetVbaProject",
+        "WordVbaProject.Save"
       ],
-      "replacement": "Each pair is one method with an optional `maxBytes`, matching Excel. Calls without a limit compile unchanged; a method group such as `document.ExtractMacros` needs a lambda.",
+      "replacement": "Use `document.GetVbaProjectBytes(maxBytes)` to read the project or `document.GetVbaProject()?.Save(path, maxBytes)` to save it. Both getters return null when no project is attached. Pass a positive byte limit to bound the read.",
       "example": {
         "language": "csharp",
         "before": "Func<byte[]> extract = document.ExtractMacros;",
@@ -1437,15 +1438,15 @@
       ],
       "new": [
         "WordDocument.ApplicationProperties",
-        "WordDocument.BuiltinDocumentProperties",
+        "WordDocument.Properties",
         "WordDocument.CompatibilitySettings",
         "WordDocument.AddCoverPage",
-        "WordDocument.CustomDocumentProperties",
+        "WordDocument.CustomProperties",
         "WordDocument.Statistics",
         "WordDocument.DocumentVariables",
-        "WordSection.Margins",
+        "WordPageSetup.Margins",
         "WordHeader.AddPageNumber",
-        "WordSection.PageSettings",
+        "WordSection.PageSetup",
         "WordDocument.AddTableOfContents",
         "WordDocument.AddChart"
       ],
@@ -1871,7 +1872,7 @@
       ],
       "new": [
         "WordTextWrapping",
-        "WordDrawingLayoutSnapshot.Wrap : WordTextWrapping?"
+        "WordDrawingLayoutInfo.Wrap : WordTextWrapping?"
       ],
       "replacement": "Images, text boxes and shapes share one wrapping enum, `WordTextWrapping`. Layout snapshots report the same enum (null for a wrap Word can't express in it), so `WordDrawingWrapKind` is gone.",
       "renames": [

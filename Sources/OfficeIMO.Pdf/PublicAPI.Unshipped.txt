@@ -2585,3 +2585,27 @@ static OfficeIMO.Pdf.PdfParagraphFluent.BaseDirection(this OfficeIMO.Pdf.PdfPara
 OfficeIMO.Pdf.PdfLoadOptions.OnReport.get -> System.Action<OfficeIMO.OfficeConversionReport!>?
 OfficeIMO.Pdf.PdfLoadOptions.OnReport.set -> void
 static OfficeIMO.Pdf.PdfLoadOptionsFluent.Configure(this OfficeIMO.Pdf.PdfLoadOptions! pdfLoadOptions, System.Action<OfficeIMO.Pdf.PdfLoadOptions!>! configure) -> OfficeIMO.Pdf.PdfLoadOptions!
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.IncludeEmbeddedProgramBytes.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.InspectEmbeddedProgramMetadata.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxDiagnostics.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxEmbeddedProgramBytes.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxFonts.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxFormResourceTraversals.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxResourceDepth.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxResourcePathCharacters.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxResourceReferences.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxToUnicodeBytes.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxTotalDecodedFontBytes.init -> void
+*REMOVED*OfficeIMO.Pdf.PdfFontInspectionOptions.MaxTotalResourcePathCharacters.init -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.IncludeEmbeddedProgramBytes.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.InspectEmbeddedProgramMetadata.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxDiagnostics.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxEmbeddedProgramBytes.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxFonts.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxFormResourceTraversals.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxResourceDepth.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxResourcePathCharacters.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxResourceReferences.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxToUnicodeBytes.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxTotalDecodedFontBytes.set -> void
+OfficeIMO.Pdf.PdfFontInspectionOptions.MaxTotalResourcePathCharacters.set -> void

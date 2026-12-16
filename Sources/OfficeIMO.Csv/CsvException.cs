@@ -3,7 +3,7 @@ namespace OfficeIMO.Csv;
 /// <summary>
 /// Base exception for CSV related failures.
 /// </summary>
-public class CsvException : Exception
+public class CsvException : FormatException
 {
     /// <summary>
     /// Initializes a new instance of <see cref="CsvException"/>.

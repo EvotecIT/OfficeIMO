@@ -163,7 +163,7 @@
       "new": [
         "OfficeFontFamily",
         "RenderingProfile",
-        "FacturXDocument",
+        "FacturX",
         "FacturXFile"
       ],
       "replacement": "Methods that configure the receiver drop their `Use` or `With` prefix. Methods that pick a provider or strategy keep their names, such as `UseManagedTextShaping()`, `UseTextHyphenationDictionary(...)` and `UseEmbeddedFontFallbacksFromSystem(...)`.",
@@ -202,7 +202,7 @@
         },
         {
           "old": "PdfCreateOptions.UseFacturXDocument(...)",
-          "new": "PdfCreateOptions.FacturXDocument(...)"
+          "new": "PdfCreateOptions.FacturX(...)"
         },
         {
           "old": "PdfCreateOptions.UseFacturXFile(...)",
@@ -920,9 +920,9 @@
         "PdfAttachmentInfo.SizeBytes"
       ],
       "new": [
-        "PdfAttachmentInfo.EncodedSizeBytes"
+        "PdfAttachmentInfo.Length"
       ],
-      "replacement": "Read `EncodedSizeBytes`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredSizeBytes` is the untrusted decoded size the file claims."
+      "replacement": "Read `Length`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredLength` is the untrusted decoded size the file claims."
     },
     {
       "id": "pdf-image-placement-opacity-blend",

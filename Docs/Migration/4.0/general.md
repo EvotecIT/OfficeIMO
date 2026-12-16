@@ -6,7 +6,7 @@ Changes from OfficeIMO 3.6.2 for every package. [All 4.0 changes](README.md)
 
 ## `Set...` methods drop the prefix
 
-Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetComment(address, ...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.
+Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.
 
 ```csharp
 // Before
@@ -32,7 +32,7 @@ Collections on options objects are `IList<T>`, `ISet<T>` or `IDictionary<TKey, T
 
 ## More model and option collections are interfaces
 
-`QuoteBlock.Lines` and `ChildBlocks`, `DetailsBlock.ChildBlocks` and `TocBlock.Node.Children` are `IList<T>`; `MarkdownToWordOptions.AllowedImageDirectories` and `AllowedImageSchemes` are `ISet<string>`; `ObjectFlattenerOptions.CollectionMapColumns` is `IDictionary<string, CollectionColumnMapping>`. `Add`, `Remove` and indexers work as before. `MarkdownHtmlParts.Assets` is `IReadOnlyList<MarkdownHtmlAsset>`: build a new list and assign it to `Assets` instead of editing it in place.
+`QuoteBlock.Lines` and `ChildBlocks`, along with `DetailsBlock.ChildBlocks`, are `IList<T>`. `ObjectFlattenerOptions.CollectionMapColumns` is `IDictionary<string, CollectionColumnMapping>`. `Add`, `Remove` and indexers work as before. `MarkdownHtmlParts.Assets` is `IReadOnlyList<MarkdownHtmlAsset>`: build a new list and assign it to `Assets` instead of editing it in place.
 For read-only results, declare the variable as `IReadOnlyList<T>` or `var`, and copy with `.ToList()` where you need to change it:
 
 ```csharp
@@ -285,7 +285,7 @@ using PdfDocument pdf = document.ToPdf(options);
 
 | Before | After |
 | --- | --- |
-| `IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers)` | `IWorkSourceDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })` |
+| `IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers)` | `IWorkDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })` |
 
 ## One exception for resource limits
 
@@ -437,7 +437,7 @@ The last Boolean `FailOnLoss` settings take an `OfficeLossPolicy`, and each keep
 
 ## Default limits are static properties
 
-The default and maximum values of policy limits, such as `OfficeOutputOptions.DefaultMaxOutputBytes`, `OfficeImageExportOptions.DefaultMaxRasterPixels` and the `DefaultMax...` values on load and export options, are static read-only properties instead of constants, so a later release can change a default without recompiling callers. Reading them works as before. Code that used one where C# needs a constant (a `const` declaration, a `case` label, an attribute or a default parameter value) reads it at run time instead, for example through a nullable parameter. Limits fixed by a file format, such as `ExcelA1.MaxRows` or `ExcelCell.MaximumTextLength`, and limits used as default parameter values of public methods stay constants. Whether `MaxOutputBytes` or `MaxOutputs` was set no longer depends on comparing it with the default: setting the default value explicitly now counts as setting it.
+The default and maximum values of policy limits, such as `OfficeOutputOptions.DefaultMaxOutputBytes`, `OfficeImageExportOptions.DefaultMaxRasterPixels` and the `DefaultMax...` values on load and export options, are static read-only properties instead of constants, so a later release can change a default without recompiling callers. Reading them works as before. Code that used one where C# needs a constant (a `const` declaration, a `case` label, an attribute or a default parameter value) reads it at run time instead, for example through a nullable parameter. Limits fixed by a file format, such as `ExcelA1.MaxRows` or `ExcelCell.MaxTextLength`, and limits used as default parameter values of public methods stay constants. Whether `MaxOutputBytes` or `MaxOutputs` was set no longer depends on comparing it with the default: setting the default value explicitly now counts as setting it.
 
 ```csharp
 // Before
@@ -504,3 +504,48 @@ using var document = PdfDocument.Load(pdf: bytes, loadOptions: options);
 // After
 using var document = PdfDocument.Load(bytes: bytes, options: options);
 ```
+
+## Catch failures by category
+
+The specific exception names remain available. Catch those before the broader .NET types. CSV, JSON Schema, TOML and YAML errors derive from `FormatException`. A failure to persist a Google Workspace receipt or download checkpoint derives from `IOException`. An unsupported reader schema or Word image format derives from `NotSupportedException`. Failed operations use `InvalidOperationException`. A remote operation may have succeeded when its receipt could not be saved. Check its outcome before retrying.
+
+| Before | After |
+| --- | --- |
+| `CsvException : Exception` | `CsvException : FormatException` |
+| `JsonSchemaException : Exception` | `JsonSchemaException : FormatException` |
+| `TomlException : Exception` | `TomlException : FormatException` |
+| `YamlException : Exception` | `YamlException : FormatException` |
+| `OfficeAiExecutionException : Exception` | `OfficeAiExecutionException : InvalidOperationException` |
+| `ConfluenceApiException : Exception` | `ConfluenceApiException : InvalidOperationException` |
+| `OfficePatchException : Exception` | `OfficePatchException : InvalidOperationException` |
+| `GoogleWorkspaceExportException : Exception` | `GoogleWorkspaceExportException : InvalidOperationException` |
+| `KsefApiException : Exception` | `KsefApiException : InvalidOperationException` |
+| `KsefMutationAmbiguousException : Exception` | `KsefMutationAmbiguousException : InvalidOperationException` |
+| `PdfSnapshotMismatchException : Exception` | `PdfSnapshotMismatchException : InvalidOperationException` |
+| `OfficeDocumentProcessorException : Exception` | `OfficeDocumentProcessorException : InvalidOperationException` |
+| `WordConversionException : Exception` | `WordConversionException : InvalidOperationException` |
+| `GoogleWorkspaceReceiptPersistenceException : Exception` | `GoogleWorkspaceReceiptPersistenceException : IOException` |
+| `GoogleDriveDownloadCheckpointPersistenceException : Exception` | `GoogleDriveDownloadCheckpointPersistenceException : IOException` |
+| `OfficeDocumentReadResultSchemaException : Exception` | `OfficeDocumentReadResultSchemaException : NotSupportedException` |
+| `WordException : Exception` | `WordException : NotSupportedException` |
+
+## Set drawing tolerances and inspection limits on the options
+
+Create a fresh `OfficeDrawingQualityOptions` or omit it to use the defaults. Both tolerances default to 0.01 and text overlap detection is on. PDF font inspection and IntelligenceX connection settings are settable after construction. Recompile callers that used init accessors.
+
+| Before | After |
+| --- | --- |
+| `OfficeDrawingQualityOptions.Default` | `new OfficeDrawingQualityOptions()` |
+| `new OfficeDrawingQualityOptions(detectTextOverlap: false)` | `new OfficeDrawingQualityOptions { DetectTextOverlap = false }` |
+
+## Receive directory traversal limits from the workflow
+
+Update the first parameter of provider folder callbacks. The workflow supplies an immutable context with `IncludeSubdirectories`, `MaxEntries` and `MaxDepth`. The cancellation token stays last.
+
+## Pass cancellation to Google Workspace storage
+
+Implement the four storage methods with a final `CancellationToken cancellationToken = default` parameter and forward it to storage. Google’s `IDataStore` interface has no token, so calls through that adapter use the default. Tokens on publication guards, the Excel query host and DKIM key resolution are now optional.
+
+| Before | After |
+| --- | --- |
+| `Task ClearAsync()` | `Task ClearAsync(CancellationToken cancellationToken = default)` |

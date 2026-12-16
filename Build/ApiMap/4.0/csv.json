@@ -313,7 +313,7 @@
       "example": {
         "language": "csharp",
         "before": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { NoClobber = true, UseUtc = true });",
-        "after": "CsvDocument.SaveObjects(path, rows, new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true });"
+        "after": "var options = new CsvSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail, ConvertToUtc = true };\nusing var document = CsvDocument.FromObjects(rows, options);\ndocument.Save(path, options);"
       }
     },
     {

@@ -36,7 +36,7 @@ public sealed class KsefContext {
     public string Value { get; }
 }
 /// <summary>A rejected HTTP operation without echoing server bodies, request secrets or invoice content.</summary>
-public sealed class KsefApiException : Exception {
+public sealed class KsefApiException : InvalidOperationException {
     internal KsefApiException(HttpStatusCode status, TimeSpan? retryAfter = null) : base("KSeF returned HTTP " + (int)status + ".") { StatusCode = status; RetryAfter = retryAfter; }
     /// <summary>Returned HTTP status.</summary>
     public HttpStatusCode StatusCode { get; }
@@ -44,7 +44,7 @@ public sealed class KsefApiException : Exception {
     public TimeSpan? RetryAfter { get; }
 }
 /// <summary>A mutation whose outcome cannot be inferred from the response. Do not replay automatically; reconcile through status or start a fresh authentication.</summary>
-public sealed class KsefMutationAmbiguousException : Exception {
+public sealed class KsefMutationAmbiguousException : InvalidOperationException {
     internal KsefMutationAmbiguousException(string operation, string? reference, string? invoiceHash) : base("KSeF " + operation + " has an unknown remote outcome; automatic replay is disabled.") {
         Operation = operation; ReferenceNumber = reference; InvoiceHash = invoiceHash;
     }

@@ -10,7 +10,7 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO`, `OfficeIMO.Workflows`. [All 4.0 ch
 
 ## Password-protected conversions that keep the source
 
-`WordDocument.Convert`, `ExcelDocument.Convert` and `PowerPointDocument.Convert` throw their conversion exception with `DestinationFeatureUnsupported` when `SaveOptions.Password` is set together with `EmbedSourceWhenLossy` or `PreservationOnly`, because the kept copy of the source is not encrypted. Drop one of the two settings. The Word and Excel conversions also throw when a password applies to a conversion that uses the visual compatibility fallback (`CompatibilityMode` `PreferVisual`, or `PreservationOnly`), whatever `EmbedSourceWhenLossy` says, because the fallback is written without encryption. That includes the password of an encrypted source, which the save keeps unless `SaveOptions.Password` is set to null. Remove the password, or use a conversion path that doesn't fall back to the visual copy.
+Word, Excel and PowerPoint conversions report `DestinationFeatureUnsupported` when `SaveOptions.Password` is set together with `EmbedSourceWhenLossy` or `PreservationOnly`, because the kept copy of the source is not encrypted. Drop one of the two settings. The Word and Excel conversions also throw when a password applies to a conversion that uses the visual compatibility fallback (`CompatibilityMode` `PreferVisual`, or `PreservationOnly`), whatever `EmbedSourceWhenLossy` says, because the fallback is written without encryption. That includes the password of an encrypted source, which the save keeps unless `SaveOptions.Password` is set to null. Remove the password, or use a conversion path that doesn't fall back to the visual copy.
 
 ## Workflow builder
 

@@ -201,7 +201,7 @@ Call `InspectAccessibility(ExcelAccessibilityOptions?)` and read each finding's 
 
 ## CSV and XML on worksheets
 
-See **CSV and data conversion** for `ExcelCsvOptions`, the CSV imports and the move of `ExcelSheet.FromXml` and `ToXml` to OfficeIMO.Data.Conversions.Excel.
+See **CSV and data conversion** for `ExcelCsvExportOptions`, the CSV imports and the move of `ExcelSheet.FromXml` and `ToXml` to OfficeIMO.Data.Conversions.Excel.
 
 ## Excel worksheet copies keep layout and print titles
 

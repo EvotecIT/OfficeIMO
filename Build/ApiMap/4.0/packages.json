@@ -115,7 +115,7 @@
         "ReaderArchiveOptions.ReaderArchiveOptions",
         "ReaderArchiveOptions.ReadNestedArchives",
         "OfficeDocumentReaderBuilderArchiveExtensions.HandlerId",
-        "ReaderAllOptions.ArchiveTraversal",
+        "ReaderAllOptions.Archives",
         "ReaderAllOptions.Archives"
       ],
       "replacement": "The archive adapter for OfficeIMO.Reader is renamed and also reads 7z, Cabinet and, on request, Windows Installer packages: installer packages are read only with `ReadInstallerPackages = true`, which also registers `.msi`. Change the package reference and the namespace, and rename the members listed. Warning texts say \"archive entry\" and \"nested archive\" instead of naming ZIP.",
@@ -145,7 +145,7 @@
         },
         {
           "old": "ReaderAllOptions.ZipTraversal",
-          "new": "ReaderAllOptions.ArchiveTraversal"
+          "new": "ReaderAllOptions.Archives"
         },
         {
           "old": "ReaderAllOptions.Zip",
@@ -240,7 +240,7 @@
       "title": "`ExcelDocument.OpenXmlSdkFallbacks`",
       "action": "remove",
       "group": "Open XML SDK",
-      "replacement": "Read `ExcelDocument.DeferredPackageOpenings` instead. It lists the same reasons, one per time the workbook opened its full package after a deferred load."
+      "replacement": "Remove reads of `ExcelDocument.OpenXmlSdkFallbacks`. The library tracks deferred package openings internally. There is no public replacement."
     },
     {
       "id": "powerpoint-package-access",

@@ -9,5 +9,5 @@ namespace OfficeIMO;
 /// </remarks>
 public interface IOfficePublicationGuard {
     /// <summary>Returns whether a file or complete directory may be published at the given absolute path.</summary>
-    Task<bool> CanPublishAsync(string path, bool isDirectory, CancellationToken cancellationToken);
+    Task<bool> CanPublishAsync(string path, bool isDirectory, CancellationToken cancellationToken = default);
 }

@@ -12,7 +12,7 @@ internal enum ConfluenceRequestSafety {
 }
 
 /// <summary>An error returned by Confluence Cloud.</summary>
-public sealed class ConfluenceApiException : Exception {
+public sealed class ConfluenceApiException : InvalidOperationException {
     internal ConfluenceApiException(HttpStatusCode statusCode, string method, Uri requestUri, string responseBody)
         : base(BuildMessage(statusCode, method, requestUri, responseBody)) {
         StatusCode = statusCode;

@@ -14,7 +14,7 @@
       "new": [
         "YamlMapping.Set"
       ],
-      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetComment(address, ...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
+      "replacement": "Fluent setters across the libraries are named after the property they set and return the object, so calls chain: `paragraph.Bold().FontSize(...)` instead of `paragraph.SetBold().SetFontSize(...)`. The arguments are unchanged. They are generated extension methods in the package's namespace, so add the namespace's `using` where a file only used fully qualified names. Every settable property also has a matching method. Methods that write to an address, a key or a table entry keep the `Set` prefix (`ExcelSheet.SetHyperlink(...)`, `YamlMapping.Set(key, ...)`); the package sections below list them. PowerShell doesn't call extension methods; see **PSWriteOffice**.",
       "example": {
         "language": "csharp",
         "before": "paragraph.SetBold().SetFontSize(OfficeLength.Points(12)).SetColor(red);\ncell.SetValue(\"Total\").SetBold();",
@@ -53,7 +53,7 @@
       "id": "more-model-and-option-collections-are-interfaces",
       "title": "More model and option collections are interfaces",
       "action": "readonly",
-      "replacement": "`QuoteBlock.Lines` and `ChildBlocks`, `DetailsBlock.ChildBlocks` and `TocBlock.Node.Children` are `IList<T>`; `MarkdownToWordOptions.AllowedImageDirectories` and `AllowedImageSchemes` are `ISet<string>`; `ObjectFlattenerOptions.CollectionMapColumns` is `IDictionary<string, CollectionColumnMapping>`. `Add`, `Remove` and indexers work as before. `MarkdownHtmlParts.Assets` is `IReadOnlyList<MarkdownHtmlAsset>`: build a new list and assign it to `Assets` instead of editing it in place.\nFor read-only results, declare the variable as `IReadOnlyList<T>` or `var`, and copy with `.ToList()` where you need to change it:",
+      "replacement": "`QuoteBlock.Lines` and `ChildBlocks`, along with `DetailsBlock.ChildBlocks`, are `IList<T>`. `ObjectFlattenerOptions.CollectionMapColumns` is `IDictionary<string, CollectionColumnMapping>`. `Add`, `Remove` and indexers work as before. `MarkdownHtmlParts.Assets` is `IReadOnlyList<MarkdownHtmlAsset>`: build a new list and assign it to `Assets` instead of editing it in place.\nFor read-only results, declare the variable as `IReadOnlyList<T>` or `var`, and copy with `.ToList()` where you need to change it:",
       "example": {
         "language": "csharp",
         "before": "List<WordParagraph> paragraphs = document.Paragraphs;\nparagraphs.RemoveAll(p => p.Text.Length == 0);",
@@ -539,14 +539,14 @@
         "VisioDocument.Load",
         "EpubDocument.Load",
         "VisioStencilCatalog.Load",
-        "IWorkSourceDocument.Load",
+        "IWorkDocument.Load",
         "IWorkLoadOptions.ExpectedKind"
       ],
       "replacement": "`Load` has one form for each source, `Load(source, options = null, cancellationToken = default)`, and `LoadAsync` takes the same arguments. Calls that pass a path or a stream with options compile unchanged. Recompile assemblies built against 3.x, because the method signatures changed. The iWork overloads that took an `IWorkDocumentKind` use `ExpectedKind` on the options.",
       "renames": [
         {
           "old": "IWorkSourceDocument.Load(path, IWorkDocumentKind.Numbers)",
-          "new": "IWorkSourceDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })"
+          "new": "IWorkDocument.Load(path, new IWorkLoadOptions { ExpectedKind = IWorkDocumentKind.Numbers })"
         }
       ]
     },
@@ -844,7 +844,7 @@
       "id": "limit-defaults-are-properties",
       "title": "Default limits are static properties",
       "action": "change",
-      "replacement": "The default and maximum values of policy limits, such as `OfficeOutputOptions.DefaultMaxOutputBytes`, `OfficeImageExportOptions.DefaultMaxRasterPixels` and the `DefaultMax...` values on load and export options, are static read-only properties instead of constants, so a later release can change a default without recompiling callers. Reading them works as before. Code that used one where C# needs a constant (a `const` declaration, a `case` label, an attribute or a default parameter value) reads it at run time instead, for example through a nullable parameter. Limits fixed by a file format, such as `ExcelA1.MaxRows` or `ExcelCell.MaximumTextLength`, and limits used as default parameter values of public methods stay constants. Whether `MaxOutputBytes` or `MaxOutputs` was set no longer depends on comparing it with the default: setting the default value explicitly now counts as setting it.",
+      "replacement": "The default and maximum values of policy limits, such as `OfficeOutputOptions.DefaultMaxOutputBytes`, `OfficeImageExportOptions.DefaultMaxRasterPixels` and the `DefaultMax...` values on load and export options, are static read-only properties instead of constants, so a later release can change a default without recompiling callers. Reading them works as before. Code that used one where C# needs a constant (a `const` declaration, a `case` label, an attribute or a default parameter value) reads it at run time instead, for example through a nullable parameter. Limits fixed by a file format, such as `ExcelA1.MaxRows` or `ExcelCell.MaxTextLength`, and limits used as default parameter values of public methods stay constants. Whether `MaxOutputBytes` or `MaxOutputs` was set no longer depends on comparing it with the default: setting the default value explicitly now counts as setting it.",
       "example": {
         "language": "csharp",
         "before": "const long limit = OfficeOutputOptions.DefaultMaxOutputBytes;",
@@ -972,6 +972,172 @@
         "before": "using var document = PdfDocument.Load(pdf: bytes, loadOptions: options);",
         "after": "using var document = PdfDocument.Load(bytes: bytes, options: options);"
       }
+    },
+    {
+      "id": "exception-categories",
+      "title": "Catch failures by category",
+      "action": "change",
+      "old": [
+        "CsvException",
+        "JsonSchemaException",
+        "TomlException",
+        "YamlException",
+        "OfficeAiExecutionException",
+        "ConfluenceApiException",
+        "OfficePatchException",
+        "GoogleWorkspaceExportException",
+        "KsefApiException",
+        "KsefMutationAmbiguousException",
+        "PdfSnapshotMismatchException",
+        "OfficeDocumentProcessorException",
+        "WordConversionException",
+        "GoogleWorkspaceReceiptPersistenceException",
+        "GoogleDriveDownloadCheckpointPersistenceException",
+        "OfficeDocumentReadResultSchemaException",
+        "WordException"
+      ],
+      "new": [
+        "FormatException",
+        "InvalidOperationException",
+        "IOException",
+        "NotSupportedException"
+      ],
+      "replacement": "The specific exception names remain available. Catch those before the broader .NET types. CSV, JSON Schema, TOML and YAML errors derive from `FormatException`. A failure to persist a Google Workspace receipt or download checkpoint derives from `IOException`. An unsupported reader schema or Word image format derives from `NotSupportedException`. Failed operations use `InvalidOperationException`. A remote operation may have succeeded when its receipt could not be saved. Check its outcome before retrying.",
+      "renames": [
+        {
+          "old": "CsvException : Exception",
+          "new": "CsvException : FormatException"
+        },
+        {
+          "old": "JsonSchemaException : Exception",
+          "new": "JsonSchemaException : FormatException"
+        },
+        {
+          "old": "TomlException : Exception",
+          "new": "TomlException : FormatException"
+        },
+        {
+          "old": "YamlException : Exception",
+          "new": "YamlException : FormatException"
+        },
+        {
+          "old": "OfficeAiExecutionException : Exception",
+          "new": "OfficeAiExecutionException : InvalidOperationException"
+        },
+        {
+          "old": "ConfluenceApiException : Exception",
+          "new": "ConfluenceApiException : InvalidOperationException"
+        },
+        {
+          "old": "OfficePatchException : Exception",
+          "new": "OfficePatchException : InvalidOperationException"
+        },
+        {
+          "old": "GoogleWorkspaceExportException : Exception",
+          "new": "GoogleWorkspaceExportException : InvalidOperationException"
+        },
+        {
+          "old": "KsefApiException : Exception",
+          "new": "KsefApiException : InvalidOperationException"
+        },
+        {
+          "old": "KsefMutationAmbiguousException : Exception",
+          "new": "KsefMutationAmbiguousException : InvalidOperationException"
+        },
+        {
+          "old": "PdfSnapshotMismatchException : Exception",
+          "new": "PdfSnapshotMismatchException : InvalidOperationException"
+        },
+        {
+          "old": "OfficeDocumentProcessorException : Exception",
+          "new": "OfficeDocumentProcessorException : InvalidOperationException"
+        },
+        {
+          "old": "WordConversionException : Exception",
+          "new": "WordConversionException : InvalidOperationException"
+        },
+        {
+          "old": "GoogleWorkspaceReceiptPersistenceException : Exception",
+          "new": "GoogleWorkspaceReceiptPersistenceException : IOException"
+        },
+        {
+          "old": "GoogleDriveDownloadCheckpointPersistenceException : Exception",
+          "new": "GoogleDriveDownloadCheckpointPersistenceException : IOException"
+        },
+        {
+          "old": "OfficeDocumentReadResultSchemaException : Exception",
+          "new": "OfficeDocumentReadResultSchemaException : NotSupportedException"
+        },
+        {
+          "old": "WordException : Exception",
+          "new": "WordException : NotSupportedException"
+        }
+      ]
+    },
+    {
+      "id": "drawing-and-inspection-options",
+      "title": "Set drawing tolerances and inspection limits on the options",
+      "action": "change",
+      "old": [
+        "OfficeDrawingQualityOptions.Default",
+        "OfficeDrawingQualityOptions(double, double, bool)",
+        "PdfFontInspectionOptions",
+        "OfficeAiIntelligenceXOptions"
+      ],
+      "new": [
+        "OfficeDrawingQualityOptions.BoundsTolerance",
+        "OfficeDrawingQualityOptions.OverlapTolerance",
+        "OfficeDrawingQualityOptions.DetectTextOverlap",
+        "PdfFontInspectionOptions",
+        "OfficeAiIntelligenceXOptions"
+      ],
+      "replacement": "Create a fresh `OfficeDrawingQualityOptions` or omit it to use the defaults. Both tolerances default to 0.01 and text overlap detection is on. PDF font inspection and IntelligenceX connection settings are settable after construction. Recompile callers that used init accessors.",
+      "renames": [
+        {
+          "old": "OfficeDrawingQualityOptions.Default",
+          "new": "new OfficeDrawingQualityOptions()"
+        },
+        {
+          "old": "new OfficeDrawingQualityOptions(detectTextOverlap: false)",
+          "new": "new OfficeDrawingQualityOptions { DetectTextOverlap = false }"
+        }
+      ]
+    },
+    {
+      "id": "directory-read-context",
+      "title": "Receive directory traversal limits from the workflow",
+      "action": "rename",
+      "old": [
+        "OfficeWorkflowDirectoryReadOptions"
+      ],
+      "new": [
+        "OfficeWorkflowDirectoryReadContext"
+      ],
+      "replacement": "Update the first parameter of provider folder callbacks. The workflow supplies an immutable context with `IncludeSubdirectories`, `MaxEntries` and `MaxDepth`. The cancellation token stays last."
+    },
+    {
+      "id": "async-provider-cancellation",
+      "title": "Pass cancellation to Google Workspace storage",
+      "action": "change",
+      "old": [
+        "IGoogleWorkspaceTokenStore.StoreAsync",
+        "IGoogleWorkspaceTokenStore.DeleteAsync",
+        "IGoogleWorkspaceTokenStore.GetAsync",
+        "IGoogleWorkspaceTokenStore.ClearAsync"
+      ],
+      "new": [
+        "IGoogleWorkspaceTokenStore.StoreAsync",
+        "IGoogleWorkspaceTokenStore.DeleteAsync",
+        "IGoogleWorkspaceTokenStore.GetAsync",
+        "IGoogleWorkspaceTokenStore.ClearAsync"
+      ],
+      "replacement": "Implement the four storage methods with a final `CancellationToken cancellationToken = default` parameter and forward it to storage. Google’s `IDataStore` interface has no token, so calls through that adapter use the default. Tokens on publication guards, the Excel query host and DKIM key resolution are now optional.",
+      "renames": [
+        {
+          "old": "Task ClearAsync()",
+          "new": "Task ClearAsync(CancellationToken cancellationToken = default)"
+        }
+      ]
     }
   ]
 }

@@ -41,7 +41,7 @@
         },
         {
           "old": "paragraph.SetAlignment(...)",
-          "new": "paragraph.Alignment(PowerPointTextAlignment.Center)"
+          "new": "paragraph.Alignment(OfficeAlignment.Center)"
         },
         {
           "old": "paragraph.SetLineSpacing(...)",
@@ -351,7 +351,7 @@
       ],
       "new": [
         "OfficeImageExportOptions.PageSelector",
-        "PowerPointSlideImageExportOptions.Content",
+        "PowerPointImageExportOptions.Content",
         "PowerPointSlideImageContent"
       ],
       "replacement": "- `SlideNumbers` → `PageSelector`; a hidden slide named by the selector renders.\n- `IncludeSlideBackground = false` → `Content = PowerPointSlideImageContent.Shapes`; `IncludeSlideContent = false` → `Content = Background`; `Include{Pictures,AutoShapes,SmartArt,TextBoxes,Tables,Charts} = false` → `Content = Visible & ~flag`; `IncludeHiddenShapes` and `IncludeHiddenSlides` → the `HiddenShapes` and `HiddenSlides` flags.\n- `MaxGroupShapeDepth = -1` → `null` (the default is 32)."

@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf.Testing;
 /// Thrown when a PDF does not match its approved snapshot or no snapshot has been approved yet.
 /// Every test framework reports it as a failure.
 /// </summary>
-public sealed class PdfSnapshotMismatchException : Exception {
+public sealed class PdfSnapshotMismatchException : InvalidOperationException {
     internal PdfSnapshotMismatchException(string snapshotName, string message, IReadOnlyList<string> receivedFiles, string? reviewPath)
         : base(message) {
         SnapshotName = snapshotName;

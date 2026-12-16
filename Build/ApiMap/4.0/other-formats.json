@@ -750,7 +750,7 @@
         },
         {
           "old": "Fb2Reader.MaxInputBytes, MobiReader.MaxInputBytes, ComicReader.MaxInputBytes",
-          "new": "Fb2Document.MaxInputBytes, MobiDocument.MaxInputBytes, ComicDocument.MaxInputBytes"
+          "new": "Fb2LoadOptions.MaxInputBytes, MobiLoadOptions.MaxInputBytes, ComicLoadOptions.MaxInputBytes"
         }
       ]
     },

@@ -193,14 +193,14 @@ document.Save(stream, options);
 
 ## AsciiDoc and LaTeX text output
 
-`ToAsciiDoc` and `ToLatex` are one method each: `ToAsciiDoc(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default)` and the same shape for LaTeX. The writer mode moves to the options: `ToAsciiDoc(AsciiDocWriterMode.Normalize)` becomes `ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize })`.
+`ToAsciiDoc` and `ToLatex` are one method each: `ToAsciiDoc(AsciiDocSaveOptions? options = null, CancellationToken cancellationToken = default)` and the same shape for LaTeX. The writer mode moves to the options: `ToAsciiDoc(AsciiDocWriterMode.Canonical)` becomes `ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Canonical })`.
 
 ```csharp
 // Before
 string text = document.ToAsciiDoc(AsciiDocWriterMode.Normalize);
 
 // After
-string text = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Normalize });
+string text = document.ToAsciiDoc(new AsciiDocSaveOptions { Mode = AsciiDocWriterMode.Canonical });
 ```
 
 ## `AsciiDocProcessor.Process`

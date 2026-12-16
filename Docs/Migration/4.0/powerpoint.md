@@ -14,7 +14,7 @@ Configuration methods of charts, paragraphs, text runs, shapes, slides, tables a
 | `chart.SetCategoryAxisTitle(...)` | `chart.CategoryAxisTitle("Quarter")` |
 | `chart.SetValueAxisScale(...)` | `chart.ValueAxisScale(minimum: 0)` |
 | `chart.SetLegend(...)` | `chart.Legend(position, overlay)` |
-| `paragraph.SetAlignment(...)` | `paragraph.Alignment(PowerPointTextAlignment.Center)` |
+| `paragraph.SetAlignment(...)` | `paragraph.Alignment(OfficeAlignment.Center)` |
 | `paragraph.SetLineSpacing(...)` | `paragraph.LineSpacing(OfficeLength.Points(18))` |
 | `run.SetBold()` | `run.Bold()` |
 | `run.SetHyperlink(...)` | `run.Hyperlink(url)` |

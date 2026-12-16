@@ -6,7 +6,7 @@ namespace OfficeIMO.Yaml;
 /// Raised when YAML input is malformed or cannot be decoded. <see cref="Code"/> is stable across releases and
 /// identifies the rule that failed; the message is for people and may change.
 /// </summary>
-public sealed class YamlException : Exception {
+public sealed class YamlException : FormatException {
     private readonly string _reason;
 
     internal YamlException(string code, string message, OfficeTextPosition position, Exception? innerException = null)

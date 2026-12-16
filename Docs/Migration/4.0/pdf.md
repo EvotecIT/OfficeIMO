@@ -61,7 +61,7 @@ Methods that configure the receiver drop their `Use` or `With` prefix. Methods t
 | `PdfCreateOptions.UseAutomaticHyphenation(...)` | `PdfCreateOptions.AutomaticHyphenation(...)` |  |
 | `PdfCreateOptions.UseRenderingProfile(...)` | `PdfCreateOptions.RenderingProfile(...)` |  |
 | `PdfCreateOptions.UseFacturX(...)` | `PdfCreateOptions.FacturX(...)` |  |
-| `PdfCreateOptions.UseFacturXDocument(...)` | `PdfCreateOptions.FacturXDocument(...)` |  |
+| `PdfCreateOptions.UseFacturXDocument(...)` | `PdfCreateOptions.FacturX(...)` |  |
 | `PdfCreateOptions.UseFacturXFile(...)` | `PdfCreateOptions.FacturXFile(...)` |  |
 | `PdfPageBuilder.UseFontFamily(...)` | `PdfPageBuilder.FontFamily(...)` |  |
 | `PdfPageBuilder.UseTextFallbacks(...)` | `PdfPageBuilder.TextFallbacks(...)` |  |
@@ -410,7 +410,7 @@ PDF names horizontal alignment `Alignment`, as `PdfParagraph.Alignment` already 
 
 ## `PdfAttachmentInfo.SizeBytes`
 
-Read `EncodedSizeBytes`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredSizeBytes` is the untrusted decoded size the file claims.
+Read `Length`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredLength` is the untrusted decoded size the file claims.
 
 ## PDF image placement opacity and blend mode
 
