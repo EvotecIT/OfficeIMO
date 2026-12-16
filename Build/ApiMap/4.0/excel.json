@@ -1543,9 +1543,10 @@
         "ExcelDocument.OpenReader",
         "ExcelDocument.CreateDataReader",
         "ExcelSheet.CreateDataReader",
-        "ExcelSheet.AddTable"
+        "ExcelSheet.AddTable",
+        "ExcelSheetScope.Table"
       ],
-      "replacement": "`OpenReader`, `CreateDataReader` and `AddTable` take `CancellationToken cancellationToken = default` as their last argument. `ExcelReaderOptions.CancellationToken` and `ExcelTableOptions.CancellationToken` are removed.",
+      "replacement": "`OpenReader`, `CreateDataReader` and `AddTable` take `CancellationToken cancellationToken = default` as their last argument. `ExcelReaderOptions.CancellationToken` and `ExcelTableOptions.CancellationToken` are removed. The `DataTable` and column selector overloads of `ExcelSheetScope.Table` keep `configure` in its existing position. Pass the token after that callback or use `cancellationToken:`.",
       "example": {
         "language": "csharp",
         "before": "using var reader = ExcelDocument.OpenReader(path, new ExcelReaderOptions { CancellationToken = token });",

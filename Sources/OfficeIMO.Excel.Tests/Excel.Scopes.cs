@@ -36,6 +36,36 @@ public partial class Excel {
         AssertSameWorkbook(plain, scoped);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Scope_TableKeepsPositionalConfigurationAndCancelsBeforeEditing(bool selectors) {
+        using var data = new System.Data.DataTable("Orders");
+        data.Columns.Add("Customer", typeof(string));
+        data.Rows.Add("Contoso");
+        (string Header, Func<ScopeOrder, object?> Selector)[] columns = { ("Customer", order => order.Customer) };
+        int configured = 0;
+        using var book = ExcelDocument.Create(Path.Combine(_directoryWithFiles, $"ScopeTable{selectors}.xlsx"), b => b.Sheet("Orders", sheet => {
+            void Configure(ExcelTableScope table) {
+                table.Style(ExcelTableStyle.TableStyleMedium9);
+                configured++;
+            }
+
+            var cancelled = new System.Threading.CancellationToken(true);
+            Assert.ThrowsAny<OperationCanceledException>(() => {
+                if (selectors) sheet.Table(ScopeOrders, columns, null, 1, 1, Configure, cancelled);
+                else sheet.Table(data, null, 1, 1, Configure, cancelled);
+            });
+            Assert.Empty(sheet.Model.GetTables());
+            Assert.Equal(0, configured);
+
+            if (selectors) sheet.Table(ScopeOrders, columns, null, 1, 1, Configure);
+            else sheet.Table(data, null, 1, 1, Configure);
+            Assert.Equal(ExcelTableStyle.TableStyleMedium9, sheet.Model.Table(Assert.Single(sheet.Model.GetTables()).Name).Style);
+        }));
+        Assert.Equal(1, configured);
+    }
+
     [Fact]
     public void Scope_ChartFromRange_MatchesPlainCalls() {
         using var plain = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeChartPlain.xlsx"));

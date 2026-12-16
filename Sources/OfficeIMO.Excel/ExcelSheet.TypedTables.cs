@@ -38,10 +38,10 @@ public partial class ExcelSheet {
     /// <summary>Adds an editable native table from a data table, preserving its typed cell values.</summary>
     /// <remarks>Excel tables have no visible caption, so a non-null <see cref="OfficeTableOptions.Caption"/> throws <see cref="NotSupportedException"/>.</remarks>
     #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-    [PowerForge.Fluent.FluentScope]
     public ExcelTable AddTable(DataTable data, OfficeTableOptions? options = null, int row = 1, int column = 1, CancellationToken cancellationToken = default) {
     #pragma warning restore RS0026, RS0027
         ArgumentNullException.ThrowIfNull(data);
+        cancellationToken.ThrowIfCancellationRequested();
         ValidateTypedTableOrigin(row, column);
         ValidateTypedTableOptions(options);
         bool headers = options?.IncludeHeaders ?? true;

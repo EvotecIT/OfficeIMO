@@ -714,7 +714,7 @@ The HTTP settings of `ExcelHttpLoadOptions` move into `Remote`, an `OfficeRemote
 
 ## Cancellation for data readers and tables
 
-`OpenReader`, `CreateDataReader` and `AddTable` take `CancellationToken cancellationToken = default` as their last argument. `ExcelReaderOptions.CancellationToken` and `ExcelTableOptions.CancellationToken` are removed.
+`OpenReader`, `CreateDataReader` and `AddTable` take `CancellationToken cancellationToken = default` as their last argument. `ExcelReaderOptions.CancellationToken` and `ExcelTableOptions.CancellationToken` are removed. The `DataTable` and column selector overloads of `ExcelSheetScope.Table` keep `configure` in its existing position. Pass the token after that callback or use `cancellationToken:`.
 
 ```csharp
 // Before

@@ -8,7 +8,6 @@ public partial class ExcelSheet {
     /// <remarks>Table column names must be nonblank and unique. Use WriteData when duplicate or blank display headers are needed.
     /// Excel tables have no visible caption, so a non-null <see cref="OfficeTableOptions.Caption"/> throws <see cref="NotSupportedException"/>.</remarks>
     #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-    [PowerForge.Fluent.FluentScope]
     public ExcelTable AddTable<T>(IEnumerable<T> rows,
         (string Header, Func<T, object?> Selector)[] columns,
         OfficeTableOptions? options = null, int row = 1, int column = 1, CancellationToken cancellationToken = default) {
