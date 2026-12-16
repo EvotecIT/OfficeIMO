@@ -310,7 +310,7 @@ namespace OfficeIMO.Visio.Stencils {
             string path = Path.Combine(thumbnailDirectory, fileName);
             string displayName = string.IsNullOrWhiteSpace(image.MasterName) ? image.MasterNameU : image.MasterName!;
             string contentType = string.IsNullOrWhiteSpace(image.PreviewImage.ContentType)
-                ? OfficeImageInfo.GetMimeTypeFromExtension(image.PreviewImage.Extension)
+                ? OfficeImageInfo.GetContentTypeFromExtension(image.PreviewImage.Extension)
                 : image.PreviewImage.ContentType!;
             string dataUri = OfficeSvgImageRenderer.CreateDataUri(contentType, image.ToBytes());
             string width = options.ThumbnailWidth.ToString(CultureInfo.InvariantCulture);
@@ -339,7 +339,7 @@ namespace OfficeIMO.Visio.Stencils {
                 OfficeColor.FromRgb(101, 117, 134),
                 "Aptos, Segoe UI, Arial, sans-serif",
                 12D,
-                OfficeTextAlignment.Left).AppendLine();
+                OfficeAlignment.Left).AppendLine();
             builder.AppendLine("</svg>");
             OfficeFileCommit.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(builder.ToString()));
             return path;

@@ -88,20 +88,20 @@ public partial class ExcelDocument {
         var findings = new LegacyXlsLoadResult(this, workbook).Diagnostics;
         _sourceLoadDiagnostics = findings.Select(d => new OfficeDiagnostic(d.Code,
             workbook.Diagnostics.FirstOrDefault(item => item.Code == d.Code)?.Severity switch {
-                XlsDiagnosticSeverity.Info => OfficeDiagnosticSeverity.Information,
-                XlsDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                 _ => OfficeDiagnosticSeverity.Warning
             }, d.Message, d.Location, d.Format, d.LossKind)).ToArray();
     }
     private void CaptureBinaryLoadDiagnostics(XlsbWorkbook workbook) {
         var findings = workbook.Diagnostics.Select(d => new OfficeDiagnostic(d.Code,
             d.Severity switch {
-                XlsbImportDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
-                XlsbImportDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                 _ => OfficeDiagnosticSeverity.Warning
             }, d.Message, d.PartName, "Excel",
-            d.Severity == XlsbImportDiagnosticSeverity.Information ? OfficeConversionLossKind.None :
-                d.Severity == XlsbImportDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.Approximation)).ToList();
+            d.Severity == OfficeDiagnosticSeverity.Information ? OfficeConversionLossKind.None :
+                d.Severity == OfficeDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.Approximation)).ToList();
         foreach (var record in workbook.PreservedRecords.Where(static record => record.CarriesContent))
             findings.Add(new OfficeDiagnostic(OfficeDiagnosticCodes.XlsbUnprojectedRecord, OfficeDiagnosticSeverity.Warning,
                 "A preserved binary record is not projected into the editable workbook: " + record.RecordType,

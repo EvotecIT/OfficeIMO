@@ -5,164 +5,6 @@ using System.Globalization;
 namespace OfficeIMO.Drawing;
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartDisplayUnit {
-    /// <summary>Represents the Open XML value <c>hundreds</c>.</summary>
-    Hundreds,
-    /// <summary>Represents the Open XML value <c>thousands</c>.</summary>
-    Thousands,
-    /// <summary>Represents the Open XML value <c>tenThousands</c>.</summary>
-    TenThousands,
-    /// <summary>Represents the Open XML value <c>hundredThousands</c>.</summary>
-    HundredThousands,
-    /// <summary>Represents the Open XML value <c>millions</c>.</summary>
-    Millions,
-    /// <summary>Represents the Open XML value <c>tenMillions</c>.</summary>
-    TenMillions,
-    /// <summary>Represents the Open XML value <c>hundredMillions</c>.</summary>
-    HundredMillions,
-    /// <summary>Represents the Open XML value <c>billions</c>.</summary>
-    Billions,
-    /// <summary>Represents the Open XML value <c>trillions</c>.</summary>
-    Trillions,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartAxisCrossBetween {
-    /// <summary>Represents the Open XML value <c>between</c>.</summary>
-    Between,
-    /// <summary>Represents the Open XML value <c>midCat</c>.</summary>
-    MidpointCategory,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartAxisCrossingPosition {
-    /// <summary>Represents the Open XML value <c>autoZero</c>.</summary>
-    AutoZero,
-    /// <summary>Represents the Open XML value <c>max</c>.</summary>
-    Maximum,
-    /// <summary>Represents the Open XML value <c>min</c>.</summary>
-    Minimum,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartDataLabelPosition {
-    /// <summary>Represents the Open XML value <c>bestFit</c>.</summary>
-    BestFit,
-    /// <summary>Represents the Open XML value <c>b</c>.</summary>
-    Bottom,
-    /// <summary>Represents the Open XML value <c>ctr</c>.</summary>
-    Center,
-    /// <summary>Represents the Open XML value <c>inBase</c>.</summary>
-    InsideBase,
-    /// <summary>Represents the Open XML value <c>inEnd</c>.</summary>
-    InsideEnd,
-    /// <summary>Represents the Open XML value <c>l</c>.</summary>
-    Left,
-    /// <summary>Represents the Open XML value <c>outEnd</c>.</summary>
-    OutsideEnd,
-    /// <summary>Represents the Open XML value <c>r</c>.</summary>
-    Right,
-    /// <summary>Represents the Open XML value <c>t</c>.</summary>
-    Top,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartBlankDisplay {
-    /// <summary>Represents the Open XML value <c>span</c>.</summary>
-    Span,
-    /// <summary>Represents the Open XML value <c>gap</c>.</summary>
-    Gap,
-    /// <summary>Represents the Open XML value <c>zero</c>.</summary>
-    Zero,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartLayoutMode {
-    /// <summary>Represents the Open XML value <c>edge</c>.</summary>
-    Edge,
-    /// <summary>Represents the Open XML value <c>factor</c>.</summary>
-    Factor,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartLayoutTarget {
-    /// <summary>Represents the Open XML value <c>inner</c>.</summary>
-    Inner,
-    /// <summary>Represents the Open XML value <c>outer</c>.</summary>
-    Outer,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartLegendPosition {
-    /// <summary>Represents the Open XML value <c>b</c>.</summary>
-    Bottom,
-    /// <summary>Represents the Open XML value <c>tr</c>.</summary>
-    TopRight,
-    /// <summary>Represents the Open XML value <c>l</c>.</summary>
-    Left,
-    /// <summary>Represents the Open XML value <c>r</c>.</summary>
-    Right,
-    /// <summary>Represents the Open XML value <c>t</c>.</summary>
-    Top,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartMarkerShape {
-    /// <summary>Represents the Open XML value <c>auto</c>.</summary>
-    Auto,
-    /// <summary>Represents the Open XML value <c>circle</c>.</summary>
-    Circle,
-    /// <summary>Represents the Open XML value <c>dash</c>.</summary>
-    Dash,
-    /// <summary>Represents the Open XML value <c>diamond</c>.</summary>
-    Diamond,
-    /// <summary>Represents the Open XML value <c>dot</c>.</summary>
-    Dot,
-    /// <summary>Represents the Open XML value <c>none</c>.</summary>
-    None,
-    /// <summary>Represents the Open XML value <c>picture</c>.</summary>
-    Picture,
-    /// <summary>Represents the Open XML value <c>plus</c>.</summary>
-    Plus,
-    /// <summary>Represents the Open XML value <c>square</c>.</summary>
-    Square,
-    /// <summary>Represents the Open XML value <c>star</c>.</summary>
-    Star,
-    /// <summary>Represents the Open XML value <c>triangle</c>.</summary>
-    Triangle,
-    /// <summary>Represents the Open XML value <c>x</c>.</summary>
-    X,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartAxisTickLabelPosition {
-    /// <summary>Represents the Open XML value <c>high</c>.</summary>
-    High,
-    /// <summary>Represents the Open XML value <c>low</c>.</summary>
-    Low,
-    /// <summary>Represents the Open XML value <c>nextTo</c>.</summary>
-    NextTo,
-    /// <summary>Represents the Open XML value <c>none</c>.</summary>
-    None,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum OfficeChartTrendlineType {
-    /// <summary>Represents the Open XML value <c>exp</c>.</summary>
-    Exponential,
-    /// <summary>Represents the Open XML value <c>linear</c>.</summary>
-    Linear,
-    /// <summary>Represents the Open XML value <c>log</c>.</summary>
-    Logarithmic,
-    /// <summary>Represents the Open XML value <c>movingAvg</c>.</summary>
-    MovingAverage,
-    /// <summary>Represents the Open XML value <c>poly</c>.</summary>
-    Polynomial,
-    /// <summary>Represents the Open XML value <c>power</c>.</summary>
-    Power,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
 public enum OfficeLineMarkerKind {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
@@ -176,6 +18,34 @@ public enum OfficeLineMarkerKind {
     Oval,
     /// <summary>Represents the Open XML value <c>arrow</c>.</summary>
     Arrow,
+}
+
+/// <summary>Defines values used in Open XML drawing markup.</summary>
+public enum OfficeLineMarkerSize {
+    /// <summary>Represents the Open XML value <c>sm</c>.</summary>
+    Small,
+    /// <summary>Represents the Open XML value <c>med</c>.</summary>
+    Medium,
+    /// <summary>Represents the Open XML value <c>lg</c>.</summary>
+    Large,
+}
+
+/// <summary>Defines values used in Open XML drawing markup.</summary>
+public enum OfficeDrawingTextDirection {
+    /// <summary>Represents the Open XML value <c>horz</c>.</summary>
+    Horizontal,
+    /// <summary>Represents the Open XML value <c>vert</c>.</summary>
+    Vertical,
+    /// <summary>Represents the Open XML value <c>vert270</c>.</summary>
+    Vertical270,
+    /// <summary>Represents the Open XML value <c>wordArtVert</c>.</summary>
+    WordArtVertical,
+    /// <summary>Represents the Open XML value <c>eaVert</c>.</summary>
+    EastAsianVertical,
+    /// <summary>Represents the Open XML value <c>mongolianVert</c>.</summary>
+    MongolianVertical,
+    /// <summary>Represents the Open XML value <c>wordArtVertRtl</c>.</summary>
+    WordArtVerticalRightToLeft,
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>

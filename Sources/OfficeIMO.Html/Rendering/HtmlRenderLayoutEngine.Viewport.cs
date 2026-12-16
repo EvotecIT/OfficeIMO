@@ -27,7 +27,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.OverflowScrollSnapshot,
                 "The propagated root overflow rendered the initial static viewport without interactive scrollbars.",
-                HtmlDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 HtmlRenderStyleResolver.DescribeSource(_viewportOverflowElement),
                 "overflow-x=" + _viewportOverflowStyle.OverflowX + ";overflow-y=" + _viewportOverflowStyle.OverflowY);
         }

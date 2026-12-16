@@ -23,9 +23,9 @@ internal static partial class DocumentFeatureShowcase {
             throw new InvalidOperationException(id + ": " + errors[0].Description);
         }
         presentation.Slides[previewSlide].ToImage()
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         presentation.Slides[previewSlide].ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg })
-            .Save(Path.Combine(folder, "preview.svg"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.svg"));
         presentation.SaveAsPdf(Path.Combine(folder, "slides.pdf"));
     }
 

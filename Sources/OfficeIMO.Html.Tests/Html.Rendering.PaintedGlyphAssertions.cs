@@ -76,7 +76,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.InRange(Math.Abs(viewBox[2] - page.Width * pointsPerCssPixel), 0D, 0.000500001D);
         Assert.InRange(Math.Abs(viewBox[3] - page.Height * pointsPerCssPixel), 0D, 0.000500001D);
         foreach (OfficeDrawingText text in painted) {
-            Assert.Equal(OfficeTextAlignment.Left, text.Alignment);
+            Assert.Equal(OfficeAlignment.Left, text.Alignment);
             Assert.Equal(1D, text.BaselineScale);
             Assert.False(text.GlyphTransform.HasValue);
             Assert.False(text.HasFrameTransform);
@@ -197,7 +197,7 @@ public sealed partial class HtmlRenderingTests {
             element.Attribute(name)?.Value == expected,
             "Saved " + name + " must equal " + expected + ".\n" + svg);
         foreach (OfficeDrawingText text in painted) {
-            Assert.Equal(OfficeTextAlignment.Left, text.Alignment);
+            Assert.Equal(OfficeAlignment.Left, text.Alignment);
             Assert.Equal(1D, text.BaselineScale);
             Assert.False(text.GlyphTransform.HasValue);
             Assert.False(text.HasFrameTransform);

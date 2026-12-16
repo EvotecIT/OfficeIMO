@@ -227,7 +227,7 @@ public partial class PdfFontFamilyTests {
         PdfEmbeddedFontFamily originalFamily = CreateCallerCollisionFamily();
         var fonts = new OfficeFontFaceCollection()
             .Add(originalFamily.FamilyName, originalFamily.Regular)
-            .Add(originalFamily.FamilyName, originalFamily.Bold!, OfficeFontStyle.Bold);
+            .Add(originalFamily.FamilyName, originalFamily.Bold!, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         var original = new PdfCreateOptions { DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10) }
             .RenderingProfile(new OfficeRenderingProfile("profile-only-family", fonts));
         byte[] callerData = ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 300, ' ', 'A', 0x03A9);

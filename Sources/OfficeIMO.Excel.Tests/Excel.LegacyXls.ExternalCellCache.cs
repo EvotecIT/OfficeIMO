@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             });
             LegacyXlsImportReport report = workbook.CreateImportReport();
 
-            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(workbook.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(workbook.Diagnostics, diagnostic =>
                 diagnostic.Code == "xls-biff-feature-external-reference-unsupported"
                 && (diagnostic.RecordType == 0x0059 || diagnostic.RecordType == 0x005a));

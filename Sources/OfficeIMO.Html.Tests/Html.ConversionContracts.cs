@@ -26,7 +26,7 @@ public partial class Html {
             "OfficeIMO.Html.Tests",
             "HTML_TEST_OMISSION",
             "Source content was omitted.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             lossKind: OfficeConversionLossKind.Omission);
 
         var result = new HtmlTextConversionResult("<p>Body</p>", new[] { diagnostic });
@@ -41,7 +41,7 @@ public partial class Html {
             "OfficeIMO.Html.Tests",
             "HTML_TEST_FAILURE",
             "Conversion failed.",
-            HtmlDiagnosticSeverity.Error);
+            OfficeDiagnosticSeverity.Error);
 
         var result = new HtmlTextConversionResult("<p>Partial</p>", new[] { diagnostic });
 
@@ -60,7 +60,7 @@ public partial class Html {
             "OfficeIMO.Html.Tests",
             "HTML_TEST_OMISSION",
             "One source node was omitted.",
-            HtmlDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             lossKind: specifiedLoss);
 
         var result = new HtmlTextConversionResult("<p>Partial</p>", new[] { diagnostic });
@@ -79,7 +79,7 @@ public partial class Html {
             "OfficeIMO.Html.Tests",
             "HTML_ARTIFACT_OMISSION",
             "A source resource was omitted.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "asset:image",
             lossKind: OfficeConversionLossKind.Omission);
         var evidence = new HtmlCapabilityGalleryArtifactEvidence(
@@ -105,7 +105,7 @@ public partial class Html {
             "   ",
             " ",
             "Legacy diagnostic",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             lossKind: OfficeConversionLossKind.Approximation);
         var conversion = new HtmlTextConversionResult("<p>Partial</p>", new[] { diagnostic });
         var artifact = new HtmlCapabilityGalleryArtifactEvidence(

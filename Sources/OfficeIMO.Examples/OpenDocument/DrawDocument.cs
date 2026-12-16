@@ -35,7 +35,9 @@ internal static class DrawDocument {
         foreach (var mapping in report!.Mappings)
             Console.WriteLine($"{mapping.Feature}: {mapping.Status}");
         File.WriteAllText(Path.Combine(folderPath, "workflow.svg"),
-            OfficeDrawingSvgExporter.ToSvg(scene, 1, OfficeSvgSizeUnit.Point));
+            System.Text.Encoding.UTF8.GetString(scene.ToImage(new OfficeImageExportOptions {
+                Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point
+            }).Bytes));
         PdfDocument.Create().Compose(document => document.Page(pdfPage => pdfPage
             .Size(global::OfficeIMO.OfficeLength.Points(scene.Width), global::OfficeIMO.OfficeLength.Points(scene.Height)).Margin(global::OfficeIMO.OfficeLength.Points(0)).Content(content => content.Drawing(scene))))
             .Save(Path.Combine(folderPath, "workflow.pdf"));

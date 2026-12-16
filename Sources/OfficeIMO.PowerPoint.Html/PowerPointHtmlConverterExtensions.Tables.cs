@@ -71,7 +71,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                     ? loss.Message + " (" + loss.Count.ToString(CultureInfo.InvariantCulture) + " occurrences)"
                     : loss.Message;
                 diagnostics!.Add(new HtmlDiagnostic("OfficeIMO.PowerPoint.Html", "powerpoint-table-border-approximated", message,
-                    HtmlDiagnosticSeverity.Warning, source, lossKind: OfficeConversionLossKind.Approximation));
+                    OfficeDiagnosticSeverity.Warning, source, lossKind: OfficeConversionLossKind.Approximation));
             }
         }
     }
@@ -119,12 +119,12 @@ public static partial class PowerPointHtmlConverterExtensions {
                 _ => "solid"
             };
             double width = border.LineKind == OfficeBorderLineKind.Double
-                ? border.Width + border.DoubleLineSeparation : border.Width;
+                ? border.Width.ToPoints() + border.DoubleLineSeparation.ToPoints() : border.Width.ToPoints();
             AppendCss(css, "border-" + edge, FormatNumber(width) + "pt " + style + " " + border.Color.ToCssColor());
             if (border.DashStyle is OfficeStrokeDashStyle.DashDot or OfficeStrokeDashStyle.DashDotDot) {
                 ReportBorderLoss("Dash-dot table borders are approximated by CSS dashed borders.");
             }
-            if (border.LineKind == OfficeBorderLineKind.Double && Math.Abs(border.DoubleLineSeparation - 2D * border.Width) > .001D) {
+            if (border.LineKind == OfficeBorderLineKind.Double && Math.Abs(border.DoubleLineSeparation.ToPoints() - 2D * border.Width.ToPoints()) > .001D) {
                 ReportBorderLoss("Double table-border spacing is approximated by CSS double borders.");
             }
         }

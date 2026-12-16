@@ -26,7 +26,7 @@ public sealed class PstWriterTests {
             Assert.Contains(session.Folders, item => item.Name == "Deleted Items");
             Assert.Empty(session.EnumerateItems());
             Assert.DoesNotContain(session.Diagnostics,
-                item => item.Severity == EmailStoreDiagnosticSeverity.Error);
+                item => item.Severity == OfficeDiagnosticSeverity.Error);
             EmailStoreValidationReport validation = session.Validate(
                 new EmailStoreValidationOptions(
                     mode: EmailStoreValidationMode.Shallow,
@@ -107,7 +107,7 @@ public sealed class PstWriterTests {
 
             Assert.Contains(report.NativeDiagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_PST_WRITE_NAMED_PROPERTY_PLACEHOLDER" &&
-                diagnostic.Severity == EmailStoreDiagnosticSeverity.Warning);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()));
             MapiProperty property = Assert.Single(item.Document.MapiProperties,
@@ -208,7 +208,7 @@ public sealed class PstWriterTests {
                 Assert.Single(item.Document.MapiProperties,
                     property => property.PropertyId == 0x7001).Value));
             Assert.DoesNotContain(session.Diagnostics,
-                diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         } finally {
             TryDelete(path);
         }

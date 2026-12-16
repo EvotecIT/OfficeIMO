@@ -124,27 +124,27 @@ public sealed partial class OpmlDocument {
             foreach (XNode node in element.Nodes()) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (node is not XText text || string.IsNullOrWhiteSpace(text.Value)) continue;
-                diagnostics.Add(new OpmlDiagnostic("OPML014", OpmlDiagnosticSeverity.Error,
+                diagnostics.Add(new OpmlDiagnostic("OPML014", OfficeDiagnosticSeverity.Error,
                     $"The {element.Name.LocalName} element cannot contain direct text.", path));
                 break;
             }
         }
         void ValidateWebAddress(string? value, string path) {
             if (value == null || IsAbsoluteWebAddress(value)) return;
-            diagnostics.Add(new OpmlDiagnostic("OPML015", OpmlDiagnosticSeverity.Error,
+            diagnostics.Add(new OpmlDiagnostic("OPML015", OfficeDiagnosticSeverity.Error,
                 "The OPML field requires an absolute HTTP or HTTPS address.", path));
         }
         void ValidateOutlineFlag(OpmlOutline outline, string name, string path) {
             string? value = outline.GetAttribute(name);
             if (value == null || value == "true" || value == "false") return;
-            diagnostics.Add(new OpmlDiagnostic("OPML016", OpmlDiagnosticSeverity.Error,
+            diagnostics.Add(new OpmlDiagnostic("OPML016", OfficeDiagnosticSeverity.Error,
                 $"The OPML {name} field requires true or false.", path + "/@" + name));
         }
         XElement? root = _xml.Root;
         string declaredVersion = (string?)root?.Attribute("version") ?? string.Empty;
         OpmlVersion profile = declaredVersion == "2.0" ? OpmlVersion.Opml20 : OpmlVersion.Opml10;
         if (root == null || root.Name != "opml") {
-            diagnostics.Add(new OpmlDiagnostic("OPML003", OpmlDiagnosticSeverity.Error,
+            diagnostics.Add(new OpmlDiagnostic("OPML003", OfficeDiagnosticSeverity.Error,
                 "The document root must be opml in no namespace.", "/"));
         }
 
@@ -162,20 +162,20 @@ public sealed partial class OpmlDocument {
         if (headElements.Length == 1) ValidateElementOnlyText(headElements[0], "/opml/head");
         if (bodyElements.Length == 1) ValidateElementOnlyText(bodyElements[0], "/opml/body");
         if (headElements.Length != 1 || bodyElements.Length != 1) {
-            diagnostics.Add(new OpmlDiagnostic("OPML004", OpmlDiagnosticSeverity.Error,
+            diagnostics.Add(new OpmlDiagnostic("OPML004", OfficeDiagnosticSeverity.Error,
                 "An OPML document requires exactly one head and one body element.", "/opml"));
         } else {
             if (Array.IndexOf(rootChildren, headElements[0]) > Array.IndexOf(rootChildren, bodyElements[0])) {
-                diagnostics.Add(new OpmlDiagnostic("OPML005", OpmlDiagnosticSeverity.Error,
+                diagnostics.Add(new OpmlDiagnostic("OPML005", OfficeDiagnosticSeverity.Error,
                     "The OPML head element must precede the body element.", "/opml"));
             }
         }
 
         if (declaredVersion != "1.0" && declaredVersion != "1.1" && declaredVersion != "2.0") {
-            diagnostics.Add(new OpmlDiagnostic("OPML001", OpmlDiagnosticSeverity.Error,
+            diagnostics.Add(new OpmlDiagnostic("OPML001", OfficeDiagnosticSeverity.Error,
                 $"Unsupported OPML version '{declaredVersion}'.", "/opml/@version"));
         } else if (declaredVersion == "1.1") {
-            diagnostics.Add(new OpmlDiagnostic("OPML002", OpmlDiagnosticSeverity.Info,
+            diagnostics.Add(new OpmlDiagnostic("OPML002", OfficeDiagnosticSeverity.Information,
                 "OPML 1.1 is interpreted using the OPML 1.0 profile.", "/opml/@version"));
         }
 
@@ -187,12 +187,12 @@ public sealed partial class OpmlDocument {
                 int standardOrder = OpmlHead.GetStandardElementOrder(child.Name);
                 if (standardOrder < 0) continue;
                 if (!seenStandardElements.Add(child.Name.LocalName)) {
-                    diagnostics.Add(new OpmlDiagnostic("OPML007", OpmlDiagnosticSeverity.Error,
+                    diagnostics.Add(new OpmlDiagnostic("OPML007", OfficeDiagnosticSeverity.Error,
                         $"The standard head element '{child.Name.LocalName}' appears more than once.",
                         "/opml/head/" + child.Name.LocalName));
                 }
                 if (standardOrder < lastStandardOrder) {
-                    diagnostics.Add(new OpmlDiagnostic("OPML006", OpmlDiagnosticSeverity.Error,
+                    diagnostics.Add(new OpmlDiagnostic("OPML006", OfficeDiagnosticSeverity.Error,
                         $"The standard head element '{child.Name.LocalName}' is out of OPML schema order.",
                         "/opml/head/" + child.Name.LocalName));
                 } else {
@@ -213,7 +213,7 @@ public sealed partial class OpmlDocument {
                 break;
             }
             if (!hasDirectOutline) {
-                diagnostics.Add(new OpmlDiagnostic("OPML013", OpmlDiagnosticSeverity.Error,
+                diagnostics.Add(new OpmlDiagnostic("OPML013", OfficeDiagnosticSeverity.Error,
                     "The OPML body requires at least one direct outline child.", "/opml/body"));
             }
         }
@@ -227,7 +227,7 @@ public sealed partial class OpmlDocument {
             string path = $"/opml/body//outline[{++index}]";
             ValidateElementOnlyText(outline.Element, path);
             if (outline.Element.Attribute("text") == null) {
-                diagnostics.Add(new OpmlDiagnostic("OPML010", OpmlDiagnosticSeverity.Error,
+                diagnostics.Add(new OpmlDiagnostic("OPML010", OfficeDiagnosticSeverity.Error,
                     "Every outline requires a text attribute.", path));
             }
             bool isSubscription = string.Equals(outline.Type, "rss", StringComparison.OrdinalIgnoreCase);
@@ -236,11 +236,11 @@ public sealed partial class OpmlDocument {
             string? xmlUrl = outline.XmlUrl;
             string? url = outline.Url;
             if (isSubscription && string.IsNullOrWhiteSpace(xmlUrl)) {
-                diagnostics.Add(new OpmlDiagnostic("OPML011", OpmlDiagnosticSeverity.Error,
+                diagnostics.Add(new OpmlDiagnostic("OPML011", OfficeDiagnosticSeverity.Error,
                     "An rss subscription outline requires xmlUrl.", path));
             }
             if (isLinkOrInclude && string.IsNullOrWhiteSpace(url)) {
-                diagnostics.Add(new OpmlDiagnostic("OPML012", OpmlDiagnosticSeverity.Error,
+                diagnostics.Add(new OpmlDiagnostic("OPML012", OfficeDiagnosticSeverity.Error,
                     "A link/include outline requires url.", path));
             }
             if (!validateWebAddressesAndFlags) continue;

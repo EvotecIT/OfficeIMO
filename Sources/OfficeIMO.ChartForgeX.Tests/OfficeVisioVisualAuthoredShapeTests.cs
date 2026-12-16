@@ -57,8 +57,8 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.True(node.Italic);
         var link = Assert.Single(page.Connectors).TextStyle!;
         Assert.Equal(9, link.FontSize!.Value.ToPoints(), 5);
-        Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.UnderlineStyle);
-        Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.StrikethroughStyle);
+        Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Double, link.UnderlineStyle);
+        Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Double, link.StrikethroughStyle);
         Assert.False(link.Bold == true);
     }
 
@@ -236,7 +236,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
         Assert.Equal("api", diagnostic.EntityId);
         Assert.Equal("nodeShape", diagnostic.Feature);
-        Assert.Equal(OfficeVisioVisualDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
 
         options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
         var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));

@@ -67,7 +67,7 @@ internal static partial class XpsReaderAdapter {
             model.CapabilitiesUsed.Concat(new[] { "officeimo.reader.xps.pages.native" }), blocks.Values.ToArray(), tables.Values.ToArray(),
             pages, assets.Values.ToArray(), links.Values.ToArray());
         result.Diagnostics = model.Diagnostics.Select(d => new OfficeDocumentDiagnostic { Code = d.Code, Message = d.Message,
-            Source = d.Source, Category = OfficeDocumentDiagnosticCategory.Content, Severity = OfficeDocumentDiagnosticSeverity.Warning,
+            Source = d.Source, Category = OfficeDocumentDiagnosticCategory.Content, Severity = OfficeDiagnosticSeverity.Warning,
             IsRecoverable = d.IsRecoverable, Location = d.Location == null ? null : Map(d.Location) }).ToArray();
         if (chunks.Count > 0) chunks[0].Warnings = result.Diagnostics.Select(d => d.Message).ToArray();
         return result;

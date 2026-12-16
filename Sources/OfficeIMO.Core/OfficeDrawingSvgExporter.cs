@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Exports dependency-free OfficeIMO drawings to SVG for consumers that need a portable visual fallback.
 /// </summary>
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     internal static void AppendEmbeddedFonts(
         StringBuilder sb,
         OfficeFontFaceCollection fonts,
@@ -175,7 +175,7 @@ public static partial class OfficeDrawingSvgExporter {
                         throw new InvalidOperationException("Drawing contains an unsafe interactive link URI.");
                     }
                     sb.Append("<a").AppendAttribute("href", safeUri);
-                    if (link.AlternativeText != null) sb.AppendAttribute("aria-label", link.AlternativeText);
+                    if (link.AltText != null) sb.AppendAttribute("aria-label", link.AltText);
                     sb.Append("><rect x=\"").Append(Format(link.X))
                         .Append("\" y=\"").Append(Format(link.Y))
                         .Append("\" width=\"").Append(Format(link.Width))

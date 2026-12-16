@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     internal static bool HasHeicSignature(byte[] bytes, CancellationToken cancellationToken) =>

@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>Provider-owned cryptographic validation finding.</summary>
 public sealed class PdfSignatureCryptographicFinding {
     /// <summary>Creates a provider finding with a stable code and human-readable message.</summary>
-    public PdfSignatureCryptographicFinding(PdfDiagnosticSeverity severity, string code, string message) {
+    public PdfSignatureCryptographicFinding(OfficeDiagnosticSeverity severity, string code, string message) {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
         Severity = severity;
@@ -12,7 +12,7 @@ public sealed class PdfSignatureCryptographicFinding {
     }
 
     /// <summary>Finding severity.</summary>
-    public PdfDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Stable provider finding code.</summary>
     public string Code { get; }

@@ -13,8 +13,8 @@ public sealed class OfficeMarkupPowerPointConversionReport : OfficeConversionRep
             .Concat(Preflight.Findings.Select(static finding => new global::OfficeIMO.OfficeDiagnostic(
                 finding.Code,
                 finding.Severity switch {
-                    PowerPointDeckPreflightSeverity.Error => global::OfficeIMO.OfficeDiagnosticSeverity.Error,
-                    PowerPointDeckPreflightSeverity.Warning => global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => global::OfficeIMO.OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => global::OfficeIMO.OfficeDiagnosticSeverity.Warning,
                     _ => global::OfficeIMO.OfficeDiagnosticSeverity.Information
                 },
                 finding.Message,
@@ -47,7 +47,7 @@ public sealed class OfficeMarkupPowerPointConversionReport : OfficeConversionRep
     /// <summary>Raises markup loss first, then preflight findings, matching the order of the two evidence sources.</summary>
     protected override OfficeConversionException CreateLossException() {
         Markup.ThrowIfLoss();
-        Preflight.ThrowIfFindings(PowerPointDeckPreflightSeverity.Warning);
+        Preflight.ThrowIfFindings(OfficeDiagnosticSeverity.Warning);
         return base.CreateLossException();
     }
 
@@ -55,9 +55,9 @@ public sealed class OfficeMarkupPowerPointConversionReport : OfficeConversionRep
     public void RequireSuccess() => Markup.RequireSuccess();
 
 
-    private static OfficeConversionLossKind GetPreflightLossKind(PowerPointDeckPreflightSeverity severity) => severity switch {
-        PowerPointDeckPreflightSeverity.Error => OfficeConversionLossKind.Failure,
-        PowerPointDeckPreflightSeverity.Warning => OfficeConversionLossKind.Approximation,
+    private static OfficeConversionLossKind GetPreflightLossKind(OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
+        OfficeDiagnosticSeverity.Warning => OfficeConversionLossKind.Approximation,
         _ => OfficeConversionLossKind.None
     };
 

@@ -151,7 +151,7 @@ internal static partial class HtmlGeneratedContentResolver {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                     "A CSS quotes declaration could not be represented and used the default quote pairs.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     pseudoSource,
                     "quotes=" + (quoteValue.Length <= 256 ? quoteValue : quoteValue.Substring(0, 256)),
                     OfficeConversionLossKind.Approximation);
@@ -165,7 +165,7 @@ internal static partial class HtmlGeneratedContentResolver {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                 "A generated-content expression could not be represented and was omitted.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 pseudoSource,
                 detail.Length > 0 ? detail : expression,
                 OfficeConversionLossKind.Omission);
@@ -177,7 +177,7 @@ internal static partial class HtmlGeneratedContentResolver {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.CounterRepresentationLimitExceeded,
                 "A CSS counter representation exceeded the managed rendering budget and used a decimal fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 pseudoSource,
                 expression,
                 OfficeConversionLossKind.Approximation);
@@ -242,7 +242,7 @@ internal static partial class HtmlGeneratedContentResolver {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.GeneratedCounterUnsupported,
                 "A CSS counter declaration could not be represented and was ignored.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 property + "=" + value,
                 OfficeConversionLossKind.Omission);

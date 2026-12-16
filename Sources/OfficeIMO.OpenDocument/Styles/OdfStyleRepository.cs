@@ -109,7 +109,7 @@ public sealed partial class OdfStyleRepository {
         OdfStyle? current = style;
         while (current != null) {
             if (!visited.Add(current.Element)) {
-                _document.AddDiagnostic(new OdfDiagnostic("ODF203", OdfDiagnosticSeverity.Warning,
+                _document.AddDiagnostic(new OdfDiagnostic("ODF203", OfficeDiagnosticSeverity.Warning,
                     $"Style parent cycle detected at '{current.Name}'.", current.PartPath));
                 break;
             }

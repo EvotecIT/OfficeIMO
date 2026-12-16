@@ -129,7 +129,7 @@ public sealed class MsgMetadataRoundTripTests {
         Assert.Contains(oracle.Recipients, recipient => recipient.Type == global::MsgReader.Outlook.RecipientType.Room);
         Assert.Equal("reader@example.com", oracle.ReceivedBy.Email);
         Assert.Equal(new[] { "Customer", "Follow up" }, oracle.Categories);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -174,6 +174,6 @@ public sealed class MsgMetadataRoundTripTests {
         Assert.Equal(932, result.Document.OutlookCodePage);
         Assert.Equal("<p>日本</p>", result.Document.Body.Html);
         Assert.Equal("日本", result.Document.MapiProperties.Single(property => property.PropertyId == 0x66AB).Value);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 }

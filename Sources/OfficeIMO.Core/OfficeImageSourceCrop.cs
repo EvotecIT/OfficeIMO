@@ -1,9 +1,15 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
-/// Describes normalized source-image crop fractions from each image edge.
+/// Describes normalized source-image crop fractions from each image edge. This is the one crop model every format shares;
+/// <see langword="default"/> (also <see cref="None"/>) crops nothing.
 /// </summary>
 public readonly struct OfficeImageSourceCrop {
+    /// <summary>No crop: every edge fraction is zero. Same as <see langword="default"/>.</summary>
+    public static OfficeImageSourceCrop None => default;
+
     /// <summary>Smallest visible source ratio used when authored crop edges collapse the source area.</summary>
     public const double MinimumVisibleRatio = 0.001D;
 

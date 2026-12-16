@@ -10,8 +10,8 @@ namespace OfficeIMO.Tests {
                 .Add("Publisher fixture", ManagedTextShapingTestAssets.CreatePublisherMetricsFont(feature, script, positioning)));
 
         private static OfficeRichTextParagraph Paragraph(string text, double after = 0) => new OfficeRichTextParagraph(
-            new[] { new OfficeRichTextRun(text, 10, OfficeColor.Black, fontFamily: "Publisher fixture") },
-            margins: new OfficeTextPadding(0, 0, 0, after), lineHeightFactor: 1.19D) { UsesPublisherFontMetrics = true };
+            new[] { new OfficeRichTextRun(text, OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Publisher fixture") },
+            margins: new OfficeTextPadding(0, 0, 0, after), lineSpacing: OfficeLineSpacing.Multiple(1.19D)) { UsesPublisherFontMetrics = true };
 
         [Theory]
         [InlineData("dlig", "latn", false, 10D, 8D)]
@@ -69,7 +69,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void OrdinaryParagraphKeepsGenericGeometryWithTheSameScopedFont() {
-            var paragraph = new OfficeRichTextParagraph(Paragraph("A").Runs, lineHeightFactor: 1.19D);
+            var paragraph = new OfficeRichTextParagraph(Paragraph("A").Runs, lineSpacing: OfficeLineSpacing.Multiple(1.19D));
             var layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { paragraph }, 100, 100,
                 Canvas().CreateDrawingTextMetrics());
             OfficeRichTextLine line = Assert.Single(layout.Lines);
@@ -93,16 +93,14 @@ namespace OfficeIMO.Tests {
             Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0041", out var primaryRange));
             Assert.True(OfficeFontUnicodeRangeSet.TryParseCss("U+0042", out var fallbackRange));
             var fonts = new OfficeFontFaceCollection();
-            Assert.True(fonts.TryAdd("Primary", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false, 1400),
-                OfficeFontStyle.Regular, primaryRange));
-            Assert.True(fonts.TryAdd("Fallback", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false),
-                OfficeFontStyle.Regular, completeFallback ? OfficeFontUnicodeRangeSet.All : fallbackRange));
+            Assert.True(fonts.TryAdd("Primary", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false, 1400), OfficeFontFaceDescriptor.Regular, primaryRange));
+            Assert.True(fonts.TryAdd("Fallback", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false), OfficeFontFaceDescriptor.Regular, completeFallback ? OfficeFontUnicodeRangeSet.All : fallbackRange));
             fonts.AddFallbackFamily("Fallback");
             var canvas = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: fonts);
             var metrics = canvas.CreateDrawingTextMetrics();
             var paragraph = new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun("AB", 10, OfficeColor.Black, fontFamily: "Primary")
-            }, lineHeightFactor: 1.19D) { UsesPublisherFontMetrics = true };
+                new OfficeRichTextRun("AB", OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Primary")
+            }, lineSpacing: OfficeLineSpacing.Multiple(1.19D)) { UsesPublisherFontMetrics = true };
             var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => { });
             Assert.Empty(flow.Take(100, 16.99, metrics, default));
             Assert.Equal(0, flow.CharacterPosition); Assert.True(flow.HasRemaining);
@@ -123,10 +121,10 @@ namespace OfficeIMO.Tests {
         [InlineData(false)]
         [InlineData(true)]
         public void LabelTypingStyleAndScaledIntrinsicPlacementKeepResolvedGeometry(bool emptyBody) {
-            var run = new OfficeRichTextRun("B", emptyBody ? 10 : 20, OfficeColor.Red, fontFamily: "Publisher fixture");
-            var body = new[] { new OfficeRichTextRun(emptyBody ? "" : "A", emptyBody ? 20 : 10, OfficeColor.Black, fontFamily: "Publisher fixture") };
+            var run = new OfficeRichTextRun("B", OfficeLength.Points(emptyBody ? 10 : 20), OfficeColor.Red, fontFamily: "Publisher fixture");
+            var body = new[] { new OfficeRichTextRun(emptyBody ? "" : "A", OfficeLength.Points(emptyBody ? 20 : 10), OfficeColor.Black, fontFamily: "Publisher fixture") };
             var paragraph = new OfficeRichTextParagraph(body,
-                OfficeTextParagraphLabel.InBox(run, 0, 15), lineHeightFactor: 1.19D) { UsesPublisherFontMetrics = true };
+                OfficeTextParagraphLabel.InBox(run, 0, 15), lineSpacing: OfficeLineSpacing.Multiple(1.19D)) { UsesPublisherFontMetrics = true };
             var drawing = new OfficeDrawing(200, 100).AddRichTextParagraphs(new[] { paragraph },
                 0, 0, 200, 100, OfficeTextAreaAlignment.Center);
             var canvas = Canvas();

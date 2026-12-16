@@ -92,8 +92,8 @@ public sealed class PublisherGroupCanvasTests {
             new[] { new PublisherBlock(0x27, 0, 0, 0, 3) }));
         source.ObjectPages.Add(2, 1);
         string value = condensed ? "j\nj" : "j";
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, 36, OfficeColor.Black,
-            italic: true, underline: true, fontFamily: "Arial") }, lineHeight: condensed ? 18 : null);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, OfficeLength.Points(36), OfficeColor.Black,
+            italic: true, underline: true, fontFamily: "Arial") }, lineSpacing: condensed ? OfficeLineSpacing.Exact(OfficeLength.Points(18)) : null);
         var text = new PublisherQuillText();
         text.Stories.Add(3, new PublisherTextStory(3, value, new[] { paragraph }));
         double x = grouped ? 100 : 101;

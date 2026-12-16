@@ -238,9 +238,12 @@ public sealed class ExcelFormattingAuthoringTests {
         using var document = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme });
         var sheet = document.AddSheet("Chart colors");
         var translucent = OfficeColor.FromRgba(0x12, 0x34, 0x56, 0x80);
-        var series = new OfficeSeries("Color", new[] { 1D, 2D, 3D }, null, translucent,
-            new OfficeColor?[] { OfficeColor.Accent4, translucent, OfficeColor.Danger }, showMarkers: true,
-            markerOutlineColor: OfficeColor.Accent2);
+        var series = new OfficeSeries("Color", new[] { 1D, 2D, 3D }) {
+            Color = translucent,
+            PointColors = new OfficeColor?[] { OfficeColor.Accent4, translucent, OfficeColor.Danger },
+            ShowMarkers = true,
+            MarkerOutlineColor = OfficeColor.Accent2
+        };
         sheet.AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B", "C" }, new[] { series }));
         using var package = SpreadsheetDocument.Open(new MemoryStream(document.ToBytes()), false);
         C.LineChartSeries native = package.WorkbookPart!.WorksheetParts.Single(part => part.DrawingsPart != null).DrawingsPart!.ChartParts.Single()

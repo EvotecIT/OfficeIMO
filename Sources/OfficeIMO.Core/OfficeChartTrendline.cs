@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Describes a series trendline that chart renderers fit to the series values and draw over the plot.
@@ -62,17 +64,36 @@ public sealed class OfficeChartTrendline {
     // The native dash pattern read from a chart; only the static renderer draws it.
     internal OfficeStrokeDashStyle? DashStyle { get; private set; }
 
-    // Native forecasts, in category or x-value units, and the legend entry Office adds for the trendline.
-    internal double Forward { get; private set; }
-    internal double Backward { get; private set; }
+    private double _forward;
+    private double _backward;
+
+    /// <summary>How far the trendline is projected past the last point, in category or X-axis units. Must be zero or a finite positive value.</summary>
+    public double Forward {
+        get => _forward;
+        init => _forward = ValidateForecast(value, nameof(Forward));
+    }
+
+    /// <summary>How far the trendline is projected before the first point, in category or X-axis units. Must be zero or a finite positive value.</summary>
+    public double Backward {
+        get => _backward;
+        init => _backward = ValidateForecast(value, nameof(Backward));
+    }
+
+    // The legend entry Office adds for the trendline.
     internal string? LegendName { get; private set; }
 
     internal OfficeChartTrendline WithNativeDetails(double forward, double backward, string? legendName) {
         var copy = (OfficeChartTrendline)MemberwiseClone();
-        copy.Forward = IsFiniteForecast(forward) ? forward : 0D;
-        copy.Backward = IsFiniteForecast(backward) ? backward : 0D;
+        copy._forward = IsFiniteForecast(forward) ? forward : 0D;
+        copy._backward = IsFiniteForecast(backward) ? backward : 0D;
         copy.LegendName = string.IsNullOrWhiteSpace(legendName) ? null : legendName;
         return copy;
+    }
+
+    private static double ValidateForecast(double value, string name) {
+        if (double.IsNaN(value) || double.IsInfinity(value) || value < 0D)
+            throw new ArgumentOutOfRangeException(name, "Trendline forecasts must be zero or finite positive values.");
+        return value;
     }
 
     private static bool IsFiniteForecast(double value) => value > 0D && !double.IsNaN(value) && !double.IsInfinity(value);

@@ -28,7 +28,7 @@ OfficeIMO.PowerPoint is strongest when the output must stay editable and the wor
 | Semantic story families | Yes | Yes | Yes | Executive, chart, comparison, screenshot, appendix, architecture, and closing stories each have two editable compositions. |
 | Deck rhythm inspection | Yes, before rendering | Not applicable | Not applicable | Reports repeated kinds/variants, dense streaks, long sections, weak openings, and missing closings with stable codes. |
 | All 17 shared chart kinds | Yes | Yes | Yes | Clustered/stacked/100% column and bar, line and area variants, scatter, bubble, radar, pie, and doughnut use `OfficeChartType`. Bubble charts preserve X, Y, and size values in native chart XML and the embedded workbook. |
-| Categorical combo charts and secondary value axes | Yes | Yes | Yes | Per-series `RenderKind` and `OfficeChartAxisGroup` stay in native chart XML with cached values and embedded workbook data. |
+| Categorical combo charts and secondary value axes | Yes | Yes | Yes | Per-series `ChartType` and `OfficeChartAxisGroup` stay in native chart XML with cached values and embedded workbook data. |
 | Chart accessibility and data summary | Yes | Yes | Yes | Native alt text can include a deterministic data summary; `SaveDataSummary(...)` writes a UTF-8 sidecar. |
 | Other chart XML already present in a deck | Limited edit surface | Yes | Snapshot/export support varies | Inspect and test the concrete family before promising mutation parity. Charts with formatting the renderer cannot draw exactly are skipped by default; `ChartRendering.Fidelity = OfficeChartFidelity.BestEffort` draws the closest approximation and reports `chart-approximation`. |
 | Themes, masters, layouts, placeholders | Inspect, select, copy from `.pptx`/`.potx`, and map by semantic name | Yes | Inherited content is included where supported | Template inventory includes brand tokens, footer content, assets, and safe areas. |
@@ -49,6 +49,7 @@ OfficeIMO.PowerPoint is strongest when the output must stay editable and the wor
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.PowerPoint;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("deck.pptx");
@@ -57,7 +58,7 @@ PowerPointDeckPreflightReport report = presentation.InspectPreflight();
 report.SaveJson("deck.preflight.json");
 
 var options = new PowerPointDeckPreflightOptions {
-    FailureSeverity = PowerPointDeckPreflightSeverity.Error
+    FailureSeverity = OfficeDiagnosticSeverity.Error
 };
 presentation.InspectPreflight(options).ThrowIfFindings(options.FailureSeverity);
 ```

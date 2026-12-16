@@ -16,7 +16,7 @@ public sealed partial class VCardDocument {
         if (IsValidDateProperty(property, version)) return;
         issues.Add(Issue("VCARD_DATE_VALUE_INVALID",
             property.Name + " does not contain a value allowed by this vCard version.",
-            ContentLineValidationSeverity.Error, card, property.Name));
+            OfficeDiagnosticSeverity.Error, card, property.Name));
     }
 
     private static void ValidateRevisionProperties(ContentLineComponent card, VCardVersion version,
@@ -25,7 +25,7 @@ public sealed partial class VCardDocument {
             if (IsValidRevisionProperty(revision, version)) continue;
             issues.Add(Issue("VCARD_REV_VALUE_INVALID",
                 "REV does not contain a timestamp allowed by this vCard version.",
-                ContentLineValidationSeverity.Error, card, revision.Name));
+                OfficeDiagnosticSeverity.Error, card, revision.Name));
         }
     }
 

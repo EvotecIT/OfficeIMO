@@ -57,7 +57,7 @@ public sealed partial class PdfEmbeddedFontFamily {
         string text,
         out PdfEmbeddedFontFamily? selected) {
         selected = null;
-        if (!collection.TryResolveFaceForText(text, familyName, descriptor, out OfficeFontFace? face)) return false;
+        if (!collection.TryResolveFaceForText(text, familyName, out OfficeFontFace? face, descriptor)) return false;
         if (face == null) return false;
         lock (SelectedSystemFacesLock) {
             if (SelectedSystemFaces.TryGetValue(face, out selected)) return true;

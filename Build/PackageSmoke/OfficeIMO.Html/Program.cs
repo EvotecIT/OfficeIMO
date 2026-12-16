@@ -40,9 +40,9 @@ _ = new HtmlCapabilityGalleryManifest(
 
 WordHtmlExportOptions word = WordHtmlExportOptions.CreateDocumentRoundTripProfile();
 word.DocumentOutput = output.Clone();
-ExcelHtmlExportOptions excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
+ExcelHtmlExportOptions excel = new ExcelHtmlExportOptions { ExportProfile = ExcelHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report };
 excel.DocumentOutput = output.Clone();
-PowerPointHtmlExportOptions powerPoint = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report };
+PowerPointHtmlExportOptions powerPoint = new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report };
 powerPoint.DocumentOutput = output.Clone();
 RtfHtmlExportOptions rtf = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview };
 rtf.DocumentOutput = output.Clone();
@@ -109,7 +109,7 @@ HtmlRenderRequest imageRequest = HtmlRenderRequest.Create(
 HtmlRenderResult retained = HtmlRenderEngine.Execute(conversion, imageRequest);
 retained = retained.WithAdditionalDiagnostics(new[] {
     new HtmlDiagnostic("PackageSmoke", "RetainedBoundary", "Packed retained-result evidence",
-        HtmlDiagnosticSeverity.Info, "package-smoke.html")
+        OfficeDiagnosticSeverity.Information, "package-smoke.html")
 });
 HtmlRenderSurface retainedSurface = retained.GetSurface(0);
 if (retained.Surfaces.Count != 1 || retained.OutputSurfaces.Count != 1 ||

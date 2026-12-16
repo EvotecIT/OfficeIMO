@@ -53,7 +53,7 @@ public sealed class AsciiDocProcessorOptions {
 public sealed class AsciiDocProcessingDiagnostic {
     internal AsciiDocProcessingDiagnostic(
         string code,
-        AsciiDocDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string message,
         string? sourceName,
         int line) {
@@ -68,7 +68,7 @@ public sealed class AsciiDocProcessingDiagnostic {
     public string Code { get; }
 
     /// <summary>Severity.</summary>
-    public AsciiDocDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Message.</summary>
     public string Message { get; }
@@ -116,5 +116,5 @@ public sealed class AsciiDocProcessingResult {
     public IReadOnlyList<AsciiDocProcessingDiagnostic> Diagnostics { get; }
 
     /// <summary>True when a processing error occurred.</summary>
-    public bool HasErrors => Diagnostics.Any(static diagnostic => diagnostic.Severity == AsciiDocDiagnosticSeverity.Error);
+    public bool HasErrors => Diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 }

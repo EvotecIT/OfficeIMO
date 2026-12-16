@@ -12,7 +12,7 @@ public partial class HtmlWordGapClosure {
         OfficeRasterImage png = VisualBaselineTestSupport.DecodePng(pngBytes, "Word background proof is not a valid PNG.");
         options.Format = OfficeImageExportFormat.Svg;
         string svg = System.Text.Encoding.UTF8.GetString(document.ToImage(options).Bytes);
-        bool decoded = OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported);
+        bool decoded = OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported);
         string? evidence = Environment.GetEnvironmentVariable("OFFICEIMO_HTML_LAYOUT_EVIDENCE_DIR");
         if (!string.IsNullOrWhiteSpace(evidence)) {
             Directory.CreateDirectory(evidence);

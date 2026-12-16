@@ -21,7 +21,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
             Assert.Equal("•", paragraph.Label!.Run.Text);
             OfficeRichTextRun run = Assert.Single(paragraph.Runs);
             Assert.Equal("Replacement", run.Text);
-            Assert.Equal(18, run.FontSize);
+            Assert.Equal(18, run.FontSize.ToPoints());
             XElement svg = XElement.Parse(candidate.Pages[0].ToSvgText());
             XElement[] painted = svg.Descendants().Where(e => e.Name.LocalName == "text" && !string.IsNullOrWhiteSpace(e.Value)).ToArray();
             Assert.Equal(new[] { "•", "Replacement" }, painted.Select(e => e.Value));
@@ -64,10 +64,10 @@ public sealed class VisioTextInheritanceBoundaryTests {
                 .Select(id => $"<StyleSheet ID='{id}' TextStyle='{id + 1}'/>")) : ""));
         string source = Encoding.UTF8.GetString(document.ToVdx().Value);
         foreach (VisioDocument candidate in Candidates(document)) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var resolver = new VisioNativeTextStyleResolver(candidate, default, diagnostics, "test");
             VisioRichTextProjection projection = VisioRichTextProjection.Create(candidate.Pages[0], candidate.Pages[0].Shapes[0], 72, default, resolver)!;
-            Assert.Equal(12, Assert.Single(projection.Runs).FontSize, 8);
+            Assert.Equal(12, Assert.Single(projection.Runs).FontSize.ToPoints(), 8);
             Assert.Single(diagnostics, d => d.Code == VisioNativeTextStyleResolver.DiagnosticCode);
             foreach (OfficeImageExportFormat format in new[] { OfficeImageExportFormat.Svg, OfficeImageExportFormat.Png }) {
                 OfficeImageExportResult result = candidate.Pages[0].ToImage(new VisioImageExportOptions { Format = format, Supersampling = 1 });
@@ -87,7 +87,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
             VisioDocument document = sectionDeleted ? WithSectionDeletion(original) : original;
             foreach (VisioDocument candidate in sectionDeleted ? new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) } : Candidates(document)) {
                 OfficeRichTextRun run = Assert.Single(VisioRichTextProjection.Create(candidate.Pages[0], candidate.Pages[0].Shapes[0], 72, default)!.Runs);
-                Assert.Equal(10, run.FontSize);
+                Assert.Equal(10, run.FontSize.ToPoints());
                 Assert.Equal(OfficeColor.FromRgb(17, 24, 39), run.Color);
             }
             if (sectionDeleted) {
@@ -139,8 +139,8 @@ public sealed class VisioTextInheritanceBoundaryTests {
                 ? VisioRichTextProjection.Create(page, Assert.Single(page.Connectors), 72, default)
                 : VisioRichTextProjection.Create(page, Assert.Single(page.Shapes), 72, default));
             if (unsupportedParagraph) Assert.Empty(projection.Paragraphs);
-            else Assert.Equal(character ? OfficeTextAlignment.Right : OfficeTextAlignment.Center, Assert.Single(projection.Paragraphs).Alignment);
-            Assert.Equal(character ? connector ? 9D : 10D : 18D, Assert.Single(projection.Runs).FontSize, 8);
+            else Assert.Equal(character ? OfficeAlignment.Right : OfficeAlignment.Center, Assert.Single(projection.Paragraphs).Alignment);
+            Assert.Equal(character ? connector ? 9D : 10D : 18D, Assert.Single(projection.Runs).FontSize.ToPoints(), 8);
             if (character) Assert.DoesNotContain("Deleted cached font", Assert.Single(projection.Runs).FontFamily);
             XElement painted = Assert.Single(XElement.Parse(page.ToSvgText()).Descendants(), e => e.Name.LocalName == "text");
             double points = double.Parse((string)painted.Attribute("font-size")!, System.Globalization.CultureInfo.InvariantCulture) * 72 / 96;
@@ -185,10 +185,10 @@ public sealed class VisioTextInheritanceBoundaryTests {
             new XElement(Native + "Cell", new XAttribute("N", "Size"), new XAttribute("F", "UNSUPPORTED()")))));
         string source = style.ToString();
         foreach (VisioDocument candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var resolver = new VisioNativeTextStyleResolver(candidate, default, diagnostics);
             OfficeRichTextRun run = Assert.Single(VisioRichTextProjection.Create(candidate.Pages[0], candidate.Pages[0].Shapes[0], 72, default, resolver)!.Runs);
-            Assert.Equal(18, run.FontSize, 8);
+            Assert.Equal(18, run.FontSize.ToPoints(), 8);
             Assert.Equal(OfficeColor.FromRgb(17, 24, 39), run.Color);
             Assert.DoesNotContain("themed", run.FontFamily.ToLowerInvariant());
             Assert.Contains(diagnostics, d => d.Message.Contains("theme"));

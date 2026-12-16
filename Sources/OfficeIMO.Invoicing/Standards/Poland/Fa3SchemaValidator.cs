@@ -44,7 +44,7 @@ public sealed class Fa3SchemaValidator {
             if (document.Root?.Name != XName.Get("Faktura", Fa3InvoiceReader.NamespaceUri))
                 return Invalid("FA3-ROOT", "Expected the pinned FA(3) Faktura namespace.", snapshot.Length, hash);
             var diagnostics = InvoiceSchemaValidation.ValidateDocument(snapshot, _bundle.CreateSchemas(), cancellationToken);
-            return new Fa3SchemaValidationResult(diagnostics.Any(item => item.Severity == InvoiceDiagnosticSeverity.Error)
+            return new Fa3SchemaValidationResult(diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error)
                 ? InvoiceValidationStatus.Invalid : InvoiceValidationStatus.Passed, diagnostics.AsReadOnly(), snapshot.Length, hash);
         } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
             return Invalid("FA3-INPUT", exception.Message, snapshot.Length, hash);

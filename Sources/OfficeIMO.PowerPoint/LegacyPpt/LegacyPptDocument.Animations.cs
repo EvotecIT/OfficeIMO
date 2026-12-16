@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (containers.Length == 0) return null;
             if (containers.Length != 1) {
                 AddDiagnostic("ppt-animation-duplicate",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A shape contains multiple classic animation containers; they remain preserve-only.",
                     shapeContainer.Offset);
                 return null;
@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 record.Type == RecordSound);
             if (soundOverrideCount > 0) {
                 AddDiagnostic("ppt-animation-sound-override",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     soundOverrideCount == 1
                         ? "A classic animation contains an inline sound override; its atom and sound remain preservation-only."
                         : "A classic animation contains multiple inline sound overrides and remains preservation-only.",
@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || atoms.Length != 1 || atoms[0].Version != 1
                 || atoms[0].Instance != 0 || atoms[0].PayloadLength != 28) {
                 AddDiagnostic("ppt-animation-atom",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A classic animation container or atom has an invalid record header and remains preserve-only.",
                     container.Offset);
                 return null;
@@ -51,14 +51,14 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             uint flags = atom.ReadUInt32(4);
             if (!HasValidTwoBitFlags(flags)) {
                 AddDiagnostic("ppt-animation-flags",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A classic animation uses an undefined two-bit flag value and remains preserve-only.",
                     atom.Offset);
                 return null;
             }
             if (options.ReportUnsupportedContent && (flags & 0xFFFF0000U) != 0) {
                 AddDiagnostic("ppt-animation-reserved",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A classic animation has nonzero reserved flags; the raw bits remain preserved.",
                     atom.Offset);
             }
@@ -73,7 +73,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             ushort rawUnused = atom.ReadUInt16(26);
             if (options.ReportUnsupportedContent && rawUnused != 0) {
                 AddDiagnostic("ppt-animation-unused",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A classic animation has nonzero reserved trailing bytes; they remain preserved.",
                     atom.Offset);
             }
@@ -84,7 +84,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || afterValue > (byte)LegacyPptAnimationAfterEffect.HideImmediately
                 || textBuildValue > (byte)LegacyPptTextBuildSubEffect.ByCharacter) {
                 AddDiagnostic("ppt-animation-value",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A classic animation contains an invalid trigger, order, build, effect, direction, or after-effect value and remains preserve-only.",
                     atom.Offset);
                 return null;

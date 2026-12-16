@@ -125,6 +125,7 @@ section.SaveAsHtml("Planning-visual.html", new OneNoteHtmlExportOptions {
 ### C#
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.OneNote;
 

@@ -55,8 +55,8 @@ public sealed partial class OfficeWorkflowRunner {
             foreach (var diagnostic in recognition.Diagnostics) {
                 diagnostics.Add(WorkflowDiagnostics.Create(diagnostic.Code, diagnostic.Message,
                     diagnostic.Severity switch {
-                        OfficeDocumentDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                        OfficeDocumentDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                         _ => OfficeDiagnosticSeverity.Information
                     }, stage: "recognize-image"));
             }

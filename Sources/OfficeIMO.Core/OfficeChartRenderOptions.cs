@@ -1,14 +1,15 @@
 namespace OfficeIMO;
 
 /// <summary>
-/// How native Word, Excel and PowerPoint charts are drawn by image and PDF exports.
+/// How charts are drawn by the shared chart renderer, image exports and PDF exports.
 /// </summary>
 /// <remarks>
 /// Every export reports a chart it skips with an <c>unsupported-chart</c> warning
-/// (<see cref="OfficeDiagnosticCodes.UnsupportedChart"/>; Word PDF and page images use
-/// <c>native-body-chart-unsupported</c>) and each approximation with a <c>chart-approximation</c>
-/// warning (<see cref="OfficeDiagnosticCodes.ChartApproximation"/>). Formatting that every fidelity draws
-/// as an approximation, such as a number format drawn as General, is also reported as <c>chart-approximation</c>.
+/// (<see cref="OfficeDiagnosticCodes.UnsupportedChart"/>), a chart it draws as a flat picture with a
+/// <c>chart-flattened</c> warning (<see cref="OfficeDiagnosticCodes.ChartFlattened"/>) and each approximation with a
+/// <c>chart-approximation</c> warning (<see cref="OfficeDiagnosticCodes.ChartApproximation"/>). The source format is in
+/// <see cref="OfficeDiagnostic.Format"/>. Formatting that every fidelity draws as an approximation, such as a number
+/// format drawn as General, is also reported as <c>chart-approximation</c>.
 /// </remarks>
 public sealed class OfficeChartRenderOptions {
     /// <summary>
@@ -17,8 +18,29 @@ public sealed class OfficeChartRenderOptions {
     /// </summary>
     public OfficeChartFidelity Fidelity { get; set; } = OfficeChartFidelity.Strict;
 
+    /// <summary>
+    /// Style that replaces each chart's own style, or null to draw every chart with the style read from its source.
+    /// </summary>
+    public OfficeChartStyle? Style { get; set; }
+
+    /// <summary>
+    /// Layout that replaces each chart's own layout, or null to draw every chart with the layout read from its source.
+    /// </summary>
+    public OfficeChartLayout? Layout { get; set; }
+
+    /// <summary>
+    /// Whether a chart smaller than 240 by 150 points is drawn on a canvas of at least that size so its labels stay
+    /// legible. The default is <see langword="true"/>; exports that must keep the source frame size turn it off.
+    /// </summary>
+    public bool ExpandToMinimumCanvas { get; set; } = true;
+
     /// <summary>Creates an independent copy of these settings.</summary>
-    public OfficeChartRenderOptions Clone() => new() { Fidelity = Fidelity };
+    public OfficeChartRenderOptions Clone() => new() {
+        Fidelity = Fidelity,
+        Style = Style,
+        Layout = Layout,
+        ExpandToMinimumCanvas = ExpandToMinimumCanvas
+    };
 
     internal void Validate() {
         if (!Enum.IsDefined(typeof(OfficeChartFidelity), Fidelity))

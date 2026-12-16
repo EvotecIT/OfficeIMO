@@ -12,7 +12,7 @@ public sealed partial class PdfCreateOptions {
             "Font '" + fontName + "' embeds " + streamBytes.ToString(CultureInfo.InvariantCulture) +
             " font-stream bytes (" + fontFileBytes.ToString(CultureInfo.InvariantCulture) +
             " before compression; " + originalBytes.ToString(CultureInfo.InvariantCulture) + " source bytes).",
-            PdfConversionWarningSeverity.Information,
+            OfficeDiagnosticSeverity.Information,
             details: new Dictionary<string, string> {
                 ["fontName"] = fontName,
                 ["format"] = format,

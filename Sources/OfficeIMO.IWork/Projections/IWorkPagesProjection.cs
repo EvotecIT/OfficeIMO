@@ -188,7 +188,7 @@ internal static partial class IWorkPagesReader {
         IWorkObjectIndex index = source.Index;
         IWorkArchiveRecord? document = index.UniqueOfType(DocumentArchive, out bool duplicateDocument);
         if (document == null) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 duplicateDocument ? "IWORK_PAGES_DOCUMENT_DUPLICATE" : "IWORK_PAGES_DOCUMENT_MISSING",
                 duplicateDocument
                     ? "More than one Pages document root was found; editable reconstruction is unavailable."
@@ -204,7 +204,7 @@ internal static partial class IWorkPagesReader {
             documentMessage = index.Message(document);
         } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
             references.Declarations.Record(document, "$", null);
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_DOCUMENT_MALFORMED",
                 "The Pages document root is malformed; editable reconstruction is unavailable.",
                 document.EntryPath, document.Identifier));
@@ -216,7 +216,7 @@ internal static partial class IWorkPagesReader {
         IWorkPageLayout? pageLayout = ReadPageLayout(documentMessage, out bool pageLayoutComplete);
         if (!pageLayoutComplete) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_LAYOUT_UNSUPPORTED",
                 "The Pages document declares invalid page-layout metadata; editable reconstruction is incomplete.",
                 document.EntryPath, document.Identifier));
@@ -226,12 +226,12 @@ internal static partial class IWorkPagesReader {
         IWorkArchiveRecord? body = references.ReadOne(document, documentMessage, 4, allowedType: type => type == TextStorageArchive);
         if (!bodyReferenceComplete || body == null || body.MessageType != TextStorageArchive) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_BODY_MISSING",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_PAGES_BODY_MISSING",
                 "The Pages document root does not reference exactly one supported body text storage.", document.EntryPath, document.Identifier));
         } else {
             if (!TryReadMessage(index, body, references, out _)) {
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_PAGES_BODY_MALFORMED",
                     "The Pages body text storage is malformed; editable reconstruction is incomplete.",
                     body.EntryPath, body.Identifier));
@@ -251,7 +251,7 @@ internal static partial class IWorkPagesReader {
             out bool drawableGraphComplete, bodyContent);
         if (!drawableGraphComplete) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                 "The Pages drawable graph is malformed or contains unresolved references; editable reconstruction is incomplete.",
                 document.EntryPath, document.Identifier));
@@ -261,7 +261,7 @@ internal static partial class IWorkPagesReader {
                      .Where(record => record.MessageType == ShapeInfoArchive)) {
             if (!TryReadMessage(index, shape, references, out IWorkWireMessage shapeMessage)) {
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                     "A Pages drawable record is malformed; editable reconstruction is incomplete.",
                     shape.EntryPath, shape.Identifier));
@@ -287,7 +287,7 @@ internal static partial class IWorkPagesReader {
                 || shapeMessage.HasField(2) && (field2Storage == null || field2Storage.MessageType != TextStorageArchive)) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                         "A Pages drawable contains an unresolved or ambiguous text-storage reference; editable reconstruction is incomplete.",
                         shape.EntryPath, shape.Identifier));
@@ -297,7 +297,7 @@ internal static partial class IWorkPagesReader {
             if (storage == null) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                         "A Pages shape has no supported text storage; editable reconstruction is incomplete.",
                         shape.EntryPath, shape.Identifier));
@@ -326,7 +326,7 @@ internal static partial class IWorkPagesReader {
             if (!drawableComplete) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                         "A Pages drawable contains malformed geometry; editable reconstruction is incomplete.",
                         shape.EntryPath, shape.Identifier));
@@ -345,7 +345,7 @@ internal static partial class IWorkPagesReader {
             if (!metadataComplete) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                         "A Pages drawable contains invalid text metadata; editable reconstruction is incomplete.",
                         shape.EntryPath, shape.Identifier));
@@ -357,7 +357,7 @@ internal static partial class IWorkPagesReader {
                 projectionBudget, references, out bool layoutComplete);
             if (!layoutComplete) {
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_PAGES_TEXT_FRAME_UNSUPPORTED",
                     "A Pages text box declares unsupported or unreadable text-frame formatting.",
                     shape.EntryPath, shape.Identifier));
@@ -365,7 +365,7 @@ internal static partial class IWorkPagesReader {
             if (!geometryComplete || !IWorkDrawingReader.HasPositiveSize(geometry)) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                         "A Pages drawable contains malformed geometry; editable reconstruction is incomplete.",
                         shape.EntryPath, shape.Identifier));
@@ -383,7 +383,7 @@ internal static partial class IWorkPagesReader {
             omittedUnits.Add(new IWorkObjectIdentity(unsupportedDrawable));
             supportsEditableReconstruction = false;
             if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_DRAWABLE_UNSUPPORTED"))
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_DRAWABLE_UNSUPPORTED",
                 $"Pages drawable type {unsupportedDrawable.MessageType} is preserved but cannot be reconstructed; editable reconstruction is incomplete.",
                 unsupportedDrawable.EntryPath, unsupportedDrawable.Identifier));
@@ -396,7 +396,7 @@ internal static partial class IWorkPagesReader {
                     projectionBudget, out bool imageComplete);
                 if (!imageComplete || image == null) {
                     supportsEditableReconstruction = false;
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_IMAGE_UNSUPPORTED",
                         "A Pages document image could not be resolved completely; editable reconstruction is incomplete.",
                         drawable.EntryPath, drawable.Identifier));
@@ -435,7 +435,7 @@ internal static partial class IWorkPagesReader {
             paragraph.BreakKind == IWorkParagraphBreakKind.Section) + 1;
         if (sections.Count > 0 && bodySectionCount != sections.Count) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_SECTION_UNSUPPORTED",
                 "Pages body section boundaries do not match the section table; editable reconstruction is incomplete.",
                 body?.EntryPath, body?.Identifier));
@@ -500,7 +500,7 @@ internal static partial class IWorkPagesReader {
             || totalSectionTableFields != declaredSectionCount
             || declaredSectionCount > maximumSectionCount) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_SECTION_UNSUPPORTED",
                 "The Pages section table is malformed; editable reconstruction is incomplete.",
                 body.EntryPath, body.Identifier));
@@ -513,7 +513,7 @@ internal static partial class IWorkPagesReader {
             sectionTable = bodyMessage.ParseNestedMessage(sectionTableBytes!);
         } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_SECTION_UNSUPPORTED",
                 "The Pages section table is malformed; editable reconstruction is incomplete.",
                 body.EntryPath, body.Identifier));
@@ -527,7 +527,7 @@ internal static partial class IWorkPagesReader {
             references.Declarations.Record(body, "17/1", sectionTable.FieldCount(1),
                 IWorkSourceDeclarationIssueKind.RejectedMessageSet);
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_SECTION_UNSUPPORTED",
                 "The Pages section table is malformed; editable reconstruction is incomplete.",
                 body.EntryPath, body.Identifier));
@@ -548,7 +548,7 @@ internal static partial class IWorkPagesReader {
                 || referencedSections[0].MessageType != SectionArchive) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_SECTION_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_SECTION_UNSUPPORTED",
                         "The Pages section table contains an unresolved or unsupported section; editable reconstruction is incomplete.",
                         body.EntryPath, body.Identifier));
@@ -559,7 +559,7 @@ internal static partial class IWorkPagesReader {
             IWorkArchiveRecord section = referencedSections[0];
             if (!TryReadMessage(index, section, references, out IWorkWireMessage sectionMessage)) {
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_PAGES_SECTION_UNSUPPORTED",
                     "A Pages section record is malformed; editable reconstruction is incomplete.",
                     section.EntryPath, section.Identifier));
@@ -601,7 +601,7 @@ internal static partial class IWorkPagesReader {
                     || archive == null || archive.MessageType != HeadersFootersArchive) {
                     supportsEditableReconstruction = false;
                     if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED")) {
-                        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED",
                             "A Pages section contains an unresolved or unsupported header/footer archive; editable reconstruction is incomplete.",
                             section.EntryPath, section.Identifier));
@@ -610,7 +610,7 @@ internal static partial class IWorkPagesReader {
                 }
                 if (!TryReadMessage(index, archive, references, out IWorkWireMessage archiveMessage)) {
                     supportsEditableReconstruction = false;
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED",
                         "A Pages header/footer archive is malformed; editable reconstruction is incomplete.",
                         archive.EntryPath, archive.Identifier));
@@ -642,7 +642,7 @@ internal static partial class IWorkPagesReader {
             resolvedPositions: storagePositions);
         if (unresolvedStorageCount > 0) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED",
                 "A Pages header or footer contains an unresolved text reference; editable reconstruction is incomplete.",
                 archive.EntryPath, archive.Identifier));
@@ -653,7 +653,7 @@ internal static partial class IWorkPagesReader {
             if (storage.MessageType != TextStorageArchive) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED",
                         "A Pages header or footer references an unsupported text object; editable reconstruction is incomplete.",
                         archive.EntryPath, archive.Identifier));
@@ -664,7 +664,7 @@ internal static partial class IWorkPagesReader {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic =>
                         diagnostic.Code == "IWORK_PAGES_HEADER_FOOTER_DUPLICATE")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_PAGES_HEADER_FOOTER_DUPLICATE",
                         "A Pages header or footer repeats the same text storage; editable reconstruction is incomplete.",
                         archive.EntryPath, archive.Identifier));
@@ -714,7 +714,7 @@ internal static partial class IWorkPagesReader {
         IWorkTextContent? content = null) {
         supportsEditableReconstruction = false;
         if (!incompleteTextStorages.Add(storage.Identifier)) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_PAGES_TEXT_UNSUPPORTED",
             IWorkTextDiagnostics.Describe(content) + " Complete editable reconstruction is unavailable.",
             storage.EntryPath, storage.Identifier));

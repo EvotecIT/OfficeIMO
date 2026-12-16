@@ -371,14 +371,14 @@ public sealed class HtmlEpubImageExportTests {
                 IncludeResourceData = true
             });
         var options = new EpubImageExportOptions {
-            Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
             book.ToImages(options));
 
         Assert.Contains(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             diagnostic =>
                 diagnostic.Code == "EPUB_IMAGE_EPUB_RESOURCE_MISSING" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -394,12 +394,12 @@ public sealed class HtmlEpubImageExportTests {
                 IncludeRawHtml = true,
                 IncludeResourceData = true
             });
-        var options = new EpubImageExportOptions {
-            Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
-        };
+        var options = new EpubImageExportOptions();
 
         OfficeImageExportResult result = Assert.Single(
             book.ToImages(options));
+        Assert.DoesNotContain(result.Diagnostics, diagnostic =>
+            diagnostic.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure);
 
         Assert.Contains(
             result.Diagnostics,
@@ -419,14 +419,14 @@ public sealed class HtmlEpubImageExportTests {
                 MaxTotalRawHtmlBytes = 1
             });
         var options = new EpubImageExportOptions {
-            Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
             book.ToImages(options));
 
         Assert.Contains(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             diagnostic =>
                 diagnostic.Code == "EPUB_IMAGE_EPUB_CHAPTER_RAW_HTML_TOTAL_LIMIT" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);

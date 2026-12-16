@@ -1277,10 +1277,10 @@ namespace OfficeIMO.Tests {
             secondImage[secondImage.Length - 12] ^= 0x01;
             using PowerPointDocument presentation = PowerPointDocument.Create();
             using var firstStream = new MemoryStream(firstImage);
-            PowerPointImage picture = presentation.AddSlide().AddImage(firstStream, OfficeIMO.Drawing.OfficeImageFormat.Png);
+            PowerPointImage picture = presentation.AddSlide().AddImage(firstStream, OfficeIMO.OfficeImageFormat.Png);
             string baseline = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
 
-            using (var secondStream = new MemoryStream(secondImage)) picture.UpdateImage(secondStream, OfficeIMO.Drawing.OfficeImageFormat.Png);
+            using (var secondStream = new MemoryStream(secondImage)) picture.UpdateImage(secondStream, OfficeIMO.OfficeImageFormat.Png);
             string contentChanged = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
             picture.Crop(10, 0, 0, 0);
             string cropChanged = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
@@ -1299,7 +1299,7 @@ namespace OfficeIMO.Tests {
             shape.Rotation = 22.5D;
             shape.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.25D);
             using var imageStream = new MemoryStream(imageBytes);
-            PowerPointImage picture = slide.AddImage(imageStream, OfficeIMO.Drawing.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(10.5D), OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(40.75D), OfficeIMO.OfficeLength.Points(30.5D));
+            PowerPointImage picture = slide.AddImage(imageStream, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(10.5D), OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(40.75D), OfficeIMO.OfficeLength.Points(30.5D));
             picture.Crop(10, 5, 0, 0);
 
             CultureInfo previousCulture = CultureInfo.CurrentCulture;

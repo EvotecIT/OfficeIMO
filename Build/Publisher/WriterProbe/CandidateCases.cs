@@ -80,7 +80,7 @@ internal static class CandidateCases {
         if (kind == "shared-image-pages") return CandidateImagePages.Create(ReadImage(value), ReadImage(secondValue),
             includeNativeNames: true, shareFirstImage: true);
         if (kind == "cropped-image-pages") return CandidateImagePages.Create(ReadImage(value), ReadImage(secondValue),
-            includeNativeNames: true, crop: new OfficeIMO.Drawing.OfficeImageSourceCrop(0.25, 0.125, 0.0625, 0.1875));
+            includeNativeNames: true, crop: new OfficeIMO.OfficeImageSourceCrop(0.25, 0.125, 0.0625, 0.1875));
         if (kind is "image-pages" or "named-image-pages")
             return CandidateImagePages.Create(ReadImage(value), ReadImage(secondValue), includeNativeNames: kind == "named-image-pages");
         if (secondValue != null) throw new ArgumentException("Only image page specimens accept a second image path.");

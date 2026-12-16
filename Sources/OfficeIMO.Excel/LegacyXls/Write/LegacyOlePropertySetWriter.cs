@@ -21,20 +21,20 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static byte[]? CreateSummaryInformation(ExcelDocument document) {
-            ExcelBuiltinDocumentProperties properties = document.Properties;
+            OfficeDocumentProperties properties = document.Properties;
             var oleProperties = new List<OfficeOleProperty> {
                 OfficeOleProperty.Int16(OfficeOlePropertySetWriter.CodePagePropertyId, 1200)
             };
             OfficeOlePropertySetWriter.AddString(oleProperties, 2, properties.Title);
             OfficeOlePropertySetWriter.AddString(oleProperties, 3, properties.Subject);
-            OfficeOlePropertySetWriter.AddString(oleProperties, 4, properties.Creator);
+            OfficeOlePropertySetWriter.AddString(oleProperties, 4, properties.Author);
             OfficeOlePropertySetWriter.AddString(oleProperties, 5, properties.Keywords);
             OfficeOlePropertySetWriter.AddString(oleProperties, 6, properties.Description);
             OfficeOlePropertySetWriter.AddString(oleProperties, 8, properties.LastModifiedBy);
             OfficeOlePropertySetWriter.AddString(oleProperties, 9, properties.Revision);
-            OfficeOlePropertySetWriter.AddFileTime(oleProperties, 11, properties.LastPrinted);
-            OfficeOlePropertySetWriter.AddFileTime(oleProperties, 12, properties.Created);
-            OfficeOlePropertySetWriter.AddFileTime(oleProperties, 13, properties.Modified);
+            OfficeOlePropertySetWriter.AddFileTime(oleProperties, 11, properties.LastPrinted?.UtcDateTime);
+            OfficeOlePropertySetWriter.AddFileTime(oleProperties, 12, properties.Created?.UtcDateTime);
+            OfficeOlePropertySetWriter.AddFileTime(oleProperties, 13, properties.Modified?.UtcDateTime);
 
             return oleProperties.Count == 1
                 ? null
@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 };
                 var dictionary = new Dictionary<uint, string>();
                 uint propertyId = 2;
-                foreach (KeyValuePair<string, ExcelCustomProperty> pair in document.CustomProperties.OrderBy(property => property.Key, StringComparer.OrdinalIgnoreCase)) {
+                foreach (KeyValuePair<string, OfficeCustomProperty> pair in document.CustomProperties.OrderBy(property => property.Key, StringComparer.OrdinalIgnoreCase)) {
                     if (TryCreateCustomProperty(propertyId, pair.Value, out OfficeOleProperty property)) {
                         dictionary[propertyId] = pair.Key;
                         customProperties.Add(property);
@@ -76,22 +76,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return sections.Count == 0 ? null : OfficeOlePropertySetWriter.CreatePropertySet(sections.ToArray());
         }
 
-        private static bool TryCreateCustomProperty(uint propertyId, ExcelCustomProperty customProperty, out OfficeOleProperty property) {
-            object? value = customProperty.Value;
+        private static bool TryCreateCustomProperty(uint propertyId, OfficeCustomProperty customProperty, out OfficeOleProperty property) {
+            object? value = customProperty.RawValue;
             switch (customProperty.PropertyType) {
-                case ExcelCustomPropertyType.DateTime:
+                case OfficeCustomPropertyType.DateTime:
                     property = OfficeOleProperty.FileTime(propertyId, Convert.ToDateTime(value, CultureInfo.InvariantCulture));
                     return true;
-                case ExcelCustomPropertyType.NumberInteger:
+                case OfficeCustomPropertyType.NumberInteger:
                     property = OfficeOleProperty.Integer(propertyId, value);
                     return true;
-                case ExcelCustomPropertyType.NumberDouble:
+                case OfficeCustomPropertyType.NumberDouble:
                     property = OfficeOleProperty.Double(propertyId, OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(value, CultureInfo.InvariantCulture));
                     return true;
-                case ExcelCustomPropertyType.YesNo:
+                case OfficeCustomPropertyType.YesNo:
                     property = OfficeOleProperty.Boolean(propertyId, Convert.ToBoolean(value, CultureInfo.InvariantCulture));
                     return true;
-                case ExcelCustomPropertyType.Binary:
+                case OfficeCustomPropertyType.Binary:
                     property = OfficeOleProperty.Blob(propertyId, GetBinaryValue(value));
                     return true;
                 default:

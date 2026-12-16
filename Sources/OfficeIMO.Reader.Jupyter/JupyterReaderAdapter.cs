@@ -44,7 +44,7 @@ internal static class JupyterReaderAdapter {
             int cellIndex = cell.SourceIndex;
             if (cell.Kind == JupyterCellKind.Unknown) {
                 adapterDiagnostics.Add(new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Category = OfficeDocumentDiagnosticCategory.Content,
                     Code = "notebook-cell-type",
                     Message = "The notebook cell type cannot be projected.",
@@ -133,7 +133,7 @@ internal static class JupyterReaderAdapter {
         result.Metadata = result.Metadata.Concat(BuildMetadata(notebook, language, totalCells, includedCells)).ToArray();
         if (totalCells > notebookOptions.MaxCells) {
             adapterDiagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Limit,
                 Code = "notebook-cell-limit",
                 Message = "Notebook cell inspection stopped at MaxCells.",
@@ -156,9 +156,9 @@ internal static class JupyterReaderAdapter {
         if (diagnostic.Location is { } location) attributes["sourceLocation"] = location;
         return new OfficeDocumentDiagnostic {
             Severity = diagnostic.Severity switch {
-                OfficeDiagnosticSeverity.Information => OfficeDocumentDiagnosticSeverity.Information,
-                OfficeDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
-                _ => OfficeDocumentDiagnosticSeverity.Warning
+                OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                _ => OfficeDiagnosticSeverity.Warning
             },
             Category = OfficeDocumentDiagnosticCategory.Parsing,
             Code = diagnostic.Code,
@@ -180,7 +180,7 @@ internal static class JupyterReaderAdapter {
         string anchor = GetCellAnchor(cellIndex);
         for (int warningIndex = 0; warningIndex < warnings.Count; warningIndex++) {
             diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Content,
                 Code = "notebook-content-truncated",
                 Message = warnings[warningIndex],

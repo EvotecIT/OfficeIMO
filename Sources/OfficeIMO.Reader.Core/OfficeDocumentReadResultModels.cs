@@ -686,7 +686,7 @@ public sealed class OfficeDocumentDiagnostic {
     /// <summary>
     /// Diagnostic severity.
     /// </summary>
-    public OfficeDocumentDiagnosticSeverity Severity { get; set; } = OfficeDocumentDiagnosticSeverity.Warning;
+    public OfficeDiagnosticSeverity Severity { get; set; } = OfficeDiagnosticSeverity.Warning;
 
     /// <summary>
     /// Stable diagnostic category for host filtering.
@@ -748,16 +748,3 @@ public enum OfficeDocumentDiagnosticCategory {
     Adapter
 }
 
-/// <summary>
-/// Severity values for document read diagnostics.
-/// </summary>
-public enum OfficeDocumentDiagnosticSeverity {
-    /// <summary>Informational diagnostic.</summary>
-    Information,
-
-    /// <summary>Recoverable warning.</summary>
-    Warning,
-
-    /// <summary>Error diagnostic for failed or incomplete document reading.</summary>
-    Error
-}

@@ -275,7 +275,7 @@ namespace OfficeIMO.Word.Html {
 
             if (_options.UnsupportedCssHandling == WordHtmlUnsupportedCssHandling.Error) {
                 var exception = new HtmlUnsupportedCssException(code, message, source, detail);
-                AddDiagnostic(_options, code, message, source, exception, HtmlDiagnosticSeverity.Error);
+                AddDiagnostic(_options, code, message, source, exception, OfficeDiagnosticSeverity.Error);
                 throw exception;
             }
 

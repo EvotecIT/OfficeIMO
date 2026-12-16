@@ -64,7 +64,7 @@ internal static class CertificateChainValidator {
                 offlineCandidates,
                 MaxOfflineIssuerSignatureChecks);
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 offlinePath == OfflineCertificatePathSearchOutcome.WorkLimitExceeded
                     ? "CertificateOfflinePathSearchLimitExceeded"
                     : "CertificateDownloadPolicyUnavailable",
@@ -96,7 +96,7 @@ internal static class CertificateChainValidator {
             platformResult = chain.Build(certificate);
         } catch (Exception exception) when (exception is CryptographicException or ArgumentException) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "CertificateChainFailed",
                 role + " certificate chain could not be built: " + exception.Message,
                 signerIndex));
@@ -115,7 +115,7 @@ internal static class CertificateChainValidator {
         if (!accepted) {
             string statusText = statuses.Length == 0 ? "no platform chain status" : string.Join(", ", statuses);
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "CertificateChainUntrusted",
                 role + " certificate chain was not accepted: " + statusText + ".",
                 signerIndex));
@@ -139,7 +139,7 @@ internal static class CertificateChainValidator {
         if (keyUsage != null &&
             (keyUsage.KeyUsages & (X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.NonRepudiation)) == 0) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "CertificateKeyUsageInvalid",
                 role + " certificate key usage does not permit digital signatures.",
                 signerIndex));
@@ -149,7 +149,7 @@ internal static class CertificateChainValidator {
         if (enhancedKeyUsage == null) {
             if (purpose == CertificateUsagePurpose.TimestampAuthority) {
                 findings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "CertificateEnhancedKeyUsageInvalid",
                     role + " certificate does not declare the timestamping enhanced key usage.",
                     signerIndex));
@@ -161,7 +161,7 @@ internal static class CertificateChainValidator {
         if (purpose == CertificateUsagePurpose.TimestampAuthority &&
             (!enhancedKeyUsage.Critical || enhancedKeyUsage.EnhancedKeyUsages.Count != 1)) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "CertificateEnhancedKeyUsageInvalid",
                 role + " certificate must declare only the critical timestamping enhanced key usage.",
                 signerIndex));
@@ -176,7 +176,7 @@ internal static class CertificateChainValidator {
         }
         if (!permitted) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "CertificateEnhancedKeyUsageInvalid",
                 role + " certificate enhanced key usage is not valid for " +
                     (purpose == CertificateUsagePurpose.TimestampAuthority

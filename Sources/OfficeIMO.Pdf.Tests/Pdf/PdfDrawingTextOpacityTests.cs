@@ -55,9 +55,9 @@ public sealed class PdfDrawingTextOpacityTests {
     [InlineData((byte)128)]
     public void RichRunAlphaReachesDefaultDecorationsWithoutFadingBackgroundOrFollowingRun(byte alpha) {
         var drawing = new OfficeDrawing(240D, 160D).AddRichText(new[] {
-            new OfficeRichTextRun("Alpha", 20D, OfficeColor.FromRgba(255, 0, 0, alpha),
+            new OfficeRichTextRun("Alpha", OfficeLength.Points(20D), OfficeColor.FromRgba(255, 0, 0, alpha),
                 underline: true, strikethrough: true, fontFamily: "Helvetica", backgroundColor: OfficeColor.Yellow),
-            new OfficeRichTextRun("Next", 20D, OfficeColor.Blue, fontFamily: "Helvetica")
+            new OfficeRichTextRun("Next", OfficeLength.Points(20D), OfficeColor.Blue, fontFamily: "Helvetica")
         }, 20D, 20D, 200D, 60D);
         byte[] bytes = CreatePdf(drawing);
         var spans = PdfReadDocument.Open(bytes).Pages[0].GetTextSpans();
@@ -82,7 +82,7 @@ public sealed class PdfDrawingTextOpacityTests {
     public void ExplicitDecorationAlphaIsIndependentOfTransparentForeground(bool wrapText) {
         var drawing = new OfficeDrawing(240D, 160D).AddStyledText(
             "Alpha", 20D, 20D, 180D, 60D, new OfficeFontInfo("Helvetica", 20D),
-            OfficeColor.FromRgba(255, 0, 0, 0), OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top,
+            OfficeColor.FromRgba(255, 0, 0, 0), OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top,
             0D, null, null, wrapText, false, false, false, false, null, null,
             OfficeTextDecorationStyle.Single, OfficeTextDecorationStyle.Single, OfficeTextBaseline.Normal,
             baselineLevel: 0, baselineScale: 1D, baselineOffset: 0D, decorationColor: OfficeColor.FromRgba(0, 0, 255, 128));
@@ -133,7 +133,7 @@ public sealed class PdfDrawingTextOpacityTests {
         var drawing = new OfficeDrawing(240D, 160D);
         switch (path) {
             case "rich":
-                return drawing.AddRichText(new[] { new OfficeRichTextRun("Alpha", 20D, color, fontFamily: "Helvetica") },
+                return drawing.AddRichText(new[] { new OfficeRichTextRun("Alpha", OfficeLength.Points(20D), color, fontFamily: "Helvetica") },
                     20D, 20D, 180D, 60D);
             case "positioned":
                 return drawing.AddPositionedText("Alpha", 20D, 20D, 180D, 60D,
@@ -221,7 +221,7 @@ public sealed class PdfDrawingTextOpacityTests {
     public void IndependentDecorationAlphaIsPreserved(bool wrap, byte textAlpha, byte decorationAlpha) {
         var drawing = new OfficeDrawing(180D, 110D);
         drawing.AddStyledText("FIRST", 0D, 0D, 180D, 40D, new OfficeFontInfo("Arial", 24D),
-            OfficeColor.FromRgba(255, 0, 0, textAlpha), OfficeTextAlignment.Left, null,
+            OfficeColor.FromRgba(255, 0, 0, textAlpha), OfficeAlignment.Left, null,
             OfficeTextVerticalAlignment.Top, 0D, null, null, wrap, false, false, false, false,
             null, null, OfficeTextDecorationStyle.Single, OfficeTextDecorationStyle.Single,
             OfficeTextBaseline.Normal, 0, 1D, 0D, OfficeColor.FromRgba(0, 0, 255, decorationAlpha));
@@ -253,7 +253,7 @@ public sealed class PdfDrawingTextOpacityTests {
     public void TaggedTransformedTextAppliesAlphaInsideIsolatedPaint(bool wrap, byte glyphAlpha, byte strokeAlpha) {
         var drawing = new OfficeDrawing(180D, 110D);
         drawing.AddStyledText("FIRST", 0D, 0D, 180D, 40D, new OfficeFontInfo("Arial", 24D),
-            OfficeColor.FromRgba(255, 0, 0, glyphAlpha), OfficeTextAlignment.Left, null,
+            OfficeColor.FromRgba(255, 0, 0, glyphAlpha), OfficeAlignment.Left, null,
             OfficeTextVerticalAlignment.Top, 5D, null, null, wrap, false, false, false, false,
             null, null, OfficeTextDecorationStyle.Single, OfficeTextDecorationStyle.Single,
             OfficeTextBaseline.Normal, 0, 1D, 0D, OfficeColor.FromRgba(0, 0, 255, strokeAlpha));

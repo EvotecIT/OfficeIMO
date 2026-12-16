@@ -14,7 +14,7 @@ public class RtfMarkdownConverterTests {
         var report = Assert.IsType<RtfConversionReport>(document.SaveAsMarkdown(stream, new RtfMarkdownExportOptions { Output = { Encoding = System.Text.Encoding.ASCII } }));
         Assert.Contains(report.Diagnostics, finding => finding.Location == "Encoding");
 
-        report.Add(RtfConversionSeverity.Warning, "LATER", "Found later.", RtfConversionAction.Omitted);
+        report.Add(OfficeDiagnosticSeverity.Warning, "LATER", "Found later.", RtfConversionAction.Omitted);
 
         Assert.Contains(report.Diagnostics, finding => finding.Code == "LATER");
         Assert.Contains(report.Diagnostics, finding => finding.Location == "Encoding");

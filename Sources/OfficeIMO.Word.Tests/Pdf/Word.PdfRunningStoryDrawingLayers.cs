@@ -30,8 +30,8 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         for (int index = 0; index < 40; index++) document.AddParagraph("filler line");
         _ = document.PageSetup.Header;
         _ = document.PageSetup.Footer;
-        WordHeaderFooter story = header ? document.PageSetup.GetHeader(WordHeaderFooterType.Default)!
-            : document.PageSetup.GetFooter(WordHeaderFooterType.Default)!;
+        WordHeaderFooter story = header ? document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!
+            : document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)!;
         WordParagraph anchor = story.AddParagraph("ANCHORLINE");
         // The drawing spans the story's two lines and the nearest body line.
         double top = header ? 30D : 700D;
@@ -110,7 +110,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("BODYTEXT");
         _ = document.PageSetup.Header;
-        WordParagraph anchor = document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("ANCHORLINE");
+        WordParagraph anchor = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("ANCHORLINE");
         if (kind == "mixed") {
             anchor.AddShapeGroup(new[] {
                 new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
@@ -167,7 +167,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("BODYTEXT");
         _ = document.PageSetup.Header;
-        WordParagraph anchor = document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("ANCHORLINE");
+        WordParagraph anchor = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("ANCHORLINE");
         anchor.AddShapeGroup(new[] {
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
             new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
@@ -199,7 +199,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("BODYTEXT");
         _ = document.PageSetup.Header;
-        WordParagraph anchor = document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("ANCHORLINE");
+        WordParagraph anchor = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("ANCHORLINE");
         AddPagePicture(anchor, OfficeColor.Red, WordImageTextWrapping.InFrontOfText, 60D, 30D, wrappedOnTop ? 1U : 2U);
         AddPagePicture(anchor, OfficeColor.Parse("00FF00"), WordImageTextWrapping.Square, 110D, 40D, wrappedOnTop ? 2U : 1U);
 

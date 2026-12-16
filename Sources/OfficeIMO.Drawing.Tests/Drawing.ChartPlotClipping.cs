@@ -8,13 +8,18 @@ public sealed class DrawingChartPlotClippingTests {
     public void AutomaticScatterRangeMapsOppositeFiniteExtremes() {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Series", new[] { -double.MaxValue, double.MaxValue },
-                new[] { -double.MaxValue, double.MaxValue }, ink)
+            new OfficeSeries("Series", new[] { -double.MaxValue, double.MaxValue }) {
+                XValues = new[] { -double.MaxValue, double.MaxValue },
+                Color = ink
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false);
+        var layout = new OfficeChartLayout() { ShowLegend = false };
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
 
         Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Line &&
             shape.Shape.StrokeColor == ink && shape.Shape.Width > 100D && shape.Shape.Height > 100D);
@@ -27,15 +32,24 @@ public sealed class DrawingChartPlotClippingTests {
     public void ExplicitExtremeScatterBoundsKeepTheConnectedLine() {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Series", new[] { -double.MaxValue, double.MaxValue },
-                new[] { -double.MaxValue, double.MaxValue }, ink)
+            new OfficeSeries("Series", new[] { -double.MaxValue, double.MaxValue }) {
+                XValues = new[] { -double.MaxValue, double.MaxValue },
+                Color = ink
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: -double.MaxValue, horizontalAxisMaximum: double.MaxValue,
-            verticalAxisMinimum: -double.MaxValue, verticalAxisMaximum: double.MaxValue);
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = -double.MaxValue,
+            HorizontalAxisMaximum = double.MaxValue,
+            VerticalAxisMinimum = -double.MaxValue,
+            VerticalAxisMaximum = double.MaxValue
+        };
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>(),
             item => item.Drawing.Shapes.Any(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                 shape.Shape.StrokeColor == ink));
@@ -49,13 +63,20 @@ public sealed class DrawingChartPlotClippingTests {
     public void ClippedAreaDoesNotOutlineTheArtificialUpperEdge() {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Series", new[] { 10d, 10d }, null, ink)
+            new OfficeSeries("Series", new[] { 10d, 10d }) { Color = ink }
         });
         // Points on the tick marks (OOXML midCat) put the clipped area across the whole plot.
-        var layout = new OfficeChartLayout(showLegend: false,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 5).WithCategoryPointsOnTickMarks(true);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Area, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 5,
+            CategoryPointsOnTickMarks = true
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Area, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>());
         Assert.Contains(group.Drawing.Shapes, shape => shape.Shape.FillColor == ink);
         Assert.DoesNotContain(group.Drawing.Shapes, shape =>
@@ -77,14 +98,23 @@ public sealed class DrawingChartPlotClippingTests {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Series", diagonal
                     ? new[] { -double.MaxValue, double.MaxValue }
-                    : new[] { .5d, .5d },
-                new[] { -double.MaxValue, double.MaxValue }, ink)
+                    : new[] { .5d, .5d }) {
+                XValues = new[] { -double.MaxValue, double.MaxValue },
+                Color = ink
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 1,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 1);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 1,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 1
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>(),
             item => item.Drawing.Shapes.Any(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                 shape.Shape.StrokeColor == ink));
@@ -103,14 +133,23 @@ public sealed class DrawingChartPlotClippingTests {
     public void LargeFiniteScatterSegmentCrossesNarrowExplicitBounds() {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Series", new[] { .5d, .5d },
-                new[] { -1e16, 1e16 }, ink)
+            new OfficeSeries("Series", new[] { .5d, .5d }) {
+                XValues = new[] { -1e16, 1e16 },
+                Color = ink
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 1,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 1);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 1,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 1
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>(),
             item => item.Drawing.Shapes.Any(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                 shape.Shape.StrokeColor == ink));
@@ -127,13 +166,20 @@ public sealed class DrawingChartPlotClippingTests {
         double[] x = reverse ? new[] { .5d, double.MaxValue } : new[] { double.MaxValue, .5d };
         double[] y = reverse ? new[] { .5d, double.MaxValue } : new[] { double.MaxValue, .5d };
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Series", y, x, ink)
+            new OfficeSeries("Series", y) { XValues = x, Color = ink }
         });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 1,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 1);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 1,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 1
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>(),
             item => item.Drawing.Shapes.Any(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                 shape.Shape.StrokeColor == ink));
@@ -150,15 +196,24 @@ public sealed class DrawingChartPlotClippingTests {
     public void FiniteExtremeOutlierClipsBeforePixelConversion(OfficeChartType kind) {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var series = kind == OfficeChartType.Scatter
-            ? new OfficeSeries("Series", new[] { double.MaxValue, .5d },
-                new[] { double.MaxValue, .5d }, ink)
-            : new OfficeSeries("Series", new[] { double.MaxValue, .5d }, null, ink);
+            ? new OfficeSeries("Series", new[] { double.MaxValue, .5d }) {
+                XValues = new[] { double.MaxValue, .5d },
+                Color = ink
+            }
+            : new OfficeSeries("Series", new[] { double.MaxValue, .5d }) { Color = ink };
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { series });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 1,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 1);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            kind, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 1,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 1
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingGroup>(), group =>
             group.Drawing.Shapes.Any(shape => shape.Shape.StrokeColor == ink || shape.Shape.FillColor == ink));
     }
@@ -169,12 +224,15 @@ public sealed class DrawingChartPlotClippingTests {
     public void OneSidedBoundOutsideDataStillClipsSeries(OfficeChartType kind) {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var series = kind == OfficeChartType.Scatter
-            ? new OfficeSeries("Series", new[] { 10d, 20d }, new[] { 0d, 1d }, ink)
-            : new OfficeSeries("Series", new[] { 10d, 20d }, null, ink);
+            ? new OfficeSeries("Series", new[] { 10d, 20d }) { XValues = new[] { 0d, 1d }, Color = ink }
+            : new OfficeSeries("Series", new[] { 10d, 20d }) { Color = ink };
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { series });
-        var layout = new OfficeChartLayout(showLegend: false, verticalAxisMaximum: 5);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            kind, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() { ShowLegend = false, VerticalAxisMaximum = 5 };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
         for (int y = 0; y < raster.Height; y++)
             for (int x = 0; x < raster.Width; x++)
@@ -185,13 +243,20 @@ public sealed class DrawingChartPlotClippingTests {
     public void ExtremeScatterOutlierKeepsTrueLineSlopeAtPlotBoundary() {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Series", new[] { -1e9, .5d }, new[] { -1e12, .5d }, ink)
+            new OfficeSeries("Series", new[] { -1e9, .5d }) { XValues = new[] { -1e12, .5d }, Color = ink }
         });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 1,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 1);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 1,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 1
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>(),
             item => item.Drawing.Shapes.Any(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                 shape.Shape.StrokeColor == ink));
@@ -209,13 +274,20 @@ public sealed class DrawingChartPlotClippingTests {
     public void ExtremeCategoryOutliersKeepTrueCrossingNearSecondCategory(OfficeChartType kind) {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Series", new[] { -1e12, 1e9 }, null, ink)
+            new OfficeSeries("Series", new[] { -1e12, 1e9 }) { Color = ink }
         });
         // Points on the tick marks (OOXML midCat) put the second category at the plot edge.
-        var layout = new OfficeChartLayout(showLegend: false,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 1).WithCategoryPointsOnTickMarks(true);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            kind, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 1,
+            CategoryPointsOnTickMarks = true
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>(),
             item => item.Drawing.Shapes.Any(shape => shape.Shape.Kind == OfficeShapeKind.Line &&
                 shape.Shape.StrokeColor == ink));
@@ -231,12 +303,18 @@ public sealed class DrawingChartPlotClippingTests {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var data = new OfficeChartData(new[] { "A", "B" }, new OfficeSeries[] {
             new("Bars", new[] { 1d, 2d }),
-            new("Trend", new[] { 10d, 20d }, null, ink, null, true,
-                renderKind: OfficeChartType.Line)
+            new OfficeSeries("Trend", new[] { 10d, 20d }) {
+                Color = ink,
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line
+            }
         });
-        var layout = new OfficeChartLayout(showLegend: false, horizontalAxisMaximum: 5);
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.BarClustered, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() { ShowLegend = false, HorizontalAxisMaximum = 5 };
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.BarClustered, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
         for (int y = 0; y < raster.Height; y++)
             for (int x = 0; x < raster.Width; x++)
@@ -248,15 +326,22 @@ public sealed class DrawingChartPlotClippingTests {
         OfficeColor lineInk = OfficeColor.Parse("#D900AA");
         OfficeColor bubbleInk = OfficeColor.Parse("#2A9D8F");
         var data = new OfficeChartData(new[] { "A", "B" }, new OfficeSeries[] {
-            new("Trend", new[] { 5d, 5d }, new[] { -2d, 5d }, lineInk),
+            new OfficeSeries("Trend", new[] { 5d, 5d }) { XValues = new[] { -2d, 5d }, Color = lineInk },
             OfficeSeries.CreateBubble("Bubbles", new[] { 0d, 10d },
                 new[] { 0d, 10d }, new[] { 100d, 100d }, bubbleInk)
         });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 10,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 10);
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Scatter, data, global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 10,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 10
+        };
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(420),
+            Height = global::OfficeIMO.OfficeLength.Points(260),
+            Layout = layout
+        });
 
         OfficeDrawingGroup[] groups = drawing.Elements.OfType<OfficeDrawingGroup>().ToArray();
         OfficeDrawingGroup lineGroup = Assert.Single(groups,
@@ -287,11 +372,18 @@ public sealed class DrawingChartPlotClippingTests {
             OfficeSeries.CreateBubble("Bubbles", new[] { 0d, 10d },
                 new[] { 0d, 10d }, new[] { 100d, 100d }, ink)
         });
-        var layout = new OfficeChartLayout(showLegend: false,
-            horizontalAxisMinimum: 0, horizontalAxisMaximum: 10,
-            verticalAxisMinimum: 0, verticalAxisMaximum: 10);
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Bubble, data, global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisMinimum = 0,
+            HorizontalAxisMaximum = 10,
+            VerticalAxisMinimum = 0,
+            VerticalAxisMaximum = 10
+        };
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Bubble, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(420),
+            Height = global::OfficeIMO.OfficeLength.Points(260),
+            Layout = layout
+        });
 
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>());
         OfficeDrawingShape firstBubble = group.Drawing.Shapes
@@ -310,12 +402,20 @@ public sealed class DrawingChartPlotClippingTests {
         var data = new OfficeChartData(new[] { "A", "B", "C" }, new[] {
             new OfficeSeries("Series", new[] { 0d, 8d, 10d })
         });
-        var layout = new OfficeChartLayout(showLegend: false, showDataLabels: true,
-            showDataLabelValues: true, dataLabelNumberFormat: "0.00",
-            dataLabelPosition: OfficeChartDataLabelPosition.Top,
-            verticalAxisMinimum: 2, verticalAxisMaximum: 8);
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            OfficeChartType.Line, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), layout: layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            DataLabelPosition = OfficeChartDataLabelPosition.Top,
+            DataLabelNumberFormat = "0.00",
+            VerticalAxisMinimum = 2,
+            VerticalAxisMaximum = 8
+        };
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Line, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Layout = layout
+        });
         OfficeDrawingGroup group = Assert.Single(drawing.Elements.OfType<OfficeDrawingGroup>());
         OfficeDrawingText label = Assert.Single(drawing.Elements.OfType<OfficeDrawingText>(),
             text => text.Text == "8.00");
@@ -330,19 +430,31 @@ public sealed class DrawingChartPlotClippingTests {
     public void ExplicitAxisBoundsClipSeriesPaintWithoutClippingLabels(OfficeChartType kind) {
         OfficeColor ink = OfficeColor.Parse("#D900AA");
         var series = kind == OfficeChartType.Scatter
-            ? new OfficeSeries("Series", new[] { 5d, 5d, 5d }, new[] { -2d, 5d, 12d }, ink)
-            : new OfficeSeries("Series", new[] { 0d, 5d, 10d }, null, ink);
+            ? new OfficeSeries("Series", new[] { 5d, 5d, 5d }) { XValues = new[] { -2d, 5d, 12d }, Color = ink }
+            : new OfficeSeries("Series", new[] { 0d, 5d, 10d }) { Color = ink };
         var data = new OfficeChartData(new[] { "A", "B", "C" }, new[] { series });
-        var layout = new OfficeChartLayout(showLegend: false, showDataLabels: true,
-            showDataLabelValues: true, dataLabelNumberFormat: "0.00",
-            verticalAxisMinimum: kind == OfficeChartType.Scatter ? 0 : 2,
-            verticalAxisMaximum: kind == OfficeChartType.Scatter ? 10 : 8,
-            horizontalAxisMinimum: kind == OfficeChartType.Scatter ? 0 : null,
-            horizontalAxisMaximum: kind == OfficeChartType.Scatter ? 10 : null);
-        var style = new OfficeChartStyle(showBackground: false, palette: new[] { ink },
-            showGridLines: false, showBorder: false);
-        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            kind, data, global::OfficeIMO.OfficeLength.Points(360), global::OfficeIMO.OfficeLength.Points(240), style, layout));
+        var layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            DataLabelNumberFormat = "0.00",
+            HorizontalAxisMinimum = kind == OfficeChartType.Scatter ? 0 : null,
+            HorizontalAxisMaximum = kind == OfficeChartType.Scatter ? 10 : null,
+            VerticalAxisMinimum = kind == OfficeChartType.Scatter ? 0 : 2,
+            VerticalAxisMaximum = kind == OfficeChartType.Scatter ? 10 : 8
+        };
+        var style = new OfficeChartStyle() {
+            SeriesPalette = new[] { ink },
+            ShowGridlines = false,
+            ShowBorder = false,
+            ShowBackground = false
+        };
+        var drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(360),
+            Height = global::OfficeIMO.OfficeLength.Points(240),
+            Style = style,
+            Layout = layout
+        });
 
         OfficeDrawingGroup group = drawing.Elements.OfType<OfficeDrawingGroup>().First();
         Assert.Contains(drawing.Elements.OfType<OfficeDrawingText>(), text => text.Text == "5.00");

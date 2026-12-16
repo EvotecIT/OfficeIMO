@@ -252,7 +252,7 @@ public sealed class PdfReverseConversionScorecardTests {
             }
             case "pdf-to-png": {
                 var options = new PdfCore.PdfImageExportOptions {
-                    Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+                    Format = global::OfficeIMO.OfficeImageExportFormat.Png,
                     Scale = routeConfiguration.GetProperty("dpi").GetDouble() / 96D,
                     ContinueOnError = false
                 };

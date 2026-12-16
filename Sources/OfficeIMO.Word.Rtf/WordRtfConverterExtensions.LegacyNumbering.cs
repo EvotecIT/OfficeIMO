@@ -32,10 +32,10 @@ public static partial class WordRtfConverterExtensions {
             if (plan._bindings.Count > 0) {
                 destination.SetNumberingNode(plan._numbering);
             }
-            if (plan._bindings.Count > 0) report?.Add(RtfConversionSeverity.Information, "RtfWordLegacyNumberingMapped",
+            if (plan._bindings.Count > 0) report?.Add(OfficeDiagnosticSeverity.Information, "RtfWordLegacyNumberingMapped",
                 "Legacy RTF paragraph numbering was mapped to Word numbering.", RtfConversionAction.Preserved,
                 feature: "legacy-numbering", count: plan._bindings.Count);
-            if (plan._fallback.Count > 0) report?.Add(RtfConversionSeverity.Warning, "RtfWordLegacyNumberingFlattened",
+            if (plan._fallback.Count > 0) report?.Add(OfficeDiagnosticSeverity.Warning, "RtfWordLegacyNumberingFlattened",
                 "Legacy numbering outside the supported editable profile was represented by its cached or resolved marker text; numbering semantics or marker formatting may differ.",
                 RtfConversionAction.Flattened, feature: "legacy-numbering", count: plan._fallback.Count);
             return plan;

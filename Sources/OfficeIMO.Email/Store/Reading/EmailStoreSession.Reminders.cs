@@ -37,7 +37,7 @@ public sealed partial class EmailStoreSession {
                     complete = false;
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_SCAN_LIMIT",
                         "The reminder queue stopped at its configured item scan bound.",
-                        EmailStoreDiagnosticSeverity.Warning));
+                        OfficeDiagnosticSeverity.Warning));
                     stopped = true;
                     break;
                 }
@@ -61,7 +61,7 @@ public sealed partial class EmailStoreSession {
                         complete = false;
                         diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_RESULT_LIMIT",
                             "The reminder queue stopped at its configured result bound.",
-                            EmailStoreDiagnosticSeverity.Warning));
+                            OfficeDiagnosticSeverity.Warning));
                         stopped = true;
                         break;
                     }
@@ -75,7 +75,7 @@ public sealed partial class EmailStoreSession {
                      exception is IOException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
                     complete = false;
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_REMINDER_ITEM_FAILED",
-                        exception.Message, EmailStoreDiagnosticSeverity.Error,
+                        exception.Message, OfficeDiagnosticSeverity.Error,
                         string.Concat("folder/", reference.FolderId, "/item/", reference.Id)));
                 }
             }

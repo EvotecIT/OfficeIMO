@@ -41,8 +41,8 @@ internal sealed class Kf8Resources(EpubDocument book, long outputLimit, Action<s
             mime = fontMime;
             data = Kf8FontRecord.Write(data);
         } else if (data != null && EpubImportedPublication.TryReadRaster(data, null, token, out OfficeImageInfo image) &&
-            image.MimeType is "image/png" or "image/jpeg" or "image/gif") {
-            mime = image.MimeType;
+            image.ContentType is "image/png" or "image/jpeg" or "image/gif") {
+            mime = image.ContentType;
         } else {
             _embedded.Add(resource.Path, null);
             return null;

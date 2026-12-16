@@ -47,5 +47,5 @@ internal static class CandidateTableGrid {
     }
 
     private static OfficeRichTextParagraph[] Paragraphs(string text, bool bold) => text.Split('\n').Select(value =>
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, 10, OfficeColor.Black, bold, fontFamily: "Arial") }, lineHeight: 14)).ToArray();
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, OfficeLength.Points(10), OfficeColor.Black, bold, fontFamily: "Arial") }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(14)))).ToArray();
 }

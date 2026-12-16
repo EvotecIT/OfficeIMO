@@ -21,7 +21,7 @@ public sealed class PowerPointLayoutCardTests {
         Assert.Equal(4, bodies.Length);
         Assert.InRange(bodies.Max() - bodies.Min(), 0D, 0.01D);
         Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow" &&
-            diagnostic.Source?.IndexOf("Card Text", StringComparison.Ordinal) >= 0);
+            diagnostic.Location?.IndexOf("Card Text", StringComparison.Ordinal) >= 0);
         Assert.Empty(saved.ValidateWithSchema());
     }
 
@@ -69,7 +69,7 @@ public sealed class PowerPointLayoutCardTests {
             var frame = Assert.Single(slide.TextBoxes, box => box.Name?.StartsWith("Card Text", StringComparison.Ordinal) == true);
             var panel = Assert.Single(slide.Shapes, shape => shape.Name != null && System.Text.RegularExpressions.Regex.IsMatch(shape.Name, @"^Card \d+$"));
             Assert.True(frame.Top.ToPoints() + frame.Height.ToPoints() <= panel.Top.ToPoints() + panel.Height.ToPoints() + 0.1D);
-            Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics, d => d.Code == "powerpoint-text-overflow" && d.Source?.Contains("Card Text", StringComparison.Ordinal) == true);
+            Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics, d => d.Code == "powerpoint-text-overflow" && d.Location?.Contains("Card Text", StringComparison.Ordinal) == true);
         }
         Assert.Empty(saved.ValidateWithSchema());
     }
@@ -114,7 +114,7 @@ public sealed class PowerPointLayoutCardTests {
             Assert.Equal(heading.Text == "Review" ? "01" : "02", number.Text);
             var panel = Assert.Single(slide.Shapes, shape => shape.Name != null && System.Text.RegularExpressions.Regex.IsMatch(shape.Name, @"^Card \d+$"));
             Assert.True(frame.Top.ToPoints() + frame.Height.ToPoints() <= panel.Top.ToPoints() + panel.Height.ToPoints() + 0.1D);
-            Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics, d => d.Code == "powerpoint-text-overflow" && d.Source?.Contains("Card Text", StringComparison.Ordinal) == true);
+            Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics, d => d.Code == "powerpoint-text-overflow" && d.Location?.Contains("Card Text", StringComparison.Ordinal) == true);
         }
         Assert.Empty(saved.ValidateWithSchema());
     }

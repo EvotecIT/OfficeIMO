@@ -37,25 +37,31 @@ public sealed partial class OfficeVbaProject {
         || _modules.Any(module => module.IsNew || module.Name != module.OriginalName || module.Source != module.OriginalSource);
 
     /// <summary>Loads a detached project with aggregate input, compound-stream, and expanded-source limits.</summary>
+    /// <param name="bytes">The compound <c>vbaProject.bin</c> bytes. They are copied, so the caller may reuse the buffer.</param>
+    /// <param name="options">Optional input and expanded-source limits.</param>
+    /// <param name="cancellationToken">Cancels reading the compound file and its modules.</param>
     /// <exception cref="InvalidDataException">The project is malformed or its persisted text encoding is invalid or unavailable.</exception>
-    public static OfficeVbaProject Load(byte[] projectBytes, OfficeVbaReadOptions? options = null) {
-        ArgumentNullException.ThrowIfNull(projectBytes);
+    public static OfficeVbaProject Load(ReadOnlyMemory<byte> bytes, OfficeVbaReadOptions? options = null,
+        CancellationToken cancellationToken = default) {
         options ??= new OfficeVbaReadOptions();
         ValidateLimits(options.MaxProjectBytes, options.MaxExpandedBytes);
-        if (projectBytes.Length > options.MaxProjectBytes) throw new InvalidDataException("The VBA project exceeds the configured input byte limit.");
-        byte[] bytes = (byte[])projectBytes.Clone();
+        cancellationToken.ThrowIfCancellationRequested();
+        if (bytes.Length > options.MaxProjectBytes) throw new InvalidDataException("The VBA project exceeds the configured input byte limit.");
+        byte[] copy = bytes.ToArray();
         var readOptions = new OfficeCompoundReadOptions(maxStreamBytes: options.MaxProjectBytes,
             maxTotalStreamBytes: options.MaxProjectBytes);
-        if (!OfficeCompoundFileReader.TryRead(bytes, readOptions, out OfficeCompoundFile? compound, out string? error) || compound == null) {
+        if (!OfficeCompoundFileReader.TryRead(copy, readOptions, cancellationToken, out OfficeCompoundFile? compound, out string? error) || compound == null) {
+            cancellationToken.ThrowIfCancellationRequested();
             throw new InvalidDataException(error ?? "The VBA project is not a valid compound file.");
         }
-        try { return LoadContents(bytes, compound, options); }
+        try { return LoadContents(copy, compound, options, cancellationToken); }
         catch (Exception exception) when (exception is System.Text.DecoderFallbackException || exception is NotSupportedException) {
             throw new InvalidDataException("The VBA project has invalid text or an unavailable persisted encoding.", exception);
         }
     }
 
-    private static OfficeVbaProject LoadContents(byte[] bytes, OfficeCompoundFile compound, OfficeVbaReadOptions options) {
+    private static OfficeVbaProject LoadContents(byte[] bytes, OfficeCompoundFile compound, OfficeVbaReadOptions options,
+        CancellationToken cancellationToken) {
         if (!compound.Streams.TryGetValue("VBA/dir", out byte[]? compressedDirectory)
             || !compound.Streams.TryGetValue("PROJECT", out byte[]? projectText)) {
             throw new InvalidDataException("A VBA project must contain PROJECT and VBA/dir streams.");
@@ -76,6 +82,7 @@ public sealed partial class OfficeVbaProject {
         var streams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int moduleIndex = 0;
         foreach (OfficeVbaDirectoryCodec.ModuleModel module in directory.Modules) {
+            cancellationToken.ThrowIfCancellationRequested();
             string name = moduleNames[moduleIndex++];
             if (!names.Add(name) || !streams.Add(module.StreamName)) throw new InvalidDataException("VBA modules have duplicate names or stream identities.");
             if (!compound.Streams.TryGetValue("VBA/" + module.StreamName, out byte[]? stream)
@@ -234,7 +241,7 @@ public sealed partial class OfficeVbaProject {
         }
     }
 
-    private static void ValidateLimits(int project, int expanded) {
+    private static void ValidateLimits(long project, int expanded) {
         if (project <= 0 || expanded <= 0) throw new ArgumentOutOfRangeException(nameof(project), "VBA byte limits must be positive.");
     }
 }

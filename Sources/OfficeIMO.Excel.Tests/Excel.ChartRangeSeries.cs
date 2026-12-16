@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             var sheet = document.AddSheet("Data");
             var cache = new OfficeChartData(new[] { "NA", "EU", "APAC" },
-                new[] { new OfficeSeries("Sales", new[] { 1d, 2d }, new[] { 1d, 2d }) });
+                new[] { new OfficeSeries("Sales", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } } });
 
             Assert.Throws<ArgumentException>(() => sheet.AddChart(OfficeChartType.ColumnClustered,
                 ExcelChartDataRange.From(new[] { new ExcelChartSeriesRange("Sales", "A2:A4", "B2:B4") }),

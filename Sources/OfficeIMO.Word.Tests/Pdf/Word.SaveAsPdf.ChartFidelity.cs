@@ -16,7 +16,7 @@ public sealed class WordChartFidelityPdfTests {
 
         OfficeIMO.Pdf.PdfConversionReport report = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false }).Report;
 
-        Assert.DoesNotContain(report.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(report.Warnings, warning => warning.Code == "unsupported-chart");
     }
 
     [Fact]
@@ -29,9 +29,9 @@ public sealed class WordChartFidelityPdfTests {
             ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort }
         }).Report;
 
-        Assert.Contains(strict.Warnings, warning => warning.Code == "native-body-chart-unsupported" &&
+        Assert.Contains(strict.Warnings, warning => warning.Code == "unsupported-chart" &&
             warning.Message.IndexOf("series fill, line or effect", StringComparison.Ordinal) >= 0);
-        Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "unsupported-chart");
         Assert.Contains(bestEffort.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ChartApproximation &&
             warning.Message.EndsWith("it is drawn in its plain series colour.", StringComparison.Ordinal));
     }
@@ -43,8 +43,8 @@ public sealed class WordChartFidelityPdfTests {
         OfficeImageExportResult strict = document.ToImage(new WordImageExportOptions());
         OfficeImageExportResult bestEffort = document.ToImage(new WordImageExportOptions { ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort } });
 
-        Assert.Contains(strict.Diagnostics, diagnostic => diagnostic.Code == "native-body-chart-unsupported");
-        Assert.DoesNotContain(bestEffort.Diagnostics, diagnostic => diagnostic.Code == "native-body-chart-unsupported");
+        Assert.Contains(strict.Diagnostics, diagnostic => diagnostic.Code == "unsupported-chart");
+        Assert.DoesNotContain(bestEffort.Diagnostics, diagnostic => diagnostic.Code == "unsupported-chart");
         Assert.Contains(bestEffort.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
@@ -54,7 +54,7 @@ public sealed class WordChartFidelityPdfTests {
 
         OfficeIMO.Pdf.PdfConversionReport strict = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false }).Report;
 
-        Assert.DoesNotContain(strict.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(strict.Warnings, warning => warning.Code == "unsupported-chart");
         Assert.DoesNotContain(strict.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
@@ -63,7 +63,11 @@ public sealed class WordChartFidelityPdfTests {
         using WordDocument document = WordDocument.Create();
         WordChart chart = document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
             new OfficeSeries("Count", new[] { 100d }),
-            new OfficeSeries("Ratio", new[] { 1d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Ratio", new[] { 1d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         chart.SecondaryValueAxis(new OfficeChartValueAxisLayout().WithTitle("Ratio"));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Single(axis => axis.AxisPosition!.Val!.Value == C.AxisPositionValues.Right)
@@ -100,7 +104,7 @@ public sealed class WordChartFidelityPdfTests {
             ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort }
         }).Report;
 
-        Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "unsupported-chart");
         Assert.Contains(bestEffort.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ChartApproximation &&
             warning.Message == "A data label with its own text or position is drawn as a standard label.");
     }
@@ -158,8 +162,8 @@ public sealed class WordChartFidelityPdfTests {
             ChartRendering = { Fidelity = OfficeChartFidelity.BestEffort }
         }).Report;
 
-        Assert.Contains(strict.Warnings, warning => warning.Code == "native-body-chart-unsupported");
-        Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.Contains(strict.Warnings, warning => warning.Code == "unsupported-chart");
+        Assert.DoesNotContain(bestEffort.Warnings, warning => warning.Code == "unsupported-chart");
         Assert.Contains(bestEffort.Warnings, warning => warning.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 

@@ -104,7 +104,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         Assert.Equal(new int?[] { 0, 2 }, result.Chunks.Where(chunk => chunk.Text == "Readable part of affected page")
             .Select(chunk => chunk.Location.SourceBlockIndex));
         Assert.Equal(new int?[] { 0, 2 }, result.Diagnostics.Where(item => item.Code == "pdf-page-unmappable-text"
-                && item.Severity == OfficeDocumentDiagnosticSeverity.Warning && item.Attributes["disposition"] == "Partial")
+                && item.Severity == OfficeDiagnosticSeverity.Warning && item.Attributes["disposition"] == "Partial")
             .Select(item => item.Location!.SourceBlockIndex));
         Assert.DoesNotContain(result.Chunks, chunk => chunk.Text.Contains("Running header"));
         Assert.Equal(new[] { "UnmappableText", "Read", "UnmappableText" },

@@ -49,7 +49,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
             if (sourceType != 3) {
                 AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DBX_NONLOCAL_FOLDER_SKIPPED",
                     "The Outlook Express catalog contains a non-local folder outside the local mail profile.",
-                    EmailStoreDiagnosticSeverity.Information));
+                    OfficeDiagnosticSeverity.Information));
                 continue;
             }
 
@@ -116,7 +116,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
         if (folder.DeclaredCount.HasValue && folder.DeclaredCount.Value != count) {
             AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DBX_FOLDER_COUNT_MISMATCH",
                 "The folder catalog count differs from the selected mailbox's active message index.",
-                EmailStoreDiagnosticSeverity.Warning, id));
+                OfficeDiagnosticSeverity.Warning, id));
         }
         return count;
     }
@@ -132,7 +132,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
     private void ReportMissingDbxMailbox(string id) =>
         AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_DBX_MAILBOX_MISSING",
             "An active local folder refers to a mailbox whose local bytes are unavailable.",
-            EmailStoreDiagnosticSeverity.Error, id, "index-dbx-catalog", null, null, null, null,
+            OfficeDiagnosticSeverity.Error, id, "index-dbx-catalog", null, null, null, null,
             EmailDiagnosticDisposition.Skipped, EmailDataLossRisk.Possible,
             "Provide the complete original Outlook Express store directory and reopen the catalog."));
 

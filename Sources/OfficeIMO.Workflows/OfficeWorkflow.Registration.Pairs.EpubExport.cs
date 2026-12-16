@@ -53,11 +53,9 @@ public static partial class OfficeWorkflow {
             OfficeConversionResult<WordDocument> converted = await document.ToWordAsync(import, token).ConfigureAwait(false);
             using WordDocument word = converted.Value;
             word.Properties.Title = book.Title;
-            word.Properties.Creator = book.Creator;
+            word.Properties.Author = book.Creator;
             if (!string.IsNullOrWhiteSpace(book.Identifier)) {
-                word.CustomProperties["EPUB identifier"] = new WordCustomProperty {
-                    Value = book.Identifier!, PropertyType = WordCustomPropertyType.Text
-                };
+                word.CustomProperties.Set("EPUB identifier", new OfficeCustomProperty(book.Identifier!));
             }
             word.Properties.Description = book.Metadata.FirstOrDefault(entry =>
                 entry.Kind == EpubMetadataKind.DublinCore && entry.Name == "description")?.Value;

@@ -96,10 +96,10 @@ internal sealed partial class LegacyXlsPreservationSnapshot {
     private static string CaptureCustomProperties(ExcelDocument document) {
         const string customProperties = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties";
         OfficeXmlNode root = ExcelGridMarkup.Parse("<Properties xmlns='" + customProperties + "'/>");
-        return string.Join("\0", document.CustomProperties.OrderBy(item => item.Key, StringComparer.Ordinal)
+        return string.Join("\0", document.CustomPropertyStore.Entries.OrderBy(item => item.Key, StringComparer.Ordinal)
             .Select(item => MarkupText(item.Value.CreateXmlNode(item.Key, root)) + "\0" +
-                (item.Value.PropertyType == ExcelCustomPropertyType.DateTime
-                    ? Convert.ToDateTime(item.Value.Value, System.Globalization.CultureInfo.InvariantCulture)
+                (item.Value.Property.PropertyType == OfficeCustomPropertyType.DateTime
+                    ? Convert.ToDateTime(item.Value.Property.RawValue, System.Globalization.CultureInfo.InvariantCulture)
                         .ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture)
                     : string.Empty)));
     }

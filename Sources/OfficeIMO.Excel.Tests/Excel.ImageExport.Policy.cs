@@ -50,16 +50,16 @@ namespace OfficeIMO.Tests {
                 Name = "AnchorOverlay"
             });
 
-            OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 sheet.Range("A1:A1").ToImage(
                     new ExcelImageExportOptions {
                         Format = OfficeImageExportFormat.Svg,
                         Gridlines = null,
-                        Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                        LossPolicy = OfficeLossPolicy.Fail
                     }));
 
             Assert.Contains(
-                exception.Diagnostics,
+                exception.Report.Diagnostics,
                 diagnostic =>
                     diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing &&
                     diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -73,16 +73,16 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Reviewed");
             sheet.SetComment("A1", "Needs design review", "Reviewer");
 
-            OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 sheet.Range("A1:B2").ToImage(
                     new ExcelImageExportOptions {
                         Format = OfficeImageExportFormat.Svg,
                         Gridlines = null,
-                        Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                        LossPolicy = OfficeLossPolicy.Fail
                     }));
 
             Assert.Contains(
-                exception.Diagnostics,
+                exception.Report.Diagnostics,
                 diagnostic =>
                     diagnostic.Code == ExcelImageExportDiagnosticCodes.CellCommentUnsupported &&
                     diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -102,10 +102,11 @@ namespace OfficeIMO.Tests {
                     Gridlines = null,
                     DefaultColumnWidth = OfficeIMO.OfficeLength.Pixels(92D),
                     DefaultRowHeight = OfficeIMO.OfficeLength.Pixels(28D),
-                    Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
-                ,
                     Content = ExcelImageExportContent.Default | ExcelImageExportContent.CommentBodies
                 });
+
+            Assert.DoesNotContain(result.Diagnostics, diagnostic =>
+                diagnostic.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure);
 
             Assert.Contains(
                 result.Diagnostics,

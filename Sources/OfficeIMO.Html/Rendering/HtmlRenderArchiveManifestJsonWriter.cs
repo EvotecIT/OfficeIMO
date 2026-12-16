@@ -47,13 +47,13 @@ internal static class HtmlRenderArchiveManifestJsonWriter {
             Boolean(builder, 3, "hasLoss", page.HasLoss, true);
             builder.AppendLine("      \"encodingDiagnostics\": [");
             for (int diagnosticIndex = 0; diagnosticIndex < page.EncodingDiagnostics.Count; diagnosticIndex++) {
-                OfficeIMO.Drawing.OfficeImageExportDiagnostic diagnostic = page.EncodingDiagnostics[diagnosticIndex];
+                OfficeDiagnostic diagnostic = page.EncodingDiagnostics[diagnosticIndex];
                 builder.AppendLine("        {");
                 String(builder, 5, "code", diagnostic.Code, true);
                 String(builder, 5, "severity", diagnostic.Severity.ToString(), true);
                 String(builder, 5, "lossKind", diagnostic.LossKind.ToString(), true);
                 String(builder, 5, "message", diagnostic.Message, true);
-                NullableString(builder, 5, "source", diagnostic.Source, false);
+                NullableString(builder, 5, "source", diagnostic.Location, false);
                 builder.Append("        }");
                 CommaLine(builder, diagnosticIndex < page.EncodingDiagnostics.Count - 1);
             }

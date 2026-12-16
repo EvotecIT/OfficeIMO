@@ -348,7 +348,7 @@ public partial class Html {
         var galleryResult = new HtmlCapabilityGalleryResult(
             galleryScenario,
             new[] { new HtmlCapabilityGalleryArtifact("source", "input-html", "market-report.input.html", "text/html", sourceHtml.Length, new string('0', 64)) },
-            new[] { new HtmlDiagnostic("OfficeIMO.Tests", "html-comment-skipped", "Comment skipped for manifest catalog coverage.", HtmlDiagnosticSeverity.Info) });
+            new[] { new HtmlDiagnostic("OfficeIMO.Tests", "html-comment-skipped", "Comment skipped for manifest catalog coverage.", OfficeDiagnosticSeverity.Information) });
         var expectations = new[] {
             new HtmlCapabilityGalleryExpectation("headings", HtmlCapabilityGalleryExpectationOutcome.Preserved, "roundtrip HTML contains h1"),
             new HtmlCapabilityGalleryExpectation("blocked resources", HtmlCapabilityGalleryExpectationOutcome.Blocked, "resource manifest reports rejected data URI image"),

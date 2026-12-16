@@ -6,11 +6,11 @@ public static partial class OfficeChartDrawingRenderer {
     // Stacked points are judged by the top of their stack, as they are drawn.
     private static HashSet<(int Series, int Point)>? GetLabelsOverMaximum(OfficeChartSnapshot snapshot) {
         OfficeChartLayout layout = snapshot.Layout;
-        if (layout.ShowDataLabelsOverMaximum || !layout.ShowDataLabels || snapshot.ChartKind == OfficeChartType.Funnel) return null;
-        bool horizontalBars = IsBarChart(snapshot.ChartKind);
+        if (layout.ShowDataLabelsOverMaximum || !layout.ShowDataLabels || snapshot.ChartType == OfficeChartType.Funnel) return null;
+        bool horizontalBars = IsBarChart(snapshot.ChartType);
         double? primaryMaximum = horizontalBars ? layout.HorizontalAxisMaximum : layout.VerticalAxisMaximum;
         double? secondaryMaximum = layout.SecondaryValueAxis?.Maximum;
-        double? scatterXMaximum = IsScatterChart(snapshot.ChartKind) ? layout.HorizontalAxisMaximum : null;
+        double? scatterXMaximum = IsScatterChart(snapshot.ChartType) ? layout.HorizontalAxisMaximum : null;
         if (!primaryMaximum.HasValue && !secondaryMaximum.HasValue && !scatterXMaximum.HasValue) return null;
 
         var hidden = new HashSet<(int Series, int Point)>();
@@ -18,7 +18,7 @@ public static partial class OfficeChartDrawingRenderer {
         var stacks = new Dictionary<(OfficeChartType Kind, OfficeChartAxisGroup Group), List<int>>();
         for (int s = 0; s < series.Count; s++) {
             OfficeSeries current = series[s];
-            OfficeChartType kind = current.RenderKind ?? snapshot.ChartKind;
+            OfficeChartType kind = current.ChartType ?? snapshot.ChartType;
             double? maximum = current.AxisGroup == OfficeChartAxisGroup.Secondary ? secondaryMaximum : primaryMaximum;
             if (scatterXMaximum is double xMaximum && current.XValues != null) {
                 for (int i = 0; i < current.XValues.Count; i++)

@@ -310,7 +310,7 @@ public sealed class PdfTextEncodingDiagnostic {
             Code,
             Source,
             Message,
-            PdfConversionWarningSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             layoutDiagnostic,
             new ReadOnlyDictionary<string, string>(details));
     }

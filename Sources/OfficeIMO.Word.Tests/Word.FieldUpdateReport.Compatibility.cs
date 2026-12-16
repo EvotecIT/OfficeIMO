@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
         public void Test_FieldCompatibility_CustomPropertyMatchesDirectSdkValues(bool wrapValue, string expected, WordFieldUpdateStatus status) {
             byte[] bytes;
             using (WordDocument source = WordDocument.Create()) {
-                source.CustomProperties["Amount"] = new WordCustomProperty(1234);
+                source.CustomProperties.Set("Amount", new OfficeCustomProperty(1234));
                 source.AddParagraph().Edit(p => p.Append(BuildSimpleField(" DOCPROPERTY Amount ", "stale")));
                 bytes = source.ToBytes();
             }

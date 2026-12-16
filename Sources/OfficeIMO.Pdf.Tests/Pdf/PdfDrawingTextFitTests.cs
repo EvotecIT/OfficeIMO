@@ -19,7 +19,7 @@ public sealed class PdfDrawingTextFitTests {
         string family = name.StartsWith("Times") ? "Times New Roman" : name.StartsWith("Courier") ? "Courier" : "Helvetica";
         const string value = "\u00C1gypsy";
         var drawing = new OfficeDrawing(100, 50);
-        drawing.AddRichText(new[] { new OfficeRichTextRun(value, 20, OfficeColor.Black,
+        drawing.AddRichText(new[] { new OfficeRichTextRun(value, OfficeLength.Points(20), OfficeColor.Black,
             bold: name.Contains("Bold"), italic: name.Contains("Italic") || name.Contains("Oblique"), fontFamily: family) },
             10, 10, 80, 15, lineHeight: 10, verticalAlignment: alignment, shrinkToFit: true);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
@@ -45,7 +45,7 @@ public sealed class PdfDrawingTextFitTests {
     public void CondensedFitRetainsActualGlyphBounds(string value, OfficeTextVerticalAlignment alignment) {
         var drawing = new OfficeDrawing(100, 50);
         drawing.Fonts.Add("Proof Sans", File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!));
-        drawing.AddRichText(new[] { new OfficeRichTextRun(value, 20, OfficeColor.Black, fontFamily: "Proof Sans") },
+        drawing.AddRichText(new[] { new OfficeRichTextRun(value, OfficeLength.Points(20), OfficeColor.Black, fontFamily: "Proof Sans") },
             10, 10, 80, 15, lineHeight: 10, verticalAlignment: alignment, shrinkToFit: true);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {

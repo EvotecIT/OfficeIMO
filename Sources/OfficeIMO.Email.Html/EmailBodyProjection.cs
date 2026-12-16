@@ -172,7 +172,7 @@ public static class EmailBodyProjection {
             selectedHtml = EmptyHtml();
             diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_MISSING",
                 "The message has no renderable HTML, RTF, or plain-text body.",
-                EmailDiagnosticSeverity.Warning, "message/body"));
+                OfficeDiagnosticSeverity.Warning, "message/body"));
         }
 
         EmailBodyContentSafetyReport? contentSafety = null;
@@ -254,13 +254,13 @@ public static class EmailBodyProjection {
             string html = RtfDocument.Parse(rtf).ToHtml(new RtfHtmlExportOptions { DocumentOutput = { Shell = OfficeHtmlShell.Fragment } });
             diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_RTF_PROJECTED",
                 "The RTF body was projected through OfficeIMO.Html.Rtf.",
-                EmailDiagnosticSeverity.Information, "message/body"));
+                OfficeDiagnosticSeverity.Information, "message/body"));
             return html;
         } catch (Exception exception) when (exception is InvalidDataException ||
             exception is ArgumentException || exception is NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_RTF_UNREADABLE",
                 "The RTF body could not be projected: " + exception.Message,
-                EmailDiagnosticSeverity.Warning, "message/body"));
+                OfficeDiagnosticSeverity.Warning, "message/body"));
             sourceKind = string.IsNullOrEmpty(source.Body.Text)
                 ? EmailBodySourceKind.None
                 : EmailBodySourceKind.PlainText;

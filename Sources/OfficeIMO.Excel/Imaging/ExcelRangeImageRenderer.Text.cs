@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<string, ExcelVisualCell> cellsByAddress,
             IReadOnlyDictionary<string, ExcelVisualConditionalDataBar> dataBars,
             IReadOnlyDictionary<string, ExcelVisualConditionalIcon> conditionalIcons,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (string.IsNullOrEmpty(cell.Text)) {
                 return;
             }
@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<string, ExcelVisualCell> cellsByAddress,
             IReadOnlyDictionary<string, ExcelVisualConditionalDataBar> dataBars,
             IReadOnlyDictionary<string, ExcelVisualConditionalIcon> conditionalIcons,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (string.IsNullOrEmpty(cell.Text)) {
                 return;
             }
@@ -324,7 +324,7 @@ namespace OfficeIMO.Excel {
                     availableWidth,
                     availableHeight,
                     measure,
-                    OfficeTextAlignment.Center,
+                    OfficeAlignment.Center,
                     verticalAlignment,
                     CellTextLineHeightFactor,
                     minimumFontSize,
@@ -336,8 +336,8 @@ namespace OfficeIMO.Excel {
                 ? OfficeTextLayoutEngine.ResolveRotatedTextWidthLimit(availableWidth, availableHeight, lineHeight, rotationDegrees)
                 : availableWidth;
             double layoutHeight = rotated ? Math.Max(availableWidth, availableHeight) : availableHeight;
-            OfficeTextAlignment alignment = rotated
-                ? OfficeTextAlignment.Center
+            OfficeAlignment alignment = rotated
+                ? OfficeAlignment.Center
                 : ResolveCellTextAlignment(cell);
             return OfficeTextBlockRenderPlan.CreateTextBlockFromRectangle(
                 cell.Text,
@@ -363,12 +363,12 @@ namespace OfficeIMO.Excel {
             }
 
             double indent = Math.Min(Math.Max(0D, viewportWidth - (basePadding * 2D)), cell.Style.TextIndent.Value * fontSize);
-            OfficeTextAlignment alignment = ResolveCellTextAlignment(cell);
-            if (alignment == OfficeTextAlignment.Right) {
+            OfficeAlignment alignment = ResolveCellTextAlignment(cell);
+            if (alignment == OfficeAlignment.Right) {
                 return new CellTextInsets(basePadding, basePadding + indent);
             }
 
-            if (alignment == OfficeTextAlignment.Center) {
+            if (alignment == OfficeAlignment.Center) {
                 return new CellTextInsets(basePadding, basePadding);
             }
 
@@ -398,7 +398,7 @@ namespace OfficeIMO.Excel {
 
             double centerX = x + (w / 2D);
             double centerY = y + (h / 2D);
-            OfficeTextAlignment alignment = (rotated || stacked) ? OfficeTextAlignment.Center : ResolveCellTextAlignment(cell);
+            OfficeAlignment alignment = (rotated || stacked) ? OfficeAlignment.Center : ResolveCellTextAlignment(cell);
             double layoutWidth = rotated ? Math.Max(availableWidth, availableHeight) : availableWidth;
             double left = rotated ? centerX - (layoutWidth / 2D) : x + paddingX;
             double top = rotated ? centerY - (layout.Height / 2D) : y + paddingY;
@@ -442,7 +442,7 @@ namespace OfficeIMO.Excel {
 
             double centerX = x + (w / 2D);
             double centerY = y + (h / 2D);
-            OfficeTextAlignment alignment = (rotated || stacked) ? OfficeTextAlignment.Center : ResolveCellTextAlignment(cell);
+            OfficeAlignment alignment = (rotated || stacked) ? OfficeAlignment.Center : ResolveCellTextAlignment(cell);
             double layoutWidth = rotated ? Math.Max(availableWidth, availableHeight) : availableWidth;
             double left = rotated ? centerX - (layoutWidth / 2D) : x + paddingX;
             double top = rotated ? centerY - (layout.Height / 2D) : y + paddingY;
@@ -490,7 +490,7 @@ namespace OfficeIMO.Excel {
 
                 runs.Add(new OfficeRichTextRun(
                     cell.Text,
-                    ResolveCellFontSize(cell.Style, scale),
+                    OfficeLength.Points(ResolveCellFontSize(cell.Style, scale)),
                     fallbackColor,
                     cell.Style.Bold,
                     cell.Style.Italic,
@@ -529,7 +529,7 @@ namespace OfficeIMO.Excel {
                 OfficeTextBaseline baseline = MapExcelBaseline(run.VerticalTextAlignment ?? cell.Style.VerticalTextAlignment);
                 runs.Add(new OfficeRichTextRun(
                     run.Text,
-                    fontSize,
+                    OfficeLength.Points(fontSize),
                     color,
                     bold,
                     italic,
@@ -593,7 +593,7 @@ namespace OfficeIMO.Excel {
                 centerY,
                 Math.Max(1D, width),
                 Math.Max(1D, layout.Height),
-                OfficeTextAlignment.Center,
+                OfficeAlignment.Center,
                 OfficeTextVerticalAlignment.Top);
 
         private static bool IsRichTextRenderingSupported(ExcelVisualCell cell, bool rotated) {
@@ -771,10 +771,10 @@ namespace OfficeIMO.Excel {
             double unscaledViewportHeight = viewport.Height / resolvedScale;
             double leftInset = insets.Left / resolvedScale;
             double rightInset = insets.Right / resolvedScale;
-            OfficeTextAlignment alignment = ResolveCellTextAlignment(cell);
-            double anchorX = alignment == OfficeTextAlignment.Right
+            OfficeAlignment alignment = ResolveCellTextAlignment(cell);
+            double anchorX = alignment == OfficeAlignment.Right
                 ? unscaledViewportX + unscaledViewportWidth - rightInset
-                : alignment == OfficeTextAlignment.Center
+                : alignment == OfficeAlignment.Center
                     ? unscaledViewportX + (unscaledViewportWidth / 2D)
                     : unscaledViewportX + leftInset;
 
@@ -831,18 +831,18 @@ namespace OfficeIMO.Excel {
                 top + height > otherTop;
         }
 
-        private static OfficeTextAlignment ResolveCellTextAlignment(ExcelVisualCell cell) {
+        private static OfficeAlignment ResolveCellTextAlignment(ExcelVisualCell cell) {
             string? alignment = cell.Style.HorizontalAlignment;
             if (string.Equals(alignment, "center", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Center;
+                return OfficeAlignment.Center;
             }
 
             if (string.Equals(alignment, "right", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Right;
+                return OfficeAlignment.Right;
             }
 
             if (string.Equals(alignment, "left", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Left;
+                return OfficeAlignment.Left;
             }
 
             if (!string.IsNullOrWhiteSpace(alignment) && !string.Equals(alignment, "general", StringComparison.OrdinalIgnoreCase)) {
@@ -850,16 +850,16 @@ namespace OfficeIMO.Excel {
             }
 
             return cell.ValueKind == ExcelVisualCellValueKind.Number || cell.ValueKind == ExcelVisualCellValueKind.Date
-                ? OfficeTextAlignment.Right
+                ? OfficeAlignment.Right
                 : cell.ValueKind == ExcelVisualCellValueKind.Boolean || cell.ValueKind == ExcelVisualCellValueKind.Error
-                    ? OfficeTextAlignment.Center
-                    : OfficeTextAlignment.Left;
+                    ? OfficeAlignment.Center
+                    : OfficeAlignment.Left;
         }
 
         private static double ResolveMaxRichTextRunFontSize(IReadOnlyList<OfficeRichTextRun> runs) {
             double max = 1D;
             for (int i = 0; i < runs.Count; i++) {
-                max = Math.Max(max, runs[i].FontSize);
+                max = Math.Max(max, runs[i].FontSize.ToPoints());
             }
 
             return max;
@@ -895,7 +895,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualCell cell,
             OfficeFontFaceCollection fonts,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (diagnostics == null || cell.RichTextRuns.Count == 0) {
                 return;
             }
@@ -911,7 +911,7 @@ namespace OfficeIMO.Excel {
                 OfficeFontStyle style =
                     ((run.BoldSpecified ? run.Bold : cell.Style.Bold) ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                     ((run.ItalicSpecified ? run.Italic : cell.Style.Italic) ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-                OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
+                OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
                     run.Text,
                     fontName,
                     style,
@@ -924,12 +924,12 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualCell cell,
             OfficeFontFaceCollection fonts,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (diagnostics == null || string.IsNullOrWhiteSpace(cell.Style.FontName)) return;
             OfficeFontStyle style =
                 (cell.Style.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                 (cell.Style.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-            OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
+            OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
                 cell.Text,
                 cell.Style.FontName,
                 style,
@@ -956,7 +956,7 @@ namespace OfficeIMO.Excel {
         private static bool ShouldUseHyperlinkHint(ExcelVisualCell cell, ExcelImageExportOptions options) =>
             options.Includes(ExcelImageExportContent.HyperlinkHints) && cell.Hyperlink != null && !cell.Style.Underline;
 
-        private static double ResolveExcelTextRotationDegrees(int? textRotation, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static double ResolveExcelTextRotationDegrees(int? textRotation, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             if (!textRotation.HasValue || textRotation.Value == 0) {
                 return 0D;
             }
@@ -968,7 +968,7 @@ namespace OfficeIMO.Excel {
 
             if (value < 0 || value > 180) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.CellTextRotationUnsupported,
                     "The cell uses an unsupported text rotation value and is rendered without rotation.",
                     GetCellDiagnosticSource(snapshot, cell)));
@@ -978,9 +978,9 @@ namespace OfficeIMO.Excel {
             return value <= 90 ? -value : value - 90D;
         }
 
-        private static void AddRotatedTextApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddRotatedTextApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextRotationApproximation,
                 "Cell text rotation was rendered using the shared drawing engine, but Excel baseline, anchoring, and stacked text behavior are still approximate.",
                 GetCellDiagnosticSource(snapshot, cell)));
@@ -988,41 +988,41 @@ namespace OfficeIMO.Excel {
 
         private static bool IsStackedTextRotation(int? textRotation) => textRotation == 255;
 
-        private static void AddTextClippingDiagnosticIfNeeded(OfficeTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddTextClippingDiagnosticIfNeeded(OfficeTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             if (!layout.Clipped) {
                 return;
             }
 
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextClipped,
                 "Cell text was clipped or ellipsized during image export because it does not fit the rendered cell bounds.",
                 GetCellDiagnosticSource(snapshot, cell)));
         }
 
-        private static void AddTextClippingDiagnosticIfNeeded(OfficeRichTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddTextClippingDiagnosticIfNeeded(OfficeRichTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             if (!layout.Clipped) {
                 return;
             }
 
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextClipped,
                 "Cell rich text was clipped or ellipsized during image export because it does not fit the rendered cell bounds.",
                 GetCellDiagnosticSource(snapshot, cell)));
         }
 
-        private static void AddCellTextOccludedByDrawingDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddCellTextOccludedByDrawingDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing,
                 "Cell text was suppressed because its text anchor is covered by a later drawing layer in the exported range.",
                 GetCellDiagnosticSource(snapshot, cell)));
         }
 
-        private static void AddRichTextLayoutApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddRichTextLayoutApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation,
                 "Cell rich text runs were detected, but this layout path cannot render the runs exactly yet; the cell was rendered as plain styled text.",
                 GetCellDiagnosticSource(snapshot, cell)));

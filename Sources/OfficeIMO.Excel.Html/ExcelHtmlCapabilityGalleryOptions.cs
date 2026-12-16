@@ -13,7 +13,7 @@ internal sealed class ExcelHtmlCapabilityGalleryOptions {
     public string Title { get; set; } = "Excel Rich Workbook";
 
     /// <summary>Theme applied to generated HTML artifacts.</summary>
-    public OfficeVisualThemeKind Theme { get; set; } = OfficeVisualThemeKind.Report;
+    public OfficeHtmlStyle Theme { get; set; } = OfficeHtmlStyle.Report;
 
     /// <summary>Options used by the visual SVG export lane.</summary>
     public ExcelImageExportOptions? VisualOptions { get; set; }

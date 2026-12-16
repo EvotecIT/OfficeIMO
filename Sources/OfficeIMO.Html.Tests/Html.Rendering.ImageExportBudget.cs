@@ -28,8 +28,8 @@ public sealed partial class HtmlRenderingTests {
 
         IReadOnlyList<OfficeImageExportResult> baseline = document.ToImages(options.WithFormat(format));
         Assert.Equal(3, baseline.Count);
-        long limit = baseline.Max(result => result.EncodedLength) + 1L;
-        Assert.True(baseline.Sum(result => result.EncodedLength) > limit);
+        long limit = baseline.Max(result => result.Length) + 1L;
+        Assert.True(baseline.Sum(result => result.Length) > limit);
         options.MaxOutputBytes = limit;
 
         HtmlRenderRequest request = HtmlRenderRequest.Create(
@@ -98,7 +98,7 @@ public sealed partial class HtmlRenderingTests {
             ViewportHeight = 10D,
             Margins = HtmlRenderMargins.All(0D),
             MaxRasterPixels = 1600L,
-            Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
         var pdfOptions = new HtmlPdfExportOptions {
@@ -114,12 +114,12 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(document.ConvertToPdfWithEvidence(pdfOptions).Report.Warnings,
             warning => warning.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted);
         options.MaxRasterPixels = 1599L;
-        OfficeImageExportPolicyException synchronous = Assert.Throws<OfficeImageExportPolicyException>(() =>
+        OfficeConversionException synchronous = Assert.ThrowsAny<OfficeConversionException>(() =>
             document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
-        OfficeImageExportPolicyException asynchronous = await Assert.ThrowsAsync<OfficeImageExportPolicyException>(() =>
+        OfficeConversionException asynchronous = await Assert.ThrowsAnyAsync<OfficeConversionException>(() =>
             document.ToImageAsync(options.WithFormat(OfficeImageExportFormat.Png)));
-        foreach (OfficeImageExportPolicyException failure in new[] { synchronous, asynchronous }) {
-            Assert.Contains(failure.Diagnostics, diagnostic =>
+        foreach (OfficeConversionException failure in new[] { synchronous, asynchronous }) {
+            Assert.Contains(failure.Report.Diagnostics, diagnostic =>
                 diagnostic.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);
         }

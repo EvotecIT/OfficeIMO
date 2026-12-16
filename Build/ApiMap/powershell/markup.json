@@ -4221,7 +4221,7 @@
           "parameters": [
             {
               "name": "Style",
-              "type": "OfficeVisualThemeKind",
+              "type": "OfficeHtmlStyle",
               "mandatory": false,
               "pipeline": "none"
             },

@@ -92,7 +92,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         if (identities.HasAmbiguousTableProjection) report.Add(new PdfConversionWarning(ConverterName,
             "model-table-correlation-unassessed", source.Format + "/document",
             "Unlocated aggregate table content occurs in several page scopes. Correspondence is not inferred and all supplied entries are retained.",
-            PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Unassessed));
+            OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Unassessed));
         AddSourceSpecificPolicyEvidence(source, options, assetSummary, report);
         return new PdfDocumentConversionResult(document.CoverConvertedText(cancellationToken), report);
     }
@@ -372,18 +372,18 @@ internal static partial class OfficeDocumentModelPdfExtensions {
     private static void AddSourceDiagnostics(OfficeDocumentModel source, PdfConversionReport report, System.Threading.CancellationToken cancellationToken) {
         foreach (OfficeDocumentModelDiagnostic diagnostic in source.Diagnostics) {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfConversionWarningSeverity severity = diagnostic.Severity == OfficeDocumentModelDiagnosticSeverity.Error
-                ? PdfConversionWarningSeverity.Error
-                : diagnostic.Severity == OfficeDocumentModelDiagnosticSeverity.Information
-                    ? PdfConversionWarningSeverity.Information
-                    : PdfConversionWarningSeverity.Warning;
-            OfficeConversionLossKind lossKind = severity == PdfConversionWarningSeverity.Error
+            OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                ? OfficeDiagnosticSeverity.Error
+                : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                    ? OfficeDiagnosticSeverity.Information
+                    : OfficeDiagnosticSeverity.Warning;
+            OfficeConversionLossKind lossKind = severity == OfficeDiagnosticSeverity.Error
                 ? OfficeConversionLossKind.Failure
-                : severity == PdfConversionWarningSeverity.Information
+                : severity == OfficeDiagnosticSeverity.Information
                     ? OfficeConversionLossKind.None
                     : OfficeConversionLossKind.Approximation;
             // Source adapters retain the category separately from presentation severity.
-            if (severity != PdfConversionWarningSeverity.Error &&
+            if (severity != OfficeDiagnosticSeverity.Error &&
                 diagnostic.Attributes.TryGetValue("lossKind", out string? value) &&
                 Enum.TryParse(value, out OfficeConversionLossKind sourceLoss) &&
 #if NET8_0_OR_GREATER
@@ -451,7 +451,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         new PdfConversionWarning(ConverterName, code, source, message);
 
     private static PdfConversionWarning Information(string code, string source, string message) =>
-        new PdfConversionWarning(ConverterName, code, source, message, PdfConversionWarningSeverity.Information);
+        new PdfConversionWarning(ConverterName, code, source, message, OfficeDiagnosticSeverity.Information);
 
     private readonly struct AssetProjectionSummary {
         internal AssetProjectionSummary(int imageCandidates, int embedded, int listed, int omitted) {

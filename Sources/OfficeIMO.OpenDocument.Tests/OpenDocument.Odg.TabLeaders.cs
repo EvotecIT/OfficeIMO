@@ -16,7 +16,7 @@ public sealed class OpenDocumentOdgTabLeaderTests {
             Assert.Equal(8, paragraphs.Length);
             Assert.Equal(new[] { ".", "-", "_", ".", ".", ".", "_", "-" }, paragraphs.Select(p => p.TabStops!.Stops[0].LeaderText));
             Assert.Equal(3, paragraphs[5].TabStops!.Stops.Count);
-            Assert.Contains(paragraphs[6].Runs, r => r.Text == ",45" && r.Bold && Math.Abs(r.FontSize - 20) < .01);
+            Assert.Contains(paragraphs[6].Runs, r => r.Text == ",45" && r.Bold && Math.Abs(r.FontSize.ToPoints() - 20) < .01);
             Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":tab-leaders", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
         }
         Assert.Equal(before, source.GetXml("content.xml").ToString());

@@ -82,7 +82,9 @@ public sealed partial class OfficeTrueTypeFont {
         if (collection == null) yield break;
         for (int index = 0; index < count; index++) {
             OfficeTrueTypeFont? face = TryLoad(collection, index);
-            if (face != null) yield return face;
+            if (face == null) continue;
+            face.SourcePath = Path.GetFullPath(path);
+            yield return face;
         }
     }
 

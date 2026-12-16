@@ -36,7 +36,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     fragment
                         ? "A document-internal hyperlink target is outside the selected output pages and the link annotation was omitted."
                         : "A relative hyperlink has no base URI and the link annotation was omitted.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission,
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
                     details: new Dictionary<string, string> { ["Target"] = uri }));
             }
             return false;

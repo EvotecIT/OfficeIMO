@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Native-compatible geometry for pie and doughnut charts.</summary>
 public sealed class OfficeChartRadialLayout {

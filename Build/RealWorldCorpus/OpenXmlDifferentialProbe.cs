@@ -234,9 +234,9 @@ internal static class OpenXmlDifferentialProbe {
         ReaderOptions options = CorpusReaderPolicy.CreateReadOptions(maxFileBytes);
         options.Projection = projection;
         OfficeDocumentReadResult result = Reader.ReadDocument(snapshot, sourceName, options);
-        if (result.Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Error)) {
+        if (result.Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
             throw new CorpusReadDiagnosticException(result.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Error)
+                .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                 .Select(diagnostic => diagnostic.Code).FirstOrDefault() ?? "error");
         }
         return result.GetText().Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').ToList();

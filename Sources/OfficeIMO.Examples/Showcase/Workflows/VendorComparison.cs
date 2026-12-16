@@ -39,7 +39,7 @@ internal static class VendorComparison {
         document.Calculate();
 
         sheet.Range("A1:E10").ToImage(new ExcelImageExportOptions { Gridlines = null })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
     }
 }

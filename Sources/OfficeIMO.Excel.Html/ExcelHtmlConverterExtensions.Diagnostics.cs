@@ -31,28 +31,28 @@ public static partial class ExcelHtmlConverterExtensions {
         internal void AppendTo(IList<HtmlDiagnostic> diagnostics) {
             foreach (var entry in _entries) {
                 diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Excel.Html", entry.Code,
-                    FormatDiagnosticMessage(entry.Message, entry.Count), HtmlDiagnosticSeverity.Warning,
+                    FormatDiagnosticMessage(entry.Message, entry.Count), OfficeDiagnosticSeverity.Warning,
                     entry.Source, lossKind: entry.LossKind));
             }
         }
     }
 
-    private static HtmlDiagnostic ToHtmlDiagnostic(OfficeImageExportDiagnostic diagnostic, int occurrenceCount) {
-        HtmlDiagnosticSeverity severity = diagnostic.Severity switch {
-            OfficeImageExportDiagnosticSeverity.Error => HtmlDiagnosticSeverity.Error,
-            OfficeImageExportDiagnosticSeverity.Warning => HtmlDiagnosticSeverity.Warning,
-            _ => HtmlDiagnosticSeverity.Info
+    private static HtmlDiagnostic ToHtmlDiagnostic(OfficeDiagnostic diagnostic, int occurrenceCount) {
+        OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
+            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+            _ => OfficeDiagnosticSeverity.Information
         };
         return new HtmlDiagnostic(
             "OfficeIMO.Excel.Html",
             diagnostic.Code,
             FormatDiagnosticMessage(diagnostic.Message, occurrenceCount),
             severity,
-            diagnostic.Source,
+            diagnostic.Location,
             lossKind: diagnostic.LossKind);
     }
 
-    private static string CreateDiagnosticGroupKey(OfficeImageExportDiagnostic diagnostic) {
+    private static string CreateDiagnosticGroupKey(OfficeDiagnostic diagnostic) {
         return diagnostic.Severity.ToString() + "|" + diagnostic.Code + "|" + diagnostic.Message;
     }
 

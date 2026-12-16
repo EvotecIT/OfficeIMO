@@ -182,7 +182,7 @@ internal static class ShareTool {
             int count = rule.Count();
             yield return new ToolItem("a11y-" + rule.Key, AccessibilityTitle(rule.Key) + (count > 1 ? $" ({count})" : string.Empty),
                 first.Message + (count > 1 ? " The same applies elsewhere in the file." : string.Empty),
-                first.Severity == OfficeAccessibilitySeverity.Error ? ToolState.Warning : ToolState.Info, AccessibilityGroup);
+                first.Severity == OfficeDiagnosticSeverity.Error ? ToolState.Warning : ToolState.Info, AccessibilityGroup);
         }
         if (accessibility.Findings.Count == 0) {
             yield return new ToolItem("a11y-ok", "No accessibility problems found", "Titles, language, alternative text, headings, tables, links and contrast passed the checks.", ToolState.Good, AccessibilityGroup);

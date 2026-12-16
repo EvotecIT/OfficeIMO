@@ -11,13 +11,14 @@ internal static class OfficeTextPlacement {
     /// <param name="availableWidth">Available rectangle width.</param>
     /// <param name="alignment">Horizontal text alignment.</param>
     /// <returns>The anchor X coordinate expected by anchored text drawing.</returns>
-    public static double ResolveAnchorX(double left, double availableWidth, OfficeTextAlignment alignment) {
+    public static double ResolveAnchorX(double left, double availableWidth, OfficeAlignment alignment) {
+        alignment = OfficeAlignmentResolver.ToPhysical(alignment);
         double width = NormalizeNonNegative(availableWidth);
-        if (alignment == OfficeTextAlignment.Right) {
+        if (alignment == OfficeAlignment.Right) {
             return left + width;
         }
 
-        if (alignment == OfficeTextAlignment.Center) {
+        if (alignment == OfficeAlignment.Center) {
             return left + (width / 2D);
         }
 
@@ -31,16 +32,17 @@ internal static class OfficeTextPlacement {
     /// <param name="availableWidth">Available rectangle width.</param>
     /// <param name="alignment">Horizontal text alignment.</param>
     /// <returns>The anchor X coordinate expected by anchored text drawing.</returns>
-    public static double ResolveAnchorXFromCenter(double centerX, double availableWidth, OfficeTextAlignment alignment) {
+    public static double ResolveAnchorXFromCenter(double centerX, double availableWidth, OfficeAlignment alignment) {
+        alignment = OfficeAlignmentResolver.ToPhysical(alignment);
         if (!IsFinitePositive(availableWidth)) {
             return centerX;
         }
 
-        if (alignment == OfficeTextAlignment.Left) {
+        if (alignment == OfficeAlignment.Left) {
             return centerX - (availableWidth / 2D);
         }
 
-        if (alignment == OfficeTextAlignment.Right) {
+        if (alignment == OfficeAlignment.Right) {
             return centerX + (availableWidth / 2D);
         }
 
@@ -54,13 +56,14 @@ internal static class OfficeTextPlacement {
     /// <param name="textWidth">Measured text width.</param>
     /// <param name="alignment">Horizontal text alignment.</param>
     /// <returns>The left coordinate where measured text should begin.</returns>
-    public static double ResolveLeftFromAnchor(double anchorX, double textWidth, OfficeTextAlignment alignment) {
+    public static double ResolveLeftFromAnchor(double anchorX, double textWidth, OfficeAlignment alignment) {
+        alignment = OfficeAlignmentResolver.ToPhysical(alignment);
         double width = NormalizeNonNegative(textWidth);
-        if (alignment == OfficeTextAlignment.Right) {
+        if (alignment == OfficeAlignment.Right) {
             return anchorX - width;
         }
 
-        if (alignment == OfficeTextAlignment.Center) {
+        if (alignment == OfficeAlignment.Center) {
             return anchorX - (width / 2D);
         }
 
@@ -75,14 +78,15 @@ internal static class OfficeTextPlacement {
     /// <param name="textWidth">Measured text width.</param>
     /// <param name="alignment">Horizontal text alignment.</param>
     /// <returns>The left coordinate where measured text should begin.</returns>
-    public static double ResolveLineLeft(double left, double availableWidth, double textWidth, OfficeTextAlignment alignment) {
+    public static double ResolveLineLeft(double left, double availableWidth, double textWidth, OfficeAlignment alignment) {
+        alignment = OfficeAlignmentResolver.ToPhysical(alignment);
         double width = NormalizeNonNegative(availableWidth);
         double measured = NormalizeNonNegative(textWidth);
-        if (alignment == OfficeTextAlignment.Right) {
+        if (alignment == OfficeAlignment.Right) {
             return left + Math.Max(0D, width - measured);
         }
 
-        if (alignment == OfficeTextAlignment.Center) {
+        if (alignment == OfficeAlignment.Center) {
             return left + Math.Max(0D, (width - measured) / 2D);
         }
 

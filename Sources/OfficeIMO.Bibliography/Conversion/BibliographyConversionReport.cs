@@ -15,7 +15,7 @@ public enum BibliographyConversionAction {
 /// <summary>One deterministic conversion decision.</summary>
 public sealed class BibliographyConversionDiagnostic {
     /// <summary>Initializes a conversion diagnostic.</summary>
-    public BibliographyConversionDiagnostic(string code, BibliographyDiagnosticSeverity severity, string message, BibliographyConversionAction action, string? itemKey = null, string? field = null) {
+    public BibliographyConversionDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, BibliographyConversionAction action, string? itemKey = null, string? field = null) {
         Code = code ?? throw new ArgumentNullException(nameof(code));
         Severity = severity;
         Message = message ?? throw new ArgumentNullException(nameof(message));
@@ -27,7 +27,7 @@ public sealed class BibliographyConversionDiagnostic {
     /// <summary>Stable machine-readable code.</summary>
     public string Code { get; }
     /// <summary>Severity.</summary>
-    public BibliographyDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Description.</summary>
     public string Message { get; }
     /// <summary>Conversion action.</summary>
@@ -63,7 +63,7 @@ public sealed class BibliographyConversionReport : OfficeConversionReport {
     /// <summary>True when any value was approximated, omitted, or failed.</summary>
     public override bool HasLoss => _diagnostics.Any(static diagnostic => GetLossKind(diagnostic) != global::OfficeIMO.OfficeConversionLossKind.None);
 
-    internal void Add(string code, BibliographyDiagnosticSeverity severity, string message, BibliographyConversionAction action, BibliographyItem? item = null, string? field = null) =>
+    internal void Add(string code, OfficeDiagnosticSeverity severity, string message, BibliographyConversionAction action, BibliographyItem? item = null, string? field = null) =>
         _diagnostics.Add(new BibliographyConversionDiagnostic(code, severity, message, action, item?.Key, field));
 
     /// <summary>Adds an adapter or caller conversion decision.</summary>
@@ -79,7 +79,7 @@ public sealed class BibliographyConversionReport : OfficeConversionReport {
     protected override OfficeConversionException CreateLossException() => new BibliographyConversionLossException(this);
 
     private static global::OfficeIMO.OfficeConversionLossKind GetLossKind(BibliographyConversionDiagnostic diagnostic) {
-        if (diagnostic.Severity == BibliographyDiagnosticSeverity.Error) return global::OfficeIMO.OfficeConversionLossKind.Failure;
+        if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) return global::OfficeIMO.OfficeConversionLossKind.Failure;
         return diagnostic.Action switch {
             BibliographyConversionAction.Approximated => global::OfficeIMO.OfficeConversionLossKind.Approximation,
             BibliographyConversionAction.Omitted => global::OfficeIMO.OfficeConversionLossKind.Omission,

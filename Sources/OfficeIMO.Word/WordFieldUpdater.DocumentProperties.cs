@@ -50,7 +50,7 @@ internal static partial class WordFieldUpdater {
 
     private static KeyValuePair<string, object?> ReadFieldCustomProperty(WordDocument document, string name, bool includePendingProperties) {
         if (includePendingProperties || document.HasLoadedCustomProperties || document._ownedModel is not { } model) {
-            KeyValuePair<string, WordCustomProperty> match = document.CustomProperties.FirstOrDefault(pair =>
+            KeyValuePair<string, OfficeCustomProperty> match = document.CustomPropertyValues.FirstOrDefault(pair =>
                 string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase));
             return string.IsNullOrEmpty(match.Key) ? default : new KeyValuePair<string, object?>(match.Key, match.Value.Value);
         }

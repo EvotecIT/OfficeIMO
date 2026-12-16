@@ -248,7 +248,7 @@ public sealed class PdfDrawingGlowTests {
         if (renderer == "pdf") return ReadRaster(Write(drawing));
         if (renderer == "raster") return OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Pixel);
-        Assert.True(OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg), out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(System.Text.Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
         return OfficeDrawingRasterRenderer.Render(imported!, background: OfficeColor.White);
     }

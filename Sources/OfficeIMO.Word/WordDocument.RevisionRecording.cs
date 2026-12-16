@@ -19,7 +19,7 @@ namespace OfficeIMO.Word {
             get {
                 if (!string.IsNullOrEmpty(_revisionAuthor)) return _revisionAuthor!;
                 string? author = _ownedModel != null ? Properties.LastModifiedBy : null;
-                if (string.IsNullOrEmpty(author) && _ownedModel != null) author = Properties.Creator;
+                if (string.IsNullOrEmpty(author) && _ownedModel != null) author = Properties.Author;
                 return string.IsNullOrEmpty(author) ? Environment.UserName : author!;
             }
             set => _revisionAuthor = value;

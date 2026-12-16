@@ -1,15 +1,5 @@
 namespace OfficeIMO.Adf;
 
-/// <summary>Severity of a lossy or noteworthy conversion decision.</summary>
-public enum AdfConversionSeverity {
-    /// <summary>Records a decision without marking the conversion as lossy.</summary>
-    Information,
-    /// <summary>Marks a conversion decision that requires fidelity review.</summary>
-    Warning,
-    /// <summary>Marks an error-level conversion diagnostic.</summary>
-    Error,
-}
-
 /// <summary>A conversion decision recorded for fidelity review.</summary>
 public sealed class AdfConversionDiagnostic {
     /// <summary>Creates a diagnostic to include in a conversion report.</summary>
@@ -17,7 +7,7 @@ public sealed class AdfConversionDiagnostic {
     /// <param name="path">Location associated with the decision; use <c>$</c> for the document root.</param>
     /// <param name="message">Non-empty explanation for a reader of the report.</param>
     /// <param name="severity">Severity used by the report's fidelity and error checks.</param>
-    public AdfConversionDiagnostic(string code, string path, string message, AdfConversionSeverity severity) {
+    public AdfConversionDiagnostic(string code, string path, string message, OfficeDiagnosticSeverity severity) {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         ArgumentNullException.ThrowIfNull(path);
         ArgumentException.ThrowIfNullOrWhiteSpace(message);
@@ -38,10 +28,10 @@ public sealed class AdfConversionDiagnostic {
         string code,
         string path,
         string message,
-        AdfConversionSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeConversionLossKind lossKind)
         : this(code, path, message, severity) => LossKind =
-            severity == AdfConversionSeverity.Error
+            severity == OfficeDiagnosticSeverity.Error
                 ? OfficeConversionLossKind.Failure
                 : lossKind;
 
@@ -55,16 +45,16 @@ public sealed class AdfConversionDiagnostic {
     public string Message { get; }
 
     /// <summary>Gets the severity used when evaluating fidelity and errors in a report.</summary>
-    public AdfConversionSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Gets the exact fidelity-loss category represented by this diagnostic.</summary>
     public OfficeConversionLossKind LossKind { get; }
 
     private static OfficeConversionLossKind ResolveLossKind(
         string code,
-        AdfConversionSeverity severity) {
-        if (severity == AdfConversionSeverity.Information) return OfficeConversionLossKind.None;
-        if (severity == AdfConversionSeverity.Error) return OfficeConversionLossKind.Failure;
+        OfficeDiagnosticSeverity severity) {
+        if (severity == OfficeDiagnosticSeverity.Information) return OfficeConversionLossKind.None;
+        if (severity == OfficeDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
         return code switch {
             "MARKDOWN_UNSUPPORTED_BLOCK" or
             "MARKDOWN_UNSUPPORTED_INLINE" or
@@ -123,8 +113,8 @@ public sealed class AdfConversionReport : OfficeConversionReport {
     /// <summary>Gets whether every diagnostic is informational; an empty report is also lossless.</summary>
     public bool IsLossless => FidelityDiagnostics.All(item => item.LossKind == OfficeConversionLossKind.None);
 
-    /// <summary>Gets whether at least one diagnostic has <see cref="AdfConversionSeverity.Error"/> severity.</summary>
-    public bool HasErrors => NativeDiagnostics.Any(item => item.Severity == AdfConversionSeverity.Error);
+    /// <summary>Gets whether at least one diagnostic has <see cref="OfficeDiagnosticSeverity.Error"/> severity.</summary>
+    public bool HasErrors => NativeDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error);
     /// <inheritdoc />
     public override bool HasLoss => !IsLossless;
 

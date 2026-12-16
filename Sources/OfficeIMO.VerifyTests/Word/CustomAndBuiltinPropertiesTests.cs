@@ -15,9 +15,9 @@ public class CustomAndBuiltinPropertiesTests {
         var paragraph = document.AddParagraph("Basic paragraph - Page 4");
         paragraph.Alignment = WordParagraphAlignment.Center;
 
-        document.CustomProperties.Add("TestProperty", new WordCustomProperty { Value = DateTime.Today });
-        document.CustomProperties.Add("MyName", new WordCustomProperty("Some text"));
-        document.CustomProperties.Add("IsTodayGreatDay", new WordCustomProperty(true));
+        document.CustomProperties.Set("TestProperty", new OfficeCustomProperty(DateTime.Today));
+        document.CustomProperties.Set("MyName", new OfficeCustomProperty("Some text"));
+        document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
 
         await Verifier.Verify(document);
     }
@@ -26,7 +26,7 @@ public class CustomAndBuiltinPropertiesTests {
     public async Task BasicDocumentProperties() {
         using var document = WordDocument.Create();
         document.Properties.Title = "This is my title";
-        document.Properties.Creator = "Przemysław Kłys";
+        document.Properties.Author = "Przemysław Kłys";
         document.Properties.Keywords = "word, docx, test";
 
         var paragraph = document.AddParagraph("Basic paragraph");

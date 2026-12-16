@@ -559,7 +559,7 @@ public static class HtmlRenderEngine {
                 "OfficeIMO.Html.Renderer",
                 HtmlRenderDiagnosticCodes.ExternalStylesheetPending,
                 "An external stylesheet was not loaded; use the asynchronous renderer with a resource resolver.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 reference.Source,
                 reference.ResolvedSource,
                 OfficeConversionLossKind.Omission);

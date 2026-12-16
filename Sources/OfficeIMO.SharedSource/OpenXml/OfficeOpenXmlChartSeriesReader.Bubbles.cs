@@ -67,12 +67,10 @@ namespace OfficeIMO.OpenXml.Internal {
                     if (fill == null) return null;
                     automaticColor = true;
                 }
-                var data = OfficeSeries.CreateBubble(name, x, y, sizes, fill,
+                var data = (OfficeSeries.CreateBubble(name, x, y, sizes, fill,
                     ReadBubblePointColors(element, x.Count, colorScheme, maximumPointOverrides), markerOutlineColor: stroke,
-                    markerOutlineWidth: width, showMarkerOutline: outline.Child(NsA, "noFill").IsNone)
-                    .WithSeriesStyle(OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, colorScheme))
-                    .WithPointStyles(forDataUpdate ? null : OfficeOpenXmlChartPointStyles.Read(
-                        OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides), x.Count, colorScheme));
+                    markerOutlineWidth: width, showMarkerOutline: outline.Child(NsA, "noFill").IsNone) with { SeriesStyle = OfficeOpenXmlChartPointStyles.ReadSeriesStyle(element, colorScheme) }) with { PointStyles = forDataUpdate ? null : OfficeOpenXmlChartPointStyles.Read(
+                        OfficeOpenXmlChartPointStyles.GetBoundedPoints(element, maximumPointOverrides), x.Count, colorScheme) };
                 if (!forDataUpdate)
                     data = data.WithErrorBars(OfficeOpenXmlChartErrorBars.Read(element, colorScheme, maximumPoints,
                         visibility == null ? null : (source, amounts) => SourceVisibility.Select(visibility, source, amounts)));

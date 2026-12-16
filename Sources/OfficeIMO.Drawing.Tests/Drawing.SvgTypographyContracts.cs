@@ -20,11 +20,11 @@ public partial class DrawingTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Left, "10", "end")]
-    [InlineData(OfficeTextAlignment.Center, "120", "middle")]
-    [InlineData(OfficeTextAlignment.Right, "230", "start")]
+    [InlineData(OfficeAlignment.Left, "10", "end")]
+    [InlineData(OfficeAlignment.Center, "120", "middle")]
+    [InlineData(OfficeAlignment.Right, "230", "start")]
     public void OfficeDrawingSvgExporter_PreservesPhysicalAlignmentForRightToLeftText(
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         string expectedX,
         string expectedAnchor) {
         var drawing = new OfficeDrawing(240D, 60D)

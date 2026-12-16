@@ -60,8 +60,12 @@ public sealed class PowerPointChartPointStylesTests {
         using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
         Assert.True(reopened.Slides.Single().Charts.Single().TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         foreach (OfficeChartData source in new[] { data, snapshot.Data }) {
-            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Results", null,
-                OfficeChartType.ColumnClustered, source, global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(320), layout: new OfficeChartLayout(showLegend: false)));
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, source) {
+                Name = "Results",
+                Width = global::OfficeIMO.OfficeLength.Points(600),
+                Height = global::OfficeIMO.OfficeLength.Points(320),
+                Layout = new OfficeChartLayout() { ShowLegend = false }
+            });
             Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Rectangle &&
                 shape.Shape.StrokeColor == OfficeColor.Black && shape.Shape.StrokeWidth == 2 && shape.Shape.Height > 50);
         }
@@ -150,9 +154,10 @@ public sealed class PowerPointChartPointStylesTests {
     private static OfficeChartData Data(OfficeChartType kind, OfficeChartPointStyle?[] styles) {
         OfficeSeries series = kind == OfficeChartType.Bubble
             ? OfficeSeries.CreateBubble("Status", new double[] { 1, 2, 3 }, new double[] { 3, 2, 1 }, new double[] { 3, 2, 1 })
-            : new OfficeSeries("Status", new double[] { 3, 2, 1 },
-                kind == OfficeChartType.Scatter ? new double[] { 1, 2, 3 } : null);
-        return new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series.WithPointStyles(styles) });
+            : new OfficeSeries("Status", new double[] { 3, 2, 1 }) {
+                XValues = kind == OfficeChartType.Scatter ? new double[] { 1, 2, 3 } : null
+            };
+        return new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] { series with { PointStyles = styles } });
     }
 
     private static void AssertStyles(OfficeChartSnapshot snapshot, OfficeChartHatchPattern hatch) {

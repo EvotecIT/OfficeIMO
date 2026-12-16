@@ -20,7 +20,7 @@ internal static class KsefProtocolSchemas {
         var xml = new XDocument(new XElement(ns + "AuthTokenRequest", new XElement(ns + "Challenge", "20260930-CR-0000000000-0000000000-00"),
             new XElement(ns + "ContextIdentifier", new XElement(ns + context.Kind.ToString(), context.Value)), new XElement(ns + "SubjectIdentifierType", "certificateSubject")));
         List<InvoiceDiagnostic> diagnostics = InvoiceSchemaValidation.ValidateDocument(Encoding.UTF8.GetBytes(xml.ToString()), Auth.Value, default);
-        if (diagnostics.Any(item => item.Severity == InvoiceDiagnosticSeverity.Error)) throw new ArgumentException("Context identifier does not satisfy the pinned authentication schema.", nameof(context));
+        if (diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error)) throw new ArgumentException("Context identifier does not satisfy the pinned authentication schema.", nameof(context));
     }
     internal static IReadOnlyList<InvoiceDiagnostic> ValidateUpo(byte[] bytes, CancellationToken cancellationToken) => InvoiceSchemaValidation.ValidateDocument(bytes, Upo.Value, cancellationToken).AsReadOnly();
     private static XmlSchemaSet Load(string name, string hash) {

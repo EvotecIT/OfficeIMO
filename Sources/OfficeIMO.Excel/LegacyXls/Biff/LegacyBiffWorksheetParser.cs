@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             LegacyXlsDecodedImageBudget? decodedImageBudget = null) {
             if (sheet.StreamOffset < 0 || sheet.StreamOffset >= workbookStream.Length) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-sheet-offset-invalid",
                     $"Worksheet stream offset {sheet.StreamOffset} is outside the BIFF stream.",
                     sheetName: sheet.Name,
@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 options.CancellationToken.ThrowIfCancellationRequested();
                 if (offset + 4 > workbookStream.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "xls-biff-sheet-truncated-header",
                         "The worksheet stream ended inside a record header.",
                         sheetName: sheet.Name,
@@ -66,7 +66,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > workbookStream.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "xls-biff-sheet-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the worksheet stream ends early.",
                         sheetName: sheet.Name,
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 if (offset == sheet.StreamOffset) {
                     if (type != (ushort)BiffRecordType.Bof) {
                         diagnostics.Add(new XlsImportDiagnostic(
-                            XlsDiagnosticSeverity.Error,
+                            OfficeDiagnosticSeverity.Error,
                             "xls-biff-sheet-bof-missing",
                             "The worksheet substream does not start with a BOF record.",
                             sheetName: sheet.Name,
@@ -632,7 +632,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                             pendingFormulaString.AddStringPayload(payload);
                         } else if (options.ReportUnsupportedContent) {
                             diagnostics.Add(new XlsImportDiagnostic(
-                                XlsDiagnosticSeverity.Info,
+                                OfficeDiagnosticSeverity.Information,
                                 "xls-biff-formula-string-orphaned",
                                 "A formula String record was found without a pending Formula record.",
                                 sheetName: sheet.Name,
@@ -759,7 +759,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 }
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-sheet-record-invalid",
                     $"BIFF record 0x{type:X4} could not be parsed. {ex.Message}",
                     sheetName: sheet.Name,
@@ -831,7 +831,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "xls-biff-formula-tokens-unsupported",
                 $"{failure.Description} {formulaContextDisplay} was preserved without projection.",
                 sheetName: sheetName,
@@ -870,7 +870,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int offset) {
             if (payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-worksheet-printsize-short",
                     "The worksheet PrintSize record is shorter than expected.",
                     sheetName: sheet.Name,
@@ -882,7 +882,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort printSize = BiffRecordReader.ReadUInt16(payload, 0);
             if (printSize > 3) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-worksheet-printsize-unexpected",
                     $"The worksheet PrintSize record contains unexpected value {printSize}.",
                     sheetName: sheet.Name,
@@ -1033,7 +1033,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-worksheet-uncalced-short",
                     "The worksheet Uncalced record is shorter than expected.",
                     sheetName: sheet.Name,
@@ -1045,7 +1045,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort reserved = BiffRecordReader.ReadUInt16(payload, 0);
             if (reserved != 0) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-worksheet-uncalced-reserved",
                     $"The worksheet Uncalced record contains unexpected reserved value {reserved}.",
                     sheetName: sheet.Name,
@@ -1064,7 +1064,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             hasPhoneticRanges = false;
             if (payload.Length < 4) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-worksheet-phoneticinfo-short",
                     "The worksheet PhoneticInfo record is shorter than expected.",
                     sheetName: sheet.Name,
@@ -1220,7 +1220,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (!isSharedFormulaReference && !formulaTextRead && options.ReportUnsupportedContent && HasFormulaTokenPayload(payload)) {
                 string failureDescription = formulaFailure == null ? "Unsupported formula tokens" : formulaFailure.Description;
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "xls-biff-formula-tokens-unsupported",
                     $"{failureDescription} Formula at {ExcelA1.ColumnIndexToLetters(column)}{row} was imported from its cached result.",
                     sheetName: sheet.Name,
@@ -1485,7 +1485,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int recordOffset) {
             if (payload.Length < 6) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-sort-short",
                     "The Sort record is too short.",
                     sheetName: sheet.Name,
@@ -1507,7 +1507,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             byte reserved = payload[offset++];
             if ((flags & 0xf800) != 0 || reserved != 0 || offset != payload.Length) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "xls-biff-sort-reserved-bytes",
                     "The Sort record contains non-default reserved data; parsed known sort settings only.",
                     sheetName: sheet.Name,
@@ -1552,7 +1552,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (options.ReportUnsupportedContent) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     feature.Code,
                     description,
                     sheetName: sheet.Name,

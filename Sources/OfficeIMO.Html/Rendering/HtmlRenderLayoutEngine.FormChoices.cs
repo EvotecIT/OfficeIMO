@@ -53,7 +53,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.FormFieldNonUniformRadiusStaticFallback,
             "An HTML form control with non-uniform or elliptical corner radii was rendered as static content because PDF widgets currently preserve uniform circular radii.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             null,
             OfficeConversionLossKind.Approximation);

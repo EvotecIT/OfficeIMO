@@ -46,7 +46,7 @@ public sealed class MsgProtectedContentTests {
         Assert.Equal(EmailProtectionKind.SmimeOpaque, result.Document.Protection.Kind);
         Assert.Null(result.Document.Protection.PayloadAttachment);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_PROTECTED_PAYLOAD_MISSING" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]

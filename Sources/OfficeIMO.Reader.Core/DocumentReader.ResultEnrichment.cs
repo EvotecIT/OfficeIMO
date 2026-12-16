@@ -91,7 +91,7 @@ internal static partial class DocumentReaderEngine {
         for (int index = 0; index < candidates.Count; index++) {
             OfficeDocumentOcrCandidate candidate = candidates[index];
             diagnostics.Add(new OfficeDocumentDiagnostic {
-                Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Ocr,
                 Code = "ocr-needed",
                 Message = candidate.Reason ?? "OCR may be needed before text extraction is complete.",

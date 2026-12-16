@@ -4545,7 +4545,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(GoogleWorkspaceFailureKind.DomainWideDelegation, exception.FailureKind);
                 Assert.IsType<HttpRequestException>(exception.InnerException);
                 Assert.Contains(exception.Report.Notices, n =>
-                    n.Severity == TranslationSeverity.Error
+                    n.Severity == OfficeDiagnosticSeverity.Error
                     && n.Feature == "DomainWideDelegation"
                     && n.Message.Contains("admin@example.com", StringComparison.Ordinal)
                     && n.Message.Contains("domain-wide delegation", StringComparison.OrdinalIgnoreCase));
@@ -4591,7 +4591,7 @@ namespace OfficeIMO.Tests {
                 var apiException = Assert.IsType<GoogleWorkspaceApiException>(exception.InnerException);
                 Assert.Equal(HttpStatusCode.Forbidden, apiException.ResponseStatusCode);
                 Assert.Contains(exception.Report.Notices, n =>
-                    n.Severity == TranslationSeverity.Error
+                    n.Severity == OfficeDiagnosticSeverity.Error
                     && n.Feature == "ApiFailures"
                     && n.Message.Contains("https://docs.googleapis.com/v1/documents", StringComparison.Ordinal)
                     && n.Message.Contains("403", StringComparison.Ordinal));

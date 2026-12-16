@@ -20,7 +20,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-anchor-control-" + Guid.NewGuid().ToString("N") + ".png");
         try {
             File.WriteAllBytes(path, OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
-                new OfficeIMO.Drawing.OfficeRasterImage(20, 20, OfficeIMO.OfficeColor.Black), OfficeIMO.Drawing.OfficeImageExportFormat.Png));
+                new OfficeIMO.Drawing.OfficeRasterImage(20, 20, OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png));
             using WordDocument word = WordDocument.Create();
             var section = word.Sections[0];
             section.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(300D); section.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(300D);
@@ -91,7 +91,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         if (kind == "heading") anchor.Style(WordParagraphStyles.Heading1);
         if (kind == "panel") anchor.ShadingFillColor = OfficeColor.Parse("E6F2FF");
         byte[] bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
-            new OfficeIMO.Drawing.OfficeRasterImage(20, 20, OfficeIMO.OfficeColor.Black), OfficeIMO.Drawing.OfficeImageExportFormat.Png);
+            new OfficeIMO.Drawing.OfficeRasterImage(20, 20, OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png);
         using var stream = new MemoryStream(bytes);
         var image = anchor.AddImage(stream, "anchored.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
@@ -135,7 +135,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         WordParagraph paragraph = word.AddParagraph();
         byte[] bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Black),
-            OfficeIMO.Drawing.OfficeImageExportFormat.Png);
+            OfficeIMO.OfficeImageExportFormat.Png);
         using (var first = new MemoryStream(bytes)) paragraph.AddImage(first, "first.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
         using (var second = new MemoryStream(bytes)) paragraph.AddText(string.Empty).AddImage(second, "second.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
 

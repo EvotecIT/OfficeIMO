@@ -46,7 +46,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                                              exception is InvalidDataException) {
             AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_MAILDIR_MANIFEST_UNREADABLE",
                 "Read, flagged, answered and other message state could not be fully restored from the export manifest: " + exception.Message,
-                EmailStoreDiagnosticSeverity.Warning, ExportManifestName));
+                OfficeDiagnosticSeverity.Warning, ExportManifestName));
         }
         return result;
     }

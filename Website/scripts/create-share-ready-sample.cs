@@ -19,11 +19,11 @@ File.WriteAllBytes(picture, OfficeImageMetadata.Apply(source, metadata));
 string output = Path.Combine(folder, "share-ready-sample.docx");
 using (WordDocument document = WordDocument.Create(output)) {
     document.Properties.Title = "Office move proposal";
-    document.Properties.Creator = "Dana Whitfield";
+    document.Properties.Author = "Dana Whitfield";
     document.Properties.LastModifiedBy = "Sam Okafor";
     document.ApplicationProperties.Company = "Northwind Facilities (sample)";
     document.ApplicationProperties.Manager = "Priya Raman";
-    document.CustomProperties.Add("ClientReference", new WordCustomProperty("NW-2026-118"));
+    document.CustomProperties.Set("ClientReference", new OfficeCustomProperty("NW-2026-118"));
     document.SetDocumentVariable("InternalBudgetCode", "FAC-OPS-7");
 
     document.AddParagraph("Office move proposal").Style = WordParagraphStyles.Heading1;

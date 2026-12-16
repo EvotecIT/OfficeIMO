@@ -50,8 +50,8 @@ public sealed class PublisherCellParagraphRetentionWritingTests {
                 Assert.Equal(expected.Length, b.Paragraphs.Count);
                 for (int p = 0; p < expected.Length; p++) {
                     OfficeRichTextParagraph x = expected[p], y = b.Paragraphs[p];
-                    Assert.Equal((x.Alignment, x.Margins, x.Indent, x.LineHeight, x.LineHeightFactor),
-                        (y.Alignment, y.Margins, y.Indent, y.LineHeight, y.LineHeightFactor));
+                    Assert.Equal((x.Alignment, x.Margins, x.Indent, x.LineSpacing),
+                        (y.Alignment, y.Margins, y.Indent, y.LineSpacing));
                     Assert.Equal(x.Runs.Select(r => (r.Text, r.FontFamily, r.FontSize, r.Bold, r.Italic, r.Color)),
                         y.Runs.Select(r => (r.Text, r.FontFamily, r.FontSize, r.Bold, r.Italic, r.Color)));
                 }

@@ -323,7 +323,7 @@ public class PdfTextShapingProviderTests {
             byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, 1D, OfficeSvgSizeUnit.Pixel);
             var svgOptions = new OfficeSvgDrawingReaderOptions();
             svgOptions.Fonts.Add(evidence.Family, fontData);
-            Assert.True(OfficeSvgDrawingReader.TryRead(svg, svgOptions, out OfficeDrawing? svgDrawing), evidence.Name);
+            Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? svgDrawing, svgOptions), evidence.Name);
             PixelBounds svgBounds = GetInkBounds(OfficeDrawingRasterRenderer.Render(svgDrawing!, rasterOptions));
 
             var pdfOptions = new PdfCreateOptions {

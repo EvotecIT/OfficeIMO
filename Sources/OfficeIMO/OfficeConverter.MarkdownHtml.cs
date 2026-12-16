@@ -18,8 +18,8 @@ public static partial class OfficeConverter {
                 foreach (HtmlDiagnostic finding in report.Diagnostics)
                     sink?.Invoke(new WordMarkdownConversionDiagnostic(finding.Code, finding.Message, finding.LossKind,
                         finding.Severity switch {
-                            HtmlDiagnosticSeverity.Info => OfficeDiagnosticSeverity.Information,
-                            HtmlDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                            OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
                             _ => OfficeDiagnosticSeverity.Warning
                         }, finding.Source ?? finding.Provenance.SourceAddress, finding.Component));
             }

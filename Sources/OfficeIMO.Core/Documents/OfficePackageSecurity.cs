@@ -49,16 +49,6 @@ namespace OfficeIMO {
         RelationshipCount
     }
 
-    /// <summary>Severity of a package security finding.</summary>
-    public enum OfficePackageSecuritySeverity {
-        /// <summary>The finding is informational.</summary>
-        Information,
-        /// <summary>The finding deserves caller attention but does not make validation fail.</summary>
-        Warning,
-        /// <summary>The finding violates the selected policy and makes validation fail.</summary>
-        Error
-    }
-
     /// <summary>Resource limits and active-content policy applied before a document loader opens a package.</summary>
     public sealed class OfficePackageSecurityOptions {
         internal OfficePackageSecurityOptions Snapshot() => (OfficePackageSecurityOptions)MemberwiseClone();
@@ -109,7 +99,7 @@ namespace OfficeIMO {
 
     /// <summary>Describes one package security observation or policy violation.</summary>
     public sealed class OfficePackageSecurityFinding {
-        internal OfficePackageSecurityFinding(OfficePackageSecuritySeverity severity,
+        internal OfficePackageSecurityFinding(OfficeDiagnosticSeverity severity,
             OfficePackageSecurityRule rule, string message, string? partName = null,
             double? observedValue = null, double? limit = null) {
             Severity = severity;
@@ -121,7 +111,7 @@ namespace OfficeIMO {
         }
 
         /// <summary>Finding severity.</summary>
-        public OfficePackageSecuritySeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>Rule that produced the finding.</summary>
         public OfficePackageSecurityRule Rule { get; }
@@ -200,7 +190,7 @@ namespace OfficeIMO {
         public bool IsValid {
             get {
                 for (int index = 0; index < Findings.Count; index++) {
-                    if (Findings[index].Severity == OfficePackageSecuritySeverity.Error) return false;
+                    if (Findings[index].Severity == OfficeDiagnosticSeverity.Error) return false;
                 }
                 return true;
             }

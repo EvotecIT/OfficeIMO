@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Drawing;
 
 internal sealed record PageDifference(int Page, int MaximumChannelDifference, int DifferentPixels, bool WithinBounds);

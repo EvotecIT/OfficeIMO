@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
             OfficeAccessibilityReport report = presentation.InspectAccessibility();
 
             Assert.True(report.IsSuccessful, string.Join(Environment.NewLine,
-                report.Findings.Where(finding => finding.Severity == OfficeAccessibilitySeverity.Error)
+                report.Findings.Where(finding => finding.Severity == OfficeDiagnosticSeverity.Error)
                     .Select(finding => finding.Code + " [" + finding.Location + ", " +
                         finding.ObjectName + "]: " + finding.Message)));
             IReadOnlyList<PowerPointAccessibilitySlideInfo> slides = presentation.InspectReadingOrder();

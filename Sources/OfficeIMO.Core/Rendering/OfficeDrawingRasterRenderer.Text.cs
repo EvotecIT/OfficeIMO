@@ -23,7 +23,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                     text.Font.FamilyName, text.Font.Style, text.FeatureSettings, text.TextDirection));
             var bounds = canvas.MeasurePositionedTextBounds(lines[index], 0D, offset + text.BaselineOffset * scale,
                 text.Width * scale, text.Height * scale - offset, sourceSize * text.BaselineScale, text.Font, advance,
-                text.Alignment, text.FeatureSettings, text.FontPalette, sourceSize, text.UnderlineStyle, text.StrikethroughStyle,
+                text.DirectionalAlignment, text.FeatureSettings, text.FontPalette, sourceSize, text.UnderlineStyle, text.StrikethroughStyle,
                 text.TextDirection);
             left = Math.Min(left, bounds.Left); top = Math.Min(top, bounds.Top);
             right = Math.Max(right, bounds.Right); bottom = Math.Max(bottom, bounds.Bottom);
@@ -96,7 +96,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 : Math.Max(.001D, canvas.MeasurePositionedText(value, size, text.Font.FamilyName,
                     text.Font.Style, text.FeatureSettings, text.TextDirection));
             canvas.DrawPositionedText(value, x, y + offset + text.BaselineOffset * scale, width, height - offset,
-                text.Color ?? OfficeColor.Black, size, text.Alignment, text.Font.Style, text.Font.FamilyName, advance,
+                text.Color ?? OfficeColor.Black, size, text.DirectionalAlignment, text.Font.Style, text.Font.FamilyName, advance,
                 text.UnderlineStyle, text.StrikethroughStyle, text.DecorationColor, text.FeatureSettings, text.FontPalette,
                 baselineFontSize: sourceSize, textDirection: text.TextDirection);
         }
@@ -271,7 +271,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 contentHeight,
                 text.Color ?? OfficeColor.Black,
                 text.Font.Size * scale,
-                text.Alignment,
+                text.DirectionalAlignment,
                 text.Font.Style,
                 text.Font.FamilyName);
             return;
@@ -327,7 +327,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             contentWidth,
             contentHeight,
             text.Color ?? OfficeColor.Black,
-            text.Alignment,
+            text.DirectionalAlignment,
             text.VerticalAlignment,
             (text.Font.Style & OfficeFontStyle.Bold) == OfficeFontStyle.Bold,
             (text.Font.Style & OfficeFontStyle.Italic) == OfficeFontStyle.Italic,

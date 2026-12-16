@@ -18,7 +18,7 @@ internal static class BundleExporter {
         var fonts = new OfficeFontFaceCollection().Add(suite.FontFamily, fontBytes).AddFallbackFamily(suite.FontFamily);
         byte[]? boldFontBytes = suite.BoldFontPath == null
             ? null : File.ReadAllBytes(ArtifactPaths.Resolve(repository, suite.BoldFontPath));
-        if (boldFontBytes != null) fonts.Add(suite.FontFamily, boldFontBytes, OfficeFontStyle.Bold);
+        if (boldFontBytes != null) fonts.Add(suite.FontFamily, boldFontBytes, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         var profile = new OfficeRenderingProfile("conversion-consistency", fonts, OfficeManagedTextShapingProvider.Instance);
         var provenance = await ArtifactPaths.ProvenanceAsync(repository);
         Directory.CreateDirectory(output);
@@ -48,7 +48,7 @@ internal static class BundleExporter {
                     images.Add(new ImageArtifact(page, format.ToString(), relative, ArtifactPaths.Hash(bytes), image.Width, image.Height));
                     diagnostics.AddRange(image.Diagnostics.Select(item => item.Code));
                     foreach (var diagnostic in image.Diagnostics)
-                        diagnosticDetails.Add(diagnostic.Code + ": " + diagnostic.Message + " [" + diagnostic.Source + "]");
+                        diagnosticDetails.Add(diagnostic.Code + ": " + diagnostic.Message + " [" + diagnostic.Location + "]");
                 }
             }
             cases.Add(new CaseBundle(contract, ArtifactPaths.HashFile(source), pdfPath, ArtifactPaths.Hash(exported.Pdf), exported.PdfRoute, images, diagnostics.Distinct().ToList()) {

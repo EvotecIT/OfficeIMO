@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(canvas.MeasureText("Office", 18, options.FontFamily, options.FontStyle), layout.Width);
             Assert.Equal(27, layout.LineHeight);
             var plan = OfficeTextBlockRenderPlan.CreateTextBlockFromRectangle("Office", 18, 4, 3, 120, 40,
-                (text, size) => canvas.MeasureText(text, size, options.FontFamily, options.FontStyle), OfficeTextAlignment.Left,
+                (text, size) => canvas.MeasureText(text, size, options.FontFamily, options.FontStyle), OfficeAlignment.Left,
                 OfficeTextVerticalAlignment.Top, 1.5, 18, false, false, false, OfficeTextOverflowBehavior.Clip);
             using (canvas.PushClipRectangle(4, 3, 120, 40)) {
                 OfficeTextBlockRenderer.DrawRasterTextBox(canvas, plan, OfficeColor.Blue, italic: true, fontFamily: options.FontFamily);

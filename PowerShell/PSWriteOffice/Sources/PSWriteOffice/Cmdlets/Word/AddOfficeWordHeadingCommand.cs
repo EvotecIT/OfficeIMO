@@ -80,6 +80,7 @@ public sealed class AddOfficeWordHeadingCommand : PSWriteOffice.Cmdlets.OfficeMu
                 OfficeAlignment.Right or OfficeAlignment.End => WordParagraphAlignment.Right,
                 OfficeAlignment.Center => WordParagraphAlignment.Center,
                 OfficeAlignment.Justify => WordParagraphAlignment.Both,
+                OfficeAlignment.Distribute => WordParagraphAlignment.Distribute,
                 _ => throw new PSArgumentException("Unsupported heading alignment.", nameof(Alignment))
             };
         }

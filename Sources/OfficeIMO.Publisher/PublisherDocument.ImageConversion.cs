@@ -53,7 +53,7 @@ public static class PublisherDocumentImageConversionExtensions {
         // Pages only read the document while they render, so the adapter may render them concurrently.
         return OfficeImageExportAdapter.CreateOperation(document.Pages, options ?? new PublisherImageExportOptions(), (page, number, effective, token) =>
             OfficeImageExportEvidence.AttachSourceReport(
-                page.CreateDrawing().ToImage(effective, effective.SvgSizeUnit, effective.SvgResourceIdPrefix, token).WithIdentity(page.Name, "Publisher"),
+                page.CreateDrawing().ExportImage(effective, token).WithIdentity(page.Name, "Publisher"),
                 document.ReadReport));
     }
 }

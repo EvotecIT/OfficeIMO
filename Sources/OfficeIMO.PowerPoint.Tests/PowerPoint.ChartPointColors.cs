@@ -101,11 +101,17 @@ namespace OfficeIMO.Tests {
         public void PointColors_KeepComboSeriesAlignmentAndPdfStyleOverrides() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             var data = new OfficeChartData(new[] { "First", "Second", "Third" }, new[] {
-                new OfficeSeries("Columns", new double[] { 3, 2, 1 }, null, null, Colors,
-                    showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-                new OfficeSeries("Line", new double[] { 1, 2, 3 }, null, null,
-                    new OfficeColor?[] { Colors[2], null, Colors[0] }, showMarkers: true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Columns", new double[] { 3, 2, 1 }) {
+                    PointColors = Colors,
+                    ShowMarkers = false,
+                    ChartType = OfficeChartType.ColumnClustered
+                },
+                new OfficeSeries("Line", new double[] { 1, 2, 3 }) {
+                    PointColors = new OfficeColor?[] { Colors[2], null, Colors[0] },
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             });
             PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(600), Height = global::OfficeIMO.OfficeLength.Points(320) });
             chart.ChartAreaStyle(fillColor: OfficeColor.Parse("ABCDEF"));
@@ -115,9 +121,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(data.Series[1].PointColors, projected.Data.Series[1].PointColors);
             Assert.Equal(OfficeChartAxisGroup.Secondary, projected.Data.Series[1].AxisGroup);
             Assert.Same(native.Style, projected.Style);
-            var style = new OfficeChartStyle(backgroundColor: OfficeColor.FromRgb(250, 240, 230));
+            var style = new OfficeChartStyle() { BackgroundColor = OfficeColor.FromRgb(250, 240, 230) };
             OfficeChartSnapshot overridden = PowerPointPdfConverterExtensions.CreateOfficeChartSnapshot(native, 400, 200,
-                new PowerPointPdfExportOptions { ChartStyle = style });
+                new PowerPointPdfExportOptions { ChartRendering = { Style = style } });
             Assert.Same(style, overridden.Style);
             Assert.Equal(Colors, overridden.Data.Series[0].PointColors);
             Assert.All(overridden.Data.Series, series => Assert.Null(series.Color));
@@ -125,7 +131,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
             Assert.True(reopened.Slides.Single().Charts.Single().TryGetSnapshot(out PowerPointChartSnapshot persisted));
             OfficeChartSnapshot persistedOverride = PowerPointPdfConverterExtensions.CreateOfficeChartSnapshot(
-                persisted, 400, 200, new PowerPointPdfExportOptions { ChartStyle = style });
+                persisted, 400, 200, new PowerPointPdfExportOptions { ChartRendering = { Style = style } });
             Assert.All(persistedOverride.Data.Series, series => Assert.Null(series.Color));
         }
 
@@ -134,18 +140,18 @@ namespace OfficeIMO.Tests {
             OfficeColor explicitColor = OfficeChartStyle.Default.GetSeriesColor(0);
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] {
-                    new OfficeSeries("Explicit", new[] { 3d }, null, explicitColor)
+                    new OfficeSeries("Explicit", new[] { 3d }) { Color = explicitColor }
                 }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(600), Height = global::OfficeIMO.OfficeLength.Points(320) });
             Assert.True(chart.TryGetSnapshot(out PowerPointChartSnapshot native));
-            var customStyle = new OfficeChartStyle(palette: new[] { OfficeColor.Parse("#123456") });
+            var customStyle = new OfficeChartStyle() { SeriesPalette = new[] { OfficeColor.Parse("#123456") } };
             OfficeChartSnapshot projected = PowerPointPdfConverterExtensions.CreateOfficeChartSnapshot(native,
-                600, 320, new PowerPointPdfExportOptions { ChartStyle = customStyle });
+                600, 320, new PowerPointPdfExportOptions { ChartRendering = { Style = customStyle } });
             Assert.Equal(explicitColor, projected.Data.Series[0].Color);
             using var bytes = new MemoryStream(presentation.ToBytes());
             using PowerPointDocument reopened = PowerPointDocument.Load(bytes);
             Assert.True(reopened.Slides.Single().Charts.Single().TryGetSnapshot(out PowerPointChartSnapshot persisted));
             OfficeChartSnapshot persistedOverride = PowerPointPdfConverterExtensions.CreateOfficeChartSnapshot(
-                persisted, 600, 320, new PowerPointPdfExportOptions { ChartStyle = customStyle });
+                persisted, 600, 320, new PowerPointPdfExportOptions { ChartRendering = { Style = customStyle } });
             Assert.Equal(explicitColor, persistedOverride.Data.Series[0].Color);
         }
 
@@ -240,7 +246,7 @@ namespace OfficeIMO.Tests {
             string first = scheme.GetFirstChild<A.Accent1Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!;
             string second = scheme.GetFirstChild<A.Accent2Color>()!.GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!;
             OfficeColor[] expected = new[] { first, second }.Select(OfficeColor.Parse).ToArray();
-            Assert.Equal(expected, snapshot.Style.Palette.Take(2));
+            Assert.Equal(expected, snapshot.Style.SeriesPalette.Take(2));
             Assert.Null(snapshot.Data.Series.Single().PointColors);
         }
 
@@ -275,7 +281,7 @@ namespace OfficeIMO.Tests {
             A.ColorScheme scheme = ReadPresentationColorScheme(presentation);
             OfficeColor expected = OfficeColor.Parse(scheme.GetFirstChild<A.Accent2Color>()!
                 .GetFirstChild<A.RgbColorModelHex>()!.Val!.Value!);
-            Assert.Equal(expected, snapshot.Style.Palette[0]);
+            Assert.Equal(expected, snapshot.Style.SeriesPalette[0]);
             Assert.Equal(expected, snapshot.Style.BackgroundColor);
             Assert.Empty(presentation.ValidateWithSchema());
         }
@@ -300,8 +306,8 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             OfficeColor?[] colors = { OfficeColor.Parse("#234567"), OfficeColor.Parse("#89ABCD") };
             PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Doughnut, new OfficeChartData(new[] { "A", "B" }, new[] {
-                    new OfficeSeries("Inner", new[] { 3d, 2d }, null, null, colors),
-                    new OfficeSeries("Outer", new[] { 4d, 1d }, null, null, colors)
+                    new OfficeSeries("Inner", new[] { 3d, 2d }) { PointColors = colors },
+                    new OfficeSeries("Outer", new[] { 4d, 1d }) { PointColors = colors }
                 }), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1), Top = global::OfficeIMO.OfficeLength.Centimeters(1), Width = global::OfficeIMO.OfficeLength.Centimeters(20), Height = global::OfficeIMO.OfficeLength.Centimeters(10) });
             Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
             Assert.Equal(2, snapshot.Data.Series.Count);
@@ -323,15 +329,17 @@ namespace OfficeIMO.Tests {
             byte[] pdf = reopened.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             Assert.DoesNotContain(options.Warnings, warning => warning.Code == "unsupported-chart");
             PdfCore.PdfPageRenderResult page = Assert.Single(PdfCore.PdfDocument.Load(pdf).Render.Pages(options:
-                new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, MaxOutputs = 1 }));
+                new PdfCore.PdfImageExportOptions { Scale = 72 / 96D, Format = global::OfficeIMO.OfficeImageExportFormat.Png, MaxOutputs = 1 }));
             AssertColorPixels(page.Bytes!, Colors[0]!.Value, Colors[2]!.Value);
         }
 
         private static OfficeChartData CreateData(OfficeChartType kind, OfficeColor?[]? colors) =>
             new OfficeChartData(new[] { "Pass", "Unknown", "Fail" }, new[] {
-                new OfficeSeries("Results", new double[] { 3, 2, 1 },
-                    kind == OfficeChartType.Scatter ? new double[] { 1, 2, 3 } : null,
-                    OfficeColor.FromRgb(90, 100, 110), colors)
+                new OfficeSeries("Results", new double[] { 3, 2, 1 }) {
+                    XValues = kind == OfficeChartType.Scatter ? new double[] { 1, 2, 3 } : null,
+                    Color = OfficeColor.FromRgb(90, 100, 110),
+                    PointColors = colors
+                }
             });
 
         private static void AssertColors(PowerPointChart chart, OfficeColor?[] expected) {

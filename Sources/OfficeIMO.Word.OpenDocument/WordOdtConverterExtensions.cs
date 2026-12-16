@@ -251,7 +251,7 @@ public static partial class WordOdtConverterExtensions {
             if (sourcePageLayout.LeftHeader != null || sourcePageLayout.LeftFooter != null) {
                 firstSection.PageSetup.DifferentOddAndEvenPages = true;
             }
-            foreach ((OdtHeaderFooter? story, WordHeaderFooterType kind, bool isHeader) in
+            foreach ((OdtHeaderFooter? story, OfficeHeaderFooterKind kind, bool isHeader) in
                 EnumerateOdtHeaderFooterVariants(sourcePageLayout)) {
                 OdtHeaderFooter? effectiveStory = story ?? ResolveOdtHeaderFooterFallback(sourcePageLayout, kind, isHeader);
                 if (effectiveStory == null) continue;

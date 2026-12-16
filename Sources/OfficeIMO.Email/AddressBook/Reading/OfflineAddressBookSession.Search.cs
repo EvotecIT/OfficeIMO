@@ -166,8 +166,8 @@ public sealed partial class OfflineAddressBookSession {
     private static EmailDiagnostic SearchDiagnostic(string code, Exception exception, string location) =>
         new EmailDiagnostic(code, exception.Message,
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
-                ? EmailDiagnosticSeverity.Warning
-                : EmailDiagnosticSeverity.Error,
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Error,
             location);
 
     private static bool TryMatch(OfflineAddressBookEntry entry,

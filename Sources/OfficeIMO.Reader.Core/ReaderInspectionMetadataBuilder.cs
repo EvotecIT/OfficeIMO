@@ -49,7 +49,7 @@ internal sealed class ReaderInspectionMetadataBuilder {
         Add(OfficeDocumentInspectionCategories.Coverage, code, message, "diagnostic", location);
         _diagnostics.Add(new OfficeDocumentDiagnostic {
             Code = code, Message = message, Category = OfficeDocumentDiagnosticCategory.Content,
-            Severity = OfficeDocumentDiagnosticSeverity.Warning, Source = "officeimo.reader.inspection",
+            Severity = OfficeDiagnosticSeverity.Warning, Source = "officeimo.reader.inspection",
             IsRecoverable = true, Location = location
         });
     }

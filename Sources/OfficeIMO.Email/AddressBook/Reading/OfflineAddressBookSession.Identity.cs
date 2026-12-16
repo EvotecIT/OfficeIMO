@@ -89,21 +89,21 @@ public sealed partial class OfflineAddressBookSession {
                 "OAB_IDENTITY_INDEX_ENTRY_LIMIT",
                 string.Concat("The identity index covered ", entriesScanned.ToString(CultureInfo.InvariantCulture),
                     " of ", expectedEntries.ToString(CultureInfo.InvariantCulture), " declared entries."),
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 SourcePath));
         }
         if (identitiesTruncated) {
             diagnostics.Add(new EmailDiagnostic(
                 "OAB_IDENTITY_INDEX_VALUE_LIMIT",
                 "At least one entry exceeded MaxIdentitiesPerEntry; its remaining aliases were not indexed.",
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 SourcePath));
         }
         if (_diagnostics.Count > originalDiagnosticCount) {
             diagnostics.AddRange(_diagnostics.Skip(originalDiagnosticCount));
         }
         bool isComplete = entriesComplete && !identitiesTruncated &&
-            !diagnostics.Any(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            !diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         return new OfflineAddressBookIdentityIndex(matches, entriesScanned, distinctIdentityCount,
             isComplete, diagnostics, effective.IncludeAccountNames, effective.IncludeDisplayNames);
     }

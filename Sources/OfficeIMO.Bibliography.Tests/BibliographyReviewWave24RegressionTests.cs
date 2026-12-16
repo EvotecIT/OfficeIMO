@@ -46,7 +46,7 @@ public sealed class BibliographyReviewWave24RegressionTests {
         BibliographyDocument read = BibliographyDocument.Parse(source, new BibliographyLoadOptions { Format = BibliographyFormat.CslJson });
 
         Assert.Empty(read.Items);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBCSL002" && diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
+        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBCSL002" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]

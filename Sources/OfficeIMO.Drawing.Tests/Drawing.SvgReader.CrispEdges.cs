@@ -22,7 +22,7 @@ public sealed class DrawingSvgReaderCrispEdgesTests {
     public void SvgReexportPreservesCrispStripsAndNormalSiblingCoverage() {
         string svg = ReadStripFixture().Replace("</svg>",
             "<rect x='0.25' y='0.25' width='0.5' height='0.5' fill='black'/></svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         string exported = OfficeDrawingSvgExporter.ToSvg(drawing!, 1D, OfficeSvgSizeUnit.Pixel);
 
@@ -84,7 +84,7 @@ public sealed class DrawingSvgReaderCrispEdgesTests {
         + "<rect width='4' height='4' fill='white'/>" + content + "</svg>";
 
     private static OfficeRasterImage Render(string svg, double scale = 1D) {
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         return OfficeDrawingRasterRenderer.Render(drawing!, scale);
     }

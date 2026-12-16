@@ -29,7 +29,7 @@ internal static class CandidateMasterContent {
         }
         void Text(uint owner, string text, double x, double y, double size) {
             document.AddTextFrame(owner, OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(288), OfficeLength.Points(108), new[] {
-                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black, fontFamily: "Arial") })
+                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, fontFamily: "Arial") })
             });
         }
     }

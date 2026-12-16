@@ -140,11 +140,13 @@ public partial class DrawingTests {
                 1,
                 OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White)));
 
-            OfficeImageExportResult saved = result.Save(Path.Combine(folder, "direct"));
+            OfficeImageExportReport saved = result.Save(Path.Combine(folder, "direct"));
 
-            Assert.Equal(Path.GetFullPath(Path.Combine(folder, "direct.png")), saved.SavedPath);
-            Assert.True(File.Exists(saved.SavedPath));
-            Assert.Throws<IOException>(() => result.Save(Path.Combine(folder, "direct.png")));
+            Assert.Equal(Path.GetFullPath(Path.Combine(folder, "direct.png")), saved.OutputPath);
+            Assert.True(File.Exists(saved.OutputPath));
+            Assert.Equal(saved.OutputPath, result.Save(Path.Combine(folder, "direct.png")).OutputPath);
+            Assert.Throws<IOException>(() => result.Save(Path.Combine(folder, "direct.png"),
+                new OfficeImageExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
         }
@@ -188,11 +190,11 @@ public partial class DrawingTests {
                 OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White)));
 
             if (conflictPolicy == OfficeFileConflictPolicy.Rename) {
-                OfficeImageExportResult saved = result.Save(path, conflictPolicy);
-                Assert.Equal(Path.GetFullPath(Path.Combine(folder, "preview-2.png")), saved.SavedPath);
-                Assert.True(File.Exists(saved.SavedPath));
+                OfficeImageExportReport saved = result.Save(path, new OfficeImageExportOptions { FileConflict = conflictPolicy });
+                Assert.Equal(Path.GetFullPath(Path.Combine(folder, "preview-2.png")), saved.OutputPath);
+                Assert.True(File.Exists(saved.OutputPath));
             } else {
-                Assert.Throws<IOException>(() => result.Save(path, conflictPolicy));
+                Assert.Throws<IOException>(() => result.Save(path, new OfficeImageExportOptions { FileConflict = conflictPolicy }));
                 Assert.False(File.Exists(path));
             }
             Assert.Equal("orphaned", File.ReadAllText(staleClaimPath));
@@ -219,18 +221,18 @@ public partial class DrawingTests {
                        FileMode.CreateNew,
                        FileAccess.ReadWrite,
                        FileShare.None)) {
-                OfficeImageExportResult unique = result.Save(
+                OfficeImageExportReport unique = result.Save(
                     path,
-                    OfficeFileConflictPolicy.Rename);
+                    new OfficeImageExportOptions { FileConflict = OfficeFileConflictPolicy.Rename });
 
                 Assert.Equal(
                     Path.GetFullPath(Path.Combine(folder, "preview-2.png")),
-                    unique.SavedPath);
+                    unique.OutputPath);
                 Assert.True(File.Exists(claimPath));
                 Assert.False(File.Exists(path));
             }
 
-            Assert.Throws<IOException>(() => result.Save(path));
+            Assert.Throws<IOException>(() => result.Save(path, new OfficeImageExportOptions { FileConflict = OfficeFileConflictPolicy.Fail }));
             Assert.False(File.Exists(path));
             Assert.True(File.Exists(claimPath));
         } finally {
@@ -254,7 +256,7 @@ public partial class DrawingTests {
             Assert.All(saved.Files, file => Assert.Equal(2, file.SequenceCount));
             Assert.All(saved.Files, file => {
                 Assert.True(File.Exists(file.Path));
-                Assert.True(file.EncodedLength > 0);
+                Assert.True(file.Length > 0);
                 Assert.Equal(OfficeImageExportFormat.Png, file.Format);
             });
             Assert.DoesNotContain(
@@ -605,6 +607,20 @@ public partial class DrawingTests {
         Assert.True(svgInfo.Height <= 240);
     }
 
+    [Theory]
+    [InlineData(OfficeSvgSizeUnit.Point)]
+    [InlineData(OfficeSvgSizeUnit.Pixel)]
+    public void SvgExportOfFractionalPageSizeReportsTheSizeItsReaderSees(OfficeSvgSizeUnit unit) {
+        // A4 in points is 595.28 x 841.89; the reported size must match the encoded SVG root.
+        var drawing = new OfficeDrawing(OfficePageSizes.A4.Width.ToPoints(), OfficePageSizes.A4.Height.ToPoints());
+
+        OfficeImageExportResult result = drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgSizeUnit = unit });
+        OfficeImageInfo info = OfficeImageReader.Identify(result.Bytes, ".svg");
+
+        Assert.Equal(info.Width, result.Width);
+        Assert.Equal(info.Height, result.Height);
+    }
+
     [Fact]
     public void DirectStreamingBatchProcessorRejectsKnownCountBeforeProducingOutput() {
         var options = new TestImageExportOptions { MaxOutputs = 1 };
@@ -628,13 +644,13 @@ public partial class DrawingTests {
     public void DiagnosticPolicyAggregatesLossAndRejectsConfiguredCodes() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         var diagnostics = new[] {
-            new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 "APPROXIMATED",
                 "A feature was approximated.",
                 lossKind: OfficeConversionLossKind.Approximation),
-            new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 "OMITTED",
                 "A feature was omitted.",
                 lossKind: OfficeConversionLossKind.Omission)
@@ -649,10 +665,7 @@ public partial class DrawingTests {
 
         Assert.True(report.HasLoss);
         Assert.True(report.HasOmissions);
-        Assert.Throws<OfficeImageExportPolicyException>(() =>
-            result.Require(new OfficeImageExportPolicy { RequireNoOmissions = true }));
-        Assert.Throws<OfficeImageExportPolicyException>(() =>
-            result.Require(new OfficeImageExportPolicy { FailOnDiagnosticCodes = new[] { "approximated" } }));
+        Assert.Throws<OfficeConversionException>(() => report.ThrowIfLoss());
     }
 
     [Theory]
@@ -660,8 +673,8 @@ public partial class DrawingTests {
     [InlineData(OfficeConversionLossKind.Approximation)]
     [InlineData(OfficeConversionLossKind.Omission)]
     public void ExplicitImageExportErrorsPreserveLossAndStillFailFailurePolicy(OfficeConversionLossKind suppliedKind) {
-        var diagnostic = new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Error,
+        var diagnostic = OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Error,
             "TEST_ERROR",
             "The image could not be produced.",
             lossKind: suppliedKind);
@@ -672,8 +685,7 @@ public partial class DrawingTests {
         Assert.Equal(suppliedKind, finding.LossKind);
         Assert.Equal(OfficeDiagnosticSeverity.Error, finding.Severity);
         Assert.True(report.HasFailures);
-        Assert.Throws<OfficeImageExportPolicyException>(() => report.Require(
-            new OfficeImageExportPolicy { RequireNoFailures = true }));
+        Assert.Throws<OfficeConversionException>(() => report.ThrowIfLoss());
     }
 
     [Fact]
@@ -751,8 +763,8 @@ public partial class DrawingTests {
 
         Assert.InRange(result.DpiX, 143.98D, 144.02D);
         Assert.InRange(result.DpiY, 119.98D, 120.02D);
-        Assert.InRange(result.PhysicalWidthInches, 0.999D, 1.001D);
-        Assert.InRange(result.PhysicalHeightInches, 0.999D, 1.001D);
+        Assert.InRange(result.PhysicalWidth.ToInches(), 0.999D, 1.001D);
+        Assert.InRange(result.PhysicalHeight.ToInches(), 0.999D, 1.001D);
     }
 
     private sealed class InlineProgress<T> : IProgress<T> {

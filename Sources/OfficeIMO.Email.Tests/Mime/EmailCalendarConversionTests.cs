@@ -48,7 +48,7 @@ public sealed class EmailCalendarConversionTests {
         Assert.Equal(start.AddMinutes(-20).UtcDateTime,
             read.Document.Appointment.ReminderSignalTime!.Value.UtcDateTime);
         Assert.Equal("attendee@example.com", Assert.Single(read.Document.Recipients).Address.Address);
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

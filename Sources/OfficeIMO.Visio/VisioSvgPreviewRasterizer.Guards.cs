@@ -18,12 +18,12 @@ namespace OfficeIMO.Visio {
         }
 
         private static void AddSvgLossDiagnostic(
-            ICollection<OfficeImageExportDiagnostic>? diagnostics,
+            ICollection<OfficeDiagnostic>? diagnostics,
             string? source,
             string message,
             OfficeConversionLossKind lossKind) {
-            diagnostics?.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 OfficeImageExportDiagnosticCodes.SourceSvgPreviewLoss,
                 message,
                 source,

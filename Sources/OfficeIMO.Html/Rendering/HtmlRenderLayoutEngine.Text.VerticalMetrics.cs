@@ -177,7 +177,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlTextFaceMetrics[]? metrics = null;
         for (int index = 0; index < runs.Count; index++) {
             OfficeFontFallbackRun run = runs[index];
-            if (!_fonts.TryResolveFaceForText(run.Text, run.FamilyName, style.FontDescriptor, style.Font.Size, out OfficeFontFace? face)
+            if (!_fonts.TryResolveFaceForText(run.Text, run.FamilyName, out OfficeFontFace? face, style.FontDescriptor, style.Font.Size)
                 || face?.Program is not IOfficeFontBaselineMetrics baseline) {
                 return false;
             }
@@ -227,7 +227,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private IOfficeFontProgram? ResolveTextFaceProgram(string text, HtmlRenderBoxStyle style) =>
         text.Length == 0
             ? _fonts.ResolveForText(text, style.Font.FamilyName, style.FontDescriptor, style.Font.Size, out _)
-            : _fonts.TryResolveFaceForText(text, style.Font.FamilyName, style.FontDescriptor, style.Font.Size, out OfficeFontFace? face)
+            : _fonts.TryResolveFaceForText(text, style.Font.FamilyName, out OfficeFontFace? face, style.FontDescriptor, style.Font.Size)
                 ? face?.Program : null;
 
     private void ResolveInlineAnchorTextVerticalBounds(

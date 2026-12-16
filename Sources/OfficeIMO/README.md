@@ -71,7 +71,7 @@ Sale[] sales = [new("North", 182_400m), new("South", 141_900m), new("West", 97_3
 using (var report = WordDocument.Create("Sales.docx")) {
     report.AddHeading("Quarterly sales", level: 1);
     report.AddTable(sales);
-    report.AddChart(OfficeChartType.Column, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)));
+    report.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(sales, nameof(Sale.Region), nameof(Sale.Revenue)));
     report.Save();
     report.SaveAsPdf("Sales.pdf");
 }

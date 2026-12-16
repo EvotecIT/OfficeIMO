@@ -24,7 +24,7 @@ public sealed partial class EmailStoreSession {
                 executableByOfficeImo: true, EmailDataLossRisk.None));
         }
         bool invalid = validation.ItemsFailed > 0 || validation.Diagnostics.Any(item =>
-            item.Severity == EmailStoreDiagnosticSeverity.Error);
+            item.Severity == OfficeDiagnosticSeverity.Error);
         if (invalid && (Format == EmailStoreFormat.Pst || Format == EmailStoreFormat.Ost)) {
             recommendations.Add(new EmailStoreMaintenanceRecommendation(
                 EmailStoreMaintenanceAction.VerifiedRewrite,

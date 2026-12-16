@@ -24,8 +24,8 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(format, result.Format);
         Assert.Equal(format, asyncResult.Format);
-        Assert.Equal(format.GetMimeType(), OfficeImageReader.Identify(result.Bytes).MimeType);
-        Assert.Equal(format.GetMimeType(), OfficeImageReader.Identify(asyncResult.Bytes).MimeType);
+        Assert.Equal(format.GetContentType(), OfficeImageReader.Identify(result.Bytes).ContentType);
+        Assert.Equal(format.GetContentType(), OfficeImageReader.Identify(asyncResult.Bytes).ContentType);
         Assert.Equal(result.Width, asyncResult.Width);
         Assert.Equal(result.Height, asyncResult.Height);
     }
@@ -62,9 +62,9 @@ public sealed partial class HtmlRenderingTests {
         imageOptions2.Format = OfficeImageExportFormat.Tiff;
         IReadOnlyList<OfficeImageExportResult> tiffPages = document.ToImages(imageOptions2.WithFormat(OfficeImageExportFormat.Tiff));
 
-        Assert.Equal("image/jpeg", OfficeImageReader.Identify(jpeg.Bytes).MimeType);
+        Assert.Equal("image/jpeg", OfficeImageReader.Identify(jpeg.Bytes).ContentType);
         Assert.NotEmpty(tiffPages);
-        Assert.All(tiffPages, result => Assert.Equal("image/tiff", OfficeImageReader.Identify(result.Bytes).MimeType));
+        Assert.All(tiffPages, result => Assert.Equal("image/tiff", OfficeImageReader.Identify(result.Bytes).ContentType));
     }
 
     [Fact]
@@ -74,16 +74,19 @@ public sealed partial class HtmlRenderingTests {
         using var tiff = new MemoryStream();
         using var webp = new MemoryStream();
 
-        OfficeImageExportResult jpegResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Jpeg }).Save(jpeg);
-        OfficeImageExportResult tiffResult = await (await document.ToImageAsync(new HtmlRenderOptions { Format = OfficeImageExportFormat.Tiff })).SaveAsync(tiff);
-        OfficeImageExportResult webpResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Webp }).Save(webp);
+        OfficeImageExportResult jpegResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Jpeg });
+        jpegResult.Save(jpeg);
+        OfficeImageExportResult tiffResult = await document.ToImageAsync(new HtmlRenderOptions { Format = OfficeImageExportFormat.Tiff });
+        await tiffResult.SaveAsync(tiff);
+        OfficeImageExportResult webpResult = document.ToImage(new HtmlRenderOptions { Format = OfficeImageExportFormat.Webp });
+        webpResult.Save(webp);
 
         Assert.True(jpeg.CanWrite);
         Assert.True(tiff.CanWrite);
         Assert.True(webp.CanWrite);
-        Assert.Equal("image/jpeg", OfficeImageReader.Identify(jpeg.ToArray()).MimeType);
-        Assert.Equal("image/tiff", OfficeImageReader.Identify(tiff.ToArray()).MimeType);
-        Assert.Equal("image/webp", OfficeImageReader.Identify(webp.ToArray()).MimeType);
+        Assert.Equal("image/jpeg", OfficeImageReader.Identify(jpeg.ToArray()).ContentType);
+        Assert.Equal("image/tiff", OfficeImageReader.Identify(tiff.ToArray()).ContentType);
+        Assert.Equal("image/webp", OfficeImageReader.Identify(webp.ToArray()).ContentType);
         Assert.Equal(OfficeImageExportFormat.Jpeg, jpegResult.Format);
         Assert.Equal(OfficeImageExportFormat.Tiff, tiffResult.Format);
         Assert.Equal(OfficeImageExportFormat.Webp, webpResult.Format);
@@ -115,7 +118,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal("Png", result.Target);
         Assert.Equal(1, result.ItemsWritten);
         Assert.True(output.CanWrite);
-        Assert.Equal("image/png", OfficeImageReader.Identify(output.ToArray()).MimeType);
+        Assert.Equal("image/png", OfficeImageReader.Identify(output.ToArray()).ContentType);
     }
 
     [Fact]
@@ -132,16 +135,14 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>.marker::before{content:url('data:image/png;base64,AA==')}</style><p class='marker'>Body</p>");
         var options = new HtmlRenderOptions {
-            Policy = new OfficeImageExportPolicy {
-                RequireNoOmissions = true
-            }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(
+        OfficeConversionException exception = Assert.ThrowsAny<OfficeConversionException>(
             () => document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
 
         Assert.Contains(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             diagnostic =>
                 diagnostic.Code == HtmlPdfDiagnosticCodes.ImagePayloadOmitted &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);

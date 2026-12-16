@@ -106,7 +106,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Lowest finding severity that causes <c>SaveWithPreflight</c> to fail.</summary>
-        public PowerPointDeckPreflightSeverity FailureSeverity { get; set; } = PowerPointDeckPreflightSeverity.Error;
+        public OfficeDiagnosticSeverity FailureSeverity { get; set; } = OfficeDiagnosticSeverity.Error;
 
         /// <summary>
         ///     The text measurement of a rendering owner, selected with <c>WithPdfTextMeasurement</c> from

@@ -9,7 +9,7 @@ internal static class OfficeImageExportFontDiagnostics {
     /// Reports when the renderer cannot use the first requested font family/style and must select
     /// a later family or another font fallback.
     /// </summary>
-    public static OfficeImageExportDiagnostic? CreateSubstitutionDiagnostic(
+    public static OfficeDiagnostic? CreateSubstitutionDiagnostic(
         this OfficeFontFaceCollection fonts,
         string? text,
         string? familyNames,
@@ -55,8 +55,8 @@ internal static class OfficeImageExportFontDiagnostics {
             }
         }
 
-        return new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        return OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.FontSubstituted,
             "Font family '" + families[0] +
             "' could not be resolved with glyph coverage for this text; output uses font fallback.",
@@ -67,7 +67,7 @@ internal static class OfficeImageExportFontDiagnostics {
     /// <summary>Adds de-duplicated font diagnostics for all text in a drawing, including nested groups and patterns.</summary>
     public static void AppendFontDiagnostics(
         this OfficeDrawing drawing,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         string? source = null) {
         ArgumentNullException.ThrowIfNull(drawing);
         ArgumentNullException.ThrowIfNull(diagnostics);
@@ -82,7 +82,7 @@ internal static class OfficeImageExportFontDiagnostics {
     private static void AppendDrawing(
         OfficeDrawing drawing,
         OfficeFontFaceCollection fonts,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         HashSet<string> seen,
         string? source,
         ref int remainingLookups,
@@ -140,15 +140,15 @@ internal static class OfficeImageExportFontDiagnostics {
     }
 
     private static void Append(
-        OfficeImageExportDiagnostic? diagnostic,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        OfficeDiagnostic? diagnostic,
+        ICollection<OfficeDiagnostic> diagnostics,
         HashSet<string> seen) {
         if (diagnostic == null) return;
-        string key = diagnostic.Code + "\n" + diagnostic.Message + "\n" + diagnostic.Source;
+        string key = diagnostic.Code + "\n" + diagnostic.Message + "\n" + diagnostic.Location;
         if (seen.Add(key)) diagnostics.Add(diagnostic);
     }
 
-    private static OfficeImageExportDiagnostic CreateDiagnostic(
+    private static OfficeDiagnostic CreateDiagnostic(
         string requestedFamily,
         OfficeFontStyle requestedStyle,
         string resolvedFamily,
@@ -159,8 +159,8 @@ internal static class OfficeImageExportFontDiagnostics {
             ? "the requested " + DescribeStyle(requestedStyle) + " face was unavailable"
             : "the requested family was unavailable or lacked glyph coverage";
         string origin = scoped ? "caller-supplied" : "platform";
-        return new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        return OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.FontSubstituted,
             "Font family '" + requestedFamily + "' was substituted with the " + origin +
             " '" + resolvedFamily + "' " + DescribeStyle(resolvedStyle) + " face because " + reason + ".",

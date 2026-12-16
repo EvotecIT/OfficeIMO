@@ -103,14 +103,14 @@ public sealed class PublisherTextFormattingReplacementTests {
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
-    private static OfficeRichTextRun RequestedRun(string text, int index) => new OfficeRichTextRun(text, index % 2 == 0 ? 12 : 14,
+    private static OfficeRichTextRun RequestedRun(string text, int index) => new OfficeRichTextRun(text, OfficeLength.Points(index % 2 == 0 ? 12 : 14),
         index % 2 == 0 ? OfficeColor.Green : OfficeColor.Blue, bold: index % 2 != 0, italic: index % 2 == 0,
         fontFamily: index % 2 == 0 ? "Arial" : "Times New Roman", strikethrough: index % 2 == 0,
         underlineStyle: index % 2 == 0 ? OfficeTextDecorationStyle.None : OfficeTextDecorationStyle.Single)
         .WithLanguageId(1033).WithAutomaticPairKerningThreshold(6);
 
     private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, IReadOnlyList<OfficeRichTextRun> runs) =>
-        new OfficeRichTextParagraph(runs, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+        new OfficeRichTextParagraph(runs, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
 
     private static byte[][] BodyDefinitions(PublisherDocument document, byte[] source, uint storyId, OfficeRichTextParagraph first) {
         Assert.True(OfficeCompoundFileReader.TryRead(source, out OfficeCompoundFile? compound, out string? error), error);

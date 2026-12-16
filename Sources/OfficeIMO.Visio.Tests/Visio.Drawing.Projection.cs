@@ -151,7 +151,7 @@ public sealed class VisioDrawingProjectionTests {
         OfficeDrawing scene = page.ToDrawing().Value;
         OfficeDrawingEffectGroup group = Assert.Single(scene.Elements.OfType<OfficeDrawingEffectGroup>());
         OfficeDrawingRichText text = Assert.Single(group.Drawing.Elements.OfType<OfficeDrawingRichText>());
-        Assert.Equal(OfficeTextAlignment.Justify, Assert.Single(text.Paragraphs!).Alignment);
+        Assert.Equal(OfficeAlignment.Justify, Assert.Single(text.Paragraphs!).Alignment);
     }
 
     [Fact]

@@ -23,14 +23,14 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "50%")));
         foreach (var read in RoundTrips(document)) {
             var projected = Assert.Single(Frames(read.Pages[0].ProjectDrawing().RequireSupported().Value)).Text.Paragraphs[0];
-            Assert.Equal(5, projected.Label!.Run.FontSize);
-            Assert.Equal(10, projected.Runs[0].FontSize);
+            Assert.Equal(5, projected.Label!.Run.FontSize.ToPoints());
+            Assert.Equal(10, projected.Runs[0].FontSize.ToPoints());
         }
         level.Element(OdfNamespaces.Style + "text-properties")!.SetAttributeValue(OdfNamespaces.Fo + "font-size", "7pt");
-        Assert.Equal(7, Assert.Single(Frames(page.ProjectDrawing().Value)).Text.Paragraphs[0].Label!.Run.FontSize);
+        Assert.Equal(7, Assert.Single(Frames(page.ProjectDrawing().Value)).Text.Paragraphs[0].Label!.Run.FontSize.ToPoints());
         if (!ordered) {
             level.SetAttributeValue(OdfNamespaces.Text + "bullet-relative-size", "70%");
-            Assert.Equal(14, Assert.Single(Frames(page.ProjectDrawing().Value)).Text.Paragraphs[0].Label!.Run.FontSize);
+            Assert.Equal(14, Assert.Single(Frames(page.ProjectDrawing().Value)).Text.Paragraphs[0].Label!.Run.FontSize.ToPoints());
         }
     }
 
@@ -46,7 +46,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var frame = Assert.Single(Frames(result.Value));
             Assert.Equal("• ", frame.Text.PlainText);
-            Assert.Equal(40, frame.Text.Paragraphs[0].Label!.Run.FontSize);
+            Assert.Equal(40, frame.Text.Paragraphs[0].Label!.Run.FontSize.ToPoints());
             Assert.True(frame.Text.Height >= 40);
             Assert.Contains("•", OfficeDrawingSvgExporter.ToSvg(result.Value));
         }
@@ -93,7 +93,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             Assert.Equal(line ? Math.PI / 4 : 0, Math.Atan2(frame.Transform.M12, frame.Transform.M11), 6);
             if (listed) {
                 Assert.Equal(profile == "numbered" ? new[] { "1.", "2." } : new[] { "•", "•" }, frame.Text.Paragraphs.Select(p => p.Label!.Run.Text));
-                Assert.All(frame.Text.Paragraphs, p => Assert.Equal(10, p.Label!.Run.FontSize));
+                Assert.All(frame.Text.Paragraphs, p => Assert.Equal(10, p.Label!.Run.FontSize.ToPoints()));
                 Assert.Equal(profile == "numbered" ? "1. First item\n2. Second item" : "• First item\n• Second item", frame.Text.PlainText);
             } else {
                 Assert.Equal("A\t" + (profile == "char" ? "123,45" : "Body") + "\nA\tNext", frame.Text.PlainText);

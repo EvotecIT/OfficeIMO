@@ -138,7 +138,7 @@ public sealed class EmailStoreRecoveryAndSplitTests {
                 reference => reference.FolderId == searchFolder.Id);
             Assert.Contains(plan.Diagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_PST_SPLIT_SEARCH_ITEMS_EXCLUDED" &&
-                diagnostic.Severity == EmailStoreDiagnosticSeverity.Information);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Information);
 
             EmailStorePstSplitPlan inclusivePlan = session.PlanPstSplit(
                 Path.Combine(root, "with-search.pst"),

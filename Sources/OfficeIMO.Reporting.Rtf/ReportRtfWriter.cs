@@ -199,7 +199,7 @@ internal sealed partial class ReportRtfWriter {
             long pixels = (long)info.Width * info.Height;
             ChargeImage(pixels, location);
             if (info.Format == OfficeImageFormat.Bmp && OfficeImagePngConverter.TryConvertToPng(bytes,
-                new OfficeRasterDecodeOptions { CancellationToken = _token }, out byte[] png, out _)) {
+                null, out byte[] png, out _, _token)) {
                 return new Picture(RtfImageFormat.Png, png, info.Width, info.Height, Normalized: true);
             }
             if (info.Format != OfficeImageFormat.Bmp && OfficeImageReader.TryValidateContent(bytes, null, out _, _token)) {

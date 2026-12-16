@@ -118,7 +118,7 @@ internal static partial class HtmlRenderSystemFontLoader {
         bool Covers(string value) {
             foreach (OfficeFontFallbackRun run in fonts.PlanFallbackRuns(value, families, descriptor)) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, descriptor, out OfficeFontFace? face)
+                if (!fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, descriptor)
                     || face == null || !suppliedFamilies.Contains(face.FamilyName)) return false;
                 // Global fallback planning must not prove coverage of an earlier CSS prefix.
                 if (!requestedFamilies.Any(family => OfficeFontFaceCollection.MatchesFamily(face, family))) return false;

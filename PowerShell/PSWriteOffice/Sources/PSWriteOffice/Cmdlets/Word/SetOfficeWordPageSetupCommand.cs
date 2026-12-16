@@ -36,8 +36,8 @@ public sealed class SetOfficeWordPageSetupCommand : PSCmdlet
 
     /// <summary>Built-in page size.</summary>
     [Parameter]
-    [OfficePageSizeTransformation(typeof(OfficeIMO.Drawing.OfficePageSize))]
-    public OfficeIMO.Drawing.OfficePageSize? PageSize { get; set; }
+    [OfficePageSizeTransformation(typeof(OfficeIMO.OfficePageSize))]
+    public OfficeIMO.OfficePageSize? PageSize { get; set; }
 
     /// <summary>Page orientation.</summary>
     [Parameter]

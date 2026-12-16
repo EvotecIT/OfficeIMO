@@ -79,7 +79,7 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph actual = route switch {
             "table-paragraph" => loaded.Tables.Single().Rows[0].Cells[0].Paragraphs.Single(),
-            "header" => Assert.Single(loaded.PageSetup.GetHeader(WordHeaderFooterType.Default).Paragraphs, paragraph => paragraph.Text == "RgbShaded"),
+            "header" => Assert.Single(loaded.PageSetup.GetHeader(OfficeHeaderFooterKind.Default).Paragraphs, paragraph => paragraph.Text == "RgbShaded"),
             "footnote" => Assert.Single(loaded.FootNotes.SelectMany(note => note.Paragraphs!), paragraph => paragraph.Text.Contains("RgbShaded")),
             _ => Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "RgbShaded")
         };

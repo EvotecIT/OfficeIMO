@@ -6,6 +6,10 @@ namespace OfficeIMO.Drawing;
 /// Dependency-free vector shape descriptor shared by OfficeIMO document packages.
 /// Dimensions are expressed in the caller's layout unit, such as points for PDF.
 /// </summary>
+/// <remarks>
+/// This is a renderer primitive. Its numbers are unit-free values in the drawing's local path space, which the owning
+/// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class OfficeShape {
     private double _strokeMiterLimit = 4D;

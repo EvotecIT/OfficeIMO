@@ -151,16 +151,10 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
     /// Image fit mode used for uncropped PowerPoint pictures: Stretch, Contain or Cover. Defaults to Stretch to match
     /// authored PowerPoint picture frames.
     /// </summary>
-    public DrawingCore.OfficeImageFit PictureFit { get; set; } = DrawingCore.OfficeImageFit.Stretch;
+    public global::OfficeIMO.OfficeImageFit PictureFit { get; set; } = global::OfficeIMO.OfficeImageFit.Stretch;
 
     /// <summary>When true, warns when stretched uncropped pictures visibly change their original aspect ratio. Defaults to false.</summary>
     public bool WarnOnPictureAspectRatioDistortion { get; set; }
-
-    /// <summary>Optional shared chart style applied to supported slide chart snapshots.</summary>
-    public DrawingCore.OfficeChartStyle? ChartStyle { get; set; }
-
-    /// <summary>Optional shared chart layout applied to supported slide chart snapshots.</summary>
-    public DrawingCore.OfficeChartLayout? ChartLayout { get; set; }
 
     /// <summary>
     /// Applies shared deterministic typography resources to the first-party PDF engine.
@@ -265,8 +259,6 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
             MaxGroupShapeDepth = MaxGroupShapeDepth,
             PictureFit = PictureFit,
             WarnOnPictureAspectRatioDistortion = WarnOnPictureAspectRatioDistortion,
-            ChartStyle = ChartStyle,
-            ChartLayout = ChartLayout
         };
         CopyOutputOptionsTo(clone);
         // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
@@ -295,8 +287,8 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
         if (HandoutSlidesPerPage is not (1 or 2 or 3 or 4 or 6 or 9)) {
             throw new ArgumentOutOfRangeException(nameof(HandoutSlidesPerPage), "Handout slides per page must be 1, 2, 3, 4, 6, or 9.");
         }
-        if (PictureFit != DrawingCore.OfficeImageFit.Stretch && PictureFit != DrawingCore.OfficeImageFit.Contain
-            && PictureFit != DrawingCore.OfficeImageFit.Cover) {
+        if (PictureFit != global::OfficeIMO.OfficeImageFit.Stretch && PictureFit != global::OfficeIMO.OfficeImageFit.Contain
+            && PictureFit != global::OfficeIMO.OfficeImageFit.Cover) {
             throw new ArgumentException("PowerPoint picture fit must be Stretch, Contain, or Cover.", nameof(PictureFit));
         }
         // Slide pages are the slide itself and every layout places its own margins.

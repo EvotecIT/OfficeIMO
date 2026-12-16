@@ -415,7 +415,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
     public void PositionedPageAppearanceChargesInterpolatedDecodedImagesToOneAggregatePixelBudget() {
         byte[] tiff = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(300, 200, OfficeIMO.OfficeColor.Red),
-            OfficeIMO.Drawing.OfficeImageExportFormat.Tiff);
+            OfficeIMO.OfficeImageExportFormat.Tiff);
         PdfExtractedImage first = new PdfExtractedImage(
             1, "Im1", 5, 300, 200, 24, "DeviceRGB", string.Empty,
             tiff, "tiff", "image/tiff", isImageFile: true, interpolate: true);
@@ -1240,7 +1240,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         Assert.True(image.SourceImage.IsImageFile);
         Assert.True(image.SourceImage.HasExplicitDecode);
         Assert.False(image.SourceImage.HasUnsafePassThroughDecode);
-        Assert.Equal(OfficeIMO.Drawing.OfficeImageFormat.Jpeg2000, OfficeIMO.Drawing.OfficeImageReader.Identify(jpx).Format);
+        Assert.Equal(OfficeIMO.OfficeImageFormat.Jpeg2000, OfficeIMO.OfficeImageReader.Identify(jpx).Format);
 
         PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());
         Assert.DoesNotContain("data:image/jp2;base64,", html.Value, StringComparison.Ordinal);

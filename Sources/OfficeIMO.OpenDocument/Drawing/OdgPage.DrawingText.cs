@@ -77,7 +77,7 @@ public sealed partial class OdgPage {
                 if (listEntry != null) paragraphIndent = OfficeTextParagraphIndent.Empty;
                 else if (indent < 0) { left += indent; paragraphIndent = OfficeTextParagraphIndent.Hanging(-indent); }
                 double paragraphTabOrigin = left;
-                double firstCharacterSize = runs.FirstOrDefault(run => run.Text.Length > 0)?.FontSize ?? runs[0].FontSize;
+                double firstCharacterSize = (runs.FirstOrDefault(run => run.Text.Length > 0) ?? runs[0]).FontSize.ToPoints();
                 OfficeTextParagraphLabel? label = ProjectListLabel(listEntry, source, firstCharacterSize, losses, ref left, ref paragraphIndent, ref paragraphTabOrigin);
                 if (left < 0) throw new NotSupportedException("Hanging paragraph text outside the frame is not projected.");
                 if (label != null) {
@@ -101,30 +101,31 @@ public sealed partial class OdgPage {
                     ParagraphValue(source, OdfNamespaces.Style + "line-spacing") != null)) losses.Add("additional-line-spacing");
                 string? lastAlignment = ParagraphValue(source, OdfNamespaces.Fo + "text-align-last");
                 if (lastAlignment is not (null or "start" or "left")) losses.Add("last-line-alignment");
-                OfficeTextAlignment alignment = source.TextAlign switch {
-                    null or "start" or "left" => OfficeTextAlignment.Left,
-                    "center" => OfficeTextAlignment.Center,
-                    "end" or "right" => OfficeTextAlignment.Right,
-                    "justify" => OfficeTextAlignment.Justify,
+                OfficeAlignment alignment = source.TextAlign switch {
+                    null or "start" or "left" => OfficeAlignment.Left,
+                    "center" => OfficeAlignment.Center,
+                    "end" or "right" => OfficeAlignment.Right,
+                    "justify" => OfficeAlignment.Justify,
                     _ => throw new NotSupportedException("Unsupported native paragraph alignment.")
                 };
                 var margins = new OfficeTextPadding(left, top, right, bottom);
-                var projected = label == null ? new OfficeRichTextParagraph(runs, alignment, lineHeight, margins, paragraphIndent, lineFactor) :
-                    new OfficeRichTextParagraph(runs, label, alignment, lineHeight, margins, paragraphIndent, lineFactor);
+                OfficeLineSpacing? lineSpacing = lineHeight is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact)) : lineFactor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
+                var projected = label == null ? new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, paragraphIndent) :
+                    new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, paragraphIndent);
                 if (runs.Any(r => r.Text.Contains('\t'))) {
                     projected = projected.WithTabStops(ProjectTabStops(source, left, paragraphTabOrigin, losses, report, feature));
-                    if (alignment != OfficeTextAlignment.Left) {
+                    if (alignment != OfficeAlignment.Left) {
                         // Native full-width text areas align the complete tabbed line.
                         // Centered/right hanging indents and list-body selection
                         // remain outside the qualified profile.
-                        if (listEntry != null || alignment != OfficeTextAlignment.Justify && indent < 0)
+                        if (listEntry != null || alignment != OfficeAlignment.Justify && indent < 0)
                             losses.Add("tab-paragraph-alignment");
                         else report.Add(feature + ":tab-paragraph-alignment", OdfConversionMappingStatus.Approximated,
                             message: "Paragraph alignment positions complete tabbed lines while retaining field alignment within the tab grid. Native wrapping, default spacing and font placement can differ.");
                     }
                 }
                 paragraphs.Add(projected);
-                if (alignment == OfficeTextAlignment.Justify && runs.Any(r => r.Text.Contains('\n'))) losses.Add("hard-break-justification");
+                if (alignment == OfficeAlignment.Justify && runs.Any(r => r.Text.Contains('\n'))) losses.Add("hard-break-justification");
                 string joined = string.Concat(runs.Select(r => r.Text));
                 if (joined.Length > 0 && char.IsWhiteSpace(joined[0]) && joined[0] != '\t' ||
                     projected.TabStops == null && (joined.Contains("\n ") || joined.Contains("\n\t"))) losses.Add("leading-whitespace");
@@ -172,7 +173,7 @@ public sealed partial class OdgPage {
                     cancellationToken, layoutMetrics);
                 if (lineFrame.Value.Bounds.Left == lineFrame.Value.Bounds.Right &&
                     (horizontalArea is "left" or "right" || (horizontalArea is null or "justify") &&
-                        paragraphs.Any(p => p.Alignment != OfficeTextAlignment.Center)))
+                        paragraphs.Any(p => p.Alignment != OfficeAlignment.Center)))
                     report.Add(feature + ":label-degenerate-area", OdfConversionMappingStatus.Approximated,
                         message: "The caption is retained near its zero-width route. Native text-area expansion can place left/right areas or noncentered justified paragraphs far off-page; that producer-specific placement is not reproduced.");
             }

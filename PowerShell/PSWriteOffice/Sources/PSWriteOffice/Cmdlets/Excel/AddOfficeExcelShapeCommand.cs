@@ -83,7 +83,7 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
 
     /// <summary>Horizontal text alignment.</summary>
     [Parameter()]
-    public OfficeTextAlignment TextAlignment { get; set; } = OfficeTextAlignment.Left;
+    public OfficeAlignment TextAlignment { get; set; } = OfficeAlignment.Left;
 
     /// <summary>Vertical text position in the shape.</summary>
     [Parameter()]

@@ -45,7 +45,7 @@ internal static class ProjectWorkbook {
         document.Calculate();
 
         delivery.Range("A1:D24").ToImage(new ExcelImageExportOptions { Gridlines = null })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
     }
 }

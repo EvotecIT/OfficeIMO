@@ -70,7 +70,7 @@ public sealed class PublisherFrameCreationTests {
         Assert.Contains(document.ReadReport.Diagnostics, diagnostic => diagnostic.Code == "PUB_PAGE_BLEED_CLIPPED"
             && diagnostic.Location == "publication/frame/" + third.Id);
         document.ReplaceStoryParagraphs(first.StoryId, new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Short", 11, OfficeColor.Black, fontFamily: "Arial") })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Short", OfficeLength.Points(11), OfficeColor.Black, fontFamily: "Arial") })
         });
         Assert.Equal("Short\n", Assigned(document));
         Assert.All(Frames(document).Skip(1), frame => { Assert.Equal(0, frame.TextLength); Assert.False(frame.HasOverflow); });
@@ -189,7 +189,7 @@ public sealed class PublisherFrameCreationTests {
         // The complete 432-character paragraph is measured once by the narrow
         // original frame. Measuring its remainder in another frame exceeds the
         // same operation's 512-character work ceiling, without changing limits.
-        var runs = Enumerable.Range(0, 16).Select(index => new OfficeRichTextRun("Bounded continuation text. ", 11,
+        var runs = Enumerable.Range(0, 16).Select(index => new OfficeRichTextRun("Bounded continuation text. ", OfficeLength.Points(11),
             OfficeColor.Black, bold: index % 2 == 0, fontFamily: "Arial")).ToArray();
         bounded.ReplaceStoryParagraphs(first.StoryId, new[] { new OfficeRichTextParagraph(runs) });
         Assert.True(Assert.Single(bounded.Pages[0].TextFrames).HasOverflow);
@@ -198,7 +198,7 @@ public sealed class PublisherFrameCreationTests {
         Assert.Contains("text layout character work limit", failure.Message);
         Assert.Same(pages, bounded.Pages); Assert.Same(report, bounded.ReadReport); Assert.Equal(before, bounded.ToSvg());
         bounded.ReplaceStoryParagraphs(first.StoryId, new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Short", 11, OfficeColor.Black, fontFamily: "Arial") })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Short", OfficeLength.Points(11), OfficeColor.Black, fontFamily: "Arial") })
         });
         PublisherTextFrame emptyContinuation = bounded.AddLinkedTextFrame(first.Id, bounded.Pages[1].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(100), OfficeLength.Points(100));
         Assert.Equal(0, emptyContinuation.TextLength);
@@ -211,8 +211,8 @@ public sealed class PublisherFrameCreationTests {
     private static PublisherDocument Load(PublisherLoadOptions? options = null) =>
         PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/TextBlank/native-textblank.pub"), options);
     private static OfficeRichTextParagraph[] Paragraphs() => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Continued publication", 16, OfficeColor.Black, bold: true, fontFamily: "Arial") }),
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Continuation text stays complete. ", 60)), 11,
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Continued publication", OfficeLength.Points(16), OfficeColor.Black, bold: true, fontFamily: "Arial") }),
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Continuation text stays complete. ", 60)), OfficeLength.Points(11),
             OfficeColor.Black, italic: true, fontFamily: "Arial") })
     };
     private static PublisherTextFrame[] Frames(PublisherDocument document) => document.Pages.SelectMany(page => page.TextFrames).OrderBy(frame => frame.Order).ToArray();

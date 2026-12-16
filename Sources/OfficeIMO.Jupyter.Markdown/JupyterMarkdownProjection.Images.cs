@@ -79,7 +79,7 @@ internal sealed partial class JupyterMarkdownProjection {
         if (bytes.Length > _options.MaxImageBytes
             || !OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo info)
             || info.Width < 1 || info.Height < 1 || (long)info.Width * info.Height > MaxImagePixels
-            || !string.Equals(info.MimeType, mime, StringComparison.Ordinal)) return false;
+            || !string.Equals(info.ContentType, mime, StringComparison.Ordinal)) return false;
         uri = "data:" + mime + ";base64," + Convert.ToBase64String(bytes);
         return true;
     }

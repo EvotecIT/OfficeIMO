@@ -64,7 +64,7 @@ internal sealed class MapiStringEncodingContext {
                         "EMAIL_MSG_STRING8_CODEPAGE_FALLBACK",
                         string.Concat("PT_STRING8 content used code page ", codePage.ToString(CultureInfo.InvariantCulture),
                             " after the preferred code page could not decode it."),
-                        EmailDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         location));
                 }
                 return decoded;
@@ -85,7 +85,7 @@ internal sealed class MapiStringEncodingContext {
         diagnostics.Add(new EmailDiagnostic(
             "EMAIL_MSG_STRING8_CODEPAGE_RECOVERED",
             "PT_STRING8 content could not be decoded strictly; replacement decoding was used.",
-            EmailDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             location));
         return best ?? DecodeWithReplacement(1252, bytes);
     }

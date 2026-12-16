@@ -46,14 +46,14 @@ public partial class Excel {
         data.Cell("B2").Value(10);
         data.Cell("A3").Value("Q2");
         data.Cell("B3").Value(14);
-        data.AddChart(OfficeChartType.Column, "A1:B3").Title("Revenue by quarter");
+        data.AddChart(OfficeChartType.ColumnClustered, "A1:B3").Title("Revenue by quarter");
 
         using var scoped = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeChartDsl.xlsx"), b => b
             .Sheet("Data", s => s
                 .Cell("A1", "Quarter").Cell("B1", "Revenue")
                 .Cell("A2", "Q1").Cell("B2", 10)
                 .Cell("A3", "Q2").Cell("B3", 14)
-                .Chart(OfficeChartType.Column, "A1:B3", configure: c => c.Title("Revenue by quarter"))));
+                .Chart(OfficeChartType.ColumnClustered, "A1:B3", configure: c => c.Title("Revenue by quarter"))));
 
         AssertSameWorkbook(plain, scoped);
     }
@@ -63,12 +63,12 @@ public partial class Excel {
         OfficeChartData revenue = OfficeChartData.From(ScopeOrders, order => order.Customer, OfficeSeries.From(ScopeOrders, order => order.Total, "Revenue"));
         using var plain = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeAtPlain.xlsx"));
         ExcelSheet sheet = plain.AddSheet("Orders");
-        sheet.AddChart(OfficeChartType.Column, revenue, new ExcelChartOptions { Row = 2, Column = 7 });
+        sheet.AddChart(OfficeChartType.ColumnClustered, revenue, new ExcelChartOptions { Row = 2, Column = 7 });
         sheet.View.Freeze(topRows: 1);
 
         using var scoped = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeAtDsl.xlsx"), b => b
             .Sheet("Orders", s => s
-                .Chart(OfficeChartType.Column, revenue, configure: c => c.At("G2"))
+                .Chart(OfficeChartType.ColumnClustered, revenue, configure: c => c.At("G2"))
                 .FreezeRows(1)));
 
         AssertSameWorkbook(plain, scoped);
@@ -95,10 +95,10 @@ public partial class Excel {
     public void Scope_ChartWithNullOptions_MatchesPlainCall() {
         var data = new OfficeChartData(new[] { "Q1", "Q2" }, new[] { new OfficeSeries("Revenue", new[] { 12d, 9d }) });
         using var plain = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeNullChartPlain.xlsx"));
-        plain.AddSheet("Data").AddChart(OfficeChartType.Column, data, null);
+        plain.AddSheet("Data").AddChart(OfficeChartType.ColumnClustered, data, null);
 
         using var scoped = ExcelDocument.Create(Path.Combine(_directoryWithFiles, "ScopeNullChartDsl.xlsx"), b => b
-            .Sheet("Data", s => s.Chart(OfficeChartType.Column, data, null)));
+            .Sheet("Data", s => s.Chart(OfficeChartType.ColumnClustered, data, null)));
 
         AssertSameWorkbook(plain, scoped);
     }

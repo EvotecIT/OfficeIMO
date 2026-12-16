@@ -227,7 +227,7 @@ public sealed class SvgContentSafetyCssBoundaryTests {
             "<svg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'>" +
             "<polygon points='100-0 220,0 220,120 100,120' fill='black'/></svg>");
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
         Assert.Single(drawing!.Shapes);

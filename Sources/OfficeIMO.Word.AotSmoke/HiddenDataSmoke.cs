@@ -4,7 +4,7 @@ using OfficeIMO.Word;
 internal static class HiddenDataSmoke {
     internal static void Run() {
         using WordDocument document = WordDocument.Create();
-        document.Properties.Creator = "NativeAOT Author";
+        document.Properties.Author = "NativeAOT Author";
         document.AddParagraph("Reviewed").AddComment("NativeAOT Reviewer", "NR", "Check");
         document.AddTable(3, 2);
         OfficeHiddenDataReport report = document.RemoveHiddenData();

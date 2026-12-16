@@ -192,7 +192,7 @@ public partial class Excel {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Remote");
             var options = new ExcelImageOptions { Name = "Remote", Title = "Remote title",
-                RemoteImageOptions = new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true } };
+                RemoteImageOptions = new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true } };
             ExcelImage image = anchorKind == 0 ? await sheet.AddImageAsync(2, 3, uri, options, timeout.Token)
                 : anchorKind == 1 ? await sheet.AddImageAsync("A1:B3", uri, options, timeout.Token)
                 : await sheet.AddImageAsync(OfficeLength.Emus(53), OfficeLength.Emus(59), uri, options, timeout.Token);

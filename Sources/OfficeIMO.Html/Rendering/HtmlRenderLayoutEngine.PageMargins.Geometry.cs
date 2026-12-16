@@ -61,7 +61,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (_reportedMarginTextOverflow.Add(source + " geometry")) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                     "Generated page-margin geometry exceeded finite layout coordinates and the box was omitted.",
-                    HtmlDiagnosticSeverity.Warning, source, "margin-geometry", OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, source, "margin-geometry", OfficeConversionLossKind.Omission);
             }
             x = y = width = height = 0D;
             return false;
@@ -116,7 +116,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (box.Typography.UnsupportedBorderPaint.Length > 0) {
                 if (_reportedBorderPaintFallbacks.Add(source)) {
                     _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.BorderPaintValueUnsupported,
-                        "A page-margin CSS border declaration used no-border fallback.", HtmlDiagnosticSeverity.Warning,
+                        "A page-margin CSS border declaration used no-border fallback.", OfficeDiagnosticSeverity.Warning,
                         source, box.Typography.UnsupportedBorderPaint, OfficeConversionLossKind.Omission);
                 }
             } else {
@@ -129,7 +129,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if ((clipWidth || contentHeight <= 0D) && content.Count > 0 && _reportedMarginTextOverflow.Add(source)) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                     "Generated page-margin content had no available content area and was clipped.",
-                    HtmlDiagnosticSeverity.Warning, source, clipWidth ? "margin-width" : "margin-height", OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, source, clipWidth ? "margin-width" : "margin-height", OfficeConversionLossKind.Omission);
             }
         }
         // Paint-neutral containers need a positive carrier; the child clip keeps

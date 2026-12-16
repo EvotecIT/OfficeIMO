@@ -19,10 +19,10 @@ namespace OfficeIMO.Tests {
                 secret.Cell(1, 1).Value("Salary");
                 secret.Hidden(true);
                 document.SetNamedRange("SecretSalary", "'Secret'!$A$1", save: false);
-                document.Properties.Creator = "Private Author";
+                document.Properties.Author = "Private Author";
                 document.Properties.LastModifiedBy = "Private Editor";
                 document.ApplicationProperties.Company = "Private Company";
-                document.SetCustomDocumentProperty("ClientName", "Private Client");
+                document.CustomProperties.Set("ClientName", new OfficeCustomProperty("Private Client"));
                 document.Save();
             }
 

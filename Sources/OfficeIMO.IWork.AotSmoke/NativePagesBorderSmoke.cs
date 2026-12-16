@@ -59,7 +59,7 @@ internal static class NativePagesBorderSmoke {
                 var appleSide = Side(apple.Borders, edge.Name);
                 double width = edge.Value.GetProperty("widthPoints").GetDouble();
                 string rgb = edge.Value.GetProperty("rgb").GetString()!;
-                Require(sourceSide.HasValue && sourceSide.Value.Width == width && sourceSide.Value.Color.ToRgbHex() == rgb,
+                Require(sourceSide.HasValue && sourceSide.Value.Width.ToPoints() == width && sourceSide.Value.Color.ToRgbHex() == rgb,
                     "Projected Pages border changed.");
                 Require(actual.Style == (width == 0 ? WordBorderStyle.Nil : WordBorderStyle.Single)
                     && appleSide.Style == actual.Style, "Saved/native Pages border style changed.");

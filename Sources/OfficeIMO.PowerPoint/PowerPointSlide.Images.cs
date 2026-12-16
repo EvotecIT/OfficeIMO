@@ -21,11 +21,11 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nativeHeight, nameof(height));
 
             using FileStream source = new(imagePath, FileMode.Open, FileAccess.Read);
-            using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(source, OfficeIMO.Drawing.OfficeImageReader.FromExtension(imagePath));
-            if (normalized != null) return AddImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png, left, top, width, height);
+            using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(source, OfficeIMO.OfficeImageReader.FromExtension(imagePath));
+            if (normalized != null) return AddImage(normalized, OfficeIMO.OfficeImageFormat.Png, left, top, width, height);
 
-            OfficeIMO.Drawing.OfficeImageFormat imageType = GetImagePartType(imagePath);
-            if (imageType == OfficeIMO.Drawing.OfficeImageFormat.Svg) return AddImage(source, imageType, left, top, width, height);
+            OfficeIMO.OfficeImageFormat imageType = GetImagePartType(imagePath);
+            if (imageType == OfficeIMO.OfficeImageFormat.Svg) return AddImage(source, imageType, left, top, width, height);
             string imageExtension = PowerPointImageContentTypes.GetExtension(imageType, imagePath);
             byte[] imageBytes = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(source);
             return TryAddPackageImage(imageBytes, imageType, PowerPointImageContentTypes.For(imageType), imageExtension,
@@ -44,7 +44,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="height">Height as a physical length.</param>
 #pragma warning disable RS0026 // Existing overload shape; only the return type was renamed to PowerPointImage.
         [PowerForge.Fluent.FluentScope]
-        public PowerPointImage AddImage(Stream image,OfficeIMO.Drawing.OfficeImageFormat imageType, OfficeLength? left = null, OfficeLength? top = null,
+        public PowerPointImage AddImage(Stream image,OfficeIMO.OfficeImageFormat imageType, OfficeLength? left = null, OfficeLength? top = null,
             OfficeLength? width = null, OfficeLength? height = null) {
 #pragma warning restore RS0026
             long nativeLeft = (left ?? OfficeLength.Emus(0L)).ToEmus();
@@ -59,7 +59,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nativeHeight, nameof(height));
 
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(image, imageType);
-            if (normalized != null) return AddImage(normalized, OfficeIMO.Drawing.OfficeImageFormat.Png, left, top, width, height);
+            if (normalized != null) return AddImage(normalized, OfficeIMO.OfficeImageFormat.Png, left, top, width, height);
 
             if (image.CanSeek) {
                 image.Position = 0;
@@ -83,11 +83,11 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds an image from a stream using a layout box.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointImage AddImage(Stream image, OfficeIMO.Drawing.OfficeImageFormat imageType, PowerPointLayoutBox layout) {
+        public PowerPointImage AddImage(Stream image, OfficeIMO.OfficeImageFormat imageType, PowerPointLayoutBox layout) {
             return AddImage(image, imageType, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
-        private static OfficeIMO.Drawing.OfficeImageFormat GetImagePartType(string imagePath) {
+        private static OfficeIMO.OfficeImageFormat GetImagePartType(string imagePath) {
             return PowerPointImageFormatExtensions.FromImagePath(imagePath);
         }
 

@@ -49,7 +49,7 @@ internal static partial class HtmlPdfRenderedConverter {
             "HtmlPdfTranslucentGradientRasterized",
             visual.Source ?? "html-gradient",
             "A CSS gradient exceeded the stops native PDF shading can carry and was rasterized.",
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             details: new Dictionary<string, string> {
                 ["Representation"] = "managed-png",
                 ["Interpolation"] = "premultiplied-alpha",

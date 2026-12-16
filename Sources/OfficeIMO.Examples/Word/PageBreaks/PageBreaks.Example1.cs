@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Basic Document with some page breaks.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Title = "This is my title";
-                document.Properties.Creator = "Przemysław Kłys";
+                document.Properties.Author = "Przemysław Kłys";
                 document.Properties.Keywords = "word, docx, test";
 
                 var paragraph = document.AddParagraph("Test 1");

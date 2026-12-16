@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                 XlsbRecord source = _unprojectedRecord ?? record;
                 _owner.Workbook.AddDiagnostic(new XlsbImportDiagnostic(
                     "xlsb-conditional-formatting-preserved",
-                    XlsbImportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "Preserved an XLSB conditional formatting collection that is not projected into the editable worksheet model.",
                     _owner.PartName,
                     source.Type,

@@ -24,7 +24,7 @@ public sealed class PdfDrawingCffBudgetTests {
                 // far more CharString operations than one drawing's allowance.
                 for (int i = 0; i < drawings; i++) {
                     var drawing = new OfficeDrawing(800, 20).AddRichText(
-                        new[] { new OfficeRichTextRun(Text + " #" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), 9, OfficeColor.Black, fontFamily: Family) }, 0, 0, 800, 20,
+                        new[] { new OfficeRichTextRun(Text + " #" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), OfficeLength.Points(9), OfficeColor.Black, fontFamily: Family) }, 0, 0, 800, 20,
                         wrapText: false);
                     // Publisher frames bound their clip by the measured glyph outlines.
                     ((OfficeDrawingRichText)drawing.Elements[0]).NativePublisherFrame = true;

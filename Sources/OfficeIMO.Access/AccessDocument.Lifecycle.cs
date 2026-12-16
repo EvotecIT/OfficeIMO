@@ -67,29 +67,34 @@ namespace OfficeIMO.Access {
         }
 #pragma warning disable RS0026 // Keep the established in-memory, path and stream signatures with matching save and load options.
         /// <summary>Loads a bounded native catalog and selected schemas. User rows and large field values are decoded on demand.</summary>
-        public static AccessDocument Load(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Access, () => {
+        public static AccessDocument Load(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Access, () => {
             options ??= new AccessLoadOptions(); options.Validate();
             using Stream stream = OpenRegularInput(path, cancellationToken);
             AccessDocument document = FromBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
-        });
+        }), (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
         /// <summary>Loads caller-owned input into a bounded immutable snapshot without retaining or closing the stream.</summary>
-        public static AccessDocument Load(Stream stream, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Access, () => {
+        public static AccessDocument Load(Stream stream, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Access, () => {
             options ??= new AccessLoadOptions(); options.Validate(); return FromBytes(OfficeStreamReader.ReadAllBytes(stream, cancellationToken, options.MaxInputBytes), options, cancellationToken);
-        });
+        }), (document, elapsed) => document.CreateLoadReport("Access stream", elapsed), DiscardLoaded);
         /// <summary>Asynchronously snapshots a bounded file and inspects its native header.</summary>
-        public static Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Access, async () => {
+        public static Task<AccessDocument> LoadAsync(string path, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Access, async () => {
             options ??= new AccessLoadOptions(); options.Validate(); cancellationToken.ThrowIfCancellationRequested();
             using Stream stream = OpenRegularInput(path, cancellationToken);
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
             AccessDocument document = FromBytes(bytes, options, cancellationToken, path); document._path = Path.GetFullPath(path); return document;
-        });
+        }), (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
         /// <summary>Asynchronously snapshots caller-owned input, retaining its seekable position and leaving it open.</summary>
-        public static Task<AccessDocument> LoadAsync(Stream stream, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Access, async () => {
+        public static Task<AccessDocument> LoadAsync(Stream stream, AccessLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Access, async () => {
             options ??= new AccessLoadOptions(); options.Validate();
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken, options.MaxInputBytes).ConfigureAwait(false);
             return FromBytes(bytes, options, cancellationToken);
-        });
+        }), (document, elapsed) => document.CreateLoadReport("Access stream", elapsed), DiscardLoaded);
 #pragma warning restore RS0026
+        private OfficeConversionReport CreateLoadReport(string source, TimeSpan elapsed) =>
+            new OfficeConversionReport(source, "Access " + Profile, elapsed: elapsed, diagnostics: Diagnostics);
+
+        private static void DiscardLoaded(AccessDocument document) => document.Dispose();
+
         /// <summary>Checks a loaded path against its full snapshot identity. Stream snapshots have no retained external source.</summary>
         public void ValidateSourceIdentity(CancellationToken cancellationToken = default) {
             EnsureNotDisposed(); cancellationToken.ThrowIfCancellationRequested();

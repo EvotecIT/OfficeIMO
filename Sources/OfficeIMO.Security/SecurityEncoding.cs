@@ -3,7 +3,7 @@ using Org.BouncyCastle.Asn1;
 namespace OfficeIMO.Security;
 
 /// <summary>Bounded ASN.1 container helpers shared by format-specific security adapters.</summary>
-public static class SecurityEncoding {
+internal static class SecurityEncoding {
     /// <summary>
     /// Decodes one ASN.1 object and returns its canonical encoding. Optional trailing zero padding is accepted for
     /// fixed-width containers such as a PDF signature <c>/Contents</c> value.

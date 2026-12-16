@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Sections.Last().PageSetup.Header.AddHtml(OfficeIMO.Html.HtmlConversionDocument.Parse("<q>Quoted header</q>"));
 
-            string innerText = GetHeaderInnerText(document, WordHeaderFooterType.Default);
+            string innerText = GetHeaderInnerText(document, OfficeHeaderFooterKind.Default);
 
             Assert.Contains("Quoted header", innerText);
             Assert.DoesNotContain(document.Paragraphs, paragraph => paragraph.Text.Contains("Quoted header", StringComparison.Ordinal));
@@ -56,25 +56,25 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Footer_AddHtml_InsertsIntoFirstFooter() {
-            AssertFooterCreated(WordHeaderFooterType.First, "Sync first footer", doc => doc.PageSetup.DifferentFirstPage = true);
+            AssertFooterCreated(OfficeHeaderFooterKind.First, "Sync first footer", doc => doc.PageSetup.DifferentFirstPage = true);
         }
 
         [Fact]
         public void Footer_AddHtml_InsertsIntoEvenFooter() {
-            AssertFooterCreated(WordHeaderFooterType.Even, "Sync even footer", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
+            AssertFooterCreated(OfficeHeaderFooterKind.Even, "Sync even footer", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
         }
 
         [Fact]
         public void Header_AddHtml_InsertsIntoFirstHeader() {
-            AssertHeaderCreated(WordHeaderFooterType.First, "Sync first header", doc => doc.PageSetup.DifferentFirstPage = true);
+            AssertHeaderCreated(OfficeHeaderFooterKind.First, "Sync first header", doc => doc.PageSetup.DifferentFirstPage = true);
         }
 
         [Fact]
         public void Header_AddHtml_InsertsIntoEvenHeader() {
-            AssertHeaderCreated(WordHeaderFooterType.Even, "Sync even header", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
+            AssertHeaderCreated(OfficeHeaderFooterKind.Even, "Sync even header", doc => doc.PageSetup.DifferentOddAndEvenPages = true);
         }
 
-        private static void AssertFooterCreated(WordHeaderFooterType footerType, string expectedText, Action<WordDocument> configure) {
+        private static void AssertFooterCreated(OfficeHeaderFooterKind footerType, string expectedText, Action<WordDocument> configure) {
             using WordDocument document = WordDocument.Create();
             configure(document);
 
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(expectedText, innerText);
         }
 
-        private static void AssertHeaderCreated(WordHeaderFooterType headerType, string expectedText, Action<WordDocument> configure) {
+        private static void AssertHeaderCreated(OfficeHeaderFooterKind headerType, string expectedText, Action<WordDocument> configure) {
             using WordDocument document = WordDocument.Create();
             configure(document);
 

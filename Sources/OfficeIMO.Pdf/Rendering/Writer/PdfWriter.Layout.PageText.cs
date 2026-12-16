@@ -375,7 +375,7 @@ internal static partial class PdfWriter {
                     source,
                     source + " zone content exceeds the page content frame and was preserved as authored.",
                     PdfLayoutDiagnosticKind.Overflow,
-                    PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     x: layout.X,
                     width: layout.Width);
             }
@@ -391,7 +391,7 @@ internal static partial class PdfWriter {
                     source,
                     source + " zones overlap and were preserved as authored.",
                     PdfLayoutDiagnosticKind.Overflow,
-                    PdfConversionWarningSeverity.Information);
+                    OfficeDiagnosticSeverity.Information);
             }
         }
     }

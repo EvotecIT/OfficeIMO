@@ -41,7 +41,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!TryResolveSpanningPageOrigin(prefix, precedingHeight, ownerContext, out ColumnPaginationContext terminal)) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                     "Spanning column content retains source column allocation because its physical page origin could not be mapped safely.",
-                    HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(owner),
+                    OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(owner),
                     "spanner physical page origin");
                 ownerContext = null;
                 return null;

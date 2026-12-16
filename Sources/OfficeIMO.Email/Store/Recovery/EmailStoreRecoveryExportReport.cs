@@ -44,7 +44,7 @@ public sealed class EmailStoreRecoveryExportReport : OfficeConversionReport {
     public bool IsComplete => !Discovery.StoppedAtLimit && FailedCount == 0;
     /// <summary>Whether discovery, export, or manifest processing produced an error.</summary>
     public bool HasErrors => FailedCount > 0 || NativeDiagnostics.Any(diagnostic =>
-        diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Category-preserving discovery, item, truncation, and publication diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;

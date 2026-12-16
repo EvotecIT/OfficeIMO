@@ -23,7 +23,7 @@ public partial class DrawingTests {
             """;
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -52,7 +52,7 @@ public partial class DrawingTests {
             + "<rect width='10' height='4' fill='red' mask='url(#default-units)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -72,7 +72,7 @@ public partial class DrawingTests {
             + "<g transform='translate(4 0)' mask='url(#translated)'><rect width='2' height='4' fill='red'/></g></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -92,7 +92,7 @@ public partial class DrawingTests {
             + "<rect x='100' width='10' height='4' fill='red' mask='url(#default-region)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -110,7 +110,7 @@ public partial class DrawingTests {
             + "<rect width='10' height='4' fill='red' mask='url(#inherited-paint)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -127,7 +127,7 @@ public partial class DrawingTests {
             + "<g style='mix-blend-mode:normal'><rect width='10' height='4' fill='red'/></g></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -142,7 +142,7 @@ public partial class DrawingTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><rect width='10' height='10' fill='red' filter='url(#blur)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -165,7 +165,7 @@ public partial class DrawingTests {
             """;
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -192,7 +192,7 @@ public partial class DrawingTests {
             + "<rect x='2' y='2' width='4' height='4' fill='blue'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -211,7 +211,7 @@ public partial class DrawingTests {
             + "<rect x='1' y='1' width='3' height='3' fill='lime' filter='url(#moved)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -230,7 +230,7 @@ public partial class DrawingTests {
             + "<rect width='3' height='2' fill='lime' transform='rotate(90)' filter='url(#moved)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -249,7 +249,7 @@ public partial class DrawingTests {
             + "<rect width='10' height='10' fill='red' filter='url(#graph)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(svg),
+            Encoding.UTF8.GetBytes(svg), null,
             out OfficeDrawing? drawing,
             out int unsupported));
 
@@ -347,11 +347,11 @@ public partial class DrawingTests {
         string useSvg = prefix + "<use href='#shape' x='10' y='2' mask='url(#m)'/></svg>";
 
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(textSvg),
+            Encoding.UTF8.GetBytes(textSvg), null,
             out OfficeDrawing? textDrawing,
             out int textUnsupported));
         Assert.True(OfficeSvgDrawingReader.TryRead(
-            Encoding.UTF8.GetBytes(useSvg),
+            Encoding.UTF8.GetBytes(useSvg), null,
             out OfficeDrawing? useDrawing,
             out int useUnsupported));
 
@@ -373,8 +373,8 @@ public partial class DrawingTests {
             """;
         byte[] bytes = Encoding.UTF8.GetBytes(svg);
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? first, out int firstUnsupported));
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? second, out int secondUnsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? first, out int firstUnsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? second, out int secondUnsupported));
 
         Assert.NotNull(first);
         Assert.NotNull(second);
@@ -398,8 +398,8 @@ public partial class DrawingTests {
                 candidate[index] = (byte)(32 + state % 95U);
             }
 
-            bool firstSucceeded = OfficeSvgDrawingReader.TryRead(candidate, out OfficeDrawing? first, out int firstUnsupported);
-            bool secondSucceeded = OfficeSvgDrawingReader.TryRead(candidate, out OfficeDrawing? second, out int secondUnsupported);
+            bool firstSucceeded = OfficeSvgDrawingReader.TryRead(candidate, null, out OfficeDrawing? first, out int firstUnsupported);
+            bool secondSucceeded = OfficeSvgDrawingReader.TryRead(candidate, null, out OfficeDrawing? second, out int secondUnsupported);
 
             Assert.Equal(firstSucceeded, secondSucceeded);
             Assert.Equal(firstUnsupported, secondUnsupported);

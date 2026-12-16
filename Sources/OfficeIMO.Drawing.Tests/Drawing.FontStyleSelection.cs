@@ -10,7 +10,7 @@ public sealed class DrawingFontStyleSelectionTests {
     public void SameFamilyMissingEmGraphemeKeepsThePrecedingEligibleStyledFace() {
         var fonts = new OfficeFontFaceCollection()
             .Add("Scoped", FontWithAdvance(600, 'B', 0x0301))
-            .Add("Scoped", FontWithAdvance(900, 'A', 0x0301), OfficeFontStyle.Bold);
+            .Add("Scoped", FontWithAdvance(900, 'A', 0x0301), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
 
         Assert.True(fonts.TryMeasureText("B\u2003\u0301A", 20D, "Scoped", OfficeFontStyle.Bold, out double width));
         Assert.Equal(62D, width, 6); // Regular B12 + EM20 + regular acute12 + bold A18.
@@ -22,7 +22,7 @@ public sealed class DrawingFontStyleSelectionTests {
     public void SameFamilyMappedEmSpaceDoesNotReplaceThePrecedingStyledFace(char separator) {
         var fonts = new OfficeFontFaceCollection()
             .Add("Scoped", FontWithAdvance(600, 'A', 'B', separator))
-            .Add("Scoped", FontWithAdvance(900, 'A', 'C'), OfficeFontStyle.Bold);
+            .Add("Scoped", FontWithAdvance(900, 'A', 'C'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
 
         Assert.True(fonts.TryMeasureText("A" + separator, 20D, "Scoped", OfficeFontStyle.Bold, out double width));
         Assert.Equal(30D, width, 6); // Bold A18 + the registered regular separator12.
@@ -32,7 +32,7 @@ public sealed class DrawingFontStyleSelectionTests {
     public void SameFamilyStyledGlyphFallbackKeepsTheSelectedFacesDuringMeasurement() {
         var fonts = new OfficeFontFaceCollection()
             .Add("Scoped", FontWithAdvance(600, 'A', 'B'))
-            .Add("Scoped", FontWithAdvance(900, 'A', 'C'), OfficeFontStyle.Bold);
+            .Add("Scoped", FontWithAdvance(900, 'A', 'C'), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
 
         Assert.True(fonts.TryMeasureText("ABA", 20D, "Scoped", OfficeFontStyle.Bold, out double width));
         Assert.Equal(48D, width, 6); // Bold A18 + regular B12 + bold A18.
@@ -76,7 +76,7 @@ public sealed class DrawingFontStyleSelectionTests {
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('B'));
         fonts.AddFallbackFamily("Fallback");
 
-        Assert.True(fonts.TryResolveFaceForText("A", "Scoped", OfficeFontFaceDescriptor.Regular, out OfficeFontFace? numeric));
+        Assert.True(fonts.TryResolveFaceForText("A", "Scoped", out OfficeFontFace? numeric, OfficeFontFaceDescriptor.Regular));
         Assert.Equal(500, numeric!.Descriptor.Weight);
         Assert.True(fonts.TryResolveFaceForText("A", "Scoped", OfficeFontStyle.Regular, out OfficeFontFace? styled));
         Assert.Same(numeric, styled);
@@ -95,7 +95,7 @@ public sealed class DrawingFontStyleSelectionTests {
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('B'), new OfficeFontFaceDescriptor(fallbackWeight, 100D))
             .AddFallbackFamily("Fallback");
 
-        OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic("B", "Requested, Fallback");
+        OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic("B", "Requested, Fallback");
 
         Assert.NotNull(diagnostic);
         Assert.Equal(OfficeImageExportDiagnosticCodes.FontSubstituted, diagnostic!.Code);

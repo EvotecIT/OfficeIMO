@@ -19,9 +19,9 @@ public sealed partial class EpubPublication {
             foreach (var diagnostic in report.Diagnostics.Where(diagnostic =>
                 !diagnostic.Code.StartsWith("send-to-kindle-", StringComparison.Ordinal) &&
                 !diagnostic.Code.StartsWith("EPUB_KINDLE_", StringComparison.Ordinal))) Add(package, diagnostic.Code,
-                EpubDiagnosticSeverity.Warning, diagnostic.Message, PackagePath);
+                OfficeDiagnosticSeverity.Warning, diagnostic.Message, PackagePath);
         } catch (Exception error) when (IsPreflightFailure(error)) {
-            Add(package, "EPUB_PREFLIGHT_WRITE_FAILED", EpubDiagnosticSeverity.Error, error.Message, PackagePath);
+            Add(package, "EPUB_PREFLIGHT_WRITE_FAILED", OfficeDiagnosticSeverity.Error, error.Message, PackagePath);
         }
         checks.Add(Result("native-save", package));
         if (options?.ReaderProfile == EpubReaderProfile.SendToKindle)
@@ -52,14 +52,14 @@ public sealed partial class EpubPublication {
                 foreach (XElement img in document.Descendants(Html + "img")) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (img.Attribute("alt") == null) Add(imageFindings, "EPUB_PREFLIGHT_IMAGE_ALT_MISSING",
-                        EpubDiagnosticSeverity.Error, "Image " + ((string?)img.Attribute("id") ?? (string?)img.Attribute("src") ?? "(unnamed)") +
+                        OfficeDiagnosticSeverity.Error, "Image " + ((string?)img.Attribute("id") ?? (string?)img.Attribute("src") ?? "(unnamed)") +
                         " needs an alt attribute. Supply a meaningful alternative, or an empty alternative for a decorative image.", path);
                 }
             } catch (Exception error) when (IsPreflightFailure(error)) {
                 if (!languageInspected) Add(languageFindings, "EPUB_PREFLIGHT_LANGUAGE_CHECK_INCOMPLETE",
-                    EpubDiagnosticSeverity.Error, "Document language could not be checked because content inspection failed.", path);
-                Add(contentFindings, "EPUB_PREFLIGHT_CONTENT_INVALID", EpubDiagnosticSeverity.Error, error.Message, path);
-                Add(imageFindings, "EPUB_PREFLIGHT_IMAGE_CHECK_INCOMPLETE", EpubDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error, "Document language could not be checked because content inspection failed.", path);
+                Add(contentFindings, "EPUB_PREFLIGHT_CONTENT_INVALID", OfficeDiagnosticSeverity.Error, error.Message, path);
+                Add(imageFindings, "EPUB_PREFLIGHT_IMAGE_CHECK_INCOMPLETE", OfficeDiagnosticSeverity.Error,
                     "Image alternatives could not be fully checked because content inspection failed.", path);
             }
         }
@@ -78,16 +78,16 @@ public sealed partial class EpubPublication {
         string? language = (string?)root.Attribute("lang");
         string? xmlLanguage = (string?)root.Attribute(XNamespace.Xml + "lang");
         if (string.IsNullOrWhiteSpace(language) && string.IsNullOrWhiteSpace(xmlLanguage)) {
-            Add(findings, "EPUB_PREFLIGHT_DOCUMENT_LANGUAGE_MISSING", EpubDiagnosticSeverity.Error,
+            Add(findings, "EPUB_PREFLIGHT_DOCUMENT_LANGUAGE_MISSING", OfficeDiagnosticSeverity.Error,
                 "Declare the document's primary language on its root using lang or xml:lang. Package language metadata does not supply it.", path);
             return;
         }
         if ((language != null && !EpubLanguageTag.IsWellFormed(language)) ||
             (xmlLanguage != null && !EpubLanguageTag.IsWellFormed(xmlLanguage)))
-            Add(findings, "EPUB_PREFLIGHT_DOCUMENT_LANGUAGE_INVALID", EpubDiagnosticSeverity.Error,
+            Add(findings, "EPUB_PREFLIGHT_DOCUMENT_LANGUAGE_INVALID", OfficeDiagnosticSeverity.Error,
                 "Each root lang or xml:lang declaration must contain a well-formed BCP 47 tag.", path);
         if (language != null && xmlLanguage != null && !string.Equals(language, xmlLanguage, StringComparison.OrdinalIgnoreCase))
-            Add(findings, "EPUB_PREFLIGHT_DOCUMENT_LANGUAGE_CONFLICT", EpubDiagnosticSeverity.Error,
+            Add(findings, "EPUB_PREFLIGHT_DOCUMENT_LANGUAGE_CONFLICT", OfficeDiagnosticSeverity.Error,
                 "Root lang and xml:lang declarations must identify the same language.", path);
     }
 
@@ -95,13 +95,13 @@ public sealed partial class EpubPublication {
         error is InvalidOperationException || error is XmlException || error is ArgumentException;
 
     private static EpubPreflightCheck Result(string code, List<EpubDiagnostic> findings) => new EpubPreflightCheck(code,
-        findings.Any(item => item.Severity == EpubDiagnosticSeverity.Error) ? EpubPreflightStatus.Failed : EpubPreflightStatus.Passed, findings);
+        findings.Any(item => item.Severity == OfficeDiagnosticSeverity.Error) ? EpubPreflightStatus.Failed : EpubPreflightStatus.Passed, findings);
 
-    private static void Add(List<EpubDiagnostic> findings, string code, EpubDiagnosticSeverity severity, string message, string? path) {
+    private static void Add(List<EpubDiagnostic> findings, string code, OfficeDiagnosticSeverity severity, string message, string? path) {
         const int maximum = 10_000;
         if (findings.Count >= maximum) return;
         if (findings.Count == maximum - 1) findings.Add(new EpubDiagnostic { Code = "EPUB_PREFLIGHT_FINDING_LIMIT",
-            Severity = EpubDiagnosticSeverity.Error, Message = "Preflight reached its 10,000-finding bound. Repair findings and rerun to inspect the remainder." });
+            Severity = OfficeDiagnosticSeverity.Error, Message = "Preflight reached its 10,000-finding bound. Repair findings and rerun to inspect the remainder." });
         else findings.Add(new EpubDiagnostic { Code = code, Severity = severity, Message = message, Path = path });
     }
 }

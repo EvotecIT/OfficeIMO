@@ -254,15 +254,14 @@ public static partial class MarkdownPdfConverterExtensions {
             height = Math.Max(150D, Math.Min(320D, height));
             FitChartToPageFrame(options, resolvedVisualTheme, ref width, ref height);
 
-            snapshot = new OfficeChartSnapshot(
-                "Markdown chart",
-                title,
-                chartKind,
-                new OfficeChartData(labels, series),
-                global::OfficeIMO.OfficeLength.Points(width),
-                global::OfficeIMO.OfficeLength.Points(height),
-                CreateMarkdownChartStyle(root, chartKind),
-                CreateMarkdownChartLayout(root, chartKind, series, legendPosition, fillRadarSeries));
+            snapshot = new OfficeChartSnapshot(chartKind, new OfficeChartData(labels, series)) {
+                Name = "Markdown chart",
+                Title = title,
+                Width = global::OfficeIMO.OfficeLength.Points(width),
+                Height = global::OfficeIMO.OfficeLength.Points(height),
+                Style = CreateMarkdownChartStyle(root, chartKind),
+                Layout = CreateMarkdownChartLayout(root, chartKind, series, legendPosition, fillRadarSeries)
+            };
             return true;
         } catch (FormatException) {
             warningMessage = "The Markdown chart fence is not valid JSON and is rendered as a semantic code panel.";
@@ -841,7 +840,7 @@ public static partial class MarkdownPdfConverterExtensions {
 
     private static OfficeChartStyle CreateMarkdownChartStyle(MarkdownPdfJsonValue root, OfficeChartType chartKind) {
         bool showGridLines = ReadRenderedScaleGridDisplay(root, chartKind);
-        return showGridLines ? OfficeChartStyle.Default : new OfficeChartStyle(showGridLines: false);
+        return showGridLines ? OfficeChartStyle.Default : new OfficeChartStyle() { ShowGridlines = false };
     }
 
     private static OfficeChartLayout CreateMarkdownChartLayout(MarkdownPdfJsonValue root, OfficeChartType chartKind, IReadOnlyList<OfficeSeries> series, OfficeChartLegendPosition legendPosition, bool fillRadarSeries) {
@@ -858,27 +857,28 @@ public static partial class MarkdownPdfConverterExtensions {
         ChartScaleVisibility valueScale = barChart ? xScale : yScale;
         string? categoryAxisTitle = barChart ? ReadChartScaleTitle(root, "y") : ReadChartScaleTitle(root, "x");
         string? valueAxisTitle = barChart ? ReadChartScaleTitle(root, "x") : ReadChartScaleTitle(root, "y");
-        return new OfficeChartLayout(
-            showLegend: showLegend,
-            legendPosition: legendPosition,
-            showDataLabels: showPieDataLabels || showCartesianDataLabels,
-            showDataLabelValues: showCartesianDataLabels,
-            showDataLabelPercentages: showPieDataLabels,
-            showDataLabelCategoryNames: showPieDataLabels,
-            dataLabelFontSize: 7D,
-            maximumCategoryAxisLabels: 8,
-            maximumHorizontalCategoryAxisLabels: 8,
-            showMarkers: (IsLineChart(chartKind) || chartKind == OfficeChartType.Scatter || chartKind == OfficeChartType.Radar) && HasVisibleMarkers(series),
-            connectScatterPoints: connectScatterPoints,
-            fillRadarSeries: fillRadarSeries,
-            categoryAxisTitle: categoryAxisTitle,
-            valueAxisTitle: valueAxisTitle,
-            showCategoryAxis: categoryScale.ShowAxis,
-            showValueAxis: valueScale.ShowAxis,
-            showCategoryAxisLine: categoryScale.ShowLine,
-            showValueAxisLine: valueScale.ShowLine,
-            showCategoryAxisLabels: categoryScale.ShowLabels,
-            showValueAxisLabels: valueScale.ShowLabels);
+        return new OfficeChartLayout() {
+            MaxCategoryAxisLabels = 8,
+            MaxHorizontalCategoryAxisLabels = 8,
+            ShowLegend = showLegend,
+            LegendPosition = legendPosition,
+            ShowDataLabels = showPieDataLabels || showCartesianDataLabels,
+            ShowDataLabelValues = showCartesianDataLabels,
+            ShowDataLabelPercentages = showPieDataLabels,
+            ShowDataLabelCategoryNames = showPieDataLabels,
+            DataLabelFontSize = OfficeLength.Points(7D),
+            ShowMarkers = (IsLineChart(chartKind) || chartKind == OfficeChartType.Scatter || chartKind == OfficeChartType.Radar) && HasVisibleMarkers(series),
+            CategoryAxisTitle = categoryAxisTitle,
+            ValueAxisTitle = valueAxisTitle,
+            ConnectScatterPoints = connectScatterPoints,
+            FillRadarSeries = fillRadarSeries,
+            ShowCategoryAxis = categoryScale.ShowAxis,
+            ShowValueAxis = valueScale.ShowAxis,
+            ShowCategoryAxisLine = categoryScale.ShowLine,
+            ShowValueAxisLine = valueScale.ShowLine,
+            ShowCategoryAxisLabels = categoryScale.ShowLabels,
+            ShowValueAxisLabels = valueScale.ShowLabels
+        };
     }
 
     private static bool TryReadChartLegendPosition(MarkdownPdfJsonValue root, OfficeChartType chartKind, out OfficeChartLegendPosition position, out string? warningMessage) {

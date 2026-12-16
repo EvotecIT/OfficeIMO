@@ -17,8 +17,8 @@ internal sealed partial class PublisherNativeWriter {
             OfficeRichTextParagraph last = source.Paragraphs[source.Paragraphs.Count - 1];
             OfficeRichTextParagraph empty = last;
             if (source.Paragraphs.Count != 1 || source.Text != "\n") {
-                empty = new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), last.Alignment, last.LineHeight,
-                    last.Margins, last.Indent, last.LineHeightFactor).WithTabStops(last.TabStops);
+                empty = new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), last.Alignment, last.LineSpacing,
+                    last.Margins, last.Indent).WithTabStops(last.TabStops);
                 empty.SuppressAutomaticHyphenation = last.SuppressAutomaticHyphenation;
             }
             var native = new PublisherTextStory(story.Id, "\n", new[] { empty }, true, story.AutomaticHyphenation);

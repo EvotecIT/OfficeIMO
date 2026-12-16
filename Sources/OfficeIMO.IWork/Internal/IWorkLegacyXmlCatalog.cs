@@ -79,7 +79,7 @@ internal sealed partial class IWorkLegacyXmlCatalog {
 
     internal void AddLoss(string code, string message) {
         if (_lossCodes.Add(code))
-            _diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, code, message,
+            _diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, code, message,
                 _legacy.EntryPath));
     }
 

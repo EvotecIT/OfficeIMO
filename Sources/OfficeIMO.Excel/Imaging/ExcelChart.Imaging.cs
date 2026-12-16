@@ -98,7 +98,7 @@ namespace OfficeIMO.Excel {
         }
 
         private OfficeChartSnapshot CreateRenderSnapshot(double? width, double? height, OfficeChartFidelity fidelity,
-            List<OfficeImageExportDiagnostic> diagnostics, out ExcelChartInfo info) {
+            List<OfficeDiagnostic> diagnostics, out ExcelChartInfo info) {
             if (!TryGetSnapshot(fidelity, out info, out string? unsupportedReason)) {
                 if (unsupportedReason != null) {
                     throw new NotSupportedException(OfficeChartImageExporter.UnsupportedChartMessage + unsupportedReason);

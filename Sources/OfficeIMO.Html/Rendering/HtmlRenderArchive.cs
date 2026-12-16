@@ -31,10 +31,10 @@ public sealed class HtmlRenderArchiveOptions {
 /// <summary>One separately encoded page described by an HTML render archive manifest.</summary>
 public sealed class HtmlRenderArchivePage {
     private readonly ReadOnlyCollection<HtmlRenderSourcePlacement> _sourcePlacements;
-    private readonly ReadOnlyCollection<OfficeImageExportDiagnostic> _encodingDiagnostics;
+    private readonly ReadOnlyCollection<OfficeDiagnostic> _encodingDiagnostics;
 
     internal HtmlRenderArchivePage(HtmlRenderSurface surface, OfficeImageExportResult image,
-        string entryName, string sha256, IEnumerable<OfficeImageExportDiagnostic> encodingDiagnostics) {
+        string entryName, string sha256, IEnumerable<OfficeDiagnostic> encodingDiagnostics) {
         OutputIndex = surface.OutputIndex;
         SourcePageNumber = surface.Descriptor.SourcePageNumber;
         Width = surface.Descriptor.Width;
@@ -42,12 +42,12 @@ public sealed class HtmlRenderArchivePage {
         IsClipped = surface.Descriptor.IsClipped;
         EncodedWidth = image.Width;
         EncodedHeight = image.Height;
-        MimeType = image.MimeType;
-        EncodedLength = image.EncodedLength;
+        MimeType = image.ContentType;
+        EncodedLength = image.Length;
         EntryName = entryName;
         Sha256 = sha256;
         _sourcePlacements = new List<HtmlRenderSourcePlacement>(surface.Descriptor.SourcePlacements).AsReadOnly();
-        _encodingDiagnostics = new List<OfficeImageExportDiagnostic>(
+        _encodingDiagnostics = new List<OfficeDiagnostic>(
             encodingDiagnostics ?? throw new ArgumentNullException(nameof(encodingDiagnostics))).AsReadOnly();
     }
 
@@ -77,7 +77,7 @@ public sealed class HtmlRenderArchivePage {
     public bool HasLoss => _encodingDiagnostics.Any(diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
     /// <summary>Scale, font, codec, and other diagnostics produced while encoding this page.</summary>
-    public IReadOnlyList<OfficeImageExportDiagnostic> EncodingDiagnostics => _encodingDiagnostics;
+    public IReadOnlyList<OfficeDiagnostic> EncodingDiagnostics => _encodingDiagnostics;
     /// <summary>Every source page or slice contributing to this encoded page.</summary>
     public IReadOnlyList<HtmlRenderSourcePlacement> SourcePlacements => _sourcePlacements;
 }

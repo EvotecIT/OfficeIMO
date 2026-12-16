@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfDocumentProperties.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Properties.Title = "Pdf Title";
-                document.Properties.Creator = "Pdf Author";
+                document.Properties.Author = "Pdf Author";
                 document.Properties.Subject = "Pdf Subject";
                 document.Properties.Keywords = "keyword1, keyword2";
                 document.AddParagraph("Test");
@@ -37,7 +37,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Properties.Title = "Native Pdf Title";
-                document.Properties.Creator = "Native Pdf Author";
+                document.Properties.Author = "Native Pdf Author";
                 document.Properties.Subject = "Native Pdf Subject";
                 document.Properties.Keywords = "native, keyword";
                 document.AddParagraph("Native metadata");

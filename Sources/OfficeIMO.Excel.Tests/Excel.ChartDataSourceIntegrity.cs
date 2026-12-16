@@ -116,7 +116,10 @@ public sealed class ExcelChartDataSourceIntegrityTests {
         workbook.WorksheetParts.Single(p => p.DrawingsPart != null).DrawingsPart!.ChartParts.Single();
 
     private static OfficeChartData Data(OfficeChartType kind) => new OfficeChartData(new[] { "1", "2" },
-        new[] { new OfficeSeries("Updated", new[] { 5d, 6d }).WithRenderKind(kind) });
+        new[] { new OfficeSeries("Updated", new[] { 5d, 6d }) {
+            ChartType = kind,
+            AxisGroup = OfficeChartAxisGroup.Primary
+        } });
 
     private static void AssertValidAfterReopen(ExcelDocument document) {
         Assert.Empty(document.ValidateDocument());

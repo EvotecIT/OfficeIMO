@@ -50,7 +50,7 @@ internal static class BibliographyWriter {
 
     private static void InspectEncoding(string value, Encoding encoding, BibliographyConversionReport report, CancellationToken cancellationToken) {
         if (!BibliographyEncoding.CanEncode(value, encoding, cancellationToken)) {
-            report.Add("BIBCONV220", BibliographyDiagnosticSeverity.Warning, $"The selected {encoding.WebName} encoding cannot represent all output characters without replacement.", BibliographyConversionAction.Approximated, field: "encoding");
+            report.Add("BIBCONV220", OfficeDiagnosticSeverity.Warning, $"The selected {encoding.WebName} encoding cannot represent all output characters without replacement.", BibliographyConversionAction.Approximated, field: "encoding");
         }
     }
 
@@ -63,7 +63,7 @@ internal static class BibliographyConversionInspector {
     internal static void Inspect(BibliographyDocument document, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         foreach (BibliographyDiagnostic diagnostic in Cancellable(document.Diagnostics, cancellationToken).Where(IsRecoveryLossDiagnostic)) {
-            report.Add("BIBCONV222", BibliographyDiagnosticSeverity.Warning, $"Canonical output is based on partially recovered source after parser diagnostic {diagnostic.Code}; unrecovered source content may be omitted.", BibliographyConversionAction.Omitted, field: diagnostic.Field);
+            report.Add("BIBCONV222", OfficeDiagnosticSeverity.Warning, $"Canonical output is based on partially recovered source after parser diagnostic {diagnostic.Code}; unrecovered source content may be omitted.", BibliographyConversionAction.Omitted, field: diagnostic.Field);
         }
         InspectKeys(document, format, report, cancellationToken);
         InspectDocumentStructure(document, format, report, cancellationToken);
@@ -74,7 +74,7 @@ internal static class BibliographyConversionInspector {
     }
 
     private static bool IsRecoveryLossDiagnostic(BibliographyDiagnostic diagnostic) =>
-        diagnostic.Severity == BibliographyDiagnosticSeverity.Error || diagnostic.Code == "BIBBIB001" || diagnostic.Code == "BIBTAG001" || diagnostic.Code == "BIBTAG004" || diagnostic.Code == "BIBCSL003" || diagnostic.Code == "BIBEND004" || diagnostic.Code == "BIBEND005";
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error || diagnostic.Code == "BIBBIB001" || diagnostic.Code == "BIBTAG001" || diagnostic.Code == "BIBTAG004" || diagnostic.Code == "BIBCSL003" || diagnostic.Code == "BIBEND004" || diagnostic.Code == "BIBEND005";
 
     private static void InspectKeys(BibliographyDocument document, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
         foreach (BibliographyItem item in Cancellable(document.Items, cancellationToken).Where(item => IsNullOrWhiteSpaceKey(item.Key, format, cancellationToken) && !(format == BibliographyFormat.CslJson && string.IsNullOrEmpty(item.Key) && CslJsonCodec.HasNativeProperty(item, "id", cancellationToken))))
@@ -235,20 +235,20 @@ internal static class BibliographyConversionInspector {
         string rootElementName = document.EndNoteRootElementName ?? (document.EndNoteRecordsRoot ? "records" : "xml");
         string recordsElementName = document.EndNoteRecordsElementName ?? "records";
         if (EndNoteXmlCodec.HasDuplicateDocumentAttributes(document, rootElementName, cancellationToken))
-            report.Add("BIBCONV248", BibliographyDiagnosticSeverity.Warning, $"Additional EndNote XML attribute metadata for '{rootElementName}' is omitted by canonical output.", BibliographyConversionAction.Omitted, field: rootElementName);
+            report.Add("BIBCONV248", OfficeDiagnosticSeverity.Warning, $"Additional EndNote XML attribute metadata for '{rootElementName}' is omitted by canonical output.", BibliographyConversionAction.Omitted, field: rootElementName);
         if (!string.Equals(recordsElementName, rootElementName, StringComparison.OrdinalIgnoreCase) && EndNoteXmlCodec.CoalescesRecordsContainerMetadata(document, cancellationToken))
-            report.Add("BIBCONV238", BibliographyDiagnosticSeverity.Warning, "Separate EndNote XML records-container metadata is coalesced into one canonical records container.", BibliographyConversionAction.Approximated, field: "records");
+            report.Add("BIBCONV238", OfficeDiagnosticSeverity.Warning, "Separate EndNote XML records-container metadata is coalesced into one canonical records container.", BibliographyConversionAction.Approximated, field: "records");
         foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken)) {
             bool isWrittenElement = entry.Format == BibliographyFormat.EndNoteXml &&
                 (entry.Kind == "records-element" || entry.Kind == "element" && !document.EndNoteRecordsRoot);
             bool isAttributesCarrier = entry.Format == BibliographyFormat.EndNoteXml && string.Equals(entry.Kind, "attributes", StringComparison.Ordinal) &&
                 (string.Equals(entry.Name, rootElementName, StringComparison.OrdinalIgnoreCase) || string.Equals(entry.Name, recordsElementName, StringComparison.OrdinalIgnoreCase));
             if (isAttributesCarrier && EndNoteXmlCodec.ContainsLiteralAttributeWhitespace(entry.Value, cancellationToken))
-                report.Add("BIBCONV251", BibliographyDiagnosticSeverity.Warning, $"Literal whitespace in EndNote XML attributes on '{entry.Name}' normalizes to spaces.", BibliographyConversionAction.Approximated, field: entry.Name ?? entry.Kind);
+                report.Add("BIBCONV251", OfficeDiagnosticSeverity.Warning, $"Literal whitespace in EndNote XML attributes on '{entry.Name}' normalizes to spaces.", BibliographyConversionAction.Approximated, field: entry.Name ?? entry.Kind);
             if (isWrittenElement && EndNoteXmlCodec.ContainsLiteralAttributeWhitespace(entry.Value, cancellationToken))
-                report.Add("BIBCONV251", BibliographyDiagnosticSeverity.Warning, $"Literal whitespace in attributes on document-level EndNote XML element '{entry.Name}' normalizes to spaces.", BibliographyConversionAction.Approximated, field: entry.Name ?? entry.Kind);
+                report.Add("BIBCONV251", OfficeDiagnosticSeverity.Warning, $"Literal whitespace in attributes on document-level EndNote XML element '{entry.Name}' normalizes to spaces.", BibliographyConversionAction.Approximated, field: entry.Name ?? entry.Kind);
             if (isWrittenElement && EndNoteXmlCodec.ContainsCarriageReturn(entry.Value, cancellationToken))
-                report.Add("BIBCONV235", BibliographyDiagnosticSeverity.Warning, $"Carriage returns in document-level EndNote XML element '{entry.Name}' normalize to line feeds.", BibliographyConversionAction.Approximated, field: entry.Name ?? entry.Kind);
+                report.Add("BIBCONV235", OfficeDiagnosticSeverity.Warning, $"Carriage returns in document-level EndNote XML element '{entry.Name}' normalize to line feeds.", BibliographyConversionAction.Approximated, field: entry.Name ?? entry.Kind);
         }
     }
 
@@ -474,5 +474,5 @@ internal static class BibliographyConversionInspector {
     }
 
     private static void Loss(BibliographyConversionReport report, BibliographyItem item, string field, string code, string message, BibliographyConversionAction action) =>
-        report.Add(code, BibliographyDiagnosticSeverity.Warning, message, action, item, field);
+        report.Add(code, OfficeDiagnosticSeverity.Warning, message, action, item, field);
 }

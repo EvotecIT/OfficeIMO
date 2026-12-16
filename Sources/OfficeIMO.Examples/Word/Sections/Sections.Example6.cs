@@ -50,10 +50,10 @@ namespace OfficeIMO.Examples.Word {
                 //Console.WriteLine("Section 2 - Text 1: " + document.Sections[2].Paragraphs[1].Text);
                 //Console.WriteLine("Section 3 - Text 0: " + document.Sections[3].Paragraphs[0].Text);
 
-                //Console.WriteLine("Section 0 - Text 0: " + RequireSectionHeader(document.Sections[0], WordHeaderFooterType.Default, "Section 0 default header").Paragraphs[0].Text);
-                //Console.WriteLine("Section 1 - Text 0: " + RequireSectionHeader(document.Sections[1], WordHeaderFooterType.Default, "Section 1 default header").Paragraphs[0].Text);
-                //Console.WriteLine("Section 2 - Text 0: " + RequireSectionHeader(document.Sections[2], WordHeaderFooterType.Default, "Section 2 default header").Paragraphs[0].Text);
-                //Console.WriteLine("Section 3 - Text 0: " + RequireSectionHeader(document.Sections[3], WordHeaderFooterType.Default, "Section 3 default header").Paragraphs[0].Text);
+                //Console.WriteLine("Section 0 - Text 0: " + RequireSectionHeader(document.Sections[0], OfficeHeaderFooterKind.Default, "Section 0 default header").Paragraphs[0].Text);
+                //Console.WriteLine("Section 1 - Text 0: " + RequireSectionHeader(document.Sections[1], OfficeHeaderFooterKind.Default, "Section 1 default header").Paragraphs[0].Text);
+                //Console.WriteLine("Section 2 - Text 0: " + RequireSectionHeader(document.Sections[2], OfficeHeaderFooterKind.Default, "Section 2 default header").Paragraphs[0].Text);
+                //Console.WriteLine("Section 3 - Text 0: " + RequireSectionHeader(document.Sections[3], OfficeHeaderFooterKind.Default, "Section 3 default header").Paragraphs[0].Text);
                 document.Save();
             }
 

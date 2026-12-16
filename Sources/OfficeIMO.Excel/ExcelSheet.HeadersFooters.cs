@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal static string NormalizeImageContentType(string? contentType, string parameterName) {
-            if (string.IsNullOrWhiteSpace(contentType)) return OfficeImageInfo.GetMimeType(OfficeImageFormat.Png);
+            if (string.IsNullOrWhiteSpace(contentType)) return OfficeImageInfo.GetContentType(OfficeImageFormat.Png);
 
             if (!OfficeImageInfo.TryNormalizeImageContentType(contentType, out var normalizedContentType)) {
                 throw new ArgumentException("Content type must start with 'image/'", parameterName);
@@ -454,7 +454,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal async Task SetHeaderImageFromUrlCoreAsync(ExcelHeaderFooterPosition position, string url,
-            OfficeRemoteImageLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
+            OfficeRemoteLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
             CancellationToken cancellationToken) {
             if (width.HasValue && width.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height.HasValue && height.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));
@@ -479,7 +479,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal async Task SetFooterImageFromUrlCoreAsync(ExcelHeaderFooterPosition position, string url,
-            OfficeRemoteImageLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
+            OfficeRemoteLoadOptions? remoteImageOptions, OfficeLength? width, OfficeLength? height,
             CancellationToken cancellationToken) {
             if (width.HasValue && width.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width));
             if (height.HasValue && height.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height));

@@ -24,47 +24,47 @@ internal static partial class PdfWordConverter {
             if (sourceInfo.HasSecurityState) {
                 AddWarning(options, "pdf-source-security-not-reconstructed", "Document/Security",
                     "PDF encryption, signature, permission, or revision state is not carried into the visual Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             if (sourceInfo.PageLabels.Any(label => pages.Any(page => page.PageNumber >= label.StartPageNumber))) {
                 AddWarning(options, "pdf-page-labels-not-reconstructed", "Document/PageLabels",
                     "PDF page-label rules are not carried into the visual Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             if (sourceInfo.HasTaggedContent) {
                 AddWarning(options, "pdf-tagged-structure-not-reconstructed", "Document/StructTreeRoot",
                     "PDF tagged accessibility structure is not copied into the visual Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             if (PdfCore.PdfPageRangeObjectFilter.CountDocumentActionsByPageNumbers(
                     sourceInfo, selectedPageNumbers) > 0) {
                 AddWarning(options, "pdf-catalog-actions-not-reconstructed", "Document/CatalogActions",
                     "PDF document open and catalog actions are not copied into the visual Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             if (sourceInfo.FormFields.Any(static field => field.HasUnplacedContent) || sourceInfo.HasAcroFormXfa) {
                 AddWarning(options, "pdf-form-definitions-not-reconstructed", "Document/Forms",
                     "PDF form definitions not attached to a page and XFA content are not copied into the visual Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             int selectedOutlineCount = PdfCore.PdfPageRangeObjectFilter.CountOutlinesByPageNumbers(
                 sourceInfo.Outlines, selectedPageNumbers);
             if (selectedOutlineCount > 0 || sourceInfo.Outlines.Count == 0 && sourceInfo.HasOutlines) {
                 AddWarning(options, "pdf-outline-hierarchy-not-reconstructed", "Document/Outlines",
                     "PDF outline navigation is not copied into the visual Word document.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             PdfCore.PdfOptionalContentUsageSummary optionalContentUsage = source.InspectPagesForOptionalContentUsage(
                 selectedPageNumbers, token);
             if (optionalContentUsage.PagesWithUsage > 0) {
                 AddWarning(options, "pdf-optional-content-groups-flattened", "Document/OCProperties",
                     "PDF optional-content layer controls are flattened into visual Word page images.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             if (!optionalContentUsage.IsComplete && sourceInfo.HasOptionalContent) {
                 AddWarning(options, "pdf-optional-content-usage-inspection-inconclusive", "Document/OCProperties",
                     "Optional-content usage could not be fully inspected for the selected PDF pages. Any selected layer controls are flattened into visual Word page images.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Approximation);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation);
             }
             foreach (PdfCore.PdfPageInfo sourcePage in sourceInfo.Pages) {
                 if (!selectedPageNumberSet.Contains(sourcePage.PageNumber)) continue;
@@ -73,26 +73,26 @@ internal static partial class PdfWordConverter {
                         string.Equals(annotation.Subtype, "Link", StringComparison.OrdinalIgnoreCase)))
                     AddWarning(options, "pdf-links-not-reconstructed", sourcePath + "Links",
                         "PDF interactive links are not reconstructed in the visual Word document.",
-                        PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
                 if (sourcePage.FormWidgets.Count > 0 || sourcePage.Annotations.Any(static annotation =>
                         string.Equals(annotation.Subtype, "Widget", StringComparison.OrdinalIgnoreCase)))
                     AddWarning(options, "pdf-form-widgets-not-reconstructed", sourcePath + "Forms",
                         "PDF interactive form widgets are not reconstructed in the visual Word document.",
-                        PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
                 if (sourcePage.Annotations.Any(static annotation =>
                         !string.Equals(annotation.Subtype, "Link", StringComparison.OrdinalIgnoreCase) &&
                         !string.Equals(annotation.Subtype, "Widget", StringComparison.OrdinalIgnoreCase)))
                     AddWarning(options, "pdf-annotations-not-reconstructed", sourcePath + "Annotations",
                         "PDF non-link annotations are not reconstructed in the visual Word document.",
-                        PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
                 if (sourcePage.PageActions.Count > 0)
                     AddWarning(options, "pdf-page-actions-not-reconstructed", sourcePath + "Actions",
                         "PDF page actions are not reconstructed in the visual Word document.",
-                        PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             }
             AddWarning(options, "visual-pages-not-editable", "Document",
                 "PDF pages are embedded as images. Text, links, and forms are not editable Word objects.",
-                PdfCore.PdfConversionWarningSeverity.Warning);
+                OfficeDiagnosticSeverity.Warning);
             for (int index = 0; index < pages.Count; index++) {
                 token.ThrowIfCancellationRequested();
                 PdfCore.PdfPageRenderResult page = pages[index];
@@ -118,7 +118,7 @@ internal static partial class PdfWordConverter {
                 image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
                 image.HorizontalPositionOffset = image.VerticalPositionOffset = OfficeLength.Zero;
                 foreach (string diagnostic in page.Diagnostics)
-                    AddWarning(options, "visual-page-rendering", "Page " + page.PageNumber, diagnostic, PdfCore.PdfConversionWarningSeverity.Warning);
+                    AddWarning(options, "visual-page-rendering", "Page " + page.PageNumber, diagnostic, OfficeDiagnosticSeverity.Warning);
             }
             token.ThrowIfCancellationRequested();
             return new PdfWordConversionResult(target, options.Report);

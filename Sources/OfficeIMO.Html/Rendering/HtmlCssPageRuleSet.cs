@@ -498,7 +498,7 @@ internal readonly struct HtmlCssPageGeometryDeclaration {
 
 internal sealed class HtmlCssPageMarginTemplate {
     internal HtmlCssPageMarginTemplate(HtmlCssPageMarginPosition position, HtmlCssGeneratedContentTemplate content,
-        HtmlRenderBoxStyle typography, OfficeTextAlignment alignment, OfficeTextVerticalAlignment verticalAlignment,
+        HtmlRenderBoxStyle typography, OfficeAlignment alignment, OfficeTextVerticalAlignment verticalAlignment,
         bool hasAuthoredVerticalAlignment, string unsupportedVerticalAlignment) {
         Position = position;
         Content = content;
@@ -514,7 +514,7 @@ internal sealed class HtmlCssPageMarginTemplate {
     internal HtmlRenderBoxStyle Typography { get; }
     internal OfficeFontInfo Font => Typography.Font;
     internal OfficeColor Color => Typography.Color;
-    internal OfficeTextAlignment Alignment { get; }
+    internal OfficeAlignment Alignment { get; }
     /// <summary>Gets the physical vertical content alignment independently of text writing direction.</summary>
     internal OfficeTextVerticalAlignment VerticalAlignment { get; }
     /// <summary>Keeps authored alignment on the full box route even when its used value is middle.</summary>

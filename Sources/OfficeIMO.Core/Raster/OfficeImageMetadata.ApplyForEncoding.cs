@@ -2,25 +2,11 @@ namespace OfficeIMO.Drawing {
     public sealed partial class OfficeImageMetadata {
         internal long RetainedEncodingBytes => checked(RetainedProfileBytes * 4L + 65536L);
 
-        /// <summary>Projects and applies this metadata to an already encoded managed raster container.</summary>
-        /// <remarks>This operation lets animation encoders share the same metadata policy as still encoders without a dependency
-        /// on the animation engine. JPEG, PNG, WebP, TIFF, BMP, and GIF support primary-image metadata replacement;
-        /// portable maps, TGA, and icons report omitted profile families. The caller's bytes and metadata remain independent
-        /// of the returned mutable array and metadata snapshot. Cancellation propagates; no partial result is returned.
-        /// Existing 128 MiB encoded and 256 MiB managed working-memory limits apply. The requested ceiling limits returned
-        /// bytes; metadata rewrite allocations remain subject to the existing global limits.</remarks>
-        /// <param name="encodedBytes">A complete encoded raster container, including externally encoded GIF or APNG animation.</param>
-        /// <param name="options">Resolution override and density-writing policy only; compression settings cannot alter already encoded pixels.
-        /// The shared write switch suppresses native and Exif density. PNG's switch suppresses pHYs, and JPEG's switch suppresses JFIF;
-        /// both retain supplied Exif density. TIFF and WebP store density in Exif, so their switches suppress those density tags.</param>
-        /// <param name="maxEncodedBytes">Positive ceiling for the complete rewritten container, at most 128 MiB.</param>
-        /// <param name="cancellationToken">Cancellation observed during inspection and rewriting.</param>
-        /// <returns>Owned rewritten bytes, the applied projection, and unsupported supplied profile-family omissions.</returns>
-        public OfficeRasterEncodingResult ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options = null, long maxEncodedBytes = 134217728L,
-            CancellationToken cancellationToken = default) => ApplyForEncoding(encodedBytes, options, maxEncodedBytes, cancellationToken, 0L);
-
-        internal OfficeRasterEncodingResult ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options, long maxEncodedBytes,
-            CancellationToken cancellationToken, long additionallyRetainedBytes) {
+        // Projects and applies this metadata to an already encoded managed raster container. JPEG, PNG, WebP, TIFF, BMP,
+        // and GIF support primary-image metadata replacement; portable maps, TGA, and icons report omitted profile families.
+        // The options carry only the resolution override and density-writing policy. The returned array is owned.
+        internal byte[] ApplyForEncoding(byte[] encodedBytes, OfficeRasterEncodingOptions? options, long maxEncodedBytes,
+            CancellationToken cancellationToken, long additionallyRetainedBytes, out OfficeImageMetadataProfileKinds omittedProfiles) {
             ArgumentNullException.ThrowIfNull(encodedBytes);
             ValidateEncodingCeiling(maxEncodedBytes);
             cancellationToken.ThrowIfCancellationRequested();
@@ -48,7 +34,8 @@ namespace OfficeIMO.Drawing {
             }
             cancellationToken.ThrowIfCancellationRequested();
             CheckEncodingCeiling(output.LongLength, maxEncodedBytes);
-            return new OfficeRasterEncodingResult(output, projected, omitted);
+            omittedProfiles = omitted;
+            return output;
         }
 
         internal static void ValidateEncodingCeiling(long maximumEncodedBytes) {

@@ -596,8 +596,8 @@ public sealed partial class HtmlRenderingTests {
         };
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fonts", "SourceSerif4-Regular.otf"));
         // The same supplied bytes isolate fitting and carrier geometry, not independent italic-font fidelity.
-        options.Fonts.Add("Styled Word Fixture", font, OfficeFontStyle.Regular);
-        options.Fonts.Add("Styled Word Fixture", font, OfficeFontStyle.Italic);
+        options.Fonts.Add("Styled Word Fixture", font);
+        options.Fonts.Add("Styled Word Fixture", font, OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Italic));
         return options;
     }
 

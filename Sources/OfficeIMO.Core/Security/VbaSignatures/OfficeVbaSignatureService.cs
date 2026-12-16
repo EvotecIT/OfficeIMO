@@ -262,7 +262,7 @@ internal static partial class OfficeVbaSignatureService {
 
         CmsVerificationResult cms = session.Verify(cmsBytes, CertificateValidationPurpose.DocumentSigning);
         findings.AddRange(cms.Findings.Select(finding => Finding(finding.Code,
-            finding.Severity == SecurityFindingSeverity.Error
+            finding.Severity == OfficeDiagnosticSeverity.Error
                 ? OfficePackageSignatureValidationState.Failed
                 : OfficePackageSignatureValidationState.NotChecked,
             finding.Message, profile)));
@@ -280,7 +280,7 @@ internal static partial class OfficeVbaSignatureService {
             cms.AuthenticodeIndirectData?.DigestAlgorithmOid,
             cms.AuthenticodeIndirectData?.Digest,
             findings.Concat(cms.Signers.SelectMany(item => item.Findings).Select(finding => Finding(finding.Code,
-                finding.Severity == SecurityFindingSeverity.Error
+                finding.Severity == OfficeDiagnosticSeverity.Error
                     ? OfficePackageSignatureValidationState.Failed
                     : OfficePackageSignatureValidationState.NotChecked,
                 finding.Message, profile))).ToArray());

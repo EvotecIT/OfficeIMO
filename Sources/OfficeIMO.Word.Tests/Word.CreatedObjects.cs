@@ -16,8 +16,8 @@ public sealed class WordCreatedObjectTests {
         WordFooter secondFooter = section.PageSetup.Footer;
         secondHeader.AddParagraph("Second header");
         secondFooter.AddParagraph("Second footer");
-        Assert.Same(firstHeader, document.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Default));
-        Assert.Same(secondFooter, section.PageSetup.GetFooter(WordHeaderFooterType.Default));
+        Assert.Same(firstHeader, document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+        Assert.Same(secondFooter, section.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
         Assert.Same(secondHeader, section.PageSetup.Header);
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Contains(loaded.Sections[0].PageSetup.Header.Paragraphs, paragraph => paragraph.Text == "First header");

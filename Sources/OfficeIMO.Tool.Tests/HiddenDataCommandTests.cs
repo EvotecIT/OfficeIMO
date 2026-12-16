@@ -21,7 +21,7 @@ public sealed class HiddenDataCommandTests {
         try {
             string input = Path.Combine(directory, "input.docx");
             using (WordDocument document = WordDocument.Create(input)) {
-                document.Properties.Creator = "Private Author";
+                document.Properties.Author = "Private Author";
                 document.AddParagraph("Body");
                 document.Save();
             }
@@ -57,7 +57,7 @@ public sealed class HiddenDataCommandTests {
                     "</rdf:Description></rdf:RDF></x:xmpmeta>");
             File.WriteAllBytes(image, OfficeImageMetadata.Apply(jpeg, metadata));
             using (WordDocument document = WordDocument.Create(input)) {
-                document.Properties.Creator = "Private Author";
+                document.Properties.Author = "Private Author";
                 document.AddParagraph().AddImage(image);
                 document.Save();
             }

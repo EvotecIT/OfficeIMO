@@ -8,7 +8,7 @@ public class InvoiceDiagnosticLimitTests {
     public void IncompleteValidationMarkerSurvivesTheOuterReportBudget() {
         var stage = new InvoiceDiagnosticBuffer();
         for (int index = 0; index < 1000; index++)
-            stage.Add("warning", "warning", "Invoice", InvoiceDiagnosticSeverity.Warning);
+            stage.Add("warning", "warning", "Invoice", OfficeDiagnosticSeverity.Warning);
         stage.MarkWorkStopped();
         var report = new InvoiceDiagnosticBuffer();
         report.AddRange(stage.ToList());
@@ -16,13 +16,13 @@ public class InvoiceDiagnosticLimitTests {
         IReadOnlyList<InvoiceDiagnostic> result = report.ToList();
         Assert.Equal(1000, result.Count);
         Assert.Contains(result, item => item.Code == InvoiceDiagnosticBuffer.IncompleteCode &&
-            item.Severity == InvoiceDiagnosticSeverity.Error);
+            item.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
     public void TruncationCannotHideAnErrorBehindEarlierWarnings() {
         var buffer = new InvoiceDiagnosticBuffer();
-        for (int i = 0; i < 2000; i++) buffer.Add("warning", "warning", "Invoice", InvoiceDiagnosticSeverity.Warning);
+        for (int i = 0; i < 2000; i++) buffer.Add("warning", "warning", "Invoice", OfficeDiagnosticSeverity.Warning);
         buffer.AddRange(new[] { new InvoiceDiagnostic("late-error", "invalid", "Invoice") });
         InvoiceModelValidationResult result = new InvoiceModelValidationResult(buffer.ToList(), null);
         Assert.False(result.IsValid);
@@ -69,11 +69,11 @@ public class InvoiceDiagnosticLimitTests {
         AssertBounded(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931(InvoiceSyntax.Ubl)));
         invoice.Payments.Clear();
         invoice.Payments.Add(null!);
-        Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931()), d => d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(InvoiceSerializer.InspectTarget(invoice, InvoiceTestContracts.En16931()), d => d.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     private static void AssertBounded(IReadOnlyList<InvoiceDiagnostic> diagnostics) {
         Assert.Equal(1000, diagnostics.Count);
-        Assert.Contains(diagnostics, d => d.Code == "INV-DIAGNOSTICS-TRUNCATED" && d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(diagnostics, d => d.Code == "INV-DIAGNOSTICS-TRUNCATED" && d.Severity == OfficeDiagnosticSeverity.Error);
     }
 }

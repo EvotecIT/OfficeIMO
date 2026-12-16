@@ -87,9 +87,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "ParagraphAddShape.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph();
-                var shape = paragraph.AddShape(WordShapeType.Ellipse, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), Color.Aqua, Color.Red, OfficeIMO.OfficeLength.Points(1.5));
+                var shape = paragraph.AddShape(WordShapeType.Ellipse, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), Color.Cyan, Color.Red, OfficeIMO.OfficeLength.Points(1.5));
                 Assert.True(paragraph.IsShape);
-                Assert.Equal(Color.Aqua, shape.FillColor);
+                Assert.Equal(Color.Cyan, shape.FillColor);
                 Assert.Equal(Color.Red, shape.StrokeColor);
                 document.Save();
             }
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Paragraphs[0].IsShape);
                 var loadedShape = document.Paragraphs[0].Shape;
                 Assert.NotNull(loadedShape);
-                Assert.Equal(Color.Aqua, loadedShape!.FillColor);
+                Assert.Equal(Color.Cyan, loadedShape!.FillColor);
                 Assert.Equal(Color.Red, loadedShape.StrokeColor);
             }
         }

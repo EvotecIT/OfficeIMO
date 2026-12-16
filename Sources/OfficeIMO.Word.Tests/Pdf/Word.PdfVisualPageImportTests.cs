@@ -14,7 +14,7 @@ public sealed class PdfVisualPageImportTests {
     [InlineData(0)] [InlineData(1)] [InlineData(2)]
     public void ForegroundImageCoversOverlappingLaterContent(int contentKind) {
         var raster = new OfficeIMO.Drawing.OfficeRasterImage(240, 320, OfficeIMO.OfficeColor.White);
-        byte[] png = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(raster, OfficeIMO.Drawing.OfficeImageExportFormat.Png);
+        byte[] png = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(raster, OfficeIMO.OfficeImageExportFormat.Png);
         using OfficeWordDocument word = OfficeWordDocument.Create();
         word.Sections[0].PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(240D); word.Sections[0].PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points(320D);
         using var stream = new MemoryStream(png);
@@ -24,7 +24,7 @@ public sealed class PdfVisualPageImportTests {
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(0); image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(0);
         if (contentKind == 1) word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Covered content";
         else if (contentKind == 2) {
-            byte[] colored = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20,20,OfficeIMO.OfficeColor.Black), OfficeIMO.Drawing.OfficeImageExportFormat.Png);
+            byte[] colored = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(new OfficeIMO.Drawing.OfficeRasterImage(20,20,OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png);
             using var coloredStream = new MemoryStream(colored);
             word.AddParagraph().AddImage(coloredStream, "later.png", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
             word.AddParagraph("Covered content");

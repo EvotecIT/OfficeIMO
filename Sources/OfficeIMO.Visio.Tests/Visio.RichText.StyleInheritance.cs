@@ -27,7 +27,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
         Assert.All(projection.Paragraphs, paragraph => Assert.Equal("•", paragraph.Label!.Run.Text));
         Assert.All(projection.Runs, run => {
             Assert.Equal("Arial", run.FontFamily);
-            Assert.Equal(8D, run.FontSize, 8);
+            Assert.Equal(8D, run.FontSize.ToPoints(), 8);
         });
         _ = page.ToSvgText();
         Assert.Equal("Raw\nMangle\nNat\n", shape.Text);
@@ -119,7 +119,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
             byte[] before = candidate.ToVdx().Value;
             VisioRichTextProjection projection = Project(candidate, false);
             AssertRun(Assert.Single(projection.Runs), 18, OfficeColor.FromRgb(204, 17, 34));
-            Assert.Equal(OfficeTextAlignment.Right, Assert.Single(projection.Paragraphs).Alignment);
+            Assert.Equal(OfficeAlignment.Right, Assert.Single(projection.Paragraphs).Alignment);
             XElement text = Assert.Single(LabelSvg(candidate, false).Descendants(Svg + "text"));
             Assert.Equal("24", (string?)text.Attribute("font-size"));
             _ = candidate.Pages[0].ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;
@@ -193,7 +193,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
         .Descendants(Svg + "g").Single(group => group.Attribute(connector ? "data-visio-connector-id" : "data-visio-shape-id") != null);
     private static void AssertRun(OfficeRichTextRun run, double size, OfficeColor color) {
         Assert.Equal("Arial", run.FontFamily);
-        Assert.Equal(size, run.FontSize, 8);
+        Assert.Equal(size, run.FontSize.ToPoints(), 8);
         Assert.Equal(color, run.Color);
     }
 }

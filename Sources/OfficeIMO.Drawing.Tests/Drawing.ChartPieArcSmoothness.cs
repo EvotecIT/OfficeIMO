@@ -11,9 +11,11 @@ public sealed class DrawingChartPieArcSmoothnessTests {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Values", new[] { 3d, 1d })
         });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null,
-            kind, data, global::OfficeIMO.OfficeLength.Points(600), global::OfficeIMO.OfficeLength.Points(600),
-            layout: new OfficeChartLayout(showLegend: false)));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+            Width = global::OfficeIMO.OfficeLength.Points(600),
+            Height = global::OfficeIMO.OfficeLength.Points(600),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
 
         Assert.DoesNotContain(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Polygon);
         OfficeDrawingShape[] slices = ChartSliceGeometry.Slices(drawing);

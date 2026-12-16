@@ -224,7 +224,7 @@ public static partial class OfficeMarkupParser {
             default:
                 block = new OfficeMarkupExtensionBlock(directive.Command, directive.Attributes, directive.Body);
                 diagnostics.Add(new OfficeMarkupDiagnostic(
-                    OfficeMarkupDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Unknown OfficeIMO markup directive '{directive.Command}' was preserved as an extension node.",
                     block));
                 break;

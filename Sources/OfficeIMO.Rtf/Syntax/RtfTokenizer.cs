@@ -66,7 +66,7 @@ internal static class RtfTokenizer {
         int start = position;
         position++;
         if (position >= rtf.Length) {
-            diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF001", "A trailing backslash does not form a valid control word or control symbol.", start));
+            diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF001", "A trailing backslash does not form a valid control word or control symbol.", start));
             AddToken(tokens, new RtfToken(RtfTokenKind.ControlSymbol, start, "\\", controlSymbol: '\\'), limits);
             return;
         }
@@ -114,7 +114,7 @@ internal static class RtfTokenizer {
             hasParameter = true;
             string digits = rtf.Substring(digitStart, position - digitStart);
             if (!int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out parameter)) {
-                diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF002", $"Control word '{name}' has a parameter outside Int32 range.", start));
+                diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF002", $"Control word '{name}' has a parameter outside Int32 range.", start));
                 parameter = 0;
             }
 
@@ -137,13 +137,13 @@ internal static class RtfTokenizer {
 
     private static void ReadBinaryPayload(string rtf, List<RtfToken> tokens, List<RtfDiagnostic> diagnostics, RtfReadLimitGuard limits, int controlPosition, int length, ref int position) {
         if (length < 0) {
-            diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF003", "The \\bin control word cannot declare a negative byte count.", controlPosition));
+            diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF003", "The \\bin control word cannot declare a negative byte count.", controlPosition));
             return;
         }
 
         int available = Math.Min(length, rtf.Length - position);
         if (available < length) {
-            diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF004", "The \\bin payload ended before the declared byte count was satisfied.", position));
+            diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF004", "The \\bin payload ended before the declared byte count was satisfied.", position));
         }
 
         limits.AddBinaryPayload(length, controlPosition);

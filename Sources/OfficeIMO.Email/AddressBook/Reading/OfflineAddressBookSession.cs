@@ -72,7 +72,7 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
                 diagnostics.Add(new EmailDiagnostic(
                     "OAB_FULL_DETAILS_SKIPPED",
                     exception.Message,
-                    EmailDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     source.SourcePath));
             }
         }
@@ -223,8 +223,8 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
                             "OAB_ENTRY_SKIPPED",
                             exception.Message,
                             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
-                                ? EmailDiagnosticSeverity.Warning
-                                : EmailDiagnosticSeverity.Error,
+                                ? OfficeDiagnosticSeverity.Warning
+                                : OfficeDiagnosticSeverity.Error,
                             reference.Id));
                         continue;
                     }
@@ -264,8 +264,8 @@ public sealed partial class OfflineAddressBookSession : IDisposable {
             "OAB_ENTRY_FRAMING_STOPPED",
             string.Concat(exception.Message, " Remaining records in this address list could not be located safely."),
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
-                ? EmailDiagnosticSeverity.Warning
-                : EmailDiagnosticSeverity.Error,
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Error,
             location));
     }
 

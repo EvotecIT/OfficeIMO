@@ -13,7 +13,7 @@ using ReaderAsset = OfficeIMO.Reader.OfficeDocumentAsset;
 using ReaderBlock = OfficeIMO.Reader.OfficeDocumentBlock;
 using ReaderDiagnostic = OfficeIMO.Reader.OfficeDocumentDiagnostic;
 using ReaderDiagnosticCategory = OfficeIMO.Reader.OfficeDocumentDiagnosticCategory;
-using ReaderDiagnosticSeverity = OfficeIMO.Reader.OfficeDocumentDiagnosticSeverity;
+using ReaderDiagnosticSeverity = OfficeIMO.OfficeDiagnosticSeverity;
 using ReaderForm = OfficeIMO.Reader.OfficeDocumentFormField;
 using ReaderLink = OfficeIMO.Reader.OfficeDocumentLink;
 using ReaderMetadata = OfficeIMO.Reader.OfficeDocumentMetadataEntry;
@@ -180,8 +180,8 @@ internal static partial class VisioReaderAdapter {
 
     private static ReaderDiagnostic MapDiagnostic(CoreDiagnostic diagnostic) => new ReaderDiagnostic {
         Severity = diagnostic.Severity switch {
-            OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Information => ReaderDiagnosticSeverity.Information,
-            OfficeIMO.OfficeDocumentModelDiagnosticSeverity.Error => ReaderDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Information => ReaderDiagnosticSeverity.Information,
+            OfficeDiagnosticSeverity.Error => ReaderDiagnosticSeverity.Error,
             _ => ReaderDiagnosticSeverity.Warning
         },
         Category = diagnostic.Category switch {

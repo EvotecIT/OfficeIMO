@@ -46,7 +46,7 @@ namespace OfficeIMO.Visio {
         public static VisioDocument EnsureVisualQuality(
             this VisioDocument document,
             VisioDiagramQualityOptions? options = null,
-            VisioDiagramQualityIssueSeverity minimumSeverity = VisioDiagramQualityIssueSeverity.Warning) {
+            OfficeDiagnosticSeverity minimumSeverity = OfficeDiagnosticSeverity.Warning) {
             ArgumentNullException.ThrowIfNull(document);
 
             document.GetVisualQualityReport(options).EnsureClean(minimumSeverity);
@@ -94,7 +94,7 @@ namespace OfficeIMO.Visio {
         public static VisioPage EnsureVisualQuality(
             this VisioPage page,
             VisioDiagramQualityOptions? options = null,
-            VisioDiagramQualityIssueSeverity minimumSeverity = VisioDiagramQualityIssueSeverity.Warning) {
+            OfficeDiagnosticSeverity minimumSeverity = OfficeDiagnosticSeverity.Warning) {
             ArgumentNullException.ThrowIfNull(page);
 
             page.GetVisualQualityReport(options).EnsureClean(minimumSeverity);
@@ -120,7 +120,7 @@ namespace OfficeIMO.Visio {
                     bounds.RightInches > page.WidthInches + tolerance ||
                     bounds.TopInches > page.HeightInches + tolerance) {
                     issues.Add(new VisioDiagramQualityIssue(
-                        VisioDiagramQualityIssueSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         ShapeOutsidePageKind,
                         $"Shape '{entry.Key.Id}' is outside the page bounds ({FormatBounds(bounds)} on {FormatSize(page.WidthInches, page.HeightInches)} page).",
                         page.Name,
@@ -168,7 +168,7 @@ namespace OfficeIMO.Visio {
                     double overlapRatio = smallerArea <= 0D ? 0D : overlapArea / smallerArea;
                     if (overlapRatio >= minimumRatio) {
                         issues.Add(new VisioDiagramQualityIssue(
-                            VisioDiagramQualityIssueSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ShapeOverlapKind,
                             $"Shapes '{first.Id}' and '{second.Id}' overlap by {FormatPercent(overlapRatio)} of the smaller shape.",
                             page.Name,
@@ -192,7 +192,7 @@ namespace OfficeIMO.Visio {
                 connectorPaths[connector] = path;
                 if (options.RequireConnectorLabels && string.IsNullOrWhiteSpace(connector.Label)) {
                     issues.Add(new VisioDiagramQualityIssue(
-                        VisioDiagramQualityIssueSeverity.Information,
+                        OfficeDiagnosticSeverity.Information,
                         ConnectorMissingLabelKind,
                         $"Connector '{connector.Id}' does not have a label.",
                         page.Name,
@@ -208,7 +208,7 @@ namespace OfficeIMO.Visio {
 
                     if (IsOutsidePage(labelBounds, page, options.PageBoundsTolerance)) {
                         issues.Add(new VisioDiagramQualityIssue(
-                            VisioDiagramQualityIssueSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ConnectorLabelOutsidePageKind,
                             $"Connector '{connector.Id}' label is outside the page bounds ({FormatBounds(labelBounds)}).",
                             page.Name,
@@ -238,7 +238,7 @@ namespace OfficeIMO.Visio {
 
                     if (PathIntersectsBounds(path, shapeBounds)) {
                         issues.Add(new VisioDiagramQualityIssue(
-                            VisioDiagramQualityIssueSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ConnectorCrossesShapeKind,
                             $"Connector '{connector.Id}' crosses shape '{shape.Id}'.",
                             page.Name,
@@ -278,7 +278,7 @@ namespace OfficeIMO.Visio {
                     }
 
                     issues.Add(new VisioDiagramQualityIssue(
-                        VisioDiagramQualityIssueSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ConnectorLabelCrossesConnectorKind,
                         $"Connector '{label.Connector.Id}' label crosses unrelated connector '{path.Key.Id}'.",
                         page.Name,
@@ -323,7 +323,7 @@ namespace OfficeIMO.Visio {
                     double overlapRatio = OverlapArea(label.Bounds, shapeBounds) / labelArea;
                     if (overlapRatio >= minimumRatio) {
                         issues.Add(new VisioDiagramQualityIssue(
-                            VisioDiagramQualityIssueSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ConnectorLabelOverlapsShapeKind,
                             $"Connector '{label.Connector.Id}' label overlaps unrelated shape '{shape.Id}' by {FormatPercent(overlapRatio)} of the label.",
                             page.Name,
@@ -352,7 +352,7 @@ namespace OfficeIMO.Visio {
                     double overlapRatio = OverlapArea(first.Bounds, second.Bounds) / smallerArea;
                     if (overlapRatio >= minimumRatio) {
                         issues.Add(new VisioDiagramQualityIssue(
-                            VisioDiagramQualityIssueSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ConnectorLabelOverlapKind,
                             $"Connector labels '{first.Connector.Id}' and '{second.Connector.Id}' overlap by {FormatPercent(overlapRatio)} of the smaller label.",
                             page.Name,

@@ -82,12 +82,12 @@ public static class OfficeMarkupWordConverterExtensions {
         foreach (OfficeMarkupBlock block in document.DescendantsAndSelf()) {
             if (block is OfficeMarkupDiagramBlock) {
                 diagnostics.Add(new OfficeMarkupDiagnostic(
-                    OfficeMarkupDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "Diagram markup is represented as labeled source text in Word output.",
                     block));
             } else if (block is OfficeMarkupExtensionBlock || block is OfficeMarkupRawMarkdownBlock) {
                 diagnostics.Add(new OfficeMarkupDiagnostic(
-                    OfficeMarkupDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     options.IncludeUnsupportedBlocksAsText
                         ? $"{block.Kind} markup is represented as plain text in Word output."
                         : $"{block.Kind} markup is omitted from Word output.",

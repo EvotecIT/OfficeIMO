@@ -34,7 +34,7 @@ public static partial class OfficeSvgDrawingReader {
             double advance = run.HasExplicitAdvance ? width :
                 measure.MeasurePositionedText(run.Text, size, font.FamilyName, font.Style, OfficeTextFeatureSettings.Default, run.TextDirection);
             var bounds = measure.MeasurePositionedTextBounds(run.Text, 0D, 0D, width, height, size,
-                font, advance, OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", size,
+                font, advance, OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", size,
                 OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, run.TextDirection);
             // An advance is not the ink extent: italic bearings, simulated styles and
             // fallback glyphs can paint beyond it. Retain that paint in the local surface.

@@ -45,7 +45,7 @@ OfficeLength.Parse("2.5cm")        // invariant culture
 - It implements `IEquatable`, `IComparable`, `IFormattable` and `TryParse`. Parsing is culture-invariant (`2.5cm`, never `2,5cm`).
 - C# has no implicit conversion from numbers; the unit is always visible in code.
 - Public methods never take raw EMUs, twips or half-points, and parameter names never carry a unit suffix (`Width`, not `WidthCm` or `HeightPixels`).
-- Word line spacing uses `WordLineSpacing`: `Multiple(double)` retains automatic line counts, while `Exact(OfficeLength)` and `AtLeast(OfficeLength)` carry physical heights. The rule and value are assigned together. Relative table widths also need a Word-owned value that distinguishes a physical length, a percentage, Auto and Nil; a standalone `OfficeLength` cannot represent them.
+- Line spacing has one shared shape in Core, `OfficeLineSpacing`: `Multiple(double)` scales the natural line height, while `Exact(OfficeLength)` and `AtLeast(OfficeLength)` carry physical heights. The rule and value are assigned together. Shared rich text paragraphs use it directly. Word keeps `WordLineSpacing` with the same factories because it retains Word's automatic line counts, and other formats keep their own native-unit types. Relative table widths also need a Word-owned value that distinguishes a physical length, a percentage, Auto and Nil; a standalone `OfficeLength` cannot represent them.
 - RTF follows the same rule. Its lengths are `OfficeLength`; readers and writers convert to twips, half-points and the whole points of page-border spacing, so whole native values round-trip exactly. `RtfLineSpacing` mirrors `WordLineSpacing`, and `RtfTableWidth` carries a length, a percentage or Auto. Picture source sizes (pixels or metafile units), scale and shading percentages, and raw control parameters on shapes and fields stay numeric because they are not lengths.
 - iWork lengths are `OfficeLength` too. iWork stores single-precision points, and the model keeps the stored values, so a document read and saved again is unchanged. A float point value converted to EMUs and back is exact below about 1,000 points and may differ by one EMU above that. Line-spacing multipliers, em-based tracking and indents, marker scale and rotation stay numbers.
 - OneNote is an authoring model, so its layout, page and picture sizes are `OfficeLength`; the writer converts them to the half-inch units of the file format.
@@ -75,7 +75,7 @@ The existing `OfficeColor` becomes the only public color type. It accepts `#RRGG
 
 Built-in themes: `Modern` (the default), `Classic`, `Minimal`, `Boardroom`, `Dark`. `OfficeTheme.FromDocument(path)` reads a corporate theme from an existing `.potx`, `.pptx`, `.dotx`, `.docx`, `.xltx` or `.xlsx`, so a company template drives generated output.
 
-Each format maps the theme to its native constructs: Word styles and theme part; Excel cell styles, table styles and chart formats; PowerPoint master, layouts and theme part; PDF builder defaults; HTML CSS variables. The HTML-only `OfficeVisualThemeKind` is replaced by `OfficeTheme`.
+Each format maps the theme to its native constructs: Word styles and theme part; Excel cell styles, table styles and chart formats; PowerPoint master, layouts and theme part; PDF builder defaults; HTML CSS variables. HTML output keeps a second, separate axis: `Style` (`OfficeHtmlStyle`) picks the built-in stylesheet preset, and `Theme` (`OfficeTheme`) supplies the colors and fonts it uses.
 
 A theme applies when a document is created. Loading or opening an existing document never restyles it; `ApplyTheme` does that on request.
 
@@ -133,7 +133,7 @@ There is one authoring model per format: the object model. The `AsFluent()` APIs
 doc.AddTable(rows);                                         // IEnumerable<T>, columns from properties
 doc.AddChart(OfficeChartType.Line, OfficeChartData.From(trend, t => t.Week,
     OfficeSeries.From(trend, t => t.Complete, "Complete")));
-doc.AddChart(OfficeChartType.Column, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
+doc.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(trend, nameof(Trend.Week), nameof(Trend.Revenue), nameof(Trend.Margin)));
 ```
 
   Series values accept any numeric type, and series names come from the property name or are given explicitly.
@@ -186,7 +186,7 @@ Package boundaries follow principle 7.
 - Image export stays in the Excel and PowerPoint packages, whose renderers draw with Core's drawing types. Word paginates through the PDF layout engine, so Word page images live in `OfficeIMO.Word.Pdf` together with PDF export.
 - `OfficeIMO.Word.Pdf` and `OfficeIMO.PowerPoint.Pdf` change direction in 3.6: today they convert PDF into Word and PowerPoint; afterwards they convert Word and PowerPoint into PDF, and the reverse lives in `OfficeIMO.Pdf.Word` and `OfficeIMO.Pdf.PowerPoint`. `MIGRATION.md` states this first, because the package names stay the same while their contents change.
 - The `OfficeIMO` package is the front door. It references Word, Excel, PowerPoint, PDF and Markdown, the adapters between them, `OfficeConverter` and Reader with its format handlers. `dotnet add package OfficeIMO` is the first line of the README. The NuGet ID is already registered to this project (two unlisted 0.1.x versions from 2022).
-- Namespaces stay per format (`OfficeIMO.Word`, `OfficeIMO.Excel`). The `OfficeIMO` namespace already holds Core's shared types. All shared foundations live there, including `OfficeColor` and `OfficeColorRole`, which move from `OfficeIMO.Drawing`; `OfficeConverter` and the batch types join them, and the existing `OfficeDocumentFormat` enum names formats.
+- Namespaces stay per format (`OfficeIMO.Word`, `OfficeIMO.Excel`). The `OfficeIMO` namespace already holds Core's shared types. All shared foundations live there, including `OfficeColor`, `OfficeColorRole`, the image export types, page sizes, the chart contract (`OfficeChartData`, `OfficeChartSnapshot`, `OfficeChartStyle`, `OfficeChartLayout` and the chart value enums) and the shared text formatting enums; `OfficeIMO.Drawing` keeps the drawing scene, renderers, codecs and drawing primitives; `OfficeConverter` and the batch types join them, and the existing `OfficeDocumentFormat` enum names formats.
 - Every library keeps the frameworks it supports today, and 3.6 drops none of them: `netstandard2.0`, `net472`, `net8.0` and `net10.0`. Windows builds add `net472`, as they do today. This includes the `OfficeIMO` front door, `OfficeConverter`, the batch engine and `OfficeIMO.Workflows`, so .NET Framework applications and Windows PowerShell 5.1 get the same conversion routes as modern .NET. The batch engine runs on every framework and uses newer runtime APIs where they exist. `OfficeIMO.Workflows` and `OfficeIMO.Workflows.IWork`, which target only modern .NET today, gain the same targets. A route whose engine is modern-only (for example invoice validation) is registered only on the frameworks that engine supports. Other packages that target only modern .NET today (Tool, AI, Odbc, Studio, Data.Arrow, the KSeF and browser-PDF adapters) keep their targets.
 - `net8.0` is dropped in a later release, after .NET 8 reaches end of support on 10 November 2026, not as part of 3.6.
 - `IsAotCompatible` and the trimming analyzers are on for the `net8.0` and `net10.0` builds of every library. The `netstandard2.0` and `net472` builds keep a test run on .NET Framework on Windows.
@@ -450,7 +450,6 @@ New-OfficePowerPoint -Path .\Review.pptx -Theme Boardroom {
 ### C\#
 
 ```csharp
-using OfficeIMO.Drawing;
 using OfficeIMO;
 using OfficeIMO.Excel;
 using OfficeIMO.Word;

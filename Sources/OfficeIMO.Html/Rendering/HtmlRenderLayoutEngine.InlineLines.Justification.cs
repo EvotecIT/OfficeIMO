@@ -100,7 +100,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ReportJustificationLimit(object? owner, string source, string detail, string message) {
         if (!_reportedJustificationLimits.Add((owner ?? source, detail))) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.CssPropertyUnsupported, message,
-            HtmlDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Approximation);
+            OfficeDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Approximation);
     }
 
     private readonly HashSet<(object Owner, string Detail)> _reportedJustificationLimits = new();
@@ -217,12 +217,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>The alignment of a line that is not justified, or the fallback when it has no opportunity.</summary>
-    private static OfficeTextAlignment ResolveInlineLineAlignment(IReadOnlyList<InlineLine> lines, int lineIndex,
+    private static OfficeAlignment ResolveInlineLineAlignment(IReadOnlyList<InlineLine> lines, int lineIndex,
         HtmlRenderBoxStyle paragraphStyle) {
-        if (IsLastInlineLine(lines, lineIndex) && paragraphStyle.TextAlignLast is OfficeTextAlignment last) {
-            return last != OfficeTextAlignment.Justify ? last
+        if (IsLastInlineLine(lines, lineIndex) && paragraphStyle.TextAlignLast is OfficeAlignment last) {
+            return last != OfficeAlignment.Justify ? last
                 : string.Equals(paragraphStyle.Direction, "rtl", StringComparison.Ordinal)
-                    ? OfficeTextAlignment.Right : OfficeTextAlignment.Left;
+                    ? OfficeAlignment.Right : OfficeAlignment.Left;
         }
         // Justified text stores its start alignment for lines that are not justified.
         return paragraphStyle.Alignment;
@@ -230,7 +230,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static bool JustifiesInlineLine(IReadOnlyList<InlineLine> lines, int lineIndex, HtmlRenderBoxStyle paragraphStyle) =>
         IsLastInlineLine(lines, lineIndex)
-            ? paragraphStyle.TextAlignLast == OfficeTextAlignment.Justify
+            ? paragraphStyle.TextAlignLast == OfficeAlignment.Justify
             : paragraphStyle.JustifyText;
 
     private static bool IsLastInlineLine(IReadOnlyList<InlineLine> lines, int lineIndex) =>

@@ -70,6 +70,7 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
 
     /// <summary>Chart type to create.</summary>
     [Parameter]
+    [OfficeChartTypeTransformation]
     public OfficeChartType Type { get; set; } = OfficeChartType.Pie;
 
     /// <summary>Source objects used to build chart data.</summary>
@@ -216,8 +217,10 @@ public sealed class AddOfficeWordChartCommand : PSCmdlet
     {
         OfficeChartData source = PSWriteOffice.Services.OfficeChartDataBuilder.Build(items.ToArray(), Category, Value, Type);
         WordDocument document = Paragraph?._document ?? Document ?? WordDslContext.Require(this).Document;
-        var series = source.Series.Select((item, index) => new OfficeSeries(item.Name, item.Values, item.XValues,
-            OfficeColor.Parse(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex(), OfficeColorSyntax.Hex))).ToArray();
+        var series = source.Series.Select((item, index) => new OfficeSeries(item.Name, item.Values) {
+            XValues = item.XValues,
+            Color = OfficeColor.Parse(WordRunColor.Resolve(ResolveSeriesColor(index), document).ToRgbHex(), OfficeColorSyntax.Hex)
+        }).ToArray();
         return new OfficeChartData(source.Categories, series);
     }
 

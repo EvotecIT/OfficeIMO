@@ -17,27 +17,41 @@ namespace OfficeIMO.PowerPoint {
                     markerOutlineColor: useNativeColor ? item.StrokeColor ?? color : null,
                     markerOutlineWidth: item.StrokeWidth is double markerOutlineWidthPoints1232 ? global::OfficeIMO.OfficeLength.Points(markerOutlineWidthPoints1232) : (global::OfficeIMO.OfficeLength?)null,
                     showMarkerOutline: item.ShowStroke)
-                : new OfficeSeries(item.Name, item.Values, item.XValues, color,
-                    pointColors: item.PointColors, showMarkers: item.SharedAppearance?.ShowMarkers ?? true,
-                    showInLegend: item.ShowInLegend, connectLine: item.SharedAppearance?.ConnectLine ?? true,
-                    markerSize: item.SharedAppearance?.MarkerSize,
-                    markerShape: item.SharedAppearance?.MarkerShape,
-                    markerOutlineColor: useNativeColor ? item.SharedAppearance?.MarkerOutlineColor ?? item.StrokeColor ?? color : null,
-                    markerOutlineWidth: item.SharedAppearance?.MarkerOutlineWidth,
-                    strokeWidth: item.StrokeWidth is double strokeWidthPoints1992 ? global::OfficeIMO.OfficeLength.Points(strokeWidthPoints1992) : (global::OfficeIMO.OfficeLength?)null,
-                    strokeDashStyle: item.SharedAppearance?.StrokeDashStyle,
-                    renderKind: item.ChartKind.HasValue ? MapKind(item.ChartKind.Value) : null,
-                    axisGroup: item.AxisGroup);
+                : new OfficeSeries(item.Name, item.Values) {
+                    XValues = item.XValues,
+                    Color = color,
+                    PointColors = item.PointColors,
+                    ShowMarkers = item.SharedAppearance?.ShowMarkers ?? true,
+                    ShowInLegend = item.ShowInLegend,
+                    ConnectLine = item.SharedAppearance?.ConnectLine ?? true,
+                    MarkerSize = item.SharedAppearance?.MarkerSize,
+                    MarkerShape = item.SharedAppearance?.MarkerShape,
+                    MarkerOutlineColor = useNativeColor ? item.SharedAppearance?.MarkerOutlineColor ?? item.StrokeColor ?? color : null,
+                    MarkerOutlineWidth = item.SharedAppearance?.MarkerOutlineWidth,
+                    StrokeWidth = item.StrokeWidth is double strokeWidthPoints1992 ? global::OfficeIMO.OfficeLength.Points(strokeWidthPoints1992) : (global::OfficeIMO.OfficeLength?)null,
+                    StrokeDashStyle = item.SharedAppearance?.StrokeDashStyle,
+                    ChartType = item.ChartKind.HasValue ? MapKind(item.ChartKind.Value) : null,
+                    AxisGroup = item.AxisGroup
+                };
             }).Select((series, index) =>
-                series.WithSeriesStyle(snapshot.Data.Series[index].SharedAppearance?.SeriesStyle).WithPointStyles(snapshot.Data.Series[index].PointStyles)
-                    .WithPointExplosions(snapshot.Data.Series[index].SharedAppearance?.PointExplosions)
-                    .WithTrendline(snapshot.Data.Series[index].SharedAppearance?.Trendline)
+                (series with {
+                    SeriesStyle = snapshot.Data.Series[index].SharedAppearance?.SeriesStyle,
+                    PointStyles = snapshot.Data.Series[index].PointStyles,
+                    PointExplosions = snapshot.Data.Series[index].SharedAppearance?.PointExplosions,
+                    Trendline = snapshot.Data.Series[index].SharedAppearance?.Trendline
+                })
                     .WithErrorBars(snapshot.Data.Series[index].SharedAppearance?.ErrorBars)).ToList();
-            return new OfficeChartSnapshot(snapshot.Name, snapshot.Title, MapKind(snapshot.ChartKind),
-                new OfficeChartData(snapshot.Data.Categories, series), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
-                style ?? snapshot.Style, layout ?? snapshot.Layout,
-                bubbleScalePercent: snapshot.BubbleScalePercent, bubbleSizeMode: snapshot.BubbleSizeMode,
-                radialLayout: snapshot.RadialLayout);
+            return new OfficeChartSnapshot(MapKind(snapshot.ChartKind), new OfficeChartData(snapshot.Data.Categories, series)) {
+                Name = snapshot.Name,
+                Title = snapshot.Title,
+                Width = global::OfficeIMO.OfficeLength.Points(width),
+                Height = global::OfficeIMO.OfficeLength.Points(height),
+                Style = style ?? snapshot.Style,
+                Layout = layout ?? snapshot.Layout,
+                BubbleScalePercent = snapshot.BubbleScalePercent,
+                BubbleSizeMode = snapshot.BubbleSizeMode,
+                RadialLayout = snapshot.RadialLayout
+            };
         }
 
         internal static OfficeChartType MapKind(PowerPointChartSnapshotKind kind) => kind switch {

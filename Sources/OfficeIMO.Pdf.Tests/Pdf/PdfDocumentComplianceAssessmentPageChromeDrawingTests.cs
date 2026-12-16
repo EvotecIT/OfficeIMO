@@ -28,7 +28,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions {
                 CompressContentStreams = false
             })
-            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
+            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.OfficeImageFit.Stretch, opacity: 0.2)
             .Watermark(PdfTestWatermarks.Image(CreateMinimalRgbPng(), 80, 40, opacity: 0.2))
             .Paragraph(paragraph => paragraph.AddText("Decorative image artifact marked content."))
             .ToBytes();
@@ -63,7 +63,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
             })
             .TaggedPdfCatalogMarkers()
             .Background(global::OfficeIMO.OfficeColor.White)
-            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
+            .BackgroundImage(CreateMinimalRgbPng(), OfficeIMO.OfficeImageFit.Stretch, opacity: 0.2)
             .Watermark(PdfTestWatermarks.Text("DRAFT", fontSize: 48, opacity: 0.18))
             .PageBorder(inset: 30, opacity: 0.4)
             .Paragraph(paragraph => paragraph.AddText("Decorative page chrome artifact marked content."))
@@ -227,7 +227,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void TaggedDrawingAlternativeTextOwnsNestedImageSemantics() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
 
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .TaggedPdfCatalogMarkers()
@@ -244,7 +244,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void TaggedEffectDrawing_AssignsNestedImageMarkedContentToItsFormXObject() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing source = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
         OfficeDrawing drawing = new OfficeDrawing(48D, 24D)
             .AddEffectDrawing(source, OfficeTransform.Scale(2D, 2D));
 
@@ -264,10 +264,28 @@ public partial class PdfDocumentComplianceAssessmentTests {
     }
 
     [Fact]
+    public void ImageOnlyDrawingWithDecorativeChildIsAnArtifactForCompliance() {
+        var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
+        OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { Decorative = true });
+        PdfDocument[] documents = {
+            PdfDocument.Create().Drawing(drawing),
+            PdfDocument.Create().Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(12D)))
+        };
+
+        foreach (PdfDocument document in documents) {
+            PdfComplianceReadinessReport report = document.AssessCompliance(PdfComplianceProfile.PdfUa1);
+
+            Assert.Equal(PdfComplianceRequirementStatus.Satisfied, report.FindRequirement("generated-image-alternate-text")!.Status);
+            Assert.Equal(PdfComplianceRequirementStatus.Satisfied, report.FindRequirement("generated-drawing-alternate-text")!.Status);
+        }
+    }
+
+    [Fact]
     public void ImageOnlyDrawingUsesChildAlternativeTextForCompliance() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
         PdfDocument[] documents = {
             PdfDocument.Create().Drawing(drawing),
             PdfDocument.Create().Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(12D)))
@@ -286,7 +304,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void DecorativeDrawingSuppressesNestedImageSemanticsWithoutTaggedStructure() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
 
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Drawing(drawing, style: new PdfDrawingStyle { Decorative = true })

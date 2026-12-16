@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
 
             List<OfficeAccessibilityFinding> missing = Findings(document, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText);
             Assert.Equal(2, missing.Count);
-            Assert.All(missing, finding => Assert.Equal(OfficeAccessibilitySeverity.Error, finding.Severity));
+            Assert.All(missing, finding => Assert.Equal(OfficeDiagnosticSeverity.Error, finding.Severity));
             Assert.Contains(missing, finding => finding.Location == "Data!B2" && finding.Message.Contains("picture") && finding.ObjectName == picture.Name);
             Assert.Contains(missing, finding => finding.Location == "Data!D6" && finding.Message.Contains("chart") && finding.LocationIndex == 0);
 
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
             sheet.AddTable("D1:E3", hasHeader: true, name: "WithHeader");
 
             OfficeAccessibilityFinding finding = Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMissingTableHeader));
-            Assert.Equal(OfficeAccessibilitySeverity.Error, finding.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, finding.Severity);
             Assert.Equal("Data!A1:B3", finding.Location);
             Assert.Equal("NoHeader", finding.ObjectName);
         }
@@ -84,9 +84,9 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:C1").Merge();
 
             OfficeAccessibilityFinding finding = Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMergedCells));
-            Assert.Equal(OfficeAccessibilitySeverity.Warning, finding.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, finding.Severity);
             Assert.Equal("Data!A1:C1", finding.Location);
-            Assert.Equal(OfficeAccessibilitySeverity.Error,
+            Assert.Equal(OfficeDiagnosticSeverity.Error,
                 Assert.Single(Findings(document, OfficeDiagnosticCodes.AccessibilityMergedCells, OfficeAccessibilityPolicyProfile.Strict)).Severity);
             Assert.Empty(Findings(document, OfficeDiagnosticCodes.AccessibilityMergedCells, options: new ExcelAccessibilityOptions { CheckMergedCells = false }));
         }
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel);
             Assert.Equal(new[] { "Links!A1", "Links!A2" }, findings.Select(finding => finding.Location));
-            Assert.All(findings, finding => Assert.Equal(OfficeAccessibilitySeverity.Error, finding.Severity));
+            Assert.All(findings, finding => Assert.Equal(OfficeDiagnosticSeverity.Error, finding.Severity));
         }
 
         [Fact]
@@ -259,12 +259,12 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "Spaced!A3:D4", "Spaced!C1:C6" }, findings.Select(finding => finding.Location));
             Assert.All(findings, finding => {
                 Assert.True(finding.IsHeuristic);
-                Assert.Equal(OfficeAccessibilitySeverity.Warning, finding.Severity);
+                Assert.Equal(OfficeDiagnosticSeverity.Warning, finding.Severity);
             });
             Assert.StartsWith("Rows 3-4", findings[0].Message);
             Assert.StartsWith("Column C", findings[1].Message);
             Assert.All(Findings(document, OfficeDiagnosticCodes.AccessibilityBlankCellLayout, OfficeAccessibilityPolicyProfile.Strict),
-                finding => Assert.Equal(OfficeAccessibilitySeverity.Warning, finding.Severity));
+                finding => Assert.Equal(OfficeDiagnosticSeverity.Warning, finding.Severity));
         }
 
         [Fact]

@@ -88,10 +88,11 @@ public sealed class PowerPointSelectedSlideExportTests {
         omitted.GroupShapes(new PowerPointShape[] { first, second }, "Not selected");
         var result = good.ToImage(new PowerPointImageExportOptions {
             Format = OfficeImageExportFormat.Svg,
-            MaxGroupShapeDepth = 0, Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+            MaxGroupShapeDepth = 0
         });
         Assert.NotEmpty(result.Bytes);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "group-depth-limit");
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains("SELECTED", string.Concat(good.CreateVisualSnapshot().TextSpans.Select(span => span.Text)));
     }
 }

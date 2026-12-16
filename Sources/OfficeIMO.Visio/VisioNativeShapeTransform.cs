@@ -36,7 +36,7 @@ internal readonly struct VisioNativeShapeTransform {
     internal double TextAngle(double angle) => angle * _textSign + _textRotation;
 
     internal static VisioNativeShapeTransform Create(VisioShape shape,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics = null, string? source = null) {
+        ICollection<OfficeDiagnostic>? diagnostics = null, string? source = null) {
         OfficeTransform matrix = OfficeTransform.Identity;
         bool ownX = false, ownY = false, reflected = false;
         double textSign = 1, textRotation = 0;
@@ -56,7 +56,7 @@ internal readonly struct VisioNativeShapeTransform {
     }
 
     private static bool ReadReflection(VisioShape shape, string name,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source) {
+        ICollection<OfficeDiagnostic>? diagnostics, string? source) {
         XElement? Find(VisioShape owner) => owner.PreservedCellElements.FirstOrDefault(cell => (string?)cell.Attribute("N") == name);
         XElement? cell = Find(shape);
         if (cell == null || (string?)cell.Attribute("F") == "Inh")
@@ -65,7 +65,7 @@ internal readonly struct VisioNativeShapeTransform {
         string? formula = (string?)cell.Attribute("F");
         bool literalFormula = VisioShapeGeometry.TryParseLiteralWithoutShape(formula, out double literal);
         if (!string.IsNullOrWhiteSpace(formula) && formula != "Inh" && !literalFormula)
-            diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 "VISIO_SHAPE_CACHED_REFLECTION", "Shape rendering uses the cached value of an unsupported " + name + " formula.",
                 (source ?? "Visio page") + " / " + (shape.NameU ?? shape.Id), OfficeConversionLossKind.Approximation));
         if (VisioShapeGeometry.TryParseLiteralWithoutShape((string?)cell.Attribute("V"), out double value)) return value != 0;
@@ -73,13 +73,13 @@ internal readonly struct VisioNativeShapeTransform {
         throw new InvalidDataException("Reflection cell " + name + " has no usable finite value.");
     }
 
-    internal static void ReportInvalid(VisioShape shape, ICollection<OfficeImageExportDiagnostic>? diagnostics,
-        string? source, Exception exception) => diagnostics?.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning, "VISIO_SHAPE_TRANSFORM_INVALID", exception.Message,
+    internal static void ReportInvalid(VisioShape shape, ICollection<OfficeDiagnostic>? diagnostics,
+        string? source, Exception exception) => diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning, "VISIO_SHAPE_TRANSFORM_INVALID", exception.Message,
             (source ?? "Visio page") + " / " + (shape.NameU ?? shape.Id), OfficeConversionLossKind.Omission));
 
-    internal static void ReportArtwork(VisioShape shape, ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source) =>
-        diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+    internal static void ReportArtwork(VisioShape shape, ICollection<OfficeDiagnostic>? diagnostics, string? source) =>
+        diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
             "VISIO_SHAPE_REFLECTION_ARTWORK", "Decorative stencil artwork or a database fallback does not reproduce native reflection.",
             (source ?? "Visio page") + " / " + (shape.NameU ?? shape.Id), OfficeConversionLossKind.Approximation));
 }

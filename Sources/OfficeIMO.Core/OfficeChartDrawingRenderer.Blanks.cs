@@ -9,7 +9,7 @@ public static partial class OfficeChartDrawingRenderer {
         IReadOnlyList<OfficeSeries> series = snapshot.Data.Series;
         for (int s = 0; s < series.Count; s++) {
             OfficeSeries current = series[s];
-            OfficeChartType kind = current.RenderKind ?? snapshot.ChartKind;
+            OfficeChartType kind = current.ChartType ?? snapshot.ChartType;
             bool zero = IsAreaChart(kind) || zeroRequested && !IsPieChart(kind) && !IsDoughnutChart(kind) &&
                 kind != OfficeChartType.Bubble && current.BubbleSizes == null;
             if (!zero || !HasMissingValue(current.Values)) continue;
@@ -19,9 +19,17 @@ public static partial class OfficeChartDrawingRenderer {
             replaced[s] = current.WithValues(values);
         }
 
-        return replaced == null ? snapshot : new OfficeChartSnapshot(snapshot.Name, snapshot.Title, snapshot.ChartKind,
-            new OfficeChartData(snapshot.Data.Categories, replaced), snapshot.Width, snapshot.Height, snapshot.Style,
-            snapshot.Layout, snapshot.BubbleScalePercent, snapshot.BubbleSizeMode, snapshot.RadialLayout);
+        return replaced == null ? snapshot : new OfficeChartSnapshot(snapshot.ChartType, new OfficeChartData(snapshot.Data.Categories, replaced)) {
+            Name = snapshot.Name,
+            Title = snapshot.Title,
+            Width = snapshot.Width,
+            Height = snapshot.Height,
+            Style = snapshot.Style,
+            Layout = snapshot.Layout,
+            BubbleScalePercent = snapshot.BubbleScalePercent,
+            BubbleSizeMode = snapshot.BubbleSizeMode,
+            RadialLayout = snapshot.RadialLayout
+        };
     }
 
     // An empty cell in an area series is drawn at zero but has no value, so it gets no data label.
@@ -31,7 +39,7 @@ public static partial class OfficeChartDrawingRenderer {
         HashSet<(int Series, int Point)>? missing = null;
         for (int s = 0; s < snapshot.Data.Series.Count; s++) {
             OfficeSeries series = snapshot.Data.Series[s];
-            if (!IsAreaChart(series.RenderKind ?? snapshot.ChartKind)) continue;
+            if (!IsAreaChart(series.ChartType ?? snapshot.ChartType)) continue;
             for (int i = 0; i < series.Values.Count; i++)
                 if (!IsFiniteChartValue(series.Values[i])) (missing ??= new HashSet<(int Series, int Point)>()).Add((s, i));
         }

@@ -181,9 +181,9 @@ internal sealed class OfficeDrawingAvaloniaRenderer : IDisposable {
         if (text.LineHeight.HasValue) formatted.LineHeight = text.LineHeight.Value;
         formatted.MaxTextHeight = Math.Max(1D, text.Height);
         formatted.TextAlignment = text.Alignment switch {
-            OfficeTextAlignment.Center => TextAlignment.Center,
-            OfficeTextAlignment.Right => TextAlignment.Right,
-            OfficeTextAlignment.Justify => TextAlignment.Justify,
+            OfficeAlignment.Center => TextAlignment.Center,
+            OfficeAlignment.Right or OfficeAlignment.End => TextAlignment.Right,
+            OfficeAlignment.Justify or OfficeAlignment.Distribute => TextAlignment.Justify,
             _ => TextAlignment.Left
         };
         if (text.WrapText) {
@@ -223,14 +223,14 @@ internal sealed class OfficeDrawingAvaloniaRenderer : IDisposable {
     internal static (double OffsetX, double ScaleX) FitSingleLine(
         double measuredWidth,
         double boxWidth,
-        OfficeTextAlignment alignment) {
+        OfficeAlignment alignment) {
         if (!(measuredWidth > 0D) || double.IsInfinity(measuredWidth) ||
             !(boxWidth > 0D) || double.IsInfinity(boxWidth)) return (0D, 1D);
         double scaleX = Math.Min(1D, boxWidth / measuredWidth);
         double slack = boxWidth - measuredWidth * scaleX;
         double offsetX = alignment switch {
-            OfficeTextAlignment.Center => slack / 2D,
-            OfficeTextAlignment.Right => slack,
+            OfficeAlignment.Center => slack / 2D,
+            OfficeAlignment.Right => slack,
             _ => 0D
         };
         return (offsetX, scaleX);

@@ -47,8 +47,10 @@ internal sealed partial class OfficeOpenXmlChartTextReader {
             }
             style = bodyFont == null && titleFont == null
                 ? null
-                : new OfficeChartStyle(fontFamily: bodyFont,
-                    titleFontFamily: titleFont);
+                : new OfficeChartStyle() {
+                    FontFamily = bodyFont,
+                    TitleFontFamily = titleFont
+                };
             return true;
         }
 

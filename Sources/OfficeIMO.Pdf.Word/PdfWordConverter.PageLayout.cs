@@ -14,7 +14,7 @@ namespace OfficeIMO.Pdf.Word {
                     "pdf-source-page-size-not-applied",
                     "Page " + page.PageNumber.ToString(CultureInfo.InvariantCulture),
                     "The source PDF page size is outside Word's supported physical page-size range and was not applied.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     new Dictionary<string, string> {
                         ["WidthPoints"] = pageWidth.ToString(CultureInfo.InvariantCulture),
                         ["HeightPoints"] = pageHeight.ToString(CultureInfo.InvariantCulture)

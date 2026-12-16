@@ -399,8 +399,8 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
 
             foreach (var diagnostic in presentation.LegacyPptImportDiagnostics) {
-                if (diagnostic.Severity == OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity.Warning
-                    || diagnostic.Severity == OfficeIMO.PowerPoint.Legacy.PptDiagnosticSeverity.Error) {
+                if (diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                    || diagnostic.Severity == OfficeDiagnosticSeverity.Error) {
                     findings.Add(new PptWriteFinding(PptFeature.UnknownRecordsAndStreams,
                         "ppt-write-import-loss",
                         $"Imported legacy content was not fully projected: {diagnostic.Code}."));

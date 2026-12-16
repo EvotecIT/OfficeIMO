@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             var report = new TranslationReport();
             GoogleWorkspaceSyncPlan reportPlan = GoogleWorkspaceSyncPlan.Create(
                 new[] { original }, Policy(), report);
-            report.Add(TranslationSeverity.Error, "late", "late mutation");
+            report.Add(OfficeDiagnosticSeverity.Error, "late", "late mutation");
 
             Assert.Same(original, Assert.Single(plan.Items));
             Assert.Throws<NotSupportedException>(() =>
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
             Assert.True(reportPlan.CanApply);
             Assert.Empty(reportPlan.Report.Notices);
             Assert.Throws<InvalidOperationException>(() =>
-                reportPlan.Report.Add(TranslationSeverity.Error, "late", "late mutation"));
+                reportPlan.Report.Add(OfficeDiagnosticSeverity.Error, "late", "late mutation"));
 
             GoogleWorkspaceSyncApplyResult result = await GoogleWorkspaceSyncExecutor.ApplyAsync(
                 plan, (_, _) => Task.CompletedTask);

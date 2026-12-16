@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (offset + 4 > bytes.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "xls-biff-truncated-header",
                         "The BIFF stream ended inside a record header.",
                         recordOffset: offset));
@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > bytes.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "xls-biff-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the stream ends early.",
                         recordOffset: offset,

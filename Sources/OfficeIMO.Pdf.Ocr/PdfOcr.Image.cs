@@ -43,7 +43,7 @@ internal static partial class PdfOcr {
         (double width, double height) = page.GetVisualPageSize();
         OcrEngineExecution execution = OcrEngineRunner.CreateExecution(engine);
         byte[] payload = preparedImage.Data;
-        string mediaType = info.MimeType;
+        string mediaType = info.ContentType;
         if (!execution.Capabilities.SupportsMediaType(mediaType)) {
             EnsurePngSupport(execution.Capabilities);
             if (!OfficeRasterImageDecoder.TryDecode(payload, decodeOptions, out OfficeRasterImage? raster, out _) || raster == null)

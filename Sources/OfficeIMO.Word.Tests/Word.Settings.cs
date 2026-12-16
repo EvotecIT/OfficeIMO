@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Test FinalDocument values");
                 if (value != null) {
-                    document.CustomProperties.Add("_MarkAsFinal", new WordCustomProperty(value));
+                    document.CustomProperties.Set("_MarkAsFinal", new OfficeCustomProperty(value));
                 }
                 document.Save();
             }

@@ -64,8 +64,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool HasCoveringMetricFont(HtmlRenderText text, OfficeFontFaceCollection fonts) {
         foreach (OfficeFontFallbackRun run in fonts.PlanFallbackRuns(text.Text, text.Font.FamilyName, text.FontDescriptor)) {
             CheckCancellation();
-            if (!fonts.TryResolveFaceForText(run.Text, run.FamilyName, text.FontDescriptor,
-                    text.Font.Size, out _)) return false;
+            if (!fonts.TryResolveFaceForText(run.Text, run.FamilyName, out _, text.FontDescriptor,
+                    text.Font.Size)) return false;
         }
         return true;
     }
@@ -124,7 +124,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 reportedCharacters += keyCharacters;
                 diagnostics.Add(new HtmlDiagnostic(ComponentName, HtmlRenderDiagnosticCodes.FontMetricsEstimated,
                     "Retained text used estimated widths without a selected font program.",
-                    HtmlDiagnosticSeverity.Warning, source,
+                    OfficeDiagnosticSeverity.Warning, source,
                     "estimator=OfficeTextMeasurer;axes=width;family=" + family
                         + ";weight=" + text.FontDescriptor.Weight
                         + ";stretch=" + text.FontDescriptor.StretchPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -136,7 +136,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (reportSaturated) {
             diagnostics.Add(new HtmlDiagnostic(ComponentName, HtmlRenderDiagnosticCodes.FontMetricsEstimated,
                 "Additional retained text used estimated widths after the bounded attribution limit was reached.",
-                HtmlDiagnosticSeverity.Warning, "html:text", "estimator=OfficeTextMeasurer;axes=width;attribution=limited",
+                OfficeDiagnosticSeverity.Warning, "html:text", "estimator=OfficeTextMeasurer;axes=width;attribution=limited",
                 OfficeConversionLossKind.Approximation));
         }
         return diagnostics.Count == 0 ? rendered : rendered.WithAdditionalDiagnostics(diagnostics);

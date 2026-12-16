@@ -80,7 +80,7 @@ public sealed partial class IWorkBoundaryTests {
             var pdf = reopened.ToPdf();
             // Scale 0.75 keeps SVG coordinates in points, so they compare with the table geometry.
             var rendered = pdf.Render.Pages(new PdfCore.PdfImageExportOptions {
-                Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Svg, Scale = 0.75D,
+                Format = global::OfficeIMO.OfficeImageExportFormat.Svg, Scale = 0.75D,
                 PageSelector = OfficeIMO.OfficePageSelector.Parse("1")
             }).Single();
             Assert.True(rendered.Succeeded);

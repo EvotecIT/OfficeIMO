@@ -30,7 +30,7 @@ public sealed class PrintConversionTests {
             Assert.Contains("From text", Text(printers.Jobs[2].Job));
 
             // Without a converter the printing package says what is missing.
-            PrinterException refused = await Assert.ThrowsAsync<PrinterException>(() => printers.PrintAsync(docx));
+            PrinterException refused = await Assert.ThrowsAsync<PrinterException>(() => printers.PrintAsync(PrintRequest.FromFile(docx)));
             Assert.Equal(PrinterFailureReason.UnsupportedDocument, refused.Reason);
             Assert.Contains("WithConversion", refused.Message);
         } finally {

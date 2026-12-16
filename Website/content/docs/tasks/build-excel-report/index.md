@@ -81,7 +81,7 @@ using var book = ExcelDocument.Create("Orders.xlsx", new ExcelCreateOptions { Th
 ExcelSheet sheet = book.AddSheet("Orders");
 
 ExcelTable table = sheet.AddTable(orders, new OfficeTableOptions { Name = "Orders" });
-sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)),
+sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(orders, nameof(Order.Customer), nameof(Order.Total)),
     new ExcelChartOptions { Title = "Revenue by customer", Row = 2, Column = 7 });
 
 book.Save();

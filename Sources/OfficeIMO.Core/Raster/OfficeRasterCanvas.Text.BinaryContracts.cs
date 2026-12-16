@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing {
         // signature. Keep buffer bounds separate from the extended ink-inspection result.
         internal (double Left, double Top, double Right, double Bottom, bool HasInk) MeasurePositionedTextBounds(
             string text, double x, double y, double width, double height, double size,
-            OfficeFontInfo fontInfo, double advance, OfficeTextAlignment alignment,
+            OfficeFontInfo fontInfo, double advance, OfficeAlignment alignment,
             OfficeTextFeatureSettings features, string palette, double baselineSize,
             OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle,
             OfficeTextDirection textDirection) {

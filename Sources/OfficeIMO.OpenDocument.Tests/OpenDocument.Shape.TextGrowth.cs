@@ -24,7 +24,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         var paint = Paint(result); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.InRange(paint.Shape.Width, 160, 350); Assert.Equal(60, paint.Shape.Height);
         Assert.Equal(paint.Shape.Width, text.Width); Assert.Equal(paint.Shape.Height, text.Height);
-        Assert.All(text.Paragraphs.SelectMany(p => p.Runs), r => Assert.Equal(12, r.FontSize));
+        Assert.All(text.Paragraphs.SelectMany(p => p.Runs), r => Assert.Equal(12, r.FontSize.ToPoints()));
         var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value));
         var lines = svg.Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(e => e.Value).ToArray();
         Assert.Contains("Alpha beta gamma delta END", lines); Assert.Contains("Short", lines);

@@ -17,7 +17,7 @@ public sealed class DrawingSvgGradientAlphaInterpolationTests {
         string shapeTransform = transformed ? " transform='matrix(-1 0 .5 1 120 0)'" : "";
         foreach (string geometry in new[] { "<rect width='100' height='100'", "<polygon points='0,0 100,0 100,100 0,100'", "<path d='M0,0H100V100H0Z M40,40V60H60V40Z'" }) {
             string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='180' height='120'><defs><" + gradient + " id='g' " + attributes + "><stop offset='0' stop-color='red' stop-opacity='0.2509803921568627'/><stop offset='1' stop-color='blue' stop-opacity='0.5019607843137255'/></" + gradient + "></defs>" + geometry + shapeTransform + " fill='url(#g)' fill-opacity='" + opacity.ToString(System.Globalization.CultureInfo.InvariantCulture) + "'/></svg>";
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var drawing, out int unsupported));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var drawing, out int unsupported));
             Assert.Equal(0, unsupported);
             var raster = OfficeDrawingRasterRenderer.Render(drawing!);
             var inverse = transform.Invert();

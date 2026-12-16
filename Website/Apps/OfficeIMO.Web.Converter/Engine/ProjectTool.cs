@@ -121,10 +121,12 @@ internal static class ProjectTool {
         if (pages.Count == 0) throw new InvalidDataException("No tasks to render.");
         int remaining = 16 * 1024 * 1024;
         byte[] Page(int index) {
-            var svg = OfficeDrawingSvgExporter.ToSvg(pages[index].Drawing);
-            remaining -= Encoding.UTF8.GetByteCount(svg);
+            byte[] svg = pages[index].Drawing.ToImage(new OfficeImageExportOptions {
+                Format = OfficeImageExportFormat.Svg, SvgSizeUnit = OfficeSvgSizeUnit.Point, BackgroundColor = OfficeColor.Transparent
+            }).Bytes;
+            remaining -= svg.Length;
             if (remaining < 0) throw new InvalidDataException("The Gantt report exceeds 16 MiB.");
-            return Encoding.UTF8.GetBytes(svg);
+            return svg;
         }
         if (pages.Count == 1) return new BrowserConversionArtifact(Page(0), "schedule.svg", "image/svg+xml");
         using var buffer = new MemoryStream();

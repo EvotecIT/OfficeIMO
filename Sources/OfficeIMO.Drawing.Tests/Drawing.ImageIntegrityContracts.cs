@@ -872,7 +872,7 @@ public partial class DrawingTests {
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-" + Guid.NewGuid().ToString("N") + ".png");
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            result.Save(path, (OfficeFileConflictPolicy)999));
+            result.Save(path, new OfficeImageExportOptions { FileConflict = (OfficeFileConflictPolicy)999 }));
         Assert.False(File.Exists(path));
     }
 

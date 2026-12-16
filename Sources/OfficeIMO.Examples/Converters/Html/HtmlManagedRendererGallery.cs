@@ -265,14 +265,14 @@ namespace OfficeIMO.Examples.Html {
             HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
             HtmlRenderDocument rendered = HtmlRenderEngine.Render(document, options);
             HtmlDiagnostic[] fidelityDiagnostics = rendered.NativeDiagnostics
-                .Where(diagnostic => diagnostic.Severity != HtmlDiagnosticSeverity.Info)
+                .Where(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                 .ToArray();
             foreach (HtmlDiagnostic diagnostic in fidelityDiagnostics) {
                 Console.WriteLine($"Managed renderer gallery: {diagnostic.Severity} {diagnostic.Code} ({diagnostic.Source}): {diagnostic.Message}");
             }
-            if (fidelityDiagnostics.Any(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error)) {
+            if (fidelityDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
                 throw new InvalidOperationException("Managed renderer gallery failed: " + string.Join("; ", fidelityDiagnostics
-                    .Where(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error)
+                    .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                     .Select(diagnostic => diagnostic.Code + " (" + diagnostic.Source + "): " + diagnostic.Message)));
             }
             bool hasHyphenationProof = rendered.Pages

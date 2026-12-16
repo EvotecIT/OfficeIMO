@@ -32,7 +32,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine("Border Left Style: " + wordTable.Rows[1].Cells[1].Borders.LeftStyle);
                 Console.WriteLine("Border Left Color: " + wordTable.Rows[1].Cells[1].Borders.LeftColor);
 
-                wordTable.Rows[2].Cells[1].Borders.TopLeftToBottomRightColor = Color.Aqua;
+                wordTable.Rows[2].Cells[1].Borders.TopLeftToBottomRightColor = Color.Cyan;
                 wordTable.Rows[2].Cells[1].Borders.TopLeftToBottomRightSize = OfficeLength.Points(3);
                 wordTable.Rows[2].Cells[1].Borders.TopLeftToBottomRightStyle = WordBorderStyle.Dotted;
 

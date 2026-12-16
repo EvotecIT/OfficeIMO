@@ -133,7 +133,7 @@ public sealed partial class PdfRenderStageWorkload {
     }
 
     private void ValidateControlPage(PdfPageRenderResult page, int pageNumber) {
-        if (!page.Succeeded || page.PageNumber != pageNumber || page.Format != global::OfficeIMO.Drawing.OfficeImageExportFormat.Png ||
+        if (!page.Succeeded || page.PageNumber != pageNumber || page.Format != global::OfficeIMO.OfficeImageExportFormat.Png ||
             page.Width != PixelWidth || page.Height != PixelHeight || page.CapabilityDiagnostics.Count != 0 || page.Diagnostics.Count != 0) {
             throw new InvalidDataException("Public control changed page order, geometry, success, or diagnostics.");
         }

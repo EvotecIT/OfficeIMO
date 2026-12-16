@@ -16,8 +16,11 @@ public sealed class WordChartAttachmentTests {
         chart.Data(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] {
                 new OfficeSeries("Primary", new[] { 100d, 200d }),
-                new OfficeSeries("Secondary", new[] { 1d, 2d }, null, null, null, true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+                new OfficeSeries("Secondary", new[] { 1d, 2d }) {
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                }
             }));
         chart.AddCategories(new[] { "A", "B" });
         var added = chart.AddLine("Added", new System.Collections.Generic.List<int> { 3, 4 }, OfficeColor.Blue);

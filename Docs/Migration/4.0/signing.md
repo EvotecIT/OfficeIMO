@@ -54,3 +54,37 @@ The Excel signature methods now have the same names as in Word, PowerPoint and V
 | `ExcelDocument.ValidatePackageSignatures` | `ExcelDocument.ValidateSignatures` |
 | `ExcelDocument.SignPackageSignature` | `ExcelDocument.SignPackage` |
 | `ExcelDocument.TrySignPackageSignature` | `ExcelDocument.SignPackage` |
+
+## Provenance signing takes a cancellation token and `FileConflict`
+
+`OfficeProvenanceSigningOptions.FileConflict` replaces the `ReplaceExistingOutput` flag and uses the same `OfficeFileConflictPolicy` as `OfficeOutputOptions`. The default is still `Replace`. `Fail` keeps an existing destination; `Rename` is rejected with `ArgumentException`, because signing writes to the path in the request. `IOfficeProvenanceSigner.Sign`, `C2paToolProvenanceSigner.Sign` and `OfficeProvenanceLifecycle.FinalizeFile` take a trailing `CancellationToken`; custom signers add the parameter to their `Sign` method.
+
+| Before | After |
+| --- | --- |
+| `new OfficeProvenanceSigningOptions { ReplaceExistingOutput = false }` | `new OfficeProvenanceSigningOptions { FileConflict = OfficeFileConflictPolicy.Fail }` |
+| `Sign(OfficeProvenanceSigningRequest request, OfficeProvenanceSigningOptions? options = null)` | `Sign(OfficeProvenanceSigningRequest request, OfficeProvenanceSigningOptions? options = null, CancellationToken cancellationToken = default)` |
+
+## CMS, certificate and timestamp services are reached through `OfficeSecurityProvider`
+
+Call the same operations on `OfficeSecurityProvider.Default`, or on any `IOfficeSecurityProvider`.
+
+| Before | After |
+| --- | --- |
+| `CmsSignedDataSigner.SignDetached(content, certificate, options)` | `OfficeSecurityProvider.Default.SignCmsDetached(content, certificate, options)` |
+| `CmsSignedDataSigner.SignEncapsulated(content, certificate, options)` | `OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate, options)` |
+| `CmsSignedDataVerifier.Verify(cms, options)` | `OfficeSecurityProvider.Default.VerifyCms(cms, options)` |
+| `CmsSignedDataVerifier.VerifyDetached(cms, content, options)` | `OfficeSecurityProvider.Default.VerifyCmsDetached(cms, content, options)` |
+| `CmsEnvelopedDataService.Encrypt(content, recipients, options)` | `OfficeSecurityProvider.Default.EncryptCms(content, recipients, options)` |
+| `CmsEnvelopedDataService.Decrypt(cms, certificate, options)` | `OfficeSecurityProvider.Default.DecryptCms(cms, certificate, options)` |
+| `CertificateValidator.Validate(certificate, extra, options, purpose)` | `OfficeSecurityProvider.Default.ValidateCertificate(certificate, extra, options, purpose)` |
+| `Rfc3161TimestampVerifier.Verify(token, data, certificateOptions)` | `OfficeSecurityProvider.Default.VerifyTimestamp(token, data, options)` |
+| `SecurityEncoding.NormalizeSingleAsn1Object(encoded, allowTrailingZeroPadding)` | `OfficeSecurityProvider.Default.NormalizeAsn1Object(encoded, allowTrailingZeroPadding)` |
+
+## `VerifyTimestamp` and `NormalizeAsn1Object` take `CmsVerificationOptions`
+
+The loose limit parameters moved onto `CmsVerificationOptions`. `VerifyTimestamp` reads the token limit from `MaxTimestampTokenBytes`, the certificate limit from `MaxCertificates` and the timestamp-authority trust policy from `CertificateValidation`. `NormalizeAsn1Object` reads its input limit from `MaxEncodedBytes`, and `allowTrailingZeroPadding` is now optional. `CmsVerificationOptions.CertificateValidation` is settable, so an existing `CertificateValidationOptions` can be reused. Custom `IOfficeSecurityProvider` implementations change both signatures.
+
+| Before | After |
+| --- | --- |
+| `provider.VerifyTimestamp(token, data, certificateOptions, maxEncodedBytes, maxCertificates)` | `provider.VerifyTimestamp(token, data, new CmsVerificationOptions { CertificateValidation = certificateOptions, MaxTimestampTokenBytes = maxEncodedBytes, MaxCertificates = maxCertificates })` |
+| `provider.NormalizeAsn1Object(encoded, allowTrailingZeroPadding, maxEncodedBytes)` | `provider.NormalizeAsn1Object(encoded, allowTrailingZeroPadding, new CmsVerificationOptions { MaxEncodedBytes = maxEncodedBytes })` |

@@ -34,7 +34,7 @@ internal static class CandidateMasterPages {
 
         void Text(uint owner, string text, double x, double y, double width, double height, double size) {
             document.AddTextFrame(owner, OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(width), OfficeLength.Points(height), new[] {
-                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black, fontFamily: "Arial") })
+                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, fontFamily: "Arial") })
             });
         }
     }

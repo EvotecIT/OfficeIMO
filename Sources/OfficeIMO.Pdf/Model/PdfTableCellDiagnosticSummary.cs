@@ -22,7 +22,7 @@ internal readonly struct PdfTableCellDiagnosticAddress {
 internal sealed class PdfTableCellDiagnosticRange {
     internal PdfTableCellDiagnosticRange(string code, string scope, int firstRow, int firstColumn, int lastRow, int lastColumn,
         int cellCount, IReadOnlyList<(int Row, int Column)> samples, string firstMessage,
-        PdfLayoutDiagnosticKind kind, PdfConversionWarningSeverity severity) {
+        PdfLayoutDiagnosticKind kind, OfficeDiagnosticSeverity severity) {
         Code = code; Scope = scope; FirstRow = firstRow; FirstColumn = firstColumn; LastRow = lastRow; LastColumn = lastColumn;
         CellCount = cellCount; Samples = samples; FirstMessage = firstMessage; Kind = kind; Severity = severity;
     }
@@ -37,7 +37,7 @@ internal sealed class PdfTableCellDiagnosticRange {
     internal IReadOnlyList<(int Row, int Column)> Samples { get; }
     internal string FirstMessage { get; }
     internal PdfLayoutDiagnosticKind Kind { get; }
-    internal PdfConversionWarningSeverity Severity { get; }
+    internal OfficeDiagnosticSeverity Severity { get; }
 }
 
 /// <summary>
@@ -57,7 +57,7 @@ internal abstract class PdfTableCellDiagnosticSummary {
         || string.Equals(code, "table-cell-canvas-clip-paint-clipped", StringComparison.Ordinal);
 
     internal void Record(string code, PdfTableCellDiagnosticAddress address, string message,
-        PdfLayoutDiagnosticKind kind, PdfConversionWarningSeverity severity) {
+        PdfLayoutDiagnosticKind kind, OfficeDiagnosticSeverity severity) {
         var key = (code, address.Scope);
         if (!_groups.TryGetValue(key, out Group? group)) {
             group = new Group(kind, severity);
@@ -138,12 +138,12 @@ internal abstract class PdfTableCellDiagnosticSummary {
     }
 
     private sealed class Group {
-        internal Group(PdfLayoutDiagnosticKind kind, PdfConversionWarningSeverity severity) {
+        internal Group(PdfLayoutDiagnosticKind kind, OfficeDiagnosticSeverity severity) {
             Kind = kind; Severity = severity;
         }
 
         internal PdfLayoutDiagnosticKind Kind { get; }
-        internal PdfConversionWarningSeverity Severity { get; }
+        internal OfficeDiagnosticSeverity Severity { get; }
         // Each cell's own message, so a range can quote the finding of its first cell.
         internal Dictionary<(int Row, int Column), string> Cells { get; } = new();
     }

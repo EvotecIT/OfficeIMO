@@ -14,7 +14,7 @@ public sealed class PowerPointHtmlCapabilityGalleryOptions {
     public string Title { get; set; } = "PowerPoint Rich Presentation";
 
     /// <summary>Theme applied to generated HTML artifacts.</summary>
-    public OfficeVisualThemeKind Theme { get; set; } = OfficeVisualThemeKind.Report;
+    public OfficeHtmlStyle Theme { get; set; } = OfficeHtmlStyle.Report;
 
     /// <summary>When true, hidden slides are included.</summary>
     public bool IncludeHiddenSlides { get; set; }

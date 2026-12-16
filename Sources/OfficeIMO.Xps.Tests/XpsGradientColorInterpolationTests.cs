@@ -33,11 +33,11 @@ public sealed class XpsGradientColorInterpolationTests {
         page.ReplaceMarkup(markup);
         Assert.True(OfficeRasterImageDecoder.TryDecode(page.ToImage().Bytes, out var raster));
         var svg = page.ToSvg();
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg.Svg), out var imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg.Svg), null, out var imported, out int unsupported));
         Assert.Equal(0, unsupported);
         var direct = OfficeDrawingRasterRenderer.Render(imported!, background: OfficeColor.White);
         var exported = OfficeDrawingSvgExporter.ToSvg(page.ToDrawing(), 1, OfficeSvgSizeUnit.Pixel);
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(exported), out var reimported, out unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(exported), null, out var reimported, out unsupported));
         Assert.Equal(0, unsupported);
         var roundtrip = OfficeDrawingRasterRenderer.Render(reimported!, background: OfficeColor.White);
         var pdf = PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));

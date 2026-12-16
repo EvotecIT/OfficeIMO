@@ -32,9 +32,11 @@ public sealed class WordChartPresentationQualificationTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Area,new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Area", new[] { 3d, 4d }),
-            new OfficeSeries("Line", new[] { 5d, 6d }, null, null, null, true,
-                renderKind: OfficeChartType.Line,
-                axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Line", new[] { 5d, 6d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         WordChartXml.Edit(document, chart, space => space.Descendants<C.ValueAxis>().Last()
             .GetFirstChild<C.CrossBetween>()!.Val = C.CrossBetweenValues.MidpointCategory);
@@ -46,9 +48,11 @@ public sealed class WordChartPresentationQualificationTests {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Area,new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Primary", new[] { 3d, 4d }),
-            new OfficeSeries("Secondary", new[] { 5d, 6d }, null, null, null, true,
-                renderKind: OfficeChartType.Area,
-                axisGroup: OfficeChartAxisGroup.Secondary)
+            new OfficeSeries("Secondary", new[] { 5d, 6d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Area,
+                AxisGroup = OfficeChartAxisGroup.Secondary
+            }
         }));
         var axes = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!.Elements<C.ValueAxis>().ToArray();
         Assert.Equal(2, axes.Length);
@@ -84,7 +88,9 @@ public sealed class WordChartPresentationQualificationTests {
     public void Snapshot_ClipsPointsOutsideExplicitValueBounds(OfficeChartType kind) {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B", "C" }, new[] {
-            new OfficeSeries("Values", new[] { 0d, 10d, 20d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d, 3d } : null) });
+            new OfficeSeries("Values", new[] { 0d, 10d, 20d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d, 3d } : null
+            } });
         var chart = document.AddChart(kind,data);
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -102,7 +108,7 @@ public sealed class WordChartPresentationQualificationTests {
     public void Snapshot_ClipsScatterPointsOutsideExplicitHorizontalBounds() {
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Scatter,new OfficeChartData(new[] { "A", "B", "C" }, new[] {
-            new OfficeSeries("Values", new[] { 1d, 2d, 3d }, new[] { 1d, 2d, 3d }) }));
+            new OfficeSeries("Values", new[] { 1d, 2d, 3d }) { XValues = new[] { 1d, 2d, 3d } } }));
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             plot.Elements<C.ValueAxis>().First().GetFirstChild<C.Scaling>()!.AddChild(new C.MaxAxisValue { Val = 2d }, true);
@@ -304,8 +310,11 @@ public sealed class WordChartPresentationQualificationTests {
     [InlineData(true)]
     public void Snapshot_RejectsAmbiguousAxisSides(bool secondaryLeft) {
         using var document = WordDocument.Create();
-        var secondary = new OfficeSeries("Second", new[] { 30d, 40d }, null, null, null, true,
-            renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary);
+        var secondary = new OfficeSeries("Second", new[] { 30d, 40d }) {
+            ShowMarkers = true,
+            ChartType = OfficeChartType.Line,
+            AxisGroup = OfficeChartAxisGroup.Secondary
+        };
         var chart = document.AddChart(OfficeChartType.ColumnClustered,new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("First", new[] { 3d, 4d }), secondary
         }));
@@ -328,7 +337,7 @@ public sealed class WordChartPresentationQualificationTests {
             });
         });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(24d, snapshot.Style.TitleFontSize);
+        Assert.Equal(24d, snapshot.Style.TitleFontSize.ToPoints());
         Assert.Equal(OfficeFontStyle.Bold | OfficeFontStyle.Italic | OfficeFontStyle.Underline, snapshot.Style.TitleFontStyle);
         Assert.Equal(OfficeColor.FromRgb(34, 68, 102), snapshot.Style.TitleColor);
         WordChartXml.Edit(document, chart, space =>
@@ -348,8 +357,8 @@ public sealed class WordChartPresentationQualificationTests {
             foreach (var axis in native.PlotArea!.ChildElements.OfType<OpenXmlCompositeElement>().Where(axis => axis is C.CategoryAxis or C.ValueAxis)) axis.AddChild(Text(1000, "667788"), true);
         });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(14d, snapshot.Layout.LegendFontSize);
-        Assert.Equal(10d, snapshot.Layout.AxisLabelFontSize);
+        Assert.Equal(14d, snapshot.Layout.LegendFontSize.ToPoints());
+        Assert.Equal(10d, snapshot.Layout.AxisLabelFontSize.ToPoints());
         Assert.Equal(OfficeFontStyle.Bold, snapshot.Layout.LegendFontStyle);
         Assert.Equal(OfficeColor.FromRgb(34, 68, 102), snapshot.Style.LegendTextColor);
         Assert.Equal(OfficeColor.FromRgb(102, 119, 136), snapshot.Style.MutedTextColor);
@@ -395,7 +404,7 @@ public sealed class WordChartPresentationQualificationTests {
                 new A.Paragraph()), true);
         });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(16d, ownerName == "legend" ? snapshot.Layout.LegendFontSize : snapshot.Layout.AxisLabelFontSize);
+        Assert.Equal(16d, (ownerName == "legend" ? snapshot.Layout.LegendFontSize : snapshot.Layout.AxisLabelFontSize).ToPoints());
         Assert.Equal(OfficeFontStyle.Bold, ownerName == "legend" ? snapshot.Layout.LegendFontStyle : snapshot.Layout.AxisTextFontStyle);
         Assert.Equal(OfficeColor.FromRgb(34, 68, 102), ownerName == "legend" ? snapshot.Style.LegendTextColor : snapshot.Style.MutedTextColor);
     }
@@ -482,8 +491,8 @@ public sealed class WordChartPresentationQualificationTests {
             axis.NumberingFormat!.SourceLinked = true;
         });
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(OfficeChartType.Line, snapshot.ChartKind);
-        chart.Data(snapshot.ChartKind, snapshot.Data);
+        Assert.Equal(OfficeChartType.Line, snapshot.ChartType);
+        chart.Data(snapshot.ChartType, snapshot.Data);
         Assert.False(WordChartXml.Read(chart).Descendants<C.ValueAxis>().Single().NumberingFormat!.SourceLinked!.Value);
         using var package = new System.IO.MemoryStream(document.ToBytes());
         using var reopened = WordDocument.Load(package);

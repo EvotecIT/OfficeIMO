@@ -21,10 +21,12 @@ public sealed class PowerPointChartThemeDefaultsTests {
         PowerPointChart chart = document.AddSlide().AddChart(OfficeChartType.Line, original);
         chart.SetSeriesMarker(0, visible ? OfficeChartMarkerShape.Diamond : OfficeChartMarkerShape.None);
         var series = pointStyles
-            ? new OfficeSeries("Sales", new[] { 3D, 4D, 5D }).WithPointStyles(
-                new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green), null, null })
-            : new OfficeSeries("Sales", new[] { 3D, 4D, 5D }, null, null,
-                new OfficeColor?[] { OfficeColor.Green, null, null });
+            ? new OfficeSeries("Sales", new[] { 3D, 4D, 5D }) {
+                PointStyles = new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green), null, null }
+            }
+            : new OfficeSeries("Sales", new[] { 3D, 4D, 5D }) {
+                PointColors = new OfficeColor?[] { OfficeColor.Green, null, null }
+            };
         var updated = new OfficeChartData(original.Categories, new[] { series });
         chart.UpdateData(updated);
         using var stream = new MemoryStream(document.ToBytes());
@@ -46,8 +48,10 @@ public sealed class PowerPointChartThemeDefaultsTests {
         OfficeTheme theme = classic ? OfficeTheme.Classic : OfficeTheme.Modern;
         double[] values = new[] { 1D, 2D, 3D }.Take(count).ToArray();
         OfficeSeries series = visible.HasValue
-            ? new OfficeSeries("Sales", values, null, null, null, visible.Value)
-            : new OfficeSeries("Sales", values).WithLegendVisibility(true);
+            ? new OfficeSeries("Sales", values) { ShowMarkers = visible.Value }
+            : new OfficeSeries("Sales", values) {
+                ShowInLegend = true
+            };
         using var presentation = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = theme });
         PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Line,
             new OfficeChartData(new[] { "A", "B", "C" }.Take(count), new[] { series }));

@@ -47,16 +47,16 @@ public sealed class PdfNeutralProjectionImageTests {
     }
 
     [Theory]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Information, "Omission", OfficeConversionLossKind.Omission)]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Information, "Unassessed", OfficeConversionLossKind.Unassessed)]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Warning, "Unassessed", OfficeConversionLossKind.Unassessed)]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Warning, "None", OfficeConversionLossKind.None)]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Warning, "Omission", OfficeConversionLossKind.Omission)]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Error, "None", OfficeConversionLossKind.Failure)]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Warning, "invalid", OfficeConversionLossKind.Approximation)]
-    [InlineData(OfficeDocumentModelDiagnosticSeverity.Warning, "999", OfficeConversionLossKind.Approximation)]
+    [InlineData(OfficeDiagnosticSeverity.Information, "Omission", OfficeConversionLossKind.Omission)]
+    [InlineData(OfficeDiagnosticSeverity.Information, "Unassessed", OfficeConversionLossKind.Unassessed)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, "Unassessed", OfficeConversionLossKind.Unassessed)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, "None", OfficeConversionLossKind.None)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, "Omission", OfficeConversionLossKind.Omission)]
+    [InlineData(OfficeDiagnosticSeverity.Error, "None", OfficeConversionLossKind.Failure)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, "invalid", OfficeConversionLossKind.Approximation)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, "999", OfficeConversionLossKind.Approximation)]
     public void SourceLossCategorySurvivesProjectionSeparatelyFromSeverity(
-        OfficeDocumentModelDiagnosticSeverity severity, string sourceLoss, OfficeConversionLossKind expectedLoss) {
+        OfficeDiagnosticSeverity severity, string sourceLoss, OfficeConversionLossKind expectedLoss) {
         var source = new OfficeDocumentModel {
             Diagnostics = new[] { new OfficeDocumentModelDiagnostic {
                 Severity = severity, Code = "source-rendering", Message = "Source rendering evidence",
@@ -83,9 +83,9 @@ public sealed class PdfNeutralProjectionImageTests {
     }
 
     [Theory]
-    [InlineData(PdfConversionWarningSeverity.Information)]
-    [InlineData(PdfConversionWarningSeverity.Warning)]
-    public void UnassessedWarningCannotEstablishFaithfulConversion(PdfConversionWarningSeverity severity) {
+    [InlineData(OfficeDiagnosticSeverity.Information)]
+    [InlineData(OfficeDiagnosticSeverity.Warning)]
+    public void UnassessedWarningCannotEstablishFaithfulConversion(OfficeDiagnosticSeverity severity) {
         var warning = new PdfConversionWarning("source", "rendering", "image", "Fidelity was not assessed.",
             severity, OfficeConversionLossKind.Unassessed);
         var report = new PdfConversionReport();
@@ -102,7 +102,7 @@ public sealed class PdfNeutralProjectionImageTests {
     [InlineData(999)]
     public void WarningRejectsUndefinedFidelityCategory(int value) {
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfConversionWarning(
-            "source", "rendering", "image", "Invalid category.", PdfConversionWarningSeverity.Information,
+            "source", "rendering", "image", "Invalid category.", OfficeDiagnosticSeverity.Information,
             (OfficeConversionLossKind)value));
     }
 }

@@ -63,8 +63,8 @@ public sealed class PublisherTableParagraphWritingTests {
         document.ReplaceTableCellParagraphs(table.Id, 0, 1, new[] { table.Cells[0].Paragraphs[1] }.Concat(table.Cells[1].Paragraphs).ToArray());
         PublisherTextStory after = document.TextStories.Single(s => s.Id == table.StoryId);
         Assert.Equal(before.Text, after.Text);
-        Assert.Equal(before.Paragraphs.Select(p => (p.Alignment, p.LineHeight, p.LineHeightFactor)),
-            after.Paragraphs.Select(p => (p.Alignment, p.LineHeight, p.LineHeightFactor)));
+        Assert.Equal(before.Paragraphs.Select(p => (p.Alignment, p.LineSpacing)),
+            after.Paragraphs.Select(p => (p.Alignment, p.LineSpacing)));
         Assert.Equal(before.Paragraphs.SelectMany(p => p.Runs).Select(r => (r.Text, r.FontFamily, r.FontSize, r.Bold, r.Italic, r.Color)),
             after.Paragraphs.SelectMany(p => p.Runs).Select(r => (r.Text, r.FontFamily, r.FontSize, r.Bold, r.Italic, r.Color)));
         PublisherTable saved = Tables(SaveAndCheck(document, table, source)).Single(t => t.Id == table.Id);
@@ -82,17 +82,17 @@ public sealed class PublisherTableParagraphWritingTests {
         PublisherTable table = Tables(document).Single();
         OfficeRichTextParagraph p = table.Cells[0].Paragraphs[0];
         OfficeRichTextRun[] runs = explicitTyping
-            ? new[] { new OfficeRichTextRun("", 14, OfficeColor.Blue, bold: true, italic: true, fontFamily: "Times New Roman") }
+            ? new[] { new OfficeRichTextRun("", OfficeLength.Points(14), OfficeColor.Blue, bold: true, italic: true, fontFamily: "Times New Roman") }
             : Array.Empty<OfficeRichTextRun>();
-        var empty = new OfficeRichTextParagraph(runs, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+        var empty = new OfficeRichTextParagraph(runs, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
         document.ReplaceTableCellParagraphs(table.Id, 0, 0, new[] { p, empty });
         PublisherTable saved = Tables(SaveAndCheck(document, table, source)).Single();
         OfficeRichTextRun actual = Assert.Single(saved.Cells[0].Paragraphs[1].Runs);
         Assert.Equal("", actual.Text);
         if (explicitTyping) Assert.Equal(("Times New Roman", 14D, true, true, OfficeColor.Blue),
-            (actual.FontFamily, actual.FontSize, actual.Bold, actual.Italic, actual.Color));
+            (actual.FontFamily, actual.FontSize.ToPoints(), actual.Bold, actual.Italic, actual.Color));
         else Assert.Equal(("Arial", 10D, true, false, OfficeColor.Black),
-            (actual.FontFamily, actual.FontSize, actual.Bold, actual.Italic, actual.Color));
+            (actual.FontFamily, actual.FontSize.ToPoints(), actual.Bold, actual.Italic, actual.Color));
     }
 
     [Fact]
@@ -101,19 +101,19 @@ public sealed class PublisherTableParagraphWritingTests {
         PublisherTable table = Tables(original).Last();
         OfficeRichTextParagraph[] paragraphs = table.Cells[0].Paragraphs.ToArray();
         OfficeRichTextParagraph p = paragraphs[1];
-        paragraphs[1] = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Different", 14, OfficeColor.Blue,
-            bold: true, italic: true, fontFamily: "Times New Roman") }, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+        paragraphs[1] = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Different", OfficeLength.Points(14), OfficeColor.Blue,
+            bold: true, italic: true, fontFamily: "Times New Roman") }, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
         original.ReplaceTableCellParagraphs(table.Id, 0, 0, paragraphs);
         byte[] input = original.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument source = PublisherDocument.Load(input);
         PublisherTable reloaded = Tables(source).Single(t => t.Id == table.Id);
-        Assert.Equal(14D, reloaded.Cells[0].Paragraphs[1].Runs[0].FontSize);
+        Assert.Equal(14D, reloaded.Cells[0].Paragraphs[1].Runs[0].FontSize.ToPoints());
         source.ReplaceTableCellParagraphs(table.Id, 0, 0, new[] { Paragraph(reloaded.Cells[0].Paragraphs[0], "Retained") });
         byte[] output = source.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(output);
         PublisherTable actual = Tables(saved).Single(t => t.Id == table.Id);
         Assert.Equal("Retained", actual.Cells[0].Text);
-        Assert.Equal(10D, Assert.Single(Assert.Single(actual.Cells[0].Paragraphs).Runs).FontSize);
+        Assert.Equal(10D, Assert.Single(Assert.Single(actual.Cells[0].Paragraphs).Runs).FontSize.ToPoints());
         Assert.Equal(reloaded.Cells.Skip(1).Select(c => c.Text), actual.Cells.Skip(1).Select(c => c.Text));
         Assert.Equal(CharacterDefinition(source, input, 0, false), CharacterDefinition(saved, output, 0, false));
         Assert.Equal(CharacterDefinition(source, input, 1, true), CharacterDefinition(saved, output, 0, true));
@@ -153,5 +153,5 @@ public sealed class PublisherTableParagraphWritingTests {
         new OfficeRichTextParagraph(p.Runs.Select((run, i) => new OfficeRichTextRun(i == 0 ? text : run.Text,
             run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough,
             run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent)).ToArray(),
-            p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+            p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
 }

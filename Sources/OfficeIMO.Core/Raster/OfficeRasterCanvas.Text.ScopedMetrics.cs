@@ -22,7 +22,7 @@ internal sealed partial class OfficeRasterCanvas {
             double advance = canvas.MeasurePositionedText(text, size, font.FamilyName, font.Style,
                 OfficeTextFeatureSettings.Default, OfficeTextDirection.Auto);
             var bounds = canvas.MeasurePositionedTextBounds(text, 0D, 0D, advance, 0D, size,
-                font.WithSize(size), advance, OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 0D,
+                font.WithSize(size), advance, OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 0D,
                 OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None);
             return (advance, bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, bounds.HasInk);
         };

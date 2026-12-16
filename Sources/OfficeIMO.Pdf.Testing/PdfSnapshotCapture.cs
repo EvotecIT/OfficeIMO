@@ -26,7 +26,7 @@ internal sealed class PdfSnapshotCapture {
             BackgroundColor = options.Visual.Background,
             MaxOutputs = options.Visual.MaxPages,
             MaxRasterPixels = options.Visual.MaxPixelsPerImage,
-            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
+            RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw,
             MaxOutputBytes = options.Visual.MaxTotalOutputBytes,
             ContinueOnError = true
         };

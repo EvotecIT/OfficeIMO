@@ -391,12 +391,12 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             int left, int top, int width, int height,
             OfficeBorderSide? border) {
             OfficeBorderSide side = border
-                ?? new OfficeBorderSide(OfficeColor.Black, 0D);
+                ?? new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(0D));
             var properties = new List<LegacyPptWriterFoptProperty> {
                 new(0x0144, 4U),
                 new(0x01C0, PackOfficeArtColor(side.Color)),
                 new(0x01CB, checked((uint)Math.Round(
-                    side.Width * 12700D,
+                    side.Width.ToPoints() * 12700D,
                     MidpointRounding.AwayFromZero))),
                 new(0x01FF, side.IsVisible
                     ? 0x000A0008U

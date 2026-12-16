@@ -5,7 +5,7 @@
 ```csharp
 using OfficeIMO.Printing;
 
-await new PrintService().PrintAsync("report.pdf");
+await new PrintService().PrintAsync(PrintRequest.FromFile("report.pdf"));
 ```
 
 This prints on the default printer, on that printer's own paper. Name another printer with the second argument: an installed queue, or an `ipp://` or `ipps://` address.
@@ -14,7 +14,7 @@ This prints on the default printer, on that printer's own paper. Name another pr
 using OfficeIMO.Printing;
 
 var printers = new PrintService();
-PrintResult result = await printers.PrintAsync("report.pdf", "ipps://printer.local/ipp/print");
+PrintResult result = await printers.PrintAsync(PrintRequest.FromFile("report.pdf", "ipps://printer.local/ipp/print"));
 PrintJobStatus status = await printers.WaitForJobAsync(result.Submission, TimeSpan.FromMinutes(5));
 Console.WriteLine($"Job {status.JobId}: {status.State}");
 ```

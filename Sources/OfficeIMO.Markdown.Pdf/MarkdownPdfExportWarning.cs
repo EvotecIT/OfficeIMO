@@ -39,5 +39,5 @@ public sealed class MarkdownPdfExportWarning {
     /// </summary>
     public OfficeIMO.Pdf.PdfConversionWarning ToConversionWarning() =>
         new OfficeIMO.Pdf.PdfConversionWarning("OfficeIMO.Markdown.Pdf", Code, Source, Message,
-            OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning, LossKind);
+            OfficeDiagnosticSeverity.Warning, LossKind);
 }

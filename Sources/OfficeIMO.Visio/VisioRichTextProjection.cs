@@ -7,11 +7,11 @@ namespace OfficeIMO.Visio;
 /// <summary>Projects unchanged native character runs onto the shared drawing text model.</summary>
 internal sealed partial class VisioRichTextProjection {
     internal IReadOnlyList<OfficeRichTextRun> Runs { get; }
-    internal OfficeTextAlignment Alignment { get; }
+    internal OfficeAlignment Alignment { get; }
     internal IReadOnlyList<OfficeRichTextParagraph> Paragraphs { get; }
-    internal OfficeTextAlignment RenderAlignment => Paragraphs.Count > 0 ? OfficeTextAlignment.Left : Alignment;
+    internal OfficeAlignment RenderAlignment => Paragraphs.Count > 0 ? OfficeAlignment.Left : Alignment;
 
-    private VisioRichTextProjection(IReadOnlyList<OfficeRichTextRun> runs, OfficeTextAlignment alignment,
+    private VisioRichTextProjection(IReadOnlyList<OfficeRichTextRun> runs, OfficeAlignment alignment,
         IReadOnlyList<OfficeRichTextParagraph>? paragraphs = null) {
         Runs = runs;
         Alignment = alignment;
@@ -114,7 +114,7 @@ internal sealed partial class VisioRichTextProjection {
             rows[VisioNativeTextStyleResolver.RowIndex((string?)row.Attribute("IX"), position)] = row;
             position++;
         }
-        OfficeTextAlignment alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment(style?.HorizontalAlignment);
+        OfficeAlignment alignment = VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment);
         if (paragraph != null) {
             VisioRichTextProjection? projection = CreateParagraphProjection(document, element, rows, paragraph, style,
                 scale, defaultSize, alignment, cancellationToken);
@@ -137,7 +137,7 @@ internal sealed partial class VisioRichTextProjection {
         List<XElement>? paragraphs = paragraph?.Elements(ns + "Row").Take(2).ToList();
         XElement? para = paragraphs?.Count == 1 ? paragraphs[0] : null;
         if (para != null && TryInt(Cell(para, "HorzAlign"), out int align) && align >= 0 && align <= 3)
-            alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment((OfficeAlignment)align);
+            alignment = VisioDrawingTextAlignment.ToOfficeAlignment((OfficeAlignment)align);
         return new VisioRichTextProjection(runs, alignment);
     }
 
@@ -164,7 +164,7 @@ internal sealed partial class VisioRichTextProjection {
             double alpha = color.A * (1D - Math.Max(0D, Math.Min(1D, transparency)));
             color = OfficeColor.FromRgba(color.R, color.G, color.B, (byte)Math.Round(alpha));
         }
-        return new OfficeRichTextRun(text, points * scale / 72D, color,
+        return new OfficeRichTextRun(text, OfficeLength.Points(points * scale / 72D), color,
             (bits & 1) != 0, (bits & 2) != 0, underline,
             Font(Cell(row, "Font"), document, fallback?.FontFamily), strike != OfficeTextDecorationStyle.None,
             underlineStyle: underlineStyle, strikethroughStyle: strike, baseline: baseline);

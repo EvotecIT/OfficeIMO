@@ -10,10 +10,10 @@ public static partial class OfficeAiArtifacts {
     public static string SerializeReport(OfficeAiDocument document, OfficeAiResult result) {
         CheckSource(document, result);
         return JsonSerializer.Serialize(new OfficeAiReportPayload("officeimo.ai.report.v1",
-            new(document.SourceHash, document.SnapshotHash, document.SourceByteLength, document.PageProvenance, document.Pages),
+            new(document.SourceHash, document.SnapshotHash, checked((int)document.SourceLength), document.PageProvenance, document.Pages),
             document.Evidence,
-            document.Images.Select(image => new OfficeAiReportImage(image.Id, image.Page, image.MediaType, image.Width,
-                image.Height, image.ByteLength, image.ContentHash)), result), OfficeAiReportJsonContext.Default.OfficeAiReportPayload);
+            document.Images.Select(image => new OfficeAiReportImage(image.Id, image.Page, image.ContentType, image.Width,
+                image.Height, checked((int)image.Length), image.ContentHash)), result), OfficeAiReportJsonContext.Default.OfficeAiReportPayload);
     }
 
     /// <summary>Projects parsed blocks and tables into Reader's transport model, explicitly marked as AI proposals requiring review.</summary>
@@ -21,7 +21,7 @@ public static partial class OfficeAiArtifacts {
         CheckSource(document, result);
         if (result.Operation != OfficeAiOperation.Parse) throw new ArgumentException("Reader structure is produced by Parse operations.", nameof(result));
         var proposed = new OfficeDocumentReadResult {
-            Source = new() { SourceHash = document.SourceHash, LengthBytes = document.SourceByteLength },
+            Source = new() { SourceHash = document.SourceHash, LengthBytes = document.SourceLength },
             CapabilitiesUsed = new[] { "officeimo.ai.parse.proposed" },
             Blocks = result.Blocks.Select(item => item.Block).ToArray(),
             Tables = result.Tables.Select(item => item.Table).ToArray(),

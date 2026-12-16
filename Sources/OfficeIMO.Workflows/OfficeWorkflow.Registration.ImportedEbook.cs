@@ -107,11 +107,11 @@ public static partial class OfficeWorkflow {
                         AddMetadataLoss(diagnostics, "PDF retains the title, primary creator and language from the publication metadata.");
                 } else {
                     foreach (EpubDiagnostic item in book.Diagnostics)
-                        if (item.Severity != EpubDiagnosticSeverity.Info)
+                        if (item.Severity != OfficeDiagnosticSeverity.Information)
                             diagnostics.Add(new OfficeDiagnostic(item.Code,
-                                item.Severity == EpubDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+                                item.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                                 item.Message, item.Path, "OfficeIMO.Epub",
-                                item.Severity == EpubDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.Omission));
+                                item.Severity == OfficeDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure : OfficeConversionLossKind.Omission));
                     if (target == "html") {
                         EpubImportedPublication.WriteHtml(book, destination, diagnostics, cancellationToken);
                     } else {

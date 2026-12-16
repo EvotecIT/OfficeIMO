@@ -130,7 +130,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.BoxShadowValueUnsupported,
                     "A CSS box shadow was omitted.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     HtmlRenderStyleResolver.DescribeSource(source),
                     "box-shadow=" + style.UnsupportedBoxShadow,
                     OfficeConversionLossKind.Omission);
@@ -144,7 +144,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.BoxShadowLayerLimit,
                 "CSS box-shadow layers beyond the configured per-element limit were omitted.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 HtmlRenderStyleResolver.DescribeSource(source),
                 "layers=" + style.BoxShadowLayerCount.ToString(CultureInfo.InvariantCulture)
                     + ";limit=" + _options.MaxBoxShadowLayers.ToString(CultureInfo.InvariantCulture),

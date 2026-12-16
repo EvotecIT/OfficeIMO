@@ -31,7 +31,7 @@ internal static class VisioImageExportEngine {
         double pixelsPerInch = ResolvePixelsPerInch(options.GetEffectiveScale(logicalWidth, logicalHeight));
         string resultName = string.IsNullOrWhiteSpace(name) ? page.Name : name!;
         string resultSource = string.IsNullOrWhiteSpace(source) ? "Visio page" : source!;
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var layerVisibility = new VisioRenderLayerVisibility(page, options.LayerMode);
         VisioImageExportFontDiagnostics.Append(page, options.Fonts, diagnostics, resultSource,
             shapeText, connectorLabels, layerVisibility, cancellationToken);
@@ -104,7 +104,7 @@ internal static class VisioImageExportEngine {
     private static VisioRasterRenderSettings CreateRasterSettings(
         VisioImageExportOptions options,
         double pixelsPerInch,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         string source,
         CancellationToken cancellationToken) =>
         new VisioRasterRenderSettings {
@@ -128,7 +128,7 @@ internal static class VisioImageExportEngine {
     private static VisioSvgRenderSettings CreateSvgSettings(
         VisioImageExportOptions options,
         double pixelsPerInch,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         string source,
         CancellationToken cancellationToken) =>
         new VisioSvgRenderSettings {

@@ -304,9 +304,9 @@ internal static partial class RtfReaderAdapter {
 
     private static IEnumerable<OfficeDocumentDiagnostic> MapRtfDiagnostics(IReadOnlyList<RtfDiagnostic> diagnostics, string path) {
         foreach (RtfDiagnostic diagnostic in diagnostics) yield return new OfficeDocumentDiagnostic {
-            Severity = diagnostic.Severity == RtfDiagnosticSeverity.Error ? OfficeDocumentDiagnosticSeverity.Error : diagnostic.Severity == RtfDiagnosticSeverity.Info ? OfficeDocumentDiagnosticSeverity.Information : OfficeDocumentDiagnosticSeverity.Warning,
+            Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : diagnostic.Severity == OfficeDiagnosticSeverity.Information ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
             Category = OfficeDocumentDiagnosticCategory.Parsing, Code = diagnostic.Code, Message = diagnostic.Message,
-            Source = "officeimo.rtf", IsRecoverable = diagnostic.Severity != RtfDiagnosticSeverity.Error,
+            Source = "officeimo.rtf", IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
             Location = new ReaderLocation { Path = path, SourceBlockKind = "diagnostic", BlockAnchor = "rtf-position-" + diagnostic.Position.ToString(CultureInfo.InvariantCulture) }
         };
     }
@@ -315,16 +315,16 @@ internal static partial class RtfReaderAdapter {
         foreach (RtfConversionDiagnostic diagnostic in report.NativeDiagnostics) {
             if (!IsReaderConversionDiagnostic(diagnostic)) continue;
             yield return new OfficeDocumentDiagnostic {
-                Severity = diagnostic.Severity == RtfConversionSeverity.Error
-                    ? OfficeDocumentDiagnosticSeverity.Error
-                    : diagnostic.Severity == RtfConversionSeverity.Information
-                        ? OfficeDocumentDiagnosticSeverity.Information
-                        : OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                        ? OfficeDiagnosticSeverity.Information
+                        : OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Content,
                 Code = diagnostic.Code,
                 Message = diagnostic.Message,
                 Source = "officeimo.reader.rtf",
-                IsRecoverable = diagnostic.Severity != RtfConversionSeverity.Error,
+                IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
                 Location = new ReaderLocation {
                     Path = diagnostic.SourcePath ?? path,
                     SourceBlockKind = diagnostic.Feature ?? "adapter",

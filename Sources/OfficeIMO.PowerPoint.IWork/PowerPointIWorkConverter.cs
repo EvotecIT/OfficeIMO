@@ -31,7 +31,7 @@ public static partial class PowerPointIWorkConverter {
         IReadOnlyList<IWorkDiagnostic> destinationDiagnostics =
             (!hasEditableContent || destinationLimitation == null
                 ? Array.Empty<IWorkDiagnostic>()
-                : new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                : new[] { new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_KEYNOTE_POWERPOINT_DESTINATION_UNSUPPORTED", destinationLimitation) })
             .Concat(editable
                 ? FindPowerPointProjectionDiagnostics(projection, cancellationToken)
@@ -43,10 +43,10 @@ public static partial class PowerPointIWorkConverter {
         }
         if (editable && settings.KeepPartialEditableContent &&
             (!projection.HasEditableContent || projection.Diagnostics.Any(diagnostic =>
-                diagnostic.Severity != IWorkDiagnosticSeverity.Information)
+                diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                 || destinationDiagnostics.Any(diagnostic => diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_PARTIAL_EDITABLE_RECONSTRUCTION",
                     "Recovered editable content was retained under the explicit partial-reconstruction policy; source and destination diagnostics describe incomplete details.")
             }).ToArray();
@@ -416,7 +416,7 @@ public static partial class PowerPointIWorkConverter {
                     .Any(points => points.HasValue && !IsExactEmu(points.Value)));
         var diagnostics = new List<IWorkDiagnostic>();
         if (projection.Slides.SelectMany(slide => slide.TextBoxes).Any(box => box.AutoHeightAnchor != null)) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_AUTO_HEIGHT_APPROXIMATED",
                 "PowerPoint text layout estimates the height of Keynote text boxes. Their source center and width are retained.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation));
@@ -427,13 +427,13 @@ public static partial class PowerPointIWorkConverter {
             .SelectMany(content => global::OfficeIMO.IWork.Internal.IWorkDecimalTabLayout.Symbols(content, cancellationToken: cancellationToken))
             .Concat(projection.Slides.SelectMany(slide => slide.Tables).SelectMany(table => global::OfficeIMO.IWork.Internal.IWorkDecimalTabLayout.Symbols(table, cancellationToken)))
             .Any(symbol => symbol != null)) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_KEYNOTE_DECIMAL_TAB_SYMBOL_OMITTED",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_KEYNOTE_DECIMAL_TAB_SYMBOL_OMITTED",
                 "PPTX retains decimal tab stops but cannot explicitly preserve their source separator through the current owner; the iWork projection retains it.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission));
         }
         if (projection.Slides.SelectMany(slide => slide.Tables)
             .Any(table => table.ResolveMergedBorders(cancellationToken).Any(merge => !merge.IsUniform))) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_MERGED_TABLE_BORDERS_APPROXIMATED",
                 "Merged PPTX cells use the first recovered segment of each outer edge; varying native perimeter segments remain on the source projection.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation));
@@ -442,24 +442,24 @@ public static partial class PowerPointIWorkConverter {
                 .SelectMany(paragraph => paragraph.Runs.Select(run => run.Style).Prepend(paragraph.Style.TextStyle))
                 .Concat(projection.Slides.SelectMany(slide => slide.Tables).SelectMany(TableParagraphStyles).Select(style => style.TextStyle))
                 .Any(CharacterTrackingNeedsRounding)) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_CHARACTER_SPACING_PRECISION",
                 "Keynote character spacing was rounded to the nearest PPTX hundredth of a point; font-relative tracking remains on the source projection.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation));
         }
         if (projection.Slides.SelectMany(slide => slide.Tables).Any(table => table.Cells.Any(cell => cell.Comment != null))) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_KEYNOTE_TABLE_COMMENTS_OMITTED",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_KEYNOTE_TABLE_COMMENTS_OMITTED",
                 "PPTX table reconstruction omits native cell comments; qualified comments remain on the iWork projection.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission));
         }
         if (projection.Slides.SelectMany(slide => slide.Tables).Any(table => table.HiddenRows.Count > 0 || table.HiddenColumns.Count > 0)) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_KEYNOTE_TABLE_VISIBILITY_OMITTED",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_KEYNOTE_TABLE_VISIBILITY_OMITTED",
                 "PPTX tables retain source-hidden rows and columns as visible content; their visibility is retained on the iWork projection.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission));
         }
         if (projection.Slides.SelectMany(slide => slide.Tables).SelectMany(TableParagraphStyles)
             .Any(style => style.PageBreakBefore == true || style.KeepWithNext == true || style.KeepLinesTogether == true)) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_OMITTED",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_OMITTED",
                 "PPTX retains supported text formatting but cannot represent source paragraph pagination flags; the iWork projection retains them.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission));
         }
@@ -468,13 +468,13 @@ public static partial class PowerPointIWorkConverter {
         if (projection.Slides.SelectMany(slide => slide.Tables).Any(table =>
             AxisSizingIsScaled(table.ColumnCount, table.ColumnWidthPoints, table.DefaultColumnWidthPoints, table.Geometry?.WidthPoints)
             || AxisSizingIsScaled(table.RowCount, table.RowHeightPoints, table.DefaultRowHeightPoints, table.Geometry?.HeightPoints))) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_TABLE_SIZING_SCALED",
                 "Individual Keynote table sizes were scaled proportionally to preserve the drawable extent.",
                 lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation));
         }
         if (requiresEmuRounding) diagnostics.AddRange(new[] {
-            new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_PPTX_PRECISION",
                 "Keynote point measurements were quantized to the nearest PPTX EMU; source geometry and text-frame insets remain available on the load result.")
         });

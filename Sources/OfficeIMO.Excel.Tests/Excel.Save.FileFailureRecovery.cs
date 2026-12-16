@@ -22,8 +22,8 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(expected, control.LastSaveDiagnostics.Writer);
                 }
 
-                using var document = CreateFileFailureWorkbook(writer, out ExcelSheet? retainedSheet, out ExcelCustomProperty? retainedProperty);
-                ExcelBuiltinDocumentProperties retainedBuiltinProperties = document.Properties;
+                using var document = CreateFileFailureWorkbook(writer, out ExcelSheet? retainedSheet, out OfficeCustomProperty? retainedProperty);
+                OfficeDocumentProperties retainedBuiltinProperties = document.Properties;
                 string blockedPath = Path.Combine(directory, "blocked.xlsx");
                 Directory.CreateDirectory(blockedPath);
 
@@ -52,12 +52,8 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = retainedSheet ?? document.Sheets.Single();
                 sheet.Cell(1, 1).Value("After file failure");
                 retainedBuiltinProperties.Title = "Still editable";
-                if (retainedProperty != null) {
-                    retainedProperty.Value = "After file failure";
-                    Assert.Same(retainedProperty, document.CustomProperties["Review"]);
-                } else {
-                    document.SetCustomDocumentProperty("Review", "After file failure");
-                }
+                if (retainedProperty != null) Assert.Equal(retainedProperty, document.CustomProperties["Review"]);
+                document.CustomProperties.Set("Review", new OfficeCustomProperty("After file failure"));
 
                 string recoveredPath = Path.Combine(directory, "recovered.xlsx");
                 document.Save(recoveredPath);
@@ -71,7 +67,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static ExcelDocument CreateFileFailureWorkbook(
-            string writer, out ExcelSheet? retainedSheet, out ExcelCustomProperty? retainedProperty) {
+            string writer, out ExcelSheet? retainedSheet, out OfficeCustomProperty? retainedProperty) {
             var document = ExcelDocument.Create();
             retainedSheet = null;
             retainedProperty = null;
@@ -87,8 +83,8 @@ namespace OfficeIMO.Tests {
 
             retainedSheet = document.AddSheet("Report");
             retainedSheet.Cell(1, 1).Value("Before file failure");
-            retainedProperty = new ExcelCustomProperty("Before file failure");
-            document.SetCustomDocumentProperty("Review", retainedProperty);
+            retainedProperty = new OfficeCustomProperty("Before file failure");
+            document.CustomProperties.Set("Review", retainedProperty);
             if (writer == "extended") {
                 var chart = new OfficeChartData(new[] { "Before file failure" },
                     new[] { new OfficeSeries("Value", new[] { 1d }) });

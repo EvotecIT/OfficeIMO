@@ -79,8 +79,8 @@ public static partial class PdfHtmlConverterExtensions {
                           " vector primitives were not represented by positioned HTML content or detected table structure."
                         : "PDF vector primitives were reconstructed through detected table structure rather than their exact source appearance.",
                     hasOmittedVectors
-                        ? PdfCore.PdfConversionWarningSeverity.Warning
-                        : PdfCore.PdfConversionWarningSeverity.Information,
+                        ? OfficeDiagnosticSeverity.Warning
+                        : OfficeDiagnosticSeverity.Information,
                     hasOmittedVectors
                         ? OfficeConversionLossKind.Omission
                         : OfficeConversionLossKind.Approximation);

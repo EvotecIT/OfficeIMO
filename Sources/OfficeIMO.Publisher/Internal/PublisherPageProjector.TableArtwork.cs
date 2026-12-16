@@ -16,7 +16,7 @@ internal sealed partial class PublisherPageProjector {
             bool horizontal = border.FirstRow == border.LastRow;
             double x1 = xs[border.FirstColumn], x2 = xs[border.LastColumn];
             double y1 = ys[border.FirstRow], y2 = ys[border.LastRow];
-            double half = border.Side.Width / 2;
+            double half = border.Side.Width.ToPoints() / 2;
             if (horizontal) {
                 if (border.FirstRow == 0) y1 = y2 = half;
                 else if (border.FirstRow == table.RowCount) y1 = y2 = ys[ys.Length - 1] - half;
@@ -25,7 +25,7 @@ internal sealed partial class PublisherPageProjector {
                 else if (border.FirstColumn == table.ColumnCount) x1 = x2 = xs[xs.Length - 1] - half;
             }
             OfficeShape line = OfficeShape.Line(x1, y1, x2, y2);
-            line.StrokeColor = border.Side.Color; line.StrokeWidth = border.Side.Width;
+            line.StrokeColor = border.Side.Color; line.StrokeWidth = border.Side.Width.ToPoints();
             drawing.AddShape(line, Math.Min(x1, x2), Math.Min(y1, y2));
         }
 

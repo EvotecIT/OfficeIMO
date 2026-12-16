@@ -102,7 +102,7 @@ public sealed class OpenDocumentShapeTextSizingTests {
         Assert.True(text.Height > 48); Assert.Equal(120, text.Width);
         Assert.Equal(text.Height, paint.Shape.Height); Assert.Equal(text.X, paint.X); Assert.Equal(text.Y, paint.Y);
         Assert.IsType<OfficeDrawingShape>(result.Value.Elements[0]);
-        Assert.All(text.Paragraphs[0].Runs, run => Assert.Equal(12, run.FontSize));
+        Assert.All(text.Paragraphs[0].Runs, run => Assert.Equal(12, run.FontSize.ToPoints()));
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-auto-size", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated);
         Assert.Contains("END_MARKER", string.Concat(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(result.Value))
             .Descendants(XNamespace.Get("http://www.w3.org/2000/svg") + "text").Select(e => e.Value)));

@@ -41,29 +41,29 @@ public sealed partial class RtfDocument {
         else foreach (IRtfBlock block in imported.Blocks.ToArray()) InsertBlock(_blocks.Count, block);
 
         if (options?.PreserveSections != true && imported.HeaderFooters.Count > 0) {
-            report.Add(RtfConversionSeverity.Warning, "RtfMergeHeaderFootersOmitted",
+            report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeHeaderFootersOmitted",
                 "Source headers and footers were not appended because they belong to section-level document layout.",
                 RtfConversionAction.Omitted, feature: "HeaderFooter", count: imported.HeaderFooters.Count);
         }
         int omittedSectionLayouts = imported.Sections.Count(section => section.HasAnyLayoutValue);
         if (options?.PreserveSections != true && omittedSectionLayouts > 0) {
-            report.Add(RtfConversionSeverity.Warning, "RtfMergeSectionLayoutOmitted",
+            report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeSectionLayoutOmitted",
                 "Source section layout, page setup, and column settings were not appended because document append flattens content into the destination layout.",
                 RtfConversionAction.Omitted, feature: "SectionLayout", count: omittedSectionLayouts);
         }
 
         if (options?.PreserveSections != true && imported.PageSetup.HasAnyValue && hasImportedContent) {
-            report.Add(RtfConversionSeverity.Warning, "RtfMergeDocumentPageSetupOmitted",
+            report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeDocumentPageSetupOmitted",
                 "Source document page setup is omitted because appended content uses the destination's layout. Use PreserveSections to retain source page setup.",
                 RtfConversionAction.Omitted, sourcePath: "Document/PageSetup", feature: "DocumentPageSetup");
         }
         if (imported.HtmlEncapsulation != null) {
-            report.Add(RtfConversionSeverity.Warning, "RtfMergeHtmlEncapsulationOmitted",
+            report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeHtmlEncapsulationOmitted",
                 "The source's alternate encapsulated HTML is omitted because independent HTML payloads cannot describe the combined semantic document.",
                 RtfConversionAction.Omitted, sourcePath: "Document/HtmlEncapsulation", feature: "htmltag");
         }
         if (hadCurrentDestinationHtml && !IsHtmlEncapsulationCurrent) {
-            report.Add(RtfConversionSeverity.Warning, "RtfMergeHtmlEncapsulationOmitted",
+            report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeHtmlEncapsulationOmitted",
                 "The destination's alternate encapsulated HTML no longer describes the appended document and is omitted by normalized writing.",
                 RtfConversionAction.Omitted, sourcePath: "Document/HtmlEncapsulation", feature: "htmltag");
         }

@@ -52,8 +52,8 @@ namespace OfficeIMO.GoogleWorkspace {
             var blocking = report.Notices
                 .Where(notice => !policy.AcceptedDiagnosticCodes.Contains(notice.Code))
                 .Where(notice => policy.PreflightMode == GoogleWorkspacePreflightMode.FailOnWarnings
-                    ? notice.Severity >= TranslationSeverity.Warning
-                    : notice.Severity >= TranslationSeverity.Error)
+                    ? notice.Severity >= OfficeDiagnosticSeverity.Warning
+                    : notice.Severity >= OfficeDiagnosticSeverity.Error)
                 .ToArray();
             if (blocking.Length == 0) {
                 return;

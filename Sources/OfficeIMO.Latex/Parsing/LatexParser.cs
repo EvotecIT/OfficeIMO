@@ -20,7 +20,7 @@ internal static class LatexParser {
         if (!syntaxTree.IsLossless) {
             diagnostics.Add(new LatexDiagnostic(
                 "LATEX900",
-                LatexDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "Parser did not retain contiguous complete source coverage.",
                 syntaxTree.Root.Span));
         }

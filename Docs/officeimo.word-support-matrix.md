@@ -18,7 +18,7 @@ Columns:
 | Capability | Create | Read | Edit | Preserve | API and limits |
 | --- | --- | --- | --- | --- | --- |
 | Forward-only DOCX writer | Yes | n/a | n/a | n/a | `WordDocument.CreateWriter` supports paragraphs, runs, tables, inline PNG/JPEG, sections, primary text headers and footers, paragraph styles, and single-level lists. See [the writer guide and benchmark](officeimo.word-guide.md#forward-only-docx-writing). |
-| Core properties | Yes | Yes | Yes | Yes | `BuiltinDocumentProperties`. |
+| Core properties | Yes | Yes | Yes | Yes | `OfficeDocumentProperties` through `WordDocument.Properties`. |
 | Extended properties | Partial | Yes | Partial | Yes | `ApplicationProperties`; company, manager and similar fields are writable. Word and character counts aren't recalculated on save; `Pages` is updated when `UpdateFields` runs with layout pagination. |
 | Custom properties | Yes | Yes | Yes | Yes | `CustomDocumentProperties` with typed values. |
 | Document variables | Yes | Yes | Yes | Yes | `DocumentVariables`. |

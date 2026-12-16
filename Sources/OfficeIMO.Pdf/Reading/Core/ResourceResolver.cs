@@ -1424,11 +1424,11 @@ internal static partial class ResourceResolver {
             !(compositeSoftMasks && transparencyMaskKind == "soft-mask") &&
             TryGetJpxPayload(stream, objects, colorSpace, hasUnsupportedJpxColorSpaceDeclaration, maxDecodedStreamBytes, out byte[] jpxPayload, cancellationToken)) {
             bytes = jpxPayload;
-            OfficeIMO.Drawing.OfficeImageFormat format = OfficeIMO.Drawing.OfficeJpeg2000Header.IsJp2Container(jpxPayload)
-                ? OfficeIMO.Drawing.OfficeImageFormat.Jpeg2000
-                : OfficeIMO.Drawing.OfficeImageFormat.Jpeg2000Codestream;
-            extension = OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(format).TrimStart('.');
-            mimeType = OfficeIMO.Drawing.OfficeImageInfo.GetMimeType(format);
+            OfficeIMO.OfficeImageFormat format = OfficeIMO.Drawing.OfficeJpeg2000Header.IsJp2Container(jpxPayload)
+                ? OfficeIMO.OfficeImageFormat.Jpeg2000
+                : OfficeIMO.OfficeImageFormat.Jpeg2000Codestream;
+            extension = OfficeIMO.OfficeImageInfo.GetDefaultExtension(format).TrimStart('.');
+            mimeType = OfficeIMO.OfficeImageInfo.GetContentType(format);
             isImageFile = true;
         } else if (!hasMalformedFilterDeclaration && !isImageMask && IsJpxFilterChain(stream.Dictionary, objects)) {
             if (TryBuildJpxPngFile(stream, objects, colorSpaceObject != null ? effectiveColorSpaceObject : null, colorSpace,
@@ -1437,7 +1437,7 @@ internal static partial class ResourceResolver {
                 bytes = jpxPngBytes;
                 ownsBytes = true;
                 extension = "png";
-                mimeType = OfficeImageInfo.GetMimeType(OfficeImageFormat.Png);
+                mimeType = OfficeImageInfo.GetContentType(OfficeImageFormat.Png);
                 isImageFile = true;
                 transparencyMaskKind = jpxMaskKind;
                 transparencyMaskResolved = jpxMaskResolved;
@@ -1456,7 +1456,7 @@ internal static partial class ResourceResolver {
             bytes = imageMaskPngBytes;
             ownsBytes = true;
             extension = "png";
-            mimeType = OfficeImageInfo.GetMimeType(OfficeImageFormat.Png);
+            mimeType = OfficeImageInfo.GetContentType(OfficeImageFormat.Png);
             isImageFile = true;
         } else if (!hasMalformedFilterDeclaration &&
                    IsDctFilterChain(stream.Dictionary, objects) &&
@@ -1465,7 +1465,7 @@ internal static partial class ResourceResolver {
                 bytes = colorManagedJpegPngBytes;
                 ownsBytes = true;
                 extension = "png";
-                mimeType = OfficeImageInfo.GetMimeType(OfficeImageFormat.Png);
+                mimeType = OfficeImageInfo.GetContentType(OfficeImageFormat.Png);
                 isImageFile = true;
                 transparencyMaskResolved = IsTransparencyMaskResolvedByPngNormalization(
                     transparencyMaskKind,
@@ -1480,7 +1480,7 @@ internal static partial class ResourceResolver {
                        TryGetDctPayload(stream, objects, maxDecodedStreamBytes, out byte[] passThroughJpeg)) {
                 bytes = passThroughJpeg;
                 extension = "jpg";
-                mimeType = OfficeImageInfo.GetMimeType(OfficeImageFormat.Jpeg);
+                mimeType = OfficeImageInfo.GetContentType(OfficeImageFormat.Jpeg);
                 isImageFile = true;
             }
         } else if (!hasMalformedFilterDeclaration &&
@@ -1488,7 +1488,7 @@ internal static partial class ResourceResolver {
                    TryGetDctPayload(stream, objects, maxDecodedStreamBytes, out byte[] jpegPayload)) {
             bytes = jpegPayload;
             extension = "jpg";
-            mimeType = OfficeImageInfo.GetMimeType(OfficeImageFormat.Jpeg);
+            mimeType = OfficeImageInfo.GetContentType(OfficeImageFormat.Jpeg);
             isImageFile = true;
         } else if (!hasMalformedFilterDeclaration &&
                    TryBuildPngFile(stream, width, height, bitsPerComponent, effectiveColorSpaceObject, colorSpace, filter, objects, maxDecodedStreamBytes, renderingIntent, outputIntentColorTransform, colorFunctionEvaluationBudget, functionResolutionContext, out var pngBytes,
@@ -1496,7 +1496,7 @@ internal static partial class ResourceResolver {
             bytes = pngBytes;
             ownsBytes = true;
             extension = "png";
-            mimeType = OfficeImageInfo.GetMimeType(OfficeImageFormat.Png);
+            mimeType = OfficeImageInfo.GetContentType(OfficeImageFormat.Png);
             isImageFile = true;
             transparencyMaskResolved = IsTransparencyMaskResolvedByPngNormalization(
                 transparencyMaskKind,

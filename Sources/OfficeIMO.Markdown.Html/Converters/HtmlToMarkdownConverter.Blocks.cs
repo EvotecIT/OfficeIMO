@@ -286,7 +286,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                             "OfficeIMO.Markdown.Html",
                             HtmlConversionDiagnosticCodes.ContentApproximated,
                             "A table caption was retained as a preceding paragraph because Markdown tables have no native caption.",
-                            HtmlDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             source: !string.IsNullOrEmpty(element.Id) ? "#" + element.Id : "table",
                             detail: "projection=adjacentParagraph",
                             lossKind: OfficeConversionLossKind.Approximation));

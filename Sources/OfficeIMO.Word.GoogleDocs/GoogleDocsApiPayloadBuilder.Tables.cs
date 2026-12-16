@@ -55,7 +55,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     segmentId == null ? "Tables" : "HeadersAndFooters",
                     "Word table header rows are now emitted as native Google Docs pinTableHeaderRows requests when the live table structure can be resolved.");
             }
@@ -88,7 +88,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (table.ColumnWidthPoints.Any(width => width <= 0)) {
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     segmentId == null ? "Tables" : "HeadersAndFooters",
                     "Word table columns without positive resolved physical widths use Google Docs layout defaults; relative, absent and zero preferences are not emitted as fixed point widths.");
             }
@@ -96,7 +96,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (table.ColumnWidthPoints.Any(width => width > 0)) {
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     segmentId == null ? "Tables" : "HeadersAndFooters",
                     "Word table column widths are now emitted as native Google Docs updateTableColumnProperties requests when the live table structure can be resolved.");
             }
@@ -141,7 +141,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                     AddReportNoticeOnce(
                         report,
-                        TranslationSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         segmentId == null ? "Tables" : "HeadersAndFooters",
                         "Word table cell shading and supported border edges are now emitted as native Google Docs updateTableCellStyle requests when the live table structure can be resolved.");
                 }

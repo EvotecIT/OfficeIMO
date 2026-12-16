@@ -7,7 +7,7 @@ public sealed partial class HtmlRenderPage {
     internal IReadOnlyList<HtmlDiagnostic> InspectTextInk(double width, double height, CancellationToken token,
         IOfficeTextShapingProvider? shapingProvider = null, string? shapingLanguage = null, bool isRegion = false) {
         var diagnostics = new List<HtmlDiagnostic>();
-        var measurementDiagnostics = new List<OfficeImageExportDiagnostic>();
+        var measurementDiagnostics = new List<OfficeDiagnostic>();
         var measurement = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), font: null, fonts: _fonts,
             textShapingProvider: shapingProvider, textShapingLanguage: shapingLanguage,
             diagnosticSink: measurementDiagnostics, cancellationToken: token);
@@ -16,7 +16,7 @@ public sealed partial class HtmlRenderPage {
         Visit(_scene.Where(v => v.Source != "render-surface"), OfficeTransform.Identity);
         foreach (var diagnostic in measurementDiagnostics) diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Html",
             HtmlRenderDiagnosticCodes.TextInkNotInspected, "Text measurement used a diagnosed shaping fallback: " + diagnostic.Message,
-            HtmlDiagnosticSeverity.Warning, diagnostic.Source, diagnostic.Code));
+            OfficeDiagnosticSeverity.Warning, diagnostic.Location, diagnostic.Code));
         return diagnostics.AsReadOnly();
 
         void Visit(IEnumerable<HtmlRenderVisual> visuals, OfficeTransform transform) {
@@ -73,11 +73,11 @@ public sealed partial class HtmlRenderPage {
             if (!ink.IsMeasured || (ink.HasInk && (!Finite(ink.Left) || !Finite(ink.Top) || !Finite(ink.Right) || !Finite(ink.Bottom)))) { NotInspected(visual, reason ?? "Text outlines were unavailable or exceeded bounded filled-geometry analysis; fallback box estimates cannot establish glyph ink."); return; }
             if (ink.IsClipped) diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Html", HtmlRenderDiagnosticCodes.ClippedTextInkBounds,
                 "Positioned text outline or conservative decoration bounds are cropped by a rectangular or filled path clip or drawing viewport. The crop may be intentional; pixel visibility is not established.",
-                HtmlDiagnosticSeverity.Info, visual.Source));
+                OfficeDiagnosticSeverity.Information, visual.Source));
             if (ink.HasInk && (ink.Left < -.01D || ink.Top < -.01D || ink.Right > width + .01D || ink.Bottom > height + .01D))
                 diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Html", isRegion ? HtmlRenderDiagnosticCodes.TextInkOutsideRegion : HtmlRenderDiagnosticCodes.TextInkOutsideCanvas,
                     "Measured text paint bounds extend outside the " + (isRegion ? "region border box" : "declared canvas") + ". Decorations use conservative stroke bounds.",
-                    HtmlDiagnosticSeverity.Warning, visual.Source,
+                    OfficeDiagnosticSeverity.Warning, visual.Source,
                     string.Format(CultureInfo.InvariantCulture, isRegion ? "left={0};top={1};right={2};bottom={3};regionWidth={4};regionHeight={5}" :
                             "left={0};top={1};right={2};bottom={3};canvasWidth={4};canvasHeight={5}",
                         ink.Left, ink.Top, ink.Right, ink.Bottom, width, height)));
@@ -93,6 +93,6 @@ public sealed partial class HtmlRenderPage {
         }
         static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
         void NotInspected(HtmlRenderVisual visual, string message) => diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Html",
-            HtmlRenderDiagnosticCodes.TextInkNotInspected, message, HtmlDiagnosticSeverity.Warning, visual.Source));
+            HtmlRenderDiagnosticCodes.TextInkNotInspected, message, OfficeDiagnosticSeverity.Warning, visual.Source));
     }
 }

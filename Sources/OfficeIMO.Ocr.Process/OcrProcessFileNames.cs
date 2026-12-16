@@ -1,7 +1,7 @@
 namespace OfficeIMO.Ocr.Process;
 
 /// <summary>Safe temporary filename helpers shared by process-based OCR providers.</summary>
-public static class OcrProcessFileNames {
+internal static class OcrProcessFileNames {
     /// <summary>Returns a bounded, filesystem-safe extension for an OCR input.</summary>
     public static string GetSafeExtension(string? fileName, string? mediaType) {
         string extension = Path.GetExtension(fileName ?? string.Empty);

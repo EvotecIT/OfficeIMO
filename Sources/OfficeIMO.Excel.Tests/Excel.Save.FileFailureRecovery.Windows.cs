@@ -19,8 +19,8 @@ namespace OfficeIMO.Tests {
                 using var document = ExcelDocument.Create();
                 ExcelSheet retainedSheet = document.AddSheet("Report");
                 retainedSheet.Cell(1, 1).SetValue("Live before failure");
-                var retainedProperty = new ExcelCustomProperty("Property before failure");
-                document.SetCustomDocumentProperty("Review", retainedProperty);
+                var retainedProperty = new OfficeCustomProperty("Property before failure");
+                document.CustomProperties.Set("Review", retainedProperty);
 
                 // Windows permits ordinary access but rejects replacing or moving this open target.
                 using (var targetHandle = new FileStream(targetPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite)) {
@@ -29,8 +29,8 @@ namespace OfficeIMO.Tests {
                 }
 
                 retainedSheet.Cell(1, 1).SetValue("Live after failure");
-                retainedProperty.Value = "Property after failure";
                 Assert.Same(retainedProperty, document.CustomProperties["Review"]);
+                document.CustomProperties.Set("Review", new OfficeCustomProperty("Property after failure"));
                 document.Save(targetPath);
 
                 using var reopened = ExcelDocument.Load(targetPath);

@@ -57,7 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (conicStopLimitExceeded) {
                     _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GradientStopLimitExceeded,
                         "A repeating CSS conic gradient exceeded the configured materialized color-stop limit and was omitted.",
-                        HtmlDiagnosticSeverity.Error, source,
+                        OfficeDiagnosticSeverity.Error, source,
                         "limit=" + _options.MaxGradientStops.ToString(CultureInfo.InvariantCulture), OfficeConversionLossKind.Omission);
                 } else {
                     AddUnsupported(HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
@@ -79,7 +79,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (stopLimitExceeded) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GradientStopLimitExceeded,
                     "A repeating CSS linear gradient exceeded the configured materialized color-stop limit and was omitted.",
-                    HtmlDiagnosticSeverity.Error, source,
+                    OfficeDiagnosticSeverity.Error, source,
                     "limit=" + _options.MaxGradientStops.ToString(CultureInfo.InvariantCulture), OfficeConversionLossKind.Omission);
                 return false;
             }
@@ -97,7 +97,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (stopLimitExceeded) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GradientStopLimitExceeded,
                     "A repeating CSS radial gradient exceeded the configured materialized color-stop limit and was omitted.",
-                    HtmlDiagnosticSeverity.Error, source,
+                    OfficeDiagnosticSeverity.Error, source,
                     "limit=" + _options.MaxGradientStops.ToString(CultureInfo.InvariantCulture), OfficeConversionLossKind.Omission);
                 return false;
             }

@@ -42,7 +42,7 @@ public sealed class DrawingTypographyEvidenceCorpusTests {
                 TextShapingLanguage = evidence.Language
             });
 
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             drawing.AppendFontDiagnostics(diagnostics, evidence.Name);
             Assert.DoesNotContain(diagnostics,
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
@@ -54,7 +54,7 @@ public sealed class DrawingTypographyEvidenceCorpusTests {
                 .Select(element => element.Value));
             Assert.Contains(evidence.Text, logicalText, StringComparison.Ordinal);
 
-            var renderDiagnostics = new List<OfficeImageExportDiagnostic>();
+            var renderDiagnostics = new List<OfficeDiagnostic>();
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 TextShapingProvider = OfficeManagedTextShapingProvider.Instance,
                 TextShapingLanguage = evidence.Language,

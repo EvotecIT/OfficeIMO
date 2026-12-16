@@ -21,7 +21,7 @@ public sealed class PublisherFontMetricsTests {
         options.Fonts = null;
         createOptions.Fonts = null;
         if (!imported) document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(180), OfficeLength.Points(60),
-            new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Scoped font gyjp", 12, OfficeColor.Black, fontFamily: "Arial") }) });
+            new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Scoped font gyjp", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial") }) });
         OfficeDrawing drawing = document.Pages[0].CreateDrawing();
         Assert.Equal("Arial", Assert.Single(drawing.Fonts.Faces).FamilyName);
         string[] stories = document.TextStories.Select(story => story.Text).ToArray();

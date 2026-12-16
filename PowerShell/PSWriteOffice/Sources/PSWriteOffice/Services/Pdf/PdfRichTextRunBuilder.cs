@@ -161,8 +161,8 @@ internal static class PdfRichTextRunBuilder
     {
         builder.RunDefaults.Bold = bold;
         builder.RunDefaults.Italic = italic;
-        builder.RunDefaults.UnderlineStyle = (underline) ? global::OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : global::OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
-        builder.RunDefaults.StrikeStyle = (strike) ? global::OfficeIMO.Drawing.OfficeTextDecorationStyle.Single : global::OfficeIMO.Drawing.OfficeTextDecorationStyle.None;
+        builder.RunDefaults.UnderlineStyle = (underline) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
+        builder.RunDefaults.StrikeStyle = (strike) ? global::OfficeIMO.OfficeTextDecorationStyle.Single : global::OfficeIMO.OfficeTextDecorationStyle.None;
         builder.RunDefaults.Baseline = baseline;
 
         if (color.HasValue)

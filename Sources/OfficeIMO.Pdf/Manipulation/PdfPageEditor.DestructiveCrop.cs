@@ -27,7 +27,7 @@ internal static partial class PdfPageEditor {
         byte[] translated = CropAndTranslatePages(pdf, left, bottom, right, top, readOptions, cancellationToken, selected);
         PdfLoadOptions translatedReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, translated);
         var renderOptions = new PdfImageExportOptions {
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png, Scale = effective.Dpi / 96D, BackgroundColor = effective.Background,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png, Scale = effective.Dpi / 96D, BackgroundColor = effective.Background,
             PageSelector = OfficePageSelector.From(selected), MaxOutputs = selected.Length, MaxRasterPixels = effective.MaxPixelsPerPage,
             RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
         };

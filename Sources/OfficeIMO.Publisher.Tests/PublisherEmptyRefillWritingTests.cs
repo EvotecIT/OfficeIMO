@@ -72,8 +72,8 @@ public sealed class PublisherEmptyRefillWritingTests {
         Assert.Empty(run.Text);
         return new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, run.FontSize, run.Color, run.Bold, run.Italic,
             run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
-            run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) }, paragraph.Alignment, paragraph.LineHeight,
-            paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+            run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) }, paragraph.Alignment, paragraph.LineSpacing,
+            paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
     }
 
     private static string Fixture(bool cells) => PublisherNativeTests.Fixture("NativeComparison/"

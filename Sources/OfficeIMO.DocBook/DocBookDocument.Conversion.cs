@@ -36,7 +36,7 @@ public sealed partial class DocBookDocument {
             }
         }
         if (hasPreservedNonElementNodes) {
-            diagnostics.Add(new DocBookDiagnostic("DB105", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB105", OfficeDiagnosticSeverity.Warning,
                 "Comments and processing instructions remain native but are not represented by the shared document model."));
         }
         bool hasRootExtensionAttributes = false;
@@ -48,7 +48,7 @@ public sealed partial class DocBookDocument {
             }
         }
         if (hasRootExtensionAttributes) {
-            diagnostics.Add(new DocBookDiagnostic("DB106", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB106", OfficeDiagnosticSeverity.Warning,
                 "Root extension attributes remain native but are not represented by the shared document model.", "/" + RootElement.Name.LocalName));
         }
         bool hasSignificantRootText = false;
@@ -60,11 +60,11 @@ public sealed partial class DocBookDocument {
             }
         }
         if (hasSignificantRootText) {
-            diagnostics.Add(new DocBookDiagnostic("DB110", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB110", OfficeDiagnosticSeverity.Warning,
                 "Significant root text remains native but is not represented by the shared document model.", "/" + RootElement.Name.LocalName));
         }
         if (Profile == DocBookProfile.DocBook52 && (string?)RootElement.Attribute("version") != "5.2") {
-            diagnostics.Add(new DocBookDiagnostic("DB111", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB111", OfficeDiagnosticSeverity.Warning,
                 $"The source declares DocBook '{(string?)RootElement.Attribute("version") ?? "unspecified"}'; shared-model reconstruction normalizes it to the exact 5.2 writer profile.",
                 "/" + RootElement.Name.LocalName + "/@version"));
         }
@@ -76,7 +76,7 @@ public sealed partial class DocBookDocument {
               !string.IsNullOrWhiteSpace(documentType.InternalSubset)
             : documentType != null;
         if (documentTypeIsNormalized) {
-            diagnostics.Add(new DocBookDiagnostic("DB107", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB107", OfficeDiagnosticSeverity.Warning,
                 "The source document type differs from the exact writer profile; shared-model reconstruction normalizes it."));
         }
 
@@ -104,7 +104,7 @@ public sealed partial class DocBookDocument {
             int? tableIndex = kind == DocBookNodeKind.Table && tableIndexes.TryGetValue(element, out int projectedTableIndex)
                 ? projectedTableIndex : (int?)null;
             if (kind == DocBookNodeKind.Unknown) {
-                diagnostics.Add(new DocBookDiagnostic("DB100", DocBookDiagnosticSeverity.Info,
+                diagnostics.Add(new DocBookDiagnostic("DB100", OfficeDiagnosticSeverity.Information,
                     $"Extension element '{element.Name}' was represented as a generic shared-model node.", path));
             }
             if (element.Name.Namespace == Namespace &&
@@ -114,7 +114,7 @@ public sealed partial class DocBookDocument {
                     (element.Name.LocalName == "ulink" || element.Name.LocalName == "articleinfo" || element.Name.LocalName == "bookinfo" ||
                      element.Name.LocalName == "sectioninfo")) ||
                  (Profile == DocBookProfile.DocBook45 && element.Name.LocalName == "info"))) {
-                diagnostics.Add(new DocBookDiagnostic("DB115", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB115", OfficeDiagnosticSeverity.Warning,
                     $"Native element '{element.Name.LocalName}' is canonicalized by shared-model reconstruction.", path));
             }
             if (kind == DocBookNodeKind.Link || kind == DocBookNodeKind.CrossReference) {
@@ -142,7 +142,7 @@ public sealed partial class DocBookDocument {
                     string? alternateText = alternateTextElement == null ? null : textBudget.GetElementValue(alternateTextElement, path);
                     string? fileName = GetReferenceFileName(fileReference!);
                     string? extension = GetReferenceExtension(fileName);
-                    string mediaType = OfficeImageInfo.GetMimeTypeFromExtension(extension);
+                    string mediaType = OfficeImageInfo.GetContentTypeFromExtension(extension);
                     assets.Add(new OfficeDocumentModelAsset {
                         Id = "docbook-image-" + nodeIndex,
                         Kind = "image",
@@ -464,19 +464,19 @@ public sealed partial class DocBookDocument {
             string? title = tableTitleElement == null ? null : textBudget.GetElementValue(tableTitleElement, string.Empty);
             string tableHeadingPath = BuildTableHeadingPath(tableElement, title);
             if (flattenedCalsLayout) {
-                diagnostics.Add(new DocBookDiagnostic("DB112", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB112", OfficeDiagnosticSeverity.Warning,
                     "CALS groups, spans, or multi-row headers were flattened in the shared table projection; the recursive structure retains the native markup.", tableHeadingPath));
             }
             if (flattenedFooterRows) {
-                diagnostics.Add(new DocBookDiagnostic("DB119", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB119", OfficeDiagnosticSeverity.Warning,
                     "CALS footer rows were flattened into shared body rows; the recursive structure retains the native tfoot markup.", tableHeadingPath));
             }
             if (nestedEntryTableEncountered) {
-                diagnostics.Add(new DocBookDiagnostic("DB121", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB121", OfficeDiagnosticSeverity.Warning,
                     "Nested CALS entrytbl rows were omitted from the outer shared table projection; the recursive structure retains the nested table markup.", tableHeadingPath));
             }
             if (projectionTruncated) {
-                diagnostics.Add(new DocBookDiagnostic("DB113", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB113", OfficeDiagnosticSeverity.Warning,
                     "CALS geometry exceeded the configured shared table projection limits; the recursive structure retains the native markup.", tableHeadingPath));
             }
             int tableIndex = tables.Count;
@@ -637,19 +637,19 @@ public sealed partial class DocBookDocument {
         bool requalifySourceVocabulary = sourceProfile != null && sourceProfileIsSupported && selectedProfile != inferredProfile;
         DocBookDocument document = selectedKind == DocBookDocumentKind.Article ? CreateArticle(selectedProfile) : CreateBook(selectedProfile);
         if (!sourceKindIsSupported) {
-            diagnostics.Add(new DocBookDiagnostic("DB114", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB114", OfficeDiagnosticSeverity.Warning,
                 $"The unsupported source DocBook kind '{sourceKind}' was normalized to '{selectedKind.ToString().ToLowerInvariant()}'."));
         }
         if (!sourceProfileIsSupported) {
-            diagnostics.Add(new DocBookDiagnostic("DB114", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB114", OfficeDiagnosticSeverity.Warning,
                 $"The unsupported source DocBook profile '{sourceProfile}' was normalized to '{(selectedProfile == DocBookProfile.DocBook45 ? "4.5" : "5.2")}'."));
         }
         if (kind.HasValue && sourceKind != null && selectedKind != inferredKind) {
-            diagnostics.Add(new DocBookDiagnostic("DB108", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB108", OfficeDiagnosticSeverity.Warning,
                 $"The source root kind '{sourceKind}' was changed to '{selectedKind.ToString().ToLowerInvariant()}' by the requested conversion."));
         }
         if (profile.HasValue && sourceProfile != null && selectedProfile != inferredProfile) {
-            diagnostics.Add(new DocBookDiagnostic("DB109", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB109", OfficeDiagnosticSeverity.Warning,
                 $"The source profile '{sourceProfile}' was changed to '{(selectedProfile == DocBookProfile.DocBook45 ? "4.5" : "5.2")}' by the requested conversion."));
         }
 
@@ -675,7 +675,7 @@ public sealed partial class DocBookDocument {
                         if (source.Children.Count == 0 && !string.IsNullOrEmpty(source.Text)) {
                             target.AddParagraph(source.Text);
                         }
-                        diagnostics.Add(new DocBookDiagnostic("DB126", DocBookDiagnosticSeverity.Warning,
+                        diagnostics.Add(new DocBookDiagnostic("DB126", OfficeDiagnosticSeverity.Warning,
                             $"Book component '{extensionName.LocalName}' was represented as a section in the article target.",
                             source.Location?.HeadingPath));
                     } else {
@@ -688,7 +688,7 @@ public sealed partial class DocBookDocument {
                     }
                 } catch (Exception) {
                     target = parent.Add(DocBookNodeKind.Paragraph, source.Text);
-                    diagnostics.Add(new DocBookDiagnostic("DB104", DocBookDiagnosticSeverity.Warning,
+                    diagnostics.Add(new DocBookDiagnostic("DB104", OfficeDiagnosticSeverity.Warning,
                         $"Extension node name '{expandedName}' could not be reconstructed and was represented as a paragraph.", source.Location.HeadingPath));
                 }
             } else if (string.Equals(source.Kind, "informal-table", StringComparison.OrdinalIgnoreCase)) {
@@ -712,7 +712,7 @@ public sealed partial class DocBookDocument {
                     } else if (nodeKind == DocBookNodeKind.IndexTerm) {
                         target.AddRaw("primary", source.Text);
                     } else {
-                        diagnostics.Add(new DocBookDiagnostic("DB116", DocBookDiagnosticSeverity.Warning,
+                        diagnostics.Add(new DocBookDiagnostic("DB116", OfficeDiagnosticSeverity.Warning,
                             $"Text on shared container node '{source.Kind}' could not be represented by the selected DocBook profile.",
                             source.Location.HeadingPath));
                     }
@@ -720,11 +720,11 @@ public sealed partial class DocBookDocument {
             } else {
                 target = parent.Add(DocBookNodeKind.Paragraph, source.Text);
                 target.SetAttribute("role", "officeimo-" + SanitizeRole(source.Kind));
-                diagnostics.Add(new DocBookDiagnostic("DB101", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB101", OfficeDiagnosticSeverity.Warning,
                     $"Shared node kind '{source.Kind}' was represented as a role-qualified paragraph.", source.Location.HeadingPath));
             }
             if (replaceChildrenWithPrimaryText || replaceRepresentedPrimaryChild) {
-                diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                     $"Primary text on shared node '{source.Kind}' differed from its recursive child projection; the primary text took precedence and the stale child projection was omitted.",
                     source.Location?.HeadingPath));
             }
@@ -747,7 +747,7 @@ public sealed partial class DocBookDocument {
                     }
                     target.SetAttribute(attributeName, attribute.Value);
                 } catch (Exception exception) when (exception is ArgumentException || exception is System.Xml.XmlException) {
-                    diagnostics.Add(new DocBookDiagnostic("DB102", DocBookDiagnosticSeverity.Warning,
+                    diagnostics.Add(new DocBookDiagnostic("DB102", OfficeDiagnosticSeverity.Warning,
                         $"Attribute name '{attribute.Key}' could not be represented.", source.Location?.HeadingPath));
                 }
             }
@@ -765,7 +765,7 @@ public sealed partial class DocBookDocument {
 
         bool AddFlatTable(OfficeDocumentModelTable source) {
             if (source.Rows.Count == 0 || source.Rows.Any(row => row.Count == 0)) {
-                diagnostics.Add(new DocBookDiagnostic("DB126", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB126", OfficeDiagnosticSeverity.Warning,
                     "The shared flat table was omitted because CALS requires at least one body row and one entry in every row.",
                     source.Location?.HeadingPath));
                 return false;
@@ -787,11 +787,11 @@ public sealed partial class DocBookDocument {
                 foreach (string cell in sourceRow) row.Add(DocBookNodeKind.Entry, cell);
             }
             if (source.Truncated || source.TotalRowCount > source.Rows.Count) {
-                diagnostics.Add(new DocBookDiagnostic("DB117", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB117", OfficeDiagnosticSeverity.Warning,
                     "The shared flat table was already truncated; only its available rows were emitted.", source.Title));
             }
             if (source.Summary != null) {
-                diagnostics.Add(new DocBookDiagnostic("DB124", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB124", OfficeDiagnosticSeverity.Warning,
                     "Shared table summary metadata cannot be represented by the bounded DocBook table profile and was omitted.",
                     source.Location?.HeadingPath));
             }
@@ -809,7 +809,7 @@ public sealed partial class DocBookDocument {
                     reference = sourceReferenceWasEdited ? source.SourceObjectId : fileNameWasEdited ? source.FileName : originalReference;
                     if (sourceReferenceWasEdited && fileNameWasEdited &&
                         !string.Equals(source.FileName, GetReferenceFileNameFromReference(source.SourceObjectId!), StringComparison.Ordinal)) {
-                        diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+                        diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                             $"Shared asset '{source.Id}' contains conflicting SourceObjectId and FileName edits; SourceObjectId took precedence.",
                             source.Location?.HeadingPath));
                     }
@@ -820,12 +820,12 @@ public sealed partial class DocBookDocument {
                 }
             }
             if (!string.Equals(source.Kind, "image", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(reference)) {
-                diagnostics.Add(new DocBookDiagnostic("DB118", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB118", OfficeDiagnosticSeverity.Warning,
                     $"Shared asset '{source.Id}' could not be represented as a DocBook image reference.", source.Location?.HeadingPath));
                 return false;
             }
             if (HasUnsupportedAssetFields(source, reference!, originalReference)) {
-                diagnostics.Add(new DocBookDiagnostic("DB124", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB124", OfficeDiagnosticSeverity.Warning,
                     $"Shared asset '{source.Id}' contains payload, geometry, or media metadata that cannot be represented by a DocBook image reference and was omitted.",
                     source.Location?.HeadingPath));
             }
@@ -862,7 +862,7 @@ public sealed partial class DocBookDocument {
                 !string.IsNullOrWhiteSpace(source.Kind) &&
                     !string.Equals(source.Kind, "link", StringComparison.OrdinalIgnoreCase) && !crossReference;
             if (!represented || hasUnsupportedTarget) {
-                diagnostics.Add(new DocBookDiagnostic("DB120", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB120", OfficeDiagnosticSeverity.Warning,
                     represented
                         ? $"Shared link '{source.Id}' was emitted, but one or more additional target or geometry fields could not be represented in DocBook."
                         : $"Shared link '{source.Id}' had no DocBook-representable URI or named destination.",
@@ -892,7 +892,7 @@ public sealed partial class DocBookDocument {
             foreach (OfficeDocumentModelNode node in model.Structure) Add(node, document.Root);
             if (documentTitleNode == null || sourceTitleWins) document.Title = model.Source.Title;
             if (titleConflict) {
-                diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                     sourceTitleWins
                         ? "Shared Source.Title differed from its unchanged recursive title projection; the edited Source title took precedence."
                         : "Shared Source.Title and recursive document title contain conflicting values; the recursive title took precedence."));
@@ -924,7 +924,7 @@ public sealed partial class DocBookDocument {
                 if (IsOrphanedProjectedLink(link, structureNodesById, isDocBookProjection)) continue;
                 if (TryGetDerivedLinkNode(link, structureNodesById, out OfficeDocumentModelNode? derivedLinkNode)) {
                     if (!LinkTargetMatches(derivedLinkNode!, link)) {
-                        diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+                        diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                             $"Recursive Structure and flat link '{link.Id}' contain conflicting targets; recursive Structure took precedence.",
                             link.Location?.HeadingPath));
                     }
@@ -943,7 +943,7 @@ public sealed partial class DocBookDocument {
             OfficeDocumentModelLink[] flatLinks = model.Links.Where(link =>
                 !IsOrphanedProjectedLink(link, structureNodesById, isDocBookProjection)).ToArray();
             if (flatBlocks.Length > 0 || flatTables.Length > 0 || flatAssets.Length > 0 || flatLinks.Length > 0) {
-                diagnostics.Add(new DocBookDiagnostic("DB103", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB103", OfficeDiagnosticSeverity.Warning,
                     "The shared model had no recursive Structure; flat Blocks, Tables, image Assets, and Links were processed as bounded common DocBook structures."));
             }
             foreach (OfficeDocumentModelBlock block in flatBlocks) document.AddParagraph(block.Text);
@@ -964,19 +964,19 @@ public sealed partial class DocBookDocument {
             AddUnsupportedChannelDiagnostic("visual", visual.SourceName ?? visual.Kind, visual.Location?.HeadingPath);
         }
         if (!string.IsNullOrEmpty(model.Markdown)) {
-            diagnostics.Add(new DocBookDiagnostic("DB124", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB124", OfficeDiagnosticSeverity.Warning,
                 "Shared Markdown content could not be represented by the bounded DocBook common-structure profile."));
         }
         if (!string.IsNullOrEmpty(model.Html)) {
-            diagnostics.Add(new DocBookDiagnostic("DB124", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB124", OfficeDiagnosticSeverity.Warning,
                 "Shared HTML content could not be represented by the bounded DocBook common-structure profile."));
         }
         if (!string.IsNullOrEmpty(model.Source.Subject)) {
-            diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                 "Shared Source.Subject metadata could not be represented by the bounded DocBook common-structure profile."));
         }
         if (!string.IsNullOrEmpty(model.Source.Keywords)) {
-            diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                 "Shared Source.Keywords metadata could not be represented by the bounded DocBook common-structure profile."));
         }
         var representedAuthors = new HashSet<string>(StringComparer.Ordinal);
@@ -997,7 +997,7 @@ public sealed partial class DocBookDocument {
             AddAuthor(resolvedDocumentAuthor!);
         }
         if (authorProjectionConflict) {
-            diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                 "Shared Source.Author, recursive author, and author metadata projections conflicted; the independently edited projection was selected when it could be identified, otherwise recursive author structure took precedence."));
         }
         foreach (OfficeDocumentModelMetadataEntry metadata in model.Metadata) {
@@ -1011,14 +1011,14 @@ public sealed partial class DocBookDocument {
                     if (metadata.Attributes.Count == 0) continue;
                 }
             }
-            diagnostics.Add(new DocBookDiagnostic("DB125", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB125", OfficeDiagnosticSeverity.Warning,
                 $"Shared metadata '{metadata.Category}/{metadata.Name}' could not be fully represented by the bounded DocBook common-structure profile."));
         }
         DocBookValidationResult reconstructedValidation = document.Validate(new DocBookValidationOptions {
             MaxDetailedDiagnosticsPerCode = options.MaxDetailedDiagnosticsPerCode
         });
         foreach (DocBookDiagnostic diagnostic in reconstructedValidation.Diagnostics.Where(item =>
-                     item.Severity == DocBookDiagnosticSeverity.Error)) {
+                     item.Severity == OfficeDiagnosticSeverity.Error)) {
             diagnostics.Add(diagnostic);
         }
         return (document, new DocBookConversionReport(diagnostics.ToArray()));
@@ -1080,11 +1080,11 @@ public sealed partial class DocBookDocument {
         }
 
         void AddSupplementaryDiagnostic(string channel, string identity, string? path) =>
-            diagnostics.Add(new DocBookDiagnostic("DB122", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB122", OfficeDiagnosticSeverity.Warning,
                 $"Supplementary shared {channel} '{identity}' was appended at the document root because it was not represented by recursive Structure.", path));
 
         void AddUnsupportedChannelDiagnostic(string channel, string identity, string? path) =>
-            diagnostics.Add(new DocBookDiagnostic("DB124", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB124", OfficeDiagnosticSeverity.Warning,
                 $"Shared {channel} '{identity}' could not be represented by the bounded DocBook common-structure profile.", path));
 
         static OfficeDocumentModelNode? FindDocumentTitleNode(IReadOnlyList<OfficeDocumentModelNode> nodes) {

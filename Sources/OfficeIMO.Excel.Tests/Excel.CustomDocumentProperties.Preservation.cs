@@ -39,9 +39,9 @@ public partial class Excel {
 
         input.Position = 0;
         using var document = ExcelDocument.Load(input);
-        ExcelCustomProperty text = document.CustomProperties["LegacyText"];
-        ExcelCustomProperty number = document.CustomProperties["ExactDecimal"];
-        ExcelCustomProperty opaque = document.CustomProperties["Opaque"];
+        OfficeCustomProperty text = document.CustomProperties["LegacyText"];
+        OfficeCustomProperty number = document.CustomProperties["ExactDecimal"];
+        OfficeCustomProperty opaque = document.CustomProperties["Opaque"];
         Assert.Equal("café", text.Text);
         Assert.Equal(1234567890.1234567890123456789M, number.Value);
         Assert.Equal(42, document.CustomProperties["Integer"].NumberInteger);
@@ -50,13 +50,13 @@ public partial class Excel {
         Assert.True(document.CustomProperties["Reviewed"].Bool);
         Assert.False(document.CustomProperties.ContainsKey("Malformed"));
         document["Data"].Cell(1, 1).Value("After");
-        document.SetCustomDocumentProperty("Added", true);
+        document.CustomProperties.Set("Added", new OfficeCustomProperty(true));
         var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
         using var first = new MemoryStream();
         document.Save(first, options);
         if (!standardWriter) Assert.Empty(document.DeferredPackageOpenings);
-        Assert.Same(text, document.CustomProperties["LegacyText"]);
-        Assert.Same(opaque, document.CustomProperties["Opaque"]);
+        Assert.Equal(text, document.CustomProperties["LegacyText"]);
+        Assert.Equal(opaque, document.CustomProperties["Opaque"]);
 
         XNamespace cp = "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties";
         XNamespace vt = "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes";
@@ -83,12 +83,11 @@ public partial class Excel {
             Assert.Equal(properties.Count, properties.Values.Select(p => (string?)p.Attribute("pid")).Distinct().Count());
         }
 
-        text.Value = "Revised";
-        number.Value = 12.3400M;
-        opaque.Value = false;
-        opaque.PropertyType = ExcelCustomPropertyType.YesNo;
-        document.SetCustomDocumentProperty("Short", 8);
-        Assert.True(document.RemoveCustomDocumentProperty("Integer"));
+        document.CustomProperties.Set("LegacyText", new OfficeCustomProperty("Revised"));
+        document.CustomProperties.Set("ExactDecimal", new OfficeCustomProperty(12.34));
+        document.CustomProperties.Set("Opaque", new OfficeCustomProperty(false));
+        document.CustomProperties.Set("Short", new OfficeCustomProperty(8));
+        Assert.True(document.CustomProperties.Remove("Integer"));
         using var second = new MemoryStream();
         document.Save(second, options);
         using (var package = SpreadsheetDocument.Open(new MemoryStream(second.ToArray()), false)) {
@@ -98,7 +97,7 @@ public partial class Excel {
             Assert.Null(properties["LegacyText"].Element(vt + "lpstr"));
             Assert.Equal("NativeLink", (string?)properties["LegacyText"].Attribute("linkTarget"));
             Assert.Equal("12", (string?)properties["LegacyText"].Attribute("pid"));
-            Assert.Equal("12.3400", (string?)properties["ExactDecimal"].Element(vt + "decimal"));
+            Assert.Equal("12.34", (string?)properties["ExactDecimal"].Element(vt + "r8"));
             Assert.Equal("false", (string?)properties["Opaque"].Element(vt + "bool"));
             Assert.Null(properties["Opaque"].Element(vt + "vector"));
             Assert.Equal("opaque", (string?)properties["Opaque"].Attribute(metadata + "marker"));

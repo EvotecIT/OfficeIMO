@@ -3,6 +3,10 @@ namespace OfficeIMO.Drawing;
 /// <summary>
 /// Text insets applied inside an Office drawing text frame before layout.
 /// </summary>
+/// <remarks>
+/// This is a renderer primitive. Its numbers are unit-free values in the drawing's local path space, which the owning
+/// <see cref="OfficeDrawing"/> maps to output; document models use <see cref="OfficeLength"/> instead.
+/// </remarks>
 public readonly struct OfficeTextPadding {
     /// <summary>Creates text-frame padding in drawing units.</summary>
     public OfficeTextPadding(double left, double top, double right, double bottom) {

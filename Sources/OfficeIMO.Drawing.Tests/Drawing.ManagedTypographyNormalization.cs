@@ -230,7 +230,7 @@ public sealed class DrawingManagedTypographyNormalizationTests {
     private static OfficeTextShapingResult ShapeArabic(string source, byte[] data, IOfficeFontProgram font,
         OfficeTextFeatureSettings features) => Assert.IsType<OfficeTextShapingResult>(OfficeManagedTextShapingProvider.Instance.ShapeText(
             new OfficeTextShapingRequest(source, "Arabic AMTRA", data, false, font.UnitsPerEm,
-                OfficeTextDirection.RightToLeft, "ar", features)));
+                OfficeTextDirection.RightToLeft, "ar", featureSettings: features)));
 
     private static void AssertExactLogicalCoverage(string source, OfficeTextShapingResult shaped) {
         var covered = new bool[source.Length];

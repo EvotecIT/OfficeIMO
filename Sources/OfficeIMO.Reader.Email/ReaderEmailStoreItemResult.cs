@@ -40,5 +40,5 @@ public sealed class ReaderEmailStoreItemResult {
     public IReadOnlyList<EmailDiagnostic> Diagnostics { get; }
     /// <summary>Whether this item produced Reader chunks without an item-scoped error diagnostic.</summary>
     public bool Succeeded => Chunks.Count > 0 &&
-        !ItemDiagnostics.Any(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        !ItemDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 }

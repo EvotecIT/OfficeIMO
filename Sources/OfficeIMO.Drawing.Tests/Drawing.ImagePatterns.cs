@@ -111,7 +111,7 @@ public partial class DrawingTests {
             new OfficeImagePlacement(tileX, 17D, 8D, 4D), repeatX, repeatY, 12D, 6D);
         var drawing = new OfficeDrawing(64D, 40D).AddImagePattern(OfficePngWriter.Encode(source), "image/png", layout);
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing, 1D, OfficeSvgSizeUnit.Pixel);
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? restored, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? restored, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeRasterImage expected = OfficeDrawingRasterRenderer.Render(drawing);
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(restored!);

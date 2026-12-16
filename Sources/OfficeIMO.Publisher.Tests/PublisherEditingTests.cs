@@ -14,7 +14,7 @@ public sealed class PublisherEditingTests {
         PublisherTextStory oldStory = Assert.Single(document.TextStories);
         PublisherTextFrame oldFrame = Assert.Single(document.Pages[0].TextFrames);
         var edited = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("Edited publication", 18, OfficeColor.FromRgb(180, 20, 30), bold: true, fontFamily: "Arial")
+            new OfficeRichTextRun("Edited publication", OfficeLength.Points(18), OfficeColor.FromRgb(180, 20, 30), bold: true, fontFamily: "Arial")
         });
         document.ReplaceStoryParagraphs(oldStory.Id, new[] { edited });
         document.SetTextFrameBounds(oldFrame.Id, OfficeLength.Points(90), OfficeLength.Points(108), OfficeLength.Points(300), OfficeLength.Points(96));
@@ -28,7 +28,7 @@ public sealed class PublisherEditingTests {
         Assert.Equal(90, frame.X, 6); Assert.Equal(108, frame.Y, 6); Assert.Equal(300, frame.Width, 6); Assert.Equal(96, frame.Height, 6);
         OfficeDrawingRichText paint = Assert.Single(PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingRichText>());
         OfficeRichTextRun run = Assert.Single(Assert.Single(paint.Paragraphs).Runs);
-        Assert.True(run.Bold); Assert.Equal(18, run.FontSize); Assert.Equal(OfficeColor.FromRgb(180, 20, 30), run.Color);
+        Assert.True(run.Bold); Assert.Equal(18, run.FontSize.ToPoints()); Assert.Equal(OfficeColor.FromRgb(180, 20, 30), run.Color);
         Assert.Contains("Edited publication", document.ToSvg());
         using PdfDocument editedPdf = PublisherNativeTests.ExportAndReloadPdf(document);
         Assert.Contains("Edited publication", editedPdf.ExtractText());
@@ -142,13 +142,12 @@ public sealed class PublisherEditingTests {
     [InlineData("null-character")]
     [InlineData("control-marker")]
     [InlineData("nonpositive-font-size")]
-    [InlineData("nonfinite-font-size")]
     public void Edited_labels_reject_invalid_text_and_font_sizes_atomically(string scenario) {
         PublisherDocument document = Load("Text");
         string marker = scenario switch { "invalid-utf16" => "\uD800", "null-character" => "\0", "control-marker" => "\u0001", _ => "•" };
-        double size = scenario switch { "nonpositive-font-size" => 0, "nonfinite-font-size" => double.NaN, _ => 12 };
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(marker, size, OfficeColor.Black), 0);
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 12, OfficeColor.Black) }, label);
+        double size = scenario == "nonpositive-font-size" ? 0 : 12;
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(marker, OfficeLength.Points(size), OfficeColor.Black), 0);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", OfficeLength.Points(12), OfficeColor.Black) }, label);
         var stories = document.TextStories; var pages = document.Pages;
         Assert.Throws<ArgumentException>(() => document.ReplaceStoryParagraphs(stories[0].Id, new[] { paragraph }));
         Assert.Same(stories, document.TextStories); Assert.Same(pages, document.Pages);
@@ -161,8 +160,8 @@ public sealed class PublisherEditingTests {
         PublisherDocument document = Load("Text");
         int count = budget == "characters" ? 25 : 1366;
         string marker = budget == "characters" ? new string('x', 4000) : "•";
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(marker, 12, OfficeColor.Black), 0);
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("b", 12, OfficeColor.Black) }, label);
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(marker, OfficeLength.Points(12), OfficeColor.Black), 0);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("b", OfficeLength.Points(12), OfficeColor.Black) }, label);
         var stories = document.TextStories; var pages = document.Pages;
         Assert.Throws<ArgumentException>(() => document.ReplaceStoryParagraphs(stories[0].Id, Enumerable.Repeat(paragraph, count).ToArray()));
         Assert.Same(stories, document.TextStories); Assert.Same(pages, document.Pages);
@@ -178,8 +177,8 @@ public sealed class PublisherEditingTests {
         // projection accounting cannot replace this source admission check.
         foreach (PublisherTextFrame frame in document.Pages.SelectMany(page => page.TextFrames).ToArray())
             document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X), OfficeLength.Points(frame.Y), OfficeLength.Points(1), OfficeLength.Points(1));
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(new string('x', 4000), 12, OfficeColor.Black), 0);
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 12, OfficeColor.Black) }, label);
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(new string('x', 4000), OfficeLength.Points(12), OfficeColor.Black), 0);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", OfficeLength.Points(12), OfficeColor.Black) }, label);
         var replacement = new[] { paragraph, paragraph };
         document.ReplaceStoryParagraphs(ids[0], replacement);
         var stories = document.TextStories; var pages = document.Pages;
@@ -191,8 +190,8 @@ public sealed class PublisherEditingTests {
     public void Projection_budget_failure_from_labels_leaves_previous_state_usable() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"),
             new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 200 } });
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(new string('x', 100), 1, OfficeColor.Black), 0);
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 12, OfficeColor.Black) }, label);
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun(new string('x', 100), OfficeLength.Points(1), OfficeColor.Black), 0);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", OfficeLength.Points(12), OfficeColor.Black) }, label);
         var stories = document.TextStories; var pages = document.Pages; string svg = document.ToSvg();
         PublisherLimitAssert.Throws("MaxTextCharacters", () => document.ReplaceStoryParagraphs(stories[0].Id, new[] { paragraph }));
         Assert.Same(stories, document.TextStories); Assert.Same(pages, document.Pages);
@@ -200,7 +199,7 @@ public sealed class PublisherEditingTests {
     }
 
     private static PublisherDocument Load(string name) => PublisherDocument.Load(PublisherNativeTests.Fixture(Path.Combine("NativeComparison", name, "native-" + name.ToLowerInvariant() + ".pub")));
-    private static OfficeRichTextParagraph[] Paragraphs(string text) => new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 12, OfficeColor.Black, fontFamily: "Arial") }) };
+    private static OfficeRichTextParagraph[] Paragraphs(string text) => new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial") }) };
     private static PublisherTextFrame[] Frames(PublisherDocument document, uint story) => document.Pages.SelectMany(page => page.TextFrames).Where(frame => frame.StoryId == story).OrderBy(frame => frame.Order).ToArray();
     private static void AssertRanges(PublisherDocument document, uint id) {
         PublisherTextFrame[] frames = Frames(document, id);

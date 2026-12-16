@@ -151,10 +151,10 @@ internal static partial class PdfWriter {
     }
 
     private static void AddWordUnderlines(
-        System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)> underlines,
+        System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)> underlines,
         RichSeg segment, PdfTextShowCommand command, PdfCreateOptions options, double x, double y, global::OfficeIMO.OfficeColor color) =>
         VisitRichWordDecorationAdvances(segment, command, options,
-            (start, end) => underlines.Add((x + start, x + end, y, color, OfficeIMO.Drawing.OfficeTextDecorationStyle.Single)));
+            (start, end) => underlines.Add((x + start, x + end, y, color, OfficeIMO.OfficeTextDecorationStyle.Single)));
 
     private static void AppendInGroup(Action<Action> group, StringBuilder sb, string paint) => group(() => sb.Append(paint));
 
@@ -177,8 +177,8 @@ internal static partial class PdfWriter {
         fontPage ??= structurePage;
         double widthContent = opts.PageWidth.ToPoints() - opts.MarginLeft.ToPoints() - opts.MarginRight.ToPoints();
         double widthUsed = widthOverride ?? widthContent;
-        System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)>? underlines = null;
-        System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)>? strikes = null;
+        System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>? underlines = null;
+        System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>? strikes = null;
         System.Collections.Generic.List<(double X, double Y, double Width, double Height, global::OfficeIMO.OfficeColor Color)>? backgrounds = null;
 
         // Static, with the list passed by reference, so the paragraph allocates no closure for it.
@@ -435,10 +435,10 @@ internal static partial class PdfWriter {
                         content.TextMatrix(lineXOrigin + xCursor, lineY);
                     }
                     leadingGapStartX = xCursor;
-                    if (s.LeadingUnderlineStyle != OfficeIMO.Drawing.OfficeTextDecorationStyle.None && s.LeadingTabLeader == PdfTabLeaderStyle.None && s.LeadingSpaceIsExpandable) {
+                    if (s.LeadingUnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None && s.LeadingTabLeader == PdfTabLeaderStyle.None && s.LeadingSpaceIsExpandable) {
                         global::OfficeIMO.OfficeColor underlineColor = s.LeadingDecorationColor ?? block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black;
                         double underlineY = lineY + s.LeadingDecorationTextRise - s.LeadingDecorationFontSize * 0.15;
-                        (underlines ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)>())
+                        (underlines ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>())
                             .Add((lineXOrigin + xCursor, lineXOrigin + xCursor + gap, underlineY, underlineColor, s.LeadingUnderlineStyle));
                     }
 
@@ -629,8 +629,8 @@ internal static partial class PdfWriter {
                 if (s.Underline) {
                     var ulColor = (s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor) ?? global::OfficeIMO.OfficeColor.Black;
                     double yLine = baselineY - runFontSize * 0.15;
-                    underlines ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)>();
-                    if (s.UnderlineStyle == OfficeIMO.Drawing.OfficeTextDecorationStyle.Words) {
+                    underlines ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>();
+                    if (s.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
                         AddWordUnderlines(underlines, s, textCommand, opts, lineXOrigin + segmentStartX, yLine, ulColor);
                     } else {
                         underlines.Add((lineXOrigin + segmentStartX, lineXOrigin + segmentStartX + wSeg, yLine, ulColor, s.UnderlineStyle));
@@ -639,7 +639,7 @@ internal static partial class PdfWriter {
                 if (s.Strike) {
                     var stColor = (s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor) ?? global::OfficeIMO.OfficeColor.Black;
                     double yLine = baselineY + runFontSize * 0.32;
-                    (strikes ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.Drawing.OfficeTextDecorationStyle Style)>())
+                    (strikes ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>())
                         .Add((lineXOrigin + segmentStartX, lineXOrigin + segmentStartX + wSeg, yLine, stColor, s.StrikeStyle));
                 }
                 if (hasLinkTarget) {

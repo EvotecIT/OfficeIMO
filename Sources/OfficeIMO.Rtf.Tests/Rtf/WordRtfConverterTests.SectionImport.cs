@@ -76,11 +76,11 @@ public partial class WordRtfConverterTests {
         Assert.True(word.PageSetup.DifferentFirstPage);
         Assert.True(word.PageSetup.DifferentOddAndEvenPages);
         Assert.True(word.Settings.MirrorMargins);
-        Assert.NotNull(word.PageSetup.GetHeader(WordHeaderFooterType.Default));
-        Assert.NotNull(word.PageSetup.GetHeader(WordHeaderFooterType.First));
-        Assert.NotNull(word.PageSetup.GetHeader(WordHeaderFooterType.Even));
-        Assert.NotNull(word.PageSetup.GetFooter(WordHeaderFooterType.Default));
-        Assert.NotNull(word.PageSetup.GetFooter(WordHeaderFooterType.Even));
+        Assert.NotNull(word.PageSetup.GetHeader(OfficeHeaderFooterKind.Default));
+        Assert.NotNull(word.PageSetup.GetHeader(OfficeHeaderFooterKind.First));
+        Assert.NotNull(word.PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
+        Assert.NotNull(word.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
+        Assert.NotNull(word.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
         Assert.Equal("Header bold", string.Concat(word.PageSetup.Header.Paragraphs.Select(paragraph => paragraph.Text)));
         Assert.Equal("First header", string.Concat(word.PageSetup.FirstPageHeader.Paragraphs.Select(paragraph => paragraph.Text)));
         Assert.Equal("Even header", string.Concat(word.PageSetup.EvenPageHeader.Paragraphs.Select(paragraph => paragraph.Text)));

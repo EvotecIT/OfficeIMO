@@ -11,7 +11,7 @@ Adds content to a section footer.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeWordFooter [[-Content] <scriptblock>] [-Type <WordHeaderFooterType>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordFooter [[-Content] <scriptblock>] [-Type <OfficeHeaderFooterKind>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -64,7 +64,7 @@ Accept wildcard characters: False
 The footer kind (Default/First/Even).
 
 ```yaml
-Type: WordHeaderFooterType
+Type: OfficeHeaderFooterKind
 Parameter Sets: Default
 Aliases: None
 Possible values: Default, First, Even

@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork;
 
 /// <summary>One bounded-reader or semantic-projection diagnostic.</summary>
 public sealed class IWorkDiagnostic {
-    internal IWorkDiagnostic(IWorkDiagnosticSeverity severity, string code, string message,
+    internal IWorkDiagnostic(OfficeDiagnosticSeverity severity, string code, string message,
         string? entryPath = null, ulong? recordIdentifier = null,
         global::OfficeIMO.OfficeConversionLossKind? lossKind = null) {
         Severity = severity;
@@ -14,7 +14,7 @@ public sealed class IWorkDiagnostic {
     }
 
     /// <summary>Gets the diagnostic severity.</summary>
-    public IWorkDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Gets the stable diagnostic code.</summary>
     public string Code { get; }
     /// <summary>Gets the human-readable diagnostic message.</summary>
@@ -30,11 +30,11 @@ public sealed class IWorkDiagnostic {
     public override string ToString() => $"{Severity} {Code}: {Message}";
 
     private static global::OfficeIMO.OfficeConversionLossKind ClassifyLoss(
-        IWorkDiagnosticSeverity severity, string code) {
-        if (severity == IWorkDiagnosticSeverity.Information) {
+        OfficeDiagnosticSeverity severity, string code) {
+        if (severity == OfficeDiagnosticSeverity.Information) {
             return global::OfficeIMO.OfficeConversionLossKind.None;
         }
-        if (severity == IWorkDiagnosticSeverity.Error) {
+        if (severity == OfficeDiagnosticSeverity.Error) {
             return global::OfficeIMO.OfficeConversionLossKind.Failure;
         }
 

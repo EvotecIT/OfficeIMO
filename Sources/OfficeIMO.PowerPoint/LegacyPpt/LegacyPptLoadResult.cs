@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
 
         /// <summary>Gets whether import produced error diagnostics.</summary>
         public bool HasImportErrors => ProjectionException != null ||
-            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == PptDiagnosticSeverity.Error);
+            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         /// <summary>Gets whether projection is known to omit unsupported content.</summary>
         public bool HasConversionLoss => HasLoss;
@@ -62,7 +62,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     ProjectionException);
             }
             if (HasImportErrors) throw new InvalidOperationException("Legacy PPT import produced errors: "
-                + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == PptDiagnosticSeverity.Error)
+                + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                     .Take(8)));
             return this;
         }

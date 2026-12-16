@@ -72,7 +72,7 @@ public sealed class PublisherKerningProjectionTests {
     }
 
     private static OfficeRichTextParagraph Paragraph(OfficeRichTextParagraph source, OfficeRichTextRun[] runs) =>
-        new OfficeRichTextParagraph(runs, source.Alignment, source.LineHeight, source.Margins, source.Indent, source.LineHeightFactor)
+        new OfficeRichTextParagraph(runs, source.Alignment, source.LineSpacing, source.Margins, source.Indent)
             .WithTabStops(source.TabStops);
 
     private static OfficeRichTextRun Run(OfficeRichTextRun source, string text, double? threshold) =>

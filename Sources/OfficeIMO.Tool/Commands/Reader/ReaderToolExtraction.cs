@@ -41,8 +41,8 @@ internal sealed class ReaderToolExtraction {
             (document.OcrCandidates.Count > 0 || document.Diagnostics.Any(static diagnostic => diagnostic.Code == "ocr-needed"));
 
     private static bool IndicatesOmission(OfficeDocumentDiagnostic diagnostic) =>
-        diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Error ||
-        diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Warning &&
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error ||
+        diagnostic.Severity == OfficeDiagnosticSeverity.Warning &&
             (diagnostic.Category is OfficeDocumentDiagnosticCategory.Content or OfficeDocumentDiagnosticCategory.Limit ||
              diagnostic.Code is "parse-failed" or "read-failed");
 }

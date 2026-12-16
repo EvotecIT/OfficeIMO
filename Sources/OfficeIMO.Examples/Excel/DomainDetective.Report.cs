@@ -38,7 +38,7 @@ namespace OfficeIMO.Examples.Excel
                 // Document properties via fluent Info
                 {
                     doc.Properties.Title = "Domain Detective — Mail Classification";
-                    doc.Properties.Creator = "OfficeIMO";
+                    doc.Properties.Author = "OfficeIMO";
                     doc.Properties.LastModifiedBy = "OfficeIMO";
                     doc.ApplicationProperties.Company = "Evotec";
                     doc.ApplicationProperties.ApplicationName = "OfficeIMO.Excel";
@@ -238,7 +238,7 @@ namespace OfficeIMO.Examples.Excel
                 {
                     Console.WriteLine("[=] Verifying saved workbook properties and header/footer...");
                     Console.WriteLine("    Title   : " + (verify.Properties.Title ?? "<null>"));
-                    Console.WriteLine("    Author  : " + (verify.Properties.Creator ?? "<null>"));
+                    Console.WriteLine("    Author  : " + (verify.Properties.Author ?? "<null>"));
                     Console.WriteLine("    Company : " + (verify.ApplicationProperties.Company ?? "<null>"));
                     var summary = verify.Sheets.FirstOrDefault(s => string.Equals(s.Name, "Summary", System.StringComparison.Ordinal));
                     if (summary != null)

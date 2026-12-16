@@ -31,15 +31,15 @@ internal static class CandidateMultiParagraph {
     internal static OfficeRichTextParagraph[] Paragraphs() => new[] {
         new OfficeRichTextParagraph(new[] {
             Run("Multi-paragraph heading. ", 16, true), Run("Body follows below.", 12, false)
-        }, lineHeight: 22),
-        new OfficeRichTextParagraph(new[] { Run(string.Empty, 14, true) }, lineHeight: 20),
+        }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(22))),
+        new OfficeRichTextParagraph(new[] { Run(string.Empty, 14, true) }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(20))),
         new OfficeRichTextParagraph(new[] {
             Run("Final paragraph: ", 12, true),
             Run(string.Concat(Enumerable.Repeat(
                 "Complete ordinary stories retain every paragraph and all overflow text. ", 18)).TrimEnd(), 12, false)
-        }, lineHeight: 18)
+        }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)))
     };
 
     private static OfficeRichTextRun Run(string text, double size, bool bold) =>
-        new OfficeRichTextRun(text, size, OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033);
+        new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033);
 }

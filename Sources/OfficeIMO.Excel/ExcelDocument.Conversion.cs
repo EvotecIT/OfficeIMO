@@ -337,13 +337,13 @@ namespace OfficeIMO.Excel {
             }
 
             foreach (XlsbImportDiagnostic diagnostic in document.XlsbImportDiagnostics) {
-                bool representsLoss = diagnostic.Severity != XlsbImportDiagnosticSeverity.Information;
+                bool representsLoss = diagnostic.Severity != OfficeDiagnosticSeverity.Information;
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     diagnostic.Code,
                     representsLoss ? OfficeConversionDiagnosticCategory.DataLoss : OfficeConversionDiagnosticCategory.SourceFormat,
-                    diagnostic.Severity == XlsbImportDiagnosticSeverity.Error
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error
                         ? OfficeConversionDiagnosticSeverity.Error
-                        : diagnostic.Severity == XlsbImportDiagnosticSeverity.Warning
+                        : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                             ? OfficeConversionDiagnosticSeverity.Warning
                             : OfficeConversionDiagnosticSeverity.Information,
                     diagnostic.Message,

@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Word {
 
             using var document = WordDocument.Create(filePath);
             document.Properties.Title = "Fixed image example";
-            document.Properties.Creator = "example";
+            document.Properties.Author = "example";
 
             var paragraph1 = document.AddParagraph("First Paragraph");
 

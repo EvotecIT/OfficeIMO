@@ -98,7 +98,7 @@ public sealed class Fa3InvoiceReadResult {
     /// <summary>Converts common fields only when no observed business data or national semantics would be discarded.</summary>
     public byte[] WriteCommonInvoice(InvoiceXmlOptions target) {
         ArgumentNullException.ThrowIfNull(target);
-        if (UnmappedData.Count != 0 || CommonMappingDiagnostics.Any(item => item.Severity == InvoiceDiagnosticSeverity.Error))
+        if (UnmappedData.Count != 0 || CommonMappingDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException("FA(3) conversion is blocked by unmapped data or national semantics. Inspect both diagnostic collections.");
         return InvoiceSerializer.Write(Invoice, target);
     }

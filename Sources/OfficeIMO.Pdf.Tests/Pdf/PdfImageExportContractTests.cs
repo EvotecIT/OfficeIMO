@@ -18,7 +18,7 @@ public sealed class PdfImageExportContractTests {
         OfficeImageExportResult result = document.Pages[0].ToImage(new PdfImageExportOptions { Format = format });
 
         Assert.Equal(format, result.Format);
-        Assert.Equal(format.GetMimeType(), OfficeImageReader.Identify(result.Bytes).MimeType);
+        Assert.Equal(format.GetContentType(), OfficeImageReader.Identify(result.Bytes).ContentType);
         Assert.True(result.Width > 0);
         Assert.True(result.Height > 0);
         Assert.NotEmpty(result.Bytes);
@@ -116,7 +116,7 @@ public sealed class PdfImageExportContractTests {
         Assert.True(Math.Max(result.Width, result.Height) <= 96);
         Assert.InRange(result.DpiX, 1D, 287D);
         Assert.Equal(result.DpiX, result.DpiY);
-        Assert.Equal("image/jpeg", OfficeImageReader.Identify(result.Bytes).MimeType);
+        Assert.Equal("image/jpeg", OfficeImageReader.Identify(result.Bytes).ContentType);
     }
 
     [Fact]
@@ -191,8 +191,8 @@ public sealed class PdfImageExportContractTests {
         byte[] png = Assert.Single(document.ToImages()).Bytes;
 
         Assert.Equal(OfficeImageExportFormat.Webp, direct.Format);
-        Assert.Equal("image/webp", OfficeImageReader.Identify(direct.Bytes).MimeType);
-        Assert.Equal("image/png", OfficeImageReader.Identify(png).MimeType);
+        Assert.Equal("image/webp", OfficeImageReader.Identify(direct.Bytes).ContentType);
+        Assert.Equal("image/png", OfficeImageReader.Identify(png).ContentType);
     }
 
     [Fact]
@@ -268,11 +268,11 @@ public sealed class PdfImageExportContractTests {
         OfficeImageExportResult result = Assert.Single(conversion
             .CreateImageExportOperation().Export());
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(
+        OfficeDiagnostic diagnostic = Assert.Single(
             result.Diagnostics,
             item => item.Code == "MARKDOWN_APPROXIMATION");
-        Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-        Assert.Equal("table 1", diagnostic.Source);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal("table 1", diagnostic.Location);
     }
 
     [Fact]
@@ -280,16 +280,14 @@ public sealed class PdfImageExportContractTests {
         PdfReadDocument document = PdfReadDocument.Open(
             BuildSinglePagePdf("1 2 FuturePaint"));
         var options = new PdfImageExportOptions {
-            Policy = new OfficeImageExportPolicy {
-                RequireNoOmissions = true
-            }
+            LossPolicy = OfficeLossPolicy.Fail
         };
 
-        OfficeImageExportPolicyException exception = Assert.Throws<OfficeImageExportPolicyException>(
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
             () => document.Pages[0].ToImage(options));
 
         Assert.Contains(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             diagnostic =>
                 diagnostic.Code == "render.operator.unsupported" &&
                 diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -321,7 +319,7 @@ public sealed class PdfImageExportContractTests {
             Assert.Equal(OfficeImageExportFormat.Svg, result.Format);
             Assert.Equal(image.Width, result.Width);
             Assert.Equal(image.Height, result.Height);
-            Assert.Equal("image/svg+xml", image.MimeType);
+            Assert.Equal("image/svg+xml", image.ContentType);
             Assert.InRange(image.Width, 1, 160);
             Assert.InRange(image.Height, 1, 160);
         });
@@ -335,7 +333,7 @@ public sealed class PdfImageExportContractTests {
             var options = new PdfImageExportOptions { Format = OfficeImageExportFormat.Webp };
             OfficeIMO.OfficeConversionReport report = await document.SaveAsImagesAsync(directory, options);
             string path = Assert.Single(Directory.GetFiles(directory));
-            Assert.Equal("image/webp", OfficeImageReader.Identify(File.ReadAllBytes(path)).MimeType);
+            Assert.Equal("image/webp", OfficeImageReader.Identify(File.ReadAllBytes(path)).ContentType);
             Assert.Equal(1, report.ItemsWritten);
             Assert.Equal(Path.GetFullPath(directory), report.OutputPath);
             PdfImageExportOptions failOnConflict = options.Clone();

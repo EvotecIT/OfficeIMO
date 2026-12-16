@@ -18,7 +18,7 @@ public sealed class DrawingSvgShrinkingRadialTests {
             : "fx='.3' fy='.5' fr='.25' cx='.7' cy='.5' r='" + endRadius.ToString(System.Globalization.CultureInfo.InvariantCulture) + "'";
         string geometry = path ? "<path d='M0,0H100V100H0Z' fill='url(#g)'/>" : "<rect width='100' height='100' fill='url(#g)'/>";
         var bytes = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><defs><radialGradient id='g' " + coordinates + "><stop offset='0' stop-color='red'/><stop offset='1' stop-color='blue'/></radialGradient></defs>" + geometry + "</svg>");
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out var drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out var drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         var image = OfficeDrawingRasterRenderer.Render(drawing!);
         Assert.Equal(0, image.GetPixel(95, 5).A);
@@ -28,7 +28,7 @@ public sealed class DrawingSvgShrinkingRadialTests {
         int blue = endRadius == 0 ? 139 : 165;
         Assert.InRange(image.GetPixel(40, 50).B, blue - 1, blue + 1);
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing!, 1, OfficeSvgSizeUnit.Pixel);
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var reopened, out unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var reopened, out unsupported));
         Assert.Equal(0, unsupported);
         Assert.Equal(image.GetPixel(40, 50), OfficeDrawingRasterRenderer.Render(reopened!).GetPixel(40, 50));
         Assert.Equal(0, OfficeDrawingRasterRenderer.Render(reopened!).GetPixel(95, 5).A);

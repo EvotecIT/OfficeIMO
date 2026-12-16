@@ -8,10 +8,10 @@ namespace OfficeIMO.OpenDocument;
 /// </summary>
 public static class OdfImageExportDiagnostics {
     /// <summary>Returns only lossy conversion mappings as image-export diagnostics.</summary>
-    public static IReadOnlyList<OfficeImageExportDiagnostic> FromConversionReport(
+    public static IReadOnlyList<OfficeDiagnostic> FromConversionReport(
         OdfConversionReport report) {
         ArgumentNullException.ThrowIfNull(report);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         foreach (OdfConversionMapping mapping in report.Mappings) {
             if (mapping.Status == OdfConversionMappingStatus.Converted) continue;
             OfficeConversionLossKind lossKind =
@@ -22,8 +22,8 @@ public static class OdfImageExportDiagnostics {
                 ? $"{mapping.Count} {mapping.Feature} item(s) were {mapping.Status.ToString().ToLowerInvariant()} " +
                   $"while converting {report.SourceFormat} to {report.TargetFormat} for image export."
                 : mapping.Message!;
-            diagnostics.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 CreateCode(mapping),
                 message,
                 $"{report.SourceFormat}->{report.TargetFormat}:{mapping.Feature}",
@@ -38,10 +38,10 @@ public static class OdfImageExportDiagnostics {
         OfficeImageExportResult result,
         OdfConversionReport report) {
         ArgumentNullException.ThrowIfNull(result);
-        IReadOnlyList<OfficeImageExportDiagnostic> conversionDiagnostics =
+        IReadOnlyList<OfficeDiagnostic> conversionDiagnostics =
             FromConversionReport(report);
         if (conversionDiagnostics.Count == 0) return result;
-        var diagnostics = new List<OfficeImageExportDiagnostic>(
+        var diagnostics = new List<OfficeDiagnostic>(
             conversionDiagnostics.Count + result.Diagnostics.Count);
         diagnostics.AddRange(conversionDiagnostics);
         diagnostics.AddRange(result.Diagnostics);

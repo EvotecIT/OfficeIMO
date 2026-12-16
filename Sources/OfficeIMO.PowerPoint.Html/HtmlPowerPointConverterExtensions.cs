@@ -59,14 +59,14 @@ public static partial class HtmlPowerPointConverterExtensions {
         if (useSemantic && !envelope.IsSupported) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticSchemaUnsupported,
                 "The semantic HTML envelope does not use a supported PowerPoint source and schema version.",
-                HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Failure,
+                OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Failure,
                 detail: "source=" + envelope.ActualSource + "; version=" + envelope.SchemaVersion);
             return result;
         }
         if (useSemantic && !envelope.CanRestoreTargetSpecific(trust)) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticRestorationTrustRequired,
                 "Target-specific PowerPoint restoration was not applied because the v2 envelope requires caller-trusted input.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
                 detail: "restoration=" + envelope.RestorationMode);
             ImportGenericDocument(semanticDocument, presentation, options, result, budget, editableLayout);
             return result;
@@ -80,12 +80,12 @@ public static partial class HtmlPowerPointConverterExtensions {
         if (envelope.IsPresent && envelope.IsLegacy) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticSchemaLegacy,
                 "Legacy PowerPoint semantic HTML without an explicit schema version was imported using version 1 compatibility rules.",
-                HtmlDiagnosticSeverity.Info);
+                OfficeDiagnosticSeverity.Information);
         }
 
         if (slideSections.Count == 0) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticContentMissing,
-                "No semantic PowerPoint slide sections were found.", HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Failure);
+                "No semantic PowerPoint slide sections were found.", OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Failure);
             return result;
         }
 
@@ -94,7 +94,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             if (!budget.TryReserveSemanticContainer(out string containerLimit)) {
                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                     "Additional semantic slides were omitted because the shared import limit was reached.",
-                    HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, detail: containerLimit);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, detail: containerLimit);
                 break;
             }
 

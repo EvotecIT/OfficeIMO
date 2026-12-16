@@ -132,7 +132,7 @@ public partial class Word {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
         paragraph.AddText("Beta ");
         byte[] png = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
-            new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Black), OfficeIMO.Drawing.OfficeImageExportFormat.Png);
+            new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png);
         WordImage picture;
         using (var stream = new MemoryStream(png))
             picture = paragraph.AddText(string.Empty).AddImage(stream, "picture.png", OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(40));

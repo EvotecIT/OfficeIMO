@@ -249,15 +249,15 @@ internal static class MhtmlReaderAdapter {
         foreach (EmailDiagnostic diagnostic in archive.MimeDiagnostics) {
             yield return new OfficeDocumentDiagnostic {
                 Severity = diagnostic.Severity switch {
-                    EmailDiagnosticSeverity.Information => OfficeDocumentDiagnosticSeverity.Information,
-                    EmailDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
-                    _ => OfficeDocumentDiagnosticSeverity.Warning
+                    OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    _ => OfficeDiagnosticSeverity.Warning
                 },
                 Category = OfficeDocumentDiagnosticCategory.Parsing,
                 Code = diagnostic.Code,
                 Message = diagnostic.Message,
                 Source = "OfficeIMO.Reader.Email.Mhtml",
-                IsRecoverable = diagnostic.Severity != EmailDiagnosticSeverity.Error,
+                IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
                 Location = new ReaderLocation { Path = path }
             };
         }

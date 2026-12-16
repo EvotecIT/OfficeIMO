@@ -56,7 +56,7 @@ internal static class HtmlRenderStylesheetApplier {
                     ComponentName,
                     global::OfficeIMO.OfficeDiagnosticCodes.StylesheetResourceRejectedByPolicy,
                     "A linked stylesheet was not applied because subresource integrity metadata cannot be verified by the bounded package resolver.",
-                    HtmlDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     source,
                     "integrity",
                     OfficeConversionLossKind.Omission);
@@ -78,7 +78,7 @@ internal static class HtmlRenderStylesheetApplier {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.StylesheetEncodingUnsupported,
                     "A resolved stylesheet could not be decoded as UTF-8 or BOM-declared UTF-16 CSS text.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     source,
                     resource.ContentType);
                 continue;
@@ -170,7 +170,7 @@ internal static class HtmlRenderStylesheetApplier {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.StylesheetImportLayerUnsupported,
                     "A layered stylesheet import was not flattened because doing so would change cascade priority.",
-                    HtmlDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     reference.Source,
                     stylesheetUri.AbsoluteUri,
                     OfficeConversionLossKind.Omission);
@@ -192,7 +192,7 @@ internal static class HtmlRenderStylesheetApplier {
                         ComponentName,
                         HtmlRenderDiagnosticCodes.StylesheetEncodingUnsupported,
                         "An imported stylesheet could not be decoded as UTF-8 or BOM-declared UTF-16 CSS text.",
-                        HtmlDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         reference.Source,
                         importedResource.ContentType);
                 }
@@ -219,7 +219,7 @@ internal static class HtmlRenderStylesheetApplier {
             ComponentName,
             exception!.Code!,
             "A resolved stylesheet was omitted because it exceeded the shared CSS byte budget.",
-            HtmlDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             source,
             exception.LimitName + ": " + exception.Detail,
             OfficeConversionLossKind.Omission);
@@ -235,7 +235,7 @@ internal static class HtmlRenderStylesheetApplier {
             ComponentName,
             HtmlRenderDiagnosticCodes.StylesheetImportCycle,
             "A recursive stylesheet import cycle was suppressed.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source);
     }
 

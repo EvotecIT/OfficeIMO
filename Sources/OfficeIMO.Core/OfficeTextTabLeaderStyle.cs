@@ -26,7 +26,7 @@ public sealed class OfficeTextTabLeaderStyle {
         if (opacity.HasValue && (opacity.Value < 0 || opacity.Value > 1 || double.IsNaN(opacity.Value))) throw new ArgumentOutOfRangeException(nameof(opacity));
         if (fontFamily != null && string.IsNullOrWhiteSpace(fontFamily)) throw new ArgumentException("A font family cannot be blank.", nameof(fontFamily));
         // Reuse the canonical run's decoration and baseline validation.
-        _ = new OfficeRichTextRun(string.Empty, 1, OfficeColor.Black, underlineStyle: underlineStyle ?? OfficeTextDecorationStyle.None,
+        _ = new OfficeRichTextRun(string.Empty, OfficeLength.Points(1), OfficeColor.Black, underlineStyle: underlineStyle ?? OfficeTextDecorationStyle.None,
             strikethroughStyle: strikethroughStyle ?? OfficeTextDecorationStyle.None, baseline: baseline ?? OfficeTextBaseline.Normal);
         FontSize = fontSize; FontSizeFactor = fontSizeFactor; Color = color; FontFamily = fontFamily;
         Bold = bold; Italic = italic; UnderlineStyle = underlineStyle; StrikethroughStyle = strikethroughStyle;
@@ -73,15 +73,15 @@ public sealed class OfficeTextTabLeaderStyle {
             _scaledFontSizePoints = this._scaledFontSizePoints
         };
     internal OfficeRichTextRun? Resolve(OfficeRichTextRun active, string glyph) {
-        double size = _scaledFontSizePoints ?? FontSize?.ToPoints() ?? active.FontSize * FontSizeFactor;
+        double size = _scaledFontSizePoints ?? FontSize?.ToPoints() ?? active.FontSizePoints * FontSizeFactor;
         if (!PositiveFinite(size)) return null;
         OfficeColor color = Color ?? active.Color;
         if (Opacity.HasValue) color = OfficeColorTransforms.WithAlpha(color, Opacity.Value);
         else if (InheritOpacity) color = OfficeColor.FromRgba(color.R, color.G, color.B, active.Color.A);
-        return new OfficeRichTextRun(glyph, size, color, Bold ?? active.Bold, Italic ?? active.Italic,
-            fontFamily: FontFamily ?? active.FontFamily, backgroundColor: BackgroundColor ?? active.BackgroundColor,
-            underlineStyle: UnderlineStyle ?? active.UnderlineStyle, strikethroughStyle: StrikethroughStyle ?? active.StrikethroughStyle,
-            baseline: Baseline ?? active.Baseline) { AutomaticPairKerningThreshold = active.AutomaticPairKerningThreshold, LanguageId = active.LanguageId, LinkUri = active.LinkUri, LinkDestinationName = active.LinkDestinationName };
+        return new OfficeRichTextRun(size, glyph, color, Bold ?? active.Bold, Italic ?? active.Italic, false,
+            FontFamily ?? active.FontFamily, false, BackgroundColor ?? active.BackgroundColor,
+            UnderlineStyle ?? active.UnderlineStyle, StrikethroughStyle ?? active.StrikethroughStyle,
+            Baseline ?? active.Baseline, null) { AutomaticPairKerningThreshold = active.AutomaticPairKerningThreshold, LanguageId = active.LanguageId, LinkUri = active.LinkUri, LinkDestinationName = active.LinkDestinationName };
     }
     private static bool PositiveFinite(double value) => value > 0 && !double.IsNaN(value) && !double.IsInfinity(value);
 }

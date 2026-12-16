@@ -158,9 +158,9 @@ internal sealed class EmailStoreSalvageWriter {
             foreach (EmailDiagnostic diagnostic in result.NativeDiagnostics) {
                 // Disposition and loss risk travel with the diagnostic so the report can classify conversion loss.
                 diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
-                    diagnostic.Severity == EmailDiagnosticSeverity.Error ? EmailStoreDiagnosticSeverity.Error
-                    : diagnostic.Severity == EmailDiagnosticSeverity.Warning ? EmailStoreDiagnosticSeverity.Warning
-                    : EmailStoreDiagnosticSeverity.Information,
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Information,
                     diagnostic.Location == null ? itemId : itemId + "/" + diagnostic.Location,
                     diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue,
                     diagnostic.MaximumValue, diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction,
@@ -183,18 +183,18 @@ internal sealed class EmailStoreSalvageWriter {
         if (_sourcePath != null && EmailStorePathIdentity.AreEquivalent(path, _sourcePath)) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_MANIFEST_IS_SOURCE",
                 "The salvage manifest path is the source file, so no manifest was written.",
-                EmailStoreDiagnosticSeverity.Error, path));
+                OfficeDiagnosticSeverity.Error, path));
             return null;
         }
         if (File.Exists(path) && !_options.OverwriteExisting) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_MANIFEST_EXISTS",
                 "The salvage manifest already exists and FileConflict is Fail.",
-                EmailStoreDiagnosticSeverity.Warning, path));
+                OfficeDiagnosticSeverity.Warning, path));
             return null;
         }
         // Source-level findings (limits, unreadable structures, incomplete discovery) follow the item rows.
         EmailStoreDiagnostic[] source = diagnostics.Where(static diagnostic =>
-            diagnostic.Severity != EmailStoreDiagnosticSeverity.Information).ToArray();
+            diagnostic.Severity != OfficeDiagnosticSeverity.Information).ToArray();
         string? temporaryPath = OfficeFileCommit.CreateStagingPath(path);
         try {
             using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
@@ -234,7 +234,7 @@ internal sealed class EmailStoreSalvageWriter {
             return path;
         } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_MANIFEST_FAILED", exception.Message,
-                EmailStoreDiagnosticSeverity.Error, path));
+                OfficeDiagnosticSeverity.Error, path));
             return null;
         } finally {
             OfficeFileCommit.DeleteIfExists(temporaryPath);
@@ -252,5 +252,5 @@ internal sealed class EmailStoreSalvageWriter {
     private static EmailStoreDiagnostic DestinationExists(string path, string itemId) =>
         new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_DESTINATION_EXISTS",
             "The destination artifact already exists and FileConflict is Fail.",
-            EmailStoreDiagnosticSeverity.Error, itemId + " -> " + path);
+            OfficeDiagnosticSeverity.Error, itemId + " -> " + path);
 }

@@ -85,7 +85,7 @@ internal static class MimeSmimeExtractor {
                 diagnostics.Add(new EmailDiagnostic(
                     "EMAIL_SMIME_PAYLOAD_UNAVAILABLE",
                     "The retained S/MIME payload could not be read: " + exception.Message,
-                    EmailDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "message/protection"));
                 return false;
             }
@@ -103,7 +103,7 @@ internal static class MimeSmimeExtractor {
                 diagnostics.Add(new EmailDiagnostic(
                     "EMAIL_SMIME_SIGNED_ENTITY_INVALID",
                     "The retained Outlook S/MIME attachment is not a complete multipart/signed MIME entity.",
-                    EmailDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "message/protection/payload"));
                 return false;
             }
@@ -113,7 +113,7 @@ internal static class MimeSmimeExtractor {
             diagnostics.Add(new EmailDiagnostic(
                 "EMAIL_SMIME_PAYLOAD_UNAVAILABLE",
                 "The projected S/MIME payload could not be read: " + exception.Message,
-                EmailDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "message/protection"));
             return false;
         }
@@ -161,7 +161,7 @@ internal static class MimeSmimeExtractor {
                 diagnostics.Add(new EmailDiagnostic(
                     "EMAIL_SMIME_MULTIPART_INCOMPLETE",
                     "The S/MIME multipart/signed entity does not contain both content and signature parts.",
-                    EmailDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "message"));
                 return false;
             }
@@ -233,7 +233,7 @@ internal static class MimeSmimeExtractor {
                 preflightDiagnostics.Clear();
                 preflightDiagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
                     "The invalid Base64 payload was preserved without decoding.",
-                    EmailDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
             }
             foreach (EmailDiagnostic diagnostic in preflightDiagnostics) diagnostics.Add(diagnostic);
             throw new InvalidDataException("The S/MIME payload exceeds the configured CMS limit.");

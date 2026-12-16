@@ -74,7 +74,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal("42 ms", api.GetShapeDataValue("Metric.latency"));
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == OfficeVisioVisualDiagnosticCode.ExtensionKeyRenamed &&
-            diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Information);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         Assert.Equal("443", api.GetShapeDataValue("Detail.1.Port"));
         Assert.Equal("health", api.GetShapeDataValue("Detail.1.Icon"));
         Assert.Equal("Healthy", api.GetShapeDataValue("Detail.1.Status"));
@@ -113,7 +113,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal("Redis", api.GetShapeDataValue("Detail.2.Value"));
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == OfficeVisioVisualDiagnosticCode.DetailFieldRenamed &&
-            diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Information &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information &&
             diagnostic.Message.Contains("Detail.2.Field.Icon"));
     }
 
@@ -130,7 +130,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.False(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == OfficeVisioVisualDiagnosticCode.ExtensionKeyRenamed &&
-            diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Information);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         Assert.Equal("Platform", result.Page.Shapes.Single(shape => shape.Id == "service").GetShapeDataValue("Extension.Owner"));
         Assert.Equal("Secondary", result.Page.Shapes.Single(shape => shape.Id == "service").GetShapeDataValue("Extension.owner [2]"));
     }
@@ -498,7 +498,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal(message.Id + "-to", message.To.Id);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == OfficeVisioVisualDiagnosticCode.IdRemapped &&
-            diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Information);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information);
         Assert.Equal("api", api.GetShapeDataValue("CFX.Id"));
         Assert.Equal("api-lifeline", result.Envelope.Nodes.Single(node => node.Label == "Worker").Id);
 
@@ -738,9 +738,9 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ShapeDataDisabled &&
-            diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.HyperlinkNotProjected &&
-            diagnostic.EntityId == "api" && diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Warning);
+            diagnostic.EntityId == "api" && diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]
@@ -898,7 +898,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == OfficeVisioVisualDiagnosticCode.ExtensionKeyRenamed &&
             diagnostic.EntityKind == OfficeVisioVisualEntityKind.Artifact &&
-            diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Information);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Information);
     }
 
     [Fact]

@@ -72,7 +72,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (childStyle.Display != "contents" && childStyle.ClipPath != "none") {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                     "A clipped ancestor containing a column spanner retains its original source-flow layout.",
-                    HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(child),
+                    OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(child),
                     "descendant spanner ancestor clip-path");
                 nodes.Add(node);
                 continue;

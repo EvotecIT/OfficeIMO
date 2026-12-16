@@ -12,6 +12,6 @@ public sealed class LatexVerbatimRangeTests {
         LatexDocument document = LatexDocument.Parse(source, null, cancellation.Token);
         Assert.Equal(source, document.ToLatex());
         Assert.Contains(document.Paragraphs, static paragraph => paragraph.Content == "After");
-        Assert.DoesNotContain(document.Diagnostics, static diagnostic => diagnostic.Severity == LatexDiagnosticSeverity.Error);
+        Assert.DoesNotContain(document.Diagnostics, static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 }

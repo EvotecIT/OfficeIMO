@@ -10,7 +10,7 @@ public sealed class EmailStoreFidelityReportTests {
         var skipped = new EmailStoreDiagnostic(
             "EMAIL_STORE_TEST_EXPORT_SKIPPED",
             "The selected source item was not exported.",
-            EmailStoreDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "item/item-1",
             operation: "export",
             byteOffset: null,
@@ -92,7 +92,7 @@ public sealed class EmailStoreFidelityReportTests {
         var omitted = new EmailStoreDiagnostic(
             "EMAIL_STORE_PST_WRITE_ATTACHMENT_CONTENT_UNAVAILABLE",
             "Attachment content was unavailable and only metadata was written.",
-            EmailStoreDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "attachment/0x00000001",
             operation: "write",
             byteOffset: null,
@@ -117,7 +117,7 @@ public sealed class EmailStoreFidelityReportTests {
         var skipped = new EmailStoreDiagnostic(
             "EMAIL_STORE_TEST_SKIPPED",
             "One source item was skipped.",
-            EmailStoreDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "folder/item",
             "write",
             byteOffset: null,
@@ -130,7 +130,7 @@ public sealed class EmailStoreFidelityReportTests {
         var failed = new EmailStoreDiagnostic(
             "EMAIL_STORE_TEST_FAILED",
             "The destination could not preserve the item.",
-            EmailStoreDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "folder/item");
         var report = new EmailStorePstWriteReport(
             "destination.pst", 1, 0, 0, new[] { skipped, failed });
@@ -153,7 +153,7 @@ public sealed class EmailStoreFidelityReportTests {
         var retained = new EmailStoreDiagnostic(
             "EMAIL_STORE_TEST_INFORMATION",
             "One informational writer diagnostic was retained.",
-            EmailStoreDiagnosticSeverity.Information,
+            OfficeDiagnosticSeverity.Information,
             "destination.pst");
         var write = new EmailStorePstWriteReport(
             "destination.pst", 1, 1, 128, new[] { retained }, diagnosticsTruncated: true);

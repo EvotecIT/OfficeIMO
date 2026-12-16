@@ -7,75 +7,35 @@ namespace OfficeIMO;
 /// <summary>
 /// Dependency-free chart series values used by shared OfficeIMO visual renderers.
 /// </summary>
-public sealed partial class OfficeSeries {
-    private bool _markerVisibilitySpecified = true;
+/// <remarks>
+/// Set the optional appearance with an object initializer and derive variations with a <see langword="with"/>
+/// expression. Every per-point list must have one entry per value. Point indexes are zero-based positions in
+/// <see cref="Values"/>.
+/// </remarks>
+public sealed partial record OfficeSeries {
+    private bool _markerVisibilitySpecified;
+    private bool _showMarkers = true;
+    private IReadOnlyList<double>? _xValues;
+    private IReadOnlyList<double>? _bubbleSizes;
+    private IReadOnlyList<OfficeColor?>? _pointColors;
+    private IReadOnlyList<OfficeChartPointStyle?>? _pointStyles;
+    private IReadOnlyList<int>? _pointExplosions;
+    private OfficeLength? _markerSize;
+    private OfficeLength? _markerOutlineWidth;
+    private OfficeLength? _strokeWidth;
+
     /// <summary>Largest pie or doughnut point explosion that the shared renderer supports.</summary>
     public const int MaximumPointExplosionPercent = 400;
-    /// <summary>
-    /// Initializes a chart series snapshot.
-    /// </summary>
-    /// <param name="name">Display name for the series.</param>
-    /// <param name="values">Values aligned with the chart categories.</param>
-    public OfficeSeries(string name, IEnumerable<double> values) : this(name, values, null, null, null, true, true) {
-        _markerVisibilitySpecified = false;
-    }
 
     /// <summary>
-    /// Initializes a chart series snapshot with optional numeric X-axis values for scatter charts.
+    /// Initializes a chart series.
     /// </summary>
     /// <param name="name">Display name for the series.</param>
     /// <param name="values">Values aligned with the chart categories or X-axis values.</param>
-    /// <param name="xValues">Optional numeric X-axis values for this series.</param>
-    public OfficeSeries(string name, IEnumerable<double> values, IEnumerable<double>? xValues) : this(name, values, xValues, null, null, true, true) {
-        _markerVisibilitySpecified = false;
-    }
-
-    /// <summary>
-    /// Initializes a chart series snapshot with optional numeric X-axis values and source style metadata.
-    /// </summary>
-    /// <param name="name">Display name for the series.</param>
-    /// <param name="values">Values aligned with the chart categories or X-axis values.</param>
-    /// <param name="xValues">Optional numeric X-axis values for this series.</param>
-    /// <param name="color">Optional source-defined series color.</param>
-    public OfficeSeries(string name, IEnumerable<double> values, IEnumerable<double>? xValues, OfficeColor? color) : this(name, values, xValues, color, null, true, true) {
-        _markerVisibilitySpecified = false;
-    }
-
-    /// <summary>
-    /// Initializes a chart series snapshot with optional source style metadata.
-    /// </summary>
-    /// <param name="name">Display name for the series.</param>
-    /// <param name="values">Values aligned with the chart categories or X-axis values.</param>
-    /// <param name="xValues">Optional numeric X-axis values for this series.</param>
-    /// <param name="color">Optional source-defined series color.</param>
-    /// <param name="pointColors">Optional source-defined colors aligned with individual values.</param>
-    public OfficeSeries(string name, IEnumerable<double> values, IEnumerable<double>? xValues, OfficeColor? color, IEnumerable<OfficeColor?>? pointColors) : this(name, values, xValues, color, pointColors, true, true) {
-        _markerVisibilitySpecified = false;
-    }
-
-    /// <summary>
-    /// Initializes a chart series snapshot with optional source style metadata and marker visibility.
-    /// </summary>
-    /// <param name="name">Display name for the series.</param>
-    /// <param name="values">Values aligned with the chart categories or X-axis values.</param>
-    /// <param name="xValues">Optional numeric X-axis values for this series.</param>
-    /// <param name="color">Optional source-defined series color.</param>
-    /// <param name="pointColors">Optional source-defined colors aligned with individual values.</param>
-    /// <param name="showMarkers">Whether this series should render markers when the chart layout enables them.</param>
-    /// <param name="showInLegend">Whether this series should appear in rendered legends.</param>
-    /// <param name="connectLine">Whether this series should render connecting line segments when the chart family supports them.</param>
-    /// <param name="markerSize">Optional physical marker diameter, greater than zero. Null uses the renderer or native format default.</param>
-    /// <param name="markerShape">Optional source-defined marker shape.</param>
-    /// <param name="markerOutlineColor">Optional source-defined marker outline color.</param>
-    /// <param name="markerOutlineWidth">Optional source-defined marker outline physical width, greater than zero and at most 1584 points.</param>
-    /// <param name="strokeWidth">Optional source-defined series stroke physical width, greater than zero and at most 1584 points.</param>
-    /// <param name="strokeDashStyle">Optional source-defined series stroke dash style.</param>
-    /// <param name="renderKind">Optional per-series chart kind used by mixed/combo chart renderers.</param>
-    /// <param name="axisGroup">Primary or secondary value axis used by combo chart renderers.</param>
-    public OfficeSeries(string name, IEnumerable<double> values, IEnumerable<double>? xValues, OfficeColor? color, IEnumerable<OfficeColor?>? pointColors, bool showMarkers, bool showInLegend = true, bool connectLine = true, OfficeLength? markerSize = null, OfficeChartMarkerShape? markerShape = null, OfficeColor? markerOutlineColor = null, OfficeLength? markerOutlineWidth = null, OfficeLength? strokeWidth = null, OfficeStrokeDashStyle? strokeDashStyle = null, OfficeChartType? renderKind = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary)
-        : this(name, values, xValues, bubbleSizes: null, color, pointColors, showMarkers, showInLegend,
-            connectLine, markerSize, markerShape, markerOutlineColor, markerOutlineWidth, strokeWidth,
-            strokeDashStyle, renderKind, axisGroup) {
+    public OfficeSeries(string name, IEnumerable<double> values) {
+        ArgumentNullException.ThrowIfNull(values);
+        Name = name ?? string.Empty;
+        Values = new ReadOnlyCollection<double>(new List<double>(values));
     }
 
     /// <summary>
@@ -88,7 +48,7 @@ public sealed partial class OfficeSeries {
     /// <param name="color">Optional source-defined series color.</param>
     /// <param name="pointColors">Optional source-defined colors aligned with individual bubbles.</param>
     /// <param name="showInLegend">Whether this series should appear in rendered legends.</param>
-    /// <param name="markerOutlineColor">Optional source-defined bubble outline color.</param>
+    /// <param name="markerOutlineColor">Optional source-defined bubble outline color. Defaults to <paramref name="color"/>.</param>
     /// <param name="markerOutlineWidth">Optional source-defined bubble outline physical width, greater than zero and at most 1584 points.</param>
     /// <param name="showMarkerOutline">Whether the bubble outline should be rendered.</param>
     public static OfficeSeries CreateBubble(string name, IEnumerable<double> xValues,
@@ -100,83 +60,20 @@ public sealed partial class OfficeSeries {
         ArgumentNullException.ThrowIfNull(yValues);
         ArgumentNullException.ThrowIfNull(bubbleSizes);
 
-        return new(name, yValues, xValues, bubbleSizes, color, pointColors, showMarkers: true,
-            showInLegend, connectLine: false, markerSize: null, markerShape: OfficeChartMarkerShape.Circle,
-            markerOutlineColor: markerOutlineColor ?? color, markerOutlineWidth, strokeWidth: null,
-            strokeDashStyle: null, renderKind: OfficeChartType.Bubble,
-            axisGroup: OfficeChartAxisGroup.Primary,
-            showMarkerOutline: showMarkerOutline);
-    }
-
-    private OfficeSeries(string name, IEnumerable<double> values, IEnumerable<double>? xValues,
-        IEnumerable<double>? bubbleSizes, OfficeColor? color, IEnumerable<OfficeColor?>? pointColors,
-        bool showMarkers, bool showInLegend, bool connectLine, OfficeLength? markerSize,
-        OfficeChartMarkerShape? markerShape, OfficeColor? markerOutlineColor,
-        OfficeLength? markerOutlineWidth, OfficeLength? strokeWidth, OfficeStrokeDashStyle? strokeDashStyle,
-        OfficeChartType? renderKind, OfficeChartAxisGroup axisGroup,
-        bool showMarkerOutline = true) {
-        ArgumentNullException.ThrowIfNull(values);
-        if (markerSize.HasValue && markerSize.Value <= OfficeLength.Zero) {
-            throw new ArgumentOutOfRangeException(nameof(markerSize), "Marker size must be greater than zero.");
-        }
-        OfficeChartStyleBounds.ValidateLineWidth(markerOutlineWidth, nameof(markerOutlineWidth));
-        OfficeChartStyleBounds.ValidateLineWidth(strokeWidth, nameof(strokeWidth));
-
-        Name = name ?? string.Empty;
-        Values = new ReadOnlyCollection<double>(new List<double>(values));
-        if (xValues != null) {
-            XValues = new ReadOnlyCollection<double>(new List<double>(xValues));
-            if (XValues.Count != Values.Count) {
-                throw new ArgumentException("Series X-axis values must match the number of series values.", nameof(xValues));
-            }
-        }
-        if (bubbleSizes != null) {
-            for (int index = 0; index < Values.Count; index++) {
-                double value = Values[index];
-                if (double.IsNaN(value) || double.IsInfinity(value)) {
-                    throw new ArgumentOutOfRangeException(nameof(values),
-                        "Bubble Y-axis values must contain only finite values.");
-                }
-            }
-            for (int index = 0; index < XValues!.Count; index++) {
-                double value = XValues[index];
-                if (double.IsNaN(value) || double.IsInfinity(value)) {
-                    throw new ArgumentOutOfRangeException(nameof(xValues),
-                        "Bubble X-axis values must contain only finite values.");
-                }
-            }
-            BubbleSizes = new ReadOnlyCollection<double>(new List<double>(bubbleSizes));
-            if (BubbleSizes.Count != Values.Count) {
-                throw new ArgumentException("Series bubble sizes must match the number of series values.", nameof(bubbleSizes));
-            }
-            for (int index = 0; index < BubbleSizes.Count; index++) {
-                double size = BubbleSizes[index];
-                if (double.IsNaN(size) || double.IsInfinity(size)) {
-                    throw new ArgumentOutOfRangeException(nameof(bubbleSizes),
-                        "Bubble sizes must contain only finite values.");
-                }
-            }
-        }
-
-        Color = color;
-        ShowMarkers = showMarkers;
-        ShowInLegend = showInLegend;
-        ConnectLine = connectLine;
-        MarkerSize = markerSize;
-        MarkerShape = markerShape;
-        MarkerOutlineColor = markerOutlineColor;
-        MarkerOutlineWidth = markerOutlineWidth;
-        ShowMarkerOutline = showMarkerOutline;
-        StrokeWidth = strokeWidth;
-        StrokeDashStyle = strokeDashStyle;
-        RenderKind = renderKind;
-        AxisGroup = axisGroup;
-        if (pointColors != null) {
-            PointColors = new ReadOnlyCollection<OfficeColor?>(new List<OfficeColor?>(pointColors));
-            if (PointColors.Count != Values.Count) {
-                throw new ArgumentException("Series point colors must match the number of series values.", nameof(pointColors));
-            }
-        }
+        return new OfficeSeries(name, yValues) {
+            XValues = xValues.ToArray(),
+            BubbleSizes = bubbleSizes.ToArray(),
+            Color = color,
+            PointColors = pointColors?.ToArray(),
+            ShowMarkers = true,
+            ShowInLegend = showInLegend,
+            ConnectLine = false,
+            MarkerShape = OfficeChartMarkerShape.Circle,
+            MarkerOutlineColor = markerOutlineColor ?? color,
+            MarkerOutlineWidth = markerOutlineWidth,
+            ChartType = OfficeChartType.Bubble,
+            ShowMarkerOutline = showMarkerOutline
+        };
     }
 
     /// <summary>Series display name.</summary>
@@ -185,63 +82,84 @@ public sealed partial class OfficeSeries {
     /// <summary>Series values aligned with chart categories.</summary>
     public IReadOnlyList<double> Values { get; }
 
-    /// <summary>Optional per-series numeric X-axis values for scatter charts.</summary>
-    public IReadOnlyList<double>? XValues { get; }
+    /// <summary>Optional per-series numeric X-axis values for scatter and bubble charts, one per value.</summary>
+    public IReadOnlyList<double>? XValues {
+        get => _xValues;
+        init {
+            IReadOnlyList<double>? xValues = Snapshot(value);
+            if (xValues != null && xValues.Count != Values.Count)
+                throw new ArgumentException("Series X-axis values must match the number of series values.", nameof(XValues));
+            if (xValues != null && _bubbleSizes != null) RequireFinite(xValues, nameof(XValues), "Bubble X-axis values must contain only finite values.");
+            _xValues = xValues;
+        }
+    }
 
-    /// <summary>Optional per-point sizes for bubble charts.</summary>
-    public IReadOnlyList<double>? BubbleSizes { get; }
+    /// <summary>Optional per-point sizes for bubble charts, one per value. Bubble series need finite X, Y and size values.</summary>
+    public IReadOnlyList<double>? BubbleSizes {
+        get => _bubbleSizes;
+        init {
+            IReadOnlyList<double>? sizes = Snapshot(value);
+            if (sizes != null) {
+                if (sizes.Count != Values.Count)
+                    throw new ArgumentException("Series bubble sizes must match the number of series values.", nameof(BubbleSizes));
+                RequireFinite(sizes, nameof(BubbleSizes), "Bubble sizes must contain only finite values.");
+                RequireFinite(Values, nameof(Values), "Bubble Y-axis values must contain only finite values.");
+                if (_xValues != null) RequireFinite(_xValues, nameof(XValues), "Bubble X-axis values must contain only finite values.");
+            }
+            _bubbleSizes = sizes;
+        }
+    }
 
     /// <summary>Optional source-defined series color.</summary>
-    public OfficeColor? Color { get; }
+    public OfficeColor? Color { get; init; }
 
     /// <summary>Optional source-defined colors aligned with individual series values.</summary>
-    public IReadOnlyList<OfficeColor?>? PointColors { get; }
-
-    /// <summary>Optional series fill and outline overrides, independent of the legacy palette colour.</summary>
-    public OfficeChartPointStyle? SeriesStyle { get; private set; }
-
-    /// <summary>Returns a copy with independent series fill and outline paint. Null restores inherited paint.</summary>
-    public OfficeSeries WithSeriesStyle(OfficeChartPointStyle? style) {
-        var copy = CopyWithPresentation(PointStyles, PointExplosions, ShowInLegend);
-        copy.SeriesStyle = style;
-        return copy;
+    public IReadOnlyList<OfficeColor?>? PointColors {
+        get => _pointColors;
+        init {
+            IReadOnlyList<OfficeColor?>? colors = Snapshot(value);
+            if (colors != null && colors.Count != Values.Count)
+                throw new ArgumentException("Series point colors must match the number of series values.", nameof(PointColors));
+            _pointColors = colors;
+        }
     }
 
-    /// <summary>Optional point styles aligned with the values; explicit fills override PointColors.</summary>
-    public IReadOnlyList<OfficeChartPointStyle?>? PointStyles { get; private set; }
-
-    /// <summary>Optional pie or doughnut slice offsets, as percentages of the slice radius.</summary>
-    public IReadOnlyList<int>? PointExplosions { get; private set; }
+    /// <summary>Optional series fill and outline overrides, independent of <see cref="Color"/>.</summary>
+    public OfficeChartPointStyle? SeriesStyle { get; init; }
 
     /// <summary>
-    /// Returns a copy with aligned immutable point styles. Null removes shared style metadata;
-    /// null entries inherit the series/theme appearance and any legacy PointColors entry.
+    /// Optional point styles aligned with the values; explicit fills override <see cref="PointColors"/>.
+    /// Null entries inherit the series or theme appearance and any <see cref="PointColors"/> entry.
     /// </summary>
-    public OfficeSeries WithPointStyles(IEnumerable<OfficeChartPointStyle?>? pointStyles) {
-        IReadOnlyList<OfficeChartPointStyle?>? styles = pointStyles == null ? null :
-            new ReadOnlyCollection<OfficeChartPointStyle?>(new List<OfficeChartPointStyle?>(pointStyles));
-        if (styles != null && styles.Count != Values.Count)
-            throw new ArgumentException("Point styles must match the number of series values.", nameof(pointStyles));
-        return CopyWithPresentation(styles, PointExplosions, ShowInLegend);
-    }
-
-    /// <summary>Returns a copy with an explosion percentage for each pie or doughnut point. Null leaves native point offsets unchanged during data updates.</summary>
-    public OfficeSeries WithPointExplosions(IEnumerable<int>? pointExplosions) {
-        IReadOnlyList<int>? explosions = pointExplosions == null ? null :
-            new ReadOnlyCollection<int>(new List<int>(pointExplosions));
-        if (explosions != null) {
-            if (explosions.Count != Values.Count)
-                throw new ArgumentException("Point explosions must match the number of series values.", nameof(pointExplosions));
-            foreach (int explosion in explosions)
-                if (explosion < 0 || explosion > MaximumPointExplosionPercent)
-                    throw new ArgumentOutOfRangeException(nameof(pointExplosions),
-                        "Point explosions must be between zero and 400 percent.");
+    public IReadOnlyList<OfficeChartPointStyle?>? PointStyles {
+        get => _pointStyles;
+        init {
+            IReadOnlyList<OfficeChartPointStyle?>? styles = Snapshot(value);
+            if (styles != null && styles.Count != Values.Count)
+                throw new ArgumentException("Point styles must match the number of series values.", nameof(PointStyles));
+            _pointStyles = styles;
         }
-        return CopyWithPresentation(PointStyles, explosions, ShowInLegend);
     }
 
-    /// <summary>Returns a copy with the requested legend visibility and unchanged data and appearance.</summary>
-    public OfficeSeries WithLegendVisibility(bool showInLegend) => CopyWithPresentation(PointStyles, PointExplosions, showInLegend);
+    /// <summary>
+    /// Optional pie or doughnut slice offsets, as percentages of the slice radius from zero through
+    /// <see cref="MaximumPointExplosionPercent"/>. Null leaves native point offsets unchanged during data updates.
+    /// </summary>
+    public IReadOnlyList<int>? PointExplosions {
+        get => _pointExplosions;
+        init {
+            IReadOnlyList<int>? explosions = Snapshot(value);
+            if (explosions != null) {
+                if (explosions.Count != Values.Count)
+                    throw new ArgumentException("Point explosions must match the number of series values.", nameof(PointExplosions));
+                foreach (int explosion in explosions)
+                    if (explosion < 0 || explosion > MaximumPointExplosionPercent)
+                        throw new ArgumentOutOfRangeException(nameof(PointExplosions),
+                            "Point explosions must be between zero and 400 percent.");
+            }
+            _pointExplosions = explosions;
+        }
+    }
 
     /// <summary>Applies the theme's line-marker policy only when the author did not choose marker visibility.</summary>
     internal bool ResolveMarkerVisibility(OfficeChartType kind, OfficeTheme theme) =>
@@ -278,44 +196,38 @@ public sealed partial class OfficeSeries {
     private static bool IsLineMarkerKind(OfficeChartType kind) =>
         kind is OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100;
 
-    /// <summary>Returns a copy drawn with its own chart type, on the primary or secondary value axis, for combination charts.</summary>
-    /// <param name="renderKind">The chart type of this series, or null to use the chart's type.</param>
-    /// <param name="axisGroup">The value axis the series is plotted on.</param>
-    public OfficeSeries WithRenderKind(OfficeChartType? renderKind, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) =>
-        CopyWithPresentation(PointStyles, PointExplosions, ShowInLegend, renderKind, axisGroup);
-
-    private OfficeSeries CopyWithPresentation(IReadOnlyList<OfficeChartPointStyle?>? styles,
-        IReadOnlyList<int>? explosions, bool showInLegend) =>
-        CopyWithPresentation(styles, explosions, showInLegend, RenderKind, AxisGroup);
-
-    private OfficeSeries CopyWithPresentation(IReadOnlyList<OfficeChartPointStyle?>? styles,
-        IReadOnlyList<int>? explosions, bool showInLegend, OfficeChartType? renderKind, OfficeChartAxisGroup axisGroup) {
-        return new OfficeSeries(Name, Values, XValues, BubbleSizes, Color, PointColors,
-            ShowMarkers, showInLegend, ConnectLine, MarkerSize, MarkerShape, MarkerOutlineColor,
-            MarkerOutlineWidth, StrokeWidth, StrokeDashStyle, renderKind, axisGroup, ShowMarkerOutline) {
-            _markerVisibilitySpecified = this._markerVisibilitySpecified,
-            SeriesStyle = SeriesStyle,
-            PointStyles = styles,
-            PointExplosions = explosions,
-            Trendline = Trendline,
-            ErrorBars = ErrorBars
-        };
-    }
-
     /// <summary>Returns a copy whose values replace the current ones point for point, keeping its appearance.</summary>
     internal OfficeSeries WithValues(IReadOnlyList<double> values) {
         if (values.Count != Values.Count) throw new ArgumentException("Replacement values must match the series length.", nameof(values));
-        return new OfficeSeries(Name, values, XValues, BubbleSizes, Color, PointColors,
-            ShowMarkers, ShowInLegend, ConnectLine, MarkerSize, MarkerShape, MarkerOutlineColor,
-            MarkerOutlineWidth, StrokeWidth, StrokeDashStyle, RenderKind, AxisGroup, ShowMarkerOutline) {
-            _markerVisibilitySpecified = this._markerVisibilitySpecified,
+        return CopyWith(values, XValues);
+    }
+
+    // Copies every authored setting onto new values; the plotting restatements are left unset.
+    private OfficeSeries CopyWith(IReadOnlyList<double> values, IReadOnlyList<double>? xValues) =>
+        new OfficeSeries(Name, values) {
+            _xValues = xValues,
+            _bubbleSizes = BubbleSizes,
+            Color = Color,
+            _pointColors = PointColors,
             SeriesStyle = SeriesStyle,
-            PointStyles = PointStyles,
-            PointExplosions = PointExplosions,
+            _pointStyles = PointStyles,
+            _pointExplosions = PointExplosions,
+            _showMarkers = _showMarkers,
+            _markerVisibilitySpecified = _markerVisibilitySpecified,
+            _markerSize = MarkerSize,
+            MarkerShape = MarkerShape,
+            MarkerOutlineColor = MarkerOutlineColor,
+            _markerOutlineWidth = MarkerOutlineWidth,
+            ShowMarkerOutline = ShowMarkerOutline,
+            _strokeWidth = StrokeWidth,
+            StrokeDashStyle = StrokeDashStyle,
+            ChartType = ChartType,
+            AxisGroup = AxisGroup,
+            ShowInLegend = ShowInLegend,
+            ConnectLine = ConnectLine,
             Trendline = Trendline,
             ErrorBars = ErrorBars
         };
-    }
 
     /// <summary>Restates a plotted value or X value as the source value for labels when the renderer drew this
     /// series on a logarithmic or reversed axis; null when the plotted values are the source values.</summary>
@@ -349,16 +261,7 @@ public sealed partial class OfficeSeries {
         Func<double, double>? sourceValue, Func<double, double>? sourceXValue,
         IReadOnlyList<double>? sourceValues = null, IReadOnlyList<double>? sourceXValues = null, Func<double, double>? plotXValue = null,
         Func<double, double>? plotValue = null, Func<double, double>? valueFromPlot = null) {
-        var copy = new OfficeSeries(Name, values, xValues, BubbleSizes, Color, PointColors,
-            ShowMarkers, ShowInLegend, ConnectLine, MarkerSize, MarkerShape, MarkerOutlineColor,
-            MarkerOutlineWidth, StrokeWidth, StrokeDashStyle, RenderKind, AxisGroup, ShowMarkerOutline) {
-            _markerVisibilitySpecified = this._markerVisibilitySpecified,
-            SeriesStyle = SeriesStyle,
-            PointStyles = PointStyles,
-            PointExplosions = PointExplosions,
-            Trendline = Trendline,
-            ErrorBars = ErrorBars
-        };
+        OfficeSeries copy = CopyWith(values, xValues);
         copy.SourceValue = sourceValue;
         copy.SourceXValue = sourceXValue;
         copy.PlotXValue = sourceXValue != null ? plotXValue : null;
@@ -377,71 +280,87 @@ public sealed partial class OfficeSeries {
     /// <summary>Returns a copy with replacement point colours, keeping values and appearance.</summary>
     internal OfficeSeries WithPointColors(IReadOnlyList<OfficeColor?> pointColors) {
         if (pointColors.Count != Values.Count) throw new ArgumentException("Point colours must match the series length.", nameof(pointColors));
-        return new OfficeSeries(Name, Values, XValues, BubbleSizes, Color, pointColors,
-            ShowMarkers, ShowInLegend, ConnectLine, MarkerSize, MarkerShape, MarkerOutlineColor,
-            MarkerOutlineWidth, StrokeWidth, StrokeDashStyle, RenderKind, AxisGroup, ShowMarkerOutline) {
-            _markerVisibilitySpecified = this._markerVisibilitySpecified,
-            SeriesStyle = SeriesStyle,
-            PointStyles = PointStyles,
-            PointExplosions = PointExplosions,
-            Trendline = Trendline,
-            ErrorBars = ErrorBars
-        };
+        return CopyWith(Values, XValues) with { _pointColors = pointColors };
     }
 
     /// <summary>Optional trendline fitted to this series.</summary>
-    public OfficeChartTrendline? Trendline { get; private set; }
-
-    /// <summary>Returns a copy with the trendline replaced; <see langword="null"/> removes it.</summary>
-    public OfficeSeries WithTrendline(OfficeChartTrendline? trendline) {
-        OfficeSeries copy = CopyWithPresentation(PointStyles, PointExplosions, ShowInLegend);
-        copy.Trendline = trendline;
-        return copy;
-    }
+    public OfficeChartTrendline? Trendline { get; init; }
 
     /// <summary>Native error bars read from a chart; drawn by the static renderer.</summary>
-    internal IReadOnlyList<OfficeChartErrorBars>? ErrorBars { get; private set; }
+    internal IReadOnlyList<OfficeChartErrorBars>? ErrorBars { get; private init; }
 
-    internal OfficeSeries WithErrorBars(IReadOnlyList<OfficeChartErrorBars>? errorBars) {
-        OfficeSeries copy = CopyWithPresentation(PointStyles, PointExplosions, ShowInLegend);
-        copy.ErrorBars = errorBars == null || errorBars.Count == 0 ? null : errorBars;
-        return copy;
+    internal OfficeSeries WithErrorBars(IReadOnlyList<OfficeChartErrorBars>? errorBars) =>
+        this with { ErrorBars = errorBars == null || errorBars.Count == 0 ? null : errorBars };
+
+    /// <summary>Whether this series renders markers when the chart layout enables them. When it is not set, line
+    /// series follow the theme's marker policy; explicit visibility and point styling take precedence.</summary>
+    public bool ShowMarkers {
+        get => _showMarkers;
+        init {
+            _showMarkers = value;
+            _markerVisibilitySpecified = true;
+        }
     }
 
-    /// <summary>Gets the source marker preference. Constructors without a visibility argument use the theme's
-    /// line-marker defaults; explicit visibility and point styling take precedence.</summary>
-    public bool ShowMarkers { get; }
-
     /// <summary>Optional physical marker diameter, greater than zero. Null uses the renderer or native format default.</summary>
-    public OfficeLength? MarkerSize { get; }
+    public OfficeLength? MarkerSize {
+        get => _markerSize;
+        init {
+            if (value.HasValue && value.Value <= OfficeLength.Zero)
+                throw new ArgumentOutOfRangeException(nameof(MarkerSize), "Marker size must be greater than zero.");
+            _markerSize = value;
+        }
+    }
 
     /// <summary>Optional source-defined marker shape.</summary>
-    public OfficeChartMarkerShape? MarkerShape { get; }
+    public OfficeChartMarkerShape? MarkerShape { get; init; }
 
     /// <summary>Optional source-defined marker outline color.</summary>
-    public OfficeColor? MarkerOutlineColor { get; }
+    public OfficeColor? MarkerOutlineColor { get; init; }
 
     /// <summary>Optional source-defined marker outline physical width, greater than zero and at most 1584 points.</summary>
-    public OfficeLength? MarkerOutlineWidth { get; }
+    public OfficeLength? MarkerOutlineWidth {
+        get => _markerOutlineWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(MarkerOutlineWidth));
+            _markerOutlineWidth = value;
+        }
+    }
 
     /// <summary>Whether the marker or bubble outline should be rendered.</summary>
-    public bool ShowMarkerOutline { get; }
+    public bool ShowMarkerOutline { get; init; } = true;
 
     /// <summary>Optional source-defined series stroke physical width, greater than zero and at most 1584 points.</summary>
-    public OfficeLength? StrokeWidth { get; }
+    public OfficeLength? StrokeWidth {
+        get => _strokeWidth;
+        init {
+            OfficeChartStyleBounds.ValidateLineWidth(value, nameof(StrokeWidth));
+            _strokeWidth = value;
+        }
+    }
 
     /// <summary>Optional source-defined series stroke dash style.</summary>
-    public OfficeStrokeDashStyle? StrokeDashStyle { get; }
+    public OfficeStrokeDashStyle? StrokeDashStyle { get; init; }
 
-    /// <summary>Optional per-series chart kind for mixed/combo chart rendering.</summary>
-    public OfficeChartType? RenderKind { get; }
+    /// <summary>Optional chart type of this series for combination charts, or null to use the chart's type.</summary>
+    public OfficeChartType? ChartType { get; init; }
 
-    /// <summary>Primary or secondary value axis used by combo chart renderers.</summary>
-    public OfficeChartAxisGroup AxisGroup { get; }
+    /// <summary>Primary or secondary value axis used by combination charts.</summary>
+    public OfficeChartAxisGroup AxisGroup { get; init; } = OfficeChartAxisGroup.Primary;
 
     /// <summary>Whether this series should appear in rendered legends.</summary>
-    public bool ShowInLegend { get; }
+    public bool ShowInLegend { get; init; } = true;
 
     /// <summary>Whether this series should render connecting line segments when the chart family supports them.</summary>
-    public bool ConnectLine { get; }
+    public bool ConnectLine { get; init; } = true;
+
+    private static IReadOnlyList<T>? Snapshot<T>(IReadOnlyList<T>? values) =>
+        values == null ? null : new ReadOnlyCollection<T>(new List<T>(values));
+
+    private static void RequireFinite(IReadOnlyList<double> values, string name, string message) {
+        for (int index = 0; index < values.Count; index++) {
+            double value = values[index];
+            if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(name, message);
+        }
+    }
 }

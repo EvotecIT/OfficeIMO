@@ -159,7 +159,7 @@ internal static partial class EpubReaderAdapter {
         result.Pages = AttachEpubOcrCandidates(pages, result.OcrCandidates);
         var packageWarningMessages = new HashSet<string>(
             document.Diagnostics
-                .Where(static diagnostic => diagnostic.Severity != EpubDiagnosticSeverity.Info)
+                .Where(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                 .Select(static diagnostic => diagnostic.Message),
             StringComparer.Ordinal);
         result.Diagnostics = result.Diagnostics

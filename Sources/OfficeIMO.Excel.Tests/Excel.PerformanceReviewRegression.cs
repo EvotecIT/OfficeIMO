@@ -4243,7 +4243,7 @@ namespace OfficeIMO.Tests
             {
                 var links = document.AddSheet("Links");
                 links.SetHyperlink(1, 1, "https://example.org/review", display: "Review link", style: false);
-                document.SetCustomDocumentProperty("OfficeIMOReview", "preserved");
+                document.CustomProperties.Set("OfficeIMOReview", new OfficeCustomProperty("preserved"));
                 var sheet = document.AddSheet("Data");
                 sheet.WriteData(rows, ("Name", row => row.Name), ("Score", row => row.Score), ("Created", row => row.Created));
                 sheet.AddTable("A1:C4", hasHeader: true, name: "ReportData", style: OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium4, includeAutoFilter: true);
@@ -4753,7 +4753,7 @@ namespace OfficeIMO.Tests
                 var linkSourceCells = ExcelWorksheetScan.Cells(links.GetOrCreateSheetData()).ToDictionary(cell => cell.Reference!);
                 linkSourceCells["A3"].ValueType = ExcelCellValueType.Error;
                 linkSourceCells["A3"].ValueText = "#DIV/0!";
-                document.SetCustomDocumentProperty("OfficeIMOReview", "preserved");
+                document.CustomProperties.Set("OfficeIMOReview", new OfficeCustomProperty("preserved"));
                 document.Package.AddRelationship(null, "https://schemas.example.org/officeimo/review", "https://example.org/package-root", external: true, "rIdCore");
                 document.InsertDataSet(dataSet);
                 var sheet = document.Sheets.First(item => string.Equals(item.Name, "Items", StringComparison.Ordinal));

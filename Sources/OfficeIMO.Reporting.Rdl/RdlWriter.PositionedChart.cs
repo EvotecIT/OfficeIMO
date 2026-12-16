@@ -32,7 +32,7 @@ internal sealed partial class RdlWriter {
         string chartScope = AnonymousName("ChartGroup");
         var (group, sorting) = WriteGroupAndSorts(chart.Group, chartScope, binding);
         var (label, value) = chart.ChartType switch {
-            OfficeChartType.Column when !chart.Group.IsCalendarMonth && chart.Summary.Operation == ReportSummaryOperation.Sum
+            OfficeChartType.ColumnClustered when !chart.Group.IsCalendarMonth && chart.Summary.Operation == ReportSummaryOperation.Sum
                 && valueType == typeof(decimal) => (
                     GroupCategoryLabel(),
                     PositionedCurrencySum(binding, chart.Summary.Field)),

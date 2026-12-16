@@ -94,19 +94,19 @@ public sealed class OfficeChartOptionsAuthoringTests {
         if (format == "Word") {
             using var document = WordDocument.Create();
             document.AddParagraph("Keep this paragraph");
-            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddChart(OfficeChartType.Column, Data, options));
+            Assert.Throws<ArgumentOutOfRangeException>(() => document.AddChart(OfficeChartType.ColumnClustered, Data, options));
             document.Save(output);
         } else if (format == "Excel") {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Trend");
             sheet.AddTable(Rows, new OfficeTableOptions { Name = "TrendData" });
-            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddChart(OfficeChartType.Column, Data, options));
+            Assert.Throws<ArgumentOutOfRangeException>(() => sheet.AddChart(OfficeChartType.ColumnClustered, Data, options));
             Assert.Equal(Rows, sheet.Table("TrendData").RowsAs<Trend>().ToArray());
             document.Save(output);
         } else {
             using var document = PowerPointDocument.Create();
             var slide = document.AddSlide();
-            Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddChart(OfficeChartType.Column, Data, options));
+            Assert.Throws<ArgumentOutOfRangeException>(() => slide.AddChart(OfficeChartType.ColumnClustered, Data, options));
             document.Save(output);
         }
         Assert.DoesNotContain(ReadXmlParts(output.ToArray()), xml => xml.Root?.Name == Chart + "chartSpace");
@@ -116,25 +116,25 @@ public sealed class OfficeChartOptionsAuthoringTests {
         using var output = new MemoryStream();
         if (format.StartsWith("Word", StringComparison.Ordinal)) {
             using var document = WordDocument.Create();
-            if (format == "WordParagraph") document.AddParagraph("Lead in").AddChart(OfficeChartType.Column, Data, options);
-            else if (source == "typed") document.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
-            else if (source == "named") document.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
-            else document.AddChart(OfficeChartType.Column, Data, options);
+            if (format == "WordParagraph") document.AddParagraph("Lead in").AddChart(OfficeChartType.ColumnClustered, Data, options);
+            else if (source == "typed") document.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
+            else if (source == "named") document.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
+            else document.AddChart(OfficeChartType.ColumnClustered, Data, options);
             document.Save(output);
         } else if (format == "Excel") {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Trend");
             sheet.AddTable(Rows, new OfficeTableOptions { Name = "TrendData" });
-            if (source == "typed") sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
-            else if (source == "named") sheet.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
-            else sheet.AddChart(OfficeChartType.Column, Data, options);
+            if (source == "typed") sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
+            else if (source == "named") sheet.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
+            else sheet.AddChart(OfficeChartType.ColumnClustered, Data, options);
             document.Save(output);
         } else {
             using var document = PowerPointDocument.Create();
             var slide = document.AddSlide();
-            if (source == "typed") slide.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
-            else if (source == "named") slide.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
-            else slide.AddChart(OfficeChartType.Column, Data, options);
+            if (source == "typed") slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(Rows, row => row.Week, OfficeSeries.From(Rows, row => row.Revenue)), options);
+            else if (source == "named") slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(Rows, nameof(Trend.Week), nameof(Trend.Revenue)), options);
+            else slide.AddChart(OfficeChartType.ColumnClustered, Data, options);
             document.Save(output);
         }
         return output.ToArray();

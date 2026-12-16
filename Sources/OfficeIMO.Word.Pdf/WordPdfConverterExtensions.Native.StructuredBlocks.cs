@@ -239,13 +239,13 @@ namespace OfficeIMO.Word.Pdf {
 
             if (key.Equals("Author", StringComparison.OrdinalIgnoreCase) ||
                 key.Equals("Creator", StringComparison.OrdinalIgnoreCase)) {
-                return EmptyToNull(document.Properties?.Creator);
+                return EmptyToNull(document.Properties?.Author);
             }
 
             if (key.Equals("Date", StringComparison.OrdinalIgnoreCase)) {
-                DateTime? date = document.Properties?.Created ??
+                DateTimeOffset? date = document.Properties?.Created ??
                                  document.Properties?.Modified;
-                return date?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                return date?.ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             }
 
             return null;

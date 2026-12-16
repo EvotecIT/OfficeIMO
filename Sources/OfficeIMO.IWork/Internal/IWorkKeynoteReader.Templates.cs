@@ -21,7 +21,7 @@ internal static partial class IWorkKeynoteReader {
             }
         }
         complete = false;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_TEMPLATE_UNRESOLVED",
             "A selected Keynote slide has an unresolved template reference; editable reconstruction is incomplete.",
             slide.EntryPath, slide.Identifier));

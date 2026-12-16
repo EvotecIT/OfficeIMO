@@ -6,8 +6,8 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfTextRunDefaults {
-    private OfficeIMO.Drawing.OfficeTextDecorationStyle _underlineStyle;
-    private OfficeIMO.Drawing.OfficeTextDecorationStyle _strikeStyle;
+    private OfficeIMO.OfficeTextDecorationStyle _underlineStyle;
+    private OfficeIMO.OfficeTextDecorationStyle _strikeStyle;
     private global::OfficeIMO.OfficeLength? _fontSize;
     private string? _fontFamily;
     private PdfStandardFont? _standardFont;
@@ -23,14 +23,14 @@ public sealed class PdfTextRunDefaults {
     /// <summary>Whether new runs are italic.</summary>
     public bool Italic { get; set; }
 
-    /// <summary>Underline pattern for new runs. <see cref="OfficeIMO.Drawing.OfficeTextDecorationStyle.None"/> leaves them without underline.</summary>
-    public OfficeIMO.Drawing.OfficeTextDecorationStyle UnderlineStyle {
+    /// <summary>Underline pattern for new runs. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> leaves them without underline.</summary>
+    public OfficeIMO.OfficeTextDecorationStyle UnderlineStyle {
         get => _underlineStyle;
         set { PdfTextRun.ValidateUnderlineStyle(value, nameof(UnderlineStyle)); _underlineStyle = value; }
     }
 
-    /// <summary>Strikethrough pattern for new runs. <see cref="OfficeIMO.Drawing.OfficeTextDecorationStyle.None"/> leaves them without strikethrough.</summary>
-    public OfficeIMO.Drawing.OfficeTextDecorationStyle StrikeStyle {
+    /// <summary>Strikethrough pattern for new runs. <see cref="OfficeIMO.OfficeTextDecorationStyle.None"/> leaves them without strikethrough.</summary>
+    public OfficeIMO.OfficeTextDecorationStyle StrikeStyle {
         get => _strikeStyle;
         set { PdfTextRun.ValidateStrikeStyle(value, nameof(StrikeStyle)); _strikeStyle = value; }
     }

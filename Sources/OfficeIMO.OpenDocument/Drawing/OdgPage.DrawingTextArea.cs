@@ -14,7 +14,7 @@ public sealed partial class OdgPage {
         bool rectangle = shape.ElementName == "rect";
         bool textBox = shape.ElementName == "frame" && shape.TextRoot.Name == OdfNamespaces.Draw + "text-box";
         if (paragraphs.Any(p => p.TabStops != null && !p.Indent.IsEmpty &&
-            p.Alignment is OfficeTextAlignment.Center or OfficeTextAlignment.Right)) losses.Add("text-area-tab-indent");
+            p.Alignment is OfficeAlignment.Center or OfficeAlignment.Right)) losses.Add("text-area-tab-indent");
         if (!rectangle && !textBox) losses.Add("text-area-alignment");
         else report.Add(feature + ":text-area-alignment", OdfConversionMappingStatus.Approximated,
             message: "The intrinsic paragraph block is anchored inside the padded shape frame independently of paragraph alignment. Shared render-time fonts determine its width; native font metrics and auto-sizing can differ.");

@@ -42,7 +42,7 @@ internal static class OneNoteHtmlDiagnosticCollector {
                 "OfficeIMO.OneNote.Html",
                 "ONENOTE_HTML_FORMATTING_SIMPLIFIED",
                 simplified + " formatted content item(s) use spacing or metadata that semantic HTML does not preserve faithfully.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 string.IsNullOrWhiteSpace(page.Title) ? "Untitled page" : page.Title,
                 lossKind: OfficeConversionLossKind.Approximation);
         }
@@ -107,7 +107,7 @@ internal static class OneNoteHtmlDiagnosticCollector {
                     "OfficeIMO.OneNote.Html",
                     "ONENOTE_HTML_ASSET_URI_REJECTED_BY_POLICY",
                     "An asset URI returned by AssetUriResolver was rejected by the HTML resource policy and the asset was emitted as a placeholder.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     string.IsNullOrWhiteSpace(binary.FileName) ? binary.Kind.ToString() : binary.FileName,
                     lossKind: OfficeConversionLossKind.Omission);
             }

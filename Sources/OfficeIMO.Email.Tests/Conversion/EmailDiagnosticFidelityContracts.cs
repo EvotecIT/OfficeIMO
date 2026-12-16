@@ -5,9 +5,9 @@ namespace OfficeIMO.Email.Tests;
 
 public sealed class EmailDiagnosticFidelityContracts {
     [Theory]
-    [InlineData(EmailDiagnosticSeverity.Information)]
-    [InlineData(EmailDiagnosticSeverity.Warning)]
-    public void UnassessedDiagnosticsRemainUnassessedAndFailStrictAcceptance(EmailDiagnosticSeverity severity) {
+    [InlineData(OfficeDiagnosticSeverity.Information)]
+    [InlineData(OfficeDiagnosticSeverity.Warning)]
+    public void UnassessedDiagnosticsRemainUnassessedAndFailStrictAcceptance(OfficeDiagnosticSeverity severity) {
         var simple = new EmailDiagnostic("source-rendering", "Fidelity was not assessed.", severity,
             "body", OfficeConversionLossKind.Unassessed);
         var actionable = CreateActionable(severity, EmailDiagnosticDisposition.Observed,
@@ -25,10 +25,10 @@ public sealed class EmailDiagnosticFidelityContracts {
     }
 
     [Theory]
-    [InlineData(EmailDiagnosticSeverity.Error, EmailDiagnosticDisposition.Observed)]
-    [InlineData(EmailDiagnosticSeverity.Information, EmailDiagnosticDisposition.Stopped)]
+    [InlineData(OfficeDiagnosticSeverity.Error, EmailDiagnosticDisposition.Observed)]
+    [InlineData(OfficeDiagnosticSeverity.Information, EmailDiagnosticDisposition.Stopped)]
     public void ErrorOrStoppedProcessingStillRequiresFailureClassification(
-        EmailDiagnosticSeverity severity, EmailDiagnosticDisposition disposition) {
+        OfficeDiagnosticSeverity severity, EmailDiagnosticDisposition disposition) {
         EmailDiagnostic diagnostic = CreateActionable(severity, disposition, OfficeConversionLossKind.Unassessed);
         var report = new EmailConversionReport(EmailFileFormat.Eml, EmailFileFormat.Eml, new[] { diagnostic });
 
@@ -42,12 +42,12 @@ public sealed class EmailDiagnosticFidelityContracts {
     [InlineData(999)]
     public void BothConstructorsRejectUndefinedFidelityCategories(int value) {
         Assert.Throws<ArgumentOutOfRangeException>(() => new EmailDiagnostic("source-rendering", "Invalid category.",
-            EmailDiagnosticSeverity.Information, "body", (OfficeConversionLossKind)value));
-        Assert.Throws<ArgumentOutOfRangeException>(() => CreateActionable(EmailDiagnosticSeverity.Information,
+            OfficeDiagnosticSeverity.Information, "body", (OfficeConversionLossKind)value));
+        Assert.Throws<ArgumentOutOfRangeException>(() => CreateActionable(OfficeDiagnosticSeverity.Information,
             EmailDiagnosticDisposition.Observed, (OfficeConversionLossKind)value));
     }
 
-    private static EmailDiagnostic CreateActionable(EmailDiagnosticSeverity severity,
+    private static EmailDiagnostic CreateActionable(OfficeDiagnosticSeverity severity,
         EmailDiagnosticDisposition disposition, OfficeConversionLossKind lossKind) =>
         new("source-rendering", "Fidelity was not assessed.", severity, "body", "conversion", null, null,
             null, null, disposition, EmailDataLossRisk.None, "Assess fidelity before strict acceptance.",

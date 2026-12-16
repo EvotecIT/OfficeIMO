@@ -39,8 +39,8 @@ internal static class PublisherStoryEditor {
                 labelCharacters += label.Text.Length;
             }
             OfficeRichTextParagraph copy = paragraph.Label == null
-                ? new OfficeRichTextParagraph(values, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
-                : new OfficeRichTextParagraph(values, paragraph.Label, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor);
+                ? new OfficeRichTextParagraph(values, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent)
+                : new OfficeRichTextParagraph(values, paragraph.Label, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent);
             copy.SuppressAutomaticHyphenation = paragraph.SuppressAutomaticHyphenation;
             copy = copy.WithTabStops(paragraph.TabStops);
             // Immutable source paragraphs identify a deliberate native selection when
@@ -69,7 +69,7 @@ internal static class PublisherStoryEditor {
 
     private static void ValidateRun(OfficeRichTextRun run, string text) {
         ValidateText(text, "paragraphs");
-        if (run.FontSize <= 0 || double.IsNaN(run.FontSize) || double.IsInfinity(run.FontSize))
+        if (run.FontSize <= OfficeLength.Zero)
             throw new ArgumentException("Story font sizes must be positive finite values.", "paragraphs");
     }
 

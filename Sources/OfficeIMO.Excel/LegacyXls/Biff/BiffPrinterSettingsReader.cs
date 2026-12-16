@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         internal static void Validate(BiffRecord record, string? sheetName, List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-pls-short",
                     "The Pls printer settings record is shorter than expected.",
                     sheetName: sheetName,
@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             ushort reserved = BiffRecordReader.ReadUInt16(record.Payload, 0);
             if (reserved != 0) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-pls-reserved-value-unexpected",
                     $"The Pls printer settings record contains unexpected reserved value {reserved}.",
                     sheetName: sheetName,

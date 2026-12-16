@@ -218,8 +218,7 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
             var axes = new Dictionary<string, float> { ["wdth"] = width };
             OfficeFontFace selected = Load(data, axes);
             var request = new OfficeTextShapingRequest(logical, "Roboto Flex", data, false,
-                selected.Program.UnitsPerEm, OfficeTextDirection.RightToLeft, null,
-                CancellationToken.None, null, axes);
+                selected.Program.UnitsPerEm, OfficeTextDirection.RightToLeft, null, fontCollectionIndex: null, variationCoordinates: axes, cancellationToken: CancellationToken.None);
 
             OfficeTextShapingResult result = Assert.IsType<OfficeTextShapingResult>(
                 OfficeManagedTextShapingProvider.Instance.ShapeText(request));
@@ -254,9 +253,7 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
         var axes = new Dictionary<string, float> { ["wdth"] = 125F };
         OfficeFontFace selected = Load(data, axes);
         var request = new OfficeTextShapingRequest(logical, "Roboto Flex", data, false,
-            selected.Program.UnitsPerEm, OfficeTextDirection.RightToLeft, null,
-            CancellationToken.None, null, axes,
-            explicitKerning ? OfficeTextFeatureSettings.Default.With("kern", 1) : OfficeTextFeatureSettings.Default);
+            selected.Program.UnitsPerEm, OfficeTextDirection.RightToLeft, null, fontCollectionIndex: null, variationCoordinates: axes, featureSettings: explicitKerning ? OfficeTextFeatureSettings.Default.With("kern", 1) : OfficeTextFeatureSettings.Default, cancellationToken: CancellationToken.None);
 
         Assert.Null(OfficeManagedTextShapingProvider.Instance.ShapeText(request));
     }
@@ -277,8 +274,7 @@ public sealed partial class DrawingTrueTypeVariableFontTests {
         var axes = new Dictionary<string, float> { ["wdth"] = 125F };
         OfficeFontFace selected = Load(data, axes);
         var request = new OfficeTextShapingRequest("\u202Eiii\u202C", "Roboto Flex", data, false,
-            selected.Program.UnitsPerEm, OfficeTextDirection.RightToLeft, null,
-            CancellationToken.None, null, axes);
+            selected.Program.UnitsPerEm, OfficeTextDirection.RightToLeft, null, fontCollectionIndex: null, variationCoordinates: axes, cancellationToken: CancellationToken.None);
 
         Assert.Null(OfficeManagedTextShapingProvider.Instance.ShapeText(request));
     }

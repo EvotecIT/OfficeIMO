@@ -179,7 +179,7 @@ public sealed partial class EpubPublication {
     }
 
     private static void KindleFinding(List<EpubDiagnostic> findings, string code, string message, string path) =>
-        Add(findings, "EPUB_KINDLE_" + code, EpubDiagnosticSeverity.Error, message, path);
+        Add(findings, "EPUB_KINDLE_" + code, OfficeDiagnosticSeverity.Error, message, path);
 
     private static EpubPreflightCheck KindleResult(string code, List<EpubDiagnostic> findings, string? source,
         bool incomplete = false, bool advisory = false) => new("send-to-kindle-" + code,

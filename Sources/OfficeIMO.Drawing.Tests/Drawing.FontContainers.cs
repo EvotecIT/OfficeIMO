@@ -18,7 +18,7 @@ public sealed class DrawingFontContainerTests {
         foreach ((string family, string boldPath) in candidates) {
             if (!File.Exists(boldPath)) continue;
             var installed = new OfficeFontFaceCollection();
-            Assert.True(installed.TryAdd("Installed Bold", File.ReadAllBytes(boldPath), OfficeFontStyle.Bold));
+            Assert.True(installed.TryAdd("Installed Bold", File.ReadAllBytes(boldPath), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold)));
 
             byte[] bySystemFamily = DrawBoldText(family, null);
             byte[] byInstalledFace = DrawBoldText("Installed Bold", installed);
@@ -30,7 +30,7 @@ public sealed class DrawingFontContainerTests {
         static byte[] DrawBoldText(string family, OfficeFontFaceCollection? fonts) {
             var image = new OfficeRasterImage(220, 40);
             new OfficeRasterCanvas(image, fonts: fonts).DrawText("Integration checklist", 4D, 4D, 212D, 32D,
-                OfficeColor.Black, 20D, OfficeTextAlignment.Left, OfficeFontStyle.Bold, family);
+                OfficeColor.Black, 20D, OfficeAlignment.Left, OfficeFontStyle.Bold, family);
             return image.GetPixels();
         }
     }

@@ -36,7 +36,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _reportedMarginTextOverflow.Add(source);
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                     "Generated running-element paint exceeded its page-margin content area and was clipped.",
-                    HtmlDiagnosticSeverity.Warning, source, horizontal ? "margin-width" : "margin-height", OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, source, horizontal ? "margin-width" : "margin-height", OfficeConversionLossKind.Omission);
                 return;
             }
         }
@@ -51,7 +51,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (_reportedMarginTextOverflow.Add(source + " page-paint")) {
                     _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                         "Generated page-margin paint extended beyond the physical page and was clipped.",
-                        HtmlDiagnosticSeverity.Warning, source, "margin-page-bounds", OfficeConversionLossKind.Omission);
+                        OfficeDiagnosticSeverity.Warning, source, "margin-page-bounds", OfficeConversionLossKind.Omission);
                 }
                 return;
             }

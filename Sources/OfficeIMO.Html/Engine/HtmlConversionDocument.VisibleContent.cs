@@ -59,7 +59,7 @@ public sealed partial class HtmlConversionDocument {
                 diagnostics.Add("OfficeIMO.Html",
                     reference.DiagnosticCode.Length == 0 ? "HtmlResourceRejectedByPolicy" : reference.DiagnosticCode,
                     "A linked stylesheet was rejected by the configured URL policy and cannot select visible content.",
-                    HtmlDiagnosticSeverity.Warning, reference.Source, reference.ElementName + "[" + reference.AttributeName + "]",
+                    OfficeDiagnosticSeverity.Warning, reference.Source, reference.ElementName + "[" + reference.AttributeName + "]",
                     OfficeConversionLossKind.Omission);
             }
         }

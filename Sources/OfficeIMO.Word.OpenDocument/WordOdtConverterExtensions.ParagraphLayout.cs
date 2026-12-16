@@ -28,6 +28,7 @@ public static partial class WordOdtConverterExtensions {
             case OfficeAlignment.Right: target.Alignment = WordParagraphAlignment.Right; break;
             case OfficeAlignment.End: target.Alignment = WordParagraphAlignment.End; break;
             case OfficeAlignment.Justify: target.Alignment = WordParagraphAlignment.Both; break;
+            case OfficeAlignment.Distribute: target.Alignment = WordParagraphAlignment.Distribute; break;
         }
         target.BiDi = source.IsRightToLeft;
         if (source.IndentStart.HasValue) {

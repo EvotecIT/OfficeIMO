@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
 
             PowerPointDeckPreflightFinding finding = Assert.Single(report.Findings,
                 item => item.Code == "text-clipped");
-            Assert.Equal(PowerPointDeckPreflightSeverity.Error, finding.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, finding.Severity);
             Assert.Equal(0, finding.SlideIndex);
             Assert.NotNull(finding.Bounds);
             Assert.Equal(OfficeLength.Points(20), finding.ResolvedFontSize);
@@ -138,7 +138,7 @@ namespace OfficeIMO.Tests {
                         DetectMissingVisualAssets = false,
                         IncludeVisualSnapshotDiagnostics = false,
                         AllowDecorativeShapeBleed = false,
-                        FailureSeverity = PowerPointDeckPreflightSeverity.Error
+                        FailureSeverity = OfficeDiagnosticSeverity.Error
                     };
 
                     PowerPointDeckPreflightException exception = Assert.Throws<PowerPointDeckPreflightException>(

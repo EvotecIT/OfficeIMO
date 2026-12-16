@@ -28,7 +28,7 @@ public class ChartTests {
         document.AddParagraph("This is a bar chart");
         var barChart2 = document.AddEmptyChart();
         barChart2.AddCategories(categories);
-        barChart2.AddBar("USA", new[] { 15 }, Color.Aqua);
+        barChart2.AddBar("USA", new[] { 15 }, Color.Cyan);
         barChart2.RoundedCorners = true;
 
         document.AddParagraph("This is a pie chart");

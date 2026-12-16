@@ -19,6 +19,6 @@ namespace OfficeIMO.PowerPoint {
 
         internal static OfficeChartData ToSharedChartData(PowerPointScatterChartData data) =>
             new(data.Series[0].XValues.Select(value => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture)),
-                data.Series.Select(series => new OfficeSeries(series.Name, series.YValues, series.XValues)));
+                data.Series.Select(series => new OfficeSeries(series.Name, series.YValues) { XValues = series.XValues }));
     }
 }

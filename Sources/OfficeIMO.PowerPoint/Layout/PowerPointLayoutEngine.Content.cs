@@ -694,7 +694,7 @@ namespace OfficeIMO.PowerPoint {
                 OfficeSeries series = chart.Data.Series[i];
                 // The shared writer owns explicit colours, fills and outline visibility.
                 if (series.Color.HasValue || series.SeriesStyle != null) continue;
-                OfficeChartType kind = series.RenderKind ?? chart.Kind;
+                OfficeChartType kind = series.ChartType ?? chart.Kind;
                 bool line = kind is OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100
                     or OfficeChartType.Scatter or OfficeChartType.Radar;
                 string accent = context.Theme.Accent(i + 1);
@@ -743,7 +743,7 @@ namespace OfficeIMO.PowerPoint {
 
             for (int i = 0; i < chart.Data.Series.Count && i < 6; i++) {
                 OfficeSeries series = chart.Data.Series[i];
-                OfficeChartType kind = series.RenderKind ?? chart.Kind;
+                OfficeChartType kind = series.ChartType ?? chart.Kind;
                 if (kind is OfficeChartType.Line or OfficeChartType.LineStacked or OfficeChartType.LineStacked100) {
                     if (series.Color == null && series.SeriesStyle == null) {
                         string accent = theme.Accent(i + 1);
@@ -755,7 +755,7 @@ namespace OfficeIMO.PowerPoint {
             StraightLines(result);
 
             if (single) {
-                OfficeChartType kind = chart.Data.Series[0].RenderKind ?? chart.Kind;
+                OfficeChartType kind = chart.Data.Series[0].ChartType ?? chart.Kind;
                 bool line = kind is OfficeChartType.Line or OfficeChartType.LineStacked;
                 bool area = kind is OfficeChartType.Area or OfficeChartType.AreaStacked;
                 if (!area) {

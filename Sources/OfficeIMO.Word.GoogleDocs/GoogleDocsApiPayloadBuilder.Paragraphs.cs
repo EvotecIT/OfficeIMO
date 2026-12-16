@@ -232,7 +232,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (materialized.Footnotes.Count > 0 && !allowFootnotes) {
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     segmentId == null ? "Tables" : "Footnotes",
                     segmentId == null
                         ? "Footnotes inside table cell replay are not executed in the current Google Docs slice, because native footnote creation is currently limited to top-level body paragraphs."
@@ -263,7 +263,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                         "PageBreaks",
                         "Word paragraphs marked with PageBreakBefore are now emitted as native Google Docs insertPageBreak requests in the body flow.");
             }
@@ -271,7 +271,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (paragraph.PageBreakBefore && segmentId != null) {
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "HeadersAndFooters",
                     "PageBreakBefore in a Word header/footer paragraph is not executed in the current Google Docs slice because insertPageBreak is only valid in the document body.");
             }
@@ -279,7 +279,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (paragraph.PageBreakBefore && !allowStructuralBreaks) {
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     segmentId == null ? "Tables" : "HeadersAndFooters",
                     "PageBreakBefore inside a table cell is ignored in the current Google Docs slice because insertPageBreak is only emitted for top-level document flow.");
             }
@@ -287,7 +287,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (paragraph.StartsNewSectionBefore && segmentId != null) {
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "HeadersAndFooters",
                     "Section-break markers are ignored inside header/footer segment content because insertSectionBreak is only valid in the document body.");
             }
@@ -295,7 +295,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (paragraph.StartsNewSectionBefore && !allowStructuralBreaks) {
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     segmentId == null ? "Tables" : "HeadersAndFooters",
                     "Section-break markers inside a table cell are ignored in the current Google Docs slice because insertSectionBreak is only emitted for top-level document flow.");
             }
@@ -340,7 +340,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     if (tableRequest.StartsNewSectionBefore && segmentId != null) {
                         AddReportNoticeOnce(
                             report,
-                            TranslationSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             "HeadersAndFooters",
                             "Section-break markers are ignored inside header/footer segment content because insertSectionBreak is only valid in the document body.");
                     }
@@ -502,7 +502,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                 AddReportNoticeOnce(
                     report,
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "InlineImages",
                     "Inline Word images are exported through temporary Drive-backed public URLs so Google Docs can materialize native inline images.");
 
@@ -511,7 +511,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             AddReportNoticeOnce(
                 report,
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "InlineImages",
                 "Inline Word images without an uploaded Drive-backed URI fall back to readable placeholders in Google Docs export.");
 

@@ -38,7 +38,7 @@ internal static class PdfAssetExtractor {
                 string file = "pages/" + pageNumber.ToString("D4", CultureInfo.InvariantCulture) + ".svg";
                 output.Write(file, image.Bytes);
                 report.Pages.Add(pageNumber, file);
-                foreach (OfficeImageExportDiagnostic diagnostic in image.Diagnostics) {
+                foreach (OfficeDiagnostic diagnostic in image.Diagnostics) {
                     report.Diagnostics.Add(pageNumber, "SVG", diagnostic.Code, diagnostic.Message);
                 }
             }, cancellationToken: token);

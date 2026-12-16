@@ -102,10 +102,10 @@ public static partial class PowerPointPdfConverterExtensions {
             fontFamily: fontFamily,
             underlineStyle: MapPowerPointUnderline(underline),
             strikeStyle: strike == "dblStrike"
-                ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Double
+                ? OfficeIMO.OfficeTextDecorationStyle.Double
                 : strike == "sngStrike"
-                    ? OfficeIMO.Drawing.OfficeTextDecorationStyle.Single
-                    : OfficeIMO.Drawing.OfficeTextDecorationStyle.None);
+                    ? OfficeIMO.OfficeTextDecorationStyle.Single
+                    : OfficeIMO.OfficeTextDecorationStyle.None);
     }
 
     private static IReadOnlyList<OfficeXmlNode> ResolveTableTextPropertySources(

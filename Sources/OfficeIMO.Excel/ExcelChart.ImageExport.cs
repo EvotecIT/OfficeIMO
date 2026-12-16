@@ -116,52 +116,54 @@ namespace OfficeIMO.Excel {
                 return null;
             }
 
-            var style = new OfficeChartStyle(palette: radialPalette,
-                showBackground: !hasNoChartFill,
-                backgroundColor: chartFill,
-                borderColor: chartLine,
-                legendTextColor: legendTextColor,
-                dataLabelTextColor: dataLabelTextColor,
-                dataLabelFillColor: dataLabelFill,
-                dataLabelBorderColor: dataLabelLine,
-                dataLabelBorderWidth: dataLabelLineWidth,
-                dataLabelBorderDashStyle: dataLabelLineDashStyle,
-                mutedTextColor: mutedTextColor,
-                axisTitleColor: axisTitleColor,
-                titleColor: titleColor,
-                titleFontFamily: titleFontFamily,
-                titleFontSize: titleFontSize,
-                titleFontStyle: titleFontStyle,
-                plotAreaBackgroundColor: plotFill,
-                plotAreaBorderColor: plotLine,
-                chartBorderWidth: chartLineWidth,
-                plotAreaBorderWidth: plotLineWidth,
-                chartBorderDashStyle: chartLineDashStyle,
-                plotAreaBorderDashStyle: plotLineDashStyle,
-                showGridLines: showValueGridLines,
-                categoryAxisColor: categoryAxisLine,
-                valueAxisColor: valueAxisLine,
-                categoryAxisLineWidth: categoryAxisLineWidth,
-                valueAxisLineWidth: valueAxisLineWidth,
-                categoryAxisLineDashStyle: categoryAxisLineDashStyle,
-                valueAxisLineDashStyle: valueAxisLineDashStyle,
-                categoryGridLineColor: categoryGridLine,
-                valueGridLineColor: valueGridLine,
-                categoryGridLineWidth: categoryGridLineWidth,
-                valueGridLineWidth: valueGridLineWidth,
-                categoryGridLineDashStyle: categoryGridLineDashStyle,
-                valueGridLineDashStyle: valueGridLineDashStyle,
-                showCategoryGridLines: showCategoryGridLines,
-                showValueGridLines: showValueGridLines,
-                categoryMinorGridLineColor: categoryMinorGridLine,
-                valueMinorGridLineColor: valueMinorGridLine,
-                categoryMinorGridLineWidth: categoryMinorGridLineWidth,
-                valueMinorGridLineWidth: valueMinorGridLineWidth,
-                categoryMinorGridLineDashStyle: categoryMinorGridLineDashStyle,
-                valueMinorGridLineDashStyle: valueMinorGridLineDashStyle,
-                showCategoryMinorGridLines: showCategoryMinorGridLines,
-                showValueMinorGridLines: showValueMinorGridLines,
-                showBorder: !hasNoChartLine);
+            var style = new OfficeChartStyle() {
+                SeriesPalette = radialPalette,
+                BackgroundColor = OfficeChartValues.Or(chartFill, OfficeChartStyle.Default.BackgroundColor),
+                BorderColor = OfficeChartValues.Or(chartLine, OfficeChartStyle.Default.BorderColor),
+                MutedTextColor = OfficeChartValues.Or(mutedTextColor, OfficeChartStyle.Default.MutedTextColor),
+                AxisTitleColor = axisTitleColor,
+                TitleColor = titleColor ?? OfficeChartStyle.Default.TextColor,
+                TitleFontFamily = titleFontFamily,
+                TitleFontSize = OfficeChartValues.Points(titleFontSize) ?? OfficeChartStyle.Default.TitleFontSize,
+                TitleFontStyle = titleFontStyle,
+                PlotAreaBackgroundColor = plotFill,
+                PlotAreaBorderColor = plotLine,
+                ChartBorderWidth = OfficeChartValues.Points(chartLineWidth),
+                PlotAreaBorderWidth = OfficeChartValues.Points(plotLineWidth),
+                ChartBorderDashStyle = chartLineDashStyle,
+                PlotAreaBorderDashStyle = plotLineDashStyle,
+                ShowGridlines = showValueGridLines,
+                LegendTextColor = legendTextColor,
+                DataLabelTextColor = dataLabelTextColor,
+                CategoryAxisColor = categoryAxisLine,
+                ValueAxisColor = valueAxisLine,
+                CategoryAxisLineWidth = OfficeChartValues.Points(categoryAxisLineWidth),
+                ValueAxisLineWidth = OfficeChartValues.Points(valueAxisLineWidth),
+                CategoryAxisLineDashStyle = categoryAxisLineDashStyle,
+                ValueAxisLineDashStyle = valueAxisLineDashStyle,
+                CategoryGridlineColor = categoryGridLine,
+                ValueGridlineColor = valueGridLine,
+                CategoryGridlineWidth = OfficeChartValues.Points(categoryGridLineWidth),
+                ValueGridlineWidth = OfficeChartValues.Points(valueGridLineWidth),
+                CategoryGridlineDashStyle = categoryGridLineDashStyle,
+                ValueGridlineDashStyle = valueGridLineDashStyle,
+                ShowCategoryGridlines = showCategoryGridLines,
+                ShowValueGridlines = showValueGridLines,
+                CategoryMinorGridlineColor = categoryMinorGridLine,
+                ValueMinorGridlineColor = valueMinorGridLine,
+                CategoryMinorGridlineWidth = OfficeChartValues.Points(categoryMinorGridLineWidth),
+                ValueMinorGridlineWidth = OfficeChartValues.Points(valueMinorGridLineWidth),
+                CategoryMinorGridlineDashStyle = categoryMinorGridLineDashStyle,
+                ValueMinorGridlineDashStyle = valueMinorGridLineDashStyle,
+                ShowCategoryMinorGridlines = showCategoryMinorGridLines,
+                ShowValueMinorGridlines = showValueMinorGridLines,
+                DataLabelFillColor = dataLabelFill,
+                DataLabelBorderColor = dataLabelLine,
+                DataLabelBorderWidth = OfficeChartValues.Points(dataLabelLineWidth),
+                DataLabelBorderDashStyle = dataLabelLineDashStyle,
+                ShowBorder = !hasNoChartLine,
+                ShowBackground = !hasNoChartFill
+            };
 
             return style;
         }
@@ -304,67 +306,68 @@ namespace OfficeIMO.Excel {
             OfficeChartLegendPosition legendPosition = MapLegendPosition(legend.Child(C, "legendPos").Val());
             bool overlayLegend = IsEnabled(legend.Child(C, "overlay"));
             bool showDataLabels = dataLabels.Exists;
-            OfficeChartLayout layout = new OfficeChartLayout(
-                overlayLegend: overlayLegend,
-                showLegend: showLegend,
-                legendPosition: legendPosition,
-                showDataLabels: showDataLabels,
-                showDataLabelValues: IsEnabled(dataLabels.Child(C, "showVal")),
-                showDataLabelPercentages: IsEnabled(dataLabels.Child(C, "showPercent")),
-                showDataLabelCategoryNames: IsEnabled(dataLabels.Child(C, "showCatName")),
-                showDataLabelSeriesNames: IsEnabled(dataLabels.Child(C, "showSerName")),
-                dataLabelSeriesIndexes: radialLabelSeriesIndexes,
-                dataLabelSeparator: dataLabels.ChildText(C, "separator"),
-                legendFontSize: legendFontSize,
-                legendFontFamily: legendFontFamily,
-                axisLabelFontSize: axisLabelFontSize,
-                axisTextFontFamily: axisTextFontFamily,
-                dataLabelFontSize: dataLabelFontSize,
-                dataLabelFontFamily: dataLabelFontFamily,
-                legendFontStyle: legendFontStyle,
-                axisTextFontStyle: axisTextFontStyle,
-                dataLabelFontStyle: dataLabelFontStyle,
-                axisTitleFontSize: axisTitleFontSize,
-                axisTitleFontFamily: axisTitleFontFamily,
-                axisTitleFontStyle: axisTitleFontStyle,
-                dataLabelPosition: MapDataLabelPosition(dataLabels.Child(C, "dLblPos").Val()),
-                dataLabelNumberFormat: dataLabels.Child(C, "numFmt").Attribute("formatCode"),
-                categoryAxisTitle: categoryAxisTitle,
-                valueAxisTitle: valueAxisTitle,
-                horizontalAxisNumberFormat: horizontalAxisNumberFormat,
-                verticalAxisNumberFormat: verticalAxisNumberFormat,
-                categoryAxisNumberFormat: categoryAxisNumberFormat,
-                horizontalAxisDisplayUnitDivisor: horizontalAxisDisplayUnit.Divisor,
-                horizontalAxisDisplayUnitLabel: horizontalAxisDisplayUnit.Label,
-                verticalAxisDisplayUnitDivisor: verticalAxisDisplayUnit.Divisor,
-                verticalAxisDisplayUnitLabel: verticalAxisDisplayUnit.Label,
-                horizontalAxisMinimum: horizontalAxisScale.Minimum,
-                horizontalAxisMaximum: horizontalAxisScale.Maximum,
-                horizontalAxisMajorUnit: horizontalAxisScale.MajorUnit,
-                horizontalAxisMinorUnit: horizontalAxisScale.MinorUnit,
-                verticalAxisMinimum: verticalAxisScale.Minimum,
-                verticalAxisMaximum: verticalAxisScale.Maximum,
-                verticalAxisMajorUnit: verticalAxisScale.MajorUnit,
-                verticalAxisMinorUnit: verticalAxisScale.MinorUnit,
-                horizontalAxisMajorTickMark: horizontalAxisMajorTickMark,
-                verticalAxisMajorTickMark: verticalAxisMajorTickMark,
-                horizontalAxisMinorTickMark: horizontalAxisMinorTickMark,
-                verticalAxisMinorTickMark: verticalAxisMinorTickMark,
-                horizontalAxisTickLabelPosition: horizontalAxisTickLabelPosition,
-                verticalAxisTickLabelPosition: verticalAxisTickLabelPosition,
-                reverseCategoryAxis: reverseCategoryAxis,
-                categoryAxisOrientationSpecified: categoryAxisOrientationSpecified,
-                fillRadarSeries: fillRadarSeries,
-                showCategoryAxis: showCategoryAxis,
-                showValueAxis: showValueAxis,
-                showCategoryAxisLine: showCategoryAxisLine,
-                showValueAxisLine: showValueAxisLine,
-                showCategoryAxisLabels: showCategoryAxisLabels,
-                showValueAxisLabels: showValueAxisLabels,
-                connectScatterPoints: connectScatterPoints,
-                overlayTitle: IsEnabled(title.Child(C, "overlay")))
-                .WithSecondaryValueAxis(secondaryValueAxis);
-            layout = ImageExportWithCategoryGeometry(layout.WithDataLabelLeaderLines(IsEnabled(dataLabels.Child(C, "showLeaderLines"))),
+            OfficeChartLayout layout = new OfficeChartLayout() {
+                LegendFontSize = OfficeChartValues.Points(legendFontSize) ?? OfficeChartLayout.Default.LegendFontSize,
+                LegendFontFamily = legendFontFamily,
+                AxisLabelFontSize = OfficeChartValues.Points(axisLabelFontSize) ?? OfficeChartLayout.Default.AxisLabelFontSize,
+                AxisTextFontFamily = axisTextFontFamily,
+                ShowLegend = showLegend,
+                LegendPosition = legendPosition,
+                ShowDataLabels = showDataLabels,
+                ShowDataLabelValues = IsEnabled(dataLabels.Child(C, "showVal")),
+                ShowDataLabelPercentages = IsEnabled(dataLabels.Child(C, "showPercent")),
+                ShowDataLabelCategoryNames = IsEnabled(dataLabels.Child(C, "showCatName")),
+                ShowDataLabelSeriesNames = IsEnabled(dataLabels.Child(C, "showSerName")),
+                DataLabelSeparator = dataLabels.ChildText(C, "separator"),
+                DataLabelFontSize = OfficeChartValues.Points(dataLabelFontSize) ?? OfficeChartLayout.Default.DataLabelFontSize,
+                DataLabelFontFamily = dataLabelFontFamily,
+                DataLabelPosition = MapDataLabelPosition(dataLabels.Child(C, "dLblPos").Val()),
+                DataLabelNumberFormat = dataLabels.Child(C, "numFmt").Attribute("formatCode"),
+                CategoryAxisTitle = categoryAxisTitle,
+                ValueAxisTitle = valueAxisTitle,
+                HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
+                VerticalAxisNumberFormat = verticalAxisNumberFormat,
+                ConnectScatterPoints = connectScatterPoints,
+                FillRadarSeries = fillRadarSeries,
+                ShowCategoryAxis = showCategoryAxis,
+                ShowValueAxis = showValueAxis,
+                ShowCategoryAxisLine = showCategoryAxisLine,
+                ShowValueAxisLine = showValueAxisLine,
+                ShowCategoryAxisLabels = showCategoryAxisLabels,
+                ShowValueAxisLabels = showValueAxisLabels,
+                HorizontalAxisTickLabelPosition = horizontalAxisTickLabelPosition,
+                VerticalAxisTickLabelPosition = verticalAxisTickLabelPosition,
+                ReverseCategoryAxis = reverseCategoryAxis,
+                OverlayTitle = IsEnabled(title.Child(C, "overlay")),
+                LegendFontStyle = legendFontStyle,
+                AxisTextFontStyle = axisTextFontStyle,
+                DataLabelFontStyle = dataLabelFontStyle,
+                AxisTitleFontSize = OfficeChartValues.Points(axisTitleFontSize),
+                AxisTitleFontFamily = axisTitleFontFamily,
+                AxisTitleFontStyle = axisTitleFontStyle,
+                HorizontalAxisDisplayUnitDivisor = horizontalAxisDisplayUnit.Divisor,
+                HorizontalAxisDisplayUnitLabel = horizontalAxisDisplayUnit.Label,
+                VerticalAxisDisplayUnitDivisor = verticalAxisDisplayUnit.Divisor,
+                VerticalAxisDisplayUnitLabel = verticalAxisDisplayUnit.Label,
+                HorizontalAxisMinimum = horizontalAxisScale.Minimum,
+                HorizontalAxisMaximum = horizontalAxisScale.Maximum,
+                HorizontalAxisMajorUnit = horizontalAxisScale.MajorUnit,
+                HorizontalAxisMinorUnit = horizontalAxisScale.MinorUnit,
+                VerticalAxisMinimum = verticalAxisScale.Minimum,
+                VerticalAxisMaximum = verticalAxisScale.Maximum,
+                VerticalAxisMajorUnit = verticalAxisScale.MajorUnit,
+                VerticalAxisMinorUnit = verticalAxisScale.MinorUnit,
+                HorizontalAxisMajorTickMark = horizontalAxisMajorTickMark,
+                VerticalAxisMajorTickMark = verticalAxisMajorTickMark,
+                HorizontalAxisMinorTickMark = horizontalAxisMinorTickMark,
+                VerticalAxisMinorTickMark = verticalAxisMinorTickMark,
+                CategoryAxisNumberFormat = categoryAxisNumberFormat,
+                CategoryAxisOrientationSpecified = categoryAxisOrientationSpecified,
+                DataLabelSeriesIndexes = radialLabelSeriesIndexes,
+                OverlayLegend = overlayLegend,
+                SecondaryValueAxis = secondaryValueAxis
+            };
+            layout = ImageExportWithCategoryGeometry(layout with { ShowDataLabelLeaderLines = IsEnabled(dataLabels.Child(C, "showLeaderLines")) },
                 plotArea, ImageExportColorScheme(ExcelPartRef.Workbook(_document)));
             return ImageExportWithPlotSemantics(layout, chart);
         }
@@ -833,13 +836,13 @@ namespace OfficeIMO.Excel {
                 : null;
         }
 
-        private IReadOnlyList<OfficeImageExportDiagnostic> CreateImageExportDiagnostics() {
+        private IReadOnlyList<OfficeDiagnostic> CreateImageExportDiagnostics() {
             OfficeXmlNode chartSpace = ChartSpaceNode();
             if (chartSpace.IsNone) {
-                return Array.Empty<OfficeImageExportDiagnostic>();
+                return Array.Empty<OfficeDiagnostic>();
             }
 
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             string source = GetImageExportSource();
             ExcelPartRef workbookPart = ExcelPartRef.Workbook(_document);
             // Every trendline type, its forecasts and its legend entry are drawn; only the first trendline
@@ -847,7 +850,7 @@ namespace OfficeIMO.Excel {
             if (chartSpace.Descendants(C, "trendline").Any(trendline => IsImageExportSchemaPlaced(trendline) &&
                 trendline.Parent.Children(C, "trendline").Count > 1)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartTrendlineUnsupported,
                     "Worksheet chart trendlines after the first on a series are not rendered by the shared image renderer.",
                     source));
@@ -855,7 +858,7 @@ namespace OfficeIMO.Excel {
 
             if (chartSpace.Descendants(C, "dLbl").Any(IsImageExportSchemaPlaced)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartDataLabelPointOverridesApproximated,
                     "Worksheet chart point-level data-label overrides are approximated as chart-level data labels in image export.",
                     source));
@@ -864,7 +867,7 @@ namespace OfficeIMO.Excel {
             // Outside-end and best-fit pie labels draw their leader lines in the default line style.
             if (chartSpace.Descendants(C, "leaderLines").Any(lines => IsImageExportSchemaPlaced(lines) && HasUnsupportedImageExportLeaderLines(lines))) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported,
                     "Worksheet chart data-label leader lines are not rendered by the shared image renderer yet.",
                     source));
@@ -872,7 +875,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportGridlineStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation,
                     "Worksheet chart gridline styling is only partially represented by the shared image renderer.",
                     source));
@@ -880,7 +883,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisStyleApproximation,
                     "Worksheet chart axis line styling is only partially represented by the shared image renderer.",
                     source));
@@ -888,7 +891,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisTickLabelPosition(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation,
                     "Worksheet chart axis tick-label positions outside next-to, high, low, or none are approximated by the shared image renderer.",
                     source));
@@ -896,7 +899,7 @@ namespace OfficeIMO.Excel {
 
             if (HasApproximatedImageExportAxisMinorTickMarks(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation,
                     "Worksheet chart minor axis tick mark placement is approximated by the shared image renderer.",
                     source));
@@ -904,7 +907,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisCrossing(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisCrossingApproximation,
                     "Worksheet chart custom axis crossing is only partially positioned by the shared image renderer.",
                     source));
@@ -912,7 +915,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisScale(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisScaleApproximation,
                     "Worksheet chart custom axis scale, units, or reverse-order settings are not applied by the shared image renderer yet.",
                     source));
@@ -920,7 +923,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisNumberFormat(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation,
                     "Worksheet chart axis number formatting is only partially represented by the shared image renderer.",
                     source));
@@ -928,7 +931,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportCategoryAxisNumberFormat(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported,
                     "Worksheet chart category or date axis number formats are not rendered by the shared image renderer yet.",
                     source));
@@ -936,7 +939,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportTextStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation,
                     "Worksheet chart text styling is only partially represented by the shared image renderer.",
                     source));
@@ -944,7 +947,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportChartAreaStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAreaStyleApproximation,
                     "Worksheet chart or plot area styling is only partially represented by the shared image renderer.",
                     source));
@@ -953,7 +956,7 @@ namespace OfficeIMO.Excel {
             if (chartSpace.Descendants(C, "spPr").Any(properties => IsImageExportSchemaPlaced(properties) &&
                 IsUnsupportedImageExportSeriesOrMarkerShapeProperties(properties, workbookPart))) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation,
                     "Worksheet chart series, marker, or data-label shape styling is only partially represented by the shared image renderer.",
                     source));

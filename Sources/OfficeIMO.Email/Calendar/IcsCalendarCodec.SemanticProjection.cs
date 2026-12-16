@@ -9,7 +9,7 @@ internal static partial class IcsCalendarCodec {
             properties = ParseProperties(text.TrimStart('\uFEFF'));
         } catch (InvalidDataException exception) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_PARSE_INVALID", exception.Message,
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;
             return false;
         }
@@ -151,7 +151,7 @@ internal static partial class IcsCalendarCodec {
             } else {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_TASK_DURATION_START_REQUIRED",
                     "A VTODO duration cannot be projected to a due date without DTSTART.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 incompleteEffort = true;
             }
         }

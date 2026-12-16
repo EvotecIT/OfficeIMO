@@ -136,10 +136,10 @@ internal sealed class PublisherQuillKerningProjection {
             if (label != null) label = label.WithRun(label.Run.WithAutomaticPairKerningThreshold(
                 label.Run.AutomaticPairKerningThreshold ?? inherited));
             if (label != null && ++runCount > 4096 || runCount + result.Count > 4096) return false;
-            var copy = label == null ? new OfficeRichTextParagraph(runs, paragraph.Alignment, paragraph.LineHeight,
-                paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
-                : new OfficeRichTextParagraph(runs, label, paragraph.Alignment, paragraph.LineHeight,
-                    paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor);
+            var copy = label == null ? new OfficeRichTextParagraph(runs, paragraph.Alignment, paragraph.LineSpacing,
+                paragraph.Margins, paragraph.Indent)
+                : new OfficeRichTextParagraph(runs, label, paragraph.Alignment, paragraph.LineSpacing,
+                    paragraph.Margins, paragraph.Indent);
             copy.SuppressAutomaticHyphenation = paragraph.SuppressAutomaticHyphenation;
             copy = copy.WithTabStops(paragraph.TabStops);
             copy.UsesPublisherFontMetrics = paragraph.UsesPublisherFontMetrics;

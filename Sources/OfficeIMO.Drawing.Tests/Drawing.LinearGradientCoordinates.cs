@@ -41,7 +41,7 @@ public partial class DrawingTests {
             + "gradientTransform='matrix(1 0 .5 1 0 0)' spreadMethod='" + spread + "'>"
             + "<stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient></defs>"
             + "<rect width='600' height='200' fill='url(#paint)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
         foreach (int y in new[] { 30, 170 }) {
@@ -73,7 +73,7 @@ public partial class DrawingTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'><defs>"
             + "<linearGradient id='g' gradientTransform='scale(0 1)'><stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient>"
             + "</defs><rect width='20' height='10' fill='url(#g)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out _, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
         Assert.True(unsupported > 0);
     }
 
@@ -82,7 +82,7 @@ public partial class DrawingTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'><defs>"
             + "<linearGradient id='g' gradientUnits='userSpaceOnUse' x2='2000000000' y2='0' gradientTransform='scale(.00000001)'>"
             + "<stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient></defs><rect width='20' height='10' fill='url(#g)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing!);
         Assert.InRange((int)image.GetPixel(5, 5).B, 69, 71);
@@ -96,7 +96,7 @@ public partial class DrawingTests {
         string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'><defs>"
             + "<linearGradient id='g' x1='" + start + "' y1='0' x2='" + end + "' y2='0'>"
             + "<stop stop-color='red'/><stop offset='1' stop-color='blue'/></linearGradient></defs><rect width='20' height='10' fill='url(#g)'/></svg>";
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out _, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out _, out int unsupported));
         Assert.True(unsupported > 0);
     }
 }

@@ -9,7 +9,7 @@ internal static partial class PdfWriter {
 
         private bool TryDrawSvgImageAt(OfficeDrawingImage image, double originX, double originTopY, long? logicalOrder = null,
             OfficeDrawing? parsed = null) {
-            bool isSvg = parsed != null || OfficeImageInfo.FromMimeType(image.ContentType) == OfficeImageFormat.Svg ||
+            bool isSvg = parsed != null || OfficeImageInfo.FromContentType(image.ContentType) == OfficeImageFormat.Svg ||
                 (OfficeImageReader.TryIdentifyByContent(image.EncodedBytes, null, out OfficeImageInfo info) && info.Format == OfficeImageFormat.Svg);
             if (!isSvg) return false;
             OfficeDrawing vector = parsed ?? ReadSvgImageForPdf(image.EncodedBytes);
@@ -17,15 +17,14 @@ internal static partial class PdfWriter {
                 currentOpts.AddLayoutDiagnostic("svg-image-raster-fallback", "Drawing image",
                     "SVG image paint not supported by the PDF vector writer was rasterized.", PdfLayoutDiagnosticKind.SimplifiedContent);
                 byte[] png = RasterizeSvgImageForPdf(vector, image.Projection.Width, image.Projection.Height);
-                DrawDrawingImageAt(OfficeDrawingImage.CreateWithInterpolation(png, "image/png", image.Projection, image.Interpolate,
-                    image.AlternativeText, image.Opacity), originX, originTopY, logicalOrder);
+                DrawDrawingImageAt(new OfficeDrawingImage(png, "image/png", image.Projection, new OfficeDrawingImageOptions { Interpolate = image.Interpolate, AltText = image.AltText, Decorative = image.Decorative, Opacity = image.Opacity }), originX, originTopY, logicalOrder);
                 return true;
             }
 
             SvgFormXObject? form = _drawingIsOpacityData ? null : GetOrCreateSvgForm(vector);
             OfficeImageProjection projection = image.Projection;
             bool markedContent;
-            AppendDrawingMarkedContentBegin(new PdfDrawingStyle { AlternativeText = image.AlternativeText }, out markedContent, logicalOrder: logicalOrder);
+            AppendDrawingMarkedContentBegin(new PdfDrawingStyle { AlternativeText = image.AltText, Decorative = image.Decorative }, out markedContent, logicalOrder: logicalOrder);
             bool previousWrappers = _suppressCanvasAccessibilityWrappers;
             bool previousLinks = _suppressDrawingLinks;
             _suppressCanvasAccessibilityWrappers = true;

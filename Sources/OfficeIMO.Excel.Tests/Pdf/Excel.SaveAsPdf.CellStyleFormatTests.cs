@@ -230,7 +230,7 @@ public partial class Excel {
                 item.Code == "font-family-substitution" &&
                 item.Details.TryGetValue("fontFamily", out string? family) &&
                 family == sourceFamily);
-            Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
             Assert.Equal(targetFamily, warning.Details["resolvedFontFamily"]);
             Assert.Equal(bool.TrueString, warning.Details["plannedSubstitution"]);
             Assert.False(warning.Details.ContainsKey("fallbackSlot"));

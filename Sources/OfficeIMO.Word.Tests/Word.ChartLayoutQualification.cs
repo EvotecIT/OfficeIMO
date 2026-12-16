@@ -107,6 +107,8 @@ public sealed class WordChartLayoutQualificationTests {
 
     private static WordChart Create(WordDocument document, OfficeChartType kind) =>
         document.AddChart(kind, new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("Values", new[] { 3d, 4d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null)
+            new OfficeSeries("Values", new[] { 3d, 4d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+            }
         }), new OfficeIMO.Word.WordChartOptions { Title = "Chart" });
 }

@@ -51,7 +51,7 @@ public static class EmailAttachmentTextReader {
                 try { matches = MimeTextCodec.ResolveStrictEncoding(charset).CodePage == MimeTextCodec.ResolveStrictEncoding(bomCharset).CodePage; }
                 catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException) { matches = false; }
                 if (!matches) diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_BOM_OVERRIDES_CHARSET",
-                    "The Unicode byte-order mark takes precedence over the declared MIME charset.", EmailDiagnosticSeverity.Warning, location));
+                    "The Unicode byte-order mark takes precedence over the declared MIME charset.", OfficeDiagnosticSeverity.Warning, location));
             }
             charset = bomCharset;
         }
@@ -66,7 +66,7 @@ public static class EmailAttachmentTextReader {
                 return new EmailAttachmentTextResult(strictText, charset!, bytes.LongLength, diagnostics.AsReadOnly());
             } catch (DecoderFallbackException) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_TEXT_INVALID_ENCODING",
-                    "The attachment contains bytes invalid for its charset; replacement decoding was used.", EmailDiagnosticSeverity.Warning, location));
+                    "The attachment contains bytes invalid for its charset; replacement decoding was used.", OfficeDiagnosticSeverity.Warning, location));
             } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException) {
                 // The shared MIME decoder reports the unavailable charset and its fallback below.
             }

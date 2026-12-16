@@ -8,7 +8,7 @@ public sealed class PublisherTextStyleTests {
     public void Referenced_native_styles_supply_paragraph_values_without_overriding_direct_formatting() {
         PublisherDocument newsletter = PublisherDocument.Load(PublisherNativeTests.Fixture("SampleNewsletter.pub"));
         OfficeRichTextParagraph body = newsletter.TextStories.Single(story => story.Id == 2).Paragraphs[0];
-        Assert.Equal(3, body.Margins.Bottom, 6); Assert.Equal(8.5, body.Runs[0].FontSize);
+        Assert.Equal(3, body.Margins.Bottom, 6); Assert.Equal(8.5, body.Runs[0].FontSize.ToPoints());
         // Source coordinates and selectors were inspected independently in the
         // original corpus. Whole indexed entries include opaque OPL suffixes.
         PublisherQuillStyleCatalog catalog = newsletter.SourceStyleCatalog;
@@ -31,7 +31,7 @@ public sealed class PublisherTextStyleTests {
         Assert.Equal(new PublisherQuillSourceSpan(30678, 42), character.DirectDefinition);
         Assert.Same(pair, source.Definitions.Single(definition => definition.Ordinal == 2));
         OfficeRichTextParagraph heading = newsletter.TextStories.Single(story => story.Id == 15).Paragraphs[0];
-        Assert.Equal(OfficeTextAlignment.Center, heading.Alignment); Assert.Equal(9, heading.Margins.Bottom);
+        Assert.Equal(OfficeAlignment.Center, heading.Alignment); Assert.Equal(9, heading.Margins.Bottom);
         Assert.Equal(10D, catalog.Definitions[5].Paragraph.LabelSize);
         PublisherQuillStoryStyles recipients = catalog.Stories.Single(story => story.StoryId == 15);
         PublisherQuillStyleUse recipient = recipients.Uses.Single(use => use.Tag == "FDPP" && use.NativeStart == 1468);
@@ -40,7 +40,7 @@ public sealed class PublisherTextStyleTests {
         PublisherDocument brochure = PublisherDocument.Load(PublisherNativeTests.Fixture("SampleBrochure.pub"));
         OfficeRichTextParagraph direct = brochure.TextStories.Single(story => story.Id == 13).Paragraphs
             .Single(paragraph => Text(paragraph).StartsWith("The key concept of Cubism"));
-        Assert.Equal(0, direct.Margins.Bottom); Assert.Equal(9.75, direct.Runs[0].FontSize); Assert.Equal("Arial", direct.Runs[0].FontFamily);
+        Assert.Equal(0, direct.Margins.Bottom); Assert.Equal(9.75, direct.Runs[0].FontSize.ToPoints()); Assert.Equal("Arial", direct.Runs[0].FontFamily);
         PublisherQuillStyleDefinition fallback = brochure.SourceStyleCatalog.Definitions[0];
         Assert.Equal(10D, fallback.Character.Size); Assert.Null(fallback.Paragraph.After);
         Assert.Equal(new PublisherQuillSourceSpan(8716, 8), fallback.ParagraphEntry);
@@ -64,7 +64,7 @@ public sealed class PublisherTextStyleTests {
             Assert.Equal("•", paragraph.Label!.Run.Text); Assert.Equal(paragraph.Runs[0].FontFamily, paragraph.Label.Run.FontFamily);
             // Native FDPP explicitly sets label size zero over pair five's
             // ten-point default; the label therefore follows the 9.2-point run.
-            Assert.Equal(9.2, paragraph.Runs[0].FontSize); Assert.Equal(9.2, paragraph.Label.Run.FontSize);
+            Assert.Equal(9.2, paragraph.Runs[0].FontSize.ToPoints()); Assert.Equal(9.2, paragraph.Label.Run.FontSize.ToPoints());
             Assert.Equal(0, paragraph.Label.Position); Assert.Equal(10.8, paragraph.Label.TextPosition);
             Assert.Equal(10.8, paragraph.Indent.ContinuationLineOffset); Assert.Equal(0, paragraph.Indent.FirstLineOffset);
         });

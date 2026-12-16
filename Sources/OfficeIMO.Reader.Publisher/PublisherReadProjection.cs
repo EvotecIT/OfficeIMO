@@ -24,7 +24,7 @@ internal sealed partial class PublisherReadProjection {
         foreach (OfficeDiagnostic finding in _source.ReadReport.Diagnostics) {
             _diagnostics.Add(new OfficeDocumentDiagnostic {
                 Code = finding.Code, Message = finding.Message, Source = finding.Format,
-                Severity = finding.LossKind == OfficeConversionLossKind.None ? OfficeDocumentDiagnosticSeverity.Information : OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = finding.LossKind == OfficeConversionLossKind.None ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentDiagnosticCategory.Content, Location = Location(),
                 Attributes = new Dictionary<string, string> {
                     ["lossKind"] = finding.LossKind.ToString(), ["sourceLocation"] = finding.Location ?? string.Empty
@@ -51,7 +51,7 @@ internal sealed partial class PublisherReadProjection {
             };
             _assets.Add(asset);
         }
-        string[] warnings = _diagnostics.Where(diagnostic => diagnostic.Severity != OfficeDocumentDiagnosticSeverity.Information)
+        string[] warnings = _diagnostics.Where(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)
             .Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message).ToArray();
         if (_chunks.Count == 0) {
             Item(); _chunks.Add(new ReaderChunk { Id = "publisher-diagnostics", Kind = ReaderInputKind.Publisher, Location = Location() });

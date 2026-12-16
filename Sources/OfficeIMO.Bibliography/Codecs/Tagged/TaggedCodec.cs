@@ -95,7 +95,7 @@ internal static class TaggedCodec {
                 } else if (current == null) current = NewItem(items, limits, lineOffset);
                 if (format == BibliographyFormat.Nbib && current!.Type == BibliographyItemType.Unknown) { current.Type = BibliographyItemType.ArticleJournal; current.NativeType = "Journal Article"; }
                 if (format == BibliographyFormat.Ris && string.Equals(tag, "ER", StringComparison.OrdinalIgnoreCase)) {
-                    if (value.Length > 0) diagnosticGuard.Add(new BibliographyDiagnostic("BIBTAG004", BibliographyDiagnosticSeverity.Warning, "RIS record terminator contains a value that cannot be preserved canonically.", offset: lineOffset, line: lineIndex + 1, column: 1, itemKey: current!.Key, field: tag));
+                    if (value.Length > 0) diagnosticGuard.Add(new BibliographyDiagnostic("BIBTAG004", OfficeDiagnosticSeverity.Warning, "RIS record terminator contains a value that cannot be preserved canonically.", offset: lineOffset, line: lineIndex + 1, column: 1, itemKey: current!.Key, field: tag));
                     current = null;
                     previousNativeField = null;
                     previousIdentifier = null;
@@ -128,10 +128,10 @@ internal static class TaggedCodec {
                     }
                 }
                 else AppendContinuation(current, format, previousTag, continuation, previousIdentifier, previousIdentifierControlsKey, diagnosticGuard, lineIndex + 1, lineOffset, items, limits, cancellationToken);
-            } else diagnosticGuard.Add(new BibliographyDiagnostic("BIBTAG001", BibliographyDiagnosticSeverity.Warning, $"Ignored malformed {format} line.", offset: lineOffset, line: lineIndex + 1, column: 1));
+            } else diagnosticGuard.Add(new BibliographyDiagnostic("BIBTAG001", OfficeDiagnosticSeverity.Warning, $"Ignored malformed {format} line.", offset: lineOffset, line: lineIndex + 1, column: 1));
         }
         if (format == BibliographyFormat.Nbib) NormalizeNbibAuthors(items, cancellationToken);
-        foreach (BibliographyItem item in items.Where(static item => string.IsNullOrWhiteSpace(item.Key))) diagnosticGuard.Add(new BibliographyDiagnostic("BIBTAG003", BibliographyDiagnosticSeverity.Warning, $"{format} record has no citation identifier.", itemKey: item.Key));
+        foreach (BibliographyItem item in items.Where(static item => string.IsNullOrWhiteSpace(item.Key))) diagnosticGuard.Add(new BibliographyDiagnostic("BIBTAG003", OfficeDiagnosticSeverity.Warning, $"{format} record has no citation identifier.", itemKey: item.Key));
         return items;
     }
 
@@ -399,7 +399,7 @@ internal static class TaggedCodec {
             native.Value = AppendChecked(native.Value, value, items, limits, offset);
         } else {
             item.NativeFields.Add(new BibliographyNativeField(format, tag, value));
-            diagnostics.Add(new BibliographyDiagnostic("BIBTAG002", BibliographyDiagnosticSeverity.Information, $"Continuation for '{tag}' was retained as a native field.", offset: offset, line: line, column: 1, itemKey: item.Key, field: tag));
+            diagnostics.Add(new BibliographyDiagnostic("BIBTAG002", OfficeDiagnosticSeverity.Information, $"Continuation for '{tag}' was retained as a native field.", offset: offset, line: line, column: 1, itemKey: item.Key, field: tag));
         }
     }
 
@@ -632,14 +632,14 @@ internal static class TaggedCodec {
         BibliographyItemType parsed = CodecMappings.ParseType(field.Value);
         if (parsed == BibliographyItemType.Unknown) {
             WriteTag(builder, field.Name, field.Value, lineEnding, cancellationToken);
-            report.Add("BIBCONV013", BibliographyDiagnosticSeverity.Information, "Preserved an unrecognized NBIB publication type.", BibliographyConversionAction.PreservedExtension, item, field.Name);
+            report.Add("BIBCONV013", OfficeDiagnosticSeverity.Information, "Preserved an unrecognized NBIB publication type.", BibliographyConversionAction.PreservedExtension, item, field.Name);
             return false;
         }
         if (preserveRecognizedSourceTypes || parsed == item.Type) {
             WriteTag(builder, field.Name, field.Value, lineEnding, cancellationToken);
             return parsed == item.Type;
         }
-        report.Add("BIBCONV122", BibliographyDiagnosticSeverity.Warning, $"Recognized NBIB publication type '{field.Value}' conflicts with the edited typed item kind and was omitted.", BibliographyConversionAction.Omitted, item, field.Name);
+        report.Add("BIBCONV122", OfficeDiagnosticSeverity.Warning, $"Recognized NBIB publication type '{field.Value}' conflicts with the edited typed item kind and was omitted.", BibliographyConversionAction.Omitted, item, field.Name);
         return false;
     }
 
@@ -765,9 +765,9 @@ internal static class TaggedCodec {
 
     private static void WriteNativeField(StringBuilder builder, BibliographyItem item, BibliographyNativeField field, BibliographyFormat format, string lineEnding, BibliographyConversionReport report, CancellationToken cancellationToken) {
         bool unsafeBoundary = format == BibliographyFormat.Ris && (string.Equals(field.Name, "TY", StringComparison.OrdinalIgnoreCase) || string.Equals(field.Name, "ER", StringComparison.OrdinalIgnoreCase)) || format == BibliographyFormat.Nbib && string.Equals(field.Name, "PMID", StringComparison.OrdinalIgnoreCase);
-        if (field.Format == format && IsTag(field.Name) && !unsafeBoundary && CanRemainNativeTaggedField(item, field, format)) { WriteTag(builder, field.Name, field.Value, lineEnding, cancellationToken); report.Add("BIBCONV013", BibliographyDiagnosticSeverity.Information, $"Preserved native {format} tag '{field.Name}'.", BibliographyConversionAction.PreservedExtension, item, field.Name); }
-        else if (field.Format != format) report.Add("BIBCONV113", BibliographyDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in {format}.", BibliographyConversionAction.Omitted, item, field.Name);
-        else report.Add("BIBCONV122", BibliographyDiagnosticSeverity.Warning, $"Native {format} field '{field.Name}' conflicts with a typed tag or has an unsafe name.", BibliographyConversionAction.Omitted, item, field.Name);
+        if (field.Format == format && IsTag(field.Name) && !unsafeBoundary && CanRemainNativeTaggedField(item, field, format)) { WriteTag(builder, field.Name, field.Value, lineEnding, cancellationToken); report.Add("BIBCONV013", OfficeDiagnosticSeverity.Information, $"Preserved native {format} tag '{field.Name}'.", BibliographyConversionAction.PreservedExtension, item, field.Name); }
+        else if (field.Format != format) report.Add("BIBCONV113", OfficeDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in {format}.", BibliographyConversionAction.Omitted, item, field.Name);
+        else report.Add("BIBCONV122", OfficeDiagnosticSeverity.Warning, $"Native {format} field '{field.Name}' conflicts with a typed tag or has an unsafe name.", BibliographyConversionAction.Omitted, item, field.Name);
     }
 
     private static bool CanRemainNativeTaggedField(BibliographyItem item, BibliographyNativeField field, BibliographyFormat format) {
@@ -823,7 +823,7 @@ internal static class TaggedCodec {
     private static bool IsRisType(string? value) => !string.IsNullOrWhiteSpace(value) && value!.Length >= 2 && value.Length <= 6 && value.All(char.IsLetterOrDigit);
     private static void AddDocumentNativeLoss(BibliographyDocument document, BibliographyFormat format, BibliographyConversionReport report, CancellationToken cancellationToken) {
         foreach (BibliographyNativeEntry entry in Cancellable(document.NativeEntries, cancellationToken))
-            report.Add("BIBCONV114", BibliographyDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in {format}.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
+            report.Add("BIBCONV114", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in {format}.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
     }
     private static IEnumerable<T> Cancellable<T>(IEnumerable<T> source, CancellationToken cancellationToken) {
         int index = 0;

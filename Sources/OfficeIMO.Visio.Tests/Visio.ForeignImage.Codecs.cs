@@ -18,8 +18,8 @@ public partial class VisioForeignImageRenderingTests {
         Assert.Equal(1, codec.Calls);
         Assert.Contains(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected && d.LossKind == OfficeConversionLossKind.Omission);
         Assert.Contains(result.Diagnostics, d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec);
-        options.Policy.RequireNoOmissions = true;
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.Throws<OfficeConversionException>(() => document.ToImage(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Fact]

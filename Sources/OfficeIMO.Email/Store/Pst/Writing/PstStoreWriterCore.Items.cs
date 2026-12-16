@@ -149,7 +149,7 @@ internal sealed partial class PstStoreWriterCore {
         if (omitted) {
             Report(new EmailStoreDiagnostic("EMAIL_STORE_PST_RECIPIENT_COLUMNS_OMITTED",
                 "Some recipient properties exceeded the PST recipient table's 255-column limit.",
-                EmailStoreDiagnosticSeverity.Warning, location, operation: "write",
+                OfficeDiagnosticSeverity.Warning, location, operation: "write",
                 byteOffset: null, limitName: null, actualValue: null, maximumValue: null,
                 EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Confirmed, suggestedAction: null));
         }
@@ -178,7 +178,7 @@ internal sealed partial class PstStoreWriterCore {
                 Report(new EmailStoreDiagnostic(
                     "EMAIL_STORE_PST_WRITE_EMBEDDED_DEPTH_LIMIT",
                     "An embedded item could not be written because the configured nesting limit was reached.",
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture))));
             } else {
                 const uint embeddedNid = 0x224;
@@ -195,7 +195,7 @@ internal sealed partial class PstStoreWriterCore {
             Report(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_WRITE_EMBEDDED_CONTENT_UNAVAILABLE",
                 "An embedded attachment has no projected embedded item and was retained as metadata only.",
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture))));
         } else if (method == 6) {
             if (TryWriteAttachmentPayload(attachment, out ulong contentBid,
@@ -209,7 +209,7 @@ internal sealed partial class PstStoreWriterCore {
                 Report(new EmailStoreDiagnostic(
                     "EMAIL_STORE_PST_WRITE_STRUCTURED_STORAGE_OMITTED",
                     "Structured-storage attachment streams require an original compound payload and were retained as metadata only.",
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture)),
                     operation: "write",
                     byteOffset: null,
@@ -230,7 +230,7 @@ internal sealed partial class PstStoreWriterCore {
             Report(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_WRITE_ATTACHMENT_CONTENT_UNAVAILABLE",
                 "Attachment content was unavailable and only its metadata could be written.",
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 string.Concat("attachment/0x", attachmentNid.ToString("X8", CultureInfo.InvariantCulture)),
                 operation: "write",
                 byteOffset: null,
@@ -311,11 +311,11 @@ internal sealed partial class PstStoreWriterCore {
     private void TranslateDiagnostics(IEnumerable<EmailDiagnostic> diagnostics) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
             Report(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message,
-                diagnostic.Severity == EmailDiagnosticSeverity.Error
-                    ? EmailStoreDiagnosticSeverity.Error
-                    : diagnostic.Severity == EmailDiagnosticSeverity.Information
-                        ? EmailStoreDiagnosticSeverity.Information
-                        : EmailStoreDiagnosticSeverity.Warning,
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Information
+                        ? OfficeDiagnosticSeverity.Information
+                        : OfficeDiagnosticSeverity.Warning,
                 diagnostic.Location));
         }
     }

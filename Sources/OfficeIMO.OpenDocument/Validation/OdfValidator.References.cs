@@ -13,7 +13,7 @@ internal static partial class OdfValidator {
                 bool exists = package.ContainsEntry(normalized) || package.Entries.Any(entry =>
                     entry.Name.StartsWith(normalized.TrimEnd('/') + "/", StringComparison.Ordinal));
                 if (!exists) {
-                    diagnostics.Add(new OdfDiagnostic("ODF300", OdfDiagnosticSeverity.Error,
+                    diagnostics.Add(new OdfDiagnostic("ODF300", OfficeDiagnosticSeverity.Error,
                         $"{owner.Name.LocalName} references missing package entry '{href}'.", partPath));
                 }
             }

@@ -47,6 +47,9 @@ public static partial class PowerPointOdpConverterExtensions {
             case OfficeAlignment.Justify:
                 target.Alignment = PowerPointTextAlignment.Justified;
                 break;
+            case OfficeAlignment.Distribute:
+                target.Alignment = PowerPointTextAlignment.Distributed;
+                break;
         }
 
         if (source.LineHeight.HasValue) {

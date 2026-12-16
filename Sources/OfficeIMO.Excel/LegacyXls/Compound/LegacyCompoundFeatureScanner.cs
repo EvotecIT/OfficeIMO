@@ -74,7 +74,7 @@ namespace OfficeIMO.Excel.LegacyXls.Compound {
             workbook.MutableUnsupportedFeatures.Add(feature);
             if (options.ReportUnsupportedContent) {
                 workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     feature.Code,
                     feature.Description,
                     detailCode: feature.DetailCode));

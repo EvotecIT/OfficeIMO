@@ -8,7 +8,7 @@ public static partial class OfficeDocumentReadResultJson {
         StringComparer.Ordinal);
 
     private static readonly HashSet<string> DiagnosticSeverityNames = new HashSet<string>(
-        Enum.GetNames(typeof(OfficeDocumentDiagnosticSeverity)),
+        Enum.GetNames(typeof(OfficeDiagnosticSeverity)),
         StringComparer.Ordinal);
 
     private static readonly HashSet<string> DiagnosticCategoryNames = new HashSet<string>(

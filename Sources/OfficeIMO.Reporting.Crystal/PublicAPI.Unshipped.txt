@@ -1,3 +1,5 @@
 #nullable enable
+*REMOVED*OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultPaperSize.get -> OfficeIMO.Drawing.OfficePageSize?
 *REMOVED*OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.get -> OfficeIMO.OfficeLegacyImportLimits?
+OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.DefaultPaperSize.get -> OfficeIMO.OfficePageSize?
 OfficeIMO.Reporting.Crystal.CrystalReportLoadOptions.Limits.get -> OfficeIMO.Legacy.LegacyImportLimits?

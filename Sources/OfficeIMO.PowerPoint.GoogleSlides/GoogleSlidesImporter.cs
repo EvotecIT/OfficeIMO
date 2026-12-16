@@ -32,7 +32,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             var stream = new MemoryStream(bytes, writable: true);
             PowerPointDocument presentation;
             try { presentation = PowerPointDocument.Load(stream, options.LoadOptions); } catch { stream.Dispose(); throw; }
-            report.Add(TranslationSeverity.Info, "DriveExportImport", "The Google presentation was exported to PPTX through Drive and loaded by OfficeIMO.", code: "SLIDES.IMPORT.DRIVE_EXPORT", action: TranslationAction.Preserve);
+            report.Add(OfficeDiagnosticSeverity.Information, "DriveExportImport", "The Google presentation was exported to PPTX through Drive and loaded by OfficeIMO.", code: "SLIDES.IMPORT.DRIVE_EXPORT", action: TranslationAction.Preserve);
             return new GoogleSlidesImportResult(presentation, Reference(source, id, report), report);
         }
 
@@ -52,7 +52,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             PowerPointDocument presentation = await ProjectAsync(response,
                 transport, token.AccessToken, options, report,
                 cancellationToken).ConfigureAwait(false);
-            report.Add(TranslationSeverity.Info, "NativeImport", "Slides, text boxes, core text styles, tables, images, geometry, and speaker-note text were projected into OfficeIMO.", code: "SLIDES.IMPORT.NATIVE", action: TranslationAction.Preserve);
+            report.Add(OfficeDiagnosticSeverity.Information, "NativeImport", "Slides, text boxes, core text styles, tables, images, geometry, and speaker-note text were projected into OfficeIMO.", code: "SLIDES.IMPORT.NATIVE", action: TranslationAction.Preserve);
             return new GoogleSlidesImportResult(presentation, Reference(source, id, report, response), report);
         }
 
@@ -92,7 +92,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                             slide.BackgroundImage(image, DetectImageType(bytes));
                         } catch (Exception ex) when (!(ex is OperationCanceledException)) {
                             report.Add(
-                                TranslationSeverity.Warning,
+                                OfficeDiagnosticSeverity.Warning,
                                 "Backgrounds",
                                 $"The image background on slide '{sourceSlide.ObjectId ?? "unspecified"}' could not be downloaded; Drive-export import preserves the original presentation package.",
                                 code: "SLIDES.IMPORT.BACKGROUND_IMAGE_FALLBACK",
@@ -114,7 +114,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 box = slide.AddTextBox(text,global::OfficeIMO.OfficeLength.Points(left),global::OfficeIMO.OfficeLength.Points(top),global::OfficeIMO.OfficeLength.Points(Math.Max(1, width)),global::OfficeIMO.OfficeLength.Points(Math.Max(1, height)));
                                 if (!string.Equals(element.Shape.ShapeType, "TEXT_BOX", StringComparison.OrdinalIgnoreCase)) {
                                     report.Add(
-                                        TranslationSeverity.Warning,
+                                        OfficeDiagnosticSeverity.Warning,
                                         "Shapes",
                                         $"Native Google Slides text shape '{element.Shape.ShapeType ?? "unspecified"}' was imported as a plain PowerPoint text box because its geometry is unsupported.",
                                         code: "SLIDES.IMPORT.TEXT_SHAPE_GEOMETRY_UNSUPPORTED",
@@ -131,7 +131,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 ApplyShapeStyle(shape, element.Shape, report, element.ObjectId);
                             } else {
                                 report.Add(
-                                    TranslationSeverity.Warning,
+                                    OfficeDiagnosticSeverity.Warning,
                                     "Shapes",
                                     $"Native Google Slides shape '{element.Shape.ShapeType ?? "unspecified"}' could not be mapped to PowerPoint geometry.",
                                     code: "SLIDES.IMPORT.SHAPE_UNSUPPORTED",
@@ -165,7 +165,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                                 PowerPointImage picture = slide.AddImage(image, DetectImageType(bytes), OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(Math.Max(1, width)), OfficeIMO.OfficeLength.Points(Math.Max(1, height)));
                                 ApplyTransform(picture, geometry);
                             } catch (Exception ex) when (!(ex is OperationCanceledException)) {
-                                report.Add(TranslationSeverity.Warning, "Images", "A native Google Slides image could not be downloaded; Drive-export import remains the broad fallback.", code: "SLIDES.IMPORT.IMAGE_FALLBACK", action: TranslationAction.Skip);
+                                report.Add(OfficeDiagnosticSeverity.Warning, "Images", "A native Google Slides image could not be downloaded; Drive-export import remains the broad fallback.", code: "SLIDES.IMPORT.IMAGE_FALLBACK", action: TranslationAction.Skip);
                             }
                         }
                     }
@@ -312,7 +312,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
             if (!exact) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "PageElements",
                     $"Native Google Slides element '{element.ObjectId ?? "unspecified"}' uses a skewed or degenerate affine transform that PowerPoint cannot represent exactly; rotation, reflection, size, and position were approximated.",
                     code: "SLIDES.IMPORT.TRANSFORM_PARTIAL",
@@ -372,7 +372,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
 
         private static void AddShapeStyleDiagnostic(TranslationReport report, string? objectId, string detail) {
             report.Add(
-                TranslationSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "Shapes",
                 $"Native Google Slides shape '{objectId ?? "unspecified"}' {detail}; Drive-export import remains the fidelity fallback.",
                 code: "SLIDES.IMPORT.SHAPE_STYLE_PARTIAL",

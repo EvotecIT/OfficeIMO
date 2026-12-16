@@ -12,7 +12,7 @@ namespace OfficeIMO.PowerPoint {
                 .CloneValidated();
             var findings = new List<OfficeAccessibilityFinding>();
             if (resolved.RequireDocumentTitle && string.IsNullOrWhiteSpace(Properties.Title)) {
-                findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error,
+                findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error,
                     "accessibility-missing-document-title",
                     "The presentation package does not define a document title.", "Document"));
             }
@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
                         resolved.MaxShapeCount, resolved.MaxGroupDepth),
                     SlideSize.Height.ToPoints());
                 if (findings != null && resolved.RequireSlideTitles && string.IsNullOrWhiteSpace(slideTitle)) {
-                    findings.Add(SlideFinding(OfficeAccessibilitySeverity.Error,
+                    findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                         "accessibility-missing-slide-title", "The slide does not expose a recognizable title.", slideIndex));
                 }
 
@@ -57,7 +57,7 @@ namespace OfficeIMO.PowerPoint {
             return slideInfos;
         }
 
-        private static OfficeAccessibilityFinding SlideFinding(OfficeAccessibilitySeverity severity, string code, string message,
+        private static OfficeAccessibilityFinding SlideFinding(OfficeDiagnosticSeverity severity, string code, string message,
             int slideIndex, PowerPointShape? shape = null, bool isHeuristic = false,
             double? measuredValue = null, double? requiredValue = null) =>
             new(severity, code, message, "Slide " + (slideIndex + 1).ToString(CultureInfo.InvariantCulture), slideIndex,
@@ -92,7 +92,7 @@ namespace OfficeIMO.PowerPoint {
                     "The informative visual does not define a concise accessibility title.", slideIndex, shape));
             }
             if (informativeVisual && options.RequireAlternativeText && string.IsNullOrWhiteSpace(shape.AltText)) {
-                findings.Add(SlideFinding(OfficeAccessibilitySeverity.Error,
+                findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                     "accessibility-missing-alternative-text",
                     "The informative visual is neither decorative nor described with alternative text.",
                     slideIndex, shape));
@@ -102,7 +102,7 @@ namespace OfficeIMO.PowerPoint {
                     "The text-bearing shape does not define an explicit language tag.", slideIndex, shape));
             }
             if (options.RequireTableHeaders && shape is PowerPointTable table && !table.HeaderRow) {
-                findings.Add(SlideFinding(OfficeAccessibilitySeverity.Error,
+                findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                     "accessibility-missing-table-header",
                     "The table does not mark its first row as a header row.", slideIndex, shape));
             }
@@ -134,7 +134,7 @@ namespace OfficeIMO.PowerPoint {
                     while (end < runs.Count && SameHyperlink(hyperlink, runs[end].Hyperlink)) end++;
                     string label = string.Concat(runs.Skip(index).Take(end - index).Select(item => item.Text));
                     if (!PowerPointTextRun.IsMeaningfulLinkLabel(label)) {
-                        findings.Add(SlideFinding(OfficeAccessibilitySeverity.Error,
+                        findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                             "accessibility-unclear-link-label",
                             "Hyperlink text must describe its destination without surrounding context.",
                             slideIndex, shape));
@@ -143,7 +143,7 @@ namespace OfficeIMO.PowerPoint {
                     if (options.Profile == OfficeAccessibilityPolicyProfile.Strict) {
                         for (int runIndex = index; runIndex < end; runIndex++) {
                             if (string.IsNullOrWhiteSpace(runs[runIndex].HyperlinkTooltip)) {
-                                findings.Add(SlideFinding(OfficeAccessibilitySeverity.Warning,
+                                findings.Add(SlideFinding(OfficeDiagnosticSeverity.Warning,
                                     "accessibility-missing-link-tooltip",
                                     "Strict policy recommends an accessible hyperlink tooltip.",
                                     slideIndex, shape));
@@ -178,7 +178,7 @@ namespace OfficeIMO.PowerPoint {
                     double required = large ? options.MinimumLargeTextContrastRatio : options.MinimumTextContrastRatio;
                     double measured = OfficeColorContrast.ContrastRatio(foreground.Value, background.Value);
                     if (measured + 0.000001D < required) {
-                        findings.Add(SlideFinding(OfficeAccessibilitySeverity.Error,
+                        findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                             "accessibility-low-contrast",
                             "Text contrast is " + measured.ToString("0.##", CultureInfo.InvariantCulture) +
                             ":1; the selected policy requires at least " +
@@ -197,7 +197,7 @@ namespace OfficeIMO.PowerPoint {
                         ? options.MinimumLargeTextContrastRatio : options.MinimumTextContrastRatio;
                     double measured = OfficeColorContrast.ContrastRatio(foreground.Value, background.Value);
                     if (measured + 0.000001D < required) {
-                        findings.Add(SlideFinding(OfficeAccessibilitySeverity.Error,
+                        findings.Add(SlideFinding(OfficeDiagnosticSeverity.Error,
                             "accessibility-low-contrast", "Text does not meet the selected contrast policy.",
                             slideIndex, textBox, measuredValue: measured, requiredValue: required));
                     }
@@ -212,7 +212,7 @@ namespace OfficeIMO.PowerPoint {
             if (description.IndexOf("Data summary:", StringComparison.OrdinalIgnoreCase) >= 0) return;
             findings.Add(SlideFinding(
                 options.Profile == OfficeAccessibilityPolicyProfile.Strict
-                    ? OfficeAccessibilitySeverity.Error : OfficeAccessibilitySeverity.Warning,
+                    ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                 "accessibility-chart-color-only-meaning",
                 "The multi-series chart lacks a data summary, so series meaning may depend on color alone.",
                 slideIndex, chart));
@@ -238,7 +238,7 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeAccessibilityFinding ShapeFinding(OfficeAccessibilityPolicyProfile profile,
             string code, string message, int slideIndex, PowerPointShape shape) =>
             SlideFinding(profile == OfficeAccessibilityPolicyProfile.Strict
-                    ? OfficeAccessibilitySeverity.Error : OfficeAccessibilitySeverity.Warning,
+                    ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                 code, message, slideIndex, shape);
 
         private static OfficeColor? ResolveBackgroundColor(PowerPointSlide slide, PowerPointTextBox textBox,

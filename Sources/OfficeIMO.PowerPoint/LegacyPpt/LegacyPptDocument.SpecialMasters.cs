@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (persistId == 0) return null;
             if (!persistOffsets.TryGetValue(persistId, out uint offset)) {
                 AddDiagnostic("ppt-special-master-persist-missing",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"The {GetSpecialMasterName(kind)} master references missing persist object {persistId}.",
                     offset: null);
                 return null;
@@ -46,13 +46,13 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                         $"{GetSpecialMasterName(kind)} master persist object"),
                     options, _recordBudget);
             } catch (InvalidDataException exception) {
-                AddDiagnostic("ppt-special-master-read", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-special-master-read", OfficeDiagnosticSeverity.Warning,
                     $"The {GetSpecialMasterName(kind)} master could not be decoded: {exception.Message}",
                     offset);
                 return null;
             }
             if (record.Type != expectedRecordType) {
-                AddDiagnostic("ppt-special-master-type", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-special-master-type", OfficeDiagnosticSeverity.Warning,
                     $"The {GetSpecialMasterName(kind)} master points to record 0x{record.Type:X4} instead of 0x{expectedRecordType:X4}.",
                     record.Offset);
                 return null;
@@ -74,7 +74,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             LegacyPptImportOptions options) {
             LegacyPptRecord? atom = record.Children.FirstOrDefault(child => child.Type == RecordNotesAtom);
             if (atom == null || atom.PayloadLength < 8) {
-                AddDiagnostic("ppt-notes-master-atom", PptDiagnosticSeverity.Warning,
+                AddDiagnostic("ppt-notes-master-atom", OfficeDiagnosticSeverity.Warning,
                     "The notes master has no complete NotesAtom and remains preserve-only.",
                     atom?.Offset ?? record.Offset);
                 return;
@@ -82,7 +82,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (options.ReportUnsupportedContent
                 && (atom.ReadUInt32(0) != 0 || atom.ReadUInt16(4) != 0)) {
                 AddDiagnostic("ppt-notes-master-atom-invalid",
-                    PptDiagnosticSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     "The notes master NotesAtom contains slide-specific fields; they have no master semantics and were ignored.",
                     atom.Offset);
             }

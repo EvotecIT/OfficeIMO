@@ -55,7 +55,7 @@ public sealed partial class PdfSigningPreviewViewModel : ObservableObject, IDisp
         Summary = result.Summary; OutputPath = result.Succeeded ? result.OutputPath : null;
         HasRecovery = result.Recovery is not null; HasResult = true;
         if (result.SignatureReport is { } report) {
-            Findings = report.Findings.Where(finding => finding.Severity != OfficeIMO.Pdf.PdfDiagnosticSeverity.Info)
+            Findings = report.Findings.Where(finding => finding.Severity != OfficeDiagnosticSeverity.Information)
                 .Select(finding => finding.Severity + " · " + finding.Message).ToArray();
             Verification = string.Join(Environment.NewLine, new[] {
                 _localizer.Get(result.Succeeded ? "Signing.PublishedEvidence" : "Signing.PreparedEvidence"),

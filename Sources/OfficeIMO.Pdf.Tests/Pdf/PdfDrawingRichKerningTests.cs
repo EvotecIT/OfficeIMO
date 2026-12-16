@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests.Pdf;
 public sealed class PdfDrawingRichKerningTests {
     private const string Family = "Rich kerning fixture";
     private static OfficeRichTextRun Run(string text, double size, double? threshold, string family = Family) =>
-        new OfficeRichTextRun(text, size, OfficeColor.Black, fontFamily: family).WithAutomaticPairKerningThreshold(threshold);
+        new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, fontFamily: family).WithAutomaticPairKerningThreshold(threshold);
     private static byte[] Write(OfficeDrawing drawing) => PdfDocument.Create(new PdfCreateOptions {
         PageWidth = OfficeLength.Points(100), PageHeight = OfficeLength.Points(80),
         MarginLeft = OfficeLength.Zero, MarginRight = OfficeLength.Zero,
@@ -22,7 +22,7 @@ public sealed class PdfDrawingRichKerningTests {
         var drawing = new OfficeDrawing(100, 80);
         drawing.Fonts.Add(Family, ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -120));
         drawing.AddStyledText("AV", 10, 10, 80, 50, new OfficeFontInfo(Family, 20), OfficeColor.Black,
-            OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top, rotationDegrees: 0,
+            OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top, rotationDegrees: 0,
             rotationCenterX: null, rotationCenterY: null, wrapText: false, shrinkToFit: false,
             stackedText: false, flipHorizontal: false, flipVertical: false,
             padding: new OfficeTextPadding(2, 1, 2, 0), paragraphIndent: null,
@@ -84,7 +84,7 @@ public sealed class PdfDrawingRichKerningTests {
     }
     [Fact]
     public void Unwrapped_paragraph_keeps_disabled_kerning_italic_overhang_outside_frame() {
-        var run = new OfficeRichTextRun("AV", 20, OfficeColor.Black, italic: true, fontFamily: Family)
+        var run = new OfficeRichTextRun("AV", OfficeLength.Points(20), OfficeColor.Black, italic: true, fontFamily: Family)
             .WithAutomaticPairKerningThreshold(0);
         var drawing = new OfficeDrawing(100, 80).AddRichTextParagraphs(
             new[] { new OfficeRichTextParagraph(new[] { run }) }, 10, 10, 5, 50, wrapText: false);
@@ -112,8 +112,8 @@ public sealed class PdfDrawingRichKerningTests {
     [InlineData(true, 0, 20)]
     public void Native_context_retains_embedded_searchable_glyphs_across_paint_boundaries(bool native, double firstThreshold, double secondX) {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("A", 20, OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(firstThreshold),
-            new OfficeRichTextRun("V", 20, OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(firstThreshold == 0 ? 8 : 0)
+            new OfficeRichTextRun("A", OfficeLength.Points(20), OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(firstThreshold),
+            new OfficeRichTextRun("V", OfficeLength.Points(20), OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(firstThreshold == 0 ? 8 : 0)
         }) { UsesPublisherKerningContext = native };
         var drawing = new OfficeDrawing(100, 80).AddRichTextParagraphs(new[] { paragraph }, 10, 10, 80, 50);
         drawing.Fonts.Add(Family, ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -120));
@@ -134,8 +134,8 @@ public sealed class PdfDrawingRichKerningTests {
             ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -200, reciprocal: true));
         var metrics = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), fonts: fonts).CreateDrawingTextMetrics();
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("A", 20, OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(8),
-            new OfficeRichTextRun("VAV", 20, OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
+            new OfficeRichTextRun("A", OfficeLength.Points(20), OfficeColor.Red, fontFamily: Family).WithAutomaticPairKerningThreshold(8),
+            new OfficeRichTextRun("VAV", OfficeLength.Points(20), OfficeColor.Blue, fontFamily: Family).WithAutomaticPairKerningThreshold(0)
         }) { UsesPublisherKerningContext = true };
         var selected = new OfficeRichTextFlow(new[] { paragraph }, _ => { }).Take(12.5, 24, metrics, default);
         var drawing = new OfficeDrawing(100, 80).AddRichTextParagraphs(selected, 10, 10, 12.5, 24);

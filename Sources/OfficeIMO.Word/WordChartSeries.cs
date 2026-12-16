@@ -44,7 +44,7 @@ public sealed class WordChartSeries {
     /// <summary>Optional explicit point colors.</summary>
     public IReadOnlyList<OfficeColor?>? PointColors => ToOfficeSeries().PointColors;
     /// <summary>Point fill, hatch, and outline overrides.</summary>
-    public IReadOnlyList<OfficeIMO.Drawing.OfficeChartPointStyle?>? PointStyles => ToOfficeSeries().PointStyles;
+    public IReadOnlyList<OfficeIMO.OfficeChartPointStyle?>? PointStyles => ToOfficeSeries().PointStyles;
 
     /// <summary>Reads cached data and appearance through the shared native chart reader.</summary>
     public OfficeSeries ToOfficeSeries() => _snapshot ?? Chart!.ReadAttachedSeries(RequireAttached());

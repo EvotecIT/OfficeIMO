@@ -55,7 +55,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         }
         byte[] contents = signature.Signature.ContentsBytes ??
             throw new InvalidOperationException("The signature has no decoded /Contents bytes.");
-        byte[] encoded = _securityProvider.NormalizeAsn1Object(contents, allowTrailingZeroPadding: true, _options.MaxEncodedBytes);
+        byte[] encoded = _securityProvider.NormalizeAsn1Object(contents, allowTrailingZeroPadding: true, _options);
         return await validator.FetchRevocationEvidenceAsync(
             encoded,
             signature.Signature.IsDocumentTimestamp,
@@ -76,7 +76,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
             encoded = _securityProvider.NormalizeAsn1Object(
                 input.SignatureContents,
                 allowTrailingZeroPadding: true,
-                _options.MaxEncodedBytes);
+                _options);
         } catch (Exception exception) when (IsValidationException(exception)) {
             return InvalidContainer("cms-signature-invalid", "The signature container could not be decoded: " + exception.Message);
         }
@@ -100,7 +100,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         }
         if (!encapsulatedSha1 && !security.IsDetached) {
             findings.Add(Finding(
-                PdfDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "cms-detached-content-expected",
                 "Detached PDF signatures must not carry encapsulated CMS content."));
             return InvalidContainer(findings);
@@ -120,7 +120,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
                 digestStatus = PdfCryptographicValidationStatus.Invalid;
                 signatureStatus = PdfCryptographicValidationStatus.Invalid;
                 findings.Add(Finding(
-                    PdfDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "cms-digest-mismatch",
                     "The encapsulated SHA-1 value does not match the PDF signed byte ranges."));
             }
@@ -129,7 +129,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         if (digestStatus == PdfCryptographicValidationStatus.Invalid &&
             findings.All(static finding => finding.Code != "cms-digest-mismatch")) {
             findings.Add(Finding(
-                PdfDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "cms-digest-mismatch",
                 "The CMS message digest does not match the PDF signed byte ranges."));
         }
@@ -141,7 +141,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         PdfCryptographicValidationStatus timestampStatus = AggregateTimestampStatus(security.Signers);
         if (timestampStatus == PdfCryptographicValidationStatus.Invalid) {
             findings.Add(Finding(
-                PdfDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "signature-timestamp-invalid",
                 "At least one CMS signature timestamp or its TSA trust policy did not validate."));
         }
@@ -212,7 +212,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         List<PdfSignatureCryptographicFinding> findings) {
         if (_securityProvider is not IOfficeRevocationValidator validator) {
             findings.Add(Finding(
-                PdfDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "revocation-data-not-evaluated",
                 _securityProvider.Name + " does not evaluate OCSP responses or CRLs from the signature or document; only its certificate policy applies."));
             return null;
@@ -273,16 +273,14 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
                 PdfCryptographicValidationStatus.NotPerformed,
                 PdfCryptographicValidationStatus.NotPerformed,
                 findings: new[] {
-                    Finding(PdfDiagnosticSeverity.Info, "timestamp-validation-disabled", "RFC 3161 validation was disabled by provider policy.")
+                    Finding(OfficeDiagnosticSeverity.Information, "timestamp-validation-disabled", "RFC 3161 validation was disabled by provider policy.")
                 });
         }
 
         Rfc3161TimestampVerificationResult timestamp = _securityProvider.VerifyTimestamp(
             encoded,
             signedContent,
-            _options.CertificateValidation,
-            _options.MaxEncodedBytes,
-            _options.MaxCertificates);
+            _options);
         var findings = timestamp.Findings.Select(MapFinding).ToList();
         PdfCryptographicValidationStatus cryptoStatus = MapStatus(timestamp.Status);
         PdfCryptographicValidationStatus chainStatus = MapStatus(timestamp.CertificateValidation.ChainStatus);
@@ -308,7 +306,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         }
         if (timestampStatus == PdfCryptographicValidationStatus.Invalid) {
             findings.Add(Finding(
-                PdfDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "timestamp-message-imprint-invalid",
                 "The RFC 3161 token, TSA trust policy, or message imprint did not validate against the PDF signed byte ranges."));
         }
@@ -325,7 +323,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
     }
 
     private PdfSignatureCryptographicResult InvalidContainer(string code, string message) =>
-        InvalidContainer(new List<PdfSignatureCryptographicFinding> { Finding(PdfDiagnosticSeverity.Error, code, message) });
+        InvalidContainer(new List<PdfSignatureCryptographicFinding> { Finding(OfficeDiagnosticSeverity.Error, code, message) });
 
     private PdfSignatureCryptographicResult InvalidContainer(List<PdfSignatureCryptographicFinding> findings) =>
         new PdfSignatureCryptographicResult(
@@ -345,7 +343,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
             result.AddRange(signer.Findings.Select(MapFinding));
         }
         if (result.Any(static finding => finding.Code == "signer-certificate-missing")) {
-            result.Add(Finding(PdfDiagnosticSeverity.Error, "cms-signer-missing", "The CMS signer certificate was not embedded or supplied by caller policy."));
+            result.Add(Finding(OfficeDiagnosticSeverity.Error, "cms-signer-missing", "The CMS signer certificate was not embedded or supplied by caller policy."));
         }
         return result;
     }
@@ -383,14 +381,14 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
 
     private static PdfSignatureCryptographicFinding MapFinding(SecurityFinding finding) =>
         Finding(finding.Severity switch {
-            SecurityFindingSeverity.Info => PdfDiagnosticSeverity.Info,
-            SecurityFindingSeverity.Warning => PdfDiagnosticSeverity.Warning,
-            SecurityFindingSeverity.Error => PdfDiagnosticSeverity.Error,
-            _ => PdfDiagnosticSeverity.Warning
+            OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+            OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            _ => OfficeDiagnosticSeverity.Warning
         }, finding.Code, finding.Message);
 
     private static PdfSignatureCryptographicFinding Finding(
-        PdfDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string code,
         string message) => new PdfSignatureCryptographicFinding(severity, code, message);
 

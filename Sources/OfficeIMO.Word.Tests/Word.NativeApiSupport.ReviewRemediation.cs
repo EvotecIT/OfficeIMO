@@ -36,7 +36,7 @@ public sealed class NativeWordReviewRemediationTests {
         stream.Position = 0;
         using var document = WordDocument.Load(stream, new WordLoadOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
         var section = document.Sections[1];
-        foreach (var role in new[] { WordHeaderFooterType.Default, WordHeaderFooterType.First, WordHeaderFooterType.Even }) {
+        foreach (var role in new[] { OfficeHeaderFooterKind.Default, OfficeHeaderFooterKind.First, OfficeHeaderFooterKind.Even }) {
             Assert.Null(section.PageSetup.GetHeader(role));
             Assert.Null(section.PageSetup.GetFooter(role));
         }

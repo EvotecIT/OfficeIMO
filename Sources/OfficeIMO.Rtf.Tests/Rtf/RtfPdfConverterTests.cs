@@ -357,7 +357,7 @@ public class RtfPdfConverterTests {
         Assert.NotEmpty(pdf);
         Assert.Contains(result.Warnings, warning =>
             warning.Code == "ImageConverted" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Information &&
+            warning.Severity == OfficeDiagnosticSeverity.Information &&
             warning.Details["RtfAction"] == nameof(RtfConversionAction.Substituted));
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-image");
     }
@@ -381,7 +381,7 @@ public class RtfPdfConverterTests {
         Assert.Equal(1, conversionCount);
         Assert.Contains(result.Warnings, warning =>
             warning.Code == "ImageConverted" &&
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Information &&
+            warning.Severity == OfficeDiagnosticSeverity.Information &&
             warning.Details["RtfAction"] == nameof(RtfConversionAction.Substituted));
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-image");
     }

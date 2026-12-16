@@ -30,8 +30,12 @@ namespace OfficeIMO.Tests {
             var data = bubble ? new OfficeChartData(new[] { "1", "2" }, new[] {
                 OfficeSeries.CreateBubble("Measured", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 20d }, OfficeColor.Parse("#224466")) }) :
                 new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Columns", new[] { 100d, 200d }),
-                    new OfficeSeries("Ratio", new[] { 1d, 2d }, null, OfficeColor.Parse("#224466"), null, true,
-                        renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+                    new OfficeSeries("Ratio", new[] { 1d, 2d }) {
+                        Color = OfficeColor.Parse("#224466"),
+                        ShowMarkers = true,
+                        ChartType = OfficeChartType.Line,
+                        AxisGroup = OfficeChartAxisGroup.Secondary
+                    } });
             document.AddChart(bubble ? OfficeChartType.Bubble : OfficeChartType.ColumnClustered, data, new OfficeChartOptions { Title = "Shared chart" });
             string markdown = document.ToMarkdown(new WordMarkdownExportOptions { VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri }).ToMarkdown();
             const string prefix = "data:image/svg+xml;base64,";

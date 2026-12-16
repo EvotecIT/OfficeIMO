@@ -1,6 +1,8 @@
 using OfficeIMO.Core.Internal;
 
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 public static partial class OfficeImageReader {
     private const int MaximumWebpExifBytes = 1024 * 1024;

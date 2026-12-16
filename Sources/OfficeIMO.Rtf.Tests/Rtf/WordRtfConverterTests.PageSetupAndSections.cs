@@ -160,8 +160,8 @@ public partial class WordRtfConverterTests {
         Assert.Equal(WordDocumentProtectionType.ReadOnly, word.Settings.ProtectionType);
         // The selection flag survives without inventing an empty even-page story.
         Assert.False(word.PageSetup.DifferentOddAndEvenPages);
-        Assert.Null(word.Sections[0].PageSetup.GetHeader(WordHeaderFooterType.Even));
-        Assert.Null(word.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.Even));
+        Assert.Null(word.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
+        Assert.Null(word.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
         Assert.True(word.Settings.MirrorMargins);
         Assert.Equal(1440, roundTrip.Settings.DefaultTabWidthTwips);
         Assert.Equal(125, roundTrip.Settings.ViewScale);

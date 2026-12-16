@@ -106,7 +106,7 @@ static async Task Print() {
 var printers = new PrintService();
 
 // Print on the default printer.
-await printers.PrintAsync("Offer-Northwind.pdf");
+await printers.PrintAsync(PrintRequest.FromFile("Offer-Northwind.pdf"));
 
 // Choose a printer and layout, look at the first sheet and check the settings, then print.
 PrintRequest request = PrintRequest.FromFile("Offer-Northwind.pdf", "Office printer");
