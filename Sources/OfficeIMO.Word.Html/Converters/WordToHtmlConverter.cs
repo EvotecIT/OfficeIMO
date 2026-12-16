@@ -817,6 +817,14 @@ namespace OfficeIMO.Word.Html {
                         WordConverterNodes.GetDirectParagraphChild(run.Node(), runContentContainer);
                     int runIndex = runContainer.IsNone ? int.MaxValue : ParagraphChildIndex(runContainer);
                     AppendEquationNodesBefore(runIndex < 0 ? int.MaxValue : runIndex);
+                    // Hidden text stays out of the page, except the hidden markers HTML import writes for
+                    // its own round trip (a time value, a comment reference), which are handled below.
+                    if (IsHiddenRun(htmlDoc, run) &&
+                        !HtmlSemanticMetadata.IsTimeDateTimeMetadataRun(run) &&
+                        !run.RunNode().WChild("commentReference").Exists) {
+                        ReportHiddenTextOmitted(htmlDoc, document, options);
+                        continue;
+                    }
                     IReadOnlyList<WordEquationOccurrence> coveringEquations = CoveringEquations(runIndex);
                     if (runContainer.Exists &&
                         coveringEquations.Any(equation => equation.StartChildIndex == runIndex) &&
@@ -1360,6 +1368,11 @@ namespace OfficeIMO.Word.Html {
                 }
 
                 if (TryAppendPlainParagraph(parent, para)) {
+                    return;
+                }
+
+                if (IsHiddenParagraph(htmlDoc, para)) {
+                    ReportHiddenTextOmitted(htmlDoc, document, options);
                     return;
                 }
 
@@ -2126,6 +2139,10 @@ namespace OfficeIMO.Word.Html {
                 Stack<IElement> lists,
                 Stack<IElement> items,
                 Stack<int> numberIds) {
+                if (IsHiddenParagraph(htmlDoc, paragraph)) {
+                    ReportHiddenTextOmitted(htmlDoc, document, options);
+                    return;
+                }
                 int level = listInfo.Level;
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxListNestingDepth, nameof(options.MaxListNestingDepth));
                 if (level < 0 || level >= options.MaxListNestingDepth) {

@@ -1,0 +1,75 @@
+using AngleSharp.Dom;
+using System.Runtime.CompilerServices;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
+
+namespace OfficeIMO.Word.Html {
+    internal partial class WordToHtmlConverter {
+        private sealed class HiddenTextState {
+            internal HiddenTextState(bool stylesHideText) => StylesHideText = stylesHideText;
+
+            /// <summary>Whether any style hides text; when none does, a run's own properties decide.</summary>
+            internal bool StylesHideText { get; }
+
+            internal bool Reported { get; set; }
+        }
+
+        // One state per conversion, so an edited document is read afresh next time.
+        private static readonly ConditionalWeakTable<IDocument, HiddenTextState> HiddenTextStates = new();
+
+        private static HiddenTextState GetHiddenTextState(IDocument htmlDoc, WordDocument document) =>
+            HiddenTextStates.GetValue(htmlDoc, _ => new HiddenTextState(
+                WordRunFormatting.GetStylesRoot(document).DescendantElements().Any(element => element.IsW("vanish"))));
+
+        /// <summary>
+        /// Whether Word hides a run (<c>w:vanish</c>, directly or from its styles). Word does not print
+        /// hidden text and shows it only while formatting marks are on, so it is often a drafting note or a
+        /// template answer the reader is not meant to see.
+        /// </summary>
+        private static bool IsHiddenRun(IDocument htmlDoc, WordParagraph run) {
+            OfficeXmlNode direct = WordRunFormatting.GetDirectRunProperties(run).WChild("vanish");
+            if (direct.Exists) return direct.IsOn();
+            if (!GetHiddenTextState(htmlDoc, run._document).StylesHideText) return false;
+            foreach (OfficeXmlNode properties in WordRunFormatting.EnumerateEffectiveRunPropertySources(run)) {
+                OfficeXmlNode vanish = properties.WChild("vanish");
+                if (vanish.Exists) return vanish.IsOn();
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Whether a whole paragraph is hidden: its mark is hidden and nothing in it shows. A paragraph whose
+        /// mark shows keeps its line even when all its text is hidden, as Word draws it.
+        /// </summary>
+        private static bool IsHiddenParagraph(IDocument htmlDoc, WordParagraph paragraph) {
+            if (!IsHiddenParagraphMark(htmlDoc, paragraph)) return false;
+            foreach (WordParagraph run in paragraph.GetRuns()) {
+                bool hasContent = !string.IsNullOrEmpty(run.Text) || run.IsImage || run.IsChart || run.FootNote != null || run.EndNote != null;
+                if (hasContent && !IsHiddenRun(htmlDoc, run)) return false;
+            }
+            return true;
+        }
+
+        private static bool IsHiddenParagraphMark(IDocument htmlDoc, WordParagraph paragraph) {
+            OfficeXmlNode direct = paragraph.Node().WChild("pPr").WChild("rPr").WChild("vanish");
+            if (direct.Exists) return direct.IsOn();
+            if (!GetHiddenTextState(htmlDoc, paragraph._document).StylesHideText) return false;
+            OfficeXmlNode styles = WordRunFormatting.GetStylesRoot(paragraph._document);
+            foreach (OfficeXmlNode style in WordRunFormatting.GetStyleChain(styles, paragraph.StyleId, "paragraph")) {
+                OfficeXmlNode vanish = style.WChild("rPr").WChild("vanish");
+                if (vanish.Exists) return vanish.IsOn();
+            }
+            OfficeXmlNode defaults = styles.WChild("docDefaults").WChild("rPrDefault").WChild("rPr").WChild("vanish");
+            return defaults.Exists && defaults.IsOn();
+        }
+
+        private static void ReportHiddenTextOmitted(IDocument htmlDoc, WordDocument document, WordHtmlExportOptions options) {
+            HiddenTextState state = GetHiddenTextState(htmlDoc, document);
+            if (state.Reported) return;
+            state.Reported = true;
+            AddExportDiagnostic(options, "word-hidden-text-omitted",
+                "Hidden Word text was left out of the HTML, as Word leaves it out of print.",
+                OfficeConversionLossKind.Omission);
+        }
+    }
+}
