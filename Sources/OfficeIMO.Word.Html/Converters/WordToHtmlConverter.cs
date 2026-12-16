@@ -230,6 +230,29 @@ namespace OfficeIMO.Word.Html {
                 : null;
             string? normalStyleFont = dominantRunFont == null ? null : ResolveStyleFont(document, document.ResolveBuiltInStyleId("Normal"));
             if (dominantRunFont != null) bodyStyles.Add($"font-family:{FontFamilyCss(dominantRunFont)}");
+            // The spacing the page's paragraph rule gives a p, and the line spacing and line height its body rule gives,
+            // when the page has the rules.
+            (int Before, int After)? pageParagraphSpacing = null;
+            WordLineSpacing? pageLineSpacing = null;
+            double? pageLineHeight = null;
+            bool inlineSpacing = options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None &&
+                (options.DocumentOutput.Shell == OfficeHtmlShell.Fragment || options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.Inline);
+            if (options.IncludeParagraphSpacingStyles && !inlineSpacing && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+                pageParagraphSpacing = DefaultParagraphSpacing(document);
+                pageLineSpacing = DefaultLineSpacing(document);
+                if (pageLineSpacing.Value.MultipleValue is double pageMultiple && pageMultiple > 0) {
+                    double styledLineHeight = WordLineHeight.ToCssLineHeight(pageMultiple,
+                        WordLineHeight.GetSingleLineRatio(GetStyledBodyFont(document, options)));
+                    pageLineHeight = dominantRunFont == null
+                        ? styledLineHeight
+                        : WordLineHeight.ToCssLineHeight(pageMultiple, WordLineHeight.GetSingleLineRatio(dominantRunFont));
+                    // The stylesheet spaces lines in the default paragraph style's font; a body that carries another
+                    // font spaces them in its own.
+                    if (pageLineHeight.Value != styledLineHeight) {
+                        bodyStyles.Add("line-height:" + pageLineHeight.Value.ToString("0.####", CultureInfo.InvariantCulture));
+                    }
+                }
+            }
             // The page colour (w:background) fills the canvas behind the drawn pages, as Word shows it.
             if (options.IncludeSectionMetadata && document.Settings.BackgroundColor is { } pageColor) bodyStyles.Add("background-color:#" + pageColor.ToRgbHex().ToLowerInvariant());
             if (bodyStyles.Count > 0) {
@@ -1135,6 +1158,37 @@ namespace OfficeIMO.Word.Html {
             bool lastCodeCheckResult = false;
             WordParagraph? lastNonPlainParagraph = null;
 
+            // The export-wide font replaces the document's fonts, so lines are measured in the font the page shows. With
+            // inline fonts a run keeps only its own direct font; without them the body's font shows wherever a written
+            // style class doesn't name another.
+            string? exportFont = string.IsNullOrWhiteSpace(options.FontFamily) ? null : options.FontFamily;
+            double ParagraphSingleLineRatio(WordParagraph para) {
+                var expansion = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent
+                    ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None;
+                if (options.IncludeFontStyles) {
+                    return WordLineHeight.GetParagraphSingleLineRatio(para,
+                        exportFont == null ? null : run => run?.FontFamily ?? exportFont, expansion);
+                }
+                string? bodyFont = bodyCarriesFont || exportFont == null ? GetStyledBodyFont(document, options)
+                    : options.Theme?.Fonts.Body.Family ??
+                        (options.Style == OfficeHtmlStyle.WordLike && options.ExportProfile == WordHtmlExportProfile.SemanticDocument
+                            ? OfficeTheme.Default.Fonts.Body.Family
+                            : OfficeIMO.Html.OfficeHtmlThemePalette.Create(options.Style).FontBody);
+                string? paragraphFont = options.IncludeParagraphClasses ? OwnStyleFont(para.StyleId, "paragraph") ?? bodyFont : bodyFont;
+                return WordLineHeight.GetParagraphSingleLineRatio(para, run =>
+                    (run != null && options.IncludeRunClasses ? OwnStyleFont(run.CharacterStyleId, "character") : null) ?? paragraphFont, expansion);
+            }
+
+            // Word's single line follows a paragraph's own font, so a paragraph in a font whose line is taller or
+            // shorter than the body's writes its own line height, even with the page's line spacing.
+            bool FontChangesLineHeight(WordParagraph para) =>
+                pageLineHeight is double page && pageLineSpacing?.MultipleValue is double multiple &&
+                WordLineHeight.ToCssLineHeight(multiple, ParagraphSingleLineRatio(para)) != page;
+
+            // Only a list item's own paragraphs are compact. A nested text box or table has its own story.
+            (int Before, int After)? PageSpacingFor(IElement parent) =>
+                pageParagraphSpacing.HasValue && parent.LocalName == "li" ? (0, 0) : pageParagraphSpacing;
+
             bool IsCodeParagraph(WordParagraph para, bool inTableCell = false) {
                 if (ReferenceEquals(para, lastCodeCheck) && inTableCell == lastCodeCheckInTableCell) return lastCodeCheckResult;
                 lastCodeCheckResult = EvaluateCodeParagraph(para, inTableCell);
@@ -1256,6 +1310,17 @@ namespace OfficeIMO.Word.Html {
                 // Contextual spacing can come from the default paragraph style or the document defaults.
                 if (options.IncludeParagraphSpacingStyles &&
                     (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
+                    return false;
+                }
+                // A table style can give a paragraph other spacing than the page's rules, and a list item's paragraph
+                // gets none of the page's.
+                if (inlineSpacing || (PageSpacingFor(parent) is { } pageSpacing && ParagraphSpacing(para) != pageSpacing)) {
+                    return false;
+                }
+                if (pageLineSpacing is { } pageLine && ParagraphLineSpacing(para) != pageLine) {
+                    return false;
+                }
+                if (FontChangesLineHeight(para)) {
                     return false;
                 }
 
@@ -1410,30 +1475,41 @@ namespace OfficeIMO.Word.Html {
                     pStyles.Add("margin-bottom:0");
                 }
                 if (options.IncludeParagraphSpacingStyles) {
+                    // Spacing the paragraph inherits from its style, a table style or the document defaults is written
+                    // where it differs from what the page's paragraph rule gives a p.
+                    (int Before, int After) spacing = ParagraphSpacing(para);
+                    (int Before, int After)? pageSpacing = element.LocalName == "p" ? PageSpacingFor(parent) : null;
                     // The zero also overrides the page's own paragraph margins, as Word drops the spacing.
                     if (groupPart != BorderGroupPart.First) {
                         if (SuppressesContextualSpacing(para, before: true)) {
                             pStyles.Add("margin-top:0");
-                        } else if (para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
-                            pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
+                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.LineSpacingBefore, spacing.Before, pageSpacing?.Before)) {
+                            pStyles.Add($"margin-top:{SpacingCss(spacing.Before)}");
                         }
                     }
                     if (groupPart != BorderGroupPart.Last) {
                         if (SuppressesContextualSpacing(para, before: false)) {
                             pStyles.Add("margin-bottom:0");
-                        } else if (para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
-                            pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
+                        } else if ((inlineSpacing && element.LocalName == "p") || WritesSpacing(para.LineSpacingAfter, spacing.After, pageSpacing?.After)) {
+                            pStyles.Add($"margin-bottom:{SpacingCss(spacing.After)}");
                         }
                     }
-                    if (para.LineSpacing is WordLineSpacing lineSpacing) {
-                        if (lineSpacing.MultipleValue is double multiple && multiple > 0) {
-                            // Word's single line is the font's own line height, not 1em.
-                            double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para));
-                            pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
-                        } else if (lineSpacing.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
-                            // CSS has no minimum line-height mode; retain the existing approximation.
-                            pStyles.Add($"line-height:{FormatTwips(checked((int)height.ToTwips()))}");
-                        }
+                    WordLineSpacing? lineSpacing = para.LineSpacing;
+                    if (inlineSpacing && level == 0) lineSpacing ??= ParagraphLineSpacing(para);
+                    // Line spacing the paragraph inherits is written where it, or the paragraph's font, gives another
+                    // line height than the page's, which a heading's own line-height replaces.
+                    if (lineSpacing == null && pageLineSpacing is { } pageLine && level == 0 &&
+                        ParagraphLineSpacing(para) is var inheritedLine &&
+                        (inheritedLine != pageLine || FontChangesLineHeight(para))) {
+                        lineSpacing = inheritedLine;
+                    }
+                    if (lineSpacing is WordLineSpacing { MultipleValue: double multiple } && multiple > 0) {
+                        // Word's single line is the font's own line height, not 1em.
+                        double lineHeight = WordLineHeight.ToCssLineHeight(multiple, ParagraphSingleLineRatio(para));
+                        pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
+                    } else if (lineSpacing?.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
+                        // CSS has no minimum line-height mode; retain the existing approximation.
+                        pStyles.Add($"line-height:{FormatTwips(checked((int)height.ToTwips()))}");
                     }
                 }
                 if (pStyles.Count > 0) {
@@ -1545,16 +1621,23 @@ namespace OfficeIMO.Word.Html {
                     groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                 }
                 // The group's outer spacing is its first and last paragraph's, which contextual spacing drops next to the same style.
+                // A group is a div, which the page gives no margin of its own.
+                int groupBefore = 0;
+                int groupAfter = 0;
+                if (options.IncludeParagraphSpacingStyles) {
+                    groupBefore = ParagraphSpacing(first).Before;
+                    groupAfter = ParagraphSpacing(last).After;
+                }
                 if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(first, before: true)) {
                     groupStyles.Add("margin-top:0");
-                } else if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
-                    groupStyles.Add($"margin-top:{FormatTwips(checked((int)before.ToTwips()))}");
+                } else if (groupBefore != 0) {
+                    groupStyles.Add($"margin-top:{SpacingCss(groupBefore)}");
                 }
                 if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(last, before: false)) {
                     groupStyles.Add("margin-bottom:0");
-                } else if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
-                    groupStyles.Add($"margin-bottom:{FormatTwips(checked((int)after.ToTwips()))}");
-                } else if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
+                } else if (groupAfter != 0) {
+                    groupStyles.Add($"margin-bottom:{SpacingCss(groupAfter)}");
+                } else if (!options.IncludeParagraphSpacingStyles && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                     // The shell gives paragraphs this spacing; it falls below the box.
                     groupStyles.Add("margin-bottom:var(--office-paragraph-after)");
                 }
@@ -1787,6 +1870,8 @@ namespace OfficeIMO.Word.Html {
                         var width = GetWidthCss(cell.Width);
                         if (!string.IsNullOrEmpty(width)) {
                             cellStyles.Add($"width:{width}");
+                            // Word's cell width takes in the cell's margins, as a border box takes in its padding.
+                            cellStyles.Add("box-sizing:border-box");
                         }
                         var cellAlignment = GetCellAlignment(cell);
                         var align = GetTextAlignCss(cellAlignment);
@@ -2558,7 +2643,7 @@ namespace OfficeIMO.Word.Html {
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
-            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, cancellationToken);
+            AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, options.DocumentOutput.Shell == OfficeHtmlShell.Fragment && options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None, cancellationToken);
             ResolveBookmarkIds(htmlDoc, document);
 
             using var outputWriter = new BoundedHtmlWriter(

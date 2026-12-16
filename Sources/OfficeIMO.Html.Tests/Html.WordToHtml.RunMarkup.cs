@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
 
             var html = ParseWordHtml(document);
 
-            Assert.Equal("font-family:\"Arial\", sans-serif", html.Body!.GetAttribute("style"));
+            Assert.Equal("font-family:\"Arial\", sans-serif;line-height:1.2409", html.Body!.GetAttribute("style"));
             Assert.DoesNotContain(html.QuerySelectorAll("p span"), _ => (_.GetAttribute("style") ?? string.Empty).Contains("Arial"));
             Assert.Contains(html.QuerySelectorAll("p span"), _ => _.TextContent == "Serif" && (_.GetAttribute("style") ?? string.Empty).Contains("Georgia"));
             // Heading CSS names its own font, so the run's direct font stays.
@@ -84,12 +84,14 @@ namespace OfficeIMO.Tests {
 
             var html = ParseWordHtml(document);
 
-            Assert.Equal("font-family:\"Arial\", sans-serif", html.Body!.GetAttribute("style"));
+            Assert.Equal("font-family:\"Arial\", sans-serif;line-height:1.2409", html.Body!.GetAttribute("style"));
             var plain = html.QuerySelectorAll("p").Single(_ => _.TextContent == "Plain");
             string? style = plain.QuerySelector("span")?.GetAttribute("style");
             Assert.NotNull(style);
             Assert.StartsWith("font-family:", style);
             Assert.DoesNotContain("Arial", style);
+            // Its lines are spaced in Normal's font too, not the body's.
+            Assert.Contains("line-height:", plain.GetAttribute("style") ?? string.Empty);
         }
 
         // Without a dominant font, direct fonts stay on their runs and body names none.

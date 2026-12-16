@@ -16,6 +16,7 @@ namespace OfficeIMO.Word.Html {
             IElement head,
             HashSet<string> paragraphStyles,
             HashSet<string> runStyles,
+            bool fragment,
             CancellationToken cancellationToken) {
             if (paragraphStyles.Count == 0 && runStyles.Count == 0) {
                 return;
@@ -57,11 +58,13 @@ namespace OfficeIMO.Word.Html {
                     }
                     var rPr = def.WChild("rPr");
                     if (rPr.Exists) {
+                        // An off toggle clears the base character style but leaves paragraph emphasis intact.
+                        string off = def.WAttr("type") == "character" ? "inherit" : "normal";
                         if (rPr.WChild("b").Exists) {
-                            props["font-weight"] = "bold";
+                            props["font-weight"] = IsEnabled(rPr.WChild("b")) ? "bold" : off;
                         }
                         if (rPr.WChild("i").Exists) {
-                            props["font-style"] = "italic";
+                            props["font-style"] = IsEnabled(rPr.WChild("i")) ? "italic" : off;
                         }
                         // Decorations are emitted as independent nested wrappers at each style
                         // use site. CSS exposes one text-decoration-style value, so a single rule
@@ -103,7 +106,7 @@ namespace OfficeIMO.Word.Html {
                 return string.Join(" ", props.Select(kv => kv.Key + ':' + kv.Value + ';'));
             }
 
-            var styleElement = CreateOutputElement(htmlDoc, "style");
+            var localStyles = fragment ? new Dictionary<string, string>(StringComparer.Ordinal) : null;
             var sb = new StringBuilder();
 
             foreach (var s in paragraphStyles) {
@@ -116,11 +119,29 @@ namespace OfficeIMO.Word.Html {
                 var css = BuildCss(s, includeInlineVerticalAlignment: true);
                 AppendCssRule(s, css);
             }
+            if (localStyles != null) {
+                // A fragment can share its Word style names with the host page. Apply the class
+                // declarations only to this fragment, before its higher-priority direct formatting.
+                foreach (IElement element in htmlDoc.Body!.QuerySelectorAll("[class]")) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    foreach (string name in element.ClassList) {
+                        if (localStyles.TryGetValue(name, out string? css) && css.Length != 0)
+                            SetOutputAttribute(htmlDoc, element, "style", css + element.GetAttribute("style"), "Fragment:style");
+                    }
+                }
+                return;
+            }
+            var styleElement = CreateOutputElement(htmlDoc, "style");
             styleElement.TextContent = sb.ToString();
             head.AppendChild(styleElement);
 
             void AppendCssRule(string styleId, string css) {
-                string rule = "." + GetSafeStyleClassName(styleId) + " { " + css + " }\n";
+                string className = GetSafeStyleClassName(styleId);
+                if (localStyles != null) {
+                    localStyles[className] = localStyles.TryGetValue(className, out string? previous) ? previous + css : css;
+                    return;
+                }
+                string rule = "." + className + " { " + css + " }\n";
                 ReserveOutputCharacters(
                     htmlDoc,
                     rule.Length,

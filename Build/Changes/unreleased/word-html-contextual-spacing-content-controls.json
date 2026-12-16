@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML contextual spacing looks through block content controls, custom XML and the compatibility branch Word shows, so paragraphs of the same style that are each in their own content control, as form fields are, no longer keep the spacing Word drops between them.",
+  "pr": 4556
+}

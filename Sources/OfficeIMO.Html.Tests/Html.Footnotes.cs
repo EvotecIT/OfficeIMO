@@ -35,7 +35,8 @@ namespace OfficeIMO.Tests {
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
-            Assert.Contains("<p>First paragraph</p><p>Second paragraph <a href=\"#fnref1\"", html, StringComparison.OrdinalIgnoreCase);
+            // The footnote text style spaces its lines singly, so the paragraphs can carry a line height.
+            Assert.Matches("<p[^>]*>First paragraph</p><p[^>]*>Second paragraph <a href=\"#fnref1\"", html);
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
