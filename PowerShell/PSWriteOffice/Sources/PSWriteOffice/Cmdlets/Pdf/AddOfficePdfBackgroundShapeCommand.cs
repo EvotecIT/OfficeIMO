@@ -17,7 +17,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Report.pdf {
 ///     PdfBackgroundShape -Shape TopBand -Height 86 -FillColor '#DBEAFE' -FillOpacity 0.75
-///     PdfBackgroundShape -Shape Ellipse -X 420 -Y 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
+///     PdfBackgroundShape -Shape Ellipse -Left 420 -Bottom 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
 ///     PdfHeading 'Styled report'
 ///   }</code>
 ///   <para>Creates a polished generated page background without hand-drawing PDF primitives.</para>
@@ -33,15 +33,15 @@ public sealed class AddOfficePdfBackgroundShapeCommand : PSCmdlet
     [Parameter(Mandatory = true, Position = 0, ParameterSetName = ParameterSetContext)]
     public OfficePdfBackgroundShapeType Shape { get; set; }
 
-    /// <summary>Shape left coordinate in PDF points for explicit shapes.</summary>
+    /// <summary>Distance from the left edge of the page to an explicit shape.</summary>
     [Parameter]
     [OfficeLengthTransformation]
-    public OfficeLength X { get; set; }
+    public OfficeLength Left { get; set; }
 
-    /// <summary>Shape bottom coordinate in PDF points for explicit shapes.</summary>
+    /// <summary>Distance from the bottom edge of the page to an explicit shape; PDF page coordinates start at the bottom.</summary>
     [Parameter]
     [OfficeLengthTransformation]
-    public OfficeLength Y { get; set; }
+    public OfficeLength Bottom { get; set; }
 
     /// <summary>Shape width in PDF points, or band width for left/right bands.</summary>
     [Parameter]
@@ -115,13 +115,13 @@ public sealed class AddOfficePdfBackgroundShapeCommand : PSCmdlet
             switch (Shape)
             {
                 case OfficePdfBackgroundShapeType.Rectangle:
-                    page.BackgroundRectangle(X, Y, RequireWidth(), RequireHeight(), fill, stroke, StrokeWidth, FillOpacity, StrokeOpacity);
+                    page.BackgroundRectangle(Left, Bottom, RequireWidth(), RequireHeight(), fill, stroke, StrokeWidth, FillOpacity, StrokeOpacity);
                     break;
                 case OfficePdfBackgroundShapeType.RoundedRectangle:
-                    page.BackgroundRoundedRectangle(X, Y, RequireWidth(), RequireHeight(), CornerRadius, fill, stroke, StrokeWidth, FillOpacity, StrokeOpacity);
+                    page.BackgroundRoundedRectangle(Left, Bottom, RequireWidth(), RequireHeight(), CornerRadius, fill, stroke, StrokeWidth, FillOpacity, StrokeOpacity);
                     break;
                 case OfficePdfBackgroundShapeType.Ellipse:
-                    page.BackgroundEllipse(X, Y, RequireWidth(), RequireHeight(), fill, stroke, StrokeWidth, FillOpacity, StrokeOpacity);
+                    page.BackgroundEllipse(Left, Bottom, RequireWidth(), RequireHeight(), fill, stroke, StrokeWidth, FillOpacity, StrokeOpacity);
                     break;
                 case OfficePdfBackgroundShapeType.TopBand:
                     page.BackgroundTopBand(RequireHeight(), fill, InsetX, OffsetY, CornerRadius, stroke, StrokeWidth, FillOpacity, StrokeOpacity);

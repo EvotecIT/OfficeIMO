@@ -22,11 +22,11 @@ New-OfficePdf -Path .\workshop-pack.pdf -Theme Modern {
     PdfHeading '1. Describe one difficult moment' -Level 3
     PdfParagraph 'Who is trying to do what, and where do they get stuck? Use an observed example.'
     PdfSpacer -Height 130
-    PdfHorizontalRule -Thickness 0.5 -Color '#D0D5DD' -SpacingBefore 0 -SpacingAfter 18
+    PdfHorizontalRule -StrokeWidth 0.5 -StrokeColor '#D0D5DD' -SpacingBefore 0 -SpacingAfter 18
     PdfHeading '2. Propose the smallest useful change' -Level 3
     PdfParagraph 'Describe what the person will be able to do after the change.'
     PdfSpacer -Height 130
-    PdfHorizontalRule -Thickness 0.5 -Color '#D0D5DD' -SpacingBefore 0 -SpacingAfter 18
+    PdfHorizontalRule -StrokeWidth 0.5 -StrokeColor '#D0D5DD' -SpacingBefore 0 -SpacingAfter 18
     PdfHeading '3. Choose the first check' -Level 3
     PdfParagraph 'What evidence would show that the change helped? Who will collect it?'
 }

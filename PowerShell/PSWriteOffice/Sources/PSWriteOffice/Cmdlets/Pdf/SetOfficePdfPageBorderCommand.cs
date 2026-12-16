@@ -12,7 +12,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 ///   <summary>Add a subtle page border.</summary>
 ///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfPageBorder.pdf {
-///     Set-OfficePdfPageBorder -Color '#CBD5E1' -Width 0.75 -Inset 24 -Opacity 0.8
+///     Set-OfficePdfPageBorder -StrokeColor '#CBD5E1' -StrokeWidth 0.75 -Inset 24 -Opacity 0.8
 ///     Add-OfficePdfHeading -Text 'Bordered report'
 /// }</code>
 ///   <para>Decorates generated pages with an OfficeIMO.Pdf page border.</para>
@@ -27,12 +27,12 @@ public sealed class SetOfficePdfPageBorderCommand : PSCmdlet
     [Parameter(ParameterSetName = ParameterSetContext)]
     [OfficeColorTransformation]
     [ArgumentCompleter(typeof(OfficeColorCompleter))]
-    public OfficeColor? Color { get; set; }
+    public OfficeColor? StrokeColor { get; set; }
 
     /// <summary>Border stroke width in PDF points.</summary>
     [Parameter(ParameterSetName = ParameterSetContext)]
     [OfficeLengthTransformation]
-    public OfficeLength? Width { get; set; }
+    public OfficeLength? StrokeWidth { get; set; }
 
     /// <summary>Distance from the page edge to the border path in PDF points.</summary>
     [Parameter(ParameterSetName = ParameterSetContext)]
@@ -45,7 +45,7 @@ public sealed class SetOfficePdfPageBorderCommand : PSCmdlet
 
     /// <summary>Border dash style.</summary>
     [Parameter(ParameterSetName = ParameterSetContext)]
-    public OfficeStrokeDashStyle DashStyle { get; set; } = OfficeStrokeDashStyle.Solid;
+    public OfficeStrokeDashStyle StrokeDashStyle { get; set; } = OfficeStrokeDashStyle.Solid;
 
     /// <summary>Clear the generated PDF page border decoration.</summary>
     [Parameter(Mandatory = true, ParameterSetName = "Clear")]
@@ -57,7 +57,7 @@ public sealed class SetOfficePdfPageBorderCommand : PSCmdlet
         PdfDslContext.Require(this).ConfigurePage( page =>
         {
             if (Clear.IsPresent) page.PageBorder(null);
-            else page.PageBorder(Color, Width, Inset, Opacity, DashStyle);
+            else page.PageBorder(StrokeColor, StrokeWidth, Inset, Opacity, StrokeDashStyle);
         });
 
     }

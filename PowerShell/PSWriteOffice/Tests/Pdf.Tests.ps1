@@ -1352,10 +1352,10 @@ startxref
         $path = Join-Path $TestDrive 'visual-polish.pdf'
         New-OfficePdf -Path $path {
             Set-OfficePdfBackground -Color '#F8FAFC'
-            Set-OfficePdfPageBorder -Color '#0F766E' -Width 1.5 -Inset 24 -Opacity 0.85
+            Set-OfficePdfPageBorder -StrokeColor '#0F766E' -StrokeWidth 1.5 -Inset 24 -Opacity 0.85
             PdfBookmark 'summary'
             PdfHeading 'Visual Summary'
-            PdfHorizontalRule -Color '#0F766E' -Thickness 2 -SpacingBefore 8 -SpacingAfter 10
+            PdfHorizontalRule -StrokeColor '#0F766E' -StrokeWidth 2 -SpacingBefore 8 -SpacingAfter 10
             PdfPanel 'A polished report surface should support visual structure.'
         } | Out-Null
 
@@ -1388,7 +1388,7 @@ startxref
                     PdfBookmark 'layout-row'
                     PdfPanel 'Right column panel.'
                     PdfTable -InputObject $rows -TableStyle Compact -Caption 'Layout row table' -NoBorder
-                    PdfHorizontalRule -Color '#0F766E' -Thickness 1.2
+                    PdfHorizontalRule -StrokeColor '#0F766E' -StrokeWidth 1.2
                 }
             }
             PdfParagraph 'After layout row.'
@@ -1508,7 +1508,7 @@ startxref
             Set-OfficePdfBackground -Color '#FFFFFF'
             Set-OfficePdfBackground -ImagePath $imagePath -Fit Cover -Opacity 0.03
             PdfBackgroundShape -Shape TopBand -Height 86 -FillColor '#DBEAFE' -FillOpacity 0.75
-            PdfBackgroundShape -Shape Ellipse -X 420 -Y 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
+            PdfBackgroundShape -Shape Ellipse -Left 420 -Bottom 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
             PdfHeading 'Styled Report'
             PdfParagraph 'Theme and decorative backgrounds are OfficeIMO-owned PDF layout features.'
             PdfPanel 'A reusable theme keeps report rhythm consistent.'
@@ -1526,7 +1526,7 @@ Describe 'PDF native physical and pipeline contracts' {
         $path = Join-Path $TestDrive 'physical-authoring.pdf'
         New-OfficePdf -Path $path {
             PdfParagraph { PdfText 'Physical styled marker' -Bold -Italic -Underline Single -Size '14pt' -Font Helvetica }
-            PdfHorizontalRule -Thickness '1mm' -SpacingBefore '6pt' -SpacingAfter '0.25in' -Color ([OfficeIMO.OfficeColor]::Red)
+            PdfHorizontalRule -StrokeWidth '1mm' -SpacingBefore '6pt' -SpacingAfter '0.25in' -StrokeColor ([OfficeIMO.OfficeColor]::Red)
             PdfSpacer '0.5in'
             PdfParagraph 'After physical spacer'
         } | Out-Null

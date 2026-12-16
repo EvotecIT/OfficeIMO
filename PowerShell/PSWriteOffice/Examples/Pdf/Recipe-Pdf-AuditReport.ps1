@@ -10,7 +10,7 @@ New-OfficePdf -Path $path -Theme Modern {
     Set-OfficePdfPageSetup -PageSize A4 -Margin 40
     Set-OfficePdfHeader 'Quarterly Access Audit'
     Set-OfficePdfFooter 'Internal | Page {page}/{pages}'
-    Set-OfficePdfPageBorder -Color '#334155' -Width 0.8 -Inset 20
+    Set-OfficePdfPageBorder -StrokeColor '#334155' -StrokeWidth 0.8 -Inset 20
 
     PdfBookmark 'summary'
     PdfHeading 'Quarterly Access Audit' -Level 1
