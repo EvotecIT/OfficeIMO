@@ -150,18 +150,18 @@ namespace OfficeIMO.PowerPoint {
             NormalizeLabelOrder(label);
         }
 
-        private static void ApplyDataLabelTemplate(OfficeXmlNode series, OfficeChartDataLabelTemplate template) {
+        private void ApplyDataLabelTemplate(OfficeXmlNode series, OfficeChartDataLabelTemplate template) {
             ApplyDataLabelsTemplate(OfficeOpenXmlChartDataLabels.EnsureLabels(series), template);
         }
 
-        private static void ApplyDataLabelsTemplate(OfficeXmlNode labels, OfficeChartDataLabelTemplate template) {
+        private void ApplyDataLabelsTemplate(OfficeXmlNode labels, OfficeChartDataLabelTemplate template) {
             ValidateTemplateSeparator(template);
             OfficeOpenXmlChartDataLabels.Validate(template, singlePoint: false);
-            OfficeOpenXmlChartDataLabels.Apply(labels, template);
+            OfficeOpenXmlChartDataLabels.Apply(labels, template, ColorTheme);
         }
 
         // Leader lines belong to the series; ApplySeriesLeaderLineTemplate writes them there, and the point gets the rest.
-        private static void ApplyPointDataLabelTemplate(OfficeXmlNode label, OfficeChartDataLabelTemplate template) {
+        private void ApplyPointDataLabelTemplate(OfficeXmlNode label, OfficeChartDataLabelTemplate template) {
             ValidateTemplateSeparator(template);
             var point = new OfficeChartDataLabelTemplate {
                 ShowValue = template.ShowValue, ShowCategoryName = template.ShowCategoryName, ShowSeriesName = template.ShowSeriesName,
@@ -172,7 +172,7 @@ namespace OfficeIMO.PowerPoint {
                 LineColor = template.LineColor, LineWidth = template.LineWidth, NoFill = template.NoFill, NoLine = template.NoLine
             };
             OfficeOpenXmlChartDataLabels.Validate(point, singlePoint: true);
-            OfficeOpenXmlChartDataLabels.Apply(label, point);
+            OfficeOpenXmlChartDataLabels.Apply(label, point, ColorTheme);
         }
 
         private static void ValidateTemplateSeparator(OfficeChartDataLabelTemplate template) {
