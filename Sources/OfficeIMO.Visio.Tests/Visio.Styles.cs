@@ -111,13 +111,13 @@ namespace OfficeIMO.Tests {
         public void DiagramBuildersUseOneStyleThemeAndLayoutOnlyOptions() {
             VisioStyleTheme enterprise = VisioStyleTheme.Enterprise();
             VisioStyleTheme technical = VisioStyleTheme.Technical();
-            var flowLayout = new VisioFlowchartLayoutOptions { ProcessWidth = 3.1D };
-            var blockLayout = new VisioBlockDiagramLayoutOptions { ColumnGap = 1.4D };
+            var flowLayout = new VisioFlowchartLayoutOptions { ProcessWidth = OfficeLength.Inches(3.1D) };
+            var blockLayout = new VisioBlockDiagramLayoutOptions { ColumnGap = OfficeLength.Inches(1.4D) };
 
-            Assert.All(typeof(VisioFlowchartLayoutOptions).GetProperties(), property => Assert.Equal(typeof(double), property.PropertyType));
-            Assert.All(typeof(VisioBlockDiagramLayoutOptions).GetProperties(), property => Assert.Equal(typeof(double), property.PropertyType));
-            Assert.Equal(3.1D, flowLayout.Clone().ProcessWidth);
-            Assert.Equal(1.4D, blockLayout.Clone().ColumnGap);
+            Assert.All(typeof(VisioFlowchartLayoutOptions).GetProperties(), property => Assert.Equal(typeof(OfficeLength), property.PropertyType));
+            Assert.All(typeof(VisioBlockDiagramLayoutOptions).GetProperties(), property => Assert.Equal(typeof(OfficeLength), property.PropertyType));
+            Assert.Equal(OfficeLength.Inches(3.1D), flowLayout.Clone().ProcessWidth);
+            Assert.Equal(OfficeLength.Inches(1.4D), blockLayout.Clone().ColumnGap);
             Assert.NotEqual(enterprise.Primary.FillColor, enterprise.Decision.FillColor);
             Assert.NotEqual(technical.DataConnector.LinePattern, technical.ControlConnector.LinePattern);
             Assert.NotNull(enterprise.TitleText);

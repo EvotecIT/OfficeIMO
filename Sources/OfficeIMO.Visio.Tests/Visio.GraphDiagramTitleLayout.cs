@@ -18,11 +18,11 @@ namespace OfficeIMO.Tests {
                 VisioDocument document = VisioDocument.Create(path)
                     .GraphDiagram("Services", graph => graph
                         .PageSize(OfficeLength.Inches((6.25D * scale).ToInches(unit)), OfficeLength.Inches((3.75D * scale).ToInches(unit)))
-                        .Margins(0.4D * scale, 0.16D * scale, 0.4D * scale, 0.4D * scale)
-                        .NodeSize(1.65D * scale, 0.82D * scale)
-                        .Spacing(1.1D * scale, 0.65D * scale)
+                        .Margins(OfficeLength.Inches(0.4D) * scale, OfficeLength.Inches(0.16D) * scale, OfficeLength.Inches(0.4D) * scale, OfficeLength.Inches(0.4D) * scale)
+                        .NodeSize(OfficeLength.Inches(1.65D) * scale, OfficeLength.Inches(0.82D) * scale)
+                        .Spacing(OfficeLength.Inches(1.1D) * scale, OfficeLength.Inches(0.65D) * scale)
                         .Theme(theme)
-                        .Title(text, height: 0.45D * scale, gap: 0.08D * scale)
+                        .Title(text, height: OfficeLength.Inches(0.45D) * scale, gap: OfficeLength.Inches(0.08D) * scale)
                         .Root("api", "API")
                         .Node("database", "Database")
                         .Edge("api", "database"));

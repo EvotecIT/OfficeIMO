@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(filePath)
                 .Flowchart("Complex Branches", flow => flow
                     .Layout(VisioFlowchartLayout.TwoColumnContinuation)
-                    .RouteBranches(laneSpacing: 0.5)
+                    .RouteBranches(laneSpacing: OfficeLength.Inches(0.5))
                     .Start("start", "Start")
                     .Step("intake", "Intake")
                     .Step("review", "Review")
@@ -132,10 +132,10 @@ namespace OfficeIMO.Tests {
                     .Step("review", "Review")
                     .Decision("agreement", "Agreement?")
                     .End("done", "Done")
-                    .Callout(" agreement ", "agreement-note", "Escalate if rejected", 6.2, 5.7, options => {
-                        options.Width = 2.35;
-                        options.Height = 0.7;
-                        options.RouteOffset = 0.1;
+                    .Callout(" agreement ", "agreement-note", "Escalate if rejected", OfficeLength.Inches(6.2), OfficeLength.Inches(5.7), options => {
+                        options.Width = OfficeLength.Inches(2.35);
+                        options.Height = OfficeLength.Inches(0.7);
+                        options.RouteOffset = OfficeLength.Inches(0.1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -168,11 +168,11 @@ namespace OfficeIMO.Tests {
                     .Step("review", "Review")
                     .Decision("agreement", "Agreement?")
                     .End("done", "Done")
-                    .Callout("agreement", "agreement-note", "Escalate if rejected", VisioSide.Right, 0.4, options => {
-                        options.Width = 2.35;
-                        options.Height = 0.7;
+                    .Callout("agreement", "agreement-note", "Escalate if rejected", VisioSide.Right, OfficeLength.Inches(0.4), options => {
+                        options.Width = OfficeLength.Inches(2.35);
+                        options.Height = OfficeLength.Inches(0.7);
                     })
-                    .Callout("review", "Check completeness", VisioSide.Left, 0.25));
+                    .Callout("review", "Check completeness", VisioSide.Left, OfficeLength.Inches(0.25)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape target = Assert.Single(page.Shapes, shape => shape.Id == "agreement");
@@ -242,12 +242,12 @@ namespace OfficeIMO.Tests {
             ArgumentException nodeCollision = Assert.Throws<ArgumentException>(() =>
                 document.Flowchart("Invalid", flow => flow
                     .Start("start", "Start")
-                    .Callout("start", "start", "Duplicate id", 4, 4)));
+                    .Callout("start", "start", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException titleCollision = Assert.Throws<ArgumentException>(() =>
                 document.Flowchart("Invalid", flow => flow
                     .Title()
                     .Start("start", "Start")
-                    .Callout("start", "title", "Duplicate id", 4, 4)));
+                    .Callout("start", "title", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("already exists", nodeCollision.Message);
             Assert.Contains("already exists", titleCollision.Message);
@@ -264,7 +264,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.Flowchart("Invalid", flow => flow
                     .Start("start", "Start")
-                    .Callout("start", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("start", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);

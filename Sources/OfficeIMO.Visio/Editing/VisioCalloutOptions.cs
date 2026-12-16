@@ -7,14 +7,18 @@ namespace OfficeIMO.Visio {
     [PowerForge.Fluent.Fluent]
     public sealed class VisioCalloutOptions {
         /// <summary>
-        /// Width of the callout shape in page units.
+        /// Width of the callout shape. Defaults to 2.2 inches.
         /// </summary>
-        public double Width { get; set; } = 2.2D;
+        public OfficeLength Width { get => OfficeLength.Inches(WidthInches); set => WidthInches = value.ToInches(); }
+
+        internal double WidthInches { get; set; } = 2.2D;
 
         /// <summary>
-        /// Height of the callout shape in page units.
+        /// Height of the callout shape. Defaults to 0.75 inches.
         /// </summary>
-        public double Height { get; set; } = 0.75D;
+        public OfficeLength Height { get => OfficeLength.Inches(HeightInches); set => HeightInches = value.ToInches(); }
+
+        internal double HeightInches { get; set; } = 0.75D;
 
         /// <summary>
         /// Optional page layer for the callout shape and leader connector. Set to null or empty to skip layer assignment.
@@ -44,7 +48,9 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Optional offset for the generated leader routing lane.
         /// </summary>
-        public double RouteOffset { get; set; }
+        public OfficeLength RouteOffset { get => OfficeLength.Inches(RouteOffsetInches); set => RouteOffsetInches = value.ToInches(); }
+
+        internal double RouteOffsetInches { get; set; }
 
         /// <summary>
         /// Optional style for the callout shape. When null, a warm annotation style is used.

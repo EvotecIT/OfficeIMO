@@ -109,8 +109,8 @@ public sealed class ExportOfficeVisioStencilPreviewGalleryCommand : PSCmdlet
             NoLearnMasterDimensions.IsPresent,
             noPreviewImageMetadata: false,
             noConnectionPointMetadata: true,
-            DefaultWidth.ToInches(),
-            DefaultHeight.ToInches());
+            DefaultWidth,
+            DefaultHeight);
 
         var galleryOptions = new VisioStencilPreviewGalleryOptions
         {

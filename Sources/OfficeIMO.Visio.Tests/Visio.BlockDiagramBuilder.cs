@@ -136,10 +136,10 @@ namespace OfficeIMO.Tests {
                     .Block("input", "Input", 0, 0)
                     .EmphasisBlock("processor", "Processor", 1, 0)
                     .DataFlow("input", "processor")
-                    .Callout(" processor ", "processor-note", "High throughput path", 5.8, 5.9, options => {
-                        options.Width = 2.4;
-                        options.Height = 0.7;
-                        options.RouteOffset = 0.1;
+                    .Callout(" processor ", "processor-note", "High throughput path", OfficeLength.Inches(5.8), OfficeLength.Inches(5.9), options => {
+                        options.Width = OfficeLength.Inches(2.4);
+                        options.Height = OfficeLength.Inches(0.7);
+                        options.RouteOffset = OfficeLength.Inches(0.1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -173,11 +173,11 @@ namespace OfficeIMO.Tests {
                     .Block("input", "Input", 0, 0)
                     .EmphasisBlock("processor", "Processor", 1, 0)
                     .DataFlow("input", "processor")
-                    .Callout("processor", "processor-note", "High throughput path", VisioSide.Right, 0.4, options => {
-                        options.Width = 2.4;
-                        options.Height = 0.7;
+                    .Callout("processor", "processor-note", "High throughput path", VisioSide.Right, OfficeLength.Inches(0.4), options => {
+                        options.Width = OfficeLength.Inches(2.4);
+                        options.Height = OfficeLength.Inches(0.7);
                     })
-                    .Callout("input", "Validate source", VisioSide.Left, 0.25));
+                    .Callout("input", "Validate source", VisioSide.Left, OfficeLength.Inches(0.25)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape processor = Assert.Single(page.Shapes, shape => shape.Id == "processor");
@@ -203,8 +203,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .BlockDiagram("Generated", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "First note", 3.5, 4.5)
-                    .Callout("processor", "Second note", 3.5, 3.6));
+                    .Callout("processor", "First note", OfficeLength.Inches(3.5), OfficeLength.Inches(4.5))
+                    .Callout("processor", "Second note", OfficeLength.Inches(3.5), OfficeLength.Inches(3.6)));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(new[] { "processor-callout", "processor-callout-2" }, page.Callouts().Select(shape => shape.Id).ToArray());
@@ -239,16 +239,16 @@ namespace OfficeIMO.Tests {
             ArgumentException unknownTarget = Assert.Throws<ArgumentException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("missing", "note", "No target", 4, 4)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException blockCollision = Assert.Throws<ArgumentException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "processor", "Duplicate id", 4, 4)));
+                    .Callout("processor", "processor", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException regionCollision = Assert.Throws<ArgumentException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Region("compute", "Compute", 0, 0, 1, 1)
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "compute", "Duplicate id", 4, 4)));
+                    .Callout("processor", "compute", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown block id", unknownTarget.Message);
             Assert.Contains("already exists", blockCollision.Message);
@@ -266,7 +266,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.BlockDiagram("Invalid", diagram => diagram
                     .Block("processor", "Processor", 0, 0)
-                    .Callout("processor", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("processor", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("finite non-negative", badGap.Message);

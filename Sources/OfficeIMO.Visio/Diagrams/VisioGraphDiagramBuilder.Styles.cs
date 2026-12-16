@@ -6,9 +6,9 @@ namespace OfficeIMO.Visio.Diagrams {
     public sealed partial class VisioGraphDiagramBuilder {
         private void GetZoneBounds(ZoneItem zone, out double left, out double bottom, out double right, out double top) {
             if (_preserveLayout && zone.Placement != null) {
-                left = zone.Placement.PinX - zone.Placement.Width / 2;
-                bottom = zone.Placement.PinY - zone.Placement.Height / 2;
-                right = left + zone.Placement.Width; top = bottom + zone.Placement.Height;
+                left = zone.Placement.PinXInches - zone.Placement.WidthInches / 2;
+                bottom = zone.Placement.PinYInches - zone.Placement.HeightInches / 2;
+                right = left + zone.Placement.WidthInches; top = bottom + zone.Placement.HeightInches;
                 return;
             }
             const double horizontalPadding = 0.45D;
@@ -119,17 +119,14 @@ namespace OfficeIMO.Visio.Diagrams {
 
         private void GetNodeShape(NodeItem node, out string masterNameU, out double width, out double height) {
             GetDefaultNodeShape(node, out masterNameU, out width, out height);
-            if (_preserveLayout && node.Placement != null) { width = node.Placement.Width; height = node.Placement.Height; }
+            if (_preserveLayout && node.Placement != null) { width = node.Placement.WidthInches; height = node.Placement.HeightInches; }
         }
 
         private void GetDefaultNodeShape(NodeItem node, out string masterNameU, out double width, out double height) {
-            width = node.Stencil?.DefaultWidth ?? _nodeWidth;
-            height = node.Stencil?.DefaultHeight ?? _nodeHeight;
+            width = node.Stencil?.DefaultWidthInches ?? _nodeWidth;
+            height = node.Stencil?.DefaultHeightInches ?? _nodeHeight;
             if (node.Stencil != null) {
                 masterNameU = node.Stencil.MasterNameU;
-                VisioMeasurementUnit sourceUnit = node.Stencil.DefaultUnit ?? _unit;
-                width = width.ToInches(sourceUnit).FromInches(_unit);
-                height = height.ToInches(sourceUnit).FromInches(_unit);
                 return;
             }
 

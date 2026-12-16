@@ -27,44 +27,60 @@ namespace OfficeIMO.Visio.Stencils {
         public int Columns { get; set; } = 4;
 
         /// <summary>
-        /// Gets or sets the left page margin in inches.
+        /// Gets or sets the left page margin.
         /// </summary>
-        public double Left { get; set; } = 0.65D;
+        public OfficeLength Left { get => OfficeLength.Inches(LeftInches); set => LeftInches = value.ToInches(); }
+
+        internal double LeftInches { get; set; } = 0.65D;
 
         /// <summary>
-        /// Gets or sets the top page margin in inches.
+        /// Gets or sets the top page margin.
         /// </summary>
-        public double Top { get; set; } = 0.55D;
+        public OfficeLength Top { get => OfficeLength.Inches(TopInches); set => TopInches = value.ToInches(); }
+
+        internal double TopInches { get; set; } = 0.55D;
 
         /// <summary>
-        /// Gets or sets the horizontal gap between gallery cells in inches.
+        /// Gets or sets the horizontal gap between gallery cells.
         /// </summary>
-        public double ColumnGap { get; set; } = 0.25D;
+        public OfficeLength ColumnGap { get => OfficeLength.Inches(ColumnGapInches); set => ColumnGapInches = value.ToInches(); }
+
+        internal double ColumnGapInches { get; set; } = 0.25D;
 
         /// <summary>
-        /// Gets or sets the vertical gap between gallery cells in inches.
+        /// Gets or sets the vertical gap between gallery cells.
         /// </summary>
-        public double RowGap { get; set; } = 0.25D;
+        public OfficeLength RowGap { get => OfficeLength.Inches(RowGapInches); set => RowGapInches = value.ToInches(); }
+
+        internal double RowGapInches { get; set; } = 0.25D;
 
         /// <summary>
-        /// Gets or sets the width of each gallery cell in inches.
+        /// Gets or sets the width of each gallery cell.
         /// </summary>
-        public double CellWidth { get; set; } = 2.15D;
+        public OfficeLength CellWidth { get => OfficeLength.Inches(CellWidthInches); set => CellWidthInches = value.ToInches(); }
+
+        internal double CellWidthInches { get; set; } = 2.15D;
 
         /// <summary>
-        /// Gets or sets the height of each gallery cell in inches.
+        /// Gets or sets the height of each gallery cell.
         /// </summary>
-        public double CellHeight { get; set; } = 1.42D;
+        public OfficeLength CellHeight { get => OfficeLength.Inches(CellHeightInches); set => CellHeightInches = value.ToInches(); }
+
+        internal double CellHeightInches { get; set; } = 1.42D;
 
         /// <summary>
-        /// Gets or sets the maximum icon width inside a gallery cell in inches.
+        /// Gets or sets the maximum icon width inside a gallery cell.
         /// </summary>
-        public double IconMaxWidth { get; set; } = 0.9D;
+        public OfficeLength IconMaxWidth { get => OfficeLength.Inches(IconMaxWidthInches); set => IconMaxWidthInches = value.ToInches(); }
+
+        internal double IconMaxWidthInches { get; set; } = 0.9D;
 
         /// <summary>
-        /// Gets or sets the maximum icon height inside a gallery cell in inches.
+        /// Gets or sets the maximum icon height inside a gallery cell.
         /// </summary>
-        public double IconMaxHeight { get; set; } = 0.72D;
+        public OfficeLength IconMaxHeight { get => OfficeLength.Inches(IconMaxHeightInches); set => IconMaxHeightInches = value.ToInches(); }
+
+        internal double IconMaxHeightInches { get; set; } = 0.72D;
 
         /// <summary>
         /// Gets or sets whether the page should grow to fit the requested gallery grid.

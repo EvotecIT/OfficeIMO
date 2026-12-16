@@ -1179,7 +1179,7 @@
       "new": [
         "PageSize(OfficeLength, OfficeLength)"
       ],
-      "replacement": "All diagram builders take the page size as `OfficeLength`. Their other numbers (positions, gaps, callout sizes) are inches.",
+      "replacement": "All diagram builders take the page size as `OfficeLength`, like their other lengths (see the diagram builder lengths entry).",
       "renames": [
         {
           "old": ".PageSize(20, 12, VisioMeasurementUnit.Centimeters)",
@@ -1238,6 +1238,164 @@
         {
           "old": "Data",
           "new": "Bytes"
+        }
+      ]
+    },
+    {
+      "id": "visio-diagram-lengths-builders",
+      "title": "Diagram builder margins, spacing, sizes and callouts take lengths",
+      "action": "change",
+      "old": [
+        "Margins(double, double, ...)",
+        "Spacing(double, ...)",
+        "NodeSize(double, double)",
+        "ComponentSize(double, double)",
+        "ParticipantSize(double, double)",
+        "ActivitySize(double, double)",
+        "GridSize(double, double, double, double)",
+        "ActivityStackGap(double)",
+        "TeamBandPadding(double)",
+        "AxisY(double)",
+        "MilestoneSize(double, double, double)",
+        "SpanSize(double, double)",
+        "RouteBranches(bool, double)",
+        "Title(string, string, double, double)",
+        "Callout(..., double pinX, double pinY, ...)",
+        "Callout(..., VisioSide, double gap, ...)"
+      ],
+      "new": [
+        "Margins(OfficeLength, OfficeLength, ...)",
+        "Spacing(OfficeLength, ...)",
+        "NodeSize(OfficeLength, OfficeLength)",
+        "ComponentSize(OfficeLength, OfficeLength)",
+        "ParticipantSize(OfficeLength, OfficeLength)",
+        "ActivitySize(OfficeLength, OfficeLength)",
+        "GridSize(OfficeLength, OfficeLength, OfficeLength?, OfficeLength?)",
+        "ActivityStackGap(OfficeLength)",
+        "TeamBandPadding(OfficeLength)",
+        "AxisY(OfficeLength)",
+        "MilestoneSize(OfficeLength, OfficeLength, OfficeLength?)",
+        "SpanSize(OfficeLength, OfficeLength?)",
+        "RouteBranches(bool, OfficeLength?)",
+        "Title(string, string, OfficeLength?, OfficeLength?)",
+        "Callout(..., OfficeLength pinX, OfficeLength pinY, ...)",
+        "Callout(..., VisioSide, OfficeLength? gap, ...)"
+      ],
+      "replacement": "The architecture, block, dependency, flowchart, graph, network, network topology, org chart, sequence, swimlane and timeline builders take every length as `OfficeLength`. Optional lengths are `null` by default and keep the same defaults as before, in inches. Wrap a number in `OfficeLength.Inches(...)`, or use centimeters, millimeters or points directly.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Flowchart(\"Flow\", flow => flow\n    .Spacing(0.6)\n    .Title(\"Order flow\", height: 0.5)\n    .Callout(\"review\", \"Check totals\", VisioSide.Right, 0.4));",
+        "after": "document.Flowchart(\"Flow\", flow => flow\n    .Spacing(OfficeLength.Inches(0.6))\n    .Title(\"Order flow\", height: OfficeLength.Inches(0.5))\n    .Callout(\"review\", \"Check totals\", VisioSide.Right, OfficeLength.Centimeters(1)));"
+      }
+    },
+    {
+      "id": "visio-diagram-lengths-options",
+      "title": "Diagram layout options, placements and callout records use lengths",
+      "action": "change",
+      "old": [
+        "VisioFlowchartLayoutOptions.ProcessWidth",
+        "VisioFlowchartLayoutOptions.ProcessHeight",
+        "VisioFlowchartLayoutOptions.DecisionWidth",
+        "VisioFlowchartLayoutOptions.DecisionHeight",
+        "VisioFlowchartLayoutOptions.TerminatorWidth",
+        "VisioFlowchartLayoutOptions.TerminatorHeight",
+        "VisioFlowchartLayoutOptions.MarkerDiameter",
+        "VisioBlockDiagramLayoutOptions.BlockWidth",
+        "VisioBlockDiagramLayoutOptions.BlockHeight",
+        "VisioBlockDiagramLayoutOptions.ColumnGap",
+        "VisioBlockDiagramLayoutOptions.RowGap",
+        "VisioGraphPlacement(double, double, double, double)",
+        "VisioGraphRoute.Points",
+        "VisioNetworkCalloutRecord(string, string, string, double, double)",
+        "VisioNetworkCalloutRecord(string, string, string, VisioSide, double)",
+        "VisioNetworkCalloutRecord.Width",
+        "VisioNetworkCalloutRecord.Height",
+        "VisioCalloutOptions.Width",
+        "VisioCalloutOptions.Height",
+        "VisioCalloutOptions.RouteOffset"
+      ],
+      "new": [
+        "OfficeLength properties",
+        "VisioGraphPlacement(OfficeLength, OfficeLength, OfficeLength, OfficeLength)",
+        "IReadOnlyList<(OfficeLength X, OfficeLength Y)>",
+        "VisioNetworkCalloutRecord(string, string, string, OfficeLength, OfficeLength)",
+        "VisioNetworkCalloutRecord(string, string, string, VisioSide, OfficeLength?)"
+      ],
+      "replacement": "Layout options, `VisioGraphPlacement`, `VisioGraphRoute.Points`, `VisioNetworkCalloutRecord` (`PinX`, `PinY`, `Gap`, `Width`, `Height`) and `VisioCalloutOptions` (`Width`, `Height`, `RouteOffset`) are `OfficeLength`. `VisioCalloutOptions` sizes are physical now: they no longer follow the page's display unit, so `Width = OfficeLength.Inches(2.2)` is 2.2 inches on a metric page too.",
+      "example": {
+        "language": "csharp",
+        "before": "new VisioFlowchartLayoutOptions { ProcessWidth = 2.6 };\nnew VisioCalloutOptions { Width = 2.4, Height = 0.7 };",
+        "after": "new VisioFlowchartLayoutOptions { ProcessWidth = OfficeLength.Inches(2.6) };\nnew VisioCalloutOptions { Width = OfficeLength.Inches(2.4), Height = OfficeLength.Inches(0.7) };"
+      }
+    },
+    {
+      "id": "visio-diagram-lengths-stencils",
+      "title": "Stencil default sizes, connection points and gallery options use lengths",
+      "action": "change",
+      "old": [
+        "VisioStencilShape(..., double defaultWidth, double defaultHeight, ...)",
+        "VisioStencilShape.DefaultWidth",
+        "VisioStencilShape.DefaultHeight",
+        "VisioStencilCatalogBuilder.Add(..., double, double, ...)",
+        "VisioStencilCatalogBuilder.AddWithMetadata(..., double, double, ...)",
+        "VisioStencilConnectionPoint(double, double, double, double, int?, double?, double?)",
+        "VisioStencilConnectionPoint.X",
+        "VisioStencilConnectionPoint.Y",
+        "VisioStencilConnectionPoint.SourceWidth",
+        "VisioStencilConnectionPoint.SourceHeight",
+        "VisioStencilPackageLoadOptions.DefaultWidth",
+        "VisioStencilPackageLoadOptions.DefaultHeight",
+        "VisioStencilGalleryOptions.Left",
+        "VisioStencilGalleryOptions.Top",
+        "VisioStencilGalleryOptions.ColumnGap",
+        "VisioStencilGalleryOptions.RowGap",
+        "VisioStencilGalleryOptions.CellWidth",
+        "VisioStencilGalleryOptions.CellHeight",
+        "VisioStencilGalleryOptions.IconMaxWidth",
+        "VisioStencilGalleryOptions.IconMaxHeight",
+        "VisioStencilGalleryDocumentOptions.PageWidth",
+        "VisioStencilGalleryDocumentOptions.PageHeight",
+        "VisioMaster.StencilDefaultWidth",
+        "VisioMaster.StencilDefaultHeight"
+      ],
+      "new": [
+        "OfficeLength parameters and properties"
+      ],
+      "replacement": "Stencil default sizes, connection point positions and source sizes, package load defaults, gallery layout and the master's stencil default size are `OfficeLength`. A stencil's default size is physical: `DefaultUnit` only records the unit the source catalog used, and a stencil without one is read as inches instead of following the page's display unit. Connection point `DirX` and `DirY` stay numbers because they are direction components.",
+      "example": {
+        "language": "csharp",
+        "before": "builder.Add(\"custom.cache\", \"Cache\", \"Database\", \"Custom\", 1.4, 0.8, \"redis\");\ndouble width = stencil.DefaultWidth;",
+        "after": "builder.Add(\"custom.cache\", \"Cache\", \"Database\", \"Custom\", OfficeLength.Inches(1.4), OfficeLength.Inches(0.8), \"redis\");\ndouble width = stencil.DefaultWidth.ToInches();"
+      }
+    },
+    {
+      "id": "visio-diagram-lengths-stencil-profiles",
+      "title": "Stencil usage and family profiles report lengths",
+      "action": "change",
+      "old": [
+        "VisioStencilUsageProfile.SourceDefaultWidth",
+        "VisioStencilUsageProfile.SourceDefaultHeight",
+        "VisioStencilUsageProfile.PlacedWidthMinimum",
+        "VisioStencilUsageProfile.PlacedWidthMaximum",
+        "VisioStencilUsageProfile.PlacedHeightMinimum",
+        "VisioStencilUsageProfile.PlacedHeightMaximum",
+        "VisioStencilFamilyProfile.PlacedWidthMinimum",
+        "VisioStencilFamilyProfile.PlacedWidthMaximum",
+        "VisioStencilFamilyProfile.PlacedHeightMinimum",
+        "VisioStencilFamilyProfile.PlacedHeightMaximum",
+        "VisioStencilFamilyProfile.SourceDefaultWidthMinimum",
+        "VisioStencilFamilyProfile.SourceDefaultWidthMaximum",
+        "VisioStencilFamilyProfile.SourceDefaultHeightMinimum",
+        "VisioStencilFamilyProfile.SourceDefaultHeightMaximum"
+      ],
+      "new": [
+        "OfficeLength and OfficeLength? properties"
+      ],
+      "replacement": "Placed and source default sizes in stencil profiles are `OfficeLength`. Call `ToInches()` or `ToCentimeters()` where a number is needed. The text profile output is unchanged.",
+      "renames": [
+        {
+          "old": "profile.PlacedWidthMaximum",
+          "new": "profile.PlacedWidthMaximum.ToInches()"
         }
       ]
     }

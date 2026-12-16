@@ -144,10 +144,10 @@ namespace OfficeIMO.Tests {
                     .Subnet("edge", "Edge", "internet", "firewall", "core")
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink")
-                    .Callout(" firewall ", "firewall-note", "Inspect north-south traffic", 5.8, 5.7, options => {
-                        options.Width = 2.55;
-                        options.Height = 0.72;
-                        options.RouteOffset = 0.1;
+                    .Callout(" firewall ", "firewall-note", "Inspect north-south traffic", OfficeLength.Inches(5.8), OfficeLength.Inches(5.7), options => {
+                        options.Width = OfficeLength.Inches(2.55);
+                        options.Height = OfficeLength.Inches(0.72);
+                        options.RouteOffset = OfficeLength.Inches(0.1);
                     }));
 
             VisioPage page = Assert.Single(document.Pages);
@@ -183,11 +183,11 @@ namespace OfficeIMO.Tests {
                     .Subnet("edge", "Edge", "internet", "firewall", "core")
                     .Ethernet("internet", "firewall", "WAN")
                     .Trunk("firewall", "core", "uplink")
-                    .Callout("firewall", "firewall-note", "Inspect north-south traffic", VisioSide.Top, 0.4, options => {
-                        options.Width = 2.55;
-                        options.Height = 0.72;
+                    .Callout("firewall", "firewall-note", "Inspect north-south traffic", VisioSide.Top, OfficeLength.Inches(0.4), options => {
+                        options.Width = OfficeLength.Inches(2.55);
+                        options.Height = OfficeLength.Inches(0.72);
                     })
-                    .Callout("core", "Aggregation point", VisioSide.Right, 0.3));
+                    .Callout("core", "Aggregation point", VisioSide.Right, OfficeLength.Inches(0.3)));
 
             VisioPage page = Assert.Single(document.Pages);
             VisioShape firewall = Assert.Single(page.Shapes, shape => shape.Id == "firewall");
@@ -215,8 +215,8 @@ namespace OfficeIMO.Tests {
             VisioDocument document = VisioDocument.Create(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vsdx"))
                 .NetworkTopologyDiagram("Generated", topology => topology
                     .Root("core", "Core", VisioNetworkNodeKind.Switch)
-                    .Callout("core", "First note", 3.5, 4.5)
-                    .Callout("core", "Second note", 3.5, 3.6));
+                    .Callout("core", "First note", OfficeLength.Inches(3.5), OfficeLength.Inches(4.5))
+                    .Callout("core", "Second note", OfficeLength.Inches(3.5), OfficeLength.Inches(3.6)));
 
             VisioPage page = Assert.Single(document.Pages);
             Assert.Equal(new[] { "core-callout", "core-callout-2" }, page.Callouts().Select(shape => shape.Id).ToArray());
@@ -229,16 +229,16 @@ namespace OfficeIMO.Tests {
             ArgumentException unknownTarget = Assert.Throws<ArgumentException>(() =>
                 document.NetworkTopologyDiagram("Invalid", topology => topology
                     .Root("core", "Core", VisioNetworkNodeKind.Switch)
-                    .Callout("missing", "note", "No target", 4, 4)));
+                    .Callout("missing", "note", "No target", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException nodeCollision = Assert.Throws<ArgumentException>(() =>
                 document.NetworkTopologyDiagram("Invalid", topology => topology
                     .Root("core", "Core", VisioNetworkNodeKind.Switch)
-                    .Callout("core", "core", "Duplicate id", 4, 4)));
+                    .Callout("core", "core", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
             ArgumentException zoneCollision = Assert.Throws<ArgumentException>(() =>
                 document.NetworkTopologyDiagram("Invalid", topology => topology
                     .Root("core", "Core", VisioNetworkNodeKind.Switch)
                     .Subnet("edge", "Edge", "core")
-                    .Callout("core", "edge", "Duplicate id", 4, 4)));
+                    .Callout("core", "edge", "Duplicate id", OfficeLength.Inches(4), OfficeLength.Inches(4))));
 
             Assert.Contains("Unknown network node id", unknownTarget.Message);
             Assert.Contains("already exists", nodeCollision.Message);
@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests {
             ArgumentOutOfRangeException badGap = Assert.Throws<ArgumentOutOfRangeException>(() =>
                 document.NetworkTopologyDiagram("Invalid", topology => topology
                     .Root("core", "Core", VisioNetworkNodeKind.Switch)
-                    .Callout("core", "Invalid", VisioSide.Right, double.NaN)));
+                    .Callout("core", "Invalid", VisioSide.Right, OfficeLength.Inches(-1))));
 
             Assert.Contains("Placement must be", autoPlacement.Message);
             Assert.Contains("zero or greater", badGap.Message);

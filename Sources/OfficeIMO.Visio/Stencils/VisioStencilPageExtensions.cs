@@ -8,7 +8,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// </summary>
         internal static VisioShape AddStencilShapeInches(this VisioPage page, VisioStencilShape stencil, string id, double x, double y, string? text = null) {
             ArgumentNullException.ThrowIfNull(stencil);
-            return AddStencilShapeInches(page, stencil, id, x, y, stencil.DefaultWidth, stencil.DefaultHeight, text, null, useStencilDefaultSize: true, catalogName: null);
+            return AddStencilShapeInches(page, stencil, id, x, y, stencil.DefaultWidthInches, stencil.DefaultHeightInches, text, null, useStencilDefaultSize: true, catalogName: null);
         }
 
         /// <summary>
@@ -16,7 +16,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// </summary>
         internal static VisioShape AddStencilShapeInches(this VisioPage page, VisioStencilShape stencil, string id, double x, double y, string? text, VisioMeasurementUnit unit) {
             ArgumentNullException.ThrowIfNull(stencil);
-            return AddStencilShapeInches(page, stencil, id, x, y, stencil.DefaultWidth, stencil.DefaultHeight, text, unit, useStencilDefaultSize: true, catalogName: null);
+            return AddStencilShapeInches(page, stencil, id, x, y, stencil.DefaultWidthInches, stencil.DefaultHeightInches, text, unit, useStencilDefaultSize: true, catalogName: null);
         }
 
         /// <summary>
@@ -43,7 +43,7 @@ namespace OfficeIMO.Visio.Stencils {
         internal static VisioShape AddStencilShapeInches(this VisioPage page, VisioStencilCatalog catalog, string stencilIdOrName, string id, double x, double y, string? text = null) {
             ArgumentNullException.ThrowIfNull(catalog);
             VisioStencilShape stencil = catalog.Get(stencilIdOrName);
-            return AddStencilShapeInches(page, stencil, id, x, y, stencil.DefaultWidth, stencil.DefaultHeight, text, null, useStencilDefaultSize: true, catalogName: catalog.Name);
+            return AddStencilShapeInches(page, stencil, id, x, y, stencil.DefaultWidthInches, stencil.DefaultHeightInches, text, null, useStencilDefaultSize: true, catalogName: catalog.Name);
         }
 
         /// <summary>
@@ -86,7 +86,7 @@ namespace OfficeIMO.Visio.Stencils {
 
             VisioMeasurementUnit placementUnit = unit ?? page.DefaultUnit;
             VisioMeasurementUnit sizeUnit = useStencilDefaultSize
-                ? stencil.DefaultUnit ?? unit ?? page.DefaultUnit
+                ? VisioMeasurementUnit.Inches
                 : unit ?? page.DefaultUnit;
             VisioDocument? document = page.OwnerDocument;
             string shapeText = text ?? stencil.Name;

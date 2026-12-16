@@ -45,7 +45,7 @@ public sealed partial class VisioMasterReplacementTests {
             VisioShape first = page.AddShapeAtPin("first", prior, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(prior.Shape.Width.ToInches(), page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(prior.Shape.Height.ToInches(), page.DefaultUnit)));
             VisioShape second = page.AddShapeAtPin("second", prior, OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(prior.Shape.Width.ToInches(), page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(prior.Shape.Height.ToInches(), page.DefaultUnit)));
             if (incompatible) second.ChildList.Add(new VisioShape("extra", OfficeLength.Inches(.5), OfficeLength.Inches(.5), OfficeLength.Inches(.25), OfficeLength.Inches(.25), "extra"));
-            var stencil = new VisioStencilShape("negative", "Negative Atom", "Negative Atom", "Rules", next.Shape.Width.ToInches(), next.Shape.Height.ToInches(),
+            var stencil = new VisioStencilShape("negative", "Negative Atom", "Negative Atom", "Rules", next.Shape.Width, next.Shape.Height,
                 null, null, null, null, VisioMeasurementUnit.Inches, path);
             byte[] before = document.ToVdx().Value;
             var selected = page.SelectShapes(shape => shape == first || shape == second);

@@ -159,36 +159,40 @@ namespace OfficeIMO.Visio.Diagrams {
         /// <summary>Sets block-diagram grid dimensions without introducing a second visual theme.</summary>
         public VisioBlockDiagramBuilder LayoutOptions(VisioBlockDiagramLayoutOptions options) {
             ArgumentNullException.ThrowIfNull(options);
-            ValidatePositive(options.BlockWidth, nameof(options));
-            ValidatePositive(options.BlockHeight, nameof(options));
-            ValidateNonNegative(options.ColumnGap, nameof(options));
-            ValidateNonNegative(options.RowGap, nameof(options));
+            ValidatePositive(options.BlockWidthInches, nameof(options));
+            ValidatePositive(options.BlockHeightInches, nameof(options));
+            ValidateNonNegative(options.ColumnGapInches, nameof(options));
+            ValidateNonNegative(options.RowGapInches, nameof(options));
             _layoutOptions = options.Clone();
             return this;
         }
 
         /// <summary>Sets outer page margins used by the grid layout.</summary>
-        public VisioBlockDiagramBuilder Margins(double left, double top) {
-            ValidateNonNegative(left, nameof(left));
-            ValidateNonNegative(top, nameof(top));
-            _leftMargin = left;
-            _topMargin = top;
+        public VisioBlockDiagramBuilder Margins(OfficeLength left, OfficeLength top) {
+            double leftInches = left.ToInches();
+            double topInches = top.ToInches();
+            ValidateNonNegative(leftInches, nameof(left));
+            ValidateNonNegative(topInches, nameof(top));
+            _leftMargin = leftInches;
+            _topMargin = topInches;
             return this;
         }
 
         /// <summary>Adds a centered title above the generated grid.</summary>
-        public VisioBlockDiagramBuilder Title(string? text = null, string id = "title", double height = 0.45, double gap = 0.35) {
+        public VisioBlockDiagramBuilder Title(string? text = null, string id = "title", OfficeLength? height = null, OfficeLength? gap = null) {
+            double heightInches = (height ?? OfficeLength.Inches(0.45D)).ToInches();
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedId = RequireId(id, nameof(id), "Title id");
             if (IsIdInUse(normalizedId)) {
                 throw new ArgumentException($"A diagram item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidatePositive(height, nameof(height));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidatePositive(heightInches, nameof(height));
+            ValidateNonNegative(gapInches, nameof(gap));
             _titleText = string.IsNullOrWhiteSpace(text) ? _pageName : text;
             _titleId = normalizedId;
-            _titleHeight = height;
-            _titleGap = gap;
+            _titleHeight = heightInches;
+            _titleGap = gapInches;
             return this;
         }
 
@@ -231,14 +235,16 @@ namespace OfficeIMO.Visio.Diagrams {
             AddLink(fromId, toId, VisioBlockConnectorKind.ControlFlow, label);
 
         /// <summary>Adds a semantic callout connected to a known block using a generated callout id.</summary>
-        public VisioBlockDiagramBuilder Callout(string targetId, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioBlockDiagramBuilder Callout(string targetId, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownBlock(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, pinX, pinY, configure);
         }
 
         /// <summary>Adds a semantic callout connected to a known block.</summary>
-        public VisioBlockDiagramBuilder Callout(string targetId, string id, string text, double pinX, double pinY, Action<VisioCalloutOptions>? configure = null) {
+        public VisioBlockDiagramBuilder Callout(string targetId, string id, string text, OfficeLength pinX, OfficeLength pinY, Action<VisioCalloutOptions>? configure = null) {
+            double pinXInches = pinX.ToInches();
+            double pinYInches = pinY.ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownBlock(normalizedTargetId, nameof(targetId));
@@ -246,25 +252,26 @@ namespace OfficeIMO.Visio.Diagrams {
                 throw new ArgumentException($"A diagram item with id '{normalizedId}' already exists.", nameof(id));
             }
 
-            ValidateFinite(pinX, nameof(pinX));
-            ValidateFinite(pinY, nameof(pinY));
+            ValidateFinite(pinXInches, nameof(pinX));
+            ValidateFinite(pinYInches, nameof(pinY));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinX, pinY, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, pinXInches, pinYInches, options));
             return this;
         }
 
         /// <summary>Adds a semantic callout placed beside a known block using a generated callout id.</summary>
-        public VisioBlockDiagramBuilder Callout(string targetId, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioBlockDiagramBuilder Callout(string targetId, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             EnsureKnownBlock(normalizedTargetId, nameof(targetId));
             return Callout(normalizedTargetId, CreateCalloutId(normalizedTargetId), text, placement, gap, configure);
         }
 
         /// <summary>Adds a semantic callout placed beside a known block.</summary>
-        public VisioBlockDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, double gap = 0.35D, Action<VisioCalloutOptions>? configure = null) {
+        public VisioBlockDiagramBuilder Callout(string targetId, string id, string text, VisioSide placement, OfficeLength? gap = null, Action<VisioCalloutOptions>? configure = null) {
+            double gapInches = (gap ?? OfficeLength.Inches(0.35D)).ToInches();
             string normalizedTargetId = RequireId(targetId, nameof(targetId), "Callout target id");
             string normalizedId = RequireId(id, nameof(id), "Callout id");
             EnsureKnownBlock(normalizedTargetId, nameof(targetId));
@@ -273,12 +280,12 @@ namespace OfficeIMO.Visio.Diagrams {
             }
 
             ValidatePlacement(placement, nameof(placement));
-            ValidateNonNegative(gap, nameof(gap));
+            ValidateNonNegative(gapInches, nameof(gap));
             VisioCalloutOptions options = CreateCalloutOptions();
             configure?.Invoke(options);
-            ValidatePositive(options.Width, nameof(options.Width));
-            ValidatePositive(options.Height, nameof(options.Height));
-            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gap, options));
+            ValidatePositive(options.WidthInches, nameof(options.Width));
+            ValidatePositive(options.HeightInches, nameof(options.Height));
+            _callouts.Add(new CalloutItem(normalizedTargetId, normalizedId, text ?? string.Empty, placement, gapInches, options));
             return this;
         }
 
@@ -341,8 +348,8 @@ namespace OfficeIMO.Visio.Diagrams {
                 RegionItem region = _regions[i];
                 double x = GridX(region.Column, region.ColumnSpan);
                 double y = GridY(region.Row, region.RowSpan);
-                double width = region.ColumnSpan * _layoutOptions.BlockWidth + (region.ColumnSpan - 1) * _layoutOptions.ColumnGap + 0.7;
-                double height = region.RowSpan * _layoutOptions.BlockHeight + (region.RowSpan - 1) * _layoutOptions.RowGap + 0.55;
+                double width = region.ColumnSpan * _layoutOptions.BlockWidthInches + (region.ColumnSpan - 1) * _layoutOptions.ColumnGapInches + 0.7;
+                double height = region.RowSpan * _layoutOptions.BlockHeightInches + (region.RowSpan - 1) * _layoutOptions.RowGapInches + 0.55;
                 VisioShape shape = new VisioShape(region.Id, x.ToInches(_unit), y.ToInches(_unit), width.ToInches(_unit), height.ToInches(_unit), string.Empty) { NameU = "Rectangle" };
                 _theme.Container.ApplyTo(shape);
                 shape.SetUserCell(VisioSemanticUserCells.Kind, VisioSemanticUserCells.BackgroundSurfaceKind, "STR", prompt: "OfficeIMO semantic kind");
@@ -371,21 +378,21 @@ namespace OfficeIMO.Visio.Diagrams {
 
         private VisioShape CreateBlockShape(VisioPage page, BlockItem block, double x, double y) {
             string nameU;
-            double height = _layoutOptions.BlockHeight;
+            double height = _layoutOptions.BlockHeightInches;
             switch (block.Kind) {
                 case VisioBlockShapeKind.Data:
                     nameU = "Data";
                     break;
                 case VisioBlockShapeKind.Decision:
                     nameU = "Decision";
-                    height = _layoutOptions.BlockHeight * 1.25;
+                    height = _layoutOptions.BlockHeightInches * 1.25;
                     break;
                 default:
                     nameU = "Process";
                     break;
             }
 
-            VisioShape shape = page.AddStencilShapeInches(VisioStencils.BlockDiagram, GetBlockStencilId(block.Kind), block.Id, x, y, _layoutOptions.BlockWidth, height, block.Text);
+            VisioShape shape = page.AddStencilShapeInches(VisioStencils.BlockDiagram, GetBlockStencilId(block.Kind), block.Id, x, y, _layoutOptions.BlockWidthInches, height, block.Text);
             shape.NameU = nameU;
             ApplyBlockStyle(shape, block.Emphasis);
             return shape;
@@ -458,7 +465,7 @@ namespace OfficeIMO.Visio.Diagrams {
             return new VisioCalloutOptions {
                 ShapeStyle = shapeStyle,
                 LeaderStyle = leaderStyle,
-                RouteOffset = 0.08D
+                RouteOffset = OfficeLength.Inches(0.08D)
             };
         }
 
@@ -492,14 +499,14 @@ namespace OfficeIMO.Visio.Diagrams {
         }
 
         private double GridX(int column, int span) {
-            double left = _leftMargin + column * (_layoutOptions.BlockWidth + _layoutOptions.ColumnGap);
-            double width = span * _layoutOptions.BlockWidth + (span - 1) * _layoutOptions.ColumnGap;
+            double left = _leftMargin + column * (_layoutOptions.BlockWidthInches + _layoutOptions.ColumnGapInches);
+            double width = span * _layoutOptions.BlockWidthInches + (span - 1) * _layoutOptions.ColumnGapInches;
             return left + width / 2D;
         }
 
         private double GridY(int row, int span) {
-            double top = _pageHeight - _topMargin - HeaderHeight - row * (_layoutOptions.BlockHeight + _layoutOptions.RowGap);
-            double height = span * _layoutOptions.BlockHeight + (span - 1) * _layoutOptions.RowGap;
+            double top = _pageHeight - _topMargin - HeaderHeight - row * (_layoutOptions.BlockHeightInches + _layoutOptions.RowGapInches);
+            double height = span * _layoutOptions.BlockHeightInches + (span - 1) * _layoutOptions.RowGapInches;
             return top - height / 2D;
         }
 
