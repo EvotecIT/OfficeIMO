@@ -160,17 +160,18 @@ namespace OfficeIMO.Word.Html {
                 span.AppendChild(node);
                 node = span;
             }
-            var capitalizationStyles = new List<string>();
-            if (run.CapsStyle == WordCapsStyle.SmallCaps) capitalizationStyles.Add("font-variant:small-caps");
-            else if (run.CapsStyle == WordCapsStyle.Caps) capitalizationStyles.Add("text-transform:uppercase");
-            if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) capitalizationStyles.Add("font-variant:normal");
-            if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) capitalizationStyles.Add("text-transform:none");
-            if (capitalizationStyles.Count > 0) {
+            var typographyStyles = new List<string>();
+            if (run.CapsStyle == WordCapsStyle.SmallCaps) typographyStyles.Add("font-variant:small-caps");
+            else if (run.CapsStyle == WordCapsStyle.Caps) typographyStyles.Add("text-transform:uppercase");
+            if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) typographyStyles.Add("font-variant:normal");
+            if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) typographyStyles.Add("text-transform:none");
+            if (GetRunKerningCss(htmlDocument, run, writingText: true) is { } kerningCss) typographyStyles.Add(kerningCss);
+            if (typographyStyles.Count > 0) {
                 var span = CreateOutputElement(htmlDocument, "span");
                 SetOutputAttribute(
                     span,
                     "style",
-                    string.Join(";", capitalizationStyles),
+                    string.Join(";", typographyStyles),
                     "EquationRunFormatting:caps");
                 span.AppendChild(node);
                 node = span;
