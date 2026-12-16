@@ -382,7 +382,24 @@ namespace OfficeIMO.Word.Html {
 
 
             int imageFilterCount = 0;
+            // A drop cap is a framed paragraph of its own in Word; its letters open the paragraph after it.
+            WordParagraph? pendingDropCap = null;
+            WordParagraph? dropCapOwner = null;
             void AppendRuns(IElement parent, WordParagraph para, bool processNotes = true) {
+                if (pendingDropCap != null && dropCapOwner != null && SameParagraphElement(para, dropCapOwner)) {
+                    WordParagraph dropCap = pendingDropCap;
+                    pendingDropCap = null;
+                    dropCapOwner = null;
+                    IElement dropCapElement = CreateDropCapElement(htmlDoc, dropCap);
+                    if (options.IncludeParagraphClasses && !string.IsNullOrEmpty(dropCap.StyleId)) {
+                        // The frame's paragraph style can carry the letters' size.
+                        SetOutputAttribute(dropCapElement, "class", dropCapElement.GetAttribute("class") + " " + GetSafeStyleClassName(dropCap.StyleId), "DropCap:class");
+                        paragraphStyles.Add(dropCap.StyleId!);
+                    }
+                    // Attached first, so its runs resolve fonts against the paragraph they open.
+                    parent.AppendChild(dropCapElement);
+                    AppendRuns(dropCapElement, dropCap);
+                }
                 AppendAdditionalBookmarkAnchors(parent, para, options);
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
                 var runs = para.GetRuns(controlsAsContent ? WordContentControlExpansion.AllButPictures : WordContentControlExpansion.None).ToList();
@@ -1273,7 +1290,14 @@ namespace OfficeIMO.Word.Html {
                 FlushText();
             }
 
+            bool HasStructuralBookmark(WordParagraph para) {
+                if (!para.IsBookmark || para.Bookmark?.Name is not string name) return false;
+                string[] parts = name.Split(new[] { ':' }, 2);
+                return parts.Length == 2 && IsStructuralTag(parts[0]);
+            }
+
             bool TryAppendPlainParagraph(IElement parent, WordParagraph para) {
+                if (dropCapOwner != null && SameParagraphElement(para, dropCapOwner)) return false;
                 if (ReferenceEquals(para, lastNonPlainParagraph)) return false;
                 if (TryAppendPlainParagraphCore(parent, para)) return true;
                 lastNonPlainParagraph = para;
@@ -2499,6 +2523,13 @@ namespace OfficeIMO.Word.Html {
                         }
                         processedParagraphs.Add(paragraph);
                         int nextDistinctIndex = FindNextDistinctElementIndex(elements, idx);
+                        if (pendingDropCap != null && !SameParagraphElement(paragraph, dropCapOwner!)) {
+                            // The paragraph after the drop cap did not take it; keep its letters in place.
+                            WordParagraph unplacedDropCap = pendingDropCap;
+                            pendingDropCap = null;
+                            dropCapOwner = null;
+                            AppendParagraph(sectionParent, unplacedDropCap);
+                        }
                         if (IsCaptionParagraph(paragraph) && HasFigureCaptionMarker(paragraph, before: true) &&
                             nextDistinctIndex < elements.Count && elements[nextDistinctIndex] is WordParagraph figureContentParagraph) {
                             CloseLists();
@@ -2525,6 +2556,22 @@ namespace OfficeIMO.Word.Html {
                             sectionParent.AppendChild(figure);
                             processedParagraphs.Add(trailingFigureCaption);
                             idx = nextDistinctIndex;
+                            continue;
+                        }
+                        // A frame with its own structural role must keep its block in the output.
+                        if (IsDropCapFrame(paragraph) && !HasStructuralBookmark(paragraph) &&
+                            GetCachedListInfo(paragraph) == null && !IsNumberedHeading(paragraph) &&
+                            !IsBlockQuoteParagraph(paragraph, 0) && !IsDefinitionListParagraph(paragraph) &&
+                            !IsCaptionParagraph(paragraph) && !IsCodeParagraph(paragraph) &&
+                            !IsHorizontalRuleParagraph(paragraph) && !paragraph.GetRuns().Any(HasGraphicContent) &&
+                            !paragraph.Node().ModelDescendants("txbxContent").Any() && nextDistinctIndex < elements.Count &&
+                            elements[nextDistinctIndex] is WordParagraph droppedInto &&
+                            !IsCaptionParagraph(droppedInto) && !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto) &&
+                            droppedInto.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text))) {
+                            CloseLists();
+                            activeDefinitionList = null;
+                            pendingDropCap = paragraph;
+                            dropCapOwner = droppedInto;
                             continue;
                         }
                         if (TryAppendPlainParagraph(sectionParent, paragraph)) {
@@ -2646,6 +2693,11 @@ namespace OfficeIMO.Word.Html {
                             AppendTable(sectionParent, table, captionParagraph);
                         }
                     }
+                }
+                if (pendingDropCap != null) {
+                    AppendParagraph(sectionParent, pendingDropCap);
+                    pendingDropCap = null;
+                    dropCapOwner = null;
                 }
                 if (!ReferenceEquals(sectionParent, sectionContainer)) {
                     CloseLists();
