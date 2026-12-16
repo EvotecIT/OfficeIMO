@@ -27,7 +27,7 @@ $rows | Add-OfficeAccessRow -Table $table
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeAccess -Path .\Data\Services.accdb -Title 'Service inventory' {
+New-OfficeAccess -Path .\Data\Services.accdb -Title 'Service inventory' {
     AccessTable Services {
         AccessColumn Name -MaxLength 128
         AccessColumn DisplayName -MaxLength 255

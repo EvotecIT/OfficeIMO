@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Get-OfficePdfInteractionMap -Path ./Scanned.pdf -Options $options</code></example>
 /// <example>
 ///   <summary>Bound the map of a dense page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficePdfInteractionOptions -MaxTextRegions 20000 -MaxImageRegions 500
 /// Get-OfficePdfInteractionMap -Path .\Drawings\Plant-Layout.pdf -Options $options | ConvertTo-Json -Depth 6 | Set-Content -Path .\Drawings\Plant-Layout.map.json</code>
 ///   <para>Cap the regions returned for large technical drawings.</para>

@@ -21,7 +21,7 @@ Saves a native mbox mailbox with output diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
+$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
 $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -ReportVariable report
 $report.NativeDiagnostics
 ```
@@ -29,7 +29,7 @@ $report.NativeDiagnostics
 
 ### EXAMPLE 2
 ```powershell
-PS> $mailbox = Open-OfficeEmailMailbox -Path .\Archive\support.mbox
+$mailbox = Open-OfficeEmailMailbox -Path .\Archive\support.mbox
 $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
 Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\support-mboxrd.mbox -SaveOptions $options -PassThru
 ```

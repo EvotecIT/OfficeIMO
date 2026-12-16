@@ -28,7 +28,7 @@ Protect-OfficeDocument -Path ./Report.pdf -Encrypt -Password $password -Options 
 
 ### EXAMPLE 2
 ```powershell
-PS> $openPassword = Read-Host -Prompt 'Open password' -AsSecureString
+$openPassword = Read-Host -Prompt 'Open password' -AsSecureString
 $ownerPassword = Read-Host -Prompt 'Permissions password' -AsSecureString
 $pdf = New-OfficePdfEncryptionOptions -NoMetadataEncryption
 Get-ChildItem -Path .\Board -Filter *.pdf |

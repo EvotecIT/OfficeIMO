@@ -29,7 +29,7 @@ $document | Close-OfficeLatex
 
 ### EXAMPLE 2
 ```powershell
-PS> Close-OfficeLatex -Document $document
+Close-OfficeLatex -Document $document
 ```
 
 Closes the object returned by Open-OfficeLatex.

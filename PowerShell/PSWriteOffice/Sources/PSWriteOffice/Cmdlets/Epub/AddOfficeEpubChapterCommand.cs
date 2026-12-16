@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// </example>
 /// <example>
 ///   <summary>Add chapters from Markdown files.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeEpub -Path .\Out\Security-Guide.epub -Title 'Security guide' -Author 'Security Office' {
 ///     foreach ($file in Get-ChildItem -Path .\Book\security -Filter *.md | Sort-Object Name) {
 ///         $title = (Get-Content -LiteralPath $file.FullName -TotalCount 1).TrimStart('#', ' ')

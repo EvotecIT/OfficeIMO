@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Compare several delays.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>foreach ($days in 1, 3, 5) {
 ///     $impact = Test-OfficeProjectScenario -Document $project -DatesOnly { param($copy) $copy.Dependencies[0].Lag = [OfficeIMO.Project.ProjectDuration]::WorkingDays($days) }
 ///     [pscustomobject]@{ LagDays = $days; Finish = ($impact.After.Tasks | Measure-Object Finish -Maximum).Maximum }

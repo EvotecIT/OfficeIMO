@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a horizontal rule divider to a generated PDF document.</summary>
 /// <example>
 ///   <summary>Separate report sections with a divider.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfDivider.pdf {
 ///     Add-OfficePdfHeading -Text 'Executive summary'
 ///     Add-OfficePdfParagraph -Text 'The service is healthy.'
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Separate a signature block.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Change-Approval.pdf {
 ///     PdfHeading 'Change approval'
 ///     PdfParagraph 'The change board approved CHG0042 for the 8 November window.'

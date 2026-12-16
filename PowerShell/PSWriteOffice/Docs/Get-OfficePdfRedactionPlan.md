@@ -72,7 +72,7 @@ Get-OfficePdfRedactionPlan -LiteralPath './Report[1].pdf' -Pattern 'Account: \d+
 
 ### EXAMPLE 2
 ```powershell
-PS> $redaction = @{
+$redaction = @{
     Path    = '.\Legal\Discovery-Batch-07.pdf'
     Pattern = '\b\d{3}-\d{2}-\d{4}\b'
 }

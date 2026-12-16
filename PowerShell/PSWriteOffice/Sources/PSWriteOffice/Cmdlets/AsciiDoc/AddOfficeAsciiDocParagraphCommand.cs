@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// <code>New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocParagraph 'Run *Install-Module* first.' }</code></example>
 /// <example>
 ///   <summary>Write a review summary.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeAsciiDoc -Path ./review.adoc {
 ///     AsciiDocHeading 'Release review' -Level 2
 ///     AsciiDocParagraph 'The build passed.'

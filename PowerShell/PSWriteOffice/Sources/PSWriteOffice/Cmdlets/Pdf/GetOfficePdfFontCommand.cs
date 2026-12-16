@@ -7,6 +7,20 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Lists fonts with embedding and ToUnicode diagnostics.</summary>
+/// <example>
+///   <summary>List fonts</summary>
+///   <code>Get-OfficePdfFont -Path .\Report.pdf</code>
+///   <para>Shows each font with its embedding and ToUnicode status.</para>
+/// </example>
+/// <example>
+///   <summary>Find PDFs whose text may not extract</summary>
+///   <code>Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
+///     $file = $_
+///     Get-OfficePdfFont -LiteralPath $file.FullName -NeedsReview |
+///         Select-Object @{ Name = 'File'; Expression = { $file.Name } }, BaseFont, HasToUnicodeMap, HasEmbeddedFontFile
+/// }</code>
+///   <para>Checks a folder for fonts that need review, such as missing ToUnicode maps, before indexing the files for search.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfFont", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfFontDiagnostic))]
 public sealed class GetOfficePdfFontCommand : PSCmdlet {

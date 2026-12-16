@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a repeating section content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a repeating section.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordRepeatingSection -SectionTitle 'Items' -Alias 'LineItems' }</code>
 ///   <para>Creates a repeating section control.</para>
 /// </example>
 /// <example>
 ///   <summary>Let requesters add more line items.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Forms\Hardware-Order.docx {
 ///     WordHeading 'Hardware order'
 ///     WordParagraph 'Add one entry per device.'

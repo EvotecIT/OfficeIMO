@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Creates deterministic email writer settings through ordinary PowerShell parameters.</summary>
 /// <example>
 ///   <summary>Preserve the original source when possible and keep an existing file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
 /// $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report</code>
 /// </example>
 /// <example>
 ///   <summary>Convert .msg to .eml with Bcc kept.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader
 /// $mail = Open-OfficeEmail -Path .\Legal\Hold-0042.msg
 /// Save-OfficeEmail -Document $mail -Path .\Legal\Hold-0042.eml -SaveOptions $options</code>

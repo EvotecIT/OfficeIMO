@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Creates a Word chart from object data using one category property and one or more numeric series properties.</para>
 /// <example>
 ///   <summary>Add pie and line charts to a report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rows = @(
 ///     [pscustomobject]@{ Region = 'North America'; Revenue = 125000; Profit = 42000 }
 ///     [pscustomobject]@{ Region = 'EMEA'; Revenue = 98000; Profit = 31000 }
@@ -28,7 +27,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Add a line chart to an open document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$trend = @(
 ///     [pscustomobject]@{ Month = 'Jan'; Sales = 10; Profit = 4 }
 ///     [pscustomobject]@{ Month = 'Feb'; Sales = 12; Profit = 5 }

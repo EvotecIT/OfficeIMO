@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown code block.</summary>
 /// <example>
 ///   <summary>Add a PowerShell command block to documentation.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$script = @(
 ///     'Import-Module PSWriteOffice'
 ///     'Get-OfficeExcelSummary -Path .\report.xlsx'
@@ -20,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Document a scheduled task.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Docs\Log-Cleanup.md {
 ///     MarkdownHeading 'Log cleanup task'
 ///     MarkdownParagraph 'The scheduled task runs this script every night at 02:00.'

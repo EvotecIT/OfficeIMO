@@ -27,7 +27,7 @@ Get-Service | Select-Object Name, Status, StartType | Export-OfficeWord -Path ./
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-Volume |
+Get-Volume |
                 Where-Object DriveLetter |
                 Select-Object -Property DriveLetter, FileSystemLabel, Size, SizeRemaining |
                 Export-OfficeWord -Path .\Reports\Disks.docx -Title 'Disk capacity' -ColumnFormat @{ Size = 'N0'; SizeRemaining = 'N0' }

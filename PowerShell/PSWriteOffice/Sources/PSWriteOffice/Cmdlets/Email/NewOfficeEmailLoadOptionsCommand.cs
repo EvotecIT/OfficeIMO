@@ -6,13 +6,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Creates bounded EML, MSG, and TNEF reader settings through ordinary PowerShell parameters.</summary>
 /// <example>
 ///   <summary>Read message diagnostics without retaining attachment payloads.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxAttachmentBytes 25MB
 /// Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -ReportVariable report</code>
 /// </example>
 /// <example>
 ///   <summary>Read untrusted messages with limits.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailLoadOptions -MaxInputBytes 25MB -MaxAttachmentBytes 10MB -MaxTotalAttachmentBytes 20MB -MaxMimeDepth 20 -MaxAttachmentCount 50
 /// Get-ChildItem -Path .\Quarantine -Filter *.eml | ForEach-Object {
 ///     $message = Open-OfficeEmail -LiteralPath $_.FullName -LoadOptions $options -ReportVariable report

@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// </example>
 /// <example>
 ///   <summary>Search a book's chapters.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$book = Open-OfficeEpub -Path .\Library\Policies.epub
 /// Get-OfficeEpubChapter -Document $book |
 ///     Where-Object Text -match 'retention' |

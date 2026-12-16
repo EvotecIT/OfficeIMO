@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// Convert-OfficeDocument -Path .\Runbook.md -To Word -OutputPath .\Runbook.docx -Options $options</code></example>
 /// <example>
 ///   <summary>Insert Markdown into a branded template.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeMarkdownWordOptions -Template .\Templates\Runbook.dotx -BookmarkName Body -AllowLocalImages -AllowedImageDirectory .\docs\images -ImageFit PageContentWidth
 /// Convert-OfficeDocument -Path .\docs\sql-failover.md -To Word -OutputPath .\Runbooks\SQL-Failover.docx -Options $options</code>
 ///   <para>Places the converted runbook at the Body bookmark of the company template and only reads images from the docs folder.</para>

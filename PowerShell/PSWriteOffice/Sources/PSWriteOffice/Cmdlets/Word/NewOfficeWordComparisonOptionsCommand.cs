@@ -6,13 +6,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Creates discoverable structural comparison settings for Compare-OfficeDocument.</summary>
 /// <example>
 ///   <summary>Ignore text normalization differences and exclude volatile metadata.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordComparisonOptions -IgnoreWhitespace -IgnoreCase -NoVolatileMetadata:$false
 /// Compare-OfficeDocument -ReferencePath .\Before.docx -DifferencePath .\After.docx -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Compare contract versions by wording only.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordComparisonOptions -IgnoreWhitespace -NoRunFormatting -NoEffectiveFormatting -NoVolatileMetadata
 /// Compare-OfficeDocument -ReferencePath .\Contracts\MSA-v3.docx -DifferencePath .\Contracts\MSA-v4.docx -Options $options -OutputPath .\Contracts\MSA-v3-v4-Changes.docx</code>
 ///   <para>Compares two contract versions, ignoring formatting and volatile metadata, and saves the difference report.</para>

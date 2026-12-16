@@ -28,7 +28,7 @@ Convert-OfficeDocument -Path ./Review.odp -OutputPath ./Review.pptx -Options $op
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeOdpPowerPointOptions -FailOnLoss
+$options = New-OfficeOdpPowerPointOptions -FailOnLoss
 Get-ChildItem -Path .\Archive\2025 -Filter *.odp | Convert-OfficeDocument -To Pptx -OutputDirectory .\Decks -Options $options
 ```
 

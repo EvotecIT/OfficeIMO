@@ -37,7 +37,7 @@ New-OfficePdf -Path .\Checklist.pdf {
 
 ### EXAMPLE 2
 ```powershell
-PS> $tickets = @(
+$tickets = @(
     [pscustomobject]@{ Id = 'INC-1042'; Title = 'VPN drops every 30 minutes'; Priority = 'High' }
     [pscustomobject]@{ Id = 'INC-1051'; Title = 'Shared mailbox not syncing'; Priority = 'Medium' }
 )

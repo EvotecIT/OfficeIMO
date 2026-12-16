@@ -27,7 +27,7 @@ $project | Get-OfficeProjectResource
 
 ### EXAMPLE 2
 ```powershell
-PS> $project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
+$project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
 Get-OfficeProjectResource -Document $project -Uid 1, 2 | Select-Object Uid, Name
 ```
 

@@ -26,7 +26,7 @@ Adds a named bookmark at the current generated PDF flow position.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfBookmarks.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfBookmarks.pdf {
   Add-OfficePdfText -Text 'Jump to details' -LinkBookmark 'details' -Color '#2563EB' -Underline Single
   Add-OfficePdfPageBreak
   Add-OfficePdfBookmark -Name 'details'
@@ -38,7 +38,7 @@ Creates an internal link target inside the generated PDF.
 
 ### EXAMPLE 2
 ```powershell
-PS> $sections = 'Scope', 'Findings', 'Recommendations'
+$sections = 'Scope', 'Findings', 'Recommendations'
 New-OfficePdf -Path .\Audit\Security-Audit.pdf {
     PdfHeading 'Security audit 2026'
     PdfList {

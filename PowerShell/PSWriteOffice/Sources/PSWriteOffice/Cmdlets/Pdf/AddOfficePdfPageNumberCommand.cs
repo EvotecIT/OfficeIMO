@@ -18,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code></example>
 /// <example>
 ///   <summary>Style the number in a branded footer.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Pricing-2027.pdf {
 ///     Set-OfficePdfFooter -Alignment Right {
 ///         PdfText 'Confidential - Northwind Traders - ' -Color TextMuted

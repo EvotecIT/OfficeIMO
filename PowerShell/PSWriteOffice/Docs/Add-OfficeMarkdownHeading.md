@@ -26,7 +26,7 @@ Adds a Markdown heading.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
     Add-OfficeMarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Placement Top
     Add-OfficeMarkdownHeading -Level 2 -Text 'Overview'
@@ -38,7 +38,7 @@ Appends headings that can be included in a generated table of contents.
 
 ### EXAMPLE 2
 ```powershell
-PS> $sales = Import-OfficeCsv -Path .\Data\Sales.csv
+$sales = Import-OfficeCsv -Path .\Data\Sales.csv
 New-OfficeMarkdown -Path .\Reports\Sales-by-Region.md {
     MarkdownHeading 'Sales by region'
     foreach ($region in $sales | Group-Object Region) {

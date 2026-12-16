@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Level a plan without moving its finish.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp
 /// Invoke-OfficeProjectLeveling -Document $project -WithinAvailableSlack -Apply | Out-Null
 /// Save-OfficeProject -Document $project

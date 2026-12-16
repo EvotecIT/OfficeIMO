@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeRtfMarkdownOptions</code></example>
 /// <example>
 ///   <summary>Move RTF procedures into a Markdown wiki.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$markdown = New-OfficeRtfMarkdownOptions -NoUnsupportedHtmlComments
 /// Get-ChildItem -Path .\Procedures -Filter *.rtf | Convert-OfficeDocument -To Markdown -OutputDirectory .\Wiki\Procedures -Options $markdown</code>
 ///   <para>Converts each procedure without HTML comments for content Markdown cannot express.</para>

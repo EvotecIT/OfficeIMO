@@ -28,7 +28,7 @@ Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.
 
 ### EXAMPLE 2
 ```powershell
-PS> Remove-OfficeArchiveEntry -LiteralPath ./site.tar -Entry 'notes.txt' -WhatIf
+Remove-OfficeArchiveEntry -LiteralPath ./site.tar -Entry 'notes.txt' -WhatIf
 ```
 
 Show what would change without writing the archive.

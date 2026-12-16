@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Remove-OfficePdfContent -Path .\Contracts\Signed.pdf -OutputPath .\Contracts\Signed-Redacted.pdf -Area $area</code></example>
 /// <example>
 ///   <summary>Review areas from a layout file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$areas = Import-Csv -Path .\Redaction\Statement-Areas.csv | ForEach-Object {
 ///     New-OfficePdfRedactionArea -Page $_.Page -X $_.X -Y $_.Y -Width $_.Width -Height $_.Height -Label $_.Label
 /// }

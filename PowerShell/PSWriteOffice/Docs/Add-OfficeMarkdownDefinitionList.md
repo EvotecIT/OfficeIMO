@@ -26,14 +26,14 @@ Adds a Markdown definition list.
 
 ### EXAMPLE 1
 ```powershell
-PS> MarkdownDefinitionList -Definition @{ SLA = 'Service level agreement'; SLO = 'Service level objective' }
+MarkdownDefinitionList -Definition @{ SLA = 'Service level agreement'; SLO = 'Service level objective' }
 ```
 
 Appends a definition list built from the provided pairs.
 
 ### EXAMPLE 2
 ```powershell
-PS> $terms = [ordered]@{
+$terms = [ordered]@{
     SLA = 'Service level agreement: the availability we commit to customers.'
     SLO = 'Service level objective: the internal target that protects the SLA.'
     MTTR = 'Mean time to restore: the average time from incident start to recovery.'

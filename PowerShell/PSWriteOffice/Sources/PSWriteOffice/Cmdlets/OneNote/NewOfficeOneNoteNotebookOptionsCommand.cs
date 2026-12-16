@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.OneNote;
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeOneNoteNotebookOptions</code></example>
 /// <example>
 ///   <summary>Read a whole notebook strictly.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin
 /// Open-OfficeOneNote -Path .\Notebooks\Operations -LoadOptions $options, (New-OfficeOneNoteLoadOptions -MaxObjects 2000000)</code>
 ///   <para>Stop at the first unreadable section and include the recycle bin.</para>

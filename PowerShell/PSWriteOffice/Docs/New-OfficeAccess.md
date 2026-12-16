@@ -34,7 +34,7 @@ New-OfficeAccess -Path ./Contacts.accdb {
 
 ### EXAMPLE 2
 ```powershell
-PS> $assets = Import-OfficeCsv -Path .\Data\Assets.csv -InferSchema
+$assets = Import-OfficeCsv -Path .\Data\Assets.csv -InferSchema
 New-OfficeAccess -Path .\Data\Assets.accdb -Title 'IT assets' {
     AccessTable Assets {
         AccessColumn Id -Type AutoNumber

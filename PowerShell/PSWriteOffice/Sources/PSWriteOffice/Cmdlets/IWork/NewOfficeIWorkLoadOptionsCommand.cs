@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.IWork;
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeIWorkLoadOptions</code></example>
 /// <example>
 ///   <summary>Open untrusted Keynote files lean.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeIWorkLoadOptions -NoSourceRecords -MaxInputBytes 52428800 -MaxProjectedImageBytes 20971520
 /// Get-ChildItem -Path .\Inbox -Filter *.key | ForEach-Object { Open-OfficeIWork -LiteralPath $_.FullName -LoadOptions $options }</code>
 ///   <para>Lower the package limits and drop source records for files from email.</para>

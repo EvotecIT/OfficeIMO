@@ -8,6 +8,17 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Removes native annotations selected by identity, page and subtype.</summary>
 /// <para>Native confirmation runs before loading or editing a file. Live inputs stay caller-owned; a replacement document is adopted by the enclosing content block or returned for explicit assignment. PassThru returns native edit reports.</para>
+/// <example>
+///   <summary>Remove review comments</summary>
+///   <code>Remove-OfficePdfAnnotation -Path .\Reviewed.pdf -OutputPath .\Clean.pdf -Subtype Text</code>
+///   <para>Writes a copy without sticky-note (Text) annotations.</para>
+/// </example>
+/// <example>
+///   <summary>Clean a page and report what changed</summary>
+///   <code>$result = Remove-OfficePdfAnnotation -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Contoso-Clean.pdf -Page 1 -PassThru
+/// $result.AffectedAnnotationCount</code>
+///   <para>Removes all annotations from the cover page of a contract and returns the edit result for the change log.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Remove, "OfficePdfAnnotation", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo), typeof(PdfDocument), typeof(PdfAnnotationEditResult))]
 public sealed partial class RemoveOfficePdfAnnotationCommand : PSCmdlet, IDisposable {

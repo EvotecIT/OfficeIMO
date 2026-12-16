@@ -28,7 +28,7 @@ try { Export-OfficeWordGoogleDocument -Path ./Report.docx -Session $session } fi
 
 ### EXAMPLE 2
 ```powershell
-PS> $session = New-OfficeGoogleWorkspaceSession -KeyPath ./service-account.json -Scope Spreadsheets
+$session = New-OfficeGoogleWorkspaceSession -KeyPath ./service-account.json -Scope Spreadsheets
 ```
 
 Creates a session for spreadsheets shared with the service account.

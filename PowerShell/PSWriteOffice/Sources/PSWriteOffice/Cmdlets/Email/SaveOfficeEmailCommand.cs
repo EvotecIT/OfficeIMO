@@ -7,14 +7,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.</summary>
 /// <example>
 ///   <summary>Save a message and report accepted loss.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailSaveOptions -AllowLoss
 /// $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report
 /// $report.NativeDiagnostics</code>
 /// </example>
 /// <example>
 ///   <summary>Convert Outlook messages to .eml.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Export -Filter *.msg | ForEach-Object {
 ///     $mail = Open-OfficeEmail -LiteralPath $_.FullName
 ///     Save-OfficeEmail -Document $mail -Path (Join-Path .\Eml "$($_.BaseName).eml") -Format Eml -PassThru

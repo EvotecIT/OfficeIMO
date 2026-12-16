@@ -36,7 +36,7 @@ Adds a Markdown list.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Plan.md {
+New-OfficeMarkdown -Path .\Plan.md {
     Add-OfficeMarkdownHeading -Level 2 -Text 'Priorities'
     Add-OfficeMarkdownList -Items 'PDF examples', 'PowerPoint layout', 'Word report polish'
     Add-OfficeMarkdownHeading -Level 2 -Text 'Release order'
@@ -48,7 +48,7 @@ Appends bullet and ordered lists to the current Markdown document.
 
 ### EXAMPLE 2
 ```powershell
-PS> $failed = Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }
+$failed = Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }
 New-OfficeMarkdown -Path .\Reports\Service-Check.md {
     MarkdownHeading 'Automatic services that are not running'
     MarkdownList -Items $failed.DisplayName

@@ -14,14 +14,12 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </para>
 /// <example>
 ///   <summary>Update a cell in a found table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
 ///     Set-OfficePowerPointTableCell -Row 2 -Column 2 -Text 'Ready'</code>
 ///   <para>Accepts a PowerPoint table or table shape metadata and updates a one-based table cell.</para>
 /// </example>
 /// <example>
 ///   <summary>Update a state cell after locating a readiness table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$table = Get-OfficePowerPointShape -Document $ppt -Text 'Risk' -Kind Table | Select-Object -First 1
 /// $table | Set-OfficePowerPointTableCell -Row 2 -Column 2 -Text 'Mitigating'</code>
 ///   <para>Uses the table found by text content and updates the second row, second column.</para>

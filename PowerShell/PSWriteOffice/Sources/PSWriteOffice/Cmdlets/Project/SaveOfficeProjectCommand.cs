@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Export a plan as MSPDI XML.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Office-Move.mpp
 /// Save-OfficeProject -Document $project -Path .\Plans\Office-Move.xml -Format Xml -ReportVariable saveReport -AllowLoss
 /// $saveReport

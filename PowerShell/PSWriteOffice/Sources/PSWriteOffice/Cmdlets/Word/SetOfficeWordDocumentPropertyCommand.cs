@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Sets a built-in or custom document property on a Word document.</summary>
 /// <example>
 ///   <summary>Set built-in and custom release metadata.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\QuarterlyReport.docx {
 ///     Set-OfficeWordDocumentProperty -Name Title -Value 'Quarterly Report'
 ///     Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Stamp release metadata on a set of reports.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Reports\Q3 -Filter *.docx | Open-OfficeWord {
 ///     Set-OfficeWordDocumentProperty -Name Subject -Value 'Q3 2026 reporting'
 ///     Set-OfficeWordDocumentProperty -Name ReleaseStatus -Value 'Approved' -Custom

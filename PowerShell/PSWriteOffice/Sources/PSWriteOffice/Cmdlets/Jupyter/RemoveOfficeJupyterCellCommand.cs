@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// </code></example>
 /// <example>
 ///   <summary>Save a reviewed copy.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
 /// try {
 ///     $notebook | Remove-OfficeJupyterCell -Index 1 -Confirm:$false

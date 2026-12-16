@@ -29,7 +29,7 @@ $view | Export-OfficeProjectReport -Path ./delivery.docx
 
 ### EXAMPLE 2
 ```powershell
-PS> $project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
 $view = Get-OfficeProjectView -Document $project -Kind Gantt
 foreach ($file in 'Gantt.pdf', 'Gantt.xlsx', 'Gantt.pptx') {
     Export-OfficeProjectReport -View $view -Path (Join-Path .\Reports $file) -NoClobber -PassThru

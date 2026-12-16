@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// Open-OfficeMarkdown -Path ./Uploads/*.md -LoadOptions $options</code></example>
 /// <example>
 ///   <summary>Read untrusted uploads safely.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeMarkdownLoadOptions -Profile CommonMark -MaxInputCharacters 500000 -DisallowFileUrls -AllowMailtoUrls -RestrictUrlSchemes -AllowedUrlScheme https
 /// Get-ChildItem .\Uploads -Filter *.md | ForEach-Object {
 ///     Get-OfficeMarkdownHeading -LiteralPath $_.FullName -LoadOptions $options

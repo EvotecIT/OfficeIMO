@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code></example>
 /// <example>
 ///   <summary>Fix a logo column and chart the rest.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$tickets = Import-Csv -Path .\Data\Tickets-By-Team.csv
 /// New-OfficePdf -Path .\Reports\Service-Desk.pdf {
 ///     PdfRow -Gap 12pt {

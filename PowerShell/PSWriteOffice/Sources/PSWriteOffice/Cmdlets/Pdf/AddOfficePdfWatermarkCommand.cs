@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a generated-document text watermark.</summary>
 /// <example>
 ///   <summary>Add a draft watermark to every generated page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
 ///     Add-OfficePdfWatermark -Text 'DRAFT' -Size 72 -Opacity 0.12 -Rotation -35 -Color '#64748B'
 ///     Add-OfficePdfHeading -Text 'Draft service review'
@@ -20,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Watermark a review copy.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Policies\Remote-Work-Policy-v3.pdf {
 ///     PdfWatermark 'REVIEW COPY' -Size 64pt -Opacity 0.1 -Rotation -35 -Color TextMuted
 ///     PdfHeading 'Remote work policy'

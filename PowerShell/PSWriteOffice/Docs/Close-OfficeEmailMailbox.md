@@ -27,7 +27,7 @@ $mailbox | Close-OfficeEmailMailbox
 
 ### EXAMPLE 2
 ```powershell
-PS> $mailbox = Open-OfficeEmailMailbox -Path ./Archive.mbox
+$mailbox = Open-OfficeEmailMailbox -Path ./Archive.mbox
 try { $mailbox.Messages.Count } finally { Close-OfficeEmailMailbox -Document $mailbox }
 ```
 

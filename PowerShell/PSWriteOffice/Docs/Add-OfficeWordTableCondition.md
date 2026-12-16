@@ -21,14 +21,14 @@ Evaluates each data row via -FilterScript ($_ holds the original object) and opt
 
 ### EXAMPLE 1
 ```powershell
-PS> WordTableCondition -FilterScript { $_.Qty -gt 10 } -BackgroundColor '#fff4d6'
+WordTableCondition -FilterScript { $_.Qty -gt 10 } -BackgroundColor '#fff4d6'
 ```
 
 Applies a light highlight when the quantity column exceeds 10.
 
 ### EXAMPLE 2
 ```powershell
-PS> $sales = @(
+$sales = @(
     [pscustomobject]@{ Region = 'North'; Target = 120000; Actual = 131500 }
     [pscustomobject]@{ Region = 'South'; Target = 95000; Actual = 94100 }
     [pscustomobject]@{ Region = 'East'; Target = 110000; Actual = 82300 }

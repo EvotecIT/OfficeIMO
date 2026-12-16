@@ -48,7 +48,7 @@ New-OfficePdf -Path .\Actions.pdf {
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Reports\Patch-Window.pdf {
+New-OfficePdf -Path .\Reports\Patch-Window.pdf {
     PdfHeading 'Patch window steps'
     PdfList -Numbered -Items 'Drain node 1', 'Patch and reboot', 'Return node to the pool', 'Repeat for node 2'
 }

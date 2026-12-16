@@ -28,7 +28,7 @@ Import-OfficePdfXfdf -Path ./Form.pdf -XfdfPath ./Values.xfdf -OutputPath ./Fill
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficePdfFormFillOptions -KeepNeedAppearances
+$options = New-OfficePdfFormFillOptions -KeepNeedAppearances
 Get-ChildItem -Path .\Inbox -Filter *.xfdf | ForEach-Object {
     Import-OfficePdfXfdf -Path .\Forms\Claim.pdf -XfdfPath $_.FullName -OutputPath ".\Filled\$($_.BaseName).pdf" -Options $options
 }

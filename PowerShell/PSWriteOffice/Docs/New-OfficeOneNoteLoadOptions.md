@@ -27,7 +27,7 @@ $options = New-OfficeOneNoteLoadOptions
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeOneNoteLoadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200
+$options = New-OfficeOneNoteLoadOptions -MaxAssetBytes 20971520 -MaxTotalAssetBytes 209715200
 Open-OfficeOneNote -Path \\files\Team\Notebook\Meetings.one -LoadOptions $options
 ```
 

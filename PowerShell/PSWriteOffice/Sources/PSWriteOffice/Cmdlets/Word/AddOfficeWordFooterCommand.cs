@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Creates or reuses the requested footer part (default/first/even) and runs the DSL script block inside it.</para>
 /// <example>
 ///   <summary>Append page numbers to the default footer.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }</code>
 ///   <para>Inserts a footer displaying “Page X of Y”.</para>
 /// </example>
 /// <example>
 ///   <summary>Number pages on one footer line.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
 ///     WordFooter {
 ///         WordText 'Contoso IT · Internal · Page '

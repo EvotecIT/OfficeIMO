@@ -28,7 +28,7 @@ Get-OfficePdfInteractionMap -Path ./Scanned.pdf -Options $options
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficePdfInteractionOptions -MaxTextRegions 20000 -MaxImageRegions 500
+$options = New-OfficePdfInteractionOptions -MaxTextRegions 20000 -MaxImageRegions 500
 Get-OfficePdfInteractionMap -Path .\Drawings\Plant-Layout.pdf -Options $options | ConvertTo-Json -Depth 6 | Set-Content -Path .\Drawings\Plant-Layout.map.json
 ```
 

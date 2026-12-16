@@ -21,14 +21,14 @@ Creates native Markdown HTML document, styling and resource-link settings.
 
 ### EXAMPLE 1
 ```powershell
-PS> Convert-OfficeDocument -Path .\README.md -To Html -OutputPath .\README.html -Options (New-OfficeMarkdownHtmlOptions -Shell Document)
+Convert-OfficeDocument -Path .\README.md -To Html -OutputPath .\README.html -Options (New-OfficeMarkdownHtmlOptions -Shell Document)
 ```
 
 Renders README.md as a complete HTML document with head and styles.
 
 ### EXAMPLE 2
 ```powershell
-PS> $html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
+$html = New-OfficeMarkdownHtmlOptions -Shell Document -Style GithubAuto -AssetMode Offline -IncludeAnchorLinks -ExternalLinksTargetBlank
 Get-ChildItem .\Docs -Filter *.md | Convert-OfficeDocument -To Html -OutputDirectory .\Site -Options $html
 ```
 

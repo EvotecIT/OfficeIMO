@@ -26,14 +26,14 @@ Reads an offline OneNote section, notebook hierarchy, or packaged notebook.
 
 ### EXAMPLE 1
 ```powershell
-PS> $section = Open-OfficeOneNote -Path .\Operations.one
+$section = Open-OfficeOneNote -Path .\Operations.one
 $section.Pages | Select-Object Title, CreatedUtc, LastModifiedUtc
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $section = Open-OfficeOneNote -Path .\Notebooks\Operations.one
+$section = Open-OfficeOneNote -Path .\Notebooks\Operations.one
 $section.Pages | Where-Object LastModifiedUtc -gt (Get-Date).ToUniversalTime().AddDays(-7) | Select-Object Title, LastModifiedUtc
 Convert-OfficeDocument -Path .\Notebooks\Operations.one -To Markdown -OutputPath .\Notebooks\Operations.md
 ```

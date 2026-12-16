@@ -9,6 +9,31 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Sets or clears color, image and shape backgrounds in the enclosing PDF composition.</summary>
+/// <example>
+///   <summary>Tint the page background</summary>
+///   <code>New-OfficePdf -Path .\Tinted.pdf {
+///     Set-OfficePdfBackground '#F8FAFC'
+///     PdfHeading 'Report'
+/// }</code>
+///   <para>Sets a soft background color on every generated page.</para>
+/// </example>
+/// <example>
+///   <summary>Use a letterhead image</summary>
+///   <code>New-OfficePdf -Path .\Letters\Welcome-Letter.pdf {
+///     Set-OfficePdfBackground -ImagePath .\Branding\Letterhead.png -Fit Cover -Opacity 0.15
+///     PdfParagraph 'Dear colleague,'
+///     PdfParagraph 'Welcome to Northwind Traders.'
+/// }</code>
+///   <para>Draws a faint letterhead image behind the content of every page.</para>
+/// </example>
+/// <example>
+///   <summary>Clear background shapes</summary>
+///   <code>New-OfficePdf -Path .\Plain.pdf -Theme Boardroom {
+///     Set-OfficePdfBackground -Clear -Target Shapes
+///     PdfHeading 'Plain variant'
+/// }</code>
+///   <para>Removes background shapes, such as bands a theme draws, while keeping the background color, for a plain print variant.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfBackground", DefaultParameterSetName = "Color")]
 [OutputType(typeof(void))]
 public sealed class SetOfficePdfBackgroundCommand : PSCmdlet {

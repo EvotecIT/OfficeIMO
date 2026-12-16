@@ -7,14 +7,12 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <summary>Adds a worksheet to an OpenDocument spreadsheet and optionally runs nested cell content.</summary>
 /// <example>
 ///   <summary>Add a worksheet inside an OpenDocument DSL.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentSheet -Name 'Data' -Content {
 ///     Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Status'
 /// }</code>
 /// </example>
 /// <example>
 ///   <summary>Add one sheet per region.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$orders = Import-OfficeCsv -Path .\Data\Orders.csv
 /// New-OfficeOpenDocument -Path .\Reports\Orders-by-Region.ods {
 ///     foreach ($region in $orders | Group-Object Region) {

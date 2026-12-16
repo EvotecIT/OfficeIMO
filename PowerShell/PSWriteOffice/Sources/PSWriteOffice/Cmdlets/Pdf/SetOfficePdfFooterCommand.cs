@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }</code></example>
 /// <example>
 ///   <summary>Mirror footers for double-sided printing.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Handbooks\Employee-Handbook.pdf {
 ///     Set-OfficePdfFooter -Alignment Right {
 ///         PdfText 'Employee handbook - '

@@ -31,21 +31,21 @@ Reports comments, threads, tracked revisions and unsupported review metadata.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordReview -Document 'Value'
+Get-OfficeWordReview -Path .\Drafts\Remote-Access-Policy.docx
 ```
 
+Returns the comments, threads and revisions of a draft without changing it.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordReview -LiteralPath @('C:\Path')
+$review = Get-OfficeWordReview -Path .\Drafts\Remote-Access-Policy.docx
+$review.Revisions |
+    Group-Object -Property Author |
+    Sort-Object -Property Count -Descending |
+    Select-Object -Property Name, Count
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordReview -Path @('C:\Path')
-```
-
+Counts the tracked revisions per reviewer before the policy goes to sign-off.
 
 ## PARAMETERS
 

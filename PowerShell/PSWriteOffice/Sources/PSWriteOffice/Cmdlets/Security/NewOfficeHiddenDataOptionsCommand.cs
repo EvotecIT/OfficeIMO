@@ -9,19 +9,16 @@ namespace PSWriteOffice.Cmdlets.Security;
 /// attachments and bookmarks change what readers see or what the file discloses, so they are removed only when you name them.</para>
 /// <example>
 ///   <summary>Also remove Content Credentials and AI labels, and accept tracked changes.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHiddenDataOptions -Kind Default, Provenance -TrackedChanges AcceptAll
 /// Remove-OfficeHiddenData -Path .\Proposal.docx -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Remove AI-generated labels from a poster but keep its Content Credentials.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHiddenDataOptions -Kind Default, Provenance -KeepProvenance C2pa, External
 /// Remove-OfficeHiddenData -Path .\Poster.pdf -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Clean everything, including hidden sheets and attachments.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Remove-OfficeHiddenData -Path .\Budget.xlsx -Options (New-OfficeHiddenDataOptions -Kind All)</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeHiddenDataOptions", DefaultParameterSetName = "Default")]

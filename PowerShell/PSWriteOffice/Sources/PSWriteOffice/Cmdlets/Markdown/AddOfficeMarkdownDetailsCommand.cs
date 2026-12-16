@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a collapsible Markdown details block.</summary>
 /// <example>
 ///   <summary>Add a details section.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>MarkdownDetails -Summary 'Implementation notes' { MarkdownParagraph -Text 'Hidden by default.' }</code>
 ///   <para>Appends a details/summary block with nested Markdown content.</para>
 /// </example>
 /// <example>
 ///   <summary>Collapse the output of failed jobs.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$jobs = Get-Content -Path .\Data\nightly-jobs.json -Raw | ConvertFrom-Json
 /// New-OfficeMarkdown -Path .\Reports\Nightly-Jobs.md -Force {
 ///     MarkdownHeading 'Nightly jobs'

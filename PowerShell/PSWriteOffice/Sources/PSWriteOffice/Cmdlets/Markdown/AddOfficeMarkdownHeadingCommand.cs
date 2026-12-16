@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown heading.</summary>
 /// <example>
 ///   <summary>Add headings that feed the Markdown table of contents.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
 ///     Add-OfficeMarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Placement Top
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Group sales by region.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$sales = Import-OfficeCsv -Path .\Data\Sales.csv
 /// New-OfficeMarkdown -Path .\Reports\Sales-by-Region.md {
 ///     MarkdownHeading 'Sales by region'

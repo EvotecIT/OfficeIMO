@@ -27,7 +27,7 @@ $sales | Export-OfficePowerPoint -Path ./Sales.pptx -Title 'Regional sales' -Pro
 
 ### EXAMPLE 2
 ```powershell
-PS> $export = @{
+$export = @{
     Path       = '.\Reports\Q3-Sales.pptx'
     Title      = 'Q3 sales by region'
     Subtitle   = 'Revenue and margin, July to September'

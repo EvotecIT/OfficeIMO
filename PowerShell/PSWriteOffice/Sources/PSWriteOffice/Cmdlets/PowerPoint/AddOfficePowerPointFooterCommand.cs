@@ -16,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// }</code></example>
 /// <example>
 ///   <summary>Combine deck and slide footers.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePowerPoint -Path .\Reports\Security-Review.pptx -Theme Boardroom {
 ///     PowerPointFooter 'Contoso | Confidential' -Alignment Left
 ///     PowerPointFooter -Alignment Right {

@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// Convert-OfficeDocument -Path ./Report.html -To Word -OutputPath ./Report.docx -Options $options</code></example>
 /// <example>
 ///   <summary>Turn intranet pages into Word documents.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHtmlWordOptions -BasePath .\Site -StylesheetPath .\Site\css\brand.css -IncludeListStyles -ContinueNumbering
 /// Get-ChildItem -Path .\Site\Policies -Filter *.html |
 ///     Convert-OfficeDocument -To Word -OutputDirectory .\Docs\Policies -Options $options</code>

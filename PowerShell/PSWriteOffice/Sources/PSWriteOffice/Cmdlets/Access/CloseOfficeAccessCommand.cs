@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Read the schema and close.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$database = Open-OfficeAccess -Path .\Data\Sales.accdb
 /// Get-OfficeAccessTable -Document $database
 /// Close-OfficeAccess -Document $database</code>

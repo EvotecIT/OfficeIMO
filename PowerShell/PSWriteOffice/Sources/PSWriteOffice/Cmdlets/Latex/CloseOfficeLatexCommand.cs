@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Latex;
 /// $document | Close-OfficeLatex</code></example>
 /// <example>
 ///   <summary>Close the selected document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Close-OfficeLatex -Document $document</code>
 ///   <para>Closes the object returned by Open-OfficeLatex.</para>
 /// </example>

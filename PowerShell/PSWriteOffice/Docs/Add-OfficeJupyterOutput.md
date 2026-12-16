@@ -32,7 +32,7 @@ $cell | Add-OfficeJupyterOutput -Stream stdout -Text 'Lab result'
 
 ### EXAMPLE 2
 ```powershell
-PS> $notebook = New-OfficeJupyter ./lab.ipynb
+$notebook = New-OfficeJupyter ./lab.ipynb
 try {
     $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru
     $cell | Add-OfficeJupyterOutput -Stream stderr -Text 'No input records'

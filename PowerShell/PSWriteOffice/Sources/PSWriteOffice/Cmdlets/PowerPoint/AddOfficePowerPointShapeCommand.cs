@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// }</code></example>
 /// <example>
 ///   <summary>Draw status lights for each service.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
 /// New-OfficePowerPoint -Path .\Reports\Status-Board.pptx {
 ///     PowerPointSlide -Title 'Service status board' {

@@ -10,13 +10,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument.</summary>
 /// <example>
 ///   <summary>Configure metadata, page numbers, and font embedding.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordPdfOptions -Title 'Service report' -Author 'Evotec' -IncludePageNumbers -AllowSystemFontEmbedding
 /// Convert-OfficeDocument -Path .\Report.docx -To Pdf -OutputPath .\Report.pdf -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Publish a folder of reports as PDF.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordPdfOptions -PageSize A4 -Author 'Contoso IT' -Subject 'Q3 2026 reporting' -IncludePageNumbers
 /// Get-ChildItem -Path .\Reports\Q3 -Filter *.docx |
 ///     Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf\Q3 -Options $options</code>

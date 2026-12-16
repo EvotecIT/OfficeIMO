@@ -30,31 +30,31 @@ The returned receipt proves queue acceptance, not physical delivery. Follow it w
 
 ### EXAMPLE 1
 ```powershell
-PS> Send-OfficePrintJob -Path .\Report.pdf
+Send-OfficePrintJob -Path .\Report.pdf
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge
+Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Page '1-3' -PagesPerSheet 2 -Duplex LongEdge
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-PS> Send-OfficePrintJob -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' | Get-OfficePrintJob -Wait
+Send-OfficePrintJob -Path .\Letter.docx -PrinterName 'ipp://printer.local/ipp/print' | Get-OfficePrintJob -Wait
 ```
 
 
 ### EXAMPLE 4
 ```powershell
-PS> Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)
+Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'ipps://printer.local/ipp/print' -Finishing StapleTopLeft -Quality High -Credential (Get-Credential)
 ```
 
 
 ### EXAMPLE 5
 ```powershell
-PS> Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale
+Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -PageSubset Odd -PagesPerSheet 4 -Grayscale
 ```
 
 

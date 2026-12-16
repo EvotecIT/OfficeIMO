@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// </code></example>
 /// <example>
 ///   <summary>Read all outputs on code cells.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
 /// try {
 ///     $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput

@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// Convert-OfficeDocument -Path ./Report.html -To Markdown -OutputPath ./Report.md -Options $options</code></example>
 /// <example>
 ///   <summary>Migrate an exported wiki to Markdown.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHtmlMarkdownOptions -BaseUri 'https://wiki.example.com/' -ImageExportMode Files -ImageDirectory .\Wiki\images -UnknownInlineHandling Bypass
 /// Get-ChildItem .\Export -Filter *.html | Convert-OfficeDocument -To Markdown -OutputDirectory .\Wiki -Options $options</code>
 ///   <para>Resolves relative links against the old wiki address, saves embedded images as files and drops inline HTML that Markdown cannot express.</para>

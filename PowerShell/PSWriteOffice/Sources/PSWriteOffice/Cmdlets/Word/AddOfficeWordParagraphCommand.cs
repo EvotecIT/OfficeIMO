@@ -9,19 +9,16 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Acts as the primary DSL container for inline content such as text runs, bold segments, and images.</para>
 /// <example>
 ///   <summary>Write a formatted sentence.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Hello '; Add-OfficeWordText -Text 'World' -Bold }</code>
 ///   <para>Outputs “Hello World” with the second word bolded.</para>
 /// </example>
 /// <example>
 ///   <summary>Apply a paragraph style by id.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordParagraph -Text 'Executive summary' -StyleId 'ReportHeading'</code>
 ///   <para>Applies a paragraph style id, including custom styles already present in a template document.</para>
 /// </example>
 /// <example>
 ///   <summary>Add mixed-format text through explicit objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$paragraph = $document | Add-OfficeWordParagraph -PassThru
 /// $paragraph | Add-OfficeWordText 'Owner: ' -Bold
 /// $paragraph | Add-OfficeWordText 'Platform'</code>

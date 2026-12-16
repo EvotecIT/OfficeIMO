@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Gets top-level YAML or TOML front matter entries from a Markdown document as Key, Value, Node and SourceSpan objects.</summary>
 /// <example>
 ///   <summary>Read selected front matter from a Markdown file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$metadata = Get-OfficeMarkdownFrontMatter -Path .\Report.md -Key 'title'
 /// $metadata |
 ///     Select-Object -Property Key, Value |
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Parse front matter from generated text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$markdown = "---`ntitle: Report`nstatus: Ready`n---`n# Report"
 /// Get-OfficeMarkdownFrontMatter -Text $markdown |
 ///     Select-Object -Property Key, Value</code>

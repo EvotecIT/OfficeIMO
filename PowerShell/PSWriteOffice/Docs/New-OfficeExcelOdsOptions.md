@@ -21,14 +21,14 @@ Creates Excel to ODS conversion settings.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
+$options = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 Convert-OfficeDocument -Path .\Data.xlsx -OutputPath .\Data.ods -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $ods = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 200000 -MaxColumns 200
+$ods = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 200000 -MaxColumns 200
 Convert-OfficeDocument -Path .\Archive\*.xlsx -To Ods -OutputDirectory .\Archive\Ods -Options $ods
 ```
 

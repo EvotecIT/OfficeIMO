@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Accepts OMML and keeps conversion/parsing outside the cmdlet.</para>
 /// <example>
 ///   <summary>Add an equation to a generated report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$omml = '&lt;m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"&gt;&lt;m:r&gt;&lt;m:t&gt;x+1&lt;/m:t&gt;&lt;/m:r&gt;&lt;/m:oMath&gt;'
 /// New-OfficeWord -Path .\Formula.docx {
 ///     Add-OfficeWordParagraph -Text 'The following expression is stored as Office Math.'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Document a capacity formula.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$omml = '&lt;m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"&gt;&lt;m:r&gt;&lt;m:t&gt;C=S×(1+g)^n&lt;/m:t&gt;&lt;/m:r&gt;&lt;/m:oMath&gt;'
 /// $doc = Open-OfficeWord -Path .\Reports\Capacity-Plan.docx
 /// Add-OfficeWordParagraph -Document $doc -Text 'Projected capacity C for current size S, monthly growth g and n months:'

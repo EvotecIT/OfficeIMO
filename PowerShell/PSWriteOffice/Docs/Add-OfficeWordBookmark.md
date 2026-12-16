@@ -21,14 +21,14 @@ Adds a bookmark to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }
+Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }
 ```
 
 Creates a bookmark named Intro on the paragraph.
 
 ### EXAMPLE 2
 ```powershell
-PS> $services = 'Email', 'VPN', 'File shares'
+$services = 'Email', 'VPN', 'File shares'
 
 New-OfficeWord -Path .\Reports\Service-Review.docx {
     WordHeading 'Service review'

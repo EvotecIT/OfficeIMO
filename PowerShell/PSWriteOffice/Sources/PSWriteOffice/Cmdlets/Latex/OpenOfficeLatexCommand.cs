@@ -6,6 +6,19 @@ using OfficeIMO.Latex;
 namespace PSWriteOffice.Cmdlets.Latex;
 
 /// <summary>Parses a LaTeX file or source string into OfficeIMO's native document model, with its parser diagnostics on <c>Diagnostics</c>.</summary>
+/// <example>
+///   <summary>Open a LaTeX file</summary>
+///   <code>$doc = Open-OfficeLatex -Path .\paper.tex</code>
+///   <para>Parses the file into a LatexDocument.</para>
+/// </example>
+/// <example>
+///   <summary>Check a thesis for parse problems</summary>
+///   <code>Get-ChildItem -Path .\thesis\chapters -Filter *.tex | ForEach-Object {
+///     $doc = Open-OfficeLatex -LiteralPath $_.FullName
+///     [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }
+/// }</code>
+///   <para>Counts the parse diagnostics for each chapter file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeLatex", DefaultParameterSetName = ParameterSetPath)]
 [OutputType(typeof(LatexDocument))]
 public sealed class OpenOfficeLatexCommand : PSCmdlet

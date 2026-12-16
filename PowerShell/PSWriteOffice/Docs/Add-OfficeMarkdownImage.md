@@ -26,7 +26,7 @@ Adds a Markdown image.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 2 -Text 'Architecture'
     Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -AltText 'Architecture diagram' -Title 'Current architecture' -Width 640px
 }
@@ -36,10 +36,10 @@ Appends an image block with accessibility text and optional presentation metadat
 
 ### EXAMPLE 2
 ```powershell
-PS> Export-OfficeDocumentImage -Path .\Reports\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\Reports\revenue.png
+Export-OfficeDocumentImage -Path .\Reports\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\Reports\revenue.png
             New-OfficeMarkdown -Path .\Reports\Q3-Sales.md {
                 MarkdownHeading 'Q3 sales'
-                MarkdownImage .\revenue.png -Alt 'Revenue by region' -Title 'Q3 revenue' -Width 600px
+                MarkdownImage .\revenue.png -AltText 'Revenue by region' -Title 'Q3 revenue' -Width 600px
             }
 ```
 

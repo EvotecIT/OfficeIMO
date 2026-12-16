@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// </code></example>
 /// <example>
 ///   <summary>Reset saved results and the execution count.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
 /// try {
 ///     $cell = $notebook | Get-OfficeJupyterCell -Index 1

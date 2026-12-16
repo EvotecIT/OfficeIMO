@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </remarks>
 /// <example>
 ///   <summary>Add a header band and accent ellipse.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Report.pdf {
 ///     PdfBackgroundShape -Shape TopBand -Height 86 -FillColor '#DBEAFE' -FillOpacity 0.75
 ///     PdfBackgroundShape -Shape Ellipse -Left 420 -Bottom 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
@@ -24,7 +23,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Compose a branded cover design.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Customer-Survey.pdf {
 ///     PdfBackgroundShape TopBand -Height 3cm -FillColor '#DBEAFE' -FillOpacity 0.75
 ///     PdfBackgroundShape Ellipse -Left 15cm -Bottom 23cm -Width 3.5cm -Height 2.5cm -FillColor '#99F6E4' -FillOpacity 0.35

@@ -8,6 +8,27 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Prepare external PDF signature using native byte-range and signature-placeholder operations.</summary>
 /// <para>Confirmation precedes loading, native mutation and output creation. This command does not obtain certificates or private keys.</para>
+/// <example>
+///   <summary>Prepare a signature field</summary>
+///   <code>New-OfficePdfSignature -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Contoso-Prepared.pdf -FieldName 'Approval'</code>
+///   <para>Writes a copy with an empty signature field and reserved space for an external signer.</para>
+/// </example>
+/// <example>
+///   <summary>Hand the digest to an external signer</summary>
+///   <code>$params = @{
+///     Path       = '.\Contracts\MSA-Contoso.pdf'
+///     OutputPath = '.\Contracts\MSA-Contoso-Prepared.pdf'
+///     FieldName  = 'CfoApproval'
+///     SubFilter  = 'CadesDetached'
+///     Name       = 'Jordan Smith'
+///     Reason     = 'Approved for signature'
+///     Location   = 'Warsaw'
+///     PassThru   = $true
+/// }
+/// $preparation = New-OfficePdfSignature @params
+/// $preparation.ComputeSha256Digest()</code>
+///   <para>Prepares a CAdES signature with signer details and returns the preparation whose byte range and digest go to the HSM or signing service.</para>
+/// </example>
 [Cmdlet(VerbsCommon.New, "OfficePdfSignature", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo), typeof(PdfExternalSignaturePreparation))]
 public sealed partial class NewOfficePdfSignatureCommand : PSCmdlet, IDisposable {

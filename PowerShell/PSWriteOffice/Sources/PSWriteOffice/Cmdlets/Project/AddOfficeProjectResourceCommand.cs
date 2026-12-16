@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Add the team with rates.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$team = Import-OfficeCsv -Path .\Data\Team.csv
 /// New-OfficeProject -Path .\Plans\Migration.mpp -Name 'Mail migration' {
 ///     foreach ($member in $team) {

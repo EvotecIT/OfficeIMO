@@ -38,7 +38,7 @@ Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and
 
 ### EXAMPLE 2
 ```powershell
-PS> $deck = Open-OfficePowerPoint -Path .\Templates\Contoso-2026.potx
+$deck = Open-OfficePowerPoint -Path .\Templates\Contoso-2026.potx
 $title = @{
     Document       = $deck
     TemplateLayout = 'Title and Content'

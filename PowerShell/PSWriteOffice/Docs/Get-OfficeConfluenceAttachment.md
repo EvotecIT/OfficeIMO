@@ -21,14 +21,14 @@ Lists or downloads Confluence page attachments.
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficeConfluenceAttachment -Session $session -PageId 12345
+Get-OfficeConfluenceAttachment -Session $session -PageId 12345
 ```
 
 Follows attachment cursors and streams attachment metadata.
 
 ### EXAMPLE 2
 ```powershell
-PS> $attachment = Get-OfficeConfluenceAttachment -Session $session -PageId 12345 | Where-Object FileName -eq 'Capacity.xlsx'
+$attachment = Get-OfficeConfluenceAttachment -Session $session -PageId 12345 | Where-Object FileName -eq 'Capacity.xlsx'
 Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId $attachment.Id -OutputPath .\Downloads\Capacity.xlsx
 ```
 

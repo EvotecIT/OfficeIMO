@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Sets generated PDF compliance profile and readiness groundwork.</summary>
 /// <example>
 ///   <summary>Configure PDF/A groundwork before saving.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$path = '.\Examples\Documents\PdfCompliance.pdf'
 /// New-OfficePdf -Path $path {
 ///     Set-OfficePdfCompliance -Profile PdfA3B -Groundwork -Language 'en-US'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Create an accessible report and check it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$services = @(
 ///     [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }
 ///     [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }

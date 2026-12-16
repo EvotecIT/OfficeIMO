@@ -17,7 +17,6 @@ public enum MarkdownTocPlacement {
 /// <summary>Adds a Markdown table of contents placeholder.</summary>
 /// <example>
 ///   <summary>Add a TOC at the top of a generated report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Release Report'
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Summary'
@@ -30,7 +29,6 @@ public enum MarkdownTocPlacement {
 /// </example>
 /// <example>
 ///   <summary>Number the contents of a runbook.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Docs\Runbook.md {
 ///     MarkdownHeading 'Payroll service runbook'
 ///     MarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Numbered -Placement Top

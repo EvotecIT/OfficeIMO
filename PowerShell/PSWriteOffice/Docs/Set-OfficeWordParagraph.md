@@ -21,14 +21,14 @@ Updates paragraph style, spacing, indentation, and pagination hints.
 
 ### EXAMPLE 1
 ```powershell
-PS> $p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-OfficeWordParagraph -Style Heading1 -KeepWithNext
+$p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-OfficeWordParagraph -Style Heading1 -KeepWithNext
 ```
 
 Applies a heading style and keeps it with the next paragraph.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Runbooks\SQL-Failover.docx
+$doc = Open-OfficeWord -Path .\Runbooks\SQL-Failover.docx
 Get-OfficeWordParagraph -Document $doc -Pattern '^Note:' |
     Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt
 Save-OfficeWord -Document $doc

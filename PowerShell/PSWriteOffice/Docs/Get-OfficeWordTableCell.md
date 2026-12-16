@@ -21,7 +21,7 @@ Gets cells from an OfficeIMO Word table.
 
 ### EXAMPLE 1
 ```powershell
-PS> $table = Get-OfficeWordTable -Path .\Report.docx | Select-Object -First 1
+$table = Get-OfficeWordTable -Path .\Report.docx | Select-Object -First 1
 $cell = $table | Get-OfficeWordTableCell -Row 1 -Column 2
 $cell.Paragraphs |
     Select-Object -Property Text
@@ -31,7 +31,7 @@ Gets a one-based table cell from an OfficeIMO table object and inspects its para
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx -ReadOnly
+$doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx -ReadOnly
 $table = Get-OfficeWordTable -Document $doc | Select-Object -First 1
 Get-OfficeWordTableCell -Table $table -Row 1 | Select-Object -Property Text
 Close-OfficeWord -Document $doc

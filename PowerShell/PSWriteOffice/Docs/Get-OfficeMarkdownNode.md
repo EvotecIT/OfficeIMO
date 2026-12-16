@@ -36,14 +36,14 @@ Returns PowerShell-friendly node records by default. Use -Raw to emit the underl
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficeMarkdownNode -Text "# Report`n`n## Summary"
+Get-OfficeMarkdownNode -Text "# Report`n`n## Summary"
 ```
 
 Parses Markdown text and returns the document, block, and inline object tree.
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownNode -NodeType '*Table*'
+Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownNode -NodeType '*Table*'
 ```
 
 Returns matching nodes from an existing Markdown document.

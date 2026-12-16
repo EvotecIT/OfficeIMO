@@ -28,7 +28,7 @@ Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirec
 
 ### EXAMPLE 2
 ```powershell
-PS> $image = New-OfficeVisioImageExportOptions -FontPath .\Fonts\Inter.ttf -Supersampling 2
+$image = New-OfficeVisioImageExportOptions -FontPath .\Fonts\Inter.ttf -Supersampling 2
 Get-ChildItem -Path .\Diagrams -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\Docs\images -Format Png -BackgroundColor White -Dpi 192 -Options $image
 ```
 

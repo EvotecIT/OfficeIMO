@@ -37,7 +37,7 @@ New-OfficePdf -Path .\TwoColumns.pdf {
 
 ### EXAMPLE 2
 ```powershell
-PS> $services = @(
+$services = @(
     [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }
     [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }
     [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }

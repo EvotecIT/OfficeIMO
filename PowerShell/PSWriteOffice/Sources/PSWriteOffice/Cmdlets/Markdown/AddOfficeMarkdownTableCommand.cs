@@ -11,13 +11,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown table from objects.</summary>
 /// <example>
 ///   <summary>Add a table from input objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>MarkdownTable -InputObject $rows</code>
 ///   <para>Appends a Markdown table using the supplied objects.</para>
 /// </example>
 /// <example>
 ///   <summary>Append multiple tables to the same document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = New-OfficeMarkdown -Path .\Report.md
 /// $doc | MarkdownTable -InputObject $summary
 /// $doc | MarkdownTable -InputObject $details -Property Name, Status

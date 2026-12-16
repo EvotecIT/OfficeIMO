@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds invisible vertical spacing to a generated PDF document.</summary>
 /// <example>
 ///   <summary>Add vertical rhythm between sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfSpacer.pdf {
 ///     Add-OfficePdfHeading -Text 'Summary'
 ///     Add-OfficePdfParagraph -Text 'First block.'
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Push a cover title down the page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Annual-IT-Report.pdf -Theme Boardroom {
 ///     PdfSpacer 8cm
 ///     PdfHeading 'Annual IT report 2026' -Alignment Center

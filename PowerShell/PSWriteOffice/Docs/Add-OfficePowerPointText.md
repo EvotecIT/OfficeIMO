@@ -27,7 +27,7 @@ PowerPointParagraph { PowerPointText 'Service status' -Bold -Link 'https://statu
 
 ### EXAMPLE 2
 ```powershell
-PS> $services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
 New-OfficePowerPoint -Path .\Reports\Status-Weekly.pptx {
     PowerPointSlide -Title 'Weekly status' -Subtitle 'Customer-facing services'
     PowerPointSlide -Title 'Service status' {

@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a page break to a PDF document.</summary>
 /// <example>
 ///   <summary>Start an appendix on a new page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfPageBreak.pdf {
 ///     Add-OfficePdfHeading -Text 'Service review'
 ///     Add-OfficePdfParagraph -Text 'Summary content stays on the first page.'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Give each region its own page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$sales = @(
 ///     [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
 ///     [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }

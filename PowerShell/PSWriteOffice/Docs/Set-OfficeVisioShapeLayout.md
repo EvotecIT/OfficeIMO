@@ -36,7 +36,7 @@ Applies OfficeIMO Visio selection layout and layer operations to shapes.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\Layout.vsdx {
+New-OfficeVisio -Path .\Layout.vsdx {
     VisioShape -Key one -Text 'One'
     VisioShape -Key two -Text 'Two'
     Set-OfficeVisioShapeLayout -ShapeId one,two -HorizontalStack -HorizontalSpacing 0.4in
@@ -47,7 +47,7 @@ Resolves keyed shapes and applies a reusable OfficeIMO Visio layout operation.
 
 ### EXAMPLE 2
 ```powershell
-PS> $servers = Import-OfficeCsv -Path .\Data\Servers.csv
+$servers = Import-OfficeCsv -Path .\Data\Servers.csv
 New-OfficeVisio -Path .\Diagrams\Server-Grid.vsdx {
     foreach ($server in $servers) {
         VisioShape -Key $server.Name -Text $server.Name

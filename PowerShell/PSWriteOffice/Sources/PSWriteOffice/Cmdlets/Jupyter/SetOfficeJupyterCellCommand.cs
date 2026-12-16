@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// </code><para>The second cell must be a code cell.</para></example>
 /// <example>
 ///   <summary>Record a saved execution count.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$notebook = New-OfficeJupyter ./lab.ipynb
 /// try {
 ///     $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru

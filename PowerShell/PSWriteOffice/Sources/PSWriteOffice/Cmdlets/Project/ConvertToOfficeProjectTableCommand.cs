@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Prepare tasks and resources from a tracker.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$tasks = Import-OfficeCsv -Path .\Data\Tracker-Tasks.csv |
 ///     ConvertTo-OfficeProjectTable -Kind Tasks -ColumnMap @{ Uid = 'Id'; Name = 'Title' }
 /// $resources = Import-OfficeCsv -Path .\Data\Tracker-People.csv |

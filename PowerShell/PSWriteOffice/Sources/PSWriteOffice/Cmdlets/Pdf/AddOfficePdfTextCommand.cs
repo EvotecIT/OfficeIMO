@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>PdfParagraph { PdfText 'Review ' -Italic; PdfText 'complete' -Bold -Color Success }</code></example>
 /// <example>
 ///   <summary>Combine runs, links and emphasis.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Release-Notes-4.2.pdf {
 ///     PdfHeading 'Release 4.2'
 ///     PdfParagraph {

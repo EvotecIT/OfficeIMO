@@ -31,7 +31,7 @@ Adds a table to a PDF document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $services = @(
+$services = @(
     [pscustomobject]@{ Name = 'Directory'; Status = 'Healthy'; Incidents = 0 }
     [pscustomobject]@{ Name = 'Mail'; Status = 'Watch'; Incidents = 2 }
 )
@@ -45,7 +45,7 @@ Converts PowerShell objects into a table using selected properties and friendly 
 
 ### EXAMPLE 2
 ```powershell
-PS> $summary = [OfficeIMO.Pdf.PdfTablePageSummary]::new()
+$summary = [OfficeIMO.Pdf.PdfTablePageSummary]::new()
 $amount = $summary.Sum('amount', 2, 'N2', $null)
 $null = $summary.AddContinuationHeaderRow([string[]] @('Brought forward', '', $amount.BroughtForwardToken))
 $null = $summary.AddPageFooterRow([string[]] @('Carried forward', '', $amount.RunningToken))

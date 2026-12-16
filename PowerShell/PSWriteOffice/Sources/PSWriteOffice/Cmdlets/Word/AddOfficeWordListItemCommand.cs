@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Can be called within <c>Add-OfficeWordList</c>/<c>WordList</c> or against an existing <see cref="WordList"/> from the pipeline; supports nesting via <c>-Level</c>.</para>
 /// <example>
 ///   <summary>Add bullet text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordList { Add-OfficeWordListItem -Text 'First task' }</code>
 ///   <para>Creates a bullet with the text “First task”.</para>
 /// </example>
 /// <example>
 ///   <summary>Append to an existing list.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeWordList -Document $doc -Pattern 'Initial review' -SimpleMatch | Add-OfficeWordListItem -Text 'Final approval'</code>
 ///   <para>Finds a list in an existing document and appends a new item.</para>
 /// </example>

@@ -35,7 +35,7 @@ PowerPointSlide -Title 'Status' {
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePowerPoint -Path .\Reports\CRM-Decision.pptx {
+New-OfficePowerPoint -Path .\Reports\CRM-Decision.pptx {
     PowerPointSlide -Title 'CRM replacement' -Subtitle 'Decision paper'
     PowerPointSlide -Title 'Recommendation' {
         PowerPointParagraph 'Move to the hosted CRM in two waves, sales first and service second.'

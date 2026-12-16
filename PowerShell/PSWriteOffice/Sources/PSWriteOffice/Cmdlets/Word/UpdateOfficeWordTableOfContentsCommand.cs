@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates the table of contents in a Word document.</summary>
 /// <example>
 ///   <summary>Mark table of contents for refresh on open.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\ExecutiveReport.docx {
 ///     Add-OfficeWordTableOfContents
 ///     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Regenerate a TOC in an existing document object.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc | Update-OfficeWordTableOfContents -Regenerate
 /// $doc | Save-OfficeWord -Path .\Report-RegeneratedToc.docx</code>

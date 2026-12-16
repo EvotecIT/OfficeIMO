@@ -36,21 +36,21 @@ Acts as the primary DSL container for inline content such as text runs, bold seg
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Hello '; Add-OfficeWordText -Text 'World' -Bold }
+Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Hello '; Add-OfficeWordText -Text 'World' -Bold }
 ```
 
 Outputs “Hello World” with the second word bolded.
 
 ### EXAMPLE 2
 ```powershell
-PS> WordParagraph -Text 'Executive summary' -StyleId 'ReportHeading'
+WordParagraph -Text 'Executive summary' -StyleId 'ReportHeading'
 ```
 
 Applies a paragraph style id, including custom styles already present in a template document.
 
 ### EXAMPLE 3
 ```powershell
-PS> $paragraph = $document | Add-OfficeWordParagraph -PassThru
+$paragraph = $document | Add-OfficeWordParagraph -PassThru
 $paragraph | Add-OfficeWordText 'Owner: ' -Bold
 $paragraph | Add-OfficeWordText 'Platform'
 ```

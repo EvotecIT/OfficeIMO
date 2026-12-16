@@ -21,7 +21,7 @@ Creates an OfficeIMO-authored Visio-native container around existing shapes.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\Architecture.vsdx {
+New-OfficeVisio -Path .\Architecture.vsdx {
     VisioShape -Key api -Text 'API' -Left 2in -Top 1in
     VisioShape -Key worker -Text 'Worker' -Left 4in -Top 1in
     VisioContainer -Key app -Text 'Application tier' -ShapeId api,worker -FillColor '#F8FAFC'
@@ -32,7 +32,7 @@ Creates a native Visio container around previously keyed shapes.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeVisio -Path .\Diagrams\Zones.vsdx {
+New-OfficeVisio -Path .\Diagrams\Zones.vsdx {
     VisioShape -Key proxy -Text 'Reverse proxy' -Left 1in -Top 1.5in
     VisioShape -Key waf -Text 'WAF' -Left 1in -Top 3in
     VisioShape -Key app -Text 'App servers' -Left 4.5in -Top 1.5in

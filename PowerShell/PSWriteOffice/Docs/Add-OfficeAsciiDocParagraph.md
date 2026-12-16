@@ -32,7 +32,7 @@ New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocParagraph 'Run *Install-Module* 
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeAsciiDoc -Path ./review.adoc {
+New-OfficeAsciiDoc -Path ./review.adoc {
     AsciiDocHeading 'Release review' -Level 2
     AsciiDocParagraph 'The build passed.'
     AsciiDocParagraph 'The operations team will review the rollout date.'

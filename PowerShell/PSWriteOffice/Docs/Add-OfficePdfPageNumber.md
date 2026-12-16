@@ -33,7 +33,7 @@ New-OfficePdf -Path .\Numbered.pdf {
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Reports\Pricing-2027.pdf {
+New-OfficePdf -Path .\Reports\Pricing-2027.pdf {
     Set-OfficePdfFooter -Alignment Right {
         PdfText 'Confidential - Northwind Traders - ' -Color TextMuted
         PdfPageNumber -IncludeTotal -Separator ' / ' -Bold

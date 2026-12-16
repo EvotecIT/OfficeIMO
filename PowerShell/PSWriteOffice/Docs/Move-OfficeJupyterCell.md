@@ -27,7 +27,7 @@ $notebook | Move-OfficeJupyterCell -Index 3 -DestinationIndex 1
 
 ### EXAMPLE 2
 ```powershell
-PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+$notebook = Open-OfficeJupyter ./analysis.ipynb
 try {
     $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1
     $notebook | Save-OfficeJupyter ./reordered.ipynb

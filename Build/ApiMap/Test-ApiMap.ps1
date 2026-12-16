@@ -152,7 +152,8 @@ foreach ($entry in $entries) {
                 }
             }
         }
-        $targetParameters = @($targetSets | ForEach-Object { @($_.parameters) } | ForEach-Object name) + 'WhatIf', 'Confirm'
+        $targetParameters = @($targetSets | ForEach-Object { @($_.parameters) } | ForEach-Object name)
+        if ($target.shouldProcess) { $targetParameters += 'WhatIf', 'Confirm' }
         if ($entry.parameters) {
             foreach ($property in $entry.parameters.PSObject.Properties) {
                 foreach ($newName in @($property.Value)) {
@@ -215,7 +216,8 @@ foreach ($name in $commands.Keys) {
 # Examples and draft scripts: every OfficeIMO command and parameter they use must exist in the target surface.
 $aliasTargets = @{}
 foreach ($alias in $aliasOwners.Keys) { $aliasTargets[$alias] = $aliasOwners[$alias] }
-$commonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters + [System.Management.Automation.PSCmdlet]::OptionalCommonParameters
+# WhatIf and Confirm are optional common parameters for commands with ShouldProcess.
+$commonParameters = [System.Management.Automation.PSCmdlet]::CommonParameters
 $testCode = {
     param([string] $Code, [string] $Label)
     $tokens = $null
@@ -232,7 +234,8 @@ $testCode = {
             }
             continue
         }
-        $known = @($commands[$resolved].Definition.parameterSets | ForEach-Object { @($_.parameters) } | ForEach-Object { $_.name; @($_.aliases) }) + $commonParameters + 'WhatIf', 'Confirm'
+        $known = @($commands[$resolved].Definition.parameterSets | ForEach-Object { @($_.parameters) } | ForEach-Object { $_.name; @($_.aliases) }) + $commonParameters
+        if ($commands[$resolved].Definition.shouldProcess) { $known += 'WhatIf', 'Confirm' }
         foreach ($element in $commandAst.CommandElements) {
             if ($element -isnot [System.Management.Automation.Language.CommandParameterAst]) { continue }
             $matchesParameter = @($known | Where-Object { $_ -and $_.StartsWith($element.ParameterName, [StringComparison]::OrdinalIgnoreCase) })

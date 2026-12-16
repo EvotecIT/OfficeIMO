@@ -26,7 +26,7 @@ Builds a table from data rows or creates a blank grid with a fixed size.
 
 ### EXAMPLE 1
 ```powershell
-PS> $rows = @([pscustomobject]@{ Item='Alpha'; Qty=2 }, [pscustomobject]@{ Item='Beta'; Qty=4 })
+$rows = @([pscustomobject]@{ Item='Alpha'; Qty=2 }, [pscustomobject]@{ Item='Beta'; Qty=4 })
 Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 60 -Top 140 -Width 420 -Height 200
 ```
 
@@ -34,7 +34,7 @@ Creates a table with headers and two data rows.
 
 ### EXAMPLE 2
 ```powershell
-PS> $patches = Import-Csv -Path .\Data\Patch-Compliance.csv
+$patches = Import-Csv -Path .\Data\Patch-Compliance.csv
 New-OfficePowerPoint -Path .\Reports\Patch-Compliance.pptx {
     PowerPointSlide -Title 'Patch compliance' -Subtitle 'October maintenance window'
     PowerPointSlide -Title 'Servers missing updates' {

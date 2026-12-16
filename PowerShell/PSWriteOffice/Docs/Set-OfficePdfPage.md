@@ -41,21 +41,17 @@ Rotates pages, sets boundary boxes or resizes pages through the native PDF engin
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficePdfPage -BoxBottom 'Value'
+Set-OfficePdfPage -Path .\Scan.pdf -OutputPath .\Scan-Rotated.pdf -Page '2,4' -Rotation 90
 ```
 
+Rotates pages 2 and 4 by 90 degrees.
 
 ### EXAMPLE 2
 ```powershell
-Set-OfficePdfPage -LiteralPath @('C:\Path') -OutputPath 'C:\Path'
+Set-OfficePdfPage -Path .\Contracts\Bundle.pdf -OutputPath .\Contracts\Bundle-A4.pdf -PageSize A4 -Orientation Portrait -ResizeMode Fit -ResizeMargin 1cm
 ```
 
-
-### EXAMPLE 3
-```powershell
-Set-OfficePdfPage -LiteralPath @('C:\Path') -OutputDirectory 'Value'
-```
-
+Resizes every page of a merged contract bundle to A4 portrait, fitting content inside a 1 cm margin.
 
 ## PARAMETERS
 

@@ -14,14 +14,12 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <para>Builds a table from data rows or creates a blank grid with a fixed size.</para>
 /// <example>
 ///   <summary>Create a table from objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rows = @([pscustomobject]@{ Item='Alpha'; Qty=2 }, [pscustomobject]@{ Item='Beta'; Qty=4 })
 ///   Add-OfficePowerPointTable -Slide $slide -InputObject $rows -Left 60 -Top 140 -Width 420 -Height 200</code>
 ///   <para>Creates a table with headers and two data rows.</para>
 /// </example>
 /// <example>
 ///   <summary>Show patch compliance per server.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$patches = Import-Csv -Path .\Data\Patch-Compliance.csv
 /// New-OfficePowerPoint -Path .\Reports\Patch-Compliance.pptx {
 ///     PowerPointSlide -Title 'Patch compliance' -Subtitle 'October maintenance window'

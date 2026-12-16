@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Fill a literal file from XFDF.</summary><code>Import-OfficePdfXfdf -LiteralPath './Form[1].pdf' -XfdfPath ./Values.xfdf -OutputPath ./Completed.pdf</code></example>
 /// <example>
 ///   <summary>Copy answers between form versions.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$xfdf = Export-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2025-Contoso.pdf
 /// $xfdf | Import-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2026.pdf -OutputPath .\Forms\Vendor-Assessment-2026-Contoso.pdf</code>
 ///   <para>Exports the values from last year's form and imports them into this year's version of the same form.</para>

@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Add related tables.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeAccess -Path .\Data\Orders.accdb -Title 'Orders' {
 ///     AccessTable Customers {
 ///         AccessColumn CustomerId -Type AutoNumber

@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Uses OfficeIMO.Word cover page templates and optional cover-page metadata.</para>
 /// <example>
 ///   <summary>Add a cover page in the Word DSL.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Report.docx { Add-OfficeWordCoverPage -Template Element -Abstract 'Executive summary' }</code>
 ///   <para>Creates a document with a template-driven cover page.</para>
 /// </example>
 /// <example>
 ///   <summary>Fill the cover page details.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Proposals\Managed-Backup.docx {
 ///     Set-OfficeWordDocumentProperty -Name Title -Value 'Managed backup services'
 ///     Set-OfficeWordDocumentProperty -Name Author -Value 'Contoso Professional Services'

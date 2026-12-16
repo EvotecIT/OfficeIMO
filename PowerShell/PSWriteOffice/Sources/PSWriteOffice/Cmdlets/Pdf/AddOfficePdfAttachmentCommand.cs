@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds an embedded file attachment to a generated PDF document.</summary>
 /// <example>
 ///   <summary>Embed source data in a generated PDF.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$dataPath = '.\Examples\Documents\ServiceData.json'
 /// Set-Content -Path $dataPath -Value '{ "service": "Directory", "status": "Healthy" }'
 /// New-OfficePdf -Path .\Examples\Documents\PdfWithAttachment.pdf {
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Ship the source data with a report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$sales = @(
 ///     [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
 ///     [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }

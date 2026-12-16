@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Creates an OfficeIMO-authored Visio-native container around existing shapes.</summary>
 /// <example>
 ///   <summary>Group related shapes in a container.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Architecture.vsdx {
 ///     VisioShape -Key api -Text 'API' -Left 2in -Top 1in
 ///     VisioShape -Key worker -Text 'Worker' -Left 4in -Top 1in
@@ -20,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// </example>
 /// <example>
 ///   <summary>Show network zones.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Diagrams\Zones.vsdx {
 ///     VisioShape -Key proxy -Text 'Reverse proxy' -Left 1in -Top 1.5in
 ///     VisioShape -Key waf -Text 'WAF' -Left 1in -Top 3in

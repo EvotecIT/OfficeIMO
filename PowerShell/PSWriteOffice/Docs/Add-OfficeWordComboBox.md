@@ -21,14 +21,14 @@ Adds a combo box content control to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordComboBox -Items 'Red','Blue' -DefaultValue 'Blue' -Alias 'Color' }
+Add-OfficeWordParagraph { Add-OfficeWordComboBox -Items 'Red','Blue' -DefaultValue 'Blue' -Alias 'Color' }
 ```
 
 Creates a combo box control with the selected default value.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Forms\Equipment-Request.docx {
+New-OfficeWord -Path .\Forms\Equipment-Request.docx {
     WordHeading 'Equipment request'
     WordParagraph {
         WordText 'Office: '

@@ -17,18 +17,15 @@ namespace PSWriteOffice.Cmdlets.Security;
 /// are always refused.</para>
 /// <example>
 ///   <summary>Write Proposal.cleaned.docx with the default categories removed.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Remove-OfficeHiddenData -Path .\Proposal.docx</code>
 /// </example>
 /// <example>
 ///   <summary>Clean a folder into a share folder, also removing Content Credentials and AI labels.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHiddenDataOptions -Kind Default, Provenance
 /// Get-ChildItem .\Outgoing -File | Remove-OfficeHiddenData -OutputDirectory .\Share -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Accept tracked changes, and keep an earlier cleaned copy if one exists.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHiddenDataOptions -TrackedChanges AcceptAll
 /// Remove-OfficeHiddenData -Path .\Contract.docx -OutputPath .\Contract-final.docx -Options $options -NoClobber</code>
 /// </example>

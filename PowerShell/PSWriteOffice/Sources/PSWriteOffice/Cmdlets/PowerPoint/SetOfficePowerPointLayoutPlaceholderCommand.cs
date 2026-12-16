@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <code>Set-OfficePowerPointLayoutPlaceholder -Document $deck -TemplateLayout 'Title and Content' -Type Title -Left 2cm -Width 24cm -TextMargin 6pt,8pt -Size 32pt -Bold</code></example>
 /// <example>
 ///   <summary>Adjust a template layout's title area.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$deck = Open-OfficePowerPoint -Path .\Templates\Contoso-2026.potx
 /// $title = @{
 ///     Document       = $deck

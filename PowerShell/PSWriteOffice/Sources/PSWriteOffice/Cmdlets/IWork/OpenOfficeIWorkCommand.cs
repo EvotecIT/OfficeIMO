@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.IWork;
 /// <para>Reads supported iWork packages, including the qualified iWork '09 XML profile, into OfficeIMO's bounded source model.</para>
 /// <example>
 ///   <summary>Inspect an iWork source before deciding how to convert it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$source = Open-OfficeIWork -Path .\Quarterly.numbers
 /// $source | Select-Object Kind, ContainerKind, BuildVersions
 /// $source.ReadNumbers().Sheets | Select-Object Name</code>
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.IWork;
 /// </example>
 /// <example>
 ///   <summary>List sheets and convert to Excel.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$source = Open-OfficeIWork -Path .\Finance\Quarterly.numbers
 /// $source.ReadNumbers().Sheets | Select-Object Name
 /// Convert-OfficeDocument -Path .\Finance\Quarterly.numbers -To Excel -OutputPath .\Finance\Quarterly.xlsx</code>

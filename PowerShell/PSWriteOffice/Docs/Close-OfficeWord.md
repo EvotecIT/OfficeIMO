@@ -26,7 +26,7 @@ Releases the native document and writes no output. Save changes explicitly with 
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 Save-OfficeWord -Document $doc -Path .\Report-final.docx
 Close-OfficeWord -Document $doc
 ```
@@ -35,7 +35,7 @@ Saves updates to Report-final.docx, then releases the document.
 
 ### EXAMPLE 2
 ```powershell
-PS> Close-OfficeWord
+Close-OfficeWord
 ```
 
 Closes the current tracked document when a document is not passed explicitly.

@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown paragraph.</summary>
 /// <example>
 ///   <summary>Add narrative text between generated sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
 ///     Add-OfficeMarkdownParagraph -Text 'This report is generated automatically from validated source data.'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Mix bold text and a link in one paragraph.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Reports\Backup-Status.md {
 ///     MarkdownHeading 'Backup status'
 ///     MarkdownParagraph {

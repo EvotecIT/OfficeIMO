@@ -6,14 +6,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Creates bounded mbox reader settings through ordinary PowerShell parameters.</summary>
 /// <example>
 ///   <summary>Read a bounded mailbox with a reusable per-message policy.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
 /// $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
 /// Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariable report</code>
 /// </example>
 /// <example>
 ///   <summary>Read a large archive safely.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB
 /// $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxInputBytes 2GB -Variant Auto
 /// Open-OfficeEmailMailbox -Path .\Archive\2025.mbox -LoadOptions $options -ReportVariable report</code>

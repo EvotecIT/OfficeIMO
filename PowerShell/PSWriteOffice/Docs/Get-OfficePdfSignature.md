@@ -31,21 +31,22 @@ Reports signature fields, byte ranges, DocMDP, DSS/LTV evidence and preservation
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePdfSignature -Path @('C:\Path')
+Get-OfficePdfSignature -Path .\Contracts\MSA-Contoso-Signed.pdf
 ```
 
+Reports the signature fields, byte ranges and validation findings of a signed PDF.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficePdfSignature -Document 'Value'
+Get-ChildItem -Path .\Contracts -Filter '*-Signed.pdf' | ForEach-Object {
+                $report = Get-OfficePdfSignature -LiteralPath $_.FullName
+                if ($report.Findings) {
+                    [pscustomobject]@{ File = $_.Name; Findings = $report.Findings.Count }
+                }
+            }
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficePdfSignature -LiteralPath @('C:\Path')
-```
-
+Checks every signed contract in a folder and lists the files that have findings to follow up.
 
 ## PARAMETERS
 

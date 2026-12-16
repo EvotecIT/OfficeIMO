@@ -7,12 +7,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Creates literal text decoding and PDF layout settings for Convert-OfficeDocument -To Pdf.</summary>
 /// <para>Pass the result to Convert-OfficeDocument -Options when converting plain text files to PDF.</para>
-/// <example><summary>Read UTF-16 text with four-column tabs.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Read UTF-16 text with four-column tabs.</summary>
 /// <code>$options = New-OfficeTextPdfOptions -Encoding utf-16 -TabSize 4
 /// Convert-OfficeDocument -To Pdf -Path .\Report.txt -OutputPath .\Report.pdf -Options $options</code></example>
 /// <example>
 ///   <summary>Archive server logs as PDF.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$text = New-OfficeTextPdfOptions -Encoding utf-8 -TabSize 4 -MaxPages 200
 /// Get-ChildItem -Path .\Logs -Filter *.log | Convert-OfficeDocument -To Pdf -OutputDirectory .\Archive\Logs -Options $text</code>
 ///   <para>Reads the logs as UTF-8 and caps each PDF at 200 pages.</para>

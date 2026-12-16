@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Releases the native document and writes no output. Save changes explicitly with Save-OfficeWord before closing.</para>
 /// <example>
 ///   <summary>Save and close a document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// Save-OfficeWord -Document $doc -Path .\Report-final.docx
 /// Close-OfficeWord -Document $doc</code>
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Close the most recently tracked document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Close-OfficeWord</code>
 ///   <para>Closes the current tracked document when a document is not passed explicitly.</para>
 /// </example>

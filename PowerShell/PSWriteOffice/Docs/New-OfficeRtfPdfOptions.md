@@ -21,14 +21,14 @@ Pass the result to Convert-OfficeDocument -Options when converting RTF files to 
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaxSystemFontFamilies 32
+$options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaxSystemFontFamilies 32
 Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $pdf = New-OfficeRtfPdfOptions -AllowDocumentFontEmbedding -DefaultImageWidth 12cm
+$pdf = New-OfficeRtfPdfOptions -AllowDocumentFontEmbedding -DefaultImageWidth 12cm
 Convert-OfficeDocument -Path .\Correspondence\*.rtf -To Pdf -OutputDirectory .\Archive\Pdf -Options $pdf
 ```
 

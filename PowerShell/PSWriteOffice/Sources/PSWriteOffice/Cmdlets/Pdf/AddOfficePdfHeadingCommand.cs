@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a heading to a PDF document.</summary>
 /// <example>
 ///   <summary>Create heading levels in a PDF report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfHeadings.pdf {
 ///     Add-OfficePdfHeading -Text 'Service Review' -Level 1 -Color '#1D4ED8'
 ///     Add-OfficePdfHeading -Text 'Open risks' -Level 2
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Structure a runbook with linked sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Runbooks\SQL-Failover.pdf -CreateOutlineFromHeadings {
 ///     PdfHeading 'SQL failover runbook'
 ///     PdfParagraph {

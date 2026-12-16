@@ -21,14 +21,14 @@ Creates discoverable structural comparison settings for Compare-OfficeDocument.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeWordComparisonOptions -IgnoreWhitespace -IgnoreCase -NoVolatileMetadata:$false
+$options = New-OfficeWordComparisonOptions -IgnoreWhitespace -IgnoreCase -NoVolatileMetadata:$false
 Compare-OfficeDocument -ReferencePath .\Before.docx -DifferencePath .\After.docx -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeWordComparisonOptions -IgnoreWhitespace -NoRunFormatting -NoEffectiveFormatting -NoVolatileMetadata
+$options = New-OfficeWordComparisonOptions -IgnoreWhitespace -NoRunFormatting -NoEffectiveFormatting -NoVolatileMetadata
 Compare-OfficeDocument -ReferencePath .\Contracts\MSA-v3.docx -DifferencePath .\Contracts\MSA-v4.docx -Options $options -OutputPath .\Contracts\MSA-v3-v4-Changes.docx
 ```
 

@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Adds a basic shape to the current Visio page.</summary>
 /// <example>
 ///   <summary>Add a labelled process box and a decision.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Flow.vsdx {
 ///     VisioShape -Key intake -Text 'Intake' -Left 1in -Top 1in -Width 1.7in -Height 0.8in -FillColor '#E0F2FE'
 ///     VisioShape -Type Diamond -Key review -Text 'Approved?' -Left 4in -Top 1in -Width 1.2in -Height 1in
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// </example>
 /// <example>
 ///   <summary>Draw a deployment pipeline.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$stages = 'Build', 'Test', 'Staging', 'Production'
 /// New-OfficeVisio -Path .\Diagrams\Pipeline.vsdx -Width 11in -Height 8.5in {
 ///     for ($i = 0; $i -lt $stages.Count; $i++) {

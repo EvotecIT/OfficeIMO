@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a checkbox content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a checked checkbox.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordCheckBox -Checked -Alias 'Approved' }</code>
 ///   <para>Creates a checked checkbox content control.</para>
 /// </example>
 /// <example>
 ///   <summary>Create a go-live checklist.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$tasks = @(
 ///     [pscustomobject]@{ Tag = 'DnsUpdated'; Task = 'DNS records updated'; Done = $true }
 ///     [pscustomobject]@{ Tag = 'CertsRenewed'; Task = 'Certificates renewed'; Done = $true }

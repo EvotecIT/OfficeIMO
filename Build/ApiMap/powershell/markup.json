@@ -2102,12 +2102,12 @@
         {
           "title": "Add an image",
           "description": "References a diagram with alternative text.",
-          "code": "New-OfficeMarkdown -Path .\\Overview.md {\n    MarkdownImage .\\Images\\architecture.png -Alt 'Architecture overview'\n}"
+          "code": "New-OfficeMarkdown -Path .\\Overview.md {\n    MarkdownImage .\\Images\\architecture.png -AltText 'Architecture overview'\n}"
         },
         {
           "title": "Embed a chart rendered from a workbook",
           "description": "Renders the revenue chart from the Q3 workbook to PNG and references it in the report at 600 pixels wide.",
-          "code": "Export-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\\Reports\\revenue.png\nNew-OfficeMarkdown -Path .\\Reports\\Q3-Sales.md {\n    MarkdownHeading 'Q3 sales'\n    MarkdownImage .\\revenue.png -Alt 'Revenue by region' -Title 'Q3 revenue' -Width 600px\n}"
+          "code": "Export-OfficeDocumentImage -Path .\\Reports\\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\\Reports\\revenue.png\nNew-OfficeMarkdown -Path .\\Reports\\Q3-Sales.md {\n    MarkdownHeading 'Q3 sales'\n    MarkdownImage .\\revenue.png -AltText 'Revenue by region' -Title 'Q3 revenue' -Width 600px\n}"
         }
       ]
     },
@@ -13020,7 +13020,7 @@
         "Width": "Width",
         "Height": "Height"
       },
-      "hint": "MarkdownImage .\\chart.png -Alt 'Chart' -Width 400px"
+      "hint": "MarkdownImage .\\chart.png -AltText 'Chart' -Width 400px"
     },
     {
       "old": "MarkdownImage",

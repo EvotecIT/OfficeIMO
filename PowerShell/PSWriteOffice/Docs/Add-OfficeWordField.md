@@ -36,14 +36,14 @@ Supports standard Word field codes such as Page, Date, or NumPages.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordField -Type Page }
+Add-OfficeWordParagraph { Add-OfficeWordField -Type Page }
 ```
 
 Inserts a PAGE field into the paragraph.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Templates\Welcome.docx {
+New-OfficeWord -Path .\Templates\Welcome.docx {
     WordParagraph {
         WordText 'Dear '
         WordField -MergeField FirstName

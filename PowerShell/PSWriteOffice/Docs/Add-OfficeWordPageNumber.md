@@ -21,14 +21,14 @@ Typically used inside WordFooter to render “Page X of Y”.
 
 ### EXAMPLE 1
 ```powershell
-PS> WordFooter { Add-OfficeWordPageNumber -IncludeTotal }
+WordFooter { Add-OfficeWordPageNumber -IncludeTotal }
 ```
 
 Outputs “Page # of #” in the footer.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Reports\Northwind-Status.docx {
+New-OfficeWord -Path .\Reports\Northwind-Status.docx {
     WordFooter {
         WordText 'Northwind migration · Page '
         WordPageNumber -IncludeTotal

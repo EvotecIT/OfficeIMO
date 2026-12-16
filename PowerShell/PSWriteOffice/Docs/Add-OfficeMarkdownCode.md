@@ -26,7 +26,7 @@ Adds a Markdown code block.
 
 ### EXAMPLE 1
 ```powershell
-PS> $script = @(
+$script = @(
     'Import-Module PSWriteOffice'
     'Get-OfficeExcelSummary -Path .\report.xlsx'
 ) -join [Environment]::NewLine
@@ -40,7 +40,7 @@ Appends a fenced code block with a language identifier.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeMarkdown -Path .\Docs\Log-Cleanup.md {
+New-OfficeMarkdown -Path .\Docs\Log-Cleanup.md {
     MarkdownHeading 'Log cleanup task'
     MarkdownParagraph 'The scheduled task runs this script every night at 02:00.'
     MarkdownCode -Language powershell -Text (Get-Content -Path .\Scripts\Remove-OldLogs.ps1 -Raw)

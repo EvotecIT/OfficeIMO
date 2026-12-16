@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Document a database schema.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$database = Open-OfficeAccess -Path .\Data\Sales.accdb
 /// New-OfficeMarkdown -Path .\Docs\Sales-Schema.md -Force {
 ///     MarkdownHeading 'Sales database schema'

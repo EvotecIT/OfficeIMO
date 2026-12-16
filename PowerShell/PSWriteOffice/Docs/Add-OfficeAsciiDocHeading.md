@@ -32,7 +32,7 @@ New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocHeading 'Install' -Level 2 }
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeAsciiDoc -Path ./runbook.adoc {
+New-OfficeAsciiDoc -Path ./runbook.adoc {
     foreach ($phase in 'Prepare', 'Deploy', 'Verify') {
         AsciiDocHeading $phase -Level 2
         AsciiDocParagraph "Record the results of $phase here."

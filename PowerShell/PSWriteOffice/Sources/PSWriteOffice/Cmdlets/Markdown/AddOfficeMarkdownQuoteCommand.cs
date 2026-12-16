@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown block quote.</summary>
 /// <example>
 ///   <summary>Add an executive takeaway quote.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\ExecutiveSummary.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Executive summary'
 ///     Add-OfficeMarkdownQuote -Text 'The release is ready when examples, generated docs, and artifact readback all agree.'
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Quote the best survey comments.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$comments = Import-OfficeCsv -Path .\Data\Survey.csv | Where-Object { [int]$_.Score -ge 9 } | Select-Object -First 3
 /// New-OfficeMarkdown -Path .\Reports\Customer-Voice.md {
 ///     MarkdownHeading 'What customers said'

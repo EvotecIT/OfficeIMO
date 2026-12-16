@@ -21,14 +21,14 @@ Saves an OfficeIMO AsciiDoc document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $document = Open-OfficeAsciiDoc -Path .\Guide.adoc
+$document = Open-OfficeAsciiDoc -Path .\Guide.adoc
 $document | Save-OfficeAsciiDoc -Path .\Guide-normalized.adoc -Mode Canonical
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-ChildItem -Path .\docs -Filter *.adoc | ForEach-Object {
+Get-ChildItem -Path .\docs -Filter *.adoc | ForEach-Object {
                 $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName
                 Save-OfficeAsciiDoc -Document $doc -Path $_.FullName -Mode Canonical -LineEnding LF
             }

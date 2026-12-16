@@ -40,7 +40,7 @@ New-OfficePdf -Path .\Sales.pdf {
 
 ### EXAMPLE 2
 ```powershell
-PS> $sales = @(
+$sales = @(
     [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
     [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
     [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }

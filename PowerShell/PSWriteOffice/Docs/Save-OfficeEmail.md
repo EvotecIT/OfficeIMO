@@ -21,7 +21,7 @@ Saves an email document as EML, EMLX, MSG, or TNEF with fidelity diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailSaveOptions -AllowLoss
+$options = New-OfficeEmailSaveOptions -AllowLoss
 $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report
 $report.NativeDiagnostics
 ```
@@ -29,7 +29,7 @@ $report.NativeDiagnostics
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-ChildItem -Path .\Export -Filter *.msg | ForEach-Object {
+Get-ChildItem -Path .\Export -Filter *.msg | ForEach-Object {
                 $mail = Open-OfficeEmail -LiteralPath $_.FullName
                 Save-OfficeEmail -Document $mail -Path (Join-Path .\Eml "$($_.BaseName).eml") -Format Eml -PassThru
             }

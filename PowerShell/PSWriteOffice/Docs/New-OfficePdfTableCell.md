@@ -26,15 +26,34 @@ Creates a native PDF cell containing text, images or form fields.
 
 ### EXAMPLE 1
 ```powershell
-New-OfficePdfTableCell -Alignment 'Value'
+New-OfficePdf -Path .\Totals.pdf {
+    PdfTable -InputObject @(
+        @('Region', 'Q3 (USD m)'),
+        @('North', '1.71'),
+        @(New-OfficePdfTableCell 'Total 1.71' -ColumnSpan 2 -Bold -Alignment Right)
+    )
+}
 ```
 
+Creates a cell that spans two columns of an explicit table row.
 
 ### EXAMPLE 2
 ```powershell
-New-OfficePdfTableCell -Content { }
+$controls = 'Backups tested', 'Access reviewed', 'Patching current'
+New-OfficePdf -Path .\Audit\Q4-Controls.pdf {
+    PdfHeading 'Q4 control sign-off'
+    $rows = @(, @('Control', 'Done', 'Reviewer'))
+    foreach ($control in $controls) {
+        $id = $control -replace '\W', ''
+        $done = New-OfficePdfTableCell { PdfFormField "$id-Done" -Type CheckBox }
+        $reviewer = New-OfficePdfTableCell { PdfFormField "$id-Reviewer" -Type Choice -Option 'Unassigned', 'Ada', 'Grace' -Value 'Unassigned' }
+        $rows += , @($control, $done, $reviewer)
+    }
+    PdfTable -InputObject $rows
+}
 ```
 
+Places check boxes and a reviewer choice field inside table cells so approvers can complete the sheet in any PDF reader.
 
 ## PARAMETERS
 

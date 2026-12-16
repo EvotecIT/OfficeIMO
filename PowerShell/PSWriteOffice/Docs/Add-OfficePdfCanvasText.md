@@ -26,15 +26,26 @@ Adds plain or rich native text to the active PDF canvas.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePdfCanvasText -Text 'Value' -X 'Value' -Y 'Value'
+Add-OfficePdfStamp -Path .\Report.pdf -OutputPath .\Report-Review.pdf -Content {
+    PdfCanvasText 'Review copy' -Left 1.25cm -Top 1cm -Size 9pt -Color TextMuted
+}
 ```
 
+Prints a review label near the bottom-left corner of every page of an existing PDF.
 
 ### EXAMPLE 2
 ```powershell
-Add-OfficePdfCanvasText -Content { } -X 'Value' -Y 'Value'
+Add-OfficePdfStamp -Path .\Reports\Q3-Sales.pdf -OutputPath .\Reports\Q3-Sales-Labeled.pdf -Page '1,last' -Content {
+    param($canvas, $page)
+    PdfCanvasText -Left 1.25cm -Top 1cm -Width 12cm {
+        PdfText 'Owner: ' -Bold
+        PdfText 'Sales operations' -Color Accent1
+        PdfText " - page $($page.PageNumber) of $($page.PageCount)"
+    }
+}
 ```
 
+Uses the page context from the canvas callback to print an owner label and the page position on the first and last pages.
 
 ## PARAMETERS
 

@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code></example>
 /// <example>
 ///   <summary>Show a KPI strip.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$services = @(
 ///     [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }
 ///     [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }

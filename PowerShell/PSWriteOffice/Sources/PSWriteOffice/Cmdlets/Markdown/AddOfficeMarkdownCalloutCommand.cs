@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown callout block.</summary>
 /// <example>
 ///   <summary>Add release callouts to a Markdown report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\ReleaseNotes.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Release notes'
 ///     Add-OfficeMarkdownCallout -Kind 'note' -Title 'Validation' -Text 'Artifacts were generated from deterministic example data.'
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Warn about expiring certificates.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$expiring = Get-ChildItem -Path Cert:\LocalMachine\My | Where-Object NotAfter -lt (Get-Date).AddDays(30)
 /// New-OfficeMarkdown -Path .\Reports\Certificates.md -Force {
 ///     MarkdownHeading 'Certificate review'

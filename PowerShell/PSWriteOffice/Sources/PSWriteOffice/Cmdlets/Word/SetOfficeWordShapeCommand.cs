@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates OfficeIMO Word shape metadata, sizing, and colors.</summary>
 /// <example>
 ///   <summary>Restyle callout shapes in an opened report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc |
 ///     Get-OfficeWordShape |
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Turn all status markers green.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Reports\Service-Health.docx
 /// Get-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success
 /// Save-OfficeWord -Document $doc

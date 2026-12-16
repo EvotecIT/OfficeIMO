@@ -27,7 +27,7 @@ $project | Get-OfficeProjectTable -Kind Tasks | Export-Csv ./tasks.csv
 
 ### EXAMPLE 2
 ```powershell
-PS> $project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
 $export = Get-OfficeProjectTable -Document $project
 $export.Report.Diagnostics | Select-Object Code, Message
 Close-OfficeProject -Document $project

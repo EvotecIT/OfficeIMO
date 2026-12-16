@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Present regional sales with a chart.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$export = @{
 ///     Path       = '.\Reports\Q3-Sales.pptx'
 ///     Title      = 'Q3 sales by region'

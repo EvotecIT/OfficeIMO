@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a bookmark to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a bookmark in a paragraph.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordText -Text 'Intro'; Add-OfficeWordBookmark -Name 'Intro' }</code>
 ///   <para>Creates a bookmark named <c>Intro</c> on the paragraph.</para>
 /// </example>
 /// <example>
 ///   <summary>Link a summary to bookmarked sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$services = 'Email', 'VPN', 'File shares'
 ///
 /// New-OfficeWord -Path .\Reports\Service-Review.docx {

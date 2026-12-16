@@ -32,7 +32,7 @@ $project = New-OfficeProject -Name Delivery -StartDate '2026-10-20 08:00'
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeProject -Path .\Plans\Office-Move.mpp -Name 'Office move' -StartDate '2026-11-02' {
+New-OfficeProject -Path .\Plans\Office-Move.mpp -Name 'Office move' -StartDate '2026-11-02' {
     ProjectTask 'Plan the move' -DurationDays 5
     ProjectTask 'Pack and label' -DurationDays 3
     ProjectTask 'Move day' -DurationDays 1

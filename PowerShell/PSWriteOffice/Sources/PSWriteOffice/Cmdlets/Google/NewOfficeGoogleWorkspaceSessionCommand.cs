@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Google;
 /// try { Export-OfficeWordGoogleDocument -Path ./Report.docx -Session $session } finally { $session.CredentialSource.Dispose() }</code></example>
 /// <example>
 ///   <summary>Limit access to spreadsheets.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$session = New-OfficeGoogleWorkspaceSession -KeyPath ./service-account.json -Scope Spreadsheets</code>
 ///   <para>Creates a session for spreadsheets shared with the service account.</para>
 /// </example>

@@ -29,7 +29,7 @@ Compare-OfficeProject $before $after | Where-Object Target -eq 'Task' | Format-T
 
 ### EXAMPLE 2
 ```powershell
-PS> $before = Open-OfficeProject -Path .\Plans\Monday.mpp -ReadOnly
+$before = Open-OfficeProject -Path .\Plans\Monday.mpp -ReadOnly
 $after = Open-OfficeProject -Path .\Plans\Friday.mpp -ReadOnly
 Compare-OfficeProject $before $after |
     Where-Object { $_.Target -eq 'Task' -and $_.PropertyName -eq 'Finish' } |

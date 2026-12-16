@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// Save-OfficeRtf -Document $rtf -Path .\Notes\Maintenance.rtf</code></example>
 /// <example>
 ///   <summary>Append a sign-off to an existing letter.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$letter = Open-OfficeRtf -Path .\Letters\Renewal.rtf
 /// $letter | Add-OfficeRtfParagraph -Text 'Kind regards,'
 /// $letter | Add-OfficeRtfParagraph -Text 'Service Desk' -Bold

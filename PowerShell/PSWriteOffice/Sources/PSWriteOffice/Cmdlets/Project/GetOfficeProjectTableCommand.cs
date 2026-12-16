@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>See what the tables leave out.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
 /// $export = Get-OfficeProjectTable -Document $project
 /// $export.Report.Diagnostics | Select-Object Code, Message

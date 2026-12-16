@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// Save-OfficeOpenDocument -Document $document</code></example>
 /// <example>
 ///   <summary>Save an archive copy and check for loss.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeOpenDocument -Path .\Reports\Budget.ods
 /// Save-OfficeOpenDocument -Document $doc -Path .\Archive\Budget-2026.ods -PassThru -ReportVariable report
 /// Close-OfficeOpenDocument -Document $doc</code>

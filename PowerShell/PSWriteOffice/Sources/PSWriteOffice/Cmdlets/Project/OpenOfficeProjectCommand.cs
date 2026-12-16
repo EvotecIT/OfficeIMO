@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Add a task to an existing plan.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeProject -Path .\Plans\Office-Move.mpp {
 ///     Add-OfficeProjectTask 'Post-move review' -DurationDays 1
 /// }</code>

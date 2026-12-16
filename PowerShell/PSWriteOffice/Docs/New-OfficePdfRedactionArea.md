@@ -28,7 +28,7 @@ Remove-OfficePdfContent -Path .\Contracts\Signed.pdf -OutputPath .\Contracts\Sig
 
 ### EXAMPLE 2
 ```powershell
-PS> $areas = Import-Csv -Path .\Redaction\Statement-Areas.csv | ForEach-Object {
+$areas = Import-Csv -Path .\Redaction\Statement-Areas.csv | ForEach-Object {
     New-OfficePdfRedactionArea -Page $_.Page -X $_.X -Y $_.Y -Width $_.Width -Height $_.Height -Label $_.Label
 }
 Get-OfficePdfRedactionPlan -Path .\Statements\Statement-2026-09.pdf -Area $areas

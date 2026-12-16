@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Load services into a table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeAccess -Path .\Data\Services.accdb -Title 'Service inventory' {
 ///     AccessTable Services {
 ///         AccessColumn Name -MaxLength 128

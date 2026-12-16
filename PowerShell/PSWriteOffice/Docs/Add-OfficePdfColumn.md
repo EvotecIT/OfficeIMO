@@ -37,7 +37,7 @@ New-OfficePdf -Path .\Columns.pdf {
 
 ### EXAMPLE 2
 ```powershell
-PS> $tickets = Import-Csv -Path .\Data\Tickets-By-Team.csv
+$tickets = Import-Csv -Path .\Data\Tickets-By-Team.csv
 New-OfficePdf -Path .\Reports\Service-Desk.pdf {
     PdfRow -Gap 12pt {
         PdfColumn -Width 4cm {

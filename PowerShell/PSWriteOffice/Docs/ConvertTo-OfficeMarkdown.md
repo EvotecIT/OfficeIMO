@@ -21,14 +21,14 @@ Returns Markdown text by default; use -AsDocument to emit a MarkdownDocument.
 
 ### EXAMPLE 1
 ```powershell
-PS> $markdown = $data | ConvertTo-OfficeMarkdown
+$markdown = $data | ConvertTo-OfficeMarkdown
 ```
 
 Generates Markdown table text from the input objects.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = $data | ConvertTo-OfficeMarkdown -AsDocument
+$doc = $data | ConvertTo-OfficeMarkdown -AsDocument
 $doc.Paragraph('Totals above'); $doc.ToMarkdown()
 ```
 
@@ -36,7 +36,7 @@ Builds a table and appends more content using the MarkdownDocument API.
 
 ### EXAMPLE 3
 ```powershell
-PS> $markdown = $data | ConvertTo-OfficeMarkdown -NoAutoAlign -Property Name, Status
+$markdown = $data | ConvertTo-OfficeMarkdown -NoAutoAlign -Property Name, Status
 ```
 
 Forces left-aligned columns instead of auto-aligned output.

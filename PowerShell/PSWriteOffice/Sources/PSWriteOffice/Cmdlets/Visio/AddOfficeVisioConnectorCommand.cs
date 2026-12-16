@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Adds a connector between two Visio shapes.</summary>
 /// <example>
 ///   <summary>Connect two keyed shapes.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Flow.vsdx {
 ///     VisioShape -Key source -Text 'Source' -Left 1in -Top 1in
 ///     VisioShape -Key target -Text 'Target' -Left 4in -Top 1in
@@ -20,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// </example>
 /// <example>
 ///   <summary>Draw an integration with right-angle routing.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Diagrams\Integration.vsdx {
 ///     VisioShape -Key crm -Text 'CRM' -Left 0.5in -Top 1in
 ///     VisioShape -Key bus -Text 'Service bus' -Left 3.25in -Top 3in

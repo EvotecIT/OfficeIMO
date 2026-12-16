@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Preview sensitive identifiers.</summary><code>Get-OfficePdfRedactionPlan -LiteralPath './Report[1].pdf' -Pattern 'Account: \d+'</code></example>
 /// <example>
 ///   <summary>Review, then apply with the same arguments.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$redaction = @{
 ///     Path    = '.\Legal\Discovery-Batch-07.pdf'
 ///     Pattern = '\b\d{3}-\d{2}-\d{4}\b'

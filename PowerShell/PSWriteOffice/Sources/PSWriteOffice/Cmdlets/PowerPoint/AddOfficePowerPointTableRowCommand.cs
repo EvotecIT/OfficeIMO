@@ -15,14 +15,12 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </para>
 /// <example>
 ///   <summary>Find a table and append a row.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
 ///     Add-OfficePowerPointTableRow -InputObject 'Latency', 'Ready'</code>
 ///   <para>Accepts a PowerPoint table or table shape metadata and writes the supplied values into the new row.</para>
 /// </example>
 /// <example>
 ///   <summary>Insert a row above the first data row using a template row.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$shape = Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table | Select-Object -First 1
 /// $shape | Add-OfficePowerPointTableRow -Position 2 -TemplateRow 2 -InputObject ([ordered]@{
 ///     Metric = 'Documentation'

@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// ConvertFrom-OfficeCompressedData -LiteralPath ./record.json.zst -OutputPath ./record.restored.json -ZstandardDictionary ./records.dict</code></example>
 /// <example>
 ///   <summary>Train and save a dictionary.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeZstandardDictionary -Path ./samples/*.json -MaxSize 64KB -OutputPath ./records.dict -Force</code>
 ///   <para>Saves a 64 KB dictionary that zstd -D and the compression cmdlets read.</para>
 /// </example>

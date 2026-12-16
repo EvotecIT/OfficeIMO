@@ -27,7 +27,7 @@ $cell = $notebook | Add-OfficeJupyterCell -Kind Code -Language PowerShell -Sourc
 
 ### EXAMPLE 2
 ```powershell
-PS> $notebook = New-OfficeJupyter ./lab.ipynb
+$notebook = New-OfficeJupyter ./lab.ipynb
 try {
     $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell
     $notebook | Save-OfficeJupyter

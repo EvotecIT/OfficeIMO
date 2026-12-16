@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// </code></example>
 /// <example>
 ///   <summary>Save a reordered notebook.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
 /// try {
 ///     $notebook | Move-OfficeJupyterCell -Index 2 -DestinationIndex 1

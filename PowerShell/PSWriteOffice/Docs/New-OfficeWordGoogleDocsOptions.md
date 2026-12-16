@@ -28,7 +28,7 @@ Export-OfficeWordGoogleDocument -Document $document -Session $session -Options $
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip
+$options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip
 Export-OfficeWordGoogleDocument -Path .\Reports\Weekly-Status.docx -Session $session -Options $options -FailOnLoss
 ```
 

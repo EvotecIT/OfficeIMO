@@ -36,7 +36,7 @@ New-OfficePowerPoint -Path ./Review.pptx {
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePowerPoint -Path .\Reports\Security-Review.pptx -Theme Boardroom {
+New-OfficePowerPoint -Path .\Reports\Security-Review.pptx -Theme Boardroom {
     PowerPointFooter 'Contoso | Confidential' -Alignment Left
     PowerPointFooter -Alignment Right {
         PowerPointSlideNumber

@@ -24,7 +24,7 @@ table formatting, borders, and style choices are preserved.
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
+Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
                 Add-OfficePowerPointTableRow -InputObject 'Latency', 'Ready'
 ```
 
@@ -32,7 +32,7 @@ Accepts a PowerPoint table or table shape metadata and writes the supplied value
 
 ### EXAMPLE 2
 ```powershell
-PS> $shape = Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table | Select-Object -First 1
+$shape = Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table | Select-Object -First 1
 $shape | Add-OfficePowerPointTableRow -Position 2 -TemplateRow 2 -InputObject ([ordered]@{
     Metric = 'Documentation'
     State  = 'Ready'

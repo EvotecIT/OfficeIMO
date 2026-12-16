@@ -27,7 +27,7 @@ $options = New-OfficeAsciiDocLoadOptions
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000
+$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000
 Get-ChildItem -Path .\Uploads -Filter *.adoc | ForEach-Object {
     $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options
     [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }

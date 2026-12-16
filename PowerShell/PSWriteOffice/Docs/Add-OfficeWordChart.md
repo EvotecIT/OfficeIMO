@@ -31,7 +31,7 @@ Creates a Word chart from object data using one category property and one or mor
 
 ### EXAMPLE 1
 ```powershell
-PS> $rows = @(
+$rows = @(
     [pscustomobject]@{ Region = 'North America'; Revenue = 125000; Profit = 42000 }
     [pscustomobject]@{ Region = 'EMEA'; Revenue = 98000; Profit = 31000 }
     [pscustomobject]@{ Region = 'APAC'; Revenue = 143000; Profit = 52000 }
@@ -47,7 +47,7 @@ Creates a report with a pie chart and a multi-series bar chart from PowerShell o
 
 ### EXAMPLE 2
 ```powershell
-PS> $trend = @(
+$trend = @(
     [pscustomobject]@{ Month = 'Jan'; Sales = 10; Profit = 4 }
     [pscustomobject]@{ Month = 'Feb'; Sales = 12; Profit = 5 }
     [pscustomobject]@{ Month = 'Mar'; Sales = 15; Profit = 7 }

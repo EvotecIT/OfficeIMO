@@ -21,7 +21,7 @@ Adds a quotation and attribution to the current designed slide.
 
 ### EXAMPLE 1
 ```powershell
-PS> PowerPointSlide {
+PowerPointSlide {
     PowerPointQuote 'The new intake form cut our wait time in half.' 'Anna Nowak, East depot'
 }
 ```
@@ -30,7 +30,7 @@ A slide with only a quote gets the Quote layout.
 
 ### EXAMPLE 2
 ```powershell
-PS> $comments = Import-OfficeExcel -Path .\Survey\Results.xlsx -Sheet 'Comments'
+$comments = Import-OfficeExcel -Path .\Survey\Results.xlsx -Sheet 'Comments'
 $best = $comments | Sort-Object -Property Rating -Descending | Select-Object -First 1
 New-OfficePowerPoint -Path .\Survey\Review.pptx -Author 'Service desk' -Date (Get-Date) {
     PowerPointSlide -Title 'Service desk survey' -Subtitle 'October 2026'

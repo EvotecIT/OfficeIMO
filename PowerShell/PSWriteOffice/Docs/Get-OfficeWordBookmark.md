@@ -31,21 +31,20 @@ Gets bookmarks, optionally by name (wildcards).
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordBookmark -Name @('Name')
+Get-OfficeWordBookmark -Path .\Reports\Infrastructure-Review.docx
 ```
 
+Returns every bookmark in the document.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordBookmark -LiteralPath @('C:\Path')
+$bookmarks = Get-OfficeWordBookmark -Path .\Reports\Infrastructure-Review.docx -Name 'Appendix*'
+if (-not $bookmarks) {
+    Write-Warning 'The review has no appendix bookmarks.'
+}
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordBookmark -Path @('C:\Path')
-```
-
+Looks up bookmarks by wildcard before a script links to them.
 
 ## PARAMETERS
 

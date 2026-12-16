@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <summary>Sets a typed cell value in an OpenDocument spreadsheet. Rows and columns count from 1.</summary>
 /// <example>
 ///   <summary>Set typed values inside the active worksheet.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Healthy'
 /// Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value $true</code>
 /// </example>
 /// <example>
 ///   <summary>Write a disk report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$disks = Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3'
 /// New-OfficeOpenDocument -Path .\Reports\Disks.ods {
 ///     OpenDocumentSheet 'Disks' {

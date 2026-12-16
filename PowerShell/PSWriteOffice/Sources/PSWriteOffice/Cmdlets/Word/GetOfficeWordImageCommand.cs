@@ -5,6 +5,20 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets images from a document, section or paragraph.</summary>
+/// <example>
+///   <summary>List the images in a document</summary>
+///   <code>Get-OfficeWordImage -Path .\Guides\New-Laptop-Setup.docx</code>
+///   <para>Returns every image with its size and description.</para>
+/// </example>
+/// <example>
+///   <summary>Audit alternative text across guides</summary>
+///   <code>foreach ($file in Get-ChildItem -Path .\Guides -Filter *.docx) {
+///     Get-OfficeWordImage -LiteralPath $file.FullName |
+///         Where-Object { -not $_.Description } |
+///         Select-Object -Property @{ Name = 'Document'; Expression = { $file.Name } }, FileName
+/// }</code>
+///   <para>Lists images without a description in every guide, so they can be fixed before publishing.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordImage", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordImage))]
 public sealed class GetOfficeWordImageCommand : PSCmdlet {

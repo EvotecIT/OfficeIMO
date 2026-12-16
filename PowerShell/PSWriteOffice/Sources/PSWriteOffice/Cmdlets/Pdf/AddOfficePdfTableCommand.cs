@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a table to a PDF document.</summary>
 /// <example>
 ///   <summary>Add object data as a PDF table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$services = @(
 ///     [pscustomobject]@{ Name = 'Directory'; Status = 'Healthy'; Incidents = 0 }
 ///     [pscustomobject]@{ Name = 'Mail'; Status = 'Watch'; Incidents = 2 }
@@ -27,7 +26,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Carry invoice amounts across pages.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$summary = [OfficeIMO.Pdf.PdfTablePageSummary]::new()
 /// $amount = $summary.Sum('amount', 2, 'N2', $null)
 /// $null = $summary.AddContinuationHeaderRow([string[]] @('Brought forward', '', $amount.BroughtForwardToken))

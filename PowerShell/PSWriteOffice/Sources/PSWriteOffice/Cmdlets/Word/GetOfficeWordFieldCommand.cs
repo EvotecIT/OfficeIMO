@@ -5,6 +5,16 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets fields, filtered by type or field code text.</summary>
+/// <example>
+///   <summary>List fields</summary>
+///   <code>Get-OfficeWordField -Path .\Templates\Welcome.docx</code>
+///   <para>Returns every field in the document.</para>
+/// </example>
+/// <example>
+///   <summary>Check a template for merge fields</summary>
+///   <code>Get-OfficeWordField -Path .\Templates\Welcome.docx -FieldType MergeField</code>
+///   <para>Lists the MERGEFIELD fields of a template before running a mail merge.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordField", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordField))]
 public sealed class GetOfficeWordFieldCommand : PSCmdlet {

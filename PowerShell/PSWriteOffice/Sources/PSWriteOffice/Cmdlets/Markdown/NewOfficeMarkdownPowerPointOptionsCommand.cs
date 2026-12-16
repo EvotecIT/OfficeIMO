@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// Convert-OfficeDocument -Path ./Kickoff.md -To PowerPoint -OutputPath ./Kickoff.pptx -Options $options</code></example>
 /// <example>
 ///   <summary>Turn a folder of runbooks into themed decks.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$deck = New-OfficeMarkdownPowerPointOptions -SlideBreak Heading -TitleHeadingLevel 2 -AllowLocalImages -AllowedImageDirectory .\docs\images
 /// Get-ChildItem -Path .\docs -Filter *.md |
 ///     Convert-OfficeDocument -To PowerPoint -OutputDirectory .\Decks -Theme Boardroom -Options $deck</code>

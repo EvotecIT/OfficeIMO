@@ -21,14 +21,14 @@ Downloads a Confluence page attachment to a file.
 
 ### EXAMPLE 1
 ```powershell
-PS> Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath .\Downloads\Runbook.pdf
+Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath .\Downloads\Runbook.pdf
 ```
 
 Streams the attachment to the file, replacing an earlier download only once the new one is complete.
 
 ### EXAMPLE 2
 ```powershell
-PS> Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath ./Plan.pdf -NoClobber -PassThru
+Export-OfficeConfluenceAttachment -Session $session -PageId 12345 -AttachmentId att678 -OutputPath ./Plan.pdf -NoClobber -PassThru
 ```
 
 Returns the downloaded file and refuses to overwrite an existing plan.

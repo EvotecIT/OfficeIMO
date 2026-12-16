@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Store a second baseline after a replan.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp
 /// Invoke-OfficeProjectSchedule -Document $project -CalculateAssignments -Apply | Out-Null
 /// Set-OfficeProjectBaseline -Document $project -Number 1 -Force

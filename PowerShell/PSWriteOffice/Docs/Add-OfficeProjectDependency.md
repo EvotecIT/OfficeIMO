@@ -27,7 +27,7 @@ $project | Add-OfficeProjectDependency -Predecessor 1 -Successor 2
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeProject -Path .\Plans\Release.mpp -Name 'Release 2.4' -StartDate '2026-11-02' {
+New-OfficeProject -Path .\Plans\Release.mpp -Name 'Release 2.4' -StartDate '2026-11-02' {
     $build = Add-OfficeProjectTask 'Build' -DurationDays 5 -PassThru
     $docs = Add-OfficeProjectTask 'Write release notes' -DurationDays 3 -PassThru
     $test = Add-OfficeProjectTask 'Regression test' -DurationDays 3 -PassThru

@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds an OfficeIMO Word text box to the current Word DSL location.</summary>
 /// <example>
 ///   <summary>Add a positioned report callout.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Report.docx {
 ///     WordTextBox -Text 'Executive summary' -Width 7cm -Height 2cm -Left 1.5cm -Top 1cm -AutoFitToTextSize
 /// }</code>
@@ -15,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Add a key-figure call-out beside the text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Reports\Annual-IT-Review.docx {
 ///     WordHeading 'Annual IT review'
 ///     WordTextBox -Text '99.95% availability across all tier 1 services' -Width 6cm -Height 3cm -HorizontalAlignment Right -Wrap Square -Top 1cm

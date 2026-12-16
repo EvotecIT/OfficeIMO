@@ -9,6 +9,25 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Returns native PDF structure, preflight, incremental, optimization or generated-text diagnostics.</summary>
+/// <example>
+///   <summary>Check a PDF's structure</summary>
+///   <code>Get-OfficePdfDiagnostic -Path .\Report.pdf</code>
+///   <para>Reports the structure of a PDF and any blockers found.</para>
+/// </example>
+/// <example>
+///   <summary>Check files before a batch edit</summary>
+///   <code>$ready = Get-ChildItem -Path .\Inbound -Filter '*.pdf' | Where-Object {
+///     $preflight = Get-OfficePdfDiagnostic -LiteralPath $_.FullName -Type Preflight
+///     -not $preflight.HasRewriteBlockers
+/// }
+/// $ready | Select-Object Name, Length</code>
+///   <para>Runs the read/rewrite preflight on each file and keeps only those that can be rewritten safely.</para>
+/// </example>
+/// <example>
+///   <summary>Check how text will render</summary>
+///   <code>Get-OfficePdfDiagnostic -Text 'مرحبا بالعالم' -FontPath .\Fonts\NotoNaskhArabic-Regular.ttf -AdvancedLayout</code>
+///   <para>Reports encoding and shaping for right-to-left text before it is written with a specific font.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfDiagnostic", DefaultParameterSetName = "Path")]
 [OutputType(typeof(OfficeIMO.Pdf.PdfDocumentPreflight), typeof(OfficeIMO.Pdf.PdfDiagnosticReport), typeof(OfficeIMO.Pdf.PdfAppendOnlyMutationReport), typeof(OfficeIMO.Pdf.PdfOptimizationReport), typeof(OfficeIMO.Pdf.PdfTextEncodingDiagnostic), typeof(OfficeIMO.Pdf.PdfTextShapingDiagnostic))]
 public sealed class GetOfficePdfDiagnosticCommand : PSCmdlet {

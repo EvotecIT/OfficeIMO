@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// }</code></example>
 /// <example>
 ///   <summary>Build an asset database from CSV.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$assets = Import-OfficeCsv -Path .\Data\Assets.csv -InferSchema
 /// New-OfficeAccess -Path .\Data\Assets.accdb -Title 'IT assets' {
 ///     AccessTable Assets {

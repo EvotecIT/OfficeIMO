@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// Convert-OfficeDocument -Path ./Runbook.docx -To Markdown -OutputPath ./Runbook.md -Options $options</code></example>
 /// <example>
 ///   <summary>Move runbooks into a Git repository.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\docs\images
 /// Get-ChildItem -Path .\Runbooks -Filter *.docx |
 ///     Convert-OfficeDocument -To Markdown -OutputDirectory .\docs -Options $options</code>

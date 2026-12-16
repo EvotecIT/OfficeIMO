@@ -21,14 +21,14 @@ Exports CFX semantic visual-artifact input as a native editable VSDX diagram.
 
 ### EXAMPLE 1
 ```powershell
-PS> $topology | ConvertTo-ImageVisualArtifact | Export-OfficeVisioVisual -Path .\Topology.vsdx
+$topology | ConvertTo-ImageVisualArtifact | Export-OfficeVisioVisual -Path .\Topology.vsdx
 ```
 
 Creates native Visio shapes, containers, connectors, Shape Data, and hyperlinks from the portable CFX semantics.
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-ChildItem -Path .\Artifacts -Filter *.cfx.json | ForEach-Object {
+Get-ChildItem -Path .\Artifacts -Filter *.cfx.json | ForEach-Object {
                 $target = Join-Path .\Diagrams ($_.Name -replace '\.cfx\.json$', '.vsdx')
                 Get-Content -LiteralPath $_.FullName -Raw | Export-OfficeVisioVisual -Path $target -NoShapeData -NoClobber -PassThru
             }

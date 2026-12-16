@@ -37,7 +37,7 @@ Get-OfficePdfAttachment -Path ./invoice.pdf
 
 ### EXAMPLE 2
 ```powershell
-PS> $pdf = Open-OfficePdf -Path .\Reports\Q3-Sales.pdf
+$pdf = Open-OfficePdf -Path .\Reports\Q3-Sales.pdf
 try {
     Get-OfficePdfAttachment -Document $pdf | Select-Object -Property Name, Length
     Export-OfficePdfAttachment -Document $pdf -Name 'q3-sales.json' -OutputDirectory .\Extracted -NoClobber

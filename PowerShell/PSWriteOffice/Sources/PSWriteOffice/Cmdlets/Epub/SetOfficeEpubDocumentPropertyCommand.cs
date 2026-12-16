@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// </example>
 /// <example>
 ///   <summary>Fix metadata across a library.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Library -Filter *.epub | ForEach-Object {
 ///     $book = Open-OfficeEpub -LiteralPath $_.FullName
 ///     Set-OfficeEpubDocumentProperty -Document $book -Language en-GB -Author 'Evotec Documentation'

@@ -18,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code></example>
 /// <example>
 ///   <summary>List items from strings.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Patch-Window.pdf {
 ///     PdfHeading 'Patch window steps'
 ///     PdfList -Numbered -Items 'Drain node 1', 'Patch and reboot', 'Return node to the pool', 'Repeat for node 2'

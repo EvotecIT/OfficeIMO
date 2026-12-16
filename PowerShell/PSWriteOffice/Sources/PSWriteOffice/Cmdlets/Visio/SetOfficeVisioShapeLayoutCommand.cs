@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Applies OfficeIMO Visio selection layout and layer operations to shapes.</summary>
 /// <example>
 ///   <summary>Arrange keyed shapes in a horizontal stack.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Layout.vsdx {
 ///     VisioShape -Key one -Text 'One'
 ///     VisioShape -Key two -Text 'Two'
@@ -20,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// </example>
 /// <example>
 ///   <summary>Arrange servers in a grid.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$servers = Import-OfficeCsv -Path .\Data\Servers.csv
 /// New-OfficeVisio -Path .\Diagrams\Server-Grid.vsdx {
 ///     foreach ($server in $servers) {

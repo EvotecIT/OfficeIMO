@@ -9,6 +9,25 @@ using PSWriteOffice.Services.Table;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Adds plain or rich native text to the active PDF canvas.</summary>
+/// <example>
+///   <summary>Write text at a fixed position</summary>
+///   <code>Add-OfficePdfStamp -Path .\Report.pdf -OutputPath .\Report-Review.pdf -Content {
+///     PdfCanvasText 'Review copy' -Left 1.25cm -Top 1cm -Size 9pt -Color TextMuted
+/// }</code>
+///   <para>Prints a review label near the bottom-left corner of every page of an existing PDF.</para>
+/// </example>
+/// <example>
+///   <summary>Stamp a styled page label</summary>
+///   <code>Add-OfficePdfStamp -Path .\Reports\Q3-Sales.pdf -OutputPath .\Reports\Q3-Sales-Labeled.pdf -Page '1,last' -Content {
+///     param($canvas, $page)
+///     PdfCanvasText -Left 1.25cm -Top 1cm -Width 12cm {
+///         PdfText 'Owner: ' -Bold
+///         PdfText 'Sales operations' -Color Accent1
+///         PdfText " - page $($page.PageNumber) of $($page.PageCount)"
+///     }
+/// }</code>
+///   <para>Uses the page context from the canvas callback to print an owner label and the page position on the first and last pages.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfCanvasText", DefaultParameterSetName = "Text")]
 [OutputType(typeof(void))]
 [Alias("PdfCanvasText")]

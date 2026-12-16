@@ -26,7 +26,7 @@ Supports text or image watermarks using OfficeIMO.Word.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\ProtectedReport.docx {
+New-OfficeWord -Path .\ProtectedReport.docx {
     Add-OfficeWordParagraph -Text 'Confidential report'
     Add-OfficeWordWatermark -Text 'CONFIDENTIAL' -Scale 1.2
     Protect-OfficeDocument -Restriction ReadOnly -RestrictionPassword 'secret'
@@ -37,7 +37,7 @@ Applies a text watermark to the current section and then protects the document t
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\DraftReport.docx {
+New-OfficeWord -Path .\DraftReport.docx {
     Add-OfficeWordParagraph -Text 'Draft report'
     Add-OfficeWordWatermark -ImagePath .\Assets\Draft.png -Scale 0.6 -Left 20 -Top 40
 }

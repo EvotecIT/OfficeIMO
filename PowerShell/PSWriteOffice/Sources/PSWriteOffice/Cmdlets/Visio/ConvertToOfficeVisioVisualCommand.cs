@@ -8,14 +8,12 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Converts CFX semantic visual-artifact input into a native editable OfficeIMO.Visio document.</summary>
 /// <example>
 ///   <summary>Convert an ImagePlayground topology into editable Visio objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$visio = $topology | ConvertTo-ImageVisualArtifact | ConvertTo-OfficeVisioVisual
 /// $visio.Document | Save-OfficeVisio -Path .\Topology.vsdx</code>
 ///   <para>Consumes the portable CFX semantic payload and returns the document, page, and fidelity report.</para>
 /// </example>
 /// <example>
 ///   <summary>Edit a converted topology before saving.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$visual = Get-Content -Path .\Topology.cfx.json -Raw | ConvertTo-OfficeVisioVisual -PageName 'Topology' -UseNaturalPageSize
 /// $visual.Report
 /// Add-OfficeVisioPage -Document $visual.Document -Name 'Notes' {

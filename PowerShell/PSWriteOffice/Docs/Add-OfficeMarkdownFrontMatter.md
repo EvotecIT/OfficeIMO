@@ -26,14 +26,14 @@ Adds YAML front matter to a Markdown document.
 
 ### EXAMPLE 1
 ```powershell
-PS> MarkdownFrontMatter -InputObject @{ title = 'Weekly Report'; tags = @('ops','summary') }
+MarkdownFrontMatter -InputObject @{ title = 'Weekly Report'; tags = @('ops','summary') }
 ```
 
 Sets the document header using the supplied key/value pairs.
 
 ### EXAMPLE 2
 ```powershell
-PS> $meta = [ordered]@{
+$meta = [ordered]@{
     title = 'October patching summary'
     date = '2026-10-26'
     tags = @('patching', 'windows')

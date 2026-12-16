@@ -26,13 +26,13 @@ The result lists every requested setting with the value the printer is expected 
 
 ### EXAMPLE 1
 ```powershell
-PS> Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge
+Test-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' -Duplex LongEdge
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Test-OfficePrintJob -Path ./Draft.pdf -PrinterName Reception -Grayscale -Copies 2
+Test-OfficePrintJob -Path ./Draft.pdf -PrinterName Reception -Grayscale -Copies 2
 ```
 
 Checks whether the selected printer can produce two grayscale copies.

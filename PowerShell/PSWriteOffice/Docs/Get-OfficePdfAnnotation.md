@@ -31,21 +31,19 @@ Gets page annotations and action evidence from a PDF.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePdfAnnotation -Path @('C:\Path')
+Get-OfficePdfAnnotation -Path .\Reviewed.pdf
 ```
 
+Lists every annotation with its page, subtype and object number.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficePdfAnnotation -Document 'Value'
+Get-OfficePdfAnnotation -Path .\Publications\Annual-Report.pdf -Subtype Link -WithAction |
+                Select-Object PageNumber, ObjectNumber, ActionType |
+                Format-Table -AutoSize
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficePdfAnnotation -LiteralPath @('C:\Path')
-```
-
+Lists link annotations that carry an action, with their page and action type, for review before a PDF is published.
 
 ## PARAMETERS
 

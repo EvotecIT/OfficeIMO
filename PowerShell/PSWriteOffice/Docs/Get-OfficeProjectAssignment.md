@@ -27,7 +27,7 @@ $project | Get-OfficeProjectAssignment
 
 ### EXAMPLE 2
 ```powershell
-PS> $project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
+$project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
 Get-OfficeProjectAssignment -Document $project |
     Select-Object @{ Name = 'Task'; Expression = { $_.Task.Name } }, @{ Name = 'Resource'; Expression = { $_.Resource.Name } }, Units
 ```

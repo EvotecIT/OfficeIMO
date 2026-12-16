@@ -42,7 +42,7 @@ New-OfficePdf ./Report.pdf { PdfParagraph { PdfText 'Status: '; PdfText 'Healthy
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Reports\Change-CHG0042.pdf {
+New-OfficePdf -Path .\Reports\Change-CHG0042.pdf {
     PdfHeading 'Change CHG0042'
     PdfParagraph {
         PdfText 'Risk: '

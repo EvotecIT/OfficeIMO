@@ -27,7 +27,7 @@ $database | Close-OfficeAccess
 
 ### EXAMPLE 2
 ```powershell
-PS> $database = Open-OfficeAccess -Path .\Data\Sales.accdb
+$database = Open-OfficeAccess -Path .\Data\Sales.accdb
 Get-OfficeAccessTable -Document $database
 Close-OfficeAccess -Document $database
 ```

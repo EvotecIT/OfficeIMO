@@ -26,7 +26,7 @@ Adds a Markdown task list.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\ReleaseChecklist.md {
+New-OfficeMarkdown -Path .\ReleaseChecklist.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Release checklist'
     Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 1, 2
 }
@@ -36,7 +36,7 @@ Appends an unordered task list and marks the first two items as completed.
 
 ### EXAMPLE 2
 ```powershell
-PS> $steps = @(Import-OfficeCsv -Path .\Data\Migration-Steps.csv)
+$steps = @(Import-OfficeCsv -Path .\Data\Migration-Steps.csv)
 $done = for ($i = 0; $i -lt $steps.Count; $i++) {
     if ($steps[$i].Status -eq 'Done') { $i + 1 }
 }

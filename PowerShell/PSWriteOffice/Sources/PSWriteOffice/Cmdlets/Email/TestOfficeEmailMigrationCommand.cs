@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// </example>
 /// <example>
 ///   <summary>Verify a mailbox in a script.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>if (-not (Test-OfficeEmailMigration -LiteralPath Migrated -Quiet)) { throw 'Mailbox verification failed.' }</code>
 ///   <para>Stops the script if the published mailbox cannot be verified.</para>
 /// </example>

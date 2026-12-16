@@ -33,7 +33,7 @@ Convert-OfficeDocument -Path ./Kickoff.md -To PowerPoint -OutputPath ./Kickoff.p
 
 ### EXAMPLE 2
 ```powershell
-PS> $deck = New-OfficeMarkdownPowerPointOptions -SlideBreak Heading -TitleHeadingLevel 2 -AllowLocalImages -AllowedImageDirectory .\docs\images
+$deck = New-OfficeMarkdownPowerPointOptions -SlideBreak Heading -TitleHeadingLevel 2 -AllowLocalImages -AllowedImageDirectory .\docs\images
 Get-ChildItem -Path .\docs -Filter *.md |
     Convert-OfficeDocument -To PowerPoint -OutputDirectory .\Decks -Theme Boardroom -Options $deck
 ```

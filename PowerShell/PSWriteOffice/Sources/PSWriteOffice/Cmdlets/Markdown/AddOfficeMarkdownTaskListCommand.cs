@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown task list.</summary>
 /// <example>
 ///   <summary>Add a release checklist.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\ReleaseChecklist.md {
 ///     Add-OfficeMarkdownHeading -Level 1 -Text 'Release checklist'
 ///     Add-OfficeMarkdownTaskList -Items 'Generate examples', 'Refresh docs', 'Validate artifacts', 'Publish release' -Completed 1, 2
@@ -16,7 +15,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Track a migration from a CSV.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$steps = @(Import-OfficeCsv -Path .\Data\Migration-Steps.csv)
 /// $done = for ($i = 0; $i -lt $steps.Count; $i++) {
 ///     if ($steps[$i].Status -eq 'Done') { $i + 1 }

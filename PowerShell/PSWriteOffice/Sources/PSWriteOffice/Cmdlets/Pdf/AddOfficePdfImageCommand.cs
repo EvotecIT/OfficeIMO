@@ -11,6 +11,34 @@ using OfficeIMO.Pdf.ChartForgeX;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Adds a raster image or reusable native visual to PDF content.</summary>
+/// <example>
+///   <summary>Insert an image</summary>
+///   <code>New-OfficePdf -Path .\Diagram.pdf {
+///     PdfImage .\Images\Network-Topology.png
+/// }</code>
+///   <para>Adds a PNG at its natural size, scaled down to fit the page width when needed.</para>
+/// </example>
+/// <example>
+///   <summary>Brand a report with a logo and screenshot</summary>
+///   <code>New-OfficePdf -Path .\Reports\Portal-Launch.pdf {
+///     Set-OfficePdfHeader {
+///         PdfImage .\Branding\Logo.png -Height 1cm
+///     }
+///     PdfHeading 'Customer portal launch'
+///     PdfImage .\Images\Portal-Home.png -Width 14cm -Alignment Center -AltText 'Portal home page with the new navigation bar'
+/// }</code>
+///   <para>Places a fixed-size logo in the header and a centered screenshot with alternative text in the body.</para>
+/// </example>
+/// <example>
+///   <summary>Embed a prebuilt visual</summary>
+///   <code>$svg = Get-Content -Path .\Images\Org-Chart.svg -Raw
+/// $visual = ConvertTo-OfficeVisual -InputObject $svg -AltText 'Organization chart'
+/// New-OfficePdf -Path .\Reports\Org-Chart.pdf {
+///     PdfHeading 'Organization'
+///     PdfImage -InputObject $visual -Width 16cm -Alignment Center
+/// }</code>
+///   <para>Converts SVG text into a visual and adds it to the flow, for diagrams produced by other tools.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfImage", DefaultParameterSetName = "Path")]
 [Alias("PdfImage")]
 [OutputType(typeof(PdfDocument))]

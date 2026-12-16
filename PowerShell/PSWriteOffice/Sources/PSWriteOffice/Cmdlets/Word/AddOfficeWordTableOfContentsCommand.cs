@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a table of contents to a Word document.</summary>
 /// <example>
 ///   <summary>Add a table of contents before report sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\ExecutiveReport.docx {
 ///     Add-OfficeWordTableOfContents -Style Template1
 ///     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
@@ -20,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Open a handbook with a cover page and contents.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
 ///
 /// New-OfficeWord -Path .\Guides\IT-Handbook.docx {

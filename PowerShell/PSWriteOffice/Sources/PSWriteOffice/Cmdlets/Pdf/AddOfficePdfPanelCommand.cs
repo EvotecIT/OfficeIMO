@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a visually separated panel paragraph to a PDF document.</summary>
 /// <example>
 ///   <summary>Add a callout panel to a report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfPanel.pdf {
 ///     Add-OfficePdfHeading -Text 'Executive summary'
 ///     Add-OfficePdfPanel -Text 'No critical incidents were detected in the current reporting window.' -Alignment Center
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Summarize a decision.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Mail-Migration-Decision.pdf {
 ///     PdfHeading 'Mail migration'
 ///     PdfPanel {

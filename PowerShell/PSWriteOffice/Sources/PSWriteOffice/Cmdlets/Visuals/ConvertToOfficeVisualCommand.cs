@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Visuals;
 /// <summary>Converts a ChartForgeX visual artifact into a reusable OfficeIMO representation.</summary>
 /// <example>
 ///   <summary>Prepare one chart for multiple Office outputs.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$officeVisual = $artifact | ConvertTo-OfficeVisual -Width 420 -SvgPolicy RasterizeWhenNeeded</code>
 ///   <para>Creates one fidelity report and placement payload that can be reused in Word, Excel, PowerPoint, and PDF.</para>
 /// </example>
 /// <example>
 ///   <summary>Reuse one visual in Word and PowerPoint.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$logo = Get-Item -Path .\Brand\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AltText 'Northwind logo'
 /// New-OfficeWord -Path .\Reports\Brand-Update.docx {
 ///     WordImage -InputObject $logo

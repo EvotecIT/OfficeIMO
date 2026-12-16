@@ -32,7 +32,7 @@ $database | Get-OfficeAccessRow -Table Contacts | Export-Csv ./contacts.csv -NoT
 
 ### EXAMPLE 2
 ```powershell
-PS> $database = Open-OfficeAccess -Path .\Data\Sales.accdb
+$database = Open-OfficeAccess -Path .\Data\Sales.accdb
 Get-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |
     Sort-Object Total -Descending |
     Select-Object -First 10 OrderId, CustomerId, Total

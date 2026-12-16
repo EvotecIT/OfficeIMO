@@ -21,14 +21,14 @@ Creates or reuses the requested footer part (default/first/even) and runs the DS
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }
+Add-OfficeWordSection { Add-OfficeWordFooter { Add-OfficeWordPageNumber -IncludeTotal } }
 ```
 
 Inserts a footer displaying “Page X of Y”.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
+New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
     WordFooter {
         WordText 'Contoso IT · Internal · Page '
         WordPageNumber -IncludeTotal

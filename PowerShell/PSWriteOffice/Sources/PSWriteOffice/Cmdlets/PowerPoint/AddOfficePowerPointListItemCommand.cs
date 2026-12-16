@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <code>PowerPointList { PowerPointListItem { PowerPointText 'Capacity' -Bold; PowerPointText ': review weekly' } }</code></example>
 /// <example>
 ///   <summary>Show sub-items and highlighted owners.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$workstreams = Import-OfficeExcel -Path .\Projects\Northwind-Plan.xlsx -Sheet 'Workstreams'
 /// New-OfficePowerPoint -Path .\Projects\Northwind-Plan.pptx {
 ///     PowerPointSlide -Title 'Northwind plan' -Subtitle 'Workstreams and owners'

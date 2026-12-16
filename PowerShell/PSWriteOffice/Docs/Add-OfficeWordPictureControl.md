@@ -21,14 +21,14 @@ Adds a picture content control to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordPictureControl -Path .\logo.png -Width 96px -Height 32px }
+Add-OfficeWordParagraph { Add-OfficeWordPictureControl -Path .\logo.png -Width 96px -Height 32px }
 ```
 
 Embeds an image inside a picture content control.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Forms\Badge-Request.docx {
+New-OfficeWord -Path .\Forms\Badge-Request.docx {
     WordHeading 'Building badge request'
     WordParagraph {
         WordPictureControl -Path .\Assets\Photo-Placeholder.png -Width 3cm -Height 4cm -Alias 'Badge photo' -Tag BadgePhoto

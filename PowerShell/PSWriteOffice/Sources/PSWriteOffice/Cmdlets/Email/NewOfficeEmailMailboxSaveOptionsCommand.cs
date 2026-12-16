@@ -6,14 +6,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Creates deterministic mbox writer settings through ordinary PowerShell parameters.</summary>
 /// <example>
 ///   <summary>Write an mboxo mailbox with a reusable per-message policy.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$messageOptions = New-OfficeEmailSaveOptions -IncludeBccHeader
 /// $options = New-OfficeEmailMailboxSaveOptions -MessageOptions $messageOptions -Variant Mboxo
 /// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options</code>
 /// </example>
 /// <example>
 ///   <summary>Write a mailbox with message settings.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$message = New-OfficeEmailSaveOptions -PreserveRawSource
 /// $options = New-OfficeEmailMailboxSaveOptions -MessageOptions $message -Variant Mboxrd
 /// Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\copy.mbox -SaveOptions $options</code>

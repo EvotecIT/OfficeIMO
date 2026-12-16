@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// </example>
 /// <example>
 ///   <summary>Close the file even if inspection fails.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$mailbox = Open-OfficeEmailMailbox -Path ./Archive.mbox
 /// try { $mailbox.Messages.Count } finally { Close-OfficeEmailMailbox -Document $mailbox }</code>
 ///   <para>Releases the open file in the finally block.</para>

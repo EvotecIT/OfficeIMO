@@ -28,7 +28,7 @@ Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName '
 
 ### EXAMPLE 2
 ```powershell
-PS> Rename-OfficeArchiveEntry -LiteralPath ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'
+Rename-OfficeArchiveEntry -LiteralPath ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'
 ```
 
 Renaming can change the member's folder.

@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>$pdf | Close-OfficePdf</code></example>
 /// <example>
 ///   <summary>Read form values and close.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$pdf = Open-OfficePdf -Path .\Requests\Access-Request-4711.pdf
 /// try {
 ///     Get-OfficePdfFormField -Document $pdf |

@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <example><summary>Release a document.</summary><code>Close-OfficeVisio -Document $document</code></example>
 /// <example>
 ///   <summary>Inspect a diagram and discard it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$diagram = Open-OfficeVisio -Path .\Diagrams\Network.vsdx
 /// Get-OfficeDocumentInfo -Document $diagram -Detailed
 /// Close-OfficeVisio -Document $diagram</code>

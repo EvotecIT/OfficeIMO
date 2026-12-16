@@ -26,14 +26,14 @@ Reads a native EML, EMLX, MSG, or TNEF artifact with bounded diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $message = Open-OfficeEmail -Path .\Message.msg -LoadOptions @{ IncludeAttachmentContent = $false; MaxAttachmentBytes = 25MB } -ReportVariable report
+$message = Open-OfficeEmail -Path .\Message.msg -LoadOptions @{ IncludeAttachmentContent = $false; MaxAttachmentBytes = 25MB } -ReportVariable report
 $report.Diagnostics
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeEmail -Path .\Notice.eml { $_.Subject = 'Maintenance moved to Saturday' }
+Open-OfficeEmail -Path .\Notice.eml { $_.Subject = 'Maintenance moved to Saturday' }
 ```
 
 

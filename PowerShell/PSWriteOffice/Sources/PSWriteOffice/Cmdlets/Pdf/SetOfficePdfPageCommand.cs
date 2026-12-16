@@ -8,6 +8,16 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Rotates pages, sets boundary boxes or resizes pages through the native PDF engine.</summary>
+/// <example>
+///   <summary>Rotate scanned pages</summary>
+///   <code>Set-OfficePdfPage -Path .\Scan.pdf -OutputPath .\Scan-Rotated.pdf -Page '2,4' -Rotation 90</code>
+///   <para>Rotates pages 2 and 4 by 90 degrees.</para>
+/// </example>
+/// <example>
+///   <summary>Normalize mixed page sizes to A4</summary>
+///   <code>Set-OfficePdfPage -Path .\Contracts\Bundle.pdf -OutputPath .\Contracts\Bundle-A4.pdf -PageSize A4 -Orientation Portrait -ResizeMode Fit -ResizeMargin 1cm</code>
+///   <para>Resizes every page of a merged contract bundle to A4 portrait, fitting content inside a 1 cm margin.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfPage", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(PdfDocument), typeof(FileInfo))]
 public sealed class SetOfficePdfPageCommand : PdfMutationCmdlet {

@@ -27,7 +27,7 @@ $pdf | Close-OfficePdf
 
 ### EXAMPLE 2
 ```powershell
-PS> $pdf = Open-OfficePdf -Path .\Requests\Access-Request-4711.pdf
+$pdf = Open-OfficePdf -Path .\Requests\Access-Request-4711.pdf
 try {
     Get-OfficePdfFormField -Document $pdf |
         Select-Object Name, Value |

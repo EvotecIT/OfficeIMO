@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a structured content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a content control with text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordContentControl -Text 'Client' -Alias 'ClientName' }</code>
 ///   <para>Creates a content control with the specified text.</para>
 /// </example>
 /// <example>
 ///   <summary>Build an access request form.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Forms\Access-Request.docx {
 ///     WordHeading 'Access request'
 ///     WordParagraph {

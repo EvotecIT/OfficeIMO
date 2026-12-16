@@ -5,6 +5,19 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets hyperlinks, filtered by text, URL or bookmark anchor.</summary>
+/// <example>
+///   <summary>List the links in a document</summary>
+///   <code>Get-OfficeWordHyperlink -Path .\Guides\IT-Handbook.docx</code>
+///   <para>Returns every hyperlink with its text and target.</para>
+/// </example>
+/// <example>
+///   <summary>Find links to a retired site</summary>
+///   <code>Get-ChildItem -Path .\Guides -Filter *.docx |
+///     Get-OfficeWordHyperlink |
+///     Where-Object { $_.Uri -and $_.Uri.Host -eq 'intranet.contoso.local' } |
+///     Select-Object -Property Text, Uri</code>
+///   <para>Lists the links that still point to the old intranet across all guides.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordHyperlink", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordHyperlink))]
 public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {

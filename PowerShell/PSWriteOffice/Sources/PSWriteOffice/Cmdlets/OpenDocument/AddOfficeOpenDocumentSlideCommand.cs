@@ -7,14 +7,12 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <summary>Adds a slide to an OpenDocument presentation and optionally runs nested slide content.</summary>
 /// <example>
 ///   <summary>Add a slide with positioned text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
 ///     Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -Left 2 -Top 2 -Width 20 -Height 3
 /// }</code>
 /// </example>
 /// <example>
 ///   <summary>Build an agenda deck.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$agenda = Import-OfficeCsv -Path .\Data\Agenda.csv
 /// New-OfficeOpenDocument -Path .\Decks\Town-Hall.odp {
 ///     foreach ($item in $agenda) {

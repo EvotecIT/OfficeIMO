@@ -12,6 +12,18 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Conversion;
 
 /// <summary>Removes native package encryption or selected editing restrictions.</summary>
+/// <example>
+///   <summary>Remove a workbook password</summary>
+///   <code>$password = Read-Host -Prompt 'Workbook password' -AsSecureString
+/// Unprotect-OfficeDocument -Path .\HR\Salaries-2027.xlsx -Password $password</code>
+///   <para>Decrypts a workbook in place and removes its restrictions.</para>
+/// </example>
+/// <example>
+///   <summary>Lift one restriction into a draft copy</summary>
+///   <code>$password = Read-Host -Prompt 'Editing password' -AsSecureString
+/// Unprotect-OfficeDocument -Path .\Policies\Travel-Policy.docx -Restriction ReadOnly -Password $password -OutputPath .\Drafts\Travel-Policy.docx</code>
+///   <para>Removes only the read-only restriction and saves an editable copy for the next revision, leaving the published policy protected.</para>
+/// </example>
 [Cmdlet(VerbsSecurity.Unprotect, "OfficeDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo), typeof(WordDocument), typeof(ExcelDocument), typeof(PowerPointDocument), typeof(PdfDocument))]
 public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {

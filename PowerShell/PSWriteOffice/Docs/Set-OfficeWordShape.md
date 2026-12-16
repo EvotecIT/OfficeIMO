@@ -21,7 +21,7 @@ Updates OfficeIMO Word shape metadata, sizing, and colors.
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc |
     Get-OfficeWordShape |
     Set-OfficeWordShape -FillColor '#fff7e6' -StrokeColor '#fa8c16' -StrokeWidth 1.25 -AltText 'Highlighted callout'
@@ -32,7 +32,7 @@ Updates OfficeIMO shape objects through the pipeline and persists the document w
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Reports\Service-Health.docx
+$doc = Open-OfficeWord -Path .\Reports\Service-Health.docx
 Get-OfficeWordShape -Document $doc | Set-OfficeWordShape -FillColor Success
 Save-OfficeWord -Document $doc
 Close-OfficeWord -Document $doc

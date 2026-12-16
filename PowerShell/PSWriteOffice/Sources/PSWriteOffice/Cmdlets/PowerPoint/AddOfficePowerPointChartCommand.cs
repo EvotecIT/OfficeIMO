@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <para>Supports default chart data or object-based category/series mappings for standard and scatter charts.</para>
 /// <example>
 ///   <summary>Add a clustered column chart from objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rows = @(
 ///     [pscustomobject]@{ Month = 'Jan'; Sales = 42; Profit = 9 }
 ///     [pscustomobject]@{ Month = 'Feb'; Sales = 55; Profit = 13 }
@@ -26,7 +25,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Add a scatter chart from numeric properties.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rows = @(
 ///     [pscustomobject]@{ Quarter = 1; Revenue = 20 }
 ///     [pscustomobject]@{ Quarter = 2; Revenue = 34 }

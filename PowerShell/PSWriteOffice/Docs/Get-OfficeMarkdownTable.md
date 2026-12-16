@@ -36,14 +36,14 @@ Gets Markdown tables from a Markdown document.
 
 ### EXAMPLE 1
 ```powershell
-PS> Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject
+Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject
 ```
 
 Returns table rows as PowerShell objects using the Markdown header row as property names.
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
+Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
                 Where-Object Environment -eq 'Production' |
                 Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers
 ```

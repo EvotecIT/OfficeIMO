@@ -41,21 +41,20 @@ Gets hyperlinks, filtered by text, URL or bookmark anchor.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordHyperlink -Anchor @('Value')
+Get-OfficeWordHyperlink -Path .\Guides\IT-Handbook.docx
 ```
 
+Returns every hyperlink with its text and target.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordHyperlink -LiteralPath @('C:\Path')
+Get-ChildItem -Path .\Guides -Filter *.docx |
+                Get-OfficeWordHyperlink |
+                Where-Object { $_.Uri -and $_.Uri.Host -eq 'intranet.contoso.local' } |
+                Select-Object -Property Text, Uri
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordHyperlink -Paragraph 'Value'
-```
-
+Lists the links that still point to the old intranet across all guides.
 
 ## PARAMETERS
 

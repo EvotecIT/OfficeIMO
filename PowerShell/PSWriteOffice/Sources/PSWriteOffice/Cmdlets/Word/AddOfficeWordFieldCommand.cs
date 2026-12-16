@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Supports standard Word field codes such as Page, Date, or NumPages.</para>
 /// <example>
 ///   <summary>Add a page number field.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordField -Type Page }</code>
 ///   <para>Inserts a PAGE field into the paragraph.</para>
 /// </example>
 /// <example>
 ///   <summary>Build a mail-merge template.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Templates\Welcome.docx {
 ///     WordParagraph {
 ///         WordText 'Dear '

@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeAsciiDocLoadOptions</code></example>
 /// <example>
 ///   <summary>Check uploaded docs before publishing.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeAsciiDocLoadOptions -MaxTableCellCount 100000
 /// Get-ChildItem -Path .\Uploads -Filter *.adoc | ForEach-Object {
 ///     $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName -LoadOptions $options

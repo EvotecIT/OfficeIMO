@@ -21,14 +21,14 @@ Pass the result to Export-OfficeDocumentImage or ConvertTo-OfficeDocumentImage -
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficePdfImageExportOptions -MaxOutputWidth 320 -MaxOutputHeight 320
+$options = New-OfficePdfImageExportOptions -MaxOutputWidth 320 -MaxOutputHeight 320
 Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Thumbnails -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficePdfImageExportOptions -Target Print
+$options = New-OfficePdfImageExportOptions -Target Print
 Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Print -Options $options
 ```
 

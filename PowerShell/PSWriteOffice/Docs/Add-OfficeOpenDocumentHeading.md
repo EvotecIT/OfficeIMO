@@ -21,13 +21,13 @@ Adds a heading to an OpenDocument text document.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeOpenDocumentHeading -Text 'Results' -Level 2
+Add-OfficeOpenDocumentHeading -Text 'Results' -Level 2
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $departments = Import-OfficeCsv -Path .\Data\Departments.csv
+$departments = Import-OfficeCsv -Path .\Data\Departments.csv
 New-OfficeOpenDocument -Path .\Reports\Headcount.odt {
     OpenDocumentHeading 'Headcount by department'
     foreach ($department in $departments) {

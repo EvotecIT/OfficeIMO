@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <para>Pass the result to Export-OfficeDocumentImage or ConvertTo-OfficeDocumentImage -Options when rendering PDF pages.</para>
 /// <example>
 ///   <summary>Create compact PDF thumbnails with bounded output dimensions.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficePdfImageExportOptions -MaxOutputWidth 320 -MaxOutputHeight 320
 /// Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Thumbnails -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Render pages as they print.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficePdfImageExportOptions -Target Print
 /// Export-OfficeDocumentImage -Path .\Report.pdf -OutputDirectory .\Print -Options $options</code>
 ///   <para>Uses the print settings: 150 DPI, only annotations marked for printing, and the document's printing permission.</para>

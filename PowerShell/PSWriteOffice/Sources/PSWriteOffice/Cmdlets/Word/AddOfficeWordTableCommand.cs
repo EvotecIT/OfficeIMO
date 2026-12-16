@@ -14,13 +14,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Transforms objects into an OfficeIMO table, applies styles/layout, and runs nested DSL customizations.</para>
 /// <example>
 ///   <summary>Create a styled grid.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordTable -InputObject $Data -Style 'GridTable1LightAccent1' { WordTableCondition -FilterScript { $_.Total -gt 1000 } }</code>
 ///   <para>Writes a grid table and highlights rows exceeding $1,000.</para>
 /// </example>
 /// <example>
 ///   <summary>Add a table to a live document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordTable -Document $document -InputObject $rows -Style GridTable4Accent1 -Layout AutoFitToWindow</code>
 ///   <para>Writes PowerShell objects as a table without requiring an active DSL scope.</para>
 /// </example>

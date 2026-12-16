@@ -32,7 +32,7 @@ MarkdownList { MarkdownListItem { MarkdownText 'Review' -Bold } }
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeMarkdown -Path .\Docs\Architecture.md {
+New-OfficeMarkdown -Path .\Docs\Architecture.md {
     MarkdownHeading 'Components'
     MarkdownList {
         MarkdownListItem {

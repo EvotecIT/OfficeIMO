@@ -21,7 +21,7 @@ Adds a named location to a coverage slide.
 
 ### EXAMPLE 1
 ```powershell
-PS> PowerPointSlide -Title 'Regional coverage' {
+PowerPointSlide -Title 'Regional coverage' {
     PowerPointLocation 'Dublin' -MapLeft 0.45 -MapTop 0.3 -Detail 'Primary operations'
 }
 ```
@@ -30,7 +30,7 @@ Adds a location, which gives the slide the Coverage layout; the map position is 
 
 ### EXAMPLE 2
 ```powershell
-PS> $sites = Import-OfficeExcel -Path .\Inventory\Sites.xlsx -Sheet 'Data centers'
+$sites = Import-OfficeExcel -Path .\Inventory\Sites.xlsx -Sheet 'Data centers'
 New-OfficePowerPoint -Path .\Inventory\Coverage.pptx {
     PowerPointSlide -Title 'Where we run' -Subtitle 'Data centers and roles'
     PowerPointSlide -Title 'Data centers' {

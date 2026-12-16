@@ -38,7 +38,7 @@ its type, index and geometry. Use a New-OfficePowerPoint or Open-OfficePowerPoin
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePowerPointShape -Document $ppt -Text 'Draft' -Kind TextBox |
+Get-OfficePowerPointShape -Document $ppt -Text 'Draft' -Kind TextBox |
                 Set-OfficePowerPointShapeText -Text 'Ready'
 ```
 
@@ -46,7 +46,7 @@ Accepts shape metadata returned by Get-OfficePowerPointShape.
 
 ### EXAMPLE 2
 ```powershell
-PS> $ppt = Open-OfficePowerPoint -Path .\Release.pptx
+$ppt = Open-OfficePowerPoint -Path .\Release.pptx
 Get-OfficePowerPointShape -Document $ppt -Text 'Status marker' -Kind TextBox |
     Set-OfficePowerPointShapeText -Text 'Status marker: Ready for launch'
 Save-OfficePowerPoint -Document $ppt
@@ -57,14 +57,14 @@ Searches the existing deck, edits the matched text box, and saves the presentati
 
 ### EXAMPLE 3
 ```powershell
-PS> Set-OfficePowerPointShapeText -Type Title 'Quarterly review'
+Set-OfficePowerPointShapeText -Type Title -Text 'Quarterly review'
 ```
 
 
 ### EXAMPLE 4
 ```powershell
-PS> Open-OfficePowerPoint -Path ./Review.pptx {
-    Set-OfficePowerPointShapeText -Slide 2 -Type Body {
+Open-OfficePowerPoint -Path ./Review.pptx {
+    Set-OfficePowerPointShapeText -Slide 2 -Type Body -Content {
         PowerPointParagraph { PowerPointText 'Status: ' -Bold; PowerPointText 'Healthy' }
         PowerPointParagraph 'All regions are operational.'
     }

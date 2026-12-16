@@ -15,7 +15,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// }</code></example>
 /// <example>
 ///   <summary>Explain a decision in short paragraphs.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePowerPoint -Path .\Reports\CRM-Decision.pptx {
 ///     PowerPointSlide -Title 'CRM replacement' -Subtitle 'Decision paper'
 ///     PowerPointSlide -Title 'Recommendation' {

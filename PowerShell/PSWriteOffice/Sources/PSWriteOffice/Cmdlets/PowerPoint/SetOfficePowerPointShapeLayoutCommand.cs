@@ -10,14 +10,12 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Aligns, distributes, or arranges PowerPoint shapes using OfficeIMO layout helpers.</summary>
 /// <example>
 ///   <summary>Align found shapes.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePowerPointShape -Slide $slide -Name 'Kpi.*' |
 ///     Set-OfficePowerPointShapeLayout -Alignment Top</code>
 ///   <para>Uses OfficeIMO.PowerPoint to align all matching shapes to the top edge of their selection bounds.</para>
 /// </example>
 /// <example>
 ///   <summary>Space shapes evenly across the slide.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$deck = Open-OfficePowerPoint -Path .\Reports\Status-Board.pptx
 /// Get-OfficePowerPointShape -Document $deck -Slide 1 -Kind AutoShape |
 ///     Set-OfficePowerPointShapeLayout -Distribute Horizontal -CrossAxisAlignment Middle -ToSlide -Margin 2cm

@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown horizontal rule.</summary>
 /// <example>
 ///   <summary>Separate summary and appendix sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Summary'
 ///     Add-OfficeMarkdownParagraph -Text 'Key decisions and status.'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Divide a per-server report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$servers = Import-OfficeCsv -Path .\Data\Servers.csv
 /// New-OfficeMarkdown -Path .\Reports\Servers.md {
 ///     MarkdownHeading 'Server inventory'

@@ -21,14 +21,14 @@ Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeWordPdfOptions -Title 'Service report' -Author 'Evotec' -IncludePageNumbers -AllowSystemFontEmbedding
+$options = New-OfficeWordPdfOptions -Title 'Service report' -Author 'Evotec' -IncludePageNumbers -AllowSystemFontEmbedding
 Convert-OfficeDocument -Path .\Report.docx -To Pdf -OutputPath .\Report.pdf -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeWordPdfOptions -PageSize A4 -Author 'Contoso IT' -Subject 'Q3 2026 reporting' -IncludePageNumbers
+$options = New-OfficeWordPdfOptions -PageSize A4 -Author 'Contoso IT' -Subject 'Q3 2026 reporting' -IncludePageNumbers
 Get-ChildItem -Path .\Reports\Q3 -Filter *.docx |
     Convert-OfficeDocument -To Pdf -OutputDirectory .\Pdf\Q3 -Options $options
 ```

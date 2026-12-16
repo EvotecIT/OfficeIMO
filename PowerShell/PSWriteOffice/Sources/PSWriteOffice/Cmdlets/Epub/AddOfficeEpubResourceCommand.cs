@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// </example>
 /// <example>
 ///   <summary>Ship a stylesheet and a font.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeEpub -Path .\Out\Brand-Guide.epub -Title 'Brand guide' {
 ///     EpubResource -Path .\Book\styles\book.css -Id css -MediaType text/css -ContainerPath 'Styles/book.css'
 ///     EpubResource -Path .\Book\fonts\Inter.woff2 -Id inter -MediaType font/woff2 -ContainerPath 'Fonts/Inter.woff2'

@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Gets simple AcroForm fields from a PDF.</summary>
 /// <example>
 ///   <summary>Inspect fields before filling a form.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficePdfFormField -Path .\Examples\Documents\Request.pdf |
 ///     Select-Object Name, FieldType, Value
 /// Set-OfficePdfFormField -Path .\Examples\Documents\Request.pdf -OutputPath .\Examples\Documents\Request-Filled.pdf -Value @{ Requester = 'Ada Lovelace' }</code>
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Collect answers from submitted forms.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
 ///     $fields = @{}
 ///     Get-OfficePdfFormField -LiteralPath $_.FullName | ForEach-Object { $fields[$_.Name] = $_.Value }

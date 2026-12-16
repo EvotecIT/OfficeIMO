@@ -16,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Fill a template and save it under a new name.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$deck = Open-OfficePowerPoint -Path .\Templates\Monthly-Ops.pptx
 /// Update-OfficePowerPointText -Document $deck -Pattern '{{Month}}' -Replacement (Get-Date -Format 'MMMM yyyy') -SimpleMatch
 /// Save-OfficePowerPoint -Document $deck -Path .\Reports\Ops-October.pptx -Show

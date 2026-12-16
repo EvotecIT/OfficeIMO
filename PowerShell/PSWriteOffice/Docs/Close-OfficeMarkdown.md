@@ -27,7 +27,7 @@ $document | Close-OfficeMarkdown
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeMarkdown -Path .\Docs\Runbook.md
+$doc = Open-OfficeMarkdown -Path .\Docs\Runbook.md
 Get-OfficeMarkdownHeading -Document $doc -MaxLevel 2 | Select-Object Level, Text
 Close-OfficeMarkdown -Document $doc
 ```

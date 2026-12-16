@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Html;
 /// <summary>Creates HTML load options: the parsing profile, input trust, base URI and what the loaded document keeps.</summary>
 /// <example>
 ///   <summary>Resolve relative resources from a trusted report directory.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeHtmlLoadOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
 /// Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Convert saved web pages to Word.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$html = New-OfficeHtmlLoadOptions -Profile Document -BaseUri 'https://intranet.example.com/policies/' -Trust Untrusted
 /// Get-ChildItem -Path .\SavedPages -Filter *.html | Convert-OfficeDocument -To Word -OutputDirectory .\Policies -Options $html</code>
 ///   <para>Uses the document profile and resolves relative links against the original site.</para>

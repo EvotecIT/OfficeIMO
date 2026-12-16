@@ -11,13 +11,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Evaluates each data row via <c>-FilterScript</c> (<c>$_</c> holds the original object) and optionally changes the table style or row shading.</para>
 /// <example>
 ///   <summary>Shade rows above threshold.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordTableCondition -FilterScript { $_.Qty -gt 10 } -BackgroundColor '#fff4d6'</code>
 ///   <para>Applies a light highlight when the quantity column exceeds 10.</para>
 /// </example>
 /// <example>
 ///   <summary>Grade sales by target.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$sales = @(
 ///     [pscustomobject]@{ Region = 'North'; Target = 120000; Actual = 131500 }
 ///     [pscustomobject]@{ Region = 'South'; Target = 95000; Actual = 94100 }

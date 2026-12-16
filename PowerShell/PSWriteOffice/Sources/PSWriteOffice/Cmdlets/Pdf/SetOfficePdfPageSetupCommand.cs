@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Sets physical dimensions, orientation and margins in the enclosing PDF composition.</summary>
 /// <example>
 ///   <summary>Use A4 with wider margins.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\A4.pdf {
 ///     Set-OfficePdfPageSetup -PageSize A4 -Margin 2.5cm
 ///     PdfParagraph 'A4 page with 2.5 cm margins.'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Print a wide table in landscape.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$servers = Import-Csv -Path .\Data\Servers.csv
 /// New-OfficePdf -Path .\Reports\Server-Inventory.pdf {
 ///     Set-OfficePdfPageSetup -PageSize Letter -Orientation Landscape -Margin 0.5in -MarginLeft 1in

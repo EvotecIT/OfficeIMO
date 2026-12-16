@@ -21,7 +21,7 @@ Removes the table of contents from a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc | Remove-OfficeWordTableOfContents -PassThru |
     Save-OfficeWord -Path .\Report-NoToc.docx
 ```
@@ -30,7 +30,7 @@ Removes the TOC from an OfficeIMO document object and saves the changed document
 
 ### EXAMPLE 2
 ```powershell
-PS> Copy-Item -Path .\Guides\IT-Handbook.docx -Destination .\Wiki\IT-Handbook.docx
+Copy-Item -Path .\Guides\IT-Handbook.docx -Destination .\Wiki\IT-Handbook.docx
             $doc = Open-OfficeWord -Path .\Wiki\IT-Handbook.docx
             $doc | Remove-OfficeWordTableOfContents
             Save-OfficeWord -Document $doc

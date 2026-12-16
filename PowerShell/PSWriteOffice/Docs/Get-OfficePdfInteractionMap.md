@@ -31,21 +31,23 @@ Builds text-selection and interactive hit regions for one page.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficePdfInteractionMap -Path @('C:\Path')
+Get-OfficePdfInteractionMap -Path .\Report.pdf -Page 1
 ```
 
+Returns text-selection and link hit regions for page 1.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficePdfInteractionMap -Document 'Value'
+$pdf = Open-OfficePdf -Path .\Manuals\Installation-Guide.pdf
+$pageCount = (Get-OfficeDocumentInfo -Document $pdf).PageCount
+$maps = foreach ($page in 1..$pageCount) {
+    Get-OfficePdfInteractionMap -Document $pdf -Page $page
+}
+Close-OfficePdf -Document $pdf
+$maps | ConvertTo-Json -Depth 6 | Set-Content -Path .\Manuals\Installation-Guide.map.json
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficePdfInteractionMap -LiteralPath @('C:\Path')
-```
-
+Builds the hit regions for every page of a live document so a custom viewer can highlight links and form widgets.
 
 ## PARAMETERS
 

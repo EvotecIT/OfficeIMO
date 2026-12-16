@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Build phases with summary tasks.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$phases = [ordered]@{
 ///     Discovery = @{ 'Stakeholder interviews' = 4; 'Requirements sign-off' = 1 }
 ///     Delivery = @{ 'Build' = 15; 'User acceptance testing' = 5 }

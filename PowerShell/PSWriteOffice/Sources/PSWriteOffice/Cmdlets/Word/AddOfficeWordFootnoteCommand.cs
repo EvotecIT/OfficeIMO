@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a footnote reference to a Word paragraph.</summary>
 /// <example>
 ///   <summary>Add a footnote inside the Word DSL.</summary>
-///   <prefix>PS&gt; </prefix>
-///   <code>Add-OfficeWordParagraph -Text 'Service availability' { Add-OfficeWordFootnote -Text 'Measured from successful health probes.' }</code>
+///   <code>Add-OfficeWordParagraph -Content { WordText 'Service availability'; Add-OfficeWordFootnote -Text 'Measured from successful health probes.' }</code>
 ///   <para>Creates a footnote reference on the current paragraph.</para>
 /// </example>
 /// <example>
 ///   <summary>Cite sources in a quarterly summary.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Reports\Q3-Summary.docx {
 ///     WordHeading 'Q3 summary'
 ///     WordParagraph {

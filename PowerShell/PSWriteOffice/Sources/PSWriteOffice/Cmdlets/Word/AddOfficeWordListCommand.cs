@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Creates a temporary anchor paragraph, spawns an OfficeIMO list, and runs child <c>WordListItem</c> commands.</para>
 /// <example>
 ///   <summary>Numbered checklist.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordList -Style 'Numbered' { Add-OfficeWordListItem -Text 'Plan'; Add-OfficeWordListItem -Text 'Execute' }</code>
 ///   <para>Creates a numbered list with two steps.</para>
 /// </example>
 /// <example>
 ///   <summary>Write numbered steps from data.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$steps = Import-Csv -Path .\Data\Failover-Steps.csv
 ///
 /// New-OfficeWord -Path .\Runbooks\SQL-Failover.docx {

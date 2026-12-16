@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// </code></example>
 /// <example>
 ///   <summary>Save an explicit error stream.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$notebook = New-OfficeJupyter ./lab.ipynb
 /// try {
 ///     $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru

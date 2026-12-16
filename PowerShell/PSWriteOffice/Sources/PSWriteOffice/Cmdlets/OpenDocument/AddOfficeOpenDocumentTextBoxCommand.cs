@@ -9,12 +9,10 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <summary>Adds a positioned text box to an OpenDocument presentation slide.</summary>
 /// <example>
 ///   <summary>Place a text box using centimetre coordinates.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentTextBox -Text 'Approved' -Left 18cm -Top 12cm -Width 6cm -Height 2cm</code>
 /// </example>
 /// <example>
 ///   <summary>Lay out a title and a summary.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeOpenDocument -Path .\Decks\Results.odp {
 ///     OpenDocumentSlide 'Results' {
 ///         OpenDocumentTextBox 'Q3 results' -Left 2cm -Top 1.5cm -Width 22cm -Height 3cm -Name Title

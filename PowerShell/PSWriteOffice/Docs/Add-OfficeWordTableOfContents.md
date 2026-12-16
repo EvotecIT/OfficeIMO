@@ -21,7 +21,7 @@ Adds a table of contents to a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\ExecutiveReport.docx {
+New-OfficeWord -Path .\ExecutiveReport.docx {
     Add-OfficeWordTableOfContents -Style Template1
     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
     Add-OfficeWordParagraph -Text 'Summary text'
@@ -35,7 +35,7 @@ Creates a navigable report outline and marks the TOC for refresh when the docume
 
 ### EXAMPLE 2
 ```powershell
-PS> $chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
+$chapters = 'Accounts and access', 'Devices', 'Working remotely', 'Getting help'
 
 New-OfficeWord -Path .\Guides\IT-Handbook.docx {
     WordCoverPage -Template Element -Abstract 'Everything a new starter needs from IT.'

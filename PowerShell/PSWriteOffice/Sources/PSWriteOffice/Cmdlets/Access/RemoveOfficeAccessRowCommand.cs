@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Edit a loaded table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$table | Remove-OfficeAccessRow -Key 42 -PassThru</code>
 ///   <para>Removes a row identified by its integer primary key.</para>
 /// </example>

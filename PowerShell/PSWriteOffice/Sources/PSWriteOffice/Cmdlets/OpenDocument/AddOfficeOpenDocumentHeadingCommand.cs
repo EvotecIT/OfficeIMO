@@ -7,12 +7,10 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <summary>Adds a heading to an OpenDocument text document.</summary>
 /// <example>
 ///   <summary>Add a level-two heading inside an OpenDocument DSL.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeOpenDocumentHeading -Text 'Results' -Level 2</code>
 /// </example>
 /// <example>
 ///   <summary>Structure a report by department.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$departments = Import-OfficeCsv -Path .\Data\Departments.csv
 /// New-OfficeOpenDocument -Path .\Reports\Headcount.odt {
 ///     OpenDocumentHeading 'Headcount by department'

@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Jupyter;
 /// <example><summary>Close a notebook after saving it.</summary><code>$notebook | Close-OfficeJupyter</code></example>
 /// <example>
 ///   <summary>Release resources after inspection.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$notebook = Open-OfficeJupyter ./analysis.ipynb
 /// try {
 ///     $notebook | Get-OfficeJupyterCell -Kind Code

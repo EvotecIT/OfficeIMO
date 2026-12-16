@@ -5,6 +5,19 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets sections of a document.</summary>
+/// <example>
+///   <summary>Get the sections of a document</summary>
+///   <code>Get-OfficeWordSection -Path .\Reports\Infrastructure-Review.docx</code>
+///   <para>Returns every section with its page layout.</para>
+/// </example>
+/// <example>
+///   <summary>Apply the house margins to every section</summary>
+///   <code>$doc = Open-OfficeWord -Path .\Reports\Infrastructure-Review.docx
+/// $doc | Get-OfficeWordSection | Set-OfficeWordPageSetup -Margin 2cm -PageSize A4
+/// Save-OfficeWord -Document $doc
+/// Close-OfficeWord -Document $doc</code>
+///   <para>Pipes each section of an opened document into Set-OfficeWordPageSetup and saves.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordSection", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordSection))]
 public sealed class GetOfficeWordSectionCommand : PSCmdlet {

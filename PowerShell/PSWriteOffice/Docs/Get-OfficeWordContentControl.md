@@ -31,21 +31,33 @@ Gets typed native content controls filtered by family, alias, tag, rendered text
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordContentControl -Alias @('Value')
+Get-OfficeWordContentControl -Path .\Forms\Access-Request.docx
 ```
 
+Returns every content control of any kind.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordContentControl -LiteralPath @('C:\Path')
+foreach ($file in Get-ChildItem -Path .\Forms\Returned -Filter *.docx) {
+                $controls = Get-OfficeWordContentControl -LiteralPath $file.FullName -Tag EmployeeName, System, Reason
+                [pscustomobject]@{
+                    File     = $file.Name
+                    Employee = ($controls | Where-Object Tag -eq 'EmployeeName').Text
+                    System   = ($controls | Where-Object Tag -eq 'System').Text
+                    Reason   = ($controls | Where-Object Tag -eq 'Reason').Text
+                }
+            }
 ```
 
+Reads the tagged answers from each returned access request into one object per form.
 
 ### EXAMPLE 3
 ```powershell
-Get-OfficeWordContentControl -Path @('C:\Path')
+Get-OfficeWordContentControl -Path .\Projects\Go-Live-Checklist.docx -State Unchecked |
+                Select-Object -Property Alias, Tag
 ```
 
+Uses -State to return only the check boxes that are still empty.
 
 ## PARAMETERS
 

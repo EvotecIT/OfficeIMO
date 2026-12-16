@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Update progress from a status sheet.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$status = Import-OfficeCsv -Path .\Data\Task-Status.csv
 /// $project = Open-OfficeProject -Path .\Plans\Website.mpp
 /// foreach ($row in $status) {

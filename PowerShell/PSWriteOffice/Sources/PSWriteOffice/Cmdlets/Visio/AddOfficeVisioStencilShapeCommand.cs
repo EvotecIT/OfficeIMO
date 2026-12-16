@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Adds a stencil shape to the current Visio page.</summary>
 /// <example>
 ///   <summary>Add built-in flowchart stencil shapes.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
 ///     Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
 ///     VisioStencilShape -Catalog Flow -Stencil process -Key intake -Text 'Intake' -Left 1in -Top 1in
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// </example>
 /// <example>
 ///   <summary>Draw a flowchart from registered stencils.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Diagrams\Ticket-Triage.vsdx -UseMastersByDefault {
 ///     Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
 ///     VisioStencilShape 'flow.start-end' -Key new -Text 'Ticket raised' -Left 0.5in -Top 2in

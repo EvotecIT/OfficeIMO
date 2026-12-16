@@ -21,7 +21,7 @@ Saves an OfficeIMO.Visio document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
+$diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
 $diagram | Save-OfficeVisio -Path .\ServiceMap-copy.vsdx -PassThru
 ```
 
@@ -29,7 +29,7 @@ Saves an existing OfficeIMO.Visio document to another .vsdx file.
 
 ### EXAMPLE 2
 ```powershell
-PS> $diagram = Open-OfficeVisio -Path .\Diagrams\Network.vsdx
+$diagram = Open-OfficeVisio -Path .\Diagrams\Network.vsdx
 Add-OfficeVisioPage -Document $diagram -Name 'Change 4711' {
     VisioTextBox 'Planned for 14 November' -Left 1in -Top 0.5in
 }

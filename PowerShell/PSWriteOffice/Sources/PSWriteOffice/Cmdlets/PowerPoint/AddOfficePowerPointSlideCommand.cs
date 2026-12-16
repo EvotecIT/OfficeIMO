@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Let the content choose each layout.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$incidents = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Incidents'
 /// New-OfficePowerPoint -Path .\Reports\Service-Review-October.pptx -Theme Modern {
 ///     PowerPointSlide -Title 'Service review' -Subtitle 'October 2026' -Eyebrow 'IT operations'

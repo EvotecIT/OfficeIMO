@@ -37,7 +37,7 @@ New-OfficePdf ./Report.pdf { Set-OfficePdfFooter { PdfText 'Internal' -Italic };
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Handbooks\Employee-Handbook.pdf {
+New-OfficePdf -Path .\Handbooks\Employee-Handbook.pdf {
     Set-OfficePdfFooter -Alignment Right {
         PdfText 'Employee handbook - '
         PdfPageNumber

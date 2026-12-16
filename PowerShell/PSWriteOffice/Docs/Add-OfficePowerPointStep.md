@@ -21,7 +21,7 @@ Adds a process step to the current designed slide.
 
 ### EXAMPLE 1
 ```powershell
-PS> PowerPointSlide -Title 'Operating rhythm' {
+PowerPointSlide -Title 'Operating rhythm' {
     PowerPointStep 'Collect' 'Gather health signals'
     PowerPointStep 'Review' 'Confirm decisions with owners'
     PowerPointStep 'Act' 'Track actions to closure'
@@ -32,7 +32,7 @@ Adds steps to a slide, which gives it the Process layout.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePowerPoint -Path .\Projects\Mail-Migration.pptx {
+New-OfficePowerPoint -Path .\Projects\Mail-Migration.pptx {
     PowerPointSlide -Title 'Mail migration' -Subtitle 'Plan for November'
     PowerPointSlide -Title 'Five-week plan' {
         PowerPointStep 'Pilot' 'IT and two volunteer teams' -Number 'Week 1'

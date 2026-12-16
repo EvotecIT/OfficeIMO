@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <para>Without a content block the new mailbox is returned. With one, the mailbox is available as $_ and is saved to Path when the block completes.</para>
 /// <example>
 ///   <summary>Collect saved messages into one mailbox.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeEmailMailbox -Path .\Archive.mbox {
 ///     $mailbox = $_
 ///     Get-ChildItem .\Messages -Filter *.eml | ForEach-Object {
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// </example>
 /// <example>
 ///   <summary>Start a mailbox in memory.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$mailbox = New-OfficeEmailMailbox
 /// try { $mailbox | Save-OfficeEmailMailbox -Path ./Archive.mbox }
 /// finally { $mailbox | Close-OfficeEmailMailbox }</code>

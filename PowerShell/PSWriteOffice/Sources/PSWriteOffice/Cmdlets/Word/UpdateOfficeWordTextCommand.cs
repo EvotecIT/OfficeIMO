@@ -12,13 +12,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// screen tips are updated when requested.</para>
 /// <example>
 ///   <summary>Replace text in an open document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch</code>
 ///   <para>Updates matching text in the loaded document and returns the number of replacements.</para>
 /// </example>
 /// <example>
 ///   <summary>Replace hyperlink targets in a file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Update-OfficeWordText -Path .\Report.docx -Pattern 'old\.example\.com' -Replacement 'new.example.com' -IncludeHyperlinkUri</code>
 ///   <para>Loads the document, updates matching hyperlink URLs, saves the file, and closes it.</para>
 /// </example>

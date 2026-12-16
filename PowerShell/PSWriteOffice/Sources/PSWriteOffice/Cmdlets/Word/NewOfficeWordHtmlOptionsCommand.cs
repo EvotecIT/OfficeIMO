@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// Convert-OfficeDocument -Path ./Guide.docx -To Html -OutputPath ./Guide.html -Options $options</code></example>
 /// <example>
 ///   <summary>Publish guides to the intranet.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordHtmlOptions -IncludeParagraphClasses -IncludeRunClasses -ImageExportMode Files
 /// Get-ChildItem -Path .\Guides -Filter *.docx |
 ///     Convert-OfficeDocument -To Html -OutputDirectory .\Site\Guides -Options $options</code>

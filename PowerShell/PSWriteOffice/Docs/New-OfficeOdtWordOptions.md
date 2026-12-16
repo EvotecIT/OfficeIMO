@@ -21,14 +21,14 @@ Creates ODT to Word conversion settings.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeOdtWordOptions -NoImages -NoHeadersAndFooters
+$options = New-OfficeOdtWordOptions -NoImages -NoHeadersAndFooters
 Convert-OfficeDocument -Path .\Report.odt -OutputPath .\Report.docx -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeOdtWordOptions -FailOnLoss
+$options = New-OfficeOdtWordOptions -FailOnLoss
 Get-ChildItem -Path .\Archive\2025 -Filter *.odt |
     Convert-OfficeDocument -To Docx -OutputDirectory .\Reports\2025 -Options $options
 ```

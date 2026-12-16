@@ -21,7 +21,7 @@ Adds a narrative card or logo tile to the current designed slide.
 
 ### EXAMPLE 1
 ```powershell
-PS> PowerPointSlide -Title 'Current signals' {
+PowerPointSlide -Title 'Current signals' {
     PowerPointCard 'Availability' -Text 'All regions healthy'
     PowerPointCard 'Capacity' -Text 'Storage at 71%'
     PowerPointCard 'Risk' -Text 'One vendor dependency on watch'
@@ -32,7 +32,7 @@ Adds cards to a slide, which gives it the Cards layout.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePowerPoint -Path .\Sales\Managed-Services.pptx -Theme Modern {
+New-OfficePowerPoint -Path .\Sales\Managed-Services.pptx -Theme Modern {
     PowerPointSlide -Title 'Managed services' -Subtitle 'What we run for you'
     PowerPointSlide -Title 'Capabilities' {
         PowerPointCard 'Identity' -Text 'Directory and access management' -Items 'Single sign-on', 'MFA', 'Access reviews'

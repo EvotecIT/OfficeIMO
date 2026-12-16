@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Removes the table of contents from a Word document.</summary>
 /// <example>
 ///   <summary>Remove a table of contents from an opened document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc | Remove-OfficeWordTableOfContents -PassThru |
 ///     Save-OfficeWord -Path .\Report-NoToc.docx</code>
@@ -15,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Strip the contents before publishing to the wiki.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Copy-Item -Path .\Guides\IT-Handbook.docx -Destination .\Wiki\IT-Handbook.docx
 /// $doc = Open-OfficeWord -Path .\Wiki\IT-Handbook.docx
 /// $doc | Remove-OfficeWordTableOfContents

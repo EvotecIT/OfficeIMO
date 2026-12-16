@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Thin wrapper over OfficeIMO.Word paragraph tab stops.</para>
 /// <example>
 ///   <summary>Add a decimal tab stop.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordTabStop -Position 3in -Alignment Decimal -Leader Dot }</code>
 ///   <para>Adds a decimal tab stop at three inches.</para>
 /// </example>
 /// <example>
 ///   <summary>Build a dotted-leader agenda.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$agenda = @(
 ///     [pscustomobject]@{ Session = 'Welcome and goals'; Time = '09:00' }
 ///     [pscustomobject]@{ Session = 'Platform roadmap'; Time = '09:30' }

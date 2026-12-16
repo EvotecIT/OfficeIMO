@@ -47,7 +47,7 @@ Set-OfficePdfFormField -Path .\Forms\Access-Request.pdf -OutputPath .\Forms\Acce
 
 ### EXAMPLE 2
 ```powershell
-PS> Import-Csv -Path .\HR\New-Hires.csv | ForEach-Object {
+Import-Csv -Path .\HR\New-Hires.csv | ForEach-Object {
                 $values = @{
                     FullName   = $_.Name
                     Department = $_.Department

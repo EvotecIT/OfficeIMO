@@ -31,7 +31,7 @@ Adds a visually separated panel paragraph to a PDF document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfPanel.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfPanel.pdf {
     Add-OfficePdfHeading -Text 'Executive summary'
     Add-OfficePdfPanel -Text 'No critical incidents were detected in the current reporting window.' -Alignment Center
 }
@@ -41,7 +41,7 @@ Adds a highlighted panel paragraph to the generated PDF.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Reports\Mail-Migration-Decision.pdf {
+New-OfficePdf -Path .\Reports\Mail-Migration-Decision.pdf {
     PdfHeading 'Mail migration'
     PdfPanel {
         PdfText 'Decision: ' -Bold

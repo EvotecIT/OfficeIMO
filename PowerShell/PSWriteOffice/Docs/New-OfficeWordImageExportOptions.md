@@ -28,7 +28,7 @@ Export-OfficeDocumentImage -Path ./Report.docx -Page 1-2 -Dpi 144 -OutputDirecto
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeWordImageExportOptions -MaxOutputWidth 800 -RenderTimeoutSeconds 30
+$options = New-OfficeWordImageExportOptions -MaxOutputWidth 800 -RenderTimeoutSeconds 30
 Get-ChildItem -Path .\Library -Filter *.docx |
     Export-OfficeDocumentImage -Page 1 -OutputDirectory .\Library\Thumbnails -Options $options
 ```

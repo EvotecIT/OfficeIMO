@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Report unfinished tasks.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
 /// Get-OfficeProjectTask -Document $project |
 ///     Where-Object { $_.PercentComplete -lt 100 } |

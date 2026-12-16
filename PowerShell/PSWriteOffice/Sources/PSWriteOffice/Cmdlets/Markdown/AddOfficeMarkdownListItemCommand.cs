@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <code>MarkdownList { MarkdownListItem { MarkdownText 'Review' -Bold } }</code></example>
 /// <example>
 ///   <summary>Nest lists under styled items.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Docs\Architecture.md {
 ///     MarkdownHeading 'Components'
 ///     MarkdownList {

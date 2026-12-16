@@ -21,7 +21,7 @@ Adds a page to a Visio document and optionally executes nested DSL content.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\Workbook.vsdx {
+New-OfficeVisio -Path .\Workbook.vsdx {
     VisioPage -Name 'Architecture' -Width 11in -Height 8.5in {
         VisioShape -Key api -Text 'API' -Left 2in -Top 1in
     }
@@ -32,7 +32,7 @@ Adds a named page and executes the nested shape DSL inside that page scope.
 
 ### EXAMPLE 2
 ```powershell
-PS> $devices = Import-OfficeCsv -Path .\Data\Network-Devices.csv
+$devices = Import-OfficeCsv -Path .\Data\Network-Devices.csv
 New-OfficeVisio -Path .\Diagrams\Sites.vsdx -PageName 'Index' {
     VisioTextBox 'One page per site' -Left 1.25in -Top 0.5in -Width 6in
     foreach ($site in $devices | Group-Object Site) {

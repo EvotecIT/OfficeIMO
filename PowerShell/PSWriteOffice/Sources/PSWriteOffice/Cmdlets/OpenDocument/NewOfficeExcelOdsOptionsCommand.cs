@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <summary>Creates Excel to ODS conversion settings.</summary>
 /// <example>
 ///   <summary>Convert a bounded worksheet area with basic styles.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 /// Convert-OfficeDocument -Path .\Data.xlsx -OutputPath .\Data.ods -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Convert large workbooks within limits.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$ods = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 200000 -MaxColumns 200
 /// Convert-OfficeDocument -Path .\Archive\*.xlsx -To Ods -OutputDirectory .\Archive\Ods -Options $ods</code>
 ///   <para>Converts the archive folder to OpenDocument with row and column limits that protect the run from oversized files.</para>

@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Save a legacy .mdb copy.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Save-OfficeAccess -Document $database -Path .\Export\Contacts.mdb -AllowLoss -PassThru</code>
 ///   <para>Writes the same model as an Access 2003 database for an older line-of-business tool.</para>
 /// </example>

@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Reads an EML, EMLX, MSG, OFT or TNEF message, or edits it in a content block that saves it back.</summary>
 /// <example>
 ///   <summary>Read a message without retaining attachment payloads and keep the read diagnostics.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$message = Open-OfficeEmail -Path .\Message.msg -LoadOptions @{ IncludeAttachmentContent = $false; MaxAttachmentBytes = 25MB } -ReportVariable report
 /// $report.Diagnostics</code>
 /// </example>
 /// <example>
 ///   <summary>Change a message and save it when the block completes.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeEmail -Path .\Notice.eml { $_.Subject = 'Maintenance moved to Saturday' }</code>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeEmail", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]

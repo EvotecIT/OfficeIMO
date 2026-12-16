@@ -5,6 +5,18 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets endnotes of a document or section.</summary>
+/// <example>
+///   <summary>List endnotes</summary>
+///   <code>Get-OfficeWordEndnote -Path .\Policies\Remote-Access.docx</code>
+///   <para>Returns the endnotes of the document.</para>
+/// </example>
+/// <example>
+///   <summary>Review policy references</summary>
+///   <code>Get-ChildItem -Path .\Policies -Filter *.docx |
+///     Get-OfficeWordEndnote |
+///     Select-Object -Property ReferenceId, Text</code>
+///   <para>Lists the endnote text of every policy in a folder to check the cited standards.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordEndnote", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordNoteInfo))]
 public sealed class GetOfficeWordEndnoteCommand : PSCmdlet {

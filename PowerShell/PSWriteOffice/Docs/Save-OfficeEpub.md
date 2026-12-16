@@ -30,7 +30,7 @@ $book | Save-OfficeEpub -ReportVariable report
 
 ### EXAMPLE 2
 ```powershell
-PS> $book = Open-OfficeEpub -Path .\Library\Policies.epub
+$book = Open-OfficeEpub -Path .\Library\Policies.epub
 Set-OfficeEpubDocumentProperty -Document $book -Title 'Policies 2026'
 Save-OfficeEpub -Document $book -Path .\Library\Policies-2026.epub -RemoveInvalidatedSignatures -PassThru
 ```

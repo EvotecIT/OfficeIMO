@@ -26,7 +26,7 @@ Adds a horizontal rule divider to a generated PDF document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfDivider.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfDivider.pdf {
   Add-OfficePdfHeading -Text 'Executive summary'
   Add-OfficePdfParagraph -Text 'The service is healthy.'
   Add-OfficePdfHorizontalRule -StrokeColor '#CBD5E1' -StrokeWidth 0.75 -SpacingBefore 10 -SpacingAfter 10
@@ -38,7 +38,7 @@ Adds a visual divider between generated PDF sections.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Reports\Change-Approval.pdf {
+New-OfficePdf -Path .\Reports\Change-Approval.pdf {
     PdfHeading 'Change approval'
     PdfParagraph 'The change board approved CHG0042 for the 8 November window.'
     PdfHorizontalRule -StrokeWidth 1.5pt -StrokeColor Accent1 -SpacingBefore 24pt -SpacingAfter 6pt

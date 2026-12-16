@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Edit a loaded table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$table | Set-OfficeAccessRow -Key 42 -InputObject @{ DisplayName = 'Anna' } -PassThru</code>
 ///   <para>Updates selected fields on a row identified by its integer primary key.</para>
 /// </example>

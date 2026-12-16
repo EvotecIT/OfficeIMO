@@ -21,14 +21,14 @@ Creates discoverable layout, resource-limit, and rendering settings for HTML ima
 
 ### EXAMPLE 1
 ```powershell
-PS> $render = New-OfficeHtmlRenderOptions -ViewportWidth 1280 -ViewportHeight 720 -MaxPageCount 10
+$render = New-OfficeHtmlRenderOptions -ViewportWidth 1280 -ViewportHeight 720 -MaxPageCount 10
 Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $render
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -ResourceTimeoutSeconds 10
+$render = New-OfficeHtmlRenderOptions -Mode Continuous -ViewportWidth 1440px -ResourceTimeoutSeconds 10
 Export-OfficeDocumentImage -Path .\Exports\status.html -Format Png -Dpi 192 -BackgroundColor White -OutputPath .\Reports\status.png -Options $render
 ```
 

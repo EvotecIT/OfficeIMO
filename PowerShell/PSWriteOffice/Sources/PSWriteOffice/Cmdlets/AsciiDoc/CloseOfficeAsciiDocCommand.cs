@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// $document | Close-OfficeAsciiDoc</code></example>
 /// <example>
 ///   <summary>Close the selected document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Close-OfficeAsciiDoc -Document $document</code>
 ///   <para>Closes the object returned by Open-OfficeAsciiDoc.</para>
 /// </example>

@@ -30,7 +30,7 @@ New-OfficePowerPoint -Path .\Review.pptx {
 
 ### EXAMPLE 2
 ```powershell
-PS> $incidents = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Incidents'
+$incidents = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Incidents'
 New-OfficePowerPoint -Path .\Reports\Service-Review-October.pptx -Theme Modern {
     PowerPointSlide -Title 'Service review' -Subtitle 'October 2026' -Eyebrow 'IT operations'
     PowerPointSlide -Title 'Health'

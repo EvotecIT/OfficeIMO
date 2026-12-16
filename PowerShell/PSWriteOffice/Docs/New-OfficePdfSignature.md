@@ -36,21 +36,28 @@ Confirmation precedes loading, native mutation and output creation. This command
 
 ### EXAMPLE 1
 ```powershell
-New-OfficePdfSignature -Path @('C:\Path') -OutputPath 'C:\Path'
+New-OfficePdfSignature -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Contoso-Prepared.pdf -FieldName 'Approval'
 ```
 
+Writes a copy with an empty signature field and reserved space for an external signer.
 
 ### EXAMPLE 2
 ```powershell
-New-OfficePdfSignature -OutputPath 'C:\Path' -LiteralPath @('C:\Path')
+$params = @{
+    Path       = '.\Contracts\MSA-Contoso.pdf'
+    OutputPath = '.\Contracts\MSA-Contoso-Prepared.pdf'
+    FieldName  = 'CfoApproval'
+    SubFilter  = 'CadesDetached'
+    Name       = 'Jordan Smith'
+    Reason     = 'Approved for signature'
+    Location   = 'Warsaw'
+    PassThru   = $true
+}
+$preparation = New-OfficePdfSignature @params
+$preparation.ComputeSha256Digest()
 ```
 
-
-### EXAMPLE 3
-```powershell
-New-OfficePdfSignature -OutputDirectory 'Value' -LiteralPath @('C:\Path')
-```
-
+Prepares a CAdES signature with signer details and returns the preparation whose byte range and digest go to the HSM or signing service.
 
 ## PARAMETERS
 

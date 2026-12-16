@@ -44,7 +44,7 @@ Close-OfficePowerPoint -Document $deck
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-ChildItem -Path .\Decks -Filter *.pptx | ForEach-Object {
+Get-ChildItem -Path .\Decks -Filter *.pptx | ForEach-Object {
                 Open-OfficePowerPoint -LiteralPath $_.FullName {
                     Update-OfficePowerPointText -Pattern 'FY2025' -Replacement 'FY2026' -SimpleMatch -IncludeNotes
                 }

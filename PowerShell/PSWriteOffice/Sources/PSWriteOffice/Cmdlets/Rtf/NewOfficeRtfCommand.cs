@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <example><summary>Use the native OfficeRtf command.</summary><code>New-OfficeRtf -Path .\Note.rtf -Text 'Server maintenance starts at 22:00.'</code></example>
 /// <example>
 ///   <summary>Write styled paragraphs.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeRtf -Path .\Notes\Change-Notice.rtf -Content {
 ///     RtfParagraph 'Change notice' -Bold -Alignment Center
 ///     RtfParagraph 'The file servers restart on Saturday at 22:00.'

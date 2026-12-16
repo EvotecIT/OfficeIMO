@@ -27,7 +27,7 @@ $notebook | Close-OfficeJupyter
 
 ### EXAMPLE 2
 ```powershell
-PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+$notebook = Open-OfficeJupyter ./analysis.ipynb
 try {
     $notebook | Get-OfficeJupyterCell -Kind Code
 } finally {

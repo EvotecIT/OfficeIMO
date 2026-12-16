@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Adds a page to a Visio document and optionally executes nested DSL content.</summary>
 /// <example>
 ///   <summary>Add a second diagram page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeVisio -Path .\Workbook.vsdx {
 ///     VisioPage -Name 'Architecture' -Width 11in -Height 8.5in {
 ///         VisioShape -Key api -Text 'API' -Left 2in -Top 1in
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// </example>
 /// <example>
 ///   <summary>Draw one page per site.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$devices = Import-OfficeCsv -Path .\Data\Network-Devices.csv
 /// New-OfficeVisio -Path .\Diagrams\Sites.vsdx -PageName 'Index' {
 ///     VisioTextBox 'One page per site' -Left 1.25in -Top 0.5in -Width 6in

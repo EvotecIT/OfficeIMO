@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a date picker content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a date picker with today's date.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordDatePicker -Date (Get-Date) -Alias 'DueDate' }</code>
 ///   <para>Creates a date picker control with an initial value.</para>
 /// </example>
 /// <example>
 ///   <summary>Ask for a start date.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Forms\Onboarding.docx {
 ///     WordHeading 'New starter'
 ///     WordParagraph {

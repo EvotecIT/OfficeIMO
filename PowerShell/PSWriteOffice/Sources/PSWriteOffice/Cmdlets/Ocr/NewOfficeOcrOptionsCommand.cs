@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Ocr;
 /// Read-OfficeDocument ./scan.png -As Text -OcrOptions $ocr</code></example>
 /// <example>
 ///   <summary>Convert scanned forms with a local Tesseract.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$ocr = New-OfficeOcrOptions -TesseractPath /opt/homebrew/bin/tesseract -Language English, Polish -Dpi 300 -NoLanguageDownload
 /// Convert-OfficeDocument -Path .\Scans\Forms -Extension .png, .jpg, .tif -To Word -OutputDirectory .\Scans\Word -OcrOptions $ocr</code>
 ///   <para>Uses an installed Tesseract with English and Polish trained data, without downloading languages, to turn a folder of scans into Word documents.</para>

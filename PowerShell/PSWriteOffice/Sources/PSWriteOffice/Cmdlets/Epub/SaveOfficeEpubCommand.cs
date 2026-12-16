@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// $report.Diagnostics</code></example>
 /// <example>
 ///   <summary>Save an edited, signed book.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$book = Open-OfficeEpub -Path .\Library\Policies.epub
 /// Set-OfficeEpubDocumentProperty -Document $book -Title 'Policies 2026'
 /// Save-OfficeEpub -Document $book -Path .\Library\Policies-2026.epub -RemoveInvalidatedSignatures -PassThru</code>

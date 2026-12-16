@@ -22,7 +22,7 @@ They are rendered behind generated content and should usually use restrained opa
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Report.pdf {
+New-OfficePdf -Path .\Report.pdf {
   PdfBackgroundShape -Shape TopBand -Height 86 -FillColor '#DBEAFE' -FillOpacity 0.75
   PdfBackgroundShape -Shape Ellipse -Left 420 -Bottom 650 -Width 96 -Height 72 -FillColor '#99F6E4' -FillOpacity 0.35
   PdfHeading 'Styled report'
@@ -33,7 +33,7 @@ Creates a polished generated page background without hand-drawing PDF primitives
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Reports\Customer-Survey.pdf {
+New-OfficePdf -Path .\Reports\Customer-Survey.pdf {
     PdfBackgroundShape TopBand -Height 3cm -FillColor '#DBEAFE' -FillOpacity 0.75
     PdfBackgroundShape Ellipse -Left 15cm -Bottom 23cm -Width 3.5cm -Height 2.5cm -FillColor '#99F6E4' -FillOpacity 0.35
     PdfHeading 'Customer survey 2026'

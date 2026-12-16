@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.OneNote;
 /// $section | Close-OfficeOneNote</code></example>
 /// <example>
 ///   <summary>Close the selected section.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Close-OfficeOneNote -Section $section</code>
 ///   <para>Closes the object returned by Open-OfficeOneNote.</para>
 /// </example>

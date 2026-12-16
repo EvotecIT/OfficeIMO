@@ -62,7 +62,6 @@ public abstract class OfficeArchiveEditCommand : OfficeCmdlet {
 /// Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</code></example>
 /// <example>
 ///   <summary>Add a file as a member.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png</code>
 ///   <para>Take the member's content from a file.</para>
 /// </example>
@@ -111,7 +110,6 @@ public sealed class SetOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
 /// <code>Remove-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'drafts/old.md','notes.txt'</code></example>
 /// <example>
 ///   <summary>Preview a removal.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Remove-OfficeArchiveEntry -LiteralPath ./site.tar -Entry 'notes.txt' -WhatIf</code>
 ///   <para>Show what would change without writing the archive.</para>
 /// </example>
@@ -138,7 +136,6 @@ public sealed class RemoveOfficeArchiveEntryCommand : OfficeArchiveEditCommand {
 /// <code>Rename-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'readme.txt' -NewName 'README.md'</code></example>
 /// <example>
 ///   <summary>Move a member to a folder.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Rename-OfficeArchiveEntry -LiteralPath ./site.7z -Entry 'logo.png' -NewName 'images/logo.png'</code>
 ///   <para>Renaming can change the member's folder.</para>
 /// </example>

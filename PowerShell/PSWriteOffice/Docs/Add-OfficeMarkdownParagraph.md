@@ -36,7 +36,7 @@ Adds a Markdown paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Operational Report'
     Add-OfficeMarkdownParagraph -Text 'This report is generated automatically from validated source data.'
     Add-OfficeMarkdownParagraph -Text 'Use the linked artifacts for workbook, PDF, and presentation proof.'
@@ -47,7 +47,7 @@ Appends paragraph text to the current Markdown document.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeMarkdown -Path .\Reports\Backup-Status.md {
+New-OfficeMarkdown -Path .\Reports\Backup-Status.md {
     MarkdownHeading 'Backup status'
     MarkdownParagraph {
         MarkdownText 'Overall: ' -Bold

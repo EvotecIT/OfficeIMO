@@ -43,7 +43,7 @@ Each run is the part of a paragraph that shares one formatting; use $paragraph.G
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-OfficeWordParagraph -Path .\Proposals\Managed-Backup.docx -Pattern '\b(TBD|TODO|XXX)\b' |
+Get-OfficeWordParagraph -Path .\Proposals\Managed-Backup.docx -Pattern '\b(TBD|TODO|XXX)\b' |
                 Select-Object -Property Text
 ```
 

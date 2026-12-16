@@ -36,7 +36,7 @@ PowerPointSlide -Title 'Service review' {
 
 ### EXAMPLE 2
 ```powershell
-PS> $trend = Import-OfficeExcel -Path .\Reports\FY2026-Monthly.xlsx -Sheet 'Summary'
+$trend = Import-OfficeExcel -Path .\Reports\FY2026-Monthly.xlsx -Sheet 'Summary'
 New-OfficePowerPoint -Path .\Reports\Revenue-Trend.pptx {
     PowerPointSlide -Title 'Revenue trend' {
         PowerPointChart -InputObject $trend -Category Month -Value Revenue -Type Line

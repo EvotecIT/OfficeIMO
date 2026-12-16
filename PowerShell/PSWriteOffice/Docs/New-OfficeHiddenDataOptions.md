@@ -24,21 +24,21 @@ attachments and bookmarks change what readers see or what the file discloses, so
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeHiddenDataOptions -Kind Default, Provenance -TrackedChanges AcceptAll
+$options = New-OfficeHiddenDataOptions -Kind Default, Provenance -TrackedChanges AcceptAll
 Remove-OfficeHiddenData -Path .\Proposal.docx -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeHiddenDataOptions -Kind Default, Provenance -KeepProvenance C2pa, External
+$options = New-OfficeHiddenDataOptions -Kind Default, Provenance -KeepProvenance C2pa, External
 Remove-OfficeHiddenData -Path .\Poster.pdf -Options $options
 ```
 
 
 ### EXAMPLE 3
 ```powershell
-PS> Remove-OfficeHiddenData -Path .\Budget.xlsx -Options (New-OfficeHiddenDataOptions -Kind All)
+Remove-OfficeHiddenData -Path .\Budget.xlsx -Options (New-OfficeHiddenDataOptions -Kind All)
 ```
 
 

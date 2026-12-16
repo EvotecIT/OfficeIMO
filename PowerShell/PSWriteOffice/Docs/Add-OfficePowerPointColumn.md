@@ -21,7 +21,7 @@ Groups typed content into one column of a designed slide.
 
 ### EXAMPLE 1
 ```powershell
-PS> PowerPointSlide -Title 'Build or buy' {
+PowerPointSlide -Title 'Build or buy' {
     PowerPointColumn -Title 'Build' {
         PowerPointList 'Full control', 'Six months to first release'
     }
@@ -35,7 +35,7 @@ Groups content into two titled columns, which gives the Comparison layout.
 
 ### EXAMPLE 2
 ```powershell
-PS> $before = Import-OfficeExcel -Path .\Projects\Northwind-Costs.xlsx -Sheet 'On-premises'
+$before = Import-OfficeExcel -Path .\Projects\Northwind-Costs.xlsx -Sheet 'On-premises'
 $after = Import-OfficeExcel -Path .\Projects\Northwind-Costs.xlsx -Sheet 'Hosted'
 New-OfficePowerPoint -Path .\Projects\Northwind-Costs.pptx {
     PowerPointSlide -Title 'Running costs' -Subtitle 'Before and after the migration'

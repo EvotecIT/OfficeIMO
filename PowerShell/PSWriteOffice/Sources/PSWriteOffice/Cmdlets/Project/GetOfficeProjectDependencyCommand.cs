@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Count links per dependency type.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Release.mpp -ReadOnly
 /// Get-OfficeProjectDependency -Document $project | Group-Object Type | Select-Object Name, Count</code>
 ///   <para>Summarises how the plan's tasks are linked.</para>

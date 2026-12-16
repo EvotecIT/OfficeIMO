@@ -11,12 +11,10 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// A file given by -Path is edited in place and keeps the RTF it does not change, including content the document model does not represent.</para>
 /// <example>
 ///   <summary>Replace a word in an RTF file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Update-OfficeRtfText -Path .\Status.rtf -Pattern Draft -Replacement Final -SimpleMatch</code>
 /// </example>
 /// <example>
 ///   <summary>Reformat ticket numbers in a document that is being edited.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeRtf -Path .\Notes.rtf {
 ///     Update-OfficeRtfText -Pattern 'TICKET-(\d+)' -Replacement '#$1' -CaseSensitive
 /// }</code>

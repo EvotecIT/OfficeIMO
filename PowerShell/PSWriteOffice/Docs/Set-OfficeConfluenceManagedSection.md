@@ -21,14 +21,14 @@ Safely replaces one marker-delimited section in a Confluence storage body.
 
 ### EXAMPLE 1
 ```powershell
-PS> $result = Set-OfficeConfluenceManagedSection -ExistingBody $storage -SectionId daily-report -Replacement $html -AppendIfMissing
+$result = Set-OfficeConfluenceManagedSection -ExistingBody $storage -SectionId daily-report -Replacement $html -AppendIfMissing
 ```
 
 Returns before/after hashes and the updated body without contacting Confluence.
 
 ### EXAMPLE 2
 ```powershell
-PS> $page = Get-OfficeConfluencePage -Session $session -PageId 12345 -BodyFormat Storage
+$page = Get-OfficeConfluencePage -Session $session -PageId 12345 -BodyFormat Storage
 $table = Get-Service | Where-Object Status -eq 'Stopped' | Select-Object Name, DisplayName | ConvertTo-Html -Fragment
 $section = Set-OfficeConfluenceManagedSection -ExistingBody $page.Body.Storage.Value -SectionId stopped-services -Replacement ($table -join '') -AppendIfMissing
 $update = @{

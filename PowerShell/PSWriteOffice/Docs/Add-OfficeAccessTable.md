@@ -27,7 +27,7 @@ $table = $database | Add-OfficeAccessTable -Name Contacts -PassThru
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeAccess -Path .\Data\Orders.accdb -Title 'Orders' {
+New-OfficeAccess -Path .\Data\Orders.accdb -Title 'Orders' {
     AccessTable Customers {
         AccessColumn CustomerId -Type AutoNumber
         AccessColumn Name -MaxLength 100

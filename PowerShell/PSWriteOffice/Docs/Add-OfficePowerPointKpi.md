@@ -26,15 +26,41 @@ Adds a metric to the current designed slide.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePowerPointKpi -Value 'Value' -Label 'Value'
+PowerPointSlide -Title 'Service health' {
+    PowerPointKpi '99.95%' 'Availability'
+    PowerPointKpi '182 ms' 'Median latency'
+}
 ```
 
+Adds metrics to a slide, which gives it the Kpi layout.
 
 ### EXAMPLE 2
 ```powershell
-Add-OfficePowerPointKpi -Value 'Value' -Label 'Value' -Delta 1
+$tickets = Import-Csv -Path .\Data\Tickets-October.csv
+$closed = @($tickets | Where-Object Status -eq 'Closed')
+$breached = @($tickets | Where-Object SlaBreached -eq 'True')
+New-OfficePowerPoint -Path .\Reports\Support-October.pptx {
+    PowerPointSlide -Title 'Support review' -Subtitle 'October 2026'
+    PowerPointSlide -Title 'October at a glance' {
+        PowerPointKpi $tickets.Count 'Tickets opened' -Change '+6% vs September' -Trend Up -GoodDirection Down
+        PowerPointKpi $closed.Count 'Tickets closed' -Change '+11%' -Trend Up
+        PowerPointKpi '4.6 / 5' 'Satisfaction' -Change '+0.1' -Trend Up
+        PowerPointKpi $breached.Count 'SLA breaches' -Change '+3' -Trend Up -GoodDirection Down
+    }
+}
 ```
 
+Calculates this month's support metrics from ticket data and shows them with changes, marking the worsening one with the warning color.
+
+### EXAMPLE 3
+```powershell
+PowerPointSlide -Title 'This week' {
+    PowerPointKpi '99.95%' 'Availability' -Delta 0.02 -DeltaUnit pt
+    PowerPointKpi '182 ms' 'Median response' -Delta -14 -DeltaUnit ms -GoodDirection Down
+}
+```
+
+Passes the numeric change; the change text and the arrow follow from it, and -GoodDirection decides the colour.
 
 ## PARAMETERS
 

@@ -27,7 +27,7 @@ Close-OfficeEpub -Document $book
 
 ### EXAMPLE 2
 ```powershell
-PS> $book = Open-OfficeEpub -Path .\Library\Policies.epub
+$book = Open-OfficeEpub -Path .\Library\Policies.epub
 Get-OfficeEpubChapter -Document $book | Select-Object Order, Title
 Close-OfficeEpub -Document $book
 ```

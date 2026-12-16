@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Epub;
 /// <code>Close-OfficeEpub -Document $book</code></example>
 /// <example>
 ///   <summary>Read chapter titles and close.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$book = Open-OfficeEpub -Path .\Library\Policies.epub
 /// Get-OfficeEpubChapter -Document $book | Select-Object Order, Title
 /// Close-OfficeEpub -Document $book</code>

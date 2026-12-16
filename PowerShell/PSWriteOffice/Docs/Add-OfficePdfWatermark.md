@@ -21,7 +21,7 @@ Adds a generated-document text watermark.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfWatermark.pdf {
     Add-OfficePdfWatermark -Text 'DRAFT' -Size 72 -Opacity 0.12 -Rotation -35 -Color '#64748B'
     Add-OfficePdfHeading -Text 'Draft service review'
     Add-OfficePdfParagraph -Text 'This copy is not final.'
@@ -32,7 +32,7 @@ Adds a text watermark while generating the PDF.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Policies\Remote-Work-Policy-v3.pdf {
+New-OfficePdf -Path .\Policies\Remote-Work-Policy-v3.pdf {
     PdfWatermark 'REVIEW COPY' -Size 64pt -Opacity 0.1 -Rotation -35 -Color TextMuted
     PdfHeading 'Remote work policy'
     PdfParagraph 'Version 3, for review by the works council.'

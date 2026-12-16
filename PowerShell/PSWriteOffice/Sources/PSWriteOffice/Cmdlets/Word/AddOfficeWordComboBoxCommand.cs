@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a combo box content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a combo box with a default value.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordComboBox -Items 'Red','Blue' -DefaultValue 'Blue' -Alias 'Color' }</code>
 ///   <para>Creates a combo box control with the selected default value.</para>
 /// </example>
 /// <example>
 ///   <summary>Let requesters pick or type a location.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Forms\Equipment-Request.docx {
 ///     WordHeading 'Equipment request'
 ///     WordParagraph {

@@ -29,7 +29,7 @@ cell inside a deck that already exists.
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
+Get-OfficePowerPointShape -Document $ppt -Text 'Metric' -Kind Table |
                 Set-OfficePowerPointTableCell -Row 2 -Column 2 -Text 'Ready'
 ```
 
@@ -37,7 +37,7 @@ Accepts a PowerPoint table or table shape metadata and updates a one-based table
 
 ### EXAMPLE 2
 ```powershell
-PS> $table = Get-OfficePowerPointShape -Document $ppt -Text 'Risk' -Kind Table | Select-Object -First 1
+$table = Get-OfficePowerPointShape -Document $ppt -Text 'Risk' -Kind Table | Select-Object -First 1
 $table | Set-OfficePowerPointTableCell -Row 2 -Column 2 -Text 'Mitigating'
 ```
 

@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a simple AcroForm field to a generated PDF document.</summary>
 /// <example>
 ///   <summary>Create a simple PDF form.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfForm.pdf {
 ///     Add-OfficePdfHeading -Text 'Access request'
 ///     Add-OfficePdfParagraph -Text 'Requester'
@@ -22,7 +21,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Build an access request form.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Forms\Access-Request.pdf {
 ///     PdfHeading 'Access request'
 ///     PdfParagraph 'Requester'

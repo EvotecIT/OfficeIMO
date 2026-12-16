@@ -16,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Update the fiscal year in every deck in a folder.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Decks -Filter *.pptx | ForEach-Object {
 ///     Open-OfficePowerPoint -LiteralPath $_.FullName {
 ///         Update-OfficePowerPointText -Pattern 'FY2025' -Replacement 'FY2026' -SimpleMatch -IncludeNotes

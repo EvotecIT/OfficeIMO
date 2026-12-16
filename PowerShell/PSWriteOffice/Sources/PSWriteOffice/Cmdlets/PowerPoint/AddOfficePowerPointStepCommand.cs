@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a process step to the current designed slide.</summary>
 /// <example>
 ///   <summary>Show a three-step process.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>PowerPointSlide -Title 'Operating rhythm' {
 ///     PowerPointStep 'Collect' 'Gather health signals'
 ///     PowerPointStep 'Review' 'Confirm decisions with owners'
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Lay out a migration timeline.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePowerPoint -Path .\Projects\Mail-Migration.pptx {
 ///     PowerPointSlide -Title 'Mail migration' -Subtitle 'Plan for November'
 ///     PowerPointSlide -Title 'Five-week plan' {

@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds an endnote reference to a Word paragraph.</summary>
 /// <example>
 ///   <summary>Add an endnote inside the Word DSL.</summary>
-///   <prefix>PS&gt; </prefix>
-///   <code>Add-OfficeWordParagraph -Text 'Appendix reference' { Add-OfficeWordEndnote -Text 'Full calculation appears in the appendix.' }</code>
+///   <code>Add-OfficeWordParagraph -Content { WordText 'Appendix reference'; Add-OfficeWordEndnote -Text 'Full calculation appears in the appendix.' }</code>
 ///   <para>Creates an endnote reference on the current paragraph.</para>
 /// </example>
 /// <example>
 ///   <summary>Reference standards in a security policy.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Policies\Remote-Access.docx {
 ///     WordHeading 'Remote access policy'
 ///     WordParagraph {

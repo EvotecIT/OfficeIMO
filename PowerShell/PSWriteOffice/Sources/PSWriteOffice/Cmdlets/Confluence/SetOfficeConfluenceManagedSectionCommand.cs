@@ -6,13 +6,11 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <summary>Safely replaces one marker-delimited section in a Confluence storage body.</summary>
 /// <example>
 /// <summary>Replace a generated report while preserving owner-authored content.</summary>
-/// <prefix>PS&gt; </prefix>
 /// <code>$result = Set-OfficeConfluenceManagedSection -ExistingBody $storage -SectionId daily-report -Replacement $html -AppendIfMissing</code>
 /// <para>Returns before/after hashes and the updated body without contacting Confluence.</para>
 /// </example>
 /// <example>
 ///   <summary>Refresh one section of a hand-written page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$page = Get-OfficeConfluencePage -Session $session -PageId 12345 -BodyFormat Storage
 /// $table = Get-Service | Where-Object Status -eq 'Stopped' | Select-Object Name, DisplayName | ConvertTo-Html -Fragment
 /// $section = Set-OfficeConfluenceManagedSection -ExistingBody $page.Body.Storage.Value -SectionId stopped-services -Replacement ($table -join '') -AppendIfMissing

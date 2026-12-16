@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>List moved tasks between two files.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$before = Open-OfficeProject -Path .\Plans\Monday.mpp -ReadOnly
 /// $after = Open-OfficeProject -Path .\Plans\Friday.mpp -ReadOnly
 /// Compare-OfficeProject $before $after |

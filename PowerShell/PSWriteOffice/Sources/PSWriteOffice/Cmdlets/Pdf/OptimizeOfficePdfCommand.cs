@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Use the native OfficePdf command.</summary><code>Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annual-Report-Small.pdf</code></example>
 /// <example>
 ///   <summary>Shrink an archive folder.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
 /// Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
 ///     $output = Join-Path -Path .\Archive\Optimized -ChildPath $_.Name

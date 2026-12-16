@@ -32,14 +32,14 @@ A Content block runs inside the cell, so paragraphs, lists, images and nested ta
 
 ### EXAMPLE 1
 ```powershell
-PS> WordTable -InputObject $Rows { WordTableCell -Row 2 -Column 1 { WordParagraph { WordText 'Details' } } }
+WordTable -InputObject $Rows { WordTableCell -Row 2 -Column 1 { WordParagraph { WordText 'Details' } } }
 ```
 
 Targets the cell in the second row and first column and writes text inside it.
 
 ### EXAMPLE 2
 ```powershell
-PS> Set-OfficeWordTableCell -Table $table -Row 1 -Column 1 -ColumnSpan 3 -Text 'Quarter totals' -BackgroundColor '#dbe8ff'
+Set-OfficeWordTableCell -Table $table -Row 1 -Column 1 -ColumnSpan 3 -Text 'Quarter totals' -BackgroundColor '#dbe8ff'
 ```
 
 

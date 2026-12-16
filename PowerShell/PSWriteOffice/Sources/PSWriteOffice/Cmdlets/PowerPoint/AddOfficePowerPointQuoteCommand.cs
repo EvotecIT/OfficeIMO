@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a quotation and attribution to the current designed slide.</summary>
 /// <example>
 ///   <summary>Add a customer quote.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>PowerPointSlide {
 ///     PowerPointQuote 'The new intake form cut our wait time in half.' 'Anna Nowak, East depot'
 /// }</code>
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Close a review with feedback.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$comments = Import-OfficeExcel -Path .\Survey\Results.xlsx -Sheet 'Comments'
 /// $best = $comments | Sort-Object -Property Rating -Descending | Select-Object -First 1
 /// New-OfficePowerPoint -Path .\Survey\Review.pptx -Author 'Service desk' -Date (Get-Date) {

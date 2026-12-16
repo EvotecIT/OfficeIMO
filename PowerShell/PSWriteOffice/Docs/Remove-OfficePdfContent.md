@@ -122,7 +122,7 @@ Remove-OfficePdfContent -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contract
 
 ### EXAMPLE 2
 ```powershell
-PS> Remove-OfficePdfContent -Path .\Contracts\Signed-NDA.pdf -OutputPath .\Contracts\Signed-NDA-Shareable.pdf -Page 3 -X 72 -Y 90 -Width 240 -Height 60 -Label 'Signature'
+Remove-OfficePdfContent -Path .\Contracts\Signed-NDA.pdf -OutputPath .\Contracts\Signed-NDA-Shareable.pdf -Page 3 -X 72 -Y 90 -Width 240 -Height 60 -Label 'Signature'
 ```
 
 Removes everything inside a rectangle on page 3, measured in points from the bottom-left corner of the page.

@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Send the schedule in several formats.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
 /// $view = Get-OfficeProjectView -Document $project -Kind Gantt
 /// foreach ($file in 'Gantt.pdf', 'Gantt.xlsx', 'Gantt.pptx') {

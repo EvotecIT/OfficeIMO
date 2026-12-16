@@ -5,6 +5,18 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets footnotes of a document or section.</summary>
+/// <example>
+///   <summary>List footnotes</summary>
+///   <code>Get-OfficeWordFootnote -Path .\Reports\Q3-Summary.docx</code>
+///   <para>Returns the footnotes of the document.</para>
+/// </example>
+/// <example>
+///   <summary>Export footnotes as a source list</summary>
+///   <code>Get-OfficeWordFootnote -Path .\Reports\Q3-Summary.docx |
+///     Select-Object -Property ReferenceId, Text |
+///     Export-Csv -Path .\Reports\Q3-Sources.csv -NoTypeInformation</code>
+///   <para>Collects footnote numbers and text into a CSV for the editor.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordFootnote", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordNoteInfo))]
 public sealed class GetOfficeWordFootnoteCommand : PSCmdlet {

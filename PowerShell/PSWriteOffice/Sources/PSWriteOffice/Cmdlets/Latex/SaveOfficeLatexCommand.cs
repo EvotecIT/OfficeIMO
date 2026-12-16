@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Latex;
 /// <summary>Saves an OfficeIMO LaTeX document.</summary>
 /// <example>
 ///   <summary>Load and save a canonical LaTeX document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$document = Open-OfficeLatex -Path .\Article.tex
 /// $document | Save-OfficeLatex -Path .\Article-normalized.tex -Mode Canonical</code>
 /// </example>
 /// <example>
 ///   <summary>Write a canonical copy for review.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeLatex -Path .\paper.tex
 /// Save-OfficeLatex -Document $doc -Path .\review\paper.tex -Mode Canonical -LineEnding LF -PassThru</code>
 ///   <para>Saves a normalized copy next to the source with LF line endings.</para>

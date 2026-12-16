@@ -27,7 +27,7 @@ $project | Get-OfficeProjectDependency
 
 ### EXAMPLE 2
 ```powershell
-PS> $project = Open-OfficeProject -Path .\Plans\Release.mpp -ReadOnly
+$project = Open-OfficeProject -Path .\Plans\Release.mpp -ReadOnly
 Get-OfficeProjectDependency -Document $project | Group-Object Type | Select-Object Name, Count
 ```
 

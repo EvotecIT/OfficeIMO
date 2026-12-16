@@ -26,7 +26,7 @@ Supports default chart data or object-based category/series mappings for standar
 
 ### EXAMPLE 1
 ```powershell
-PS> $rows = @(
+$rows = @(
     [pscustomobject]@{ Month = 'Jan'; Sales = 42; Profit = 9 }
     [pscustomobject]@{ Month = 'Feb'; Sales = 55; Profit = 13 }
 )
@@ -40,7 +40,7 @@ Creates a clustered column chart using Month for categories and Sales/Profit as 
 
 ### EXAMPLE 2
 ```powershell
-PS> $rows = @(
+$rows = @(
     [pscustomobject]@{ Quarter = 1; Revenue = 20 }
     [pscustomobject]@{ Quarter = 2; Revenue = 34 }
 )

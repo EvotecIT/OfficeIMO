@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Conversion;
 /// $report.Actions | Format-Table Category, SheetName, Message</code></example>
 /// <example>
 ///   <summary>Test a folder and repair only what fails.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Inbox -Filter *.xlsx |
 ///     Where-Object { -not (Test-OfficeDocument -LiteralPath $_.FullName -Quiet) } |
 ///     Repair-OfficeDocument -PassThru</code>

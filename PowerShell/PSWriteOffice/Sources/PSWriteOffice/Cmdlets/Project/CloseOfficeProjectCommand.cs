@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Read tasks and close.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Office-Move.mpp -ReadOnly
 /// Get-OfficeProjectTask -Document $project | Select-Object Uid, Name, Start, Finish
 /// Close-OfficeProject -Document $project</code>

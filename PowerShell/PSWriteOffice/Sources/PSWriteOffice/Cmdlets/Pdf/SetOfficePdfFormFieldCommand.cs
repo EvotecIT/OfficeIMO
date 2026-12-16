@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Use the native OfficePdfFormField command.</summary><code>Set-OfficePdfFormField -Path .\Forms\Access-Request.pdf -OutputPath .\Forms\Access-Request-Ada.pdf -Value @{ Requester = 'Ada Lovelace'; System = 'ERP' }</code></example>
 /// <example>
 ///   <summary>Generate a flattened form per employee.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Import-Csv -Path .\HR\New-Hires.csv | ForEach-Object {
 ///     $values = @{
 ///         FullName   = $_.Name

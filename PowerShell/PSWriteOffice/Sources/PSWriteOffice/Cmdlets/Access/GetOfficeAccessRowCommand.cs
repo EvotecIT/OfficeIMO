@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Access;
 /// </example>
 /// <example>
 ///   <summary>Sample a large table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$database = Open-OfficeAccess -Path .\Data\Sales.accdb
 /// Get-OfficeAccessRow -Document $database -Table Orders -MaxRows 1000 |
 ///     Sort-Object Total -Descending |

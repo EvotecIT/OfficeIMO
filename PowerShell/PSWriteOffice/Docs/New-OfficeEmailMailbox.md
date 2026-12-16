@@ -26,7 +26,7 @@ Without a content block the new mailbox is returned. With one, the mailbox is av
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeEmailMailbox -Path .\Archive.mbox {
+New-OfficeEmailMailbox -Path .\Archive.mbox {
     $mailbox = $_
     Get-ChildItem .\Messages -Filter *.eml | ForEach-Object {
         $null = $mailbox.AddMessage([OfficeIMO.Email.EmailMailboxEntry]::new((Open-OfficeEmail -LiteralPath $_.FullName)))
@@ -37,7 +37,7 @@ PS> New-OfficeEmailMailbox -Path .\Archive.mbox {
 
 ### EXAMPLE 2
 ```powershell
-PS> $mailbox = New-OfficeEmailMailbox
+$mailbox = New-OfficeEmailMailbox
 try { $mailbox | Save-OfficeEmailMailbox -Path ./Archive.mbox }
 finally { $mailbox | Close-OfficeEmailMailbox }
 ```

@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Gets Markdown tables from a Markdown document.</summary>
 /// <example>
 ///   <summary>Read tables as PowerShell objects.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeMarkdown -Path .\Report.md | Get-OfficeMarkdownTable -AsObject</code>
 ///   <para>Returns table rows as PowerShell objects using the Markdown header row as property names.</para>
 /// </example>
 /// <example>
 ///   <summary>Turn a wiki inventory into a workbook.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeMarkdownTable -Path .\Docs\Inventory.md -AsObject |
 ///     Where-Object Environment -eq 'Production' |
 ///     Export-OfficeExcel -Path .\Reports\Production-Servers.xlsx -Sheet Servers</code>

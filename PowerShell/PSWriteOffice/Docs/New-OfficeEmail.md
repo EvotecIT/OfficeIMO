@@ -26,7 +26,7 @@ Without a content block the new message is returned. With one, the message is av
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeEmail -Path .\Notice.eml {
+New-OfficeEmail -Path .\Notice.eml {
     $_.Subject = 'Maintenance on Saturday'
     $_.Body.Text = 'The file servers restart at 22:00.'
 }
@@ -35,7 +35,7 @@ PS> New-OfficeEmail -Path .\Notice.eml {
 
 ### EXAMPLE 2
 ```powershell
-PS> $draft = New-OfficeEmail -Path ./Draft.eml
+$draft = New-OfficeEmail -Path ./Draft.eml
 try {
     $draft.Subject = 'Agenda'
     $draft.Body.Text = 'Review the May forecast.'

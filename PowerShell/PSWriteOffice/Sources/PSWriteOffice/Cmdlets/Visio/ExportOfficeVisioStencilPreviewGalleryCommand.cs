@@ -9,14 +9,12 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Exports preview artwork from a Visio stencil package into a browsable HTML gallery.</summary>
 /// <example>
 ///   <summary>Create a stencil preview gallery.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$gallery = Export-OfficeVisioStencilPreviewGallery -Path .\MyShapes.vssx -OutputDirectory .\StencilGallery -Title 'Custom stencil previews' -PassThru
 /// $gallery | Select-Object PackagePath, IndexPath, BrowserRenderableCount, ThumbnailCount</code>
 ///   <para>Extracts preview artwork from package-backed masters and writes preview files plus an HTML index.</para>
 /// </example>
 /// <example>
 ///   <summary>Publish previews for all company stencils.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Stencils -Filter *.vssx | ForEach-Object {
 ///     $gallery = @{
 ///         LiteralPath = $_.FullName

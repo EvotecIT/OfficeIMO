@@ -21,14 +21,14 @@ Adds a checkbox content control to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordCheckBox -Checked -Alias 'Approved' }
+Add-OfficeWordParagraph { Add-OfficeWordCheckBox -Checked -Alias 'Approved' }
 ```
 
 Creates a checked checkbox content control.
 
 ### EXAMPLE 2
 ```powershell
-PS> $tasks = @(
+$tasks = @(
     [pscustomobject]@{ Tag = 'DnsUpdated'; Task = 'DNS records updated'; Done = $true }
     [pscustomobject]@{ Tag = 'CertsRenewed'; Task = 'Certificates renewed'; Done = $true }
     [pscustomobject]@{ Tag = 'MonitoringOn'; Task = 'Monitoring enabled'; Done = $false }

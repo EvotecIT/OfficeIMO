@@ -26,7 +26,7 @@ Adds a stencil shape to the current Visio page.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
+New-OfficeVisio -Path .\StencilFlow.vsdx -UseMastersByDefault {
     Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
     VisioStencilShape -Catalog Flow -Stencil process -Key intake -Text 'Intake' -Left 1in -Top 1in
 }
@@ -36,7 +36,7 @@ Registers a built-in catalog and places a stencil shape on the active page.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeVisio -Path .\Diagrams\Ticket-Triage.vsdx -UseMastersByDefault {
+New-OfficeVisio -Path .\Diagrams\Ticket-Triage.vsdx -UseMastersByDefault {
     Import-OfficeVisioStencilCatalog -BuiltIn Flowchart -Name Flow -Default
     VisioStencilShape 'flow.start-end' -Key new -Text 'Ticket raised' -Left 0.5in -Top 2in
     VisioStencilShape 'flow.decision' -Key p1 -Text 'Priority 1?' -Left 3.25in -Top 2in

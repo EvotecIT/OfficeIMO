@@ -37,7 +37,7 @@ New-OfficeRtf -Path .\Note.rtf -Text 'Server maintenance starts at 22:00.'
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeRtf -Path .\Notes\Change-Notice.rtf -Content {
+New-OfficeRtf -Path .\Notes\Change-Notice.rtf -Content {
     RtfParagraph 'Change notice' -Bold -Alignment Center
     RtfParagraph 'The file servers restart on Saturday at 22:00.'
     RtfParagraph 'Save your work before you leave.' -Italic

@@ -36,14 +36,14 @@ Returns heading level, text, resolved anchor, and the backing heading block.
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficeMarkdownHeading -Text "# Title`n`n## Details"
+Get-OfficeMarkdownHeading -Text "# Title`n`n## Details"
 ```
 
 Parses Markdown text and returns the document headings.
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownHeading -MinLevel 2
+Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownHeading -MinLevel 2
 ```
 
 Returns headings from an existing Markdown document object.

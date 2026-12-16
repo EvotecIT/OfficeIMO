@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Sets properties on a table of contents in a Word document.</summary>
 /// <example>
 ///   <summary>Customize table of contents text during composition.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Report.docx {
 ///     Add-OfficeWordTableOfContents
 ///     Set-OfficeWordTableOfContents -Text 'Contents' -TextNoContent 'No entries yet'
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Update an existing TOC object from a document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc |
 ///     Get-OfficeWordTableOfContents |

@@ -26,7 +26,7 @@ The result keeps carrier discovery, cryptographic verification, and provider sig
 
 ### EXAMPLE 1
 ```powershell
-PS> $evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png
+$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png
 $evidence.Structural | Select-Object Format, HasC2paManifest
 $evidence.TextIntegrity
 ```
@@ -34,7 +34,7 @@ $evidence.TextIntegrity
 
 ### EXAMPLE 2
 ```powershell
-PS> $evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -C2paToolPath C:\Tools\c2patool.exe
+$evidence = Get-OfficeDocumentProvenance -Path .\Published\cover.png -C2paToolPath C:\Tools\c2patool.exe
 $evidence.Verification | Select-Object Status, ProviderName, Findings
 ```
 

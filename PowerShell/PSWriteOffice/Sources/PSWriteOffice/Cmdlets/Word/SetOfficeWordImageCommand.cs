@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates OfficeIMO Word image sizing, wrapping, crop, and metadata.</summary>
 /// <example>
 ///   <summary>Resize and describe all report images.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc |
 ///     Get-OfficeWordImage |
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Fix missing alternative text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Guides\New-Laptop-Setup.docx
 /// Get-OfficeWordImage -Document $doc |
 ///     Where-Object { -not $_.AltText } |

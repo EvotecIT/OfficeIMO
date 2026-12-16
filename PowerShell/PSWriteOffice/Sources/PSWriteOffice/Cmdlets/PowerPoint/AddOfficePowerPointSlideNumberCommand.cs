@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <code>PowerPointFooter -Alignment Right { PowerPointSlideNumber -IncludeTotal }</code></example>
 /// <example>
 ///   <summary>Write "Slide N" in a branded footer.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePowerPoint -Path .\Reports\Board-Pack.pptx -Theme Boardroom {
 ///     PowerPointFooter {
 ///         PowerPointText 'Board pack, November 2026 | Slide '

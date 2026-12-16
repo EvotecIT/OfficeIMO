@@ -27,7 +27,7 @@ $message | Close-OfficeEmail
 
 ### EXAMPLE 2
 ```powershell
-PS> $message = Open-OfficeEmail -Path ./Update.eml
+$message = Open-OfficeEmail -Path ./Update.eml
 try { $message.Subject } finally { Close-OfficeEmail -Document $message }
 ```
 

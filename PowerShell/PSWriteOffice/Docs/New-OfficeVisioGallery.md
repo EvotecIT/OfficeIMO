@@ -21,7 +21,7 @@ Generates the OfficeIMO Visio reference gallery as editable .vsdx diagrams.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisioGallery -OutputDirectory .\VisioGallery |
+New-OfficeVisioGallery -OutputDirectory .\VisioGallery |
                 Select-Object Name, FilePath, IsClean
 ```
 
@@ -29,7 +29,7 @@ Creates polished, editable Visio samples for flowcharts, architecture, network, 
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeVisioGallery -OutputDirectory .\VisioSamples
+New-OfficeVisioGallery -OutputDirectory .\VisioSamples
             Get-ChildItem -Path .\VisioSamples -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\VisioSamples\png -Format Png
 ```
 

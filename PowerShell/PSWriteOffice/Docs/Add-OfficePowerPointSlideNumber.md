@@ -27,7 +27,7 @@ PowerPointFooter -Alignment Right { PowerPointSlideNumber -IncludeTotal }
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePowerPoint -Path .\Reports\Board-Pack.pptx -Theme Boardroom {
+New-OfficePowerPoint -Path .\Reports\Board-Pack.pptx -Theme Boardroom {
     PowerPointFooter {
         PowerPointText 'Board pack, November 2026 | Slide '
         PowerPointSlideNumber

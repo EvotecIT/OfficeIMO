@@ -26,14 +26,14 @@ Adds a collapsible Markdown details block.
 
 ### EXAMPLE 1
 ```powershell
-PS> MarkdownDetails -Summary 'Implementation notes' { MarkdownParagraph -Text 'Hidden by default.' }
+MarkdownDetails -Summary 'Implementation notes' { MarkdownParagraph -Text 'Hidden by default.' }
 ```
 
 Appends a details/summary block with nested Markdown content.
 
 ### EXAMPLE 2
 ```powershell
-PS> $jobs = Get-Content -Path .\Data\nightly-jobs.json -Raw | ConvertFrom-Json
+$jobs = Get-Content -Path .\Data\nightly-jobs.json -Raw | ConvertFrom-Json
 New-OfficeMarkdown -Path .\Reports\Nightly-Jobs.md -Force {
     MarkdownHeading 'Nightly jobs'
     MarkdownTable -InputObject ($jobs | Select-Object Name, Status, Duration)

@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Entities;
 /// <example><summary>Replace email addresses with labels.</summary><code>Protect-OfficeText -Text $text -Entity Email</code></example>
 /// <example>
 ///   <summary>Mask addresses.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Protect-OfficeText -Text $text -Entity Email -MaskStyle Fixed</code>
 ///   <para>Use a fixed character for the whole address.</para>
 /// </example>

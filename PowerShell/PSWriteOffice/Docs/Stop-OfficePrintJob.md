@@ -21,13 +21,13 @@ A job that has already finished is reported unchanged. Pages the printer has alr
 
 ### EXAMPLE 1
 ```powershell
-PS> Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob
+Send-OfficePrintJob -Path .\Report.pdf -PrinterName 'Office printer' | Stop-OfficePrintJob
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Stop-OfficePrintJob -PrinterName Reception -JobId 42 -WhatIf
+Stop-OfficePrintJob -PrinterName Reception -JobId 42 -WhatIf
 ```
 
 Shows the job selected for cancellation without stopping it.

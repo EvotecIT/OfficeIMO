@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Use the native OfficePdf command.</summary><code>Update-OfficePdf -Path .\Forms\Access-Request-Ada.pdf -OutputPath .\Forms\Access-Request-Ada-Final.pdf -FlattenForm</code></example>
 /// <example>
 ///   <summary>Make scans searchable.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$ocr = New-OfficeOcrOptions -Language English, Polish
 /// $null = New-Item -Path .\Scans\Searchable -ItemType Directory -Force
 /// Get-ChildItem -Path .\Scans -Filter '*.pdf' | ForEach-Object {

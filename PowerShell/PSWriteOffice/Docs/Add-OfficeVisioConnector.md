@@ -21,7 +21,7 @@ Adds a connector between two Visio shapes.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\Flow.vsdx {
+New-OfficeVisio -Path .\Flow.vsdx {
     VisioShape -Key source -Text 'Source' -Left 1in -Top 1in
     VisioShape -Key target -Text 'Target' -Left 4in -Top 1in
     VisioConnector -From source -To target -Kind Elbow -EndArrow Triangle -Label 'sync'
@@ -32,7 +32,7 @@ Adds a routed connector between shapes registered in the current DSL scope.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeVisio -Path .\Diagrams\Integration.vsdx {
+New-OfficeVisio -Path .\Diagrams\Integration.vsdx {
     VisioShape -Key crm -Text 'CRM' -Left 0.5in -Top 1in
     VisioShape -Key bus -Text 'Service bus' -Left 3.25in -Top 3in
     VisioShape -Key erp -Text 'ERP' -Left 6in -Top 1in

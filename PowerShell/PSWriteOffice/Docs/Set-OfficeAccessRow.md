@@ -27,7 +27,7 @@ $table | Set-OfficeAccessRow -Key 12 -InputObject @{ DisplayName = 'Ada' }
 
 ### EXAMPLE 2
 ```powershell
-PS> $table | Set-OfficeAccessRow -Key 42 -InputObject @{ DisplayName = 'Anna' } -PassThru
+$table | Set-OfficeAccessRow -Key 42 -InputObject @{ DisplayName = 'Anna' } -PassThru
 ```
 
 Updates selected fields on a row identified by its integer primary key.

@@ -21,14 +21,14 @@ Creates deterministic email writer settings through ordinary PowerShell paramete
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
+$options = New-OfficeEmailSaveOptions -PreserveRawSource -FileConflict Fail
 $message | Save-OfficeEmail -Path .\Message.eml -SaveOptions $options -ReportVariable report
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader
+$options = New-OfficeEmailSaveOptions -AllowLoss -IncludeBccHeader
 $mail = Open-OfficeEmail -Path .\Legal\Hold-0042.msg
 Save-OfficeEmail -Document $mail -Path .\Legal\Hold-0042.eml -SaveOptions $options
 ```

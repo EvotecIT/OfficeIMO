@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <code>PowerPointParagraph { PowerPointText 'Service status' -Bold -Link 'https://status.contoso.com' }</code></example>
 /// <example>
 ///   <summary>Write a status slide with styled runs and a link.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
 /// New-OfficePowerPoint -Path .\Reports\Status-Weekly.pptx {
 ///     PowerPointSlide -Title 'Weekly status' -Subtitle 'Customer-facing services'

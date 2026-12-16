@@ -62,7 +62,7 @@ Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annua
 
 ### EXAMPLE 2
 ```powershell
-PS> $null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
+$null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
 Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
     $output = Join-Path -Path .\Archive\Optimized -ChildPath $_.Name
     $null = Optimize-OfficePdf -LiteralPath $_.FullName -OutputPath $output -NoClobber

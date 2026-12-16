@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates paragraph style, spacing, indentation, and pagination hints.</summary>
 /// <example>
 ///   <summary>Style a paragraph in a Word DSL.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$p = Add-OfficeWordParagraph -Text 'Executive Summary' -PassThru; $p | Set-OfficeWordParagraph -Style Heading1 -KeepWithNext</code>
 ///   <para>Applies a heading style and keeps it with the next paragraph.</para>
 /// </example>
 /// <example>
 ///   <summary>Indent every note in a document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Runbooks\SQL-Failover.docx
 /// Get-OfficeWordParagraph -Document $doc -Pattern '^Note:' |
 ///     Set-OfficeWordParagraph -IndentationBefore 1cm -SpacingBefore 6pt -SpacingAfter 6pt

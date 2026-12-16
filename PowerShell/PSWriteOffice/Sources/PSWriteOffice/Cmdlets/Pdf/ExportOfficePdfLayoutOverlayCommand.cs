@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Export literal-file diagnostics.</summary><code>Export-OfficePdfLayoutOverlay -LiteralPath './Report[1].pdf' -OutputPath ./Report-layout.svg -Page 1 -Format Svg -PassThru</code></example>
 /// <example>
 ///   <summary>Debug table extraction.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Export-OfficePdfLayoutOverlay -Path .\Statements\Statement-2026-09.pdf -OutputPath .\Debug\Statement-Page2.png -Page 2 -Format Png -Scale 2 -PassThru</code>
 ///   <para>Renders reading-order diagnostics for a statement page at double scale as PNG to see why columns are read out of order.</para>
 /// </example>

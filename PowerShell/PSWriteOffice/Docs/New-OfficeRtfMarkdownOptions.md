@@ -27,7 +27,7 @@ $options = New-OfficeRtfMarkdownOptions
 
 ### EXAMPLE 2
 ```powershell
-PS> $markdown = New-OfficeRtfMarkdownOptions -NoUnsupportedHtmlComments
+$markdown = New-OfficeRtfMarkdownOptions -NoUnsupportedHtmlComments
 Get-ChildItem -Path .\Procedures -Filter *.rtf | Convert-OfficeDocument -To Markdown -OutputDirectory .\Wiki\Procedures -Options $markdown
 ```
 

@@ -29,7 +29,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc | Get-OfficeWordTable | Select-Object -First 1 |
     Add-OfficeWordTableRow -InputObject 'Service', 'Ready', 'Low'
 ```
@@ -38,7 +38,7 @@ Adds one table row and writes the supplied values into its cells.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $table = Get-OfficeWordTable -Document $doc -Pattern 'Risk marker' -SimpleMatch | Select-Object -First 1
 $table | Add-OfficeWordTableRow -InputObject ([ordered]@{
     Item  = 'Mitigation plan'

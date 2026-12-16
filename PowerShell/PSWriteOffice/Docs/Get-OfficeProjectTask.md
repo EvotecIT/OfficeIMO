@@ -27,7 +27,7 @@ $project | Get-OfficeProjectTask | Select-Object Uid, Name, Start, Finish
 
 ### EXAMPLE 2
 ```powershell
-PS> $project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
+$project = Open-OfficeProject -Path .\Plans\Website.mpp -ReadOnly
 Get-OfficeProjectTask -Document $project |
     Where-Object { $_.PercentComplete -lt 100 } |
     Select-Object Uid, Name, Start, Finish, PercentComplete |

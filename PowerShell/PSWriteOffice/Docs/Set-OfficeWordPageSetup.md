@@ -31,14 +31,14 @@ Updates page size, orientation, margins, and section columns through OfficeIMO.W
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordSection { Set-OfficeWordPageSetup -PageSize A4 -Orientation Landscape -Columns 2 }
+Add-OfficeWordSection { Set-OfficeWordPageSetup -PageSize A4 -Orientation Landscape -Columns 2 }
 ```
 
 Updates the current section page setup.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Newsletters\IT-News-November.docx {
+New-OfficeWord -Path .\Newsletters\IT-News-November.docx {
     Set-OfficeWordPageSetup -PageSize A4 -Margin 2cm -Columns 2 -ColumnSpacing 1cm -ColumnSeparator
     WordHeading 'IT news, November'
     WordParagraph 'Windows 11 upgrades reach the finance team this month.'

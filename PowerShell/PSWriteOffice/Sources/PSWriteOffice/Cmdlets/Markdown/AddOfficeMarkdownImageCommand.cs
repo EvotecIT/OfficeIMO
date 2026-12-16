@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown image.</summary>
 /// <example>
 ///   <summary>Add a report image with alt text and sizing.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Report.md {
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Architecture'
 ///     Add-OfficeMarkdownImage -Path '.\Assets\architecture.png' -AltText 'Architecture diagram' -Title 'Current architecture' -Width 640px
@@ -18,11 +17,10 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>Embed a chart rendered from a workbook.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Export-OfficeDocumentImage -Path .\Reports\Q3-Sales.xlsx -Sheet Summary -Chart Revenue -OutputPath .\Reports\revenue.png
 /// New-OfficeMarkdown -Path .\Reports\Q3-Sales.md {
 ///     MarkdownHeading 'Q3 sales'
-///     MarkdownImage .\revenue.png -Alt 'Revenue by region' -Title 'Q3 revenue' -Width 600px
+///     MarkdownImage .\revenue.png -AltText 'Revenue by region' -Title 'Q3 revenue' -Width 600px
 /// }</code>
 ///   <para>Renders the revenue chart from the Q3 workbook to PNG and references it in the report at 600 pixels wide.</para>
 /// </example>

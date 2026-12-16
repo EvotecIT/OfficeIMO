@@ -11,13 +11,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <para>Returns PowerShell-friendly node records by default. Use <c>-Raw</c> to emit the underlying OfficeIMO nodes.</para>
 /// <example>
 ///   <summary>Inspect the Markdown object tree.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeMarkdownNode -Text "# Report`n`n## Summary"</code>
 ///   <para>Parses Markdown text and returns the document, block, and inline object tree.</para>
 /// </example>
 /// <example>
 ///   <summary>Inspect a parsed document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownNode -NodeType '*Table*'</code>
 ///   <para>Returns matching nodes from an existing Markdown document.</para>
 /// </example>

@@ -36,21 +36,19 @@ Gets lists, optionally only those with an item matching a pattern.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordList -CaseSensitive
+Get-OfficeWordList -Path .\Runbooks\SQL-Failover.docx
 ```
 
+Returns every list in the runbook.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordList -LiteralPath @('C:\Path')
+Get-ChildItem -Path .\Minutes -Filter *.docx |
+                Get-OfficeWordList -Pattern 'Owner:' |
+                Measure-Object
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordList -Path @('C:\Path')
-```
-
+Returns only the lists with an item that mentions an action owner, in every minutes file.
 
 ## PARAMETERS
 

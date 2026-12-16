@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>Get-OfficePdfAttachment -Path ./invoice.pdf</code></example>
 /// <example>
 ///   <summary>Extract the source data.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$pdf = Open-OfficePdf -Path .\Reports\Q3-Sales.pdf
 /// try {
 ///     Get-OfficePdfAttachment -Document $pdf | Select-Object -Property Name, Length

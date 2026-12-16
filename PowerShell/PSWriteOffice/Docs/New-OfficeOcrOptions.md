@@ -38,7 +38,7 @@ Read-OfficeDocument ./scan.png -As Text -OcrOptions $ocr
 
 ### EXAMPLE 2
 ```powershell
-PS> $ocr = New-OfficeOcrOptions -TesseractPath /opt/homebrew/bin/tesseract -Language English, Polish -Dpi 300 -NoLanguageDownload
+$ocr = New-OfficeOcrOptions -TesseractPath /opt/homebrew/bin/tesseract -Language English, Polish -Dpi 300 -NoLanguageDownload
 Convert-OfficeDocument -Path .\Scans\Forms -Extension .png, .jpg, .tif -To Word -OutputDirectory .\Scans\Word -OcrOptions $ocr
 ```
 

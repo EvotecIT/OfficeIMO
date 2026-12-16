@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a basic OfficeIMO Word shape to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a callout shape to a report section.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\StatusReport.docx {
 ///     Add-OfficeWordParagraph -Text 'Release readiness'
 ///     Add-OfficeWordShape -Type Rectangle -Width 220 -Height 56 -FillColor '#e6fffb' -StrokeColor '#08979c' -StrokeWidth 1.5 -Title 'Status callout' -AltText 'Release readiness callout'
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Add an anchored background shape.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Appendix.docx {
 ///     Add-OfficeWordParagraph -Text 'Appendix A'
 ///     Add-OfficeWordShape -Type Rectangle -Width 480 -Height 36 -Left 36 -Top 72 -FillColor '#f0f5ff' -StrokeColor '#adc6ff'

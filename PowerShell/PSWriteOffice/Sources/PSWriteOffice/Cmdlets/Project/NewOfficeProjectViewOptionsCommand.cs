@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// Get-OfficeProjectView -Document $project -Options $options</code></example>
 /// <example>
 ///   <summary>Print one team's tasks on A3.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Upgrade.mpp -ReadOnly
 /// $options = New-OfficeProjectViewOptions -Resource ($project.Resources | Where-Object Name -eq 'Database team' | ForEach-Object Uid) -Column Name, Start, Finish, WorkHours -PageWidth 420mm -PageHeight 297mm -NoLegend
 /// Get-OfficeProjectView -Document $project -Options $options | Export-OfficeProjectReport -Path .\Reports\Database-Team.pdf

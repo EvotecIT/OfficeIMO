@@ -51,21 +51,21 @@ Uses the CSV header to map fields to property names.
 
 ### EXAMPLE 1
 ```powershell
-PS> Import-OfficeCsv -Path .\data.csv | Format-Table
+Import-OfficeCsv -Path .\data.csv | Format-Table
 ```
 
 Imports each row as a PSCustomObject.
 
 ### EXAMPLE 2
 ```powershell
-PS> Import-OfficeCsv -Path .\data.csv -As Hashtable | ForEach-Object { $_['Name'] }
+Import-OfficeCsv -Path .\data.csv -As Hashtable | ForEach-Object { $_['Name'] }
 ```
 
 Uses hashtables for dynamic schemas or key-based access.
 
 ### EXAMPLE 3
 ```powershell
-PS> Import-OfficeCsv -Path .\data.csv -As DataTable
+Import-OfficeCsv -Path .\data.csv -As DataTable
 ```
 
 Emits one DataTable per input file for database and table-oriented workflows.

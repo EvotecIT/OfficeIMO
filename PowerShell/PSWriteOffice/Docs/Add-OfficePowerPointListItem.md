@@ -32,7 +32,7 @@ PowerPointList { PowerPointListItem { PowerPointText 'Capacity' -Bold; PowerPoin
 
 ### EXAMPLE 2
 ```powershell
-PS> $workstreams = Import-OfficeExcel -Path .\Projects\Northwind-Plan.xlsx -Sheet 'Workstreams'
+$workstreams = Import-OfficeExcel -Path .\Projects\Northwind-Plan.xlsx -Sheet 'Workstreams'
 New-OfficePowerPoint -Path .\Projects\Northwind-Plan.pptx {
     PowerPointSlide -Title 'Northwind plan' -Subtitle 'Workstreams and owners'
     PowerPointSlide -Title 'Workstreams' {

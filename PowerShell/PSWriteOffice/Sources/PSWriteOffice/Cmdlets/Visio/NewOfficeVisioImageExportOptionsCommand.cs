@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// Export-OfficeDocumentImage -Path ./Diagram.vsdx -Page 1 -Format Svg -OutputDirectory ./Preview -Options $options</code></example>
 /// <example>
 ///   <summary>Render diagrams for documentation.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$image = New-OfficeVisioImageExportOptions -FontPath .\Fonts\Inter.ttf -Supersampling 2
 /// Get-ChildItem -Path .\Diagrams -Filter *.vsdx | Export-OfficeDocumentImage -OutputDirectory .\Docs\images -Format Png -BackgroundColor White -Dpi 192 -Options $image</code>
 ///   <para>Uses the documentation font, supersampling for smooth lines and a white background.</para>

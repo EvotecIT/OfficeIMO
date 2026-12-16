@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Share a resource across tasks.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeProject -Path .\Plans\Upgrade.mpp -Name 'SQL upgrade' -StartDate '2026-11-16' {
 ///     $dba = Add-OfficeProjectResource 'Database team' -StandardRate 85 -PassThru
 ///     $test = Add-OfficeProjectTask 'Test upgrade on staging' -DurationDays 4 -PassThru

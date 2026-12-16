@@ -21,14 +21,14 @@ By default this creates a soft line break, equivalent to Shift+Enter in Word.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordText 'Line 1'; Add-OfficeWordBreak; Add-OfficeWordText 'Line 2' }
+Add-OfficeWordParagraph { Add-OfficeWordText 'Line 1'; Add-OfficeWordBreak; Add-OfficeWordText 'Line 2' }
 ```
 
 Writes both lines in the same paragraph separated by a soft break.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Letters\Site-Visit.docx {
+New-OfficeWord -Path .\Letters\Site-Visit.docx {
     WordParagraph {
         WordText 'Contoso Data Centre'
         WordBreak

@@ -37,7 +37,7 @@ Export-OfficeWordGoogleDocument -Path .\Report.docx -Mode Plan
 
 ### EXAMPLE 2
 ```powershell
-PS> $plan = Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Mode Plan
+$plan = Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Mode Plan
 $plan.Report
 $session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reports-service.json
 $options = New-OfficeWordGoogleDocsOptions -Title 'Q3 2026 status report' -FolderId $env:REPORTS_FOLDER_ID

@@ -17,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// }</code></example>
 /// <example>
 ///   <summary>List ticket owners with styled text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$tickets = @(
 ///     [pscustomobject]@{ Id = 'INC-1042'; Title = 'VPN drops every 30 minutes'; Priority = 'High' }
 ///     [pscustomobject]@{ Id = 'INC-1051'; Title = 'Shared mailbox not syncing'; Priority = 'Medium' }

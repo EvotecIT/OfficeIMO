@@ -27,7 +27,7 @@ $notebook | Remove-OfficeJupyterCell -Index 1 -WhatIf
 
 ### EXAMPLE 2
 ```powershell
-PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+$notebook = Open-OfficeJupyter ./analysis.ipynb
 try {
     $notebook | Remove-OfficeJupyterCell -Index 1 -Confirm:$false
     $notebook | Save-OfficeJupyter ./reviewed.ipynb

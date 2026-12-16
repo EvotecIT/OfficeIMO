@@ -21,14 +21,14 @@ Sets a typed zero-based cell value in an OpenDocument spreadsheet.
 
 ### EXAMPLE 1
 ```powershell
-PS> Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Healthy'
+Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Healthy'
             Set-OfficeOpenDocumentCell -Row 1 -Column 2 -Value $true
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $disks = Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3'
+$disks = Get-CimInstance -ClassName Win32_LogicalDisk -Filter 'DriveType = 3'
 New-OfficeOpenDocument -Path .\Reports\Disks.ods {
     OpenDocumentSheet 'Disks' {
         Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Drive'

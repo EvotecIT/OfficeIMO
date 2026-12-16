@@ -7,6 +7,22 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Builds text-selection and interactive hit regions for one page.</summary>
+/// <example>
+///   <summary>Map a page</summary>
+///   <code>Get-OfficePdfInteractionMap -Path .\Report.pdf -Page 1</code>
+///   <para>Returns text-selection and link hit regions for page 1.</para>
+/// </example>
+/// <example>
+///   <summary>Find clickable areas in a viewer</summary>
+///   <code>$pdf = Open-OfficePdf -Path .\Manuals\Installation-Guide.pdf
+/// $pageCount = (Get-OfficeDocumentInfo -Document $pdf).PageCount
+/// $maps = foreach ($page in 1..$pageCount) {
+///     Get-OfficePdfInteractionMap -Document $pdf -Page $page
+/// }
+/// Close-OfficePdf -Document $pdf
+/// $maps | ConvertTo-Json -Depth 6 | Set-Content -Path .\Manuals\Installation-Guide.map.json</code>
+///   <para>Builds the hit regions for every page of a live document so a custom viewer can highlight links and form widgets.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficePdfInteractionMap", DefaultParameterSetName = "Path")]
 [OutputType(typeof(PdfPageInteractionMap))]
 public sealed class GetOfficePdfInteractionMapCommand : PSCmdlet {

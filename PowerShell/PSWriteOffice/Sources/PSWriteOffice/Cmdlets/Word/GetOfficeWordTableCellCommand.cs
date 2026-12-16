@@ -6,7 +6,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Gets cells from an OfficeIMO Word table.</summary>
 /// <example>
 ///   <summary>Read a specific status cell from the first table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$table = Get-OfficeWordTable -Path .\Report.docx | Select-Object -First 1
 /// $cell = $table | Get-OfficeWordTableCell -Row 1 -Column 2
 /// $cell.Paragraphs |
@@ -15,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Read the header row.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx -ReadOnly
 /// $table = Get-OfficeWordTable -Document $doc | Select-Object -First 1
 /// Get-OfficeWordTableCell -Table $table -Row 1 | Select-Object -Property Text

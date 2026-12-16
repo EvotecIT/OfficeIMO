@@ -28,7 +28,7 @@ Convert-OfficeDocument -Path ./Runbook.docx -To Markdown -OutputPath ./Runbook.m
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\docs\images
+$options = New-OfficeWordMarkdownOptions -ImageExportMode Files -ImageDirectory .\docs\images
 Get-ChildItem -Path .\Runbooks -Filter *.docx |
     Convert-OfficeDocument -To Markdown -OutputDirectory .\docs -Options $options
 ```

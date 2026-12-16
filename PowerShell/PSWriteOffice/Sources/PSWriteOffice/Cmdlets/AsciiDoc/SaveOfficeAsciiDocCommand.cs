@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// <summary>Saves an OfficeIMO AsciiDoc document.</summary>
 /// <example>
 ///   <summary>Load, edit, and save an AsciiDoc document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$document = Open-OfficeAsciiDoc -Path .\Guide.adoc
 /// $document | Save-OfficeAsciiDoc -Path .\Guide-normalized.adoc -Mode Canonical</code>
 /// </example>
 /// <example>
 ///   <summary>Normalize AsciiDoc formatting.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\docs -Filter *.adoc | ForEach-Object {
 ///     $doc = Open-OfficeAsciiDoc -LiteralPath $_.FullName
 ///     Save-OfficeAsciiDoc -Document $doc -Path $_.FullName -Mode Canonical -LineEnding LF

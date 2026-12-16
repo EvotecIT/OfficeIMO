@@ -28,7 +28,7 @@ The second cell must be a code cell.
 
 ### EXAMPLE 2
 ```powershell
-PS> $notebook = New-OfficeJupyter ./lab.ipynb
+$notebook = New-OfficeJupyter ./lab.ipynb
 try {
     $cell = $notebook | Add-OfficeJupyterCell Code 'Get-Date' -Language PowerShell -PassThru
     $cell | Set-OfficeJupyterCell -ExecutionCount 1

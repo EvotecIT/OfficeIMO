@@ -47,7 +47,7 @@ Export-OfficePdfXfdf -Path './Forms/*.pdf' -OutputDirectory ./Values -NoClobber 
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
+Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
                 $xfdfPath = [System.IO.Path]::ChangeExtension($_.FullName, '.xfdf')
                 Export-OfficePdfXfdf -LiteralPath $_.FullName -OutputPath $xfdfPath -NoClobber
             }

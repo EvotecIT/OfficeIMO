@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Entities;
 /// <code>Find-OfficeEntity -Path ./contract.docx -Kind NationalId</code></example>
 /// <example>
 ///   <summary>Find email addresses.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$text | Find-OfficeEntity -Entity Email -IncludeValue</code>
 ///   <para>Include matched values in the result.</para>
 /// </example>

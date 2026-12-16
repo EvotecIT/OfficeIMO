@@ -26,7 +26,7 @@ Updates the table of contents in a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\ExecutiveReport.docx {
+New-OfficeWord -Path .\ExecutiveReport.docx {
     Add-OfficeWordTableOfContents
     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
     Add-OfficeWordParagraph -Text 'Summary text'
@@ -38,7 +38,7 @@ Marks TOC fields as dirty and updates the document settings so Word refreshes th
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc | Update-OfficeWordTableOfContents -Regenerate
 $doc | Save-OfficeWord -Path .\Report-RegeneratedToc.docx
 ```

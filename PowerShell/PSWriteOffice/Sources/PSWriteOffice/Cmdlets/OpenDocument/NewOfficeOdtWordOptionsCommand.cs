@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <summary>Creates ODT to Word conversion settings.</summary>
 /// <example>
 ///   <summary>Omit images and headers when converting ODT to Word.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeOdtWordOptions -NoImages -NoHeadersAndFooters
 /// Convert-OfficeDocument -Path .\Report.odt -OutputPath .\Report.docx -Options $options</code>
 /// </example>
 /// <example>
 ///   <summary>Import OpenDocument reports only when nothing is lost.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeOdtWordOptions -FailOnLoss
 /// Get-ChildItem -Path .\Archive\2025 -Filter *.odt |
 ///     Convert-OfficeDocument -To Docx -OutputDirectory .\Reports\2025 -Options $options</code>

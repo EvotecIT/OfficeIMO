@@ -26,14 +26,14 @@ Transforms objects into an OfficeIMO table, applies styles/layout, and runs nest
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordTable -InputObject $Data -Style 'GridTable1LightAccent1' { WordTableCondition -FilterScript { $_.Total -gt 1000 } }
+Add-OfficeWordTable -InputObject $Data -Style 'GridTable1LightAccent1' { WordTableCondition -FilterScript { $_.Total -gt 1000 } }
 ```
 
 Writes a grid table and highlights rows exceeding $1,000.
 
 ### EXAMPLE 2
 ```powershell
-PS> Add-OfficeWordTable -Document $document -InputObject $rows -Style GridTable4Accent1 -Layout AutoFitToWindow
+Add-OfficeWordTable -Document $document -InputObject $rows -Style GridTable4Accent1 -Layout AutoFitToWindow
 ```
 
 Writes PowerShell objects as a table without requiring an active DSL scope.

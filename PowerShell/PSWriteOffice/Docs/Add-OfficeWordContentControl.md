@@ -21,14 +21,14 @@ Adds a structured content control to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordContentControl -Text 'Client' -Alias 'ClientName' }
+Add-OfficeWordParagraph { Add-OfficeWordContentControl -Text 'Client' -Alias 'ClientName' }
 ```
 
 Creates a content control with the specified text.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Forms\Access-Request.docx {
+New-OfficeWord -Path .\Forms\Access-Request.docx {
     WordHeading 'Access request'
     WordParagraph {
         WordText 'Employee: '

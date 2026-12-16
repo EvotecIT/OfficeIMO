@@ -41,21 +41,21 @@ Gets images from a document, section or paragraph.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordImage -Document 'Value'
+Get-OfficeWordImage -Path .\Guides\New-Laptop-Setup.docx
 ```
 
+Returns every image with its size and description.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordImage -LiteralPath @('C:\Path')
+foreach ($file in Get-ChildItem -Path .\Guides -Filter *.docx) {
+                Get-OfficeWordImage -LiteralPath $file.FullName |
+                    Where-Object { -not $_.Description } |
+                    Select-Object -Property @{ Name = 'Document'; Expression = { $file.Name } }, FileName
+            }
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordImage -Paragraph 'Value'
-```
-
+Lists images without a description in every guide, so they can be fixed before publishing.
 
 ## PARAMETERS
 

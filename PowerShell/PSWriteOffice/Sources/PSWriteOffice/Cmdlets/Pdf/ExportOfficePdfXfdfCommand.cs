@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Export each form in a folder.</summary><code>Export-OfficePdfXfdf -Path './Forms/*.pdf' -OutputDirectory ./Values -NoClobber -PassThru</code></example>
 /// <example>
 ///   <summary>Archive answers next to each form.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Forms\Returned -Filter '*.pdf' | ForEach-Object {
 ///     $xfdfPath = [System.IO.Path]::ChangeExtension($_.FullName, '.xfdf')
 ///     Export-OfficePdfXfdf -LiteralPath $_.FullName -OutputPath $xfdfPath -NoClobber

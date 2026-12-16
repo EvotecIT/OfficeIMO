@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Show who works on what.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
 /// Get-OfficeProjectAssignment -Document $project |
 ///     Select-Object @{ Name = 'Task'; Expression = { $_.Task.Name } }, @{ Name = 'Resource'; Expression = { $_.Resource.Name } }, Units</code>

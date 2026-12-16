@@ -26,14 +26,14 @@ Use Get-OfficePrinterCapability for paper sources, media, duplex, color and reso
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePrinter
+Get-OfficePrinter
             (Get-OfficePrinterCapability -Name 'Office printer').PaperSources
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-OfficePrinter -Name 'Office printer' -Status
+Get-OfficePrinter -Name 'Office printer' -Status
             Get-OfficePrinter -Name 'ipp://printer.local/ipp/print' -Status -Watch
 ```
 

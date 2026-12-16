@@ -26,15 +26,29 @@ Loads a native ODT, ODS, ODP, or ODG document.
 
 ### EXAMPLE 1
 ```powershell
-Open-OfficeOpenDocument -Path 'C:\Path'
+$doc = Open-OfficeOpenDocument -Path .\Report.odt
 ```
 
+Returns the text, spreadsheet, presentation or drawing document.
 
 ### EXAMPLE 2
 ```powershell
-Open-OfficeOpenDocument -LiteralPath 'C:\Path'
+Open-OfficeOpenDocument -Path .\Minutes.odt {
+    OpenDocumentHeading 'Action items' -Level 2
+    OpenDocumentParagraph 'Anna: renew the support contract by 15 November.'
+    OpenDocumentParagraph 'Tomasz: schedule the failover test.'
+}
 ```
 
+Adds a section to an existing .odt file and saves it when the block ends.
+
+### EXAMPLE 3
+```powershell
+$password = Read-Host -Prompt 'Spreadsheet password' -AsSecureString
+$doc = Open-OfficeOpenDocument -Path .\Uploads\Budget.ods -Password $password -LoadOptions @{ MaxInputBytes = 50MB }
+```
+
+Prompts for the password and caps the package size before reading.
 
 ## PARAMETERS
 

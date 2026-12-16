@@ -21,14 +21,14 @@ Creates HTML load options: the parsing profile, input trust, base URI and what t
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeHtmlLoadOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
+$options = New-OfficeHtmlLoadOptions -BaseUri (Resolve-Path .\Assets) -NoBodyContentsOnly
 Export-OfficeDocumentImage -Path .\Report.html -OutputPath .\Report.svg -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $html = New-OfficeHtmlLoadOptions -Profile Document -BaseUri 'https://intranet.example.com/policies/' -Trust Untrusted
+$html = New-OfficeHtmlLoadOptions -Profile Document -BaseUri 'https://intranet.example.com/policies/' -Trust Untrusted
 Get-ChildItem -Path .\SavedPages -Filter *.html | Convert-OfficeDocument -To Word -OutputDirectory .\Policies -Options $html
 ```
 

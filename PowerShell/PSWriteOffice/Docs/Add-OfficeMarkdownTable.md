@@ -31,14 +31,14 @@ Adds a Markdown table from objects.
 
 ### EXAMPLE 1
 ```powershell
-PS> MarkdownTable -InputObject $rows
+MarkdownTable -InputObject $rows
 ```
 
 Appends a Markdown table using the supplied objects.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = New-OfficeMarkdown -Path .\Report.md
+$doc = New-OfficeMarkdown -Path .\Report.md
 $doc | MarkdownTable -InputObject $summary
 $doc | MarkdownTable -InputObject $details -Property Name, Status
 Save-OfficeMarkdown -Document $doc

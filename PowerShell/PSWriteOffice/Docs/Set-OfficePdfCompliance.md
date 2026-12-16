@@ -21,7 +21,7 @@ Sets generated PDF compliance profile and readiness groundwork.
 
 ### EXAMPLE 1
 ```powershell
-PS> $path = '.\Examples\Documents\PdfCompliance.pdf'
+$path = '.\Examples\Documents\PdfCompliance.pdf'
 New-OfficePdf -Path $path {
     Set-OfficePdfCompliance -Profile PdfA3B -Groundwork -Language 'en-US'
     Add-OfficePdfHeading -Text 'Compliance-ready report'
@@ -33,7 +33,7 @@ Applies OfficeIMO.Pdf compliance groundwork during composition, saves the PDF, t
 
 ### EXAMPLE 2
 ```powershell
-PS> $services = @(
+$services = @(
     [pscustomobject]@{ Service = 'Identity'; Owner = 'Platform'; Availability = 99.98; Incidents = 0; Status = 'Healthy' }
     [pscustomobject]@{ Service = 'Mail'; Owner = 'Messaging'; Availability = 99.71; Incidents = 2; Status = 'Watch' }
     [pscustomobject]@{ Service = 'File shares'; Owner = 'Infrastructure'; Availability = 99.95; Incidents = 1; Status = 'Healthy' }

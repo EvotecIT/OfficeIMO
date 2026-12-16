@@ -21,14 +21,14 @@ Adds a footnote reference to a Word paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph -Text 'Service availability' { Add-OfficeWordFootnote -Text 'Measured from successful health probes.' }
+Add-OfficeWordParagraph -Content { WordText 'Service availability'; Add-OfficeWordFootnote -Text 'Measured from successful health probes.' }
 ```
 
 Creates a footnote reference on the current paragraph.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Reports\Q3-Summary.docx {
+New-OfficeWord -Path .\Reports\Q3-Summary.docx {
     WordHeading 'Q3 summary'
     WordParagraph {
         WordText 'Ticket volume fell 8%'

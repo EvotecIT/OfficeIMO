@@ -38,14 +38,14 @@ screen tips are updated when requested.
 
 ### EXAMPLE 1
 ```powershell
-PS> $count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch
+$count = $doc | Update-OfficeWordText -Pattern 'FY24' -Replacement 'FY25' -SimpleMatch
 ```
 
 Updates matching text in the loaded document and returns the number of replacements.
 
 ### EXAMPLE 2
 ```powershell
-PS> Update-OfficeWordText -Path .\Report.docx -Pattern 'old\.example\.com' -Replacement 'new.example.com' -IncludeHyperlinkUri
+Update-OfficeWordText -Path .\Report.docx -Pattern 'old\.example\.com' -Replacement 'new.example.com' -IncludeHyperlinkUri
 ```
 
 Loads the document, updates matching hyperlink URLs, saves the file, and closes it.

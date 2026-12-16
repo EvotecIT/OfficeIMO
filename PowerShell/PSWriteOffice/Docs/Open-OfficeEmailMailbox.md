@@ -26,14 +26,14 @@ Reads a native mbox mailbox with bounded per-message diagnostics.
 
 ### EXAMPLE 1
 ```powershell
-PS> $mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxMessageCount = 5000 } -ReportVariable report
+$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxMessageCount = 5000 } -ReportVariable report
 $mailbox.Messages.Count
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeEmailMailbox -Path .\Archive.mbox { $null = $_.RemoveMessage($_.Messages[0]) }
+Open-OfficeEmailMailbox -Path .\Archive.mbox { $null = $_.RemoveMessage($_.Messages[0]) }
 ```
 
 

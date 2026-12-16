@@ -27,7 +27,7 @@ $options = New-OfficeOneNoteNotebookOptions
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin
+$options = New-OfficeOneNoteNotebookOptions -StopOnSectionError -IncludeRecycleBin
 Open-OfficeOneNote -Path .\Notebooks\Operations -LoadOptions $options, (New-OfficeOneNoteLoadOptions -MaxObjects 2000000)
 ```
 

@@ -21,7 +21,7 @@ Adds a worksheet to an OpenDocument spreadsheet and optionally runs nested cell 
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeOpenDocumentSheet -Name 'Data' -Content {
+Add-OfficeOpenDocumentSheet -Name 'Data' -Content {
     Set-OfficeOpenDocumentCell -Row 1 -Column 1 -Value 'Status'
 }
 ```
@@ -29,7 +29,7 @@ PS> Add-OfficeOpenDocumentSheet -Name 'Data' -Content {
 
 ### EXAMPLE 2
 ```powershell
-PS> $orders = Import-OfficeCsv -Path .\Data\Orders.csv
+$orders = Import-OfficeCsv -Path .\Data\Orders.csv
 New-OfficeOpenDocument -Path .\Reports\Orders-by-Region.ods {
     foreach ($region in $orders | Group-Object Region) {
         OpenDocumentSheet $region.Name {

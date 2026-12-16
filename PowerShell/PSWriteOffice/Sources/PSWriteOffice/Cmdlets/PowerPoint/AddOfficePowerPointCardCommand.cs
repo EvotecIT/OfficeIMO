@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a narrative card or logo tile to the current designed slide.</summary>
 /// <example>
 ///   <summary>Show three cards.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>PowerPointSlide -Title 'Current signals' {
 ///     PowerPointCard 'Availability' -Text 'All regions healthy'
 ///     PowerPointCard 'Capacity' -Text 'Storage at 71%'
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Describe service capabilities.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePowerPoint -Path .\Sales\Managed-Services.pptx -Theme Modern {
 ///     PowerPointSlide -Title 'Managed services' -Subtitle 'What we run for you'
 ///     PowerPointSlide -Title 'Capabilities' {

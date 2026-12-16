@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// Convert-OfficeDocument -Path ./Review.odp -OutputPath ./Review.pptx -Options $options</code></example>
 /// <example>
 ///   <summary>Import decks only when nothing is lost.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeOdpPowerPointOptions -FailOnLoss
 /// Get-ChildItem -Path .\Archive\2025 -Filter *.odp | Convert-OfficeDocument -To Pptx -OutputDirectory .\Decks -Options $options</code>
 ///   <para>Converts a folder of ODP decks to PowerPoint and stops on any deck whose conversion would drop content.</para>

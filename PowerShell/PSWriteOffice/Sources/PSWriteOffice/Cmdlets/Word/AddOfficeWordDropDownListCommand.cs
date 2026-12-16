@@ -7,13 +7,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Adds a dropdown list content control to the current paragraph.</summary>
 /// <example>
 ///   <summary>Add a dropdown list.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordParagraph { Add-OfficeWordDropDownList -Items 'Low','Medium','High' -Alias 'Priority' }</code>
 ///   <para>Creates a dropdown list control with the supplied items.</para>
 /// </example>
 /// <example>
 ///   <summary>Capture a change risk rating.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Forms\Change-Request.docx {
 ///     WordHeading 'Change request'
 ///     WordParagraph {

@@ -5,6 +5,19 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets bookmarks, optionally by name (wildcards).</summary>
+/// <example>
+///   <summary>List bookmarks</summary>
+///   <code>Get-OfficeWordBookmark -Path .\Reports\Infrastructure-Review.docx</code>
+///   <para>Returns every bookmark in the document.</para>
+/// </example>
+/// <example>
+///   <summary>Check that appendix bookmarks exist</summary>
+///   <code>$bookmarks = Get-OfficeWordBookmark -Path .\Reports\Infrastructure-Review.docx -Name 'Appendix*'
+/// if (-not $bookmarks) {
+///     Write-Warning 'The review has no appendix bookmarks.'
+/// }</code>
+///   <para>Looks up bookmarks by wildcard before a script links to them.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordBookmark", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordBookmark))]
 public sealed class GetOfficeWordBookmarkCommand : PSCmdlet {

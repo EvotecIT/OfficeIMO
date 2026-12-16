@@ -28,7 +28,7 @@ Open-OfficeMarkdown -Path ./Uploads/*.md -LoadOptions $options
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeMarkdownLoadOptions -Profile CommonMark -MaxInputCharacters 500000 -DisallowFileUrls -AllowMailtoUrls -RestrictUrlSchemes -AllowedUrlScheme https
+$options = New-OfficeMarkdownLoadOptions -Profile CommonMark -MaxInputCharacters 500000 -DisallowFileUrls -AllowMailtoUrls -RestrictUrlSchemes -AllowedUrlScheme https
 Get-ChildItem .\Uploads -Filter *.md | ForEach-Object {
     Get-OfficeMarkdownHeading -LiteralPath $_.FullName -LoadOptions $options
 }

@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Supports text or image watermarks using OfficeIMO.Word.</para>
 /// <example>
 ///   <summary>Add a confidentiality watermark while composing a document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\ProtectedReport.docx {
 ///     Add-OfficeWordParagraph -Text 'Confidential report'
 ///     Add-OfficeWordWatermark -Text 'CONFIDENTIAL' -Scale 1.2
@@ -20,7 +19,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Add an image watermark.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\DraftReport.docx {
 ///     Add-OfficeWordParagraph -Text 'Draft report'
 ///     Add-OfficeWordWatermark -ImagePath .\Assets\Draft.png -Scale 0.6 -Left 20 -Top 40

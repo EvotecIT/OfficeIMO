@@ -26,7 +26,7 @@ Reads supported iWork packages, including the qualified iWork '09 XML profile, i
 
 ### EXAMPLE 1
 ```powershell
-PS> $source = Open-OfficeIWork -Path .\Quarterly.numbers
+$source = Open-OfficeIWork -Path .\Quarterly.numbers
 $source | Select-Object Kind, ContainerKind, BuildVersions
 $source.ReadNumbers().Sheets | Select-Object Name
 ```
@@ -35,7 +35,7 @@ Returns OfficeIMO's bounded, loss-aware source model.
 
 ### EXAMPLE 2
 ```powershell
-PS> $source = Open-OfficeIWork -Path .\Finance\Quarterly.numbers
+$source = Open-OfficeIWork -Path .\Finance\Quarterly.numbers
 $source.ReadNumbers().Sheets | Select-Object Name
 Convert-OfficeDocument -Path .\Finance\Quarterly.numbers -To Excel -OutputPath .\Finance\Quarterly.xlsx
 ```

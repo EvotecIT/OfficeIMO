@@ -27,7 +27,7 @@ $options = New-OfficeMarkdownRtfOptions
 
 ### EXAMPLE 2
 ```powershell
-PS> $rtf = New-OfficeMarkdownRtfOptions -PreserveRawHtmlAsText
+$rtf = New-OfficeMarkdownRtfOptions -PreserveRawHtmlAsText
 Get-ChildItem .\ReleaseNotes -Filter *.md | Convert-OfficeDocument -To Rtf -OutputDirectory .\ReleaseNotes\Rtf -Options $rtf -NoClobber
 ```
 

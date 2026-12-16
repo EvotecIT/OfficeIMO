@@ -36,7 +36,7 @@ Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'config/app.json' -Value '
 
 ### EXAMPLE 2
 ```powershell
-PS> Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png
+Set-OfficeArchiveEntry -LiteralPath ./site.zip -Entry 'images/logo.png' -Path ./logo.png
 ```
 
 Take the member's content from a file.

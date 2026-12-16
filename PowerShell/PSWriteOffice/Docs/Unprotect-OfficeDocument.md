@@ -31,21 +31,19 @@ Removes native package encryption or selected editing restrictions.
 
 ### EXAMPLE 1
 ```powershell
-Unprotect-OfficeDocument -Path @('C:\Path')
+$password = Read-Host -Prompt 'Workbook password' -AsSecureString
+Unprotect-OfficeDocument -Path .\HR\Salaries-2027.xlsx -Password $password
 ```
 
+Decrypts a workbook in place and removes its restrictions.
 
 ### EXAMPLE 2
 ```powershell
-Unprotect-OfficeDocument -Document 'Value'
+$password = Read-Host -Prompt 'Editing password' -AsSecureString
+Unprotect-OfficeDocument -Path .\Policies\Travel-Policy.docx -Restriction ReadOnly -Password $password -OutputPath .\Drafts\Travel-Policy.docx
 ```
 
-
-### EXAMPLE 3
-```powershell
-Unprotect-OfficeDocument -LiteralPath @('C:\Path')
-```
-
+Removes only the read-only restriction and saves an editable copy for the next revision, leaving the published policy protected.
 
 ## PARAMETERS
 

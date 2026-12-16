@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Find unfinished text before publishing.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeWordParagraph -Path .\Proposals\Managed-Backup.docx -Pattern '\b(TBD|TODO|XXX)\b' |
 ///     Select-Object -Property Text</code>
 ///   <para>Searches a proposal for placeholder markers and shows the paragraphs that still need work.</para>

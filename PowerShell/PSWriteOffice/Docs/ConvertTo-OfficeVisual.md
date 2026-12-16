@@ -21,14 +21,14 @@ Converts a ChartForgeX visual artifact into a reusable OfficeIMO representation.
 
 ### EXAMPLE 1
 ```powershell
-PS> $officeVisual = $artifact | ConvertTo-OfficeVisual -Width 420 -SvgPolicy RasterizeWhenNeeded
+$officeVisual = $artifact | ConvertTo-OfficeVisual -Width 420 -SvgPolicy RasterizeWhenNeeded
 ```
 
 Creates one fidelity report and placement payload that can be reused in Word, Excel, PowerPoint, and PDF.
 
 ### EXAMPLE 2
 ```powershell
-PS> $logo = Get-Item -Path .\Brand\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AltText 'Northwind logo'
+$logo = Get-Item -Path .\Brand\Logo.svg | ConvertTo-OfficeVisual -Width 4cm -AltText 'Northwind logo'
 New-OfficeWord -Path .\Reports\Brand-Update.docx {
     WordImage -InputObject $logo
     WordHeading 'Brand update'

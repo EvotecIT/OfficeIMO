@@ -36,21 +36,37 @@ Adds a raster image or reusable native visual to PDF content.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePdfImage -Path 'C:\Path'
+New-OfficePdf -Path .\Diagram.pdf {
+    PdfImage .\Images\Network-Topology.png
+}
 ```
 
+Adds a PNG at its natural size, scaled down to fit the page width when needed.
 
 ### EXAMPLE 2
 ```powershell
-Add-OfficePdfImage -InputObject 'Value' -Document 'Value'
+New-OfficePdf -Path .\Reports\Portal-Launch.pdf {
+    Set-OfficePdfHeader {
+        PdfImage .\Branding\Logo.png -Height 1cm
+    }
+    PdfHeading 'Customer portal launch'
+    PdfImage .\Images\Portal-Home.png -Width 14cm -Alignment Center -AltText 'Portal home page with the new navigation bar'
+}
 ```
 
+Places a fixed-size logo in the header and a centered screenshot with alternative text in the body.
 
 ### EXAMPLE 3
 ```powershell
-Add-OfficePdfImage -Path 'C:\Path' -Document 'Value'
+$svg = Get-Content -Path .\Images\Org-Chart.svg -Raw
+$visual = ConvertTo-OfficeVisual -InputObject $svg -AltText 'Organization chart'
+New-OfficePdf -Path .\Reports\Org-Chart.pdf {
+    PdfHeading 'Organization'
+    PdfImage -InputObject $visual -Width 16cm -Alignment Center
+}
 ```
 
+Converts SVG text into a visual and adds it to the flow, for diagrams produced by other tools.
 
 ## PARAMETERS
 

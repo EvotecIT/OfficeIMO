@@ -27,7 +27,7 @@ Close-OfficeRtf -Document $rtf.Document
 
 ### EXAMPLE 2
 ```powershell
-PS> $rtf = Open-OfficeRtf -Path .\Contracts\Lease.rtf
+$rtf = Open-OfficeRtf -Path .\Contracts\Lease.rtf
 "Paragraphs: $($rtf.Document.Paragraphs.Count)"
 Close-OfficeRtf -Document $rtf.Document
 ```

@@ -7,6 +7,18 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets lists, optionally only those with an item matching a pattern.</summary>
+/// <example>
+///   <summary>Get the lists of a document</summary>
+///   <code>Get-OfficeWordList -Path .\Runbooks\SQL-Failover.docx</code>
+///   <para>Returns every list in the runbook.</para>
+/// </example>
+/// <example>
+///   <summary>Find action lists across meeting minutes</summary>
+///   <code>Get-ChildItem -Path .\Minutes -Filter *.docx |
+///     Get-OfficeWordList -Pattern 'Owner:' |
+///     Measure-Object</code>
+///   <para>Returns only the lists with an item that mentions an action owner, in every minutes file.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordList", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordList))]
 public sealed class GetOfficeWordListCommand : PSCmdlet {

@@ -21,14 +21,14 @@ Name accepts an installed queue name or an ipp:// or ipps:// printer URI. Readin
 
 ### EXAMPLE 1
 ```powershell
-PS> Get-OfficePrinterCapability -Name 'Office printer'
+Get-OfficePrinterCapability -Name 'Office printer'
             Get-OfficePrinterCapability -Name 'ipp://printer.local/ipp/print'
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> 'Finance-HP', 'Reception' | ForEach-Object {
+'Finance-HP', 'Reception' | ForEach-Object {
                 $printer = Get-OfficePrinterCapability -Name $_
                 [pscustomobject]@{ Printer = $_; Duplex = $printer.SupportsDuplex }
             }

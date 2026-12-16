@@ -11,13 +11,11 @@ namespace PSWriteOffice.Cmdlets.Csv;
 /// <para>Use <c>ConvertTo-OfficeCsv</c> when the destination should be CSV text in the pipeline.</para>
 /// <example>
 ///   <summary>Export objects to a CSV file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$data | Export-OfficeCsv -Path .\export.csv</code>
 ///   <para>Streams PowerShell objects into a CSV file.</para>
 /// </example>
 /// <example>
 ///   <summary>Export with culture list separator.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$data | Export-OfficeCsv -Path .\export.csv -UseCulture -Culture pl-PL</code>
 ///   <para>Uses the selected culture list separator as the delimiter.</para>
 /// </example>

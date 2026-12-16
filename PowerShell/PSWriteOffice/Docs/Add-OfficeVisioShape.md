@@ -21,7 +21,7 @@ Adds a basic shape to the current Visio page.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeVisio -Path .\Flow.vsdx {
+New-OfficeVisio -Path .\Flow.vsdx {
     VisioShape -Key intake -Text 'Intake' -Left 1in -Top 1in -Width 1.7in -Height 0.8in -FillColor '#E0F2FE'
     VisioShape -Type Diamond -Key review -Text 'Approved?' -Left 4in -Top 1in -Width 1.2in -Height 1in
 }
@@ -31,7 +31,7 @@ Adds two shapes and registers keys for later connector commands.
 
 ### EXAMPLE 2
 ```powershell
-PS> $stages = 'Build', 'Test', 'Staging', 'Production'
+$stages = 'Build', 'Test', 'Staging', 'Production'
 New-OfficeVisio -Path .\Diagrams\Pipeline.vsdx -Width 11in -Height 8.5in {
     for ($i = 0; $i -lt $stages.Count; $i++) {
         VisioShape -Key $stages[$i] -Text $stages[$i] -Left "$(0.5 + $i * 2.5)in" -Top 3in -Width 2in -Height 1in

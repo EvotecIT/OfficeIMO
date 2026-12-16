@@ -21,14 +21,14 @@ Adds a date picker content control to the current paragraph.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordParagraph { Add-OfficeWordDatePicker -Date (Get-Date) -Alias 'DueDate' }
+Add-OfficeWordParagraph { Add-OfficeWordDatePicker -Date (Get-Date) -Alias 'DueDate' }
 ```
 
 Creates a date picker control with an initial value.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Forms\Onboarding.docx {
+New-OfficeWord -Path .\Forms\Onboarding.docx {
     WordHeading 'New starter'
     WordParagraph {
         WordText 'Start date: '

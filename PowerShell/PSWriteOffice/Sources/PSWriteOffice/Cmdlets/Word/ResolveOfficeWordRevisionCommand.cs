@@ -8,14 +8,12 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Accepts or rejects filtered Word revisions and returns an operation report.</summary>
 /// <example>
 ///   <summary>Accept revisions by one author into a new document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$filter = New-OfficeWordRevisionFilter -Author 'Reviewer' -InContentControl
 /// Resolve-OfficeWordRevision -Path .\Draft.docx -OutputPath .\Accepted.docx -Action Accept -Filter $filter</code>
 ///   <para>Applies only matching revisions, saves the result, and returns the matched revision report.</para>
 /// </example>
 /// <example>
 ///   <summary>Accept only formatting changes.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$filter = New-OfficeWordRevisionFilter -RevisionType RunFormatting
 /// $report = Resolve-OfficeWordRevision -Path .\Drafts\Remote-Access-Policy.docx -OutputPath .\Drafts\Remote-Access-Policy-Formatting.docx -Action Accept -Filter $filter
 /// $report</code>

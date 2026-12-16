@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Protect-OfficeDocument -Path ./Report.pdf -Encrypt -Password $password -Options $options</code></example>
 /// <example>
 ///   <summary>Protect board packs and keep them indexable.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$openPassword = Read-Host -Prompt 'Open password' -AsSecureString
 /// $ownerPassword = Read-Host -Prompt 'Permissions password' -AsSecureString
 /// $pdf = New-OfficePdfEncryptionOptions -NoMetadataEncryption

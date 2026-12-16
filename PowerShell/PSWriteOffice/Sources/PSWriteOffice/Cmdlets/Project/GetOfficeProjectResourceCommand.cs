@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Look up resources by UID.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$project = Open-OfficeProject -Path .\Plans\Migration.mpp -ReadOnly
 /// Get-OfficeProjectResource -Document $project -Uid 1, 2 | Select-Object Uid, Name</code>
 ///   <para>Returns only the resources with the given UIDs.</para>

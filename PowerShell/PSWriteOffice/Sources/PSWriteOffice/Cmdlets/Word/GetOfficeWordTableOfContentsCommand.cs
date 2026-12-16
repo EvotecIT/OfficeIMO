@@ -5,6 +5,23 @@ using PSWriteOffice.Services.Word;
 namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets the table of contents of a document.</summary>
+/// <example>
+///   <summary>Get the table of contents</summary>
+///   <code>Get-OfficeWordTableOfContents -Path .\Guides\IT-Handbook.docx</code>
+///   <para>Returns the table of contents of the document, if it has one.</para>
+/// </example>
+/// <example>
+///   <summary>Add contents only where missing</summary>
+///   <code>foreach ($file in Get-ChildItem -Path .\Guides -Filter *.docx) {
+///     $doc = Open-OfficeWord -LiteralPath $file.FullName
+///     if (Get-OfficeWordTableOfContents -Document $doc) {
+///         Update-OfficeWordTableOfContents -Document $doc
+///     }
+///     Save-OfficeWord -Document $doc
+///     Close-OfficeWord -Document $doc
+/// }</code>
+///   <para>Checks each guide and refreshes the table of contents only in the guides that have one.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeWordTableOfContents", DefaultParameterSetName = "Document")]
 [OutputType(typeof(WordTableOfContents))]
 public sealed class GetOfficeWordTableOfContentsCommand : PSCmdlet {

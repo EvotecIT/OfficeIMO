@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <summary>Updates styling on Word text.</summary>
 /// <example>
 ///   <summary>Style text inside a Word paragraph.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordParagraph -Text 'Warning' -PassThru | Set-OfficeWordText -Bold -Color '#C00000'</code>
 ///   <para>Applies bold red styling to the supplied paragraph or scoped run.</para>
 /// </example>
 /// <example>
 ///   <summary>Highlight placeholders before review.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Proposals\Managed-Backup.docx
 /// Get-OfficeWordParagraph -Document $doc -Pattern 'TBD|TODO' |
 ///     Set-OfficeWordText -BackgroundColor Yellow -Bold

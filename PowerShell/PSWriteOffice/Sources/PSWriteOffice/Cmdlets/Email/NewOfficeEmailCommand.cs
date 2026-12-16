@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <para>Without a content block the new message is returned. With one, the message is available as $_ and is saved to Path when the block completes; the extension selects EML, EMLX, MSG, OFT or TNEF.</para>
 /// <example>
 ///   <summary>Write a plain-text notice.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeEmail -Path .\Notice.eml {
 ///     $_.Subject = 'Maintenance on Saturday'
 ///     $_.Body.Text = 'The file servers restart at 22:00.'
@@ -17,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// </example>
 /// <example>
 ///   <summary>Save a draft message.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$draft = New-OfficeEmail -Path ./Draft.eml
 /// try {
 ///     $draft.Subject = 'Agenda'

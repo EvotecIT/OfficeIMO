@@ -31,21 +31,20 @@ Parses a LaTeX file or source string into OfficeIMO's native document model.
 
 ### EXAMPLE 1
 ```powershell
-Open-OfficeLatex -Path 'C:\Path'
+$doc = Open-OfficeLatex -Path .\paper.tex
 ```
 
+Parses the file into a LatexDocument.
 
 ### EXAMPLE 2
 ```powershell
-Open-OfficeLatex -LiteralPath 'C:\Path'
+Get-ChildItem -Path .\thesis\chapters -Filter *.tex | ForEach-Object {
+                $doc = Open-OfficeLatex -LiteralPath $_.FullName
+                [pscustomobject]@{ File = $_.Name; Diagnostics = $doc.Diagnostics.Count }
+            }
 ```
 
-
-### EXAMPLE 3
-```powershell
-Open-OfficeLatex -Text 'Value'
-```
-
+Counts the parse diagnostics for each chapter file.
 
 ## PARAMETERS
 

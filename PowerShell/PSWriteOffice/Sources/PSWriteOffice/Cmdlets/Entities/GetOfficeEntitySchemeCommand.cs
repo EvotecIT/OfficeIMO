@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Entities;
 /// <example><summary>List Polish schemes.</summary><code>Get-OfficeEntityScheme -Country PL</code></example>
 /// <example>
 ///   <summary>Inspect the IBAN scheme.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeEntityScheme -Scheme IBAN</code>
 ///   <para>Look up a scheme by identifier.</para>
 /// </example>

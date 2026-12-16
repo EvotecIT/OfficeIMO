@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <example><summary>Save a copy of an opened document.</summary><code>Save-OfficeRtf -Document $rtf -Path .\Copy.rtf</code></example>
 /// <example>
 ///   <summary>Normalize RTF exported by an old application.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-ChildItem -Path .\Export -Filter *.rtf | ForEach-Object {
 ///     $rtf = Open-OfficeRtf -LiteralPath $_.FullName
 ///     Save-OfficeRtf -Document $rtf.Document -Path (Join-Path .\Archive $_.Name) -PassThru

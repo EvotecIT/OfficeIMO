@@ -9,7 +9,6 @@ namespace PSWriteOffice.Cmdlets.AsciiDoc;
 /// <code>New-OfficeAsciiDoc -Path ./notes.adoc { AsciiDocHeading 'Install' -Level 2 }</code></example>
 /// <example>
 ///   <summary>Organize a runbook.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeAsciiDoc -Path ./runbook.adoc {
 ///     foreach ($phase in 'Prepare', 'Deploy', 'Verify') {
 ///         AsciiDocHeading $phase -Level 2

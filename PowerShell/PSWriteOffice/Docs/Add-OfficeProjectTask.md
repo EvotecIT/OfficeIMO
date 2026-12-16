@@ -27,7 +27,7 @@ $project | Add-OfficeProjectTask -Name Design -DurationDays 3 -PassThru
 
 ### EXAMPLE 2
 ```powershell
-PS> $phases = [ordered]@{
+$phases = [ordered]@{
     Discovery = @{ 'Stakeholder interviews' = 4; 'Requirements sign-off' = 1 }
     Delivery = @{ 'Build' = 15; 'User acceptance testing' = 5 }
 }

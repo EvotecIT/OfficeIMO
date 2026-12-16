@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>New-OfficePdf ./Report.pdf { PdfParagraph { PdfText 'Status: '; PdfText 'Healthy' -Bold } }</code></example>
 /// <example>
 ///   <summary>Mix styled runs in one paragraph.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Change-CHG0042.pdf {
 ///     PdfHeading 'Change CHG0042'
 ///     PdfParagraph {

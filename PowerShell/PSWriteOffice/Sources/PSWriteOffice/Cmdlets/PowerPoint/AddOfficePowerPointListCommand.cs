@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// $list.Paragraphs[1].Text = 'Capacity planning'</code></example>
 /// <example>
 ///   <summary>List open risks from a workbook.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$risks = Import-OfficeExcel -Path .\Projects\Northwind-Risks.xlsx | Where-Object Status -eq 'Open'
 /// New-OfficePowerPoint -Path .\Projects\Northwind-Steering.pptx {
 ///     PowerPointSlide -Title 'Northwind steering committee' -Subtitle 'Week 43'

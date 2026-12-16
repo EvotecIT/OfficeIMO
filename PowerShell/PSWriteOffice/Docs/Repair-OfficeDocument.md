@@ -39,7 +39,7 @@ $report.Actions | Format-Table Category, SheetName, Message
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-ChildItem -Path .\Inbox -Filter *.xlsx |
+Get-ChildItem -Path .\Inbox -Filter *.xlsx |
                 Where-Object { -not (Test-OfficeDocument -LiteralPath $_.FullName -Quiet) } |
                 Repair-OfficeDocument -PassThru
 ```

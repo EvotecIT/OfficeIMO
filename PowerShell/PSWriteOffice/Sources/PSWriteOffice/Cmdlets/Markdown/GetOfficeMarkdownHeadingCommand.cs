@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <para>Returns heading level, text, resolved anchor, and the backing heading block.</para>
 /// <example>
 ///   <summary>Read headings from Markdown text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeMarkdownHeading -Text "# Title`n`n## Details"</code>
 ///   <para>Parses Markdown text and returns the document headings.</para>
 /// </example>
 /// <example>
 ///   <summary>Inspect a parsed Markdown document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeMarkdown -Path .\README.md | Get-OfficeMarkdownHeading -MinLevel 2</code>
 ///   <para>Returns headings from an existing Markdown document object.</para>
 /// </example>

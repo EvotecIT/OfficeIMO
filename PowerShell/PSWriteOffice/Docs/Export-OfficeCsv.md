@@ -36,14 +36,14 @@ Use ConvertTo-OfficeCsv when the destination should be CSV text in the pipeline.
 
 ### EXAMPLE 1
 ```powershell
-PS> $data | Export-OfficeCsv -Path .\export.csv
+$data | Export-OfficeCsv -Path .\export.csv
 ```
 
 Streams PowerShell objects into a CSV file.
 
 ### EXAMPLE 2
 ```powershell
-PS> $data | Export-OfficeCsv -Path .\export.csv -UseCulture -Culture pl-PL
+$data | Export-OfficeCsv -Path .\export.csv -UseCulture -Culture pl-PL
 ```
 
 Uses the selected culture list separator as the delimiter.

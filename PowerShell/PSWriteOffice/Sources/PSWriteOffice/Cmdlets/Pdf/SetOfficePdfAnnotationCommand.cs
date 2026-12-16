@@ -8,6 +8,27 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Updates native annotation contents, styling and actions by identity or target URI.</summary>
 /// <para>Native confirmation runs before loading or editing a file. Live inputs stay caller-owned; a replacement document is adopted by the enclosing content block or returned for explicit assignment. PassThru returns native edit reports.</para>
+/// <example>
+///   <summary>Change an annotation comment</summary>
+///   <code>Set-OfficePdfAnnotation -Path .\Reviewed.pdf -OutputPath .\Reviewed-Updated.pdf -ObjectNumber 42 -Contents 'Resolved in version 3.'</code>
+///   <para>Updates the text of annotation object 42.</para>
+/// </example>
+/// <example>
+///   <summary>Neutralize risky link actions</summary>
+///   <code>$pdf = Open-OfficePdf -Path .\Inbound\Supplier-Catalog.pdf
+/// $links = Get-OfficePdfAnnotation -Document $pdf -WithAction |
+///     Where-Object ActionType -in 'Launch', 'JavaScript'
+/// foreach ($link in $links) {
+///     $pdf = Set-OfficePdfAnnotation -Document $pdf -ObjectNumber $link.ObjectNumber -RemoveAction
+/// }
+/// Save-OfficePdf -Document $pdf -Path .\Inbound\Supplier-Catalog-Safe.pdf</code>
+///   <para>Finds annotations that launch programs or run JavaScript and removes those actions in a live document before saving a safe copy.</para>
+/// </example>
+/// <example>
+///   <summary>Comment on moved links</summary>
+///   <code>Set-OfficePdfAnnotation -Path .\Handbook\Employee-Handbook.pdf -OutputPath .\Handbook\Employee-Handbook-Updated.pdf -Uri 'https://intranet.contoso.com/hr/leave*' -Contents 'Leave policy (moved to the HR portal)'</code>
+///   <para>Updates comment metadata on links whose existing target matches the URI pattern.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Set, "OfficePdfAnnotation", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
 [OutputType(typeof(FileInfo), typeof(PdfDocument), typeof(PdfAnnotationEditResult))]
 public sealed partial class SetOfficePdfAnnotationCommand : PSCmdlet, IDisposable {

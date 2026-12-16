@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// </example>
 /// <example>
 ///   <summary>Inspect an interrupted migration.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeEmailMigrationPlan -Path Archive.pst -OutputDirectory Migrated -AllowLoss -CheckpointInterval 32 -Resume</code>
 ///   <para>Checks the plan with the same options used to create the checkpoint.</para>
 /// </example>

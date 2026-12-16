@@ -62,7 +62,7 @@ Update-OfficePdf -Path .\Forms\Access-Request-Ada.pdf -OutputPath .\Forms\Access
 
 ### EXAMPLE 2
 ```powershell
-PS> $ocr = New-OfficeOcrOptions -Language English, Polish
+$ocr = New-OfficeOcrOptions -Language English, Polish
 $null = New-Item -Path .\Scans\Searchable -ItemType Directory -Force
 Get-ChildItem -Path .\Scans -Filter '*.pdf' | ForEach-Object {
     $output = Join-Path -Path .\Scans\Searchable -ChildPath $_.Name

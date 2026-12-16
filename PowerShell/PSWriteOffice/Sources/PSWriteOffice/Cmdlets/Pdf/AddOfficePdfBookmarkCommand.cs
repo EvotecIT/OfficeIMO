@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Adds a named bookmark at the current generated PDF flow position.</summary>
 /// <example>
 ///   <summary>Add a bookmark target and link to it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfBookmarks.pdf {
 ///     Add-OfficePdfText -Text 'Jump to details' -LinkBookmark 'details' -Color '#2563EB' -Underline Single
 ///     Add-OfficePdfPageBreak
@@ -18,7 +17,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Link a contents list to sections.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$sections = 'Scope', 'Findings', 'Recommendations'
 /// New-OfficePdf -Path .\Audit\Security-Audit.pdf {
 ///     PdfHeading 'Security audit 2026'

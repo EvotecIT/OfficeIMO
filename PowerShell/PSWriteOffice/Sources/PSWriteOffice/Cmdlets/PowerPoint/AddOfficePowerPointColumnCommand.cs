@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Groups typed content into one column of a designed slide.</summary>
 /// <example>
 ///   <summary>Compare two options side by side.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>PowerPointSlide -Title 'Build or buy' {
 ///     PowerPointColumn -Title 'Build' {
 ///         PowerPointList 'Full control', 'Six months to first release'
@@ -21,7 +20,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Show before and after a migration.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$before = Import-OfficeExcel -Path .\Projects\Northwind-Costs.xlsx -Sheet 'On-premises'
 /// $after = Import-OfficeExcel -Path .\Projects\Northwind-Costs.xlsx -Sheet 'Hosted'
 /// New-OfficePowerPoint -Path .\Projects\Northwind-Costs.pptx {

@@ -16,7 +16,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Export a report table with a title.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-Volume |
 ///     Where-Object DriveLetter |
 ///     Select-Object -Property DriveLetter, FileSystemLabel, Size, SizeRemaining |

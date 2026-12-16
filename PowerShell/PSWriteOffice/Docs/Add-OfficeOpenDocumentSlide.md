@@ -21,7 +21,7 @@ Adds a slide to an OpenDocument presentation and optionally runs nested slide co
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
+Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
     Add-OfficeOpenDocumentTextBox -Text 'Quarterly summary' -Left 2 -Top 2 -Width 20 -Height 3
 }
 ```
@@ -29,7 +29,7 @@ PS> Add-OfficeOpenDocumentSlide -Name 'Summary' -Content {
 
 ### EXAMPLE 2
 ```powershell
-PS> $agenda = Import-OfficeCsv -Path .\Data\Agenda.csv
+$agenda = Import-OfficeCsv -Path .\Data\Agenda.csv
 New-OfficeOpenDocument -Path .\Decks\Town-Hall.odp {
     foreach ($item in $agenda) {
         OpenDocumentSlide $item.Topic {

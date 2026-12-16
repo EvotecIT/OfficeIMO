@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Latex;
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeLatexLoadOptions</code></example>
 /// <example>
 ///   <summary>Bound untrusted LaTeX.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8
 /// Open-OfficeLatex -Path .\Submissions\abstract.tex -LoadOptions $options</code>
 ///   <para>Cap tokens and expansion for files submitted through a portal.</para>

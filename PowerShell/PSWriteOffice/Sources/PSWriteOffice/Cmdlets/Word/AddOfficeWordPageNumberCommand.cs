@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Typically used inside <c>WordFooter</c> to render “Page X of Y”.</para>
 /// <example>
 ///   <summary>Footer page numbering.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>WordFooter { Add-OfficeWordPageNumber -IncludeTotal }</code>
 ///   <para>Outputs “Page # of #” in the footer.</para>
 /// </example>
 /// <example>
 ///   <summary>Show Page N of M after a label.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Reports\Northwind-Status.docx {
 ///     WordFooter {
 ///         WordText 'Northwind migration · Page '

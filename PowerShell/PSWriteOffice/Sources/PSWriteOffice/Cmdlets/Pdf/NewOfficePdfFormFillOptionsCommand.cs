@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// Import-OfficePdfXfdf -Path ./Form.pdf -XfdfPath ./Values.xfdf -OutputPath ./Filled.pdf -Options $options</code></example>
 /// <example>
 ///   <summary>Fill a batch of forms from XFDF.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficePdfFormFillOptions -KeepNeedAppearances
 /// Get-ChildItem -Path .\Inbox -Filter *.xfdf | ForEach-Object {
 ///     Import-OfficePdfXfdf -Path .\Forms\Claim.pdf -XfdfPath $_.FullName -OutputPath ".\Filled\$($_.BaseName).pdf" -Options $options

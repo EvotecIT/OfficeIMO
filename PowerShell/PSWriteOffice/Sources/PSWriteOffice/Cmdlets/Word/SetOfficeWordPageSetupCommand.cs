@@ -10,13 +10,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Updates page size, orientation, margins, and section columns through OfficeIMO.Word.</para>
 /// <example>
 ///   <summary>Use landscape A4 with two columns.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordSection { Set-OfficeWordPageSetup -PageSize A4 -Orientation Landscape -Columns 2 }</code>
 ///   <para>Updates the current section page setup.</para>
 /// </example>
 /// <example>
 ///   <summary>Lay out a two-column newsletter.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Newsletters\IT-News-November.docx {
 ///     Set-OfficeWordPageSetup -PageSize A4 -Margin 2cm -Columns 2 -ColumnSpacing 1cm -ColumnSeparator
 ///     WordHeading 'IT news, November'

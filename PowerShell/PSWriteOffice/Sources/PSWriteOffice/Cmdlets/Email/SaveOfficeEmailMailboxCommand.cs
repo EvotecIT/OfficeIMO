@@ -7,14 +7,12 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Saves a native mbox mailbox with output diagnostics.</summary>
 /// <example>
 ///   <summary>Save an mboxrd mailbox and return its diagnostics.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
 /// $mailbox | Save-OfficeEmailMailbox -Path .\Archive.mbox -SaveOptions $options -ReportVariable report
 /// $report.NativeDiagnostics</code>
 /// </example>
 /// <example>
 ///   <summary>Rewrite an archive in mboxrd format.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$mailbox = Open-OfficeEmailMailbox -Path .\Archive\support.mbox
 /// $options = New-OfficeEmailMailboxSaveOptions -Variant Mboxrd
 /// Save-OfficeEmailMailbox -Document $mailbox -Path .\Archive\support-mboxrd.mbox -SaveOptions $options -PassThru</code>

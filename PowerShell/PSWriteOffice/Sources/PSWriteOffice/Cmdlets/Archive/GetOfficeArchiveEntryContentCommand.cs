@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// $logo = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream</code></example>
 /// <example>
 ///   <summary>Save a member to a file.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$bytes = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream
 /// [System.IO.File]::WriteAllBytes((Join-Path -Path $PWD -ChildPath 'logo.png'), $bytes)</code>
 ///   <para>Reads a verified member as bytes and writes them to a new file.</para>

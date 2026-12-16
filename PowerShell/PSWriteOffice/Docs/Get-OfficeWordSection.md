@@ -31,21 +31,20 @@ Gets sections of a document.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordSection -Document 'Value'
+Get-OfficeWordSection -Path .\Reports\Infrastructure-Review.docx
 ```
 
+Returns every section with its page layout.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordSection -LiteralPath @('C:\Path')
+$doc = Open-OfficeWord -Path .\Reports\Infrastructure-Review.docx
+$doc | Get-OfficeWordSection | Set-OfficeWordPageSetup -Margin 2cm -PageSize A4
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordSection -Path @('C:\Path')
-```
-
+Pipes each section of an opened document into Set-OfficeWordPageSetup and saves.
 
 ## PARAMETERS
 

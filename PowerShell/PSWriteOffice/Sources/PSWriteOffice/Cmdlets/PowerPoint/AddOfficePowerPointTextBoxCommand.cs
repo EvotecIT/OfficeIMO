@@ -15,7 +15,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// }</code></example>
 /// <example>
 ///   <summary>Add a named callout over a chart.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$trend = Import-OfficeExcel -Path .\Reports\FY2026-Monthly.xlsx -Sheet 'Summary'
 /// New-OfficePowerPoint -Path .\Reports\Revenue-Trend.pptx {
 ///     PowerPointSlide -Title 'Revenue trend' {

@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Sets or clears the generated PDF page border decoration.</summary>
 /// <example>
 ///   <summary>Add a subtle page border.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Examples\Documents\PdfPageBorder.pdf {
 ///     Set-OfficePdfPageBorder -StrokeColor '#CBD5E1' -StrokeWidth 0.75 -Inset 24 -Opacity 0.8
 ///     Add-OfficePdfHeading -Text 'Bordered report'
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// </example>
 /// <example>
 ///   <summary>Design a certificate.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Certificates\Ada-Lovelace.pdf {
 ///     Set-OfficePdfPageSetup -PageSize A4 -Orientation Landscape
 ///     Set-OfficePdfPageBorder -StrokeColor Accent1 -StrokeWidth 2pt -Inset 1.2cm -StrokeDashStyle Dash

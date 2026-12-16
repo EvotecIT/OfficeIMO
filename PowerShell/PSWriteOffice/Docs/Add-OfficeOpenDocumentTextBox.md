@@ -21,13 +21,13 @@ Adds a positioned text box to an OpenDocument presentation slide.
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeOpenDocumentTextBox -Text 'Approved' -Left 18cm -Top 12cm -Width 6cm -Height 2cm
+Add-OfficeOpenDocumentTextBox -Text 'Approved' -Left 18cm -Top 12cm -Width 6cm -Height 2cm
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeOpenDocument -Path .\Decks\Results.odp {
+New-OfficeOpenDocument -Path .\Decks\Results.odp {
     OpenDocumentSlide 'Results' {
         OpenDocumentTextBox 'Q3 results' -Left 2cm -Top 1.5cm -Width 22cm -Height 3cm -Name Title
         OpenDocumentTextBox 'Revenue grew 12% and churn fell to 2.1%.' -Left 2cm -Top 6cm -Width 22cm -Height 8cm -Name Summary

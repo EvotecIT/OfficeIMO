@@ -27,7 +27,7 @@ Save-OfficeRtf -Document $rtf -Path .\Copy.rtf
 
 ### EXAMPLE 2
 ```powershell
-PS> Get-ChildItem -Path .\Export -Filter *.rtf | ForEach-Object {
+Get-ChildItem -Path .\Export -Filter *.rtf | ForEach-Object {
                 $rtf = Open-OfficeRtf -LiteralPath $_.FullName
                 Save-OfficeRtf -Document $rtf.Document -Path (Join-Path .\Archive $_.Name) -PassThru
             }

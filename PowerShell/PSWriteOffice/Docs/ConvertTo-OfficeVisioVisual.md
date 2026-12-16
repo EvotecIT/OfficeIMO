@@ -21,7 +21,7 @@ Converts CFX semantic visual-artifact input into a native editable OfficeIMO.Vis
 
 ### EXAMPLE 1
 ```powershell
-PS> $visio = $topology | ConvertTo-ImageVisualArtifact | ConvertTo-OfficeVisioVisual
+$visio = $topology | ConvertTo-ImageVisualArtifact | ConvertTo-OfficeVisioVisual
 $visio.Document | Save-OfficeVisio -Path .\Topology.vsdx
 ```
 
@@ -29,7 +29,7 @@ Consumes the portable CFX semantic payload and returns the document, page, and f
 
 ### EXAMPLE 2
 ```powershell
-PS> $visual = Get-Content -Path .\Topology.cfx.json -Raw | ConvertTo-OfficeVisioVisual -PageName 'Topology' -UseNaturalPageSize
+$visual = Get-Content -Path .\Topology.cfx.json -Raw | ConvertTo-OfficeVisioVisual -PageName 'Topology' -UseNaturalPageSize
 $visual.Report
 Add-OfficeVisioPage -Document $visual.Document -Name 'Notes' {
     VisioTextBox 'Generated from the monitoring export on 26 October 2026' -Left 1in -Top 0.5in -Width 6in

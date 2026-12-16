@@ -10,13 +10,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <summary>Creates native PDF comparison settings and independent bounded policies for both inputs.</summary>
 /// <example>
 ///   <summary>Allow small rendering differences.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficePdfVisualComparisonOptions -ChannelTolerance 2 -AllowedDifferenceRatio 0.001</code>
 ///   <para>Creates options that tolerate antialiasing noise when comparing pages.</para>
 /// </example>
 /// <example>
 ///   <summary>Check a regenerated report against the approved one.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficePdfVisualComparisonOptions -Scale 2 -ChannelTolerance 2 -AllowedDifferenceRatio 0.001 -MaxPages 10
 /// Compare-OfficeDocument -ReferencePath .\Approved\Q3-Sales.pdf -DifferencePath .\Reports\Q3-Sales.pdf -Visual -Options $options</code>
 ///   <para>Compares the first 10 pages visually at double scale with a small tolerance and writes the comparison report for review.</para>

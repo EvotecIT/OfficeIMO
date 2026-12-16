@@ -7,12 +7,11 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Reports the media, paper sources, duplex, color, resolution and copy capabilities of a printer queue or IPP printer. Requires PowerShell 7.6 or newer.</summary>
 /// <para>Name accepts an installed queue name or an ipp:// or ipps:// printer URI. Reading capabilities does not change printer settings.</para>
-/// <example><summary>Read the capabilities of a queue and of an IPP printer.</summary><prefix>PS&gt; </prefix>
+/// <example><summary>Read the capabilities of a queue and of an IPP printer.</summary>
 /// <code>Get-OfficePrinterCapability -Name 'Office printer'
 /// Get-OfficePrinterCapability -Name 'ipp://printer.local/ipp/print'</code></example>
 /// <example>
 ///   <summary>Compare duplex support.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>'Finance-HP', 'Reception' | ForEach-Object {
 ///     $printer = Get-OfficePrinterCapability -Name $_
 ///     [pscustomobject]@{ Printer = $_; Duplex = $printer.SupportsDuplex }

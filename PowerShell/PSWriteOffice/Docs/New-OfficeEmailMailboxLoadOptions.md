@@ -21,7 +21,7 @@ Creates bounded mbox reader settings through ordinary PowerShell parameters.
 
 ### EXAMPLE 1
 ```powershell
-PS> $messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
+$messageOptions = New-OfficeEmailLoadOptions -NoAttachmentContent
 $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $messageOptions -MaxMessageCount 5000
 Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariable report
 ```
@@ -29,7 +29,7 @@ Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -ReportVariab
 
 ### EXAMPLE 2
 ```powershell
-PS> $message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB
+$message = New-OfficeEmailLoadOptions -NoAttachmentContent -MaxInputBytes 25MB
 $options = New-OfficeEmailMailboxLoadOptions -MessageOptions $message -MaxInputBytes 2GB -Variant Auto
 Open-OfficeEmailMailbox -Path .\Archive\2025.mbox -LoadOptions $options -ReportVariable report
 ```

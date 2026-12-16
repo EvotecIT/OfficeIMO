@@ -7,7 +7,6 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 /// <example><summary>Release a document.</summary><code>Close-OfficeOpenDocument -Document $document</code></example>
 /// <example>
 ///   <summary>Inspect a file and close it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeOpenDocument -Path .\Reports\Budget.ods
 /// Get-OfficeDocumentInfo -Document $doc
 /// Close-OfficeOpenDocument -Document $doc</code>

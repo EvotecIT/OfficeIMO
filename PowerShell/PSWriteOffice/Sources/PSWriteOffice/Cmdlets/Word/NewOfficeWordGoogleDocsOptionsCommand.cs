@@ -10,7 +10,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// Export-OfficeWordGoogleDocument -Document $document -Session $session -Options $options</code></example>
 /// <example>
 ///   <summary>Refresh an existing shared document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$options = New-OfficeWordGoogleDocsOptions -ExistingFileId $fileId -ConflictMode RequireRevision -ExpectedRevisionId $lastRevision -Comments Skip
 /// Export-OfficeWordGoogleDocument -Path .\Reports\Weekly-Status.docx -Session $session -Options $options -FailOnLoss</code>
 ///   <para>Replace the content of a document that colleagues already have open, but only if nobody changed it since the last export.</para>

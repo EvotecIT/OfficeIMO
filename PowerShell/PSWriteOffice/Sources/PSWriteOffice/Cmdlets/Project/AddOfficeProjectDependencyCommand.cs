@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Overlap and delay tasks.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeProject -Path .\Plans\Release.mpp -Name 'Release 2.4' -StartDate '2026-11-02' {
 ///     $build = Add-OfficeProjectTask 'Build' -DurationDays 5 -PassThru
 ///     $docs = Add-OfficeProjectTask 'Write release notes' -DurationDays 3 -PassThru

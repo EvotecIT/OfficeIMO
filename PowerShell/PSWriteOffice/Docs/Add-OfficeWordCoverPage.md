@@ -21,14 +21,14 @@ Uses OfficeIMO.Word cover page templates and optional cover-page metadata.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\Report.docx { Add-OfficeWordCoverPage -Template Element -Abstract 'Executive summary' }
+New-OfficeWord -Path .\Report.docx { Add-OfficeWordCoverPage -Template Element -Abstract 'Executive summary' }
 ```
 
 Creates a document with a template-driven cover page.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Proposals\Managed-Backup.docx {
+New-OfficeWord -Path .\Proposals\Managed-Backup.docx {
     Set-OfficeWordDocumentProperty -Name Title -Value 'Managed backup services'
     Set-OfficeWordDocumentProperty -Name Author -Value 'Contoso Professional Services'
     WordCoverPage -Template Facet -PublishDate (Get-Date -Year 2026 -Month 11 -Day 1) -Abstract 'Proposal for 24x7 managed backup across three data centres.' -CompanyEmail 'proposals@contoso.com'

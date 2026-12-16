@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown list.</summary>
 /// <example>
 ///   <summary>Add ordered and unordered lists to a report.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeMarkdown -Path .\Plan.md {
 ///     Add-OfficeMarkdownHeading -Level 2 -Text 'Priorities'
 ///     Add-OfficeMarkdownList -Items 'PDF examples', 'PowerPoint layout', 'Word report polish'
@@ -19,7 +18,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// </example>
 /// <example>
 ///   <summary>List failed services and the next steps.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$failed = Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' }
 /// New-OfficeMarkdown -Path .\Reports\Service-Check.md {
 ///     MarkdownHeading 'Automatic services that are not running'

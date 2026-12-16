@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <example><summary>Use the native OfficePdfContent command.</summary><code>Remove-OfficePdfContent -Path .\Contracts\MSA-Contoso.pdf -OutputPath .\Contracts\MSA-Redacted.pdf -Text 'Contoso Ltd'</code></example>
 /// <example>
 ///   <summary>Redact a signature area.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Remove-OfficePdfContent -Path .\Contracts\Signed-NDA.pdf -OutputPath .\Contracts\Signed-NDA-Shareable.pdf -Page 3 -X 72 -Y 90 -Width 240 -Height 60 -Label 'Signature'</code>
 ///   <para>Removes everything inside a rectangle on page 3, measured in points from the bottom-left corner of the page.</para>
 /// </example>

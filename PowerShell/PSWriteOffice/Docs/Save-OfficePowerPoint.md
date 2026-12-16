@@ -29,7 +29,7 @@ Close-OfficePowerPoint -Document $deck
 
 ### EXAMPLE 2
 ```powershell
-PS> $deck = Open-OfficePowerPoint -Path .\Templates\Monthly-Ops.pptx
+$deck = Open-OfficePowerPoint -Path .\Templates\Monthly-Ops.pptx
 Update-OfficePowerPointText -Document $deck -Pattern '{{Month}}' -Replacement (Get-Date -Format 'MMMM yyyy') -SimpleMatch
 Save-OfficePowerPoint -Document $deck -Path .\Reports\Ops-October.pptx -Show
 Close-OfficePowerPoint -Document $deck

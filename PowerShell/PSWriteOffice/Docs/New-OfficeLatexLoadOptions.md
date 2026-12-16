@@ -27,7 +27,7 @@ $options = New-OfficeLatexLoadOptions
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8
+$options = New-OfficeLatexLoadOptions -MaxTokenCount 500000 -MaxExpansionDepth 8
 Open-OfficeLatex -Path .\Submissions\abstract.tex -LoadOptions $options
 ```
 

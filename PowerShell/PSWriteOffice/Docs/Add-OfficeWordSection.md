@@ -26,14 +26,14 @@ Provides the DSL entry point for section-level operations inside New-OfficeWord.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\doc.docx { Add-OfficeWordSection { Add-OfficeWordParagraph -Text 'Hello' } }
+New-OfficeWord -Path .\doc.docx { Add-OfficeWordSection { Add-OfficeWordParagraph -Text 'Hello' } }
 ```
 
 Creates a document and inserts a section that contains a single paragraph.
 
 ### EXAMPLE 2
 ```powershell
-PS> $section = $document | Add-OfficeWordSection -BreakType NextPage -PassThru
+$section = $document | Add-OfficeWordSection -BreakType NextPage -PassThru
 $section | Add-OfficeWordParagraph -Text 'Appendix' -Style Heading1
 ```
 

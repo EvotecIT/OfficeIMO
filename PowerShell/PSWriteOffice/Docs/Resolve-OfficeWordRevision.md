@@ -31,7 +31,7 @@ Accepts or rejects filtered Word revisions and returns an operation report.
 
 ### EXAMPLE 1
 ```powershell
-PS> $filter = New-OfficeWordRevisionFilter -Author 'Reviewer' -InContentControl
+$filter = New-OfficeWordRevisionFilter -Author 'Reviewer' -InContentControl
 Resolve-OfficeWordRevision -Path .\Draft.docx -OutputPath .\Accepted.docx -Action Accept -Filter $filter
 ```
 
@@ -39,7 +39,7 @@ Applies only matching revisions, saves the result, and returns the matched revis
 
 ### EXAMPLE 2
 ```powershell
-PS> $filter = New-OfficeWordRevisionFilter -RevisionType RunFormatting
+$filter = New-OfficeWordRevisionFilter -RevisionType RunFormatting
 $report = Resolve-OfficeWordRevision -Path .\Drafts\Remote-Access-Policy.docx -OutputPath .\Drafts\Remote-Access-Policy-Formatting.docx -Action Accept -Filter $filter
 $report
 ```

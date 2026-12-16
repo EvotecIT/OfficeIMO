@@ -7,6 +7,26 @@ using PSWriteOffice.Foundation;
 namespace PSWriteOffice.Cmdlets.OpenDocument;
 
 /// <summary>Loads a native ODT, ODS, ODP, or ODG document.</summary>
+/// <example>
+///   <summary>Open an OpenDocument file</summary>
+///   <code>$doc = Open-OfficeOpenDocument -Path .\Report.odt</code>
+///   <para>Returns the text, spreadsheet, presentation or drawing document.</para>
+/// </example>
+/// <example>
+///   <summary>Append action items to the minutes</summary>
+///   <code>Open-OfficeOpenDocument -Path .\Minutes.odt {
+///     OpenDocumentHeading 'Action items' -Level 2
+///     OpenDocumentParagraph 'Anna: renew the support contract by 15 November.'
+///     OpenDocumentParagraph 'Tomasz: schedule the failover test.'
+/// }</code>
+///   <para>Adds a section to an existing .odt file and saves it when the block ends.</para>
+/// </example>
+/// <example>
+///   <summary>Open an encrypted file from an untrusted source</summary>
+///   <code>$password = Read-Host -Prompt 'Spreadsheet password' -AsSecureString
+/// $doc = Open-OfficeOpenDocument -Path .\Uploads\Budget.ods -Password $password -LoadOptions @{ MaxInputBytes = 50MB }</code>
+///   <para>Prompts for the password and caps the package size before reading.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeOpenDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
 [OutputType(typeof(OdfDocument), typeof(OdtDocument), typeof(OdsDocument), typeof(OdpDocument), typeof(OdgDocument))]
 public sealed class OpenOfficeOpenDocumentCommand : OfficeLifecycleCmdlet<OdfDocument>

@@ -21,7 +21,7 @@ Updates OfficeIMO Word image sizing, wrapping, crop, and metadata.
 
 ### EXAMPLE 1
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc |
     Get-OfficeWordImage |
     Set-OfficeWordImage -Width 320 -Wrap Square -Title 'Report image' -AltText 'Image used in the report'
@@ -32,7 +32,7 @@ Gets OfficeIMO image objects from an open document, applies thin image metadata 
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Guides\New-Laptop-Setup.docx
+$doc = Open-OfficeWord -Path .\Guides\New-Laptop-Setup.docx
 Get-OfficeWordImage -Document $doc |
     Where-Object { -not $_.AltText } |
     Set-OfficeWordImage -Width 14cm -AltText 'Screenshot of the setup step'

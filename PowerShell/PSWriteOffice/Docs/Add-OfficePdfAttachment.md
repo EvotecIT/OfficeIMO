@@ -26,7 +26,7 @@ Adds an embedded file attachment to a generated PDF document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $dataPath = '.\Examples\Documents\ServiceData.json'
+$dataPath = '.\Examples\Documents\ServiceData.json'
 Set-Content -Path $dataPath -Value '{ "service": "Directory", "status": "Healthy" }'
 New-OfficePdf -Path .\Examples\Documents\PdfWithAttachment.pdf {
     Add-OfficePdfHeading -Text 'Service report'
@@ -38,7 +38,7 @@ Embeds a supporting JSON file in the generated PDF.
 
 ### EXAMPLE 2
 ```powershell
-PS> $sales = @(
+$sales = @(
     [pscustomobject]@{ Region = 'North'; Q1 = 1.42; Q2 = 1.55; Q3 = 1.71 }
     [pscustomobject]@{ Region = 'South'; Q1 = 0.98; Q2 = 1.04; Q3 = 1.12 }
     [pscustomobject]@{ Region = 'East'; Q1 = 1.21; Q2 = 1.18; Q3 = 1.36 }

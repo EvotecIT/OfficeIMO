@@ -26,7 +26,7 @@ Adds a Markdown block quote.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\ExecutiveSummary.md {
+New-OfficeMarkdown -Path .\ExecutiveSummary.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Executive summary'
     Add-OfficeMarkdownQuote -Text 'The release is ready when examples, generated docs, and artifact readback all agree.'
     Add-OfficeMarkdownParagraph -Text 'Detailed validation follows.'
@@ -37,7 +37,7 @@ Appends a quote block to the current Markdown document.
 
 ### EXAMPLE 2
 ```powershell
-PS> $comments = Import-OfficeCsv -Path .\Data\Survey.csv | Where-Object { [int]$_.Score -ge 9 } | Select-Object -First 3
+$comments = Import-OfficeCsv -Path .\Data\Survey.csv | Where-Object { [int]$_.Score -ge 9 } | Select-Object -First 3
 New-OfficeMarkdown -Path .\Reports\Customer-Voice.md {
     MarkdownHeading 'What customers said'
     foreach ($comment in $comments) {

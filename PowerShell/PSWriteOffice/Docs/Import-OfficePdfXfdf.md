@@ -72,7 +72,7 @@ Import-OfficePdfXfdf -LiteralPath './Form[1].pdf' -XfdfPath ./Values.xfdf -Outpu
 
 ### EXAMPLE 2
 ```powershell
-PS> $xfdf = Export-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2025-Contoso.pdf
+$xfdf = Export-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2025-Contoso.pdf
 $xfdf | Import-OfficePdfXfdf -Path .\Forms\Vendor-Assessment-2026.pdf -OutputPath .\Forms\Vendor-Assessment-2026-Contoso.pdf
 ```
 

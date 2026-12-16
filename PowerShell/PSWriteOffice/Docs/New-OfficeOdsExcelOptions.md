@@ -21,14 +21,14 @@ Creates ODS to Excel conversion settings.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeOdsExcelOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
+$options = New-OfficeOdsExcelOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 Convert-OfficeDocument -Path .\Data.ods -OutputPath .\Data.xlsx -Options $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficeOdsExcelOptions -MaxRows 200000 -MaxColumns 200
+$options = New-OfficeOdsExcelOptions -MaxRows 200000 -MaxColumns 200
 Convert-OfficeDocument -Path .\Archive\Ledger.ods -OutputPath .\Finance\Ledger.xlsx -Options $options
 ```
 

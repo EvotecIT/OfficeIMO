@@ -12,7 +12,6 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 /// <example><summary>Use the native OfficeRtf command.</summary><code>Close-OfficeRtf -Document $rtf.Document</code></example>
 /// <example>
 ///   <summary>Read a document and discard it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$rtf = Open-OfficeRtf -Path .\Contracts\Lease.rtf
 /// "Paragraphs: $($rtf.Document.Paragraphs.Count)"
 /// Close-OfficeRtf -Document $rtf.Document</code>

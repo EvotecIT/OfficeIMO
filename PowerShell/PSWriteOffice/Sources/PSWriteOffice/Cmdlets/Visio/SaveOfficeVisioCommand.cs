@@ -9,14 +9,12 @@ namespace PSWriteOffice.Cmdlets.Visio;
 /// <summary>Saves an OfficeIMO.Visio document.</summary>
 /// <example>
 ///   <summary>Save a loaded diagram under a new path.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
 /// $diagram | Save-OfficeVisio -Path .\ServiceMap-copy.vsdx -PassThru</code>
 ///   <para>Saves an existing OfficeIMO.Visio document to another .vsdx file.</para>
 /// </example>
 /// <example>
 ///   <summary>Save a copy and open it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$diagram = Open-OfficeVisio -Path .\Diagrams\Network.vsdx
 /// Add-OfficeVisioPage -Document $diagram -Name 'Change 4711' {
 ///     VisioTextBox 'Planned for 14 November' -Left 1in -Top 0.5in

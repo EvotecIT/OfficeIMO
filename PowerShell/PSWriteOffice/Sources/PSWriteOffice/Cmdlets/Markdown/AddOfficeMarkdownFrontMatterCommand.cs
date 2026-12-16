@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds YAML front matter to a Markdown document.</summary>
 /// <example>
 ///   <summary>Add front matter from a hashtable.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>MarkdownFrontMatter -InputObject @{ title = 'Weekly Report'; tags = @('ops','summary') }</code>
 ///   <para>Sets the document header using the supplied key/value pairs.</para>
 /// </example>
 /// <example>
 ///   <summary>Create a blog post for a static site.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$meta = [ordered]@{
 ///     title = 'October patching summary'
 ///     date = '2026-10-26'

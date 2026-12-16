@@ -25,7 +25,6 @@ public enum GoogleDocsExportMode {
 /// <code>Export-OfficeWordGoogleDocument -Path .\Report.docx -Mode Plan</code></example>
 /// <example>
 ///   <summary>Upload a report as a Google document.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$plan = Export-OfficeWordGoogleDocument -Path .\Reports\Q3-Status.docx -Mode Plan
 /// $plan.Report
 /// $session = New-OfficeGoogleWorkspaceSession -KeyPath .\Secrets\reports-service.json

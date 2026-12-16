@@ -26,7 +26,7 @@ Sets properties on a table of contents in a Word document.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeWord -Path .\Report.docx {
+New-OfficeWord -Path .\Report.docx {
     Add-OfficeWordTableOfContents
     Set-OfficeWordTableOfContents -Text 'Contents' -TextNoContent 'No entries yet'
     Add-OfficeWordParagraph -Text 'Executive summary' -Style Heading1
@@ -38,7 +38,7 @@ Updates TOC display text, adds heading content, and marks the TOC for refresh.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Report.docx
+$doc = Open-OfficeWord -Path .\Report.docx
 $doc |
     Get-OfficeWordTableOfContents |
     Set-OfficeWordTableOfContents -Text 'Report contents'

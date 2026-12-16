@@ -26,7 +26,7 @@ Loads an existing .vsdx file as an OfficeIMO.Visio document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
+$diagram = Open-OfficeVisio -Path .\ServiceMap.vsdx
 (Get-OfficeDocumentInfo -Document $diagram -Detailed).Details.ToText()
 ```
 
@@ -34,7 +34,7 @@ Loads an existing .vsdx file and creates a deterministic inspection snapshot.
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeVisio -Path .\Diagrams\Network.vsdx {
+Open-OfficeVisio -Path .\Diagrams\Network.vsdx {
     VisioPage 'DR site' {
         VisioShape -Key fw -Text 'Firewall' -Left 0.5in -Top 2in
         VisioShape -Key core -Text 'Core switch' -Left 3.5in -Top 2in

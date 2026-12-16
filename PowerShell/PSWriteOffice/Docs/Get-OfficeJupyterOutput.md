@@ -27,7 +27,7 @@ $notebook | Get-OfficeJupyterCell -Index 2 | Get-OfficeJupyterOutput -Index 1
 
 ### EXAMPLE 2
 ```powershell
-PS> $notebook = Open-OfficeJupyter ./analysis.ipynb
+$notebook = Open-OfficeJupyter ./analysis.ipynb
 try {
     $notebook | Get-OfficeJupyterCell -Kind Code | Get-OfficeJupyterOutput
 } finally {

@@ -66,21 +66,30 @@ Native confirmation runs before loading or editing a file. Live inputs stay call
 
 ### EXAMPLE 1
 ```powershell
-Set-OfficePdfAnnotation -ObjectNumber 1
+Set-OfficePdfAnnotation -Path .\Reviewed.pdf -OutputPath .\Reviewed-Updated.pdf -ObjectNumber 42 -Contents 'Resolved in version 3.'
 ```
 
+Updates the text of annotation object 42.
 
 ### EXAMPLE 2
 ```powershell
-Set-OfficePdfAnnotation -Uri 'https://example.com'
+$pdf = Open-OfficePdf -Path .\Inbound\Supplier-Catalog.pdf
+$links = Get-OfficePdfAnnotation -Document $pdf -WithAction |
+    Where-Object ActionType -in 'Launch', 'JavaScript'
+foreach ($link in $links) {
+    $pdf = Set-OfficePdfAnnotation -Document $pdf -ObjectNumber $link.ObjectNumber -RemoveAction
+}
+Save-OfficePdf -Document $pdf -Path .\Inbound\Supplier-Catalog-Safe.pdf
 ```
 
+Finds annotations that launch programs or run JavaScript and removes those actions in a live document before saving a safe copy.
 
 ### EXAMPLE 3
 ```powershell
-Set-OfficePdfAnnotation -OutputPath 'C:\Path' -ObjectNumber 1 -LiteralPath @('C:\Path')
+Set-OfficePdfAnnotation -Path .\Handbook\Employee-Handbook.pdf -OutputPath .\Handbook\Employee-Handbook-Updated.pdf -Uri 'https://intranet.contoso.com/hr/leave*' -Contents 'Leave policy (moved to the HR portal)'
 ```
 
+Updates comment metadata on links whose existing target matches the URI pattern.
 
 ## PARAMETERS
 

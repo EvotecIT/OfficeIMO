@@ -32,7 +32,7 @@ Open-OfficeProject -Path ./delivery.mpp -ReadOnly
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeProject -Path .\Plans\Office-Move.mpp {
+Open-OfficeProject -Path .\Plans\Office-Move.mpp {
     Add-OfficeProjectTask 'Post-move review' -DurationDays 1
 }
 ```

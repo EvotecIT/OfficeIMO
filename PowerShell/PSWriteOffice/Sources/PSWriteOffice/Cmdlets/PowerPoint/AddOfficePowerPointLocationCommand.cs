@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// <summary>Adds a named location to a coverage slide.</summary>
 /// <example>
 ///   <summary>Pin a location on a map.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>PowerPointSlide -Title 'Regional coverage' {
 ///     PowerPointLocation 'Dublin' -MapLeft 0.45 -MapTop 0.3 -Detail 'Primary operations'
 /// }</code>
@@ -16,7 +15,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Show data centers from an inventory.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$sites = Import-OfficeExcel -Path .\Inventory\Sites.xlsx -Sheet 'Data centers'
 /// New-OfficePowerPoint -Path .\Inventory\Coverage.pptx {
 ///     PowerPointSlide -Title 'Where we run' -Subtitle 'Data centers and roles'

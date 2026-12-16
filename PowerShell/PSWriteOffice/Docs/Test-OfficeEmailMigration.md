@@ -32,7 +32,7 @@ Test-OfficeEmailMigration -LiteralPath ./Migrated
 
 ### EXAMPLE 2
 ```powershell
-PS> if (-not (Test-OfficeEmailMigration -LiteralPath Migrated -Quiet)) { throw 'Mailbox verification failed.' }
+if (-not (Test-OfficeEmailMigration -LiteralPath Migrated -Quiet)) { throw 'Mailbox verification failed.' }
 ```
 
 Stops the script if the published mailbox cannot be verified.

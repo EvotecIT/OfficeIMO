@@ -27,7 +27,7 @@ $options = New-OfficeOpenDocumentSaveOptions
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeOpenDocument -Path .\Contracts\Signed.odt
+$doc = Open-OfficeOpenDocument -Path .\Contracts\Signed.odt
 $options = New-OfficeOpenDocumentSaveOptions -SignatureHandling RejectInvalidation
 Save-OfficeOpenDocument -Document $doc -Path .\Contracts\Signed-Copy.odt -SaveOptions $options
 ```

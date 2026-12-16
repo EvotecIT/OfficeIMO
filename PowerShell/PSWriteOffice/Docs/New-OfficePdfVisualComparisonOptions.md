@@ -21,14 +21,14 @@ Creates native PDF comparison settings and independent bounded policies for both
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficePdfVisualComparisonOptions -ChannelTolerance 2 -AllowedDifferenceRatio 0.001
+$options = New-OfficePdfVisualComparisonOptions -ChannelTolerance 2 -AllowedDifferenceRatio 0.001
 ```
 
 Creates options that tolerate antialiasing noise when comparing pages.
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficePdfVisualComparisonOptions -Scale 2 -ChannelTolerance 2 -AllowedDifferenceRatio 0.001 -MaxPages 10
+$options = New-OfficePdfVisualComparisonOptions -Scale 2 -ChannelTolerance 2 -AllowedDifferenceRatio 0.001 -MaxPages 10
 Compare-OfficeDocument -ReferencePath .\Approved\Q3-Sales.pdf -DifferencePath .\Reports\Q3-Sales.pdf -Visual -Options $options
 ```
 

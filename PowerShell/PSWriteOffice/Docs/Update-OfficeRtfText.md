@@ -38,13 +38,13 @@ A file given by -Path is edited in place and keeps the RTF it does not change, i
 
 ### EXAMPLE 1
 ```powershell
-PS> Update-OfficeRtfText -Path .\Status.rtf -Pattern Draft -Replacement Final -SimpleMatch
+Update-OfficeRtfText -Path .\Status.rtf -Pattern Draft -Replacement Final -SimpleMatch
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> Open-OfficeRtf -Path .\Notes.rtf {
+Open-OfficeRtf -Path .\Notes.rtf {
     Update-OfficeRtfText -Pattern 'TICKET-(\d+)' -Replacement '#$1' -CaseSensitive
 }
 ```

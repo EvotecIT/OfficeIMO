@@ -26,7 +26,7 @@ Adds a Markdown horizontal rule.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 2 -Text 'Summary'
     Add-OfficeMarkdownParagraph -Text 'Key decisions and status.'
     Add-OfficeMarkdownHorizontalRule
@@ -38,7 +38,7 @@ Appends a horizontal rule between sections of the current Markdown document.
 
 ### EXAMPLE 2
 ```powershell
-PS> $servers = Import-OfficeCsv -Path .\Data\Servers.csv
+$servers = Import-OfficeCsv -Path .\Data\Servers.csv
 New-OfficeMarkdown -Path .\Reports\Servers.md {
     MarkdownHeading 'Server inventory'
     foreach ($server in $servers) {

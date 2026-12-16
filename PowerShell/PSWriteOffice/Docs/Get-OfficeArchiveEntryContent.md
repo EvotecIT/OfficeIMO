@@ -34,7 +34,7 @@ Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'docs/readme.md'
 
 ### EXAMPLE 2
 ```powershell
-PS> $bytes = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream
+$bytes = Get-OfficeArchiveEntryContent -LiteralPath ./site.zip -Entry 'images/logo.png' -AsByteStream
 [System.IO.File]::WriteAllBytes((Join-Path -Path $PWD -ChildPath 'logo.png'), $bytes)
 ```
 

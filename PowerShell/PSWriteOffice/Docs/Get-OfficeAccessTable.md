@@ -27,7 +27,7 @@ $database | Get-OfficeAccessTable | Select-Object Name, RowCount, Columns
 
 ### EXAMPLE 2
 ```powershell
-PS> $database = Open-OfficeAccess -Path .\Data\Sales.accdb
+$database = Open-OfficeAccess -Path .\Data\Sales.accdb
 New-OfficeMarkdown -Path .\Docs\Sales-Schema.md -Force {
     MarkdownHeading 'Sales database schema'
     foreach ($table in Get-OfficeAccessTable -Document $database -Name Customers, Orders) {

@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// <para>Ensures the requested header part (default/first/even) exists and executes the DSL scriptblock within it.</para>
 /// <example>
 ///   <summary>Create a default header.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Add-OfficeWordSection { Add-OfficeWordHeader { Add-OfficeWordParagraph -Text 'Confidential' -Style Heading3 } }</code>
 ///   <para>Creates a section header that prints “Confidential”.</para>
 /// </example>
 /// <example>
 ///   <summary>Use a logo header and a different first page.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
 ///     WordHeader -Type First {
 ///         WordParagraph 'Contoso IT · Service report'

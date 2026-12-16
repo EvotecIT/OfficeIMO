@@ -116,21 +116,34 @@ Stamps text, images, native canvas content or a PDF page onto existing PDFs.
 
 ### EXAMPLE 1
 ```powershell
-Add-OfficePdfStamp -Text 'Value'
+Add-OfficePdfStamp -Path .\Report.pdf -OutputPath .\Report-Reviewed.pdf -Text 'REVIEWED'
 ```
 
+Writes a copy of the PDF with REVIEWED across each page.
 
 ### EXAMPLE 2
 ```powershell
-Add-OfficePdfStamp -Path @('C:\Path') -OutputPath 'C:\Path' -Content { }
+Add-OfficePdfStamp -Path .\Proposals\Contoso-Proposal.pdf -OutputPath .\Proposals\Contoso-Proposal-Branded.pdf -ImagePath .\Branding\Logo.png -Width 2.5cm -Page '1-2' -X 17cm -Y 27cm
 ```
 
+Adds a small logo in the top-right corner of the first two pages only.
 
 ### EXAMPLE 3
 ```powershell
-Add-OfficePdfStamp -Path @('C:\Path') -OutputDirectory 'Value' -Content { }
+Add-OfficePdfStamp -Path .\Letters\Renewal-Notice.pdf -OutputPath .\Letters\Renewal-Notice-Letterhead.pdf -OverlayPath .\Branding\Letterhead.pdf -OverlayPage 1 -Fit Cover -Behind
 ```
 
+Places page 1 of a letterhead PDF behind every page of a generated letter.
+
+### EXAMPLE 4
+```powershell
+Add-OfficePdfStamp -Path .\Scans\Delivery-Notes.pdf -OutputPath .\Scans\Delivery-Notes-Numbered.pdf -Content {
+    param($canvas, $page)
+    PdfCanvasText "Delivery notes - $($page.PageNumber)/$($page.PageCount)" -Left 1.25cm -Top 1cm -Size 9pt
+}
+```
+
+Runs a canvas callback per page to write a footer label with the page number into a document that has none.
 
 ## PARAMETERS
 

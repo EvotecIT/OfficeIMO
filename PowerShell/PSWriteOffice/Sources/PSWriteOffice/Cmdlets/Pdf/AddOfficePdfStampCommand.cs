@@ -9,6 +9,29 @@ using PSWriteOffice.Services.Pdf;
 namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Stamps text, images, native canvas content or a PDF page onto existing PDFs.</summary>
+/// <example>
+///   <summary>Stamp text on every page</summary>
+///   <code>Add-OfficePdfStamp -Path .\Report.pdf -OutputPath .\Report-Reviewed.pdf -Text 'REVIEWED'</code>
+///   <para>Writes a copy of the PDF with REVIEWED across each page.</para>
+/// </example>
+/// <example>
+///   <summary>Place a logo on selected pages</summary>
+///   <code>Add-OfficePdfStamp -Path .\Proposals\Contoso-Proposal.pdf -OutputPath .\Proposals\Contoso-Proposal-Branded.pdf -ImagePath .\Branding\Logo.png -Width 2.5cm -Page '1-2' -X 17cm -Y 27cm</code>
+///   <para>Adds a small logo in the top-right corner of the first two pages only.</para>
+/// </example>
+/// <example>
+///   <summary>Underlay a letterhead page</summary>
+///   <code>Add-OfficePdfStamp -Path .\Letters\Renewal-Notice.pdf -OutputPath .\Letters\Renewal-Notice-Letterhead.pdf -OverlayPath .\Branding\Letterhead.pdf -OverlayPage 1 -Fit Cover -Behind</code>
+///   <para>Places page 1 of a letterhead PDF behind every page of a generated letter.</para>
+/// </example>
+/// <example>
+///   <summary>Draw on a canvas for each page</summary>
+///   <code>Add-OfficePdfStamp -Path .\Scans\Delivery-Notes.pdf -OutputPath .\Scans\Delivery-Notes-Numbered.pdf -Content {
+///     param($canvas, $page)
+///     PdfCanvasText "Delivery notes - $($page.PageNumber)/$($page.PageCount)" -Left 1.25cm -Top 1cm -Size 9pt
+/// }</code>
+///   <para>Runs a canvas callback per page to write a footer label with the page number into a document that has none.</para>
+/// </example>
 [Cmdlet(VerbsCommon.Add, "OfficePdfStamp", DefaultParameterSetName = "TextDocument", SupportsShouldProcess = true)]
 [OutputType(typeof(PdfDocument), typeof(FileInfo))]
 public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {

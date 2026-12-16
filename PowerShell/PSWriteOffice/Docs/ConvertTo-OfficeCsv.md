@@ -26,14 +26,14 @@ Use Export-OfficeCsv when the destination is a file.
 
 ### EXAMPLE 1
 ```powershell
-PS> $csv = $data | ConvertTo-OfficeCsv
+$csv = $data | ConvertTo-OfficeCsv
 ```
 
 Generates CSV text from the input objects.
 
 ### EXAMPLE 2
 ```powershell
-PS> $rows = @(
+$rows = @(
   [ordered]@{ Id = 1; Name = 'Alpha'; Total = 10.5 },
   [ordered]@{ Id = 2; Name = 'Beta'; Total = 7.25 }
 )
@@ -44,7 +44,7 @@ Uses ordered dictionaries to enforce column order and a custom delimiter.
 
 ### EXAMPLE 3
 ```powershell
-PS> $csv = $data | ConvertTo-OfficeCsv -NoHeader
+$csv = $data | ConvertTo-OfficeCsv -NoHeader
 ```
 
 Writes rows only when a downstream system expects headerless CSV.

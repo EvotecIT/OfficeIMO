@@ -11,7 +11,6 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 /// <code>New-OfficePdf ./Report.pdf { Set-OfficePdfHeader { PdfText 'Internal' -Italic }; PdfParagraph 'Report' }</code></example>
 /// <example>
 ///   <summary>Build a header from runs and a logo.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficePdf -Path .\Reports\Quarterly-Ops.pdf {
 ///     Set-OfficePdfHeader -Alignment Right {
 ///         PdfImage .\Branding\Logo.png -Height 0.8cm

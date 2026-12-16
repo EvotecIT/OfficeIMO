@@ -26,7 +26,7 @@ Sets or clears the generated PDF page border decoration.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficePdf -Path .\Examples\Documents\PdfPageBorder.pdf {
+New-OfficePdf -Path .\Examples\Documents\PdfPageBorder.pdf {
     Set-OfficePdfPageBorder -StrokeColor '#CBD5E1' -StrokeWidth 0.75 -Inset 24 -Opacity 0.8
     Add-OfficePdfHeading -Text 'Bordered report'
 }
@@ -36,7 +36,7 @@ Decorates generated pages with an OfficeIMO.Pdf page border.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Certificates\Ada-Lovelace.pdf {
+New-OfficePdf -Path .\Certificates\Ada-Lovelace.pdf {
     Set-OfficePdfPageSetup -PageSize A4 -Orientation Landscape
     Set-OfficePdfPageBorder -StrokeColor Accent1 -StrokeWidth 2pt -Inset 1.2cm -StrokeDashStyle Dash
     PdfSpacer 4cm

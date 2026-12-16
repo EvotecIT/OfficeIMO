@@ -15,7 +15,6 @@ namespace PSWriteOffice.Cmdlets.PowerPoint;
 /// </example>
 /// <example>
 ///   <summary>Always release a deck after reading it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$deck = Open-OfficePowerPoint -Path .\Reports\Q3-Review.pptx
 /// try {
 ///     Get-OfficePowerPointSlide -Document $deck -Summary | Where-Object { -not $_.HasNotes } | Select-Object SlideIndex, Title

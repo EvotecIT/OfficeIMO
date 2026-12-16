@@ -27,7 +27,7 @@ $project | Get-OfficeProjectTask -Uid 7 | Set-OfficeProjectTask -DurationDays 4 
 
 ### EXAMPLE 2
 ```powershell
-PS> $status = Import-OfficeCsv -Path .\Data\Task-Status.csv
+$status = Import-OfficeCsv -Path .\Data\Task-Status.csv
 $project = Open-OfficeProject -Path .\Plans\Website.mpp
 foreach ($row in $status) {
     Get-OfficeProjectTask -Document $project -Uid ([int]$row.Uid) |

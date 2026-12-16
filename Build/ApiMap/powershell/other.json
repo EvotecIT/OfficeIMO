@@ -4717,9 +4717,9 @@
       ],
       "examples": [
         {
-          "title": "Preview the change",
-          "description": "Shows the affected key without changing the table.",
-          "code": "Set-OfficeAccessRow -Table $table -Key 42 -InputObject @{ DisplayName = 'Anna' } -WhatIf"
+          "title": "Update a contact",
+          "description": "Changes the display name for key 12 in memory. Save the database to persist the edit.",
+          "code": "Set-OfficeAccessRow -Table $table -Key 12 -InputObject @{ DisplayName = 'Ada' }"
         },
         {
           "title": "Edit a loaded table",
@@ -4763,9 +4763,9 @@
       ],
       "examples": [
         {
-          "title": "Preview the change",
-          "description": "Shows the affected key without changing the table.",
-          "code": "Remove-OfficeAccessRow -Table $table -Key 42 -WhatIf"
+          "title": "Remove a contact",
+          "description": "Deletes key 12 in memory. Save the database to persist the edit.",
+          "code": "Remove-OfficeAccessRow -Table $table -Key 12"
         },
         {
           "title": "Edit a loaded table",

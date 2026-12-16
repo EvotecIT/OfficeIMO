@@ -26,7 +26,7 @@ Adds a Markdown callout block.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\ReleaseNotes.md {
+New-OfficeMarkdown -Path .\ReleaseNotes.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Release notes'
     Add-OfficeMarkdownCallout -Kind 'note' -Title 'Validation' -Text 'Artifacts were generated from deterministic example data.'
     Add-OfficeMarkdownCallout -Kind 'warning' -Title 'Manual step' -Text 'Open the workbook in desktop Excel before publishing pivots.'
@@ -37,7 +37,7 @@ Appends callout blocks while composing a Markdown report.
 
 ### EXAMPLE 2
 ```powershell
-PS> $expiring = Get-ChildItem -Path Cert:\LocalMachine\My | Where-Object NotAfter -lt (Get-Date).AddDays(30)
+$expiring = Get-ChildItem -Path Cert:\LocalMachine\My | Where-Object NotAfter -lt (Get-Date).AddDays(30)
 New-OfficeMarkdown -Path .\Reports\Certificates.md -Force {
     MarkdownHeading 'Certificate review'
     if ($expiring) {

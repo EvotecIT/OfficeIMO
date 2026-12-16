@@ -21,14 +21,14 @@ Creates discoverable token and hierarchy settings for Read-OfficeDocument -As Hi
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeDocumentHierarchyOptions -MaxTokens 500 -OverlapTokens 50 -IncludeContextInText
+$options = New-OfficeDocumentHierarchyOptions -MaxTokens 500 -OverlapTokens 50 -IncludeContextInText
 Read-OfficeDocument -As Hierarchy -Path .\handbook.pdf -HierarchyOptions $options
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $hierarchy = New-OfficeDocumentHierarchyOptions -MaxTokens 800 -OverlapTokens 80 -IncludeContextInText
+$hierarchy = New-OfficeDocumentHierarchyOptions -MaxTokens 800 -OverlapTokens 80 -IncludeContextInText
 Read-OfficeDocument -Path .\Policies\*.docx -As Hierarchy -HierarchyOptions $hierarchy
 ```
 

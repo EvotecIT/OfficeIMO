@@ -29,7 +29,7 @@ PowerPointSlide -Title 'Service health' {
 
 ### EXAMPLE 2
 ```powershell
-PS> $services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
+$services = Import-OfficeExcel -Path .\Reports\Ops-October.xlsx -Sheet 'Status'
 New-OfficePowerPoint -Path .\Reports\Status-Board.pptx {
     PowerPointSlide -Title 'Service status board' {
         $lights = foreach ($service in $services) {

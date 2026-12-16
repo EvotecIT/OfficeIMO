@@ -21,14 +21,14 @@ Saves an OfficeIMO LaTeX document.
 
 ### EXAMPLE 1
 ```powershell
-PS> $document = Open-OfficeLatex -Path .\Article.tex
+$document = Open-OfficeLatex -Path .\Article.tex
 $document | Save-OfficeLatex -Path .\Article-normalized.tex -Mode Canonical
 ```
 
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeLatex -Path .\paper.tex
+$doc = Open-OfficeLatex -Path .\paper.tex
 Save-OfficeLatex -Document $doc -Path .\review\paper.tex -Mode Canonical -LineEnding LF -PassThru
 ```
 

@@ -21,14 +21,14 @@ Ensures the requested header part (default/first/even) exists and executes the D
 
 ### EXAMPLE 1
 ```powershell
-PS> Add-OfficeWordSection { Add-OfficeWordHeader { Add-OfficeWordParagraph -Text 'Confidential' -Style Heading3 } }
+Add-OfficeWordSection { Add-OfficeWordHeader { Add-OfficeWordParagraph -Text 'Confidential' -Style Heading3 } }
 ```
 
 Creates a section header that prints “Confidential”.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
+New-OfficeWord -Path .\Reports\Q3-Service-Report.docx {
     WordHeader -Type First {
         WordParagraph 'Contoso IT · Service report'
     }

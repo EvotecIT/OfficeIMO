@@ -14,7 +14,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </para>
 /// <example>
 ///   <summary>Append values to the first table.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $doc | Get-OfficeWordTable | Select-Object -First 1 |
 ///     Add-OfficeWordTableRow -InputObject 'Service', 'Ready', 'Low'</code>
@@ -22,7 +21,6 @@ namespace PSWriteOffice.Cmdlets.Word;
 /// </example>
 /// <example>
 ///   <summary>Append an object-like row to a table found by marker text.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeWord -Path .\Report.docx
 /// $table = Get-OfficeWordTable -Document $doc -Pattern 'Risk marker' -SimpleMatch | Select-Object -First 1
 /// $table | Add-OfficeWordTableRow -InputObject ([ordered]@{

@@ -28,7 +28,7 @@ Convert-OfficeDocument -Path ./Review.pptx -OutputPath ./Review.odp -Options $op
 
 ### EXAMPLE 2
 ```powershell
-PS> $options = New-OfficePowerPointOdpOptions -FailOnLoss
+$options = New-OfficePowerPointOdpOptions -FailOnLoss
 Get-ChildItem -Path .\Archive\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\Archive\2025-Odp -Options $options -NoClobber
 ```
 

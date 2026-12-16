@@ -36,7 +36,7 @@ Adds a Markdown table of contents placeholder.
 
 ### EXAMPLE 1
 ```powershell
-PS> New-OfficeMarkdown -Path .\Report.md {
+New-OfficeMarkdown -Path .\Report.md {
     Add-OfficeMarkdownHeading -Level 1 -Text 'Release Report'
     Add-OfficeMarkdownHeading -Level 2 -Text 'Summary'
     Add-OfficeMarkdownParagraph -Text 'Current state and risks.'
@@ -50,7 +50,7 @@ Inserts a generated table of contents for headings in the document.
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeMarkdown -Path .\Docs\Runbook.md {
+New-OfficeMarkdown -Path .\Docs\Runbook.md {
     MarkdownHeading 'Payroll service runbook'
     MarkdownTableOfContents -Title 'Contents' -MinLevel 2 -MaxLevel 3 -Numbered -Placement Top
     MarkdownHeading 'Start and stop' -Level 2

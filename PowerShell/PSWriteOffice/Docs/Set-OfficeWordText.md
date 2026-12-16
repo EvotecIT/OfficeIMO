@@ -21,14 +21,14 @@ Updates styling on Word text.
 
 ### EXAMPLE 1
 ```powershell
-PS> WordParagraph -Text 'Warning' -PassThru | Set-OfficeWordText -Bold -Color '#C00000'
+WordParagraph -Text 'Warning' -PassThru | Set-OfficeWordText -Bold -Color '#C00000'
 ```
 
 Applies bold red styling to the supplied paragraph or scoped run.
 
 ### EXAMPLE 2
 ```powershell
-PS> $doc = Open-OfficeWord -Path .\Proposals\Managed-Backup.docx
+$doc = Open-OfficeWord -Path .\Proposals\Managed-Backup.docx
 Get-OfficeWordParagraph -Document $doc -Pattern 'TBD|TODO' |
     Set-OfficeWordText -BackgroundColor Yellow -Bold
 Save-OfficeWord -Document $doc

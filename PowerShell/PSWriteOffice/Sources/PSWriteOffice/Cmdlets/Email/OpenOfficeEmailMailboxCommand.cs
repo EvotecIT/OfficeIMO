@@ -9,13 +9,11 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// <summary>Reads an mbox mailbox, or edits it in a content block that saves it back.</summary>
 /// <example>
 ///   <summary>Read a bounded mailbox and keep the per-message diagnostics.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$mailbox = Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions @{ MaxMessageCount = 5000 } -ReportVariable report
 /// $mailbox.Messages.Count</code>
 /// </example>
 /// <example>
 ///   <summary>Remove the oldest message and save the mailbox when the block completes.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Open-OfficeEmailMailbox -Path .\Archive.mbox { $null = $_.RemoveMessage($_.Messages[0]) }</code>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeEmailMailbox", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]

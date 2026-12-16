@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Project;
 /// </example>
 /// <example>
 ///   <summary>Plan an office move.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>New-OfficeProject -Path .\Plans\Office-Move.mpp -Name 'Office move' -StartDate '2026-11-02' {
 ///     ProjectTask 'Plan the move' -DurationDays 5
 ///     ProjectTask 'Pack and label' -DurationDays 3

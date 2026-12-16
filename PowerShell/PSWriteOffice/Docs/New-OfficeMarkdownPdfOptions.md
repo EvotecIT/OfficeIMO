@@ -21,7 +21,7 @@ Creates native Markdown-to-PDF conversion options for Convert-OfficeDocument.
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeMarkdownPdfOptions -Title 'Service report' -Author 'Evotec' -IncludeLocalImages -BaseDirectory .\Assets
+$options = New-OfficeMarkdownPdfOptions -Title 'Service report' -Author 'Evotec' -IncludeLocalImages -BaseDirectory .\Assets
 Convert-OfficeDocument -Path .\Report.md -OutputPath .\Report.pdf -Options $options
 ```
 
@@ -29,7 +29,7 @@ Builds a typed options object through ordinary PowerShell parameters; no hashtab
 
 ### EXAMPLE 2
 ```powershell
-PS> $pdf = New-OfficeMarkdownPdfOptions -Theme Boardroom -Author 'IT Operations' -IncludeLocalImages -BaseDirectory .\Runbooks -FrontMatterRenderMode Table
+$pdf = New-OfficeMarkdownPdfOptions -Theme Boardroom -Author 'IT Operations' -IncludeLocalImages -BaseDirectory .\Runbooks -FrontMatterRenderMode Table
 Convert-OfficeDocument -Path .\Runbooks\*.md -To Pdf -OutputDirectory .\Runbooks\Pdf -Options $pdf
 ```
 

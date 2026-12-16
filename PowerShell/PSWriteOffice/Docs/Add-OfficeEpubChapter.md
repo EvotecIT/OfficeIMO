@@ -37,7 +37,7 @@ $book | Add-OfficeEpubChapter -Title Opening -Text "Welcome to this handbook."
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficeEpub -Path .\Out\Security-Guide.epub -Title 'Security guide' -Author 'Security Office' {
+New-OfficeEpub -Path .\Out\Security-Guide.epub -Title 'Security guide' -Author 'Security Office' {
     foreach ($file in Get-ChildItem -Path .\Book\security -Filter *.md | Sort-Object Name) {
         $title = (Get-Content -LiteralPath $file.FullName -TotalCount 1).TrimStart('#', ' ')
         EpubChapter -Title $title -Markdown (Get-Content -LiteralPath $file.FullName -Raw)

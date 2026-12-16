@@ -13,7 +13,6 @@ namespace PSWriteOffice.Cmdlets.Archive;
 /// <inputType type="System.IO.FileInfo">A file from Get-Item supplies FullName to LiteralPath.</inputType>
 /// <example>
 ///   <summary>List matching files.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>Get-OfficeArchiveEntry -LiteralPath ./reports.tar.gz -Path '*.pdf' -Kind File</code>
 ///   <para>Filter members by path pattern and kind.</para>
 /// </example>

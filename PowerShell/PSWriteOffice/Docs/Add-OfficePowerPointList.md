@@ -33,7 +33,7 @@ $list.Paragraphs[1].Text = 'Capacity planning'
 
 ### EXAMPLE 2
 ```powershell
-PS> $risks = Import-OfficeExcel -Path .\Projects\Northwind-Risks.xlsx | Where-Object Status -eq 'Open'
+$risks = Import-OfficeExcel -Path .\Projects\Northwind-Risks.xlsx | Where-Object Status -eq 'Open'
 New-OfficePowerPoint -Path .\Projects\Northwind-Steering.pptx {
     PowerPointSlide -Title 'Northwind steering committee' -Subtitle 'Week 43'
     PowerPointSlide -Title 'Open risks' {

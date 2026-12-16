@@ -8,7 +8,6 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <code>$document | Close-OfficeMarkdown</code></example>
 /// <example>
 ///   <summary>Inspect a runbook and discard it.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$doc = Open-OfficeMarkdown -Path .\Docs\Runbook.md
 /// Get-OfficeMarkdownHeading -Document $doc -MaxLevel 2 | Select-Object Level, Text
 /// Close-OfficeMarkdown -Document $doc</code>

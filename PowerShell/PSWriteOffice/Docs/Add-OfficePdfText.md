@@ -32,7 +32,7 @@ PdfParagraph { PdfText 'Review ' -Italic; PdfText 'complete' -Bold -Color Succes
 
 ### EXAMPLE 2
 ```powershell
-PS> New-OfficePdf -Path .\Reports\Release-Notes-4.2.pdf {
+New-OfficePdf -Path .\Reports\Release-Notes-4.2.pdf {
     PdfHeading 'Release 4.2'
     PdfParagraph {
         PdfText 'Support ends on '

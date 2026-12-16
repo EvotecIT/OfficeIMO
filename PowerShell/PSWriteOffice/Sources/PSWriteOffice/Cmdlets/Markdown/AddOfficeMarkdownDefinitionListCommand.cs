@@ -8,13 +8,11 @@ namespace PSWriteOffice.Cmdlets.Markdown;
 /// <summary>Adds a Markdown definition list.</summary>
 /// <example>
 ///   <summary>Add term/definition pairs.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>MarkdownDefinitionList -Definition @{ SLA = 'Service level agreement'; SLO = 'Service level objective' }</code>
 ///   <para>Appends a definition list built from the provided pairs.</para>
 /// </example>
 /// <example>
 ///   <summary>Write a glossary in a fixed order.</summary>
-///   <prefix>PS&gt; </prefix>
 ///   <code>$terms = [ordered]@{
 ///     SLA = 'Service level agreement: the availability we commit to customers.'
 ///     SLO = 'Service level objective: the internal target that protects the SLA.'

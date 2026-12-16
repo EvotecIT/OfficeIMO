@@ -36,21 +36,21 @@ Gets tables, optionally only those with a cell matching a pattern.
 
 ### EXAMPLE 1
 ```powershell
-Get-OfficeWordTable -CaseSensitive
+Get-OfficeWordTable -Path .\Reports\Q3-Sales.docx
 ```
 
+Returns every top-level table.
 
 ### EXAMPLE 2
 ```powershell
-Get-OfficeWordTable -LiteralPath @('C:\Path')
+$doc = Open-OfficeWord -Path .\Projects\Northwind-Risks.docx
+$table = Get-OfficeWordTable -Document $doc -Pattern 'Owner' | Select-Object -First 1
+$table | Add-OfficeWordTableRow -InputObject 'Licence renewal delayed', 'Procurement', 'Medium', 'Escalate to vendor'
+Save-OfficeWord -Document $doc
+Close-OfficeWord -Document $doc
 ```
 
-
-### EXAMPLE 3
-```powershell
-Get-OfficeWordTable -Path @('C:\Path')
-```
-
+Selects the table whose cells mention Owner and appends a row before saving.
 
 ## PARAMETERS
 
