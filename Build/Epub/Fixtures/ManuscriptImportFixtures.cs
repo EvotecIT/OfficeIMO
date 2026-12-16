@@ -11,7 +11,7 @@ internal static class ManuscriptImportFixtures {
         word.Properties.Title = "Word manuscript";
         word.Properties.Author = "OfficeIMO";
         word.AddParagraph("Opening").Style(WordParagraphStyle.Heading1);
-        word.AddParagraph("This chapter has a note.").AddFootNote("A note from the Word manuscript.");
+        word.AddParagraph("This chapter has a note.").AddFootnote("A note from the Word manuscript.");
         word.AddParagraph("Closing").Style(WordParagraphStyle.Heading1);
         word.AddParagraph("The end of the manuscript.");
 

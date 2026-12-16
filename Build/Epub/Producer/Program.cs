@@ -30,7 +30,7 @@ WriteStage("unchanged", original, new Dictionary<string, string>());
 book.RenameResource("xchapter_001", relocation["OPS/chapter_001.xhtml"]);
 book.RenameResource("chapter_001_overlay", relocation["OPS/chapter_001_overlay.smil"]);
 book.RenameResource("chapter_001_audio", relocation["OPS/audio/mobydick_001_002_melville.mp4"]);
-WriteStage("renamed-narration", book.Write(writeOptions).Bytes, relocation);
+WriteStage("renamed-narration", book.ToBytes(writeOptions), relocation);
 var content = book.GetContentXml("xintroduction_001");
 var section = content.Descendants(html + "section").Single();
 section.SetAttributeValue("id", "editorial-introduction");
@@ -40,11 +40,11 @@ book.SplitChapter("xintroduction_001", "editorial-boundary", "editorial-second",
 if (book.GetContentXml("xintroduction_001").Root!.Element(html + "body")!.Value +
     book.GetContentXml("editorial-second").Root!.Element(html + "body")!.Value != introduction)
     throw new InvalidDataException("Split changed introduction text or its order.");
-WriteStage("split-introduction", book.Write(writeOptions).Bytes, relocation);
+WriteStage("split-introduction", book.ToBytes(writeOptions), relocation);
 book.MergeChapters("xintroduction_001", "editorial-second", "editorial-second-start");
 if (book.GetContentXml("xintroduction_001").Root!.Element(html + "body")!.Value != introduction)
     throw new InvalidDataException("Merge changed introduction text or its order.");
-WriteStage("merged-introduction", book.Write(writeOptions).Bytes, relocation);
+WriteStage("merged-introduction", book.ToBytes(writeOptions), relocation);
 Console.WriteLine(Path.Combine(output, "evidence.json"));
 
 void WriteStage(string name, byte[] bytes, IReadOnlyDictionary<string, string> moves) {

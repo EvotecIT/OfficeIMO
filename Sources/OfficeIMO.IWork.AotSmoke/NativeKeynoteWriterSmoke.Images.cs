@@ -31,7 +31,7 @@ internal static partial class NativeKeynoteWriterSmoke {
         for (int i = 0; i < 3; i++) {
             PowerPointImage picture = saved.Slides[i].Images.Single();
             IWorkImageAsset image = projection.Slides[i].Images.Single();
-            Require(picture.GetImageBytes().SequenceEqual(image.ToBytes()) && picture.AltText == image.AltText,
+            Require(picture.ToBytes().SequenceEqual(image.ToBytes()) && picture.AltText == image.AltText,
                 "NativeAOT saved image lost its payload or accessibility description.");
         }
         using var unchanged = new MemoryStream(new byte[] { 9, 8, 7 });

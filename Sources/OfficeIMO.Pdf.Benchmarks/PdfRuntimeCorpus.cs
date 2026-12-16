@@ -51,7 +51,7 @@ internal static class PdfRuntimeCorpus {
                     });
                     content.Paragraph(text => text.AddText("Validated page " + Number(number)));
                     if (!textOnly) content.Rectangle(global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(24), fillColor: global::OfficeIMO.OfficeColor.FromRgb(220, 240, 252))
-                        .Image(Image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), altText: "Deterministic runtime measurement image");
+                        .Image(Image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), new PdfImageStyle { AltText = "Deterministic runtime measurement image" });
                 }));
             }
         }, options);

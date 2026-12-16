@@ -52,7 +52,7 @@ internal static class RichWordPdfCorpusGenerator {
                         new OfficeSeries("Pending", new double[] { 6, 5, 4, 3 }) { Color = OfficeColor.Orange }
                     }), new OfficeChartOptions { Title = "Quarterly delivery", Width = OfficeIMO.OfficeLength.Pixels(400), Height = OfficeIMO.OfficeLength.Pixels(240) });
                 } else if (page == 2) {
-                    WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
+                    WordSmartArt smartArt = document.AddSmartArt(global::OfficeIMO.Drawing.OfficeDiagramKind.Process);
                     smartArt.AddNode("Collect");
                     smartArt.AddNode("Validate");
                     smartArt.AddNode("Publish");

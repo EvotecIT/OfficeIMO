@@ -69,7 +69,7 @@ public class MarkPflug65KTypedMappingCsvBenchmarks {
     [Benchmark, BenchmarkCategory("Class")]
     public long CsvHelper_Class() {
         using var reader = global::CsvHelper.CsvReader.Create(Input(),
-            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
         return Observe(reader.GetRecords<SalesRow>(), nameof(CsvHelper_Class));
     }
 
@@ -114,7 +114,7 @@ public class MarkPflug65KTypedMappingCsvBenchmarks {
     [Benchmark, BenchmarkCategory("Record")]
     public long CsvHelper_Record() {
         using var reader = global::CsvHelper.CsvReader.Create(Input(),
-            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
         return Observe(reader.GetRecords<SalesRecord>(), nameof(CsvHelper_Record));
     }
 

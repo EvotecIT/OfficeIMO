@@ -43,7 +43,9 @@ public class PowerPointCreateComparisonBenchmarks {
                 body.AddParagraph(PowerPointComparisonCorpus.BodyLine(index, line));
             }
             PowerPointTable table = slide.AddTable(PowerPointComparisonCorpus.TableRows, PowerPointComparisonCorpus.TableColumns,
-                Length.Points(500), Length.Points(90), Length.Points(360), Length.Points(120));
+                new PowerPointTableOptions {
+                    Left = Length.Points(500), Top = Length.Points(90), Width = Length.Points(360), Height = Length.Points(120)
+                });
             for (int row = 0; row < PowerPointComparisonCorpus.TableRows; row++) {
                 for (int column = 0; column < PowerPointComparisonCorpus.TableColumns; column++) {
                     table.GetCell(row, column).Text = PowerPointComparisonCorpus.Cell(index, row, column);

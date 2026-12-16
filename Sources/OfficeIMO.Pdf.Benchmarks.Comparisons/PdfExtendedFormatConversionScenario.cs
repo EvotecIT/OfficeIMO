@@ -166,18 +166,17 @@ internal sealed record PdfExtendedFormatConversionScenario(
         for (int pageIndex = 0; pageIndex < 12; pageIndex++) {
             VisioPage page = document.AddPage($"Records {pageIndex + 1}", OfficeLength.Inches(8.5), OfficeLength.Inches(11));
             if (pageIndex == 0) {
-                page.Shapes.Add(new VisioShape("heading", OfficeLength.Inches(4.25), OfficeLength.Inches(10.4), OfficeLength.Inches(7.5), OfficeLength.Inches(0.4), Heading));
+                page.AddRectangle(OfficeLength.Inches(0.5), OfficeLength.Inches(0.4), OfficeLength.Inches(7.5), OfficeLength.Inches(0.4), Heading, "heading");
             }
             int first = (pageIndex * 10) + 1;
             for (int offset = 0; offset < 10; offset++) {
                 int index = first + offset;
-                page.Shapes.Add(new VisioShape(
-                    $"record-{index}",
-                    OfficeLength.Inches(4.25),
-                    OfficeLength.Inches(9.6 - (offset * 0.85)),
+                page.AddRectangle(
+                    OfficeLength.Inches(0.5),
+                    OfficeLength.Inches(1.1 + (offset * 0.85)),
                     OfficeLength.Inches(7.5),
                     OfficeLength.Inches(0.6),
-                    PdfFormatConversionRecordManifest.RecordLine(index)));
+                    PdfFormatConversionRecordManifest.RecordLine(index), $"record-{index}");
             }
         }
         return document.ToBytes();

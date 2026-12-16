@@ -98,7 +98,7 @@ public class XlsbMigrationBenchmarks {
         int value = 0;
         for (int row = 1; row <= Rows; row++) {
             for (int column = 1; column <= Columns; column++) {
-                sheet.Cell(row, column).SetValue(++value);
+                sheet.Cell(row, column).Value(++value);
             }
         }
         return document.ToBytes(Native);
@@ -108,13 +108,13 @@ public class XlsbMigrationBenchmarks {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Arrays");
         sheet.Batch(data => {
-            for (int row = 1; row <= Rows; row++) data.Cell(row, 1).SetValue(row);
+            for (int row = 1; row <= Rows; row++) data.Cell(row, 1).Value(row);
             for (int row = 1; row < Rows; row += 10) {
                 int follower = row + 1;
                 data.SetArrayFormula($"B{row}:B{follower}", $"SUM(A{row}:A{follower})");
                 double cached = row + follower;
-                data.Cell(row, 2).SetValue(cached);
-                data.Cell(follower, 2).SetValue(cached);
+                data.Cell(row, 2).Value(cached);
+                data.Cell(follower, 2).Value(cached);
             }
         });
         return document.ToBytes(Native);
@@ -125,9 +125,9 @@ public class XlsbMigrationBenchmarks {
         ExcelSheet sheet = document.AddSheet("Styled");
         sheet.Batch(data => {
             for (int row = 1; row <= Rows; row++) {
-                data.Cell(row, 1).SetValue("Repeated text");
-                data.Cell(row, 2).SetValue(row);
-                data.Cell(row, 2).SetBold();
+                data.Cell(row, 1).Value("Repeated text");
+                data.Cell(row, 2).Value(row);
+                data.Cell(row, 2).Bold();
             }
         });
         return document.ToBytes();
@@ -138,8 +138,8 @@ public class XlsbMigrationBenchmarks {
         ExcelSheet sheet = document.AddSheet("Lines");
         sheet.Batch(data => {
             for (int row = 1; row <= Rows; row++) {
-                data.Cell(row, 1).SetValue(MultilineText);
-                data.Cell(row, 2).SetValue(row);
+                data.Cell(row, 1).Value(MultilineText);
+                data.Cell(row, 2).Value(row);
             }
         });
         return document.ToBytes(Native);
@@ -147,7 +147,7 @@ public class XlsbMigrationBenchmarks {
 
     private byte[] EditWorkbook() {
         using ExcelDocument document = Load(_input);
-        document.Sheets[0].Cell(Rows, Columns).SetValue(-42);
+        document.Sheets[0].Cell(Rows, Columns).Value(-42);
         return document.ToBytes(Native);
     }
 

@@ -64,7 +64,7 @@ internal static class EditableTargetExporter {
                 int imageIndex = 0;
                 return new EditableExport(report, artifact, loaded.ToHtml(new OfficeIMO.OneNote.Html.OneNoteHtmlExportOptions { ProjectionOptions = {
                     AssetUriResolver = element => {
-                        if (element is not OneNoteImage { Payload: not null } image) return null;
+                        if (element is not OneNoteImage { Bytes: not null } image) return null;
                         string? extension = image.MediaType switch {
                             "image/png" => ".png",
                             "image/jpeg" => ".jpg",
@@ -72,8 +72,8 @@ internal static class EditableTargetExporter {
                             "image/webp" => ".webp",
                             _ => null
                         };
-                        if (extension == null || image.Payload!.Length > 16 * 1024 * 1024) return null;
-                        byte[] bytes = image.Payload.ToArray(16 * 1024 * 1024);
+                        if (extension == null || image.Bytes!.Length > 16 * 1024 * 1024) return null;
+                        byte[] bytes = image.Bytes.ToArray(16 * 1024 * 1024);
                         string directory = Path.Combine(output, "assets");
                         Directory.CreateDirectory(directory);
                         string fileName = $"image-{++imageIndex:D4}{extension}";

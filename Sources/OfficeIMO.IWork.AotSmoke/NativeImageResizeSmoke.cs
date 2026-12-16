@@ -62,7 +62,7 @@ internal static class NativeImageResizeSmoke {
                 && frame.Left.ToPoints() == (index == 2 ? 100 : 80) && frame.Top.ToPoints() == (index == 0 ? 125 : 135)
                 && frame.Width.ToPoints() == (index == 1 ? 360 : index == 2 && edited ? 421 : 420) && frame.Height.ToPoints() == (index == 1 ? 180 : 168),
                 "Resized source lost image pixels, description, stacking or final geometry.");
-            Require(picture.GetImageBytes().SequenceEqual(image.ToBytes()) && picture.AltText == image.AltText
+            Require(picture.ToBytes().SequenceEqual(image.ToBytes()) && picture.AltText == image.AltText
                 && picture.Left == frame.Left && picture.Top == frame.Top
                 && picture.Width == frame.Width && picture.Height == frame.Height,
                 "Saved PowerPoint lost resized image content or geometry.");

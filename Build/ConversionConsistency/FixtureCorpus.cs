@@ -17,7 +17,7 @@ internal static partial class FixtureCorpus {
         Directory.CreateDirectory(output);
         const string family = "Consistency Sans";
         using (var word = WordDocument.Create()) {
-            word.Sections[0].PageSetup.Size.PageSize = WordPageSize.Letter;
+            word.Sections[0].PageSetup.Size.PaperSize = WordPaperSize.Letter;
             for (int page = 1; page <= 2; page++) {
                 if (page > 1) word.AddPageBreak();
                 var heading = word.AddParagraph("SERVICE REVIEW " + page);
@@ -38,7 +38,7 @@ internal static partial class FixtureCorpus {
                 // Stored widths include padding: retain the 196px + 108px authored canvas.
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(196D / 8D)); sheet.ColumnWidth(2, ExcelColumnWidth.Characters(108D / 8D));
                 for (int row = 1; row <= 3; row++) {
-                    sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                    sheet.RowHeight(row, OfficeLength.Points(24));
                     for (int column = 1; column <= 2; column++) sheet.Cell(row, column).FontFamily(family);
                 }
             }
@@ -69,7 +69,7 @@ internal static partial class FixtureCorpus {
             var paragraph = new OneNoteParagraph();
             paragraph.Runs.Add(new OneNoteTextRun { Text = "Completed actions: 9 of 12", Style = { FontFamily = family, FontSize = OfficeLength.Points(12) } });
             page.DirectContent.Add(paragraph);
-            section.Pages.Add(page);
+            section.AddPage(page);
         }
         section.Save(Path.Combine(output, "service-review.one"));
         var cases = new List<ConsistencyCase>();

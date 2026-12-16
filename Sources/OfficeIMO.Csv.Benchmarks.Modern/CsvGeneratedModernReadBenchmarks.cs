@@ -77,7 +77,7 @@ public class CsvGeneratedModernReadBenchmarks
     {
         using var input = new MemoryStream(_utf8, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture });
+            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture });
         if (_validate) ValidateHeaders(reader.Headers.ToArray());
         int checksum = 0, rows = 0;
         while (reader.Read())
@@ -162,7 +162,7 @@ public class CsvGeneratedModernReadBenchmarks
     {
         using var input = new MemoryStream(_utf8, writable: false);
         using var reader = global::CsvHelper.CsvReader.Create(input,
-            new global::CsvHelper.CsvLoadOptions { FormatProvider = CultureInfo.InvariantCulture, PoolStrings = true });
+            new global::CsvHelper.CsvReaderOptions { FormatProvider = CultureInfo.InvariantCulture, PoolStrings = true });
         if (_validate) ValidateHeaders(reader.Headers.ToArray());
         int checksum = 0, rows = 0;
         while (reader.Read())

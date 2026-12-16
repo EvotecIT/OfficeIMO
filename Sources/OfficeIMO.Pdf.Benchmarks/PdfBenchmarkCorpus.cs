@@ -100,7 +100,7 @@ internal static class PdfBenchmarkCorpus {
                         strokeColor: global::OfficeIMO.OfficeColor.FromRgb(0, 64, 128),
                         strokeWidth: global::OfficeIMO.OfficeLength.Points(1.5),
                         fillColor: global::OfficeIMO.OfficeColor.FromRgb(220, 240, 252))
-                    .Image(image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), altText: "Deterministic benchmark image");
+                    .Image(image, global::OfficeIMO.OfficeLength.Points(32), global::OfficeIMO.OfficeLength.Points(32), new PdfImageStyle { AltText = "Deterministic benchmark image" });
                 if (page < PageCount) {
                     content.PageBreak();
                 }

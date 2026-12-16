@@ -109,7 +109,7 @@ internal static class NativePdfScenarios {
             Require(pages[0].Contains("Covered source label", StringComparison.Ordinal) && pages[0].Contains("TEXT IN FRONT", StringComparison.Ordinal)
                 && pages[1].Contains("100% alpha", StringComparison.Ordinal) && pages[2].Contains("JPEG / stretched frame", StringComparison.Ordinal),
                 "Keynote text or stacking content changed.");
-            var images = pdf.ExtractImages();
+            var images = pdf.Images.Extract();
             Require(images.Count == 3 && images.All(image => image.Width == 96 && image.Height == 64)
                 && images.Count(image => image.HasTransparencyMask && image.TransparencyMaskResolved) == 1,
                 "Keynote raster data or transparency changed.");

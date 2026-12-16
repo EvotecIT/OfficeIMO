@@ -102,7 +102,7 @@ public class LegacyXlsStreamingBenchmarks {
             || !document.Sheets[0].TryGetCellText(2, 1, out string? label) || label != "Sample") {
             throw new InvalidDataException("The streaming workload did not write its rows.");
         }
-        if (document.Sheets[0].Cell(2, 1).GetStyle().FontName != CustomBodyFont) {
+        if (document.Sheets[0].Cell(2, 1).GetStyle().FontFamily != CustomBodyFont) {
             throw new InvalidDataException("The streaming workbook lost its custom body font.");
         }
         Console.WriteLine($"Streaming XLS {Convert.ToHexString(SHA256.HashData(output))}");

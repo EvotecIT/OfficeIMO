@@ -243,7 +243,9 @@ public sealed class HtmlPdfWorkbenchContractTests {
             HtmlPdfWorkbenchEngine.Chromium,
             settings));
 
-        Assert.Equal("pl-PL", PdfDocument.Load(new MemoryStream(result.PdfBytes, writable: false)).CatalogLanguage);
+        using var stream = new MemoryStream(result.PdfBytes, writable: false);
+        using var pdf = PdfDocument.Load(stream);
+        Assert.Equal("pl-PL", pdf.Inspect().CatalogLanguage);
     }
 
     [Fact]

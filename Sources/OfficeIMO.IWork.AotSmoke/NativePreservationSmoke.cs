@@ -62,6 +62,6 @@ internal static class NativePreservationSmoke {
     }
 
     private static IWorkImageAsset Jpeg(IWorkDocument source) => source.ReadKeynote().Slides.SelectMany(slide => slide.Images)
-        .Single(image => image.MediaType == "image/jpeg");
+        .Single(image => image.ContentType == "image/jpeg");
     private static void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
 }

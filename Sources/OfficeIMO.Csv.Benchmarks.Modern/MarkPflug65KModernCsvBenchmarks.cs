@@ -53,7 +53,7 @@ public class MarkPflug65KModernCsvBenchmarks {
     [Benchmark]
     public CsvReadObservation CsvHelper() {
         using var input = File.OpenRead(MarkPflug65KFixture.CsvPath);
-        using var reader = global::CsvHelper.CsvReader.Create(input, new global::CsvHelper.CsvLoadOptions {
+        using var reader = global::CsvHelper.CsvReader.Create(input, new global::CsvHelper.CsvReaderOptions {
             FormatProvider = CultureInfo.InvariantCulture
         });
         var values = new CsvObservationAccumulator();

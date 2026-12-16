@@ -28,10 +28,10 @@ internal static class RtfHtmlComparisonCorpus {
             ? 12
             : string.Equals(scale, "Medium", StringComparison.OrdinalIgnoreCase) ? 250 : 2_000;
         RtfDocument document = RtfDocument.Create();
-        int accent = document.AddColor(31, 78, 121);
+        var accent = global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121);
         for (int index = 0; index < paragraphCount; index++) {
             RtfParagraph paragraph = document.AddParagraph();
-            paragraph.AddText($"Record {index + 1}: ").Bold().ForegroundColorIndex = accent;
+            paragraph.AddText($"Record {index + 1}: ").Bold().ForegroundColor = accent;
             paragraph.AddText("A deterministic RTF-to-HTML comparison with Unicode ");
             paragraph.AddText(index % 2 == 0 ? "zażółć gęślą jaźń" : "Καλημέρα Привет").Italic();
             paragraph.AddText(" and stable paragraph content.");
