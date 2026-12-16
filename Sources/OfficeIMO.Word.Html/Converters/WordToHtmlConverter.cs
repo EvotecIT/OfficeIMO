@@ -384,6 +384,11 @@ namespace OfficeIMO.Word.Html {
                     pendingDropCap = null;
                     dropCapOwner = null;
                     IElement dropCapElement = CreateDropCapElement(htmlDoc, dropCap);
+                    if (options.IncludeParagraphClasses && !string.IsNullOrEmpty(dropCap.StyleId)) {
+                        // The frame's paragraph style can carry the letters' size.
+                        SetOutputAttribute(dropCapElement, "class", dropCapElement.GetAttribute("class") + " " + GetSafeStyleClassName(dropCap.StyleId), "DropCap:class");
+                        paragraphStyles.Add(dropCap.StyleId!);
+                    }
                     AppendRuns(dropCapElement, dropCap);
                     parent.AppendChild(dropCapElement);
                 }
@@ -1285,6 +1290,12 @@ namespace OfficeIMO.Word.Html {
                     }
                 }
                 FlushText();
+            }
+
+            bool HasStructuralBookmark(WordParagraph para) {
+                if (!para.IsBookmark || para.Bookmark?.Name is not string name) return false;
+                string[] parts = name.Split(new[] { ':' }, 2);
+                return parts.Length == 2 && IsStructuralTag(parts[0]);
             }
 
             bool TryAppendPlainParagraph(IElement parent, WordParagraph para) {
@@ -2466,9 +2477,12 @@ namespace OfficeIMO.Word.Html {
                             dropCapOwner = null;
                             AppendParagraph(sectionParent, unplacedDropCap);
                         }
-                        if (IsDropCapFrame(paragraph) && nextDistinctIndex < elements.Count &&
+                        // The letters move only into a paragraph that writes text, and only from a frame
+                        // whose structural bookmark wrapper is not needed as a link target.
+                        if (IsDropCapFrame(paragraph) && !HasStructuralBookmark(paragraph) && nextDistinctIndex < elements.Count &&
                             elements[nextDistinctIndex] is WordParagraph droppedInto &&
-                            !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto)) {
+                            !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto) &&
+                            !string.IsNullOrWhiteSpace(droppedInto.Text)) {
                             pendingDropCap = paragraph;
                             dropCapOwner = droppedInto;
                             continue;

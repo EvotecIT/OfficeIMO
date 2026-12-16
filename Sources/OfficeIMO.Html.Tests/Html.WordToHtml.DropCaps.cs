@@ -57,7 +57,45 @@ public class HtmlWordToHtmlDropCaps {
         Assert.Empty(body.QuerySelectorAll(".word-drop-cap"));
     }
 
-    private static void AddDropCap(WordDocument document, string kind, string letter) {
+    [Fact]
+    public void DropCapBeforeAHorizontalRuleKeepsItsLettersBeforeTheRule() {
+        using var document = WordDocument.Create();
+        AddDropCap(document, "drop", "R");
+        document.AddParagraph().Borders.BottomStyle = WordBorderStyle.Single;
+        document.AddParagraph("After the rule.");
+
+        var body = new HtmlParser().ParseDocument(document.ToHtml()).Body!;
+
+        Assert.Equal(new[] { "P", "HR", "P" }, body.Children.Select(child => child.TagName).ToArray());
+        Assert.Equal("R", body.Children[0].TextContent);
+        Assert.Empty(body.QuerySelectorAll(".word-drop-cap"));
+    }
+
+    [Fact]
+    public void DropCapWithAStructuralBookmarkKeepsItsTarget() {
+        using var document = WordDocument.Create();
+        AddDropCap(document, "drop", "C").AddBookmark("section:chapter");
+        document.AddParagraph("hapter one.");
+
+        var body = new HtmlParser().ParseDocument(document.ToHtml()).Body!;
+
+        Assert.Equal("C", Assert.Single(body.QuerySelectorAll("section#chapter")).TextContent);
+    }
+
+    [Fact]
+    public void DropCapKeepsTheFrameParagraphStyleClass() {
+        using var document = WordDocument.Create();
+        AddDropCap(document, "drop", "S").Style = WordParagraphStyles.Title;
+        document.AddParagraph("tyled initial.");
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true }));
+
+        var dropCap = Assert.Single(html.QuerySelectorAll("p > span.word-drop-cap"));
+        Assert.Contains("Title", dropCap.ClassList);
+        Assert.Contains(html.QuerySelectorAll("style"), style => style.TextContent.Contains(".Title {", StringComparison.Ordinal));
+    }
+
+    private static WordParagraph AddDropCap(WordDocument document, string kind, string letter) {
         WordParagraph dropCap = document.AddParagraph(letter);
         dropCap.LineSpacingBefore = OfficeLength.Zero;
         var paragraphProperties = dropCap.Node().WChild("pPr");
@@ -69,5 +107,6 @@ public class HtmlWordToHtmlDropCaps {
         var spacing = paragraphProperties.WChild("spacing");
         spacing.SetAttribute(WordXml.W, "line", "1060");
         spacing.SetAttribute(WordXml.W, "lineRule", "exact");
+        return dropCap;
     }
 }
