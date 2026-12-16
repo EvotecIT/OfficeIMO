@@ -36,26 +36,26 @@ internal static class OneNotePageImageRenderer {
             byte[] bytes = encodingBudget == null
                 ? OfficeDrawingSvgExporter.ToSvgBytes(
                     snapshot.Drawing,
-                    scale,
-                    OfficeSvgSizeUnit.Pixel,
+                    effective.GetSvgRootScale(scale),
+                    effective.SvgSizeUnit,
                     fallbackCodec,
-                    resourceIdPrefix: null,
+                    resourceIdPrefix: effective.SvgResourceIdPrefix,
                     maximumUtf8Bytes: effective.MaxOutputBytes,
                     cancellationToken)
                 : encodingBudget.EncodeWithinRemainingBudget(
                     remaining => OfficeDrawingSvgExporter.ToSvgBytes(
                         snapshot.Drawing,
-                        scale,
-                        OfficeSvgSizeUnit.Pixel,
+                        effective.GetSvgRootScale(scale),
+                        effective.SvgSizeUnit,
                         fallbackCodec,
-                        resourceIdPrefix: null,
+                        resourceIdPrefix: effective.SvgResourceIdPrefix,
                         maximumUtf8Bytes: remaining,
                         cancellationToken),
                     cancellationToken);
             return effective.EnsureAccepted(new OfficeImageExportResult(
                 format,
-                Scaled(snapshot.Drawing.Width, scale),
-                Scaled(snapshot.Drawing.Height, scale),
+                effective.GetSvgReportedDimension(snapshot.Drawing.Width * scale),
+                effective.GetSvgReportedDimension(snapshot.Drawing.Height * scale),
                 bytes,
                 name ?? page.Title,
                 source ?? "OneNote page",
@@ -118,5 +118,4 @@ internal static class OneNotePageImageRenderer {
         return OfficeRasterExportPlanner.Resolve(width, height, format, effective).Limit;
     }
 
-    private static int Scaled(double value, double scale) => Math.Max(1, checked((int)OfficeRasterScaleLimiter.CeilingPixels(value * scale)));
 }

@@ -65,6 +65,20 @@ public sealed class OfficeRichTextParagraph {
     public IReadOnlyList<OfficeRichTextRun> Runs { get; }
     /// <summary>Horizontal alignment within the paragraph's margins.</summary>
     public OfficeAlignment Alignment { get; }
+
+    /// <summary>The physical alignment: Start and End follow the base direction of the first strong character.</summary>
+    internal OfficeAlignment DirectionalAlignment {
+        get {
+            if (Alignment is not (OfficeAlignment.Start or OfficeAlignment.End)) return Alignment;
+            foreach (OfficeRichTextRun run in Runs) {
+                OfficeTextDirection direction = OfficeTextElements.ResolveBaseDirection(run.Text);
+                if (direction != OfficeTextDirection.Auto) {
+                    return OfficeAlignmentResolver.ToPhysical(Alignment, direction == OfficeTextDirection.RightToLeft);
+                }
+            }
+            return OfficeAlignmentResolver.ToPhysical(Alignment, rightToLeft: false);
+        }
+    }
     /// <summary>Line spacing, or null for the shared default of 1.2 times each line's text extent.</summary>
     public OfficeLineSpacing? LineSpacing { get; }
     // The layout works in drawing units, which are points: an exact height, a minimum height, or a multiple.

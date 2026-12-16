@@ -52,7 +52,7 @@ internal static partial class OfficeDrawingTextLayout {
                     clipped = true; paragraphTruncated = true; break;
                 }
                 OfficeRichTextLine placed = PlaceParagraphLine(paragraph, measured, line, i, lineHeight, areaWidth,
-                    wrap, paragraph.Alignment, measure);
+                    wrap, paragraph.DirectionalAlignment, measure);
                 lines.Add(placed.WithPlacement(placed.Segments, lineHeight, placed.OffsetX + areaLeft));
                 usedHeight += lineHeight; hasText = true;
                 terminalAdvance = lineHeight - (line.ContentHeight ?? lineHeight);

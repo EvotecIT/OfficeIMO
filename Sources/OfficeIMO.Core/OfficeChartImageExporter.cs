@@ -83,9 +83,7 @@ internal static class OfficeChartImageExporter {
             svgDrawing.AddShape(background, 0D, 0D);
             svgDrawing.AddDrawing(drawing, 0D, 0D);
             double scale = options.GetEffectiveScale(svgDrawing.Width, svgDrawing.Height);
-            // Point-sized roots keep the physical size of the pixel output: 96 pixels are 72 points.
-            double rootScale = options.SvgSizeUnit == OfficeSvgSizeUnit.Point ? scale * 72D / 96D : scale;
-            byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(svgDrawing, rootScale, options.SvgSizeUnit,
+            byte[] svgBytes = OfficeDrawingSvgExporter.ToSvgBytes(svgDrawing, options.GetSvgRootScale(scale), options.SvgSizeUnit,
                 imageCodec: null, resourceIdPrefix: options.SvgResourceIdPrefix, maximumUtf8Bytes: options.MaxOutputBytes,
                 cancellationToken);
             if (!OfficeImageReader.TryIdentifyByContent(svgBytes, ".svg", out OfficeImageInfo svgInfo)) {

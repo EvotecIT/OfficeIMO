@@ -140,7 +140,7 @@ internal static partial class OfficeDrawingTextLayout {
                     clipped = true; paragraphTruncated = true; break;
                 }
                 OfficeRichTextLine placed = PlaceParagraphLine(paragraph, measured, line, i, lineHeight, width,
-                    wrap, paragraph.Alignment, measure);
+                    wrap, paragraph.DirectionalAlignment, measure);
                 lines.Add(placed); usedHeight += lineHeight; hasText = true;
                 terminalAdvance = lineHeight - (line.ContentHeight ?? lineHeight);
                 maximumLineHeight = Math.Max(maximumLineHeight, lineHeight);

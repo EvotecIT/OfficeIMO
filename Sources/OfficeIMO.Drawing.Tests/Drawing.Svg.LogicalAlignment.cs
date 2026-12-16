@@ -32,7 +32,25 @@ public sealed class DrawingRasterLogicalAlignmentTests {
         var options = new OfficeImageExportOptions { BackgroundColor = OfficeColor.White };
         options.Fonts.Add("Fixture Hebrew", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(0x05E9));
 
-        OfficeRasterImage image = drawing.ToRasterImage(options);
+        AssertInkHalf(drawing.ToRasterImage(options), expectRightHalf);
+    }
+
+    [Theory]
+    [InlineData(OfficeAlignment.Start, true)]
+    [InlineData(OfficeAlignment.End, false)]
+    public void RightToLeftRichTextParagraphAlignsLogicalAlignmentToItsEdge(OfficeAlignment alignment, bool expectRightHalf) {
+        OfficeDrawing drawing = new OfficeDrawing(200D, 40D).AddRichTextParagraphs(new[] {
+            new OfficeRichTextParagraph(new[] {
+                new OfficeRichTextRun("שש", OfficeLength.Points(15), OfficeColor.Black, fontFamily: "Fixture Hebrew")
+            }, alignment)
+        }, 0D, 0D, 200D, 40D);
+        var options = new OfficeImageExportOptions { BackgroundColor = OfficeColor.White };
+        options.Fonts.Add("Fixture Hebrew", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateFont(0x05E9));
+
+        AssertInkHalf(drawing.ToRasterImage(options), expectRightHalf);
+    }
+
+    private static void AssertInkHalf(OfficeRasterImage image, bool expectRightHalf) {
         byte[] pixels = image.GetPixels();
         int left = image.Width, right = -1;
         for (int y = 0; y < image.Height; y++) {
