@@ -17,6 +17,7 @@ namespace OfficeIMO.Word.Html {
             HashSet<string> paragraphStyles,
             HashSet<string> runStyles,
             bool fragment,
+            bool nested,
             CancellationToken cancellationToken) {
             if (paragraphStyles.Count == 0 && runStyles.Count == 0) {
                 return;
@@ -58,11 +59,13 @@ namespace OfficeIMO.Word.Html {
                     }
                     var rPr = def.WChild("rPr");
                     if (rPr.Exists) {
+                        // An off toggle clears the base character style but leaves paragraph emphasis intact.
+                        string off = def.WAttr("type") == "character" ? "inherit" : "normal";
                         if (rPr.WChild("b").Exists) {
-                            props["font-weight"] = "bold";
+                            props["font-weight"] = IsEnabled(rPr.WChild("b")) ? "bold" : off;
                         }
                         if (rPr.WChild("i").Exists) {
-                            props["font-style"] = "italic";
+                            props["font-style"] = IsEnabled(rPr.WChild("i")) ? "italic" : off;
                         }
                         // Decorations are emitted as independent nested wrappers at each style
                         // use site. CSS exposes one text-decoration-style value, so a single rule
@@ -124,7 +127,7 @@ namespace OfficeIMO.Word.Html {
                     cancellationToken.ThrowIfCancellationRequested();
                     foreach (string name in element.ClassList.ToArray()) {
                         if (!localStyles.TryGetValue(name, out string? css)) continue;
-                        element.ClassList.Remove(name);
+                        if (nested) element.ClassList.Remove(name);
                         if (css.Length != 0)
                             SetOutputAttribute(htmlDoc, element, "style", css + element.GetAttribute("style"), "Fragment:style");
                     }
