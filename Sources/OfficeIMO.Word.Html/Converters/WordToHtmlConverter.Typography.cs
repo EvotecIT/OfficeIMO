@@ -38,9 +38,10 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static string GetDocumentTypographyCss(WordDocument document, WordHtmlExportOptions options) =>
             options.DocumentOutput.Shell == OfficeHtmlShell.Document && DocumentHyphenates(document)
-                ? "body{-webkit-hyphens:auto;hyphens:auto}"
+                ? "body{" + AutoHyphensCss + "}"
                 : string.Empty;
 
+        private const string AutoHyphensCss = "-webkit-hyphens:auto;hyphens:auto";
         private const string ManualHyphensCss = "-webkit-hyphens:manual;hyphens:manual";
 
         /// <summary>Whether a paragraph keeps manual hyphenation in a document that hyphenates automatically.</summary>

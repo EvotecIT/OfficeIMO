@@ -27,6 +27,25 @@ public class HtmlWordToHtmlTypography {
     }
 
     [Fact]
+    public void TableInsideSuppressedListItemHasItsOwnHyphenation() {
+        const string input = "<table><tr><td><ol><li>Outer<table><tr><td><p>Automatic</p><p>Manual</p></td></tr></table></li></ol></td></tr></table>";
+        using var document = HtmlConversionDocument.Parse(input).ToWord(new HtmlWordExportOptions());
+        document.Settings.AutoHyphenation = true;
+        var cell = document.Tables[0].Rows[0].Cells[0];
+        cell.Paragraphs.First(p => p.Text == "Outer").SuppressAutoHyphens = true;
+        cell.NestedTables[0].Rows[0].Cells[0].Paragraphs.First(p => p.Text == "Manual").SuppressAutoHyphens = true;
+
+        var html = new HtmlParser().ParseDocument(document.ToHtml());
+        var table = Assert.Single(html.QuerySelectorAll("li > table"));
+
+        Assert.Contains("hyphens:manual", table.ParentElement!.GetAttribute("style"));
+        Assert.Contains("hyphens:auto", table.GetAttribute("style"));
+        var paragraphs = table.QuerySelectorAll("p");
+        Assert.DoesNotContain("hyphens:manual", paragraphs.First(p => p.TextContent == "Automatic").GetAttribute("style") ?? "");
+        Assert.Contains("hyphens:manual", paragraphs.First(p => p.TextContent == "Manual").GetAttribute("style"));
+    }
+
+    [Fact]
     public void DocumentWithoutHyphenationWritesNone() {
         using var document = WordDocument.Create();
         document.AddParagraph("Plain text").SuppressAutoHyphens = true;

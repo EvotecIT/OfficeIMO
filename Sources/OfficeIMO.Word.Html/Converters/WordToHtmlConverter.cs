@@ -1809,6 +1809,11 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(tableEl, "aria-description", table.Description!, "Table:accessible-description");
                 }
                 var tableStyles = new List<string>();
+                // A table belongs to its own Word story even when HTML nests it inside a list item.
+                if (parent.LocalName == "li" && options.DocumentOutput.Shell == OfficeHtmlShell.Document &&
+                    DocumentHyphenates(document)) {
+                    tableStyles.Add(AutoHyphensCss);
+                }
                 if (WordConverterNodes.IsTableRightToLeft(table.PropertiesNode())) tableStyles.Add("direction:rtl");
                 if (WordConverterNodes.ResolveTableShading(table) is { Exists: true } tableShading) {
                     string? tableFill = WordConverterNodes.ResolveShadingFillColorHex(tableShading, table.Document);
@@ -2248,7 +2253,7 @@ namespace OfficeIMO.Word.Html {
                 // A nested list inherits its parent item's suppression unless we restore the document rule.
                 if (items.Count > 0 && options.DocumentOutput.Shell == OfficeHtmlShell.Document &&
                     DocumentHyphenates(document) && !SuppressesHyphenation(paragraph)) {
-                    SetOutputAttribute(htmlDoc, li, "style", "-webkit-hyphens:auto;hyphens:auto", "List:hyphenation");
+                    SetOutputAttribute(htmlDoc, li, "style", AutoHyphensCss, "List:hyphenation");
                 } else {
                     ApplyManualHyphens(htmlDoc, li, paragraph);
                 }
@@ -2280,7 +2285,7 @@ namespace OfficeIMO.Word.Html {
             void SetTextBoxStyles(IElement box, List<string> styles) {
                 // A text box starts a separate story even inside a list item or caption.
                 if (options.DocumentOutput.Shell == OfficeHtmlShell.Document && DocumentHyphenates(document))
-                    styles.Add("-webkit-hyphens:auto;hyphens:auto");
+                    styles.Add(AutoHyphensCss);
                 SetOutputAttribute(box, "style", string.Join(";", styles), "TextBox:style");
             }
 
