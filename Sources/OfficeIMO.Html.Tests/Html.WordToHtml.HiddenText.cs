@@ -21,6 +21,24 @@ public class HtmlWordToHtmlHiddenText {
         Assert.Single(result.Report.Diagnostics, _ => _.Code == "word-hidden-text-omitted");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DropCapNeedsBothVisibleLettersAndVisibleFollowingText(bool hideInitial) {
+        using var document = WordDocument.Create();
+        WordParagraph initial = HtmlWordToHtmlDropCaps.AddDropCap(document, "drop", "A");
+        WordParagraph following = document.AddParagraph("fter");
+        WordParagraph hidden = hideInitial ? initial : following;
+        hidden.Hidden = true;
+        HideMark(hidden);
+        document.AddParagraph("Next");
+
+        var body = new HtmlParser().ParseDocument(document.ToHtml()).Body!;
+
+        Assert.Empty(body.QuerySelectorAll(".word-drop-cap"));
+        Assert.Equal(new[] { hideInitial ? "fter" : "A", "Next" }, body.QuerySelectorAll("p").Select(p => p.TextContent));
+    }
+
     [Fact]
     public void ParagraphWithAHiddenMarkAndOnlyHiddenTextIsLeftOut() {
         using var document = WordDocument.Create();

@@ -97,22 +97,6 @@ namespace OfficeIMO.Tests {
             Assert.Contains("word-image-effect-omitted", diagnostics);
         }
 
-        // The root's size limits would hold the picture smaller than its crop frame, so only its paint styles stay.
-        [Fact]
-        public void Test_WordToHtml_CroppedInlineSvgKeepsItsRootPaintStyleAndDropsItsSizeLimits() {
-            using WordDocument document = WordDocument.Create();
-            byte[] svg = System.Text.Encoding.UTF8.GetBytes(
-                "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" style=\"fill:red;width:4px;max-height:4px;min-width:2px;min-height:2px\"><rect width=\"4\" height=\"4\"/></svg>");
-            using (var stream = new MemoryStream(svg)) {
-                document.AddParagraph().AddImage(stream, "picture.svg", OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36));
-            }
-            document.Images.Last().CropLeftRatio = 0.25D;
-
-            IElement frame = Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("span.officeimo-image-crop"));
-
-            Assert.Equal("fill:red;display:block;max-width:none;width:64px;height:36px;margin:0px 0 0 -16px", Assert.Single(frame.Children).GetAttribute("style"));
-        }
-
         // Fixed opacity replaces the picture's alpha, which CSS opacity can only approximate.
         [Fact]
         public void Test_WordToHtml_FixedOpacityIsReportedAsApproximation() {

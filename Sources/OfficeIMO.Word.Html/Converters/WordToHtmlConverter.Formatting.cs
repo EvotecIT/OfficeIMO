@@ -16,6 +16,7 @@ namespace OfficeIMO.Word.Html {
                     ".bmp" => "image/bmp",
                     ".tif" => "image/tiff",
                     ".tiff" => "image/tiff",
+                    ".svg" => "image/svg+xml",
                     _ => "image/png"
                 };
             }
