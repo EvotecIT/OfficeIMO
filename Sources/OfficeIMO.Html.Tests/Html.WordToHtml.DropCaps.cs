@@ -168,7 +168,7 @@ public class HtmlWordToHtmlDropCaps {
         Assert.Equal("Letter", figure.QuerySelector("figcaption")!.TextContent.Trim());
     }
 
-    private static WordParagraph AddDropCap(WordDocument document, string kind, string letter) =>
+    internal static WordParagraph AddDropCap(WordDocument document, string kind, string letter) =>
         SetFrame(document.AddParagraph(letter), kind);
 
     private static WordParagraph SetFrame(WordParagraph dropCap, string kind) {

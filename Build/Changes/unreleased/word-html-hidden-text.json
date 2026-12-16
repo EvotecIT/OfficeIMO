@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word.Html"],
+  "pr": 4562,
+  "description": "Word to HTML leaves out hidden text, which it used to write as ordinary visible text, and reports it as `word-hidden-text-omitted`. Paragraphs whose mark is hidden and that show nothing are left out entirely."
+}

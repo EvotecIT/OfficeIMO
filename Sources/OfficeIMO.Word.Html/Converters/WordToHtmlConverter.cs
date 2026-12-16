@@ -518,13 +518,13 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsDropDownList && run.DropDownList != null) {
-                        target.Add(CreateDropDownListSelect(htmlDoc, run.DropDownList));
+                        target.Add(CreateDropDownListSelect(htmlDoc, run.DropDownList, VisibleText(htmlDoc, run.GetControlRuns(), options)));
                         return true;
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsComboBox && run.ComboBox != null) {
                         formListIndex++;
-                        target.AddRange(CreateComboBoxNodes(htmlDoc, run.ComboBox, formListIndex));
+                        target.AddRange(CreateComboBoxNodes(htmlDoc, run.ComboBox, formListIndex, VisibleText(htmlDoc, run.GetControlRuns(), options)));
                         return true;
                     }
 
@@ -534,7 +534,7 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if ((includeAll || WordConverterNodes.IsInlineContentControl(artifactElement)) && run.IsStructuredDocumentTag && run.StructuredDocumentTag != null && !run.IsPictureControl && !run.IsRepeatingSection) {
-                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag, run.Text));
+                        target.Add(CreateStructuredDocumentTagInput(htmlDoc, run.StructuredDocumentTag, VisibleText(htmlDoc, run.GetControlRuns(), options)));
                         return true;
                     }
 
@@ -701,6 +701,10 @@ namespace OfficeIMO.Word.Html {
                         if (HtmlSemanticMetadata.IsTimeDateTimeMetadataRun(sourceRun)) {
                             continue;
                         }
+                        if (IsHiddenRun(htmlDoc, sourceRun) && !(segment.IsRunArtifact && segment.ArtifactNode().IsW("commentReference"))) {
+                            ReportHiddenTextOmitted(htmlDoc, document, options);
+                            continue;
+                        }
                         if (segment.IsRunArtifact) {
                             var artifactNodes = new List<INode>();
                             AppendRunArtifacts(sourceRun, artifactNodes, segment.ArtifactNode(), Visible);
@@ -805,6 +809,14 @@ namespace OfficeIMO.Word.Html {
                         WordConverterNodes.GetDirectParagraphChild(run.Node(), runContentContainer);
                     int runIndex = runContainer.IsNone ? int.MaxValue : ParagraphChildIndex(runContainer);
                     AppendEquationNodesBefore(runIndex < 0 ? int.MaxValue : runIndex);
+                    // Hidden text stays out of the page, except the hidden markers HTML import writes for
+                    // its own round trip (a time value, a comment reference), which are handled below.
+                    if (IsHiddenRun(htmlDoc, run) &&
+                        !HtmlSemanticMetadata.IsTimeDateTimeMetadataRun(run) &&
+                        !run.RunNode().WChild("commentReference").Exists) {
+                        ReportHiddenTextOmitted(htmlDoc, document, options);
+                        continue;
+                    }
                     IReadOnlyList<WordEquationOccurrence> coveringEquations = CoveringEquations(runIndex);
                     if (runContainer.Exists &&
                         coveringEquations.Any(equation => equation.StartChildIndex == runIndex) &&
@@ -1108,7 +1120,9 @@ namespace OfficeIMO.Word.Html {
                 int maxLevel = Math.Max(minLevel, tableOfContent.MaxLevel);
                 var nav = CreateOutputElement(htmlDoc, "nav");
                 SetOutputAttribute(nav, "class", "toc", "TableOfContents:class");
-                string title = tableOfContent.Text;
+                string title = tableOfContent.TitleParagraph is { } titleParagraph
+                    ? VisibleText(htmlDoc, titleParagraph.GetRuns(WordContentControlExpansion.AllButPictures), options)
+                    : string.Empty;
                 if (!string.IsNullOrWhiteSpace(title)) {
                     var heading = CreateOutputElement(htmlDoc, "p");
                     SetOutputAttribute(heading, "class", "toc-title", "TableOfContents:class");
@@ -1129,7 +1143,7 @@ namespace OfficeIMO.Word.Html {
                     if (level < minLevel || level > maxLevel) continue;
                     OfficeXmlNode headingElement = headingParagraph.Node();
                     if (!listedHeadings.Add(headingElement)) continue;
-                    string text = string.Concat(headingElement.ModelDescendants("t").Select(item => item.InnerText)).Trim();
+                    string text = VisibleText(htmlDoc, headingParagraph.GetRuns(WordContentControlExpansion.AllButPictures), options).Trim();
                     if (text.Length == 0) continue;
 
                     while (stack.Count > 1 && stack[stack.Count - 1].Level > level) stack.RemoveAt(stack.Count - 1);
@@ -1248,15 +1262,23 @@ namespace OfficeIMO.Word.Html {
             bool IsCodeParagraphInCell(WordParagraph para) => IsCodeParagraph(para, inTableCell: true);
 
             // The whole paragraph, not only its first run; line breaks inside the paragraph stay line breaks.
-            static string GetCodeParagraphText(WordParagraph para) {
+            string GetCodeParagraphText(WordParagraph para) {
                 var text = new StringBuilder();
                 foreach (OfficeXmlNode run in CodeParagraphRuns(para)) text.Append(CodeRunText(run));
                 return text.ToString();
             }
 
-            static IEnumerable<OfficeXmlNode> CodeParagraphRuns(WordParagraph para) =>
-                para.Node().ModelDescendants("r").Where(run => !run.Ancestors().Any(ancestor => ancestor.IsW("del") &&
-                    ancestor.IsTrackedChangeContainer() && ancestor.IsModelElement()));
+            IEnumerable<OfficeXmlNode> CodeParagraphRuns(WordParagraph para) {
+                foreach (OfficeXmlNode run in para.Node().ModelDescendants("r")) {
+                    if (run.Ancestors().Any(ancestor => ancestor.IsW("del") &&
+                        ancestor.IsTrackedChangeContainer() && ancestor.IsModelElement())) continue;
+                    if (IsHiddenRun(htmlDoc, document.RunView(para.Node(), run))) {
+                        ReportHiddenTextOmitted(htmlDoc, document, options);
+                        continue;
+                    }
+                    yield return run;
+                }
+            }
 
             static string CodeRunText(OfficeXmlNode run) {
                 var text = new StringBuilder();
@@ -1266,6 +1288,12 @@ namespace OfficeIMO.Word.Html {
 
             // One code block from consecutive code paragraphs, a line each. Commented text stays preformatted and
             // is marked like the comment's text in other paragraphs.
+            bool OmitHiddenCodeLine(WordParagraph line) {
+                if (!IsHiddenParagraph(htmlDoc, line, options)) return false;
+                ReportHiddenTextOmitted(htmlDoc, document, options);
+                return true;
+            }
+
             void SetCodeBlockText(IElement code, IReadOnlyList<WordParagraph> paragraphs) {
                 if (!paragraphs.Any(HasCommentRange)) {
                     SetCollapsedCodeText(htmlDoc, code, paragraphs.Select(GetCodeParagraphText).ToList());
@@ -1323,6 +1351,10 @@ namespace OfficeIMO.Word.Html {
                 }
                 // Nor does it imply no text effects: styles and docDefaults can set an outline or shadow.
                 if (StylesHaveTextEffects(htmlDoc, para._document)) {
+                    return false;
+                }
+                // Nor that it shows: styles and docDefaults can hide text.
+                if (StylesHideText(htmlDoc, para._document)) {
                     return false;
                 }
 
@@ -1417,6 +1449,11 @@ namespace OfficeIMO.Word.Html {
                     return;
                 }
 
+                if (IsHiddenParagraph(htmlDoc, para, options)) {
+                    ReportHiddenTextOmitted(htmlDoc, document, options);
+                    return;
+                }
+
                 if (IsCodeParagraph(para)) {
                     var pre = CreateOutputElement(htmlDoc, "pre");
                     ApplyBookmarkId(pre, para);
@@ -1434,7 +1471,7 @@ namespace OfficeIMO.Word.Html {
                 int level = para.Style.HasValue ? WordHeadingStyleMapper.GetLevelForHeadingStyle(para.Style.Value) : 0;
                 bool isBlockQuote = IsBlockQuoteParagraph(para, level);
                 var element = CreateOutputElement(htmlDoc, isBlockQuote ? "blockquote" : (level > 0 ? $"h{level}" : "p"));
-                if (isBlockQuote && TryGetBlockquoteCiteAttribute(para, out var blockquoteCite)) {
+                if (isBlockQuote && TryGetBlockquoteCiteAttribute(htmlDoc, para, options, out var blockquoteCite)) {
                     SetOutputAttribute(element, "cite", blockquoteCite, "Paragraph:cite");
                 }
                 ApplyBookmarkId(element, para);
@@ -2037,6 +2074,8 @@ namespace OfficeIMO.Word.Html {
                                     }
                                     elementIndex++;
                                 }
+                                codeParagraphs.RemoveAll(OmitHiddenCodeLine);
+                                if (codeParagraphs.Count == 0) continue;
                                 var pre = CreateOutputElement(htmlDoc, "pre");
                                 var code = CreateOutputElement(htmlDoc, "code");
                                 SetCodeBlockText(code, codeParagraphs);
@@ -2199,6 +2238,10 @@ namespace OfficeIMO.Word.Html {
                 Stack<IElement> lists,
                 Stack<IElement> items,
                 Stack<int> numberIds) {
+                if (IsHiddenParagraph(htmlDoc, paragraph, options)) {
+                    ReportHiddenTextOmitted(htmlDoc, document, options);
+                    return;
+                }
                 int level = listInfo.Level;
                 ArgumentOutOfRangeException.ThrowIfNegativeOrZero(options.MaxListNestingDepth, nameof(options.MaxListNestingDepth));
                 if (level < 0 || level >= options.MaxListNestingDepth) {
@@ -2585,7 +2628,8 @@ namespace OfficeIMO.Word.Html {
                             !paragraph.Node().ModelDescendants("txbxContent").Any() && nextDistinctIndex < elements.Count &&
                             elements[nextDistinctIndex] is WordParagraph droppedInto &&
                             !IsCaptionParagraph(droppedInto) && !IsDropCapFrame(droppedInto) && !IsCodeParagraph(droppedInto) &&
-                            droppedInto.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text))) {
+                            paragraph.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text) && !IsHiddenRun(htmlDoc, run)) &&
+                            droppedInto.GetRuns().Any(run => !string.IsNullOrWhiteSpace(run.Text) && !IsHiddenRun(htmlDoc, run))) {
                             CloseLists();
                             activeDefinitionList = null;
                             pendingDropCap = paragraph;
@@ -2663,8 +2707,10 @@ namespace OfficeIMO.Word.Html {
                                     processedParagraphs.Add(nextPara);
                                     idx++;
                                 }
+                                codeParagraphs.RemoveAll(OmitHiddenCodeLine);
+                                if (codeParagraphs.Count == 0) continue;
                                 var pre = CreateOutputElement(htmlDoc, "pre");
-                                ApplyBookmarkId(pre, paragraph);
+                                ApplyBookmarkId(pre, codeParagraphs[0]);
                                 var code = CreateOutputElement(htmlDoc, "code");
                                 SetCodeBlockText(code, codeParagraphs);
                                 pre.AppendChild(code);
@@ -2734,7 +2780,7 @@ namespace OfficeIMO.Word.Html {
             CloseLists();
             ResolveTableOfContentsLinks();
 
-            DiscoverTransitiveNotes(footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, options, cancellationToken);
+            DiscoverTransitiveNotes(htmlDoc, footnotes, footnoteMap, endnotes, endnoteMap, noteMarks, options, cancellationToken);
             AppendFootnotes(htmlDoc, body, footnotes, noteMarks, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
             AppendEndnotes(htmlDoc, body, endnotes, noteMarks, options, cancellationToken, (parent, paragraph) => AppendParagraph(parent, paragraph), CloseLists);
             AppendComments(htmlDoc, body, comments, IndexCommentRepliesByParent(documentComments), options, cancellationToken);

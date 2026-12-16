@@ -20,7 +20,7 @@ namespace OfficeIMO.Word.Html {
         /// stretches it, with the WordArt fill, outline and shadow. The text stays text, so it can be selected and found.
         /// </summary>
         private static IElement? CreateWordArtDrawing(IDocument owner, WordTextBox textBox, string pathId, WordHtmlExportOptions options) {
-            List<(WordParagraph Run, string Text)> segments = GetWordArtSegments(textBox);
+            List<(WordParagraph Run, string Text)> segments = GetWordArtSegments(owner, textBox, options);
             if (segments.Count == 0) return null;
             string text = string.Concat(segments.Select(_ => _.Text));
             (double left, double top, double right, double bottom) = GetTextBoxInsets(textBox, vml: false);
@@ -105,14 +105,14 @@ namespace OfficeIMO.Word.Html {
         /// The box text as it runs along the warp, one segment per visible run. The path is a single line, so line
         /// breaks, tabs and paragraph ends become spaces.
         /// </summary>
-        private static List<(WordParagraph Run, string Text)> GetWordArtSegments(WordTextBox textBox) {
+        private static List<(WordParagraph Run, string Text)> GetWordArtSegments(IDocument owner, WordTextBox textBox, WordHtmlExportOptions options) {
             var segments = new List<(WordParagraph Run, string Text)>();
             var paragraph = new List<(WordParagraph Run, string Text)>();
             WordParagraph? previous = null;
-            foreach (WordParagraph run in textBox.Paragraphs) {
+            foreach (WordParagraph run in VisibleRuns(owner, ExpandedStoryRuns(textBox.Paragraphs), options)) {
                 if (previous != null && !previous.ParagraphNode.Equals(run.ParagraphNode)) Flush();
                 previous = run;
-                string text = run.Text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ').Replace('\u2028', ' ');
+                string text = VisibleRunText(owner, run, options).Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ').Replace('\u2028', ' ');
                 if (text.Length > 0) paragraph.Add((run, text));
             }
             Flush();
