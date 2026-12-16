@@ -5,9 +5,12 @@ using Xunit;
 
 namespace OfficeIMO.Tests {
     public partial class Excel {
-        [Fact]
-        public void Test_DashboardChartPreset_CreatesStyledChartFromRange() {
-            string filePath = Path.Combine(_directoryWithFiles, "DashboardChartPreset.xlsx");
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void Test_DashboardChartPreset_CreatesStyledChartFromRange(string? tableName) {
+            string filePath = Path.Combine(_directoryWithFiles, $"DashboardChartPreset-{tableName?.Length ?? -1}.xlsx");
 
             using (var document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Dashboard");
@@ -21,6 +24,7 @@ namespace OfficeIMO.Tests {
                 ExcelChart chart = sheet.AddDashboardChart(new ExcelDashboardChartOptions {
                     Preset = ExcelDashboardChartPreset.CompactComparison,
                     Range = "A1:B3",
+                    TableName = tableName,
                     Row = 1,
                     Column = 4,
                     Title = "Revenue"

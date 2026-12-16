@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Excel", "OfficeIMO.PowerPoint"],
+  "description": "Formatting a series or a single data label preserves the label settings inherited from the chart.",
+  "pr": 4565
+}

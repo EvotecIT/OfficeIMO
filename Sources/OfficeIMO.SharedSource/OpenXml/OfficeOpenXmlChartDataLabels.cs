@@ -145,15 +145,28 @@ internal static class OfficeOpenXmlChartDataLabels {
         }
     }
 
-    // Office expects every content flag in the settings branch. A missing flag is written as off on a container, and as
-    // the container's setting on a point label, so the point keeps showing what it showed before.
+    // Office expects every content flag in the settings branch. Materialize the nearest inherited value
+    // so applying formatting alone preserves the point, series and chart group settings.
     private static void SetFlag(OfficeXmlNode labels, string name, bool? value, OfficeXmlChildOrder order) {
         if (value is bool flag) {
             SetOrdered(labels, labels.CreateVal(NsC, name, Text(flag)), order);
         } else if (labels.Child(NsC, name).IsNone) {
-            bool inherited = labels.Is(NsC, "dLbl") && labels.Parent.Child(NsC, name).BoolVal() == true;
+            bool inherited = InheritedFlag(labels, name);
             SetOrdered(labels, labels.CreateVal(NsC, name, Text(inherited)), order);
         }
+    }
+
+    private static bool InheritedFlag(OfficeXmlNode labels, string name) {
+        if (labels.Is(NsC, "dLbl")) {
+            labels = labels.Parent;
+            OfficeXmlNode seriesFlag = labels.Child(NsC, name);
+            if (!seriesFlag.IsNone) return seriesFlag.BoolVal() != false;
+        }
+
+        OfficeXmlNode owner = labels.Parent;
+        if (!owner.Is(NsC, "ser")) return false;
+        OfficeXmlNode groupFlag = owner.Parent.Child(NsC, "dLbls").Child(NsC, name);
+        return !groupFlag.IsNone && groupFlag.BoolVal() != false;
     }
 
     private static OfficeXmlNode ChildOrAdd(OfficeXmlNode parent, int namespaceId, string localName, OfficeXmlChildOrder order) {

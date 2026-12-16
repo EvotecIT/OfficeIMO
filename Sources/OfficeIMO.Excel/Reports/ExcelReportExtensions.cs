@@ -57,7 +57,9 @@ namespace OfficeIMO.Excel.Reports {
             if (options.Column <= 0 || options.Column > ExcelA1.MaxColumns) throw new ArgumentOutOfRangeException(nameof(options.Column), "Chart column must be between 1 and the Excel column limit.");
             if (options.Width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(options.Width), "Chart width must be greater than zero.");
             if (options.Height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(options.Height), "Chart height must be greater than zero.");
-            if (string.IsNullOrWhiteSpace(options.Range) == string.IsNullOrWhiteSpace(options.TableName)) {
+            bool useTable = !string.IsNullOrWhiteSpace(options.TableName);
+            bool hasRange = !string.IsNullOrWhiteSpace(options.Range);
+            if (hasRange == useTable) {
                 throw new ArgumentException("Provide either Range or TableName.", nameof(options));
             }
 
@@ -68,7 +70,7 @@ namespace OfficeIMO.Excel.Reports {
                 Column = options.Column,
                 Width = options.Width ?? OfficeLength.Pixels(preset.WidthPixels),
                 Height = options.Height ?? OfficeLength.Pixels(preset.HeightPixels),
-                HasHeaders = string.IsNullOrWhiteSpace(options.TableName) ? options.HasHeaders : true,
+                HasHeaders = useTable || options.HasHeaders,
                 Title = options.Title,
                 IncludeCachedData = options.IncludeCachedData,
                 ChartSheetName = options.ChartSheetName,
@@ -78,7 +80,7 @@ namespace OfficeIMO.Excel.Reports {
                 IncludeDataSummary = options.IncludeDataSummary
             };
 
-            ExcelChart chart = sheet.AddChart(chartType, (options.TableName ?? options.Range)!, chartOptions);
+            ExcelChart chart = sheet.AddChart(chartType, useTable ? options.TableName! : options.Range!, chartOptions);
             ApplyDashboardAppearance(chart, options.Preset, options.StyleId, options.ColorStyleId);
             return chart;
         }

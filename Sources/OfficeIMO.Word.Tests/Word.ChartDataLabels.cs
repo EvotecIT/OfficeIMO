@@ -1,4 +1,6 @@
 using OfficeIMO.Drawing;
+using OfficeIMO.TestSupport.OpenXml;
+using C = DocumentFormat.OpenXml.Drawing.Charts;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -24,6 +26,27 @@ public sealed class WordChartDataLabelsTests {
         Assert.True(after.Layout.ShowDataLabelValues);
         Assert.Equal(OfficeChartDataLabelPosition.OutsideEnd, after.Layout.DataLabelPosition);
         Assert.Equal("0.0", after.Layout.DataLabelNumberFormat);
+        Assert.Empty(document.ValidateDocument());
+    }
+
+    [Fact]
+    public void FormattingLabelsPreservesGroupFlagsAndSeriesOverrides() {
+        using WordDocument document = WordDocument.Create();
+        WordChart chart = AddSalesChart(document);
+        chart.DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, ShowCategoryName = true });
+        chart.SetSeriesDataLabels(0, 1, new OfficeChartDataLabelTemplate { Bold = true });
+        chart.SetSeriesDataLabels(1, new OfficeChartDataLabelTemplate { ShowCategoryName = false, Bold = true });
+        chart.SetSeriesDataLabels(1, 0, new OfficeChartDataLabelTemplate { Bold = true });
+
+        var series = WordChartXml.Read(chart).Descendants<C.BarChartSeries>().ToArray();
+        C.DataLabel firstPoint = Assert.Single(series[0].Descendants<C.DataLabel>());
+        Assert.True(firstPoint.GetFirstChild<C.ShowValue>()!.Val!.Value);
+        Assert.True(firstPoint.GetFirstChild<C.ShowCategoryName>()!.Val!.Value);
+        C.DataLabels labels = series[1].GetFirstChild<C.DataLabels>()!;
+        Assert.True(labels.GetFirstChild<C.ShowValue>()!.Val!.Value);
+        C.DataLabel overridden = Assert.Single(labels.Elements<C.DataLabel>());
+        Assert.True(overridden.GetFirstChild<C.ShowValue>()!.Val!.Value);
+        Assert.False(overridden.GetFirstChild<C.ShowCategoryName>()!.Val!.Value);
         Assert.Empty(document.ValidateDocument());
     }
 
