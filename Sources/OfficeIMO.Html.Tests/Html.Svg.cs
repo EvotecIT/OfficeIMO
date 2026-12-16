@@ -13,7 +13,7 @@ namespace OfficeIMO.Tests {
         public void HtmlToWord_InlineSvg_RoundTrip() {
             const string screenCss = ".shape{fill:blue}p{color:red}";
             const string printCss = ".shape{fill:green}";
-            string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'>" +
+            string svg = "<svg width='10' height='10'>" +
                 "<style media='screen'>" + screenCss + "</style><g><style media='print'>" + printCss +
                 "</style><rect class='shape' width='10' height='10'/></g></svg>";
             string html = $"<style>@layer report{{p{{color:#123456}}}}</style><p>Outside SVG</p><p>{svg}</p>";
@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             W.Run outside = Assert.Single(main.Document.Body!.Descendants<W.Run>(), run => run.InnerText == "Outside SVG");
             Assert.Equal("123456", outside.RunProperties!.Color!.Val!.Value);
             string back = doc.ToHtml();
-            Assert.Contains("<svg", back, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("src=\"data:image/svg+xml;base64,", back, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             Assert.Single(doc.Images);
             string back = doc.ToHtml();
-            Assert.Contains("<svg", back, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("src=\"data:image/svg+xml;base64,", back, StringComparison.Ordinal);
         }
 
         [Fact]
