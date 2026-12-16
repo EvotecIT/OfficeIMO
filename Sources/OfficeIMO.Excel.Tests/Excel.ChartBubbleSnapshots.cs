@@ -58,9 +58,9 @@ public sealed partial class ExcelChartBubbleSnapshotTests {
         Assert.False(series.ConnectLine);
         Assert.True(series.ShowMarkers);
 
-        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.Drawing.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
-        Assert.True(image.EncodedLength > 0);
-        Assert.DoesNotContain(image.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartKindApproximated);
+        OfficeImageExportResult image = chart.ToImage(new OfficeIMO.OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg });
+        Assert.True(image.Length > 0);
+        Assert.DoesNotContain(image.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation);
     }
 
     [Fact]

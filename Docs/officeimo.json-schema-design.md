@@ -24,7 +24,7 @@ The adapters convert their model to `JsonData` and add `Validate(JsonSchema)`:
 
 A converted tree rather than a node interface keeps the evaluator simple and fast: kinds, numbers and property
 lookups are computed once, and a third format plugs in by building `JsonData` with locations. Schemas themselves are
-`JsonData` too, so a schema can be written in JSON or YAML (`JsonSchema.Load(yaml.ToJsonData())`).
+`JsonData` too, so a schema can be written in JSON or YAML (`JsonSchema.From(yaml.ToJsonData())`).
 
 ## Format mapping
 

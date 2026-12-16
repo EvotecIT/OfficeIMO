@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
             File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.Properties.Creator = "Ada Lovelace";
+                document.Properties.Author = "Ada Lovelace";
                 document.SetDocumentVariable("ClientName", "Evotec");
                 document.AddParagraph("Target heading").AddBookmark("TargetBookmark");
                 document.AddParagraph("Reference: ").Edit(paragraph => AddFeatureReportComplexField(paragraph, " REF ", " \"TargetBookmark\" \\h ", "Target heading", dirty: true, locked: true));

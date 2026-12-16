@@ -49,7 +49,7 @@ public sealed class KsefReceipt {
                 Value(matches[0], ns + "SkrotDokumentu") == invoiceHash && Value(root, ns + "KodFormularza") == "FA (3)";
             if (!bound) diagnostics.Add(new InvoiceDiagnostic("KSEF-UPO-BINDING", "Receipt does not uniquely match the expected session, context, KSeF number and invoice hash.", "Receipt"));
             IReadOnlyList<InvoiceDiagnostic> schema = KsefProtocolSchemas.ValidateUpo(bytes, cancellationToken); diagnostics.AddRange(schema);
-            return new KsefReceipt(bytes, authenticated, bound, schema.Any(item => item.Severity == InvoiceDiagnosticSeverity.Error) ? InvoiceValidationStatus.Invalid : InvoiceValidationStatus.Passed, diagnostics.AsReadOnly());
+            return new KsefReceipt(bytes, authenticated, bound, schema.Any(item => item.Severity == OfficeDiagnosticSeverity.Error) ? InvoiceValidationStatus.Invalid : InvoiceValidationStatus.Passed, diagnostics.AsReadOnly());
         } catch (Exception exception) when (exception is XmlException or InvalidDataException) {
             diagnostics.Add(new InvoiceDiagnostic("KSEF-UPO-XML", "Receipt XML is malformed, ambiguous or outside the supported bounds.", "Receipt"));
             return new KsefReceipt(bytes, authenticated, false, InvoiceValidationStatus.Invalid, diagnostics.AsReadOnly());

@@ -4,9 +4,9 @@ namespace OfficeIMO.Epub.Image;
 
 /// <summary>HTML-backed EPUB chapter image-export options.</summary>
 /// <remarks>
-/// <see cref="OfficeIMO.Drawing.OfficeImageExportOptions.PageSelector"/> picks chapters by their one-based position among the extracted chapters;
+/// <see cref="OfficeIMO.OfficeImageExportOptions.PageSelector"/> picks chapters by their one-based position among the extracted chapters;
 /// null exports every chapter. In paged mode every page of a selected chapter is exported.
-/// <see cref="OfficeIMO.Drawing.OfficeImageExportOptions.MaxDegreeOfParallelism"/> renders that many chapters at once.
+/// <see cref="OfficeIMO.OfficeImageExportOptions.MaxDegreeOfParallelism"/> renders that many chapters at once.
 /// </remarks>
 public sealed class EpubImageExportOptions : HtmlRenderOptions {
     /// <summary>Creates one continuous preview per chapter; paged output remains available through the shared mode setting.</summary>

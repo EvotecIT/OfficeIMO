@@ -158,7 +158,7 @@ public sealed class WordTableMergedStructureTests {
         using WordDocument document = WordDocument.Create();
         WordTable removedTable = CreateTable(document, 1, 1);
         removedTable.Rows[0].Cells[0].Paragraphs[0].AddImage(imagePath);
-        document.AddChart(OfficeChartType.Column, new OfficeChartData(new[] { "a" }, new[] { new OfficeSeries("S", new double[] { 1 }) }));
+        document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "a" }, new[] { new OfficeSeries("S", new double[] { 1 }) }));
         WordParagraph chartParagraph = document.Paragraphs.Last(paragraph => paragraph.IsChart);
 
         removedTable.Remove();

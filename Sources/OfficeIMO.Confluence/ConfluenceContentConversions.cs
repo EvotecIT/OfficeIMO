@@ -115,7 +115,7 @@ public static class ConfluenceContentConversions {
                 "CONFLUENCE_MARKDOWN_STORAGE_PIPELINE",
                 "$",
                 "Markdown is rendered directly to Confluence storage HTML; no ADF conversion is performed.",
-                AdfConversionSeverity.Information));
+                OfficeDiagnosticSeverity.Information));
         }
         return Complete(options, Body(format, value), diagnostics);
     }

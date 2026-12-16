@@ -41,7 +41,7 @@ public partial class VisioForeignImageRenderingTests {
         Assert.Equal(OfficeColor.Red, raster.GetPixel(25, 25));
         Assert.Equal(OfficeColor.Green, raster.GetPixel(55, 25));
         shape.Width = OfficeLength.Inches(1);
-        var diagnostics = new System.Collections.Generic.List<OfficeImageExportDiagnostic>();
+        var diagnostics = new System.Collections.Generic.List<OfficeDiagnostic>();
         Assert.True(VisioForeignImage.TryGetProjection(shape, document.Pages[0], 20, diagnostics, null, out var projection));
         Assert.Equal(0.5, projection.SourceCrop.Left);
         Assert.Equal(0, projection.SourceCrop.Right);

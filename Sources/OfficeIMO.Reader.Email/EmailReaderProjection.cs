@@ -243,7 +243,7 @@ internal static partial class EmailReaderProjection {
         } catch (Exception exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader }) {
             projection.Diagnostics.Add(new EmailDiagnostic("EMAIL_BODY_READER_FAILED",
                 exception.GetType().Name + " while projecting the selected email body; the safe HTML source was retained.",
-                EmailDiagnosticSeverity.Warning, logicalPath));
+                OfficeDiagnosticSeverity.Warning, logicalPath));
             return false;
         }
     }
@@ -463,7 +463,7 @@ internal static partial class EmailReaderProjection {
     }
 
     private static OfficeDocumentMetadataEntry Metadata(string id, string name, string value, string type, string category = "email.summary", string? sourceObjectId = null) => new OfficeDocumentMetadataEntry { Id = id, Category = category, Name = name, Value = value, ValueType = type, SourceObjectId = sourceObjectId };
-    private static OfficeDocumentDiagnostic MapDiagnostic(EmailDiagnostic diagnostic) => new OfficeDocumentDiagnostic { Severity = diagnostic.Severity == EmailDiagnosticSeverity.Error ? OfficeDocumentDiagnosticSeverity.Error : diagnostic.Severity == EmailDiagnosticSeverity.Warning ? OfficeDocumentDiagnosticSeverity.Warning : OfficeDocumentDiagnosticSeverity.Information, Category = OfficeDocumentDiagnosticCategory.Adapter, Code = diagnostic.Code, Message = diagnostic.Message, Source = "OfficeIMO.Reader.Email", IsRecoverable = diagnostic.Severity != EmailDiagnosticSeverity.Error, Location = diagnostic.Location == null ? null : new ReaderLocation { Path = diagnostic.Location } };
+    private static OfficeDocumentDiagnostic MapDiagnostic(EmailDiagnostic diagnostic) => new OfficeDocumentDiagnostic { Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information, Category = OfficeDocumentDiagnosticCategory.Adapter, Code = diagnostic.Code, Message = diagnostic.Message, Source = "OfficeIMO.Reader.Email", IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error, Location = diagnostic.Location == null ? null : new ReaderLocation { Path = diagnostic.Location } };
 
     private static string BuildSummary(EmailDocument document, EmailMailboxEntry? entry, string subject) {
         var builder = new StringBuilder().Append("# ").AppendLine(subject);
@@ -481,7 +481,7 @@ internal static partial class EmailReaderProjection {
     private static string Join(EmailDocument document, EmailRecipientKind kind) => string.Join(", ", document.Recipients.Where(recipient => recipient.Kind == kind).Select(recipient => recipient.Address.ToString()).Where(static value => !string.IsNullOrWhiteSpace(value)));
     private static string? Date(DateTimeOffset? value) => value?.ToString("O", CultureInfo.InvariantCulture);
     private static string Limit(string value, int maxChars, List<string> warnings, string label) { int limit = Math.Max(256, maxChars); if (value.Length <= limit) return value; warnings.Add(label + " was truncated due to ReaderOptions.MaxChars."); return DocumentReaderEngine.TruncateAdapterProjection(value, limit); }
-    private static IReadOnlyList<string>? DiagnosticsToWarnings(IReadOnlyList<EmailDiagnostic> diagnostics) { string[] values = diagnostics.Where(static item => item.Severity != EmailDiagnosticSeverity.Information).Select(static item => item.Code + ": " + item.Message).ToArray(); return values.Length == 0 ? null : values; }
+    private static IReadOnlyList<string>? DiagnosticsToWarnings(IReadOnlyList<EmailDiagnostic> diagnostics) { string[] values = diagnostics.Where(static item => item.Severity != OfficeDiagnosticSeverity.Information).Select(static item => item.Code + ": " + item.Message).ToArray(); return values.Length == 0 ? null : values; }
     private static void EnrichChunks(IEnumerable<ReaderChunk> chunks, OfficeDocumentSource source, bool computeHashes) { foreach (ReaderChunk chunk in chunks) { chunk.SourceId = source.SourceId; chunk.SourceHash = source.SourceHash; chunk.SourceLengthBytes = source.LengthBytes; chunk.SourceLastWriteUtc = source.LastWriteUtc; chunk.TokenEstimate = chunk.Text.Length == 0 ? 0 : Math.Max(1, (chunk.Text.Length + 3) / 4); if (computeHashes) chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk); } }
     private static string NormalizeSourceKey(string value) => Path.DirectorySeparatorChar == '\\' ? value.ToLowerInvariant() : value;
     private static string? TryExtension(string name) { try { string extension = Path.GetExtension(name); return string.IsNullOrWhiteSpace(extension) ? null : extension; } catch { return null; } }

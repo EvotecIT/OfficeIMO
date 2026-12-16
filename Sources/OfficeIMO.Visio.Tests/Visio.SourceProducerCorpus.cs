@@ -126,7 +126,7 @@ public sealed class VisioSourceProducerCorpusTests {
             OfficeImageExportResult png = page.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png });
             Assert.DoesNotContain(png.Diagnostics, diagnostic =>
                 diagnostic.Severity ==
-                OfficeImageExportDiagnosticSeverity.Error);
+                OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes,
                 out OfficeRasterImage? raster));
             Assert.True(raster!.Width > 0 && raster.Height > 0);

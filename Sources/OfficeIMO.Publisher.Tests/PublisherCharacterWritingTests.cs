@@ -50,9 +50,9 @@ public sealed class PublisherCharacterWritingTests {
             : variant == "linked" ? Enumerable.Range(1, story.Paragraphs.Count).Select(index => "Linked styled section " + index + ". " + new string('x', 120)).ToArray()
             : new[] { "Changed text for " + variant };
         document.ReplaceStoryParagraphs(id, text.Select(value => new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun(value, size, color, bold, italic, fontFamily: family, strikethrough: strike,
+            new OfficeRichTextRun(value, OfficeLength.Points(size), color, bold, italic, fontFamily: family, strikethrough: strike,
                 underlineStyle: underline, baseline: baseline)
-        }, template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor)
+        }, template.Alignment, template.LineSpacing, template.Margins, template.Indent)
             .WithTabStops(template.TabStops)).ToArray());
         Assert.Throws<OfficeConversionException>(() => document.ToBytes());
         byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);
@@ -62,7 +62,7 @@ public sealed class PublisherCharacterWritingTests {
         Assert.All(saved.TextStories.Single(item => item.Id == id).Paragraphs, paragraph => {
             OfficeRichTextRun run = Assert.Single(paragraph.Runs);
             Assert.Equal((size, color, family, bold, italic, strike, underline, baseline),
-                (run.FontSize, run.Color, run.FontFamily, run.Bold, run.Italic, run.Strikethrough, run.UnderlineStyle, run.Baseline));
+                (run.FontSize.ToPoints(), run.Color, run.FontFamily, run.Bold, run.Italic, run.Strikethrough, run.UnderlineStyle, run.Baseline));
         });
         Assert.Equal(Frames(document), Frames(saved));
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
@@ -76,7 +76,7 @@ public sealed class PublisherCharacterWritingTests {
     public void Native_unrepresentable_character_requests_remain_refused_even_when_loss_is_allowed(string variant) {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         document.ReplaceStoryParagraphs(2, new[] { new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("Unsupported request", 12, variant == "alpha" ? OfficeColor.FromRgba(255, 0, 0, 128) : OfficeColor.Black,
+            new OfficeRichTextRun("Unsupported request", OfficeLength.Points(12), variant == "alpha" ? OfficeColor.FromRgba(255, 0, 0, 128) : OfficeColor.Black,
                 fontFamily: variant == "font-length" ? new string('x', 33) : "Arial",
                 strikethroughStyle: variant == "double-strike" ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.None)
         }) });
@@ -95,7 +95,7 @@ public sealed class PublisherCharacterWritingTests {
         PublisherDocument document = PublisherDocument.Load(source);
         Assert.Equal(source, document.ToBytes());
         document.ReplaceStoryParagraphs(2, new[] { new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("New font", 12, OfficeColor.Black, fontFamily: "Consolas")
+            new OfficeRichTextRun("New font", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Consolas")
         }) });
         Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
@@ -114,8 +114,8 @@ public sealed class PublisherCharacterWritingTests {
         Assert.Equal(source, document.ToBytes());
         OfficeRichTextParagraph template = document.TextStories.Single(story => story.Id == 2).Paragraphs[0];
         document.ReplaceStoryParagraphs(2, new[] { new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("Keep padding", 12, OfficeColor.Black, italic: true, fontFamily: "Arial")
-        }, template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops) });
+            new OfficeRichTextRun("Keep padding", OfficeLength.Points(12), OfficeColor.Black, italic: true, fontFamily: "Arial")
+        }, template.Alignment, template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops) });
         if (unknownHeader) {
             Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         } else {

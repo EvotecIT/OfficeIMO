@@ -504,7 +504,7 @@ internal sealed partial class PstStoreReader {
         _diagnostics.Add(new EmailStoreDiagnostic(
             "EMAIL_STORE_PST_TABLE_CONTEXT",
             exception.Message,
-            EmailStoreDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             location));
     }
 
@@ -512,7 +512,7 @@ internal sealed partial class PstStoreReader {
         _diagnostics.Add(new EmailStoreDiagnostic(
             "EMAIL_STORE_PST_TABLE_CELL",
             message,
-            EmailStoreDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             location));
     }
 

@@ -13,9 +13,9 @@ internal static partial class PowerPointRichMapping {
         ReaderPowerPointOptions options,
         OfficeDocumentReadResult result,
         CancellationToken cancellationToken) {
-        PowerPointBuiltinDocumentProperties properties = presentation.Properties;
+        OfficeDocumentProperties properties = presentation.Properties;
         result.Source.Title = properties.Title;
-        result.Source.Author = properties.Creator;
+        result.Source.Author = properties.Author;
         result.Source.Subject = properties.Subject;
         result.Source.Keywords = properties.Keywords;
 
@@ -334,7 +334,7 @@ internal static partial class PowerPointRichMapping {
             writer.WriteStartObject();
             writer.WriteString("name", snapshot.Name);
             writer.WriteString("title", snapshot.Title);
-            writer.WriteString("kind", OfficeIMO.Internal.OfficeChartTypeName.Format(snapshot.ChartKind));
+            writer.WriteString("kind", OfficeIMO.Internal.OfficeChartTypeName.Format(snapshot.ChartType));
             writer.WritePropertyName("categories");
             writer.WriteStartArray();
             foreach (string category in snapshot.Data.Categories) writer.WriteStringValue(category);
@@ -350,7 +350,7 @@ internal static partial class PowerPointRichMapping {
                 } else {
                     WritePowerPointChartValues(writer, "xValues", series.XValues);
                 }
-                writer.WriteString("kind", series.RenderKind.HasValue ? OfficeIMO.Internal.OfficeChartTypeName.Format(series.RenderKind.Value) : null);
+                writer.WriteString("kind", series.ChartType.HasValue ? OfficeIMO.Internal.OfficeChartTypeName.Format(series.ChartType.Value) : null);
                 writer.WriteEndObject();
             }
             writer.WriteEndArray();

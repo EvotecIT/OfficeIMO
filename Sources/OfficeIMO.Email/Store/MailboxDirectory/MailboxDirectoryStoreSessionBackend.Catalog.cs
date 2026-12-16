@@ -81,13 +81,13 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
                             "EMAIL_STORE_DIRECTORY_REPARSE_POINT_SKIPPED",
                             "A symbolic link or reparse point was skipped to keep traversal inside the mailbox root.",
-                            EmailStoreDiagnosticSeverity.Information, ToRelativePath(entry.FullName)));
+                            OfficeDiagnosticSeverity.Information, ToRelativePath(entry.FullName)));
                         continue;
                     }
                     if (entry.Name.StartsWith("._", StringComparison.Ordinal)) {
                         if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
                             "EMAIL_STORE_DIRECTORY_APPLEDOUBLE_SKIPPED",
-                            "An AppleDouble filesystem sidecar was skipped.", EmailStoreDiagnosticSeverity.Information,
+                            "An AppleDouble filesystem sidecar was skipped.", OfficeDiagnosticSeverity.Information,
                             ToRelativePath(entry.FullName)));
                         continue;
                     }
@@ -117,7 +117,7 @@ internal sealed partial class MailboxDirectoryStoreSessionBackend {
                         if (recordDiagnostics) AddDiagnostic(new EmailStoreDiagnostic(
                             "EMAIL_STORE_DIRECTORY_SPECIAL_FILE_SKIPPED",
                             "A non-regular mailbox candidate was skipped without opening it as a blocking stream.",
-                            EmailStoreDiagnosticSeverity.Warning, ToRelativePath(file.FullName)));
+                            OfficeDiagnosticSeverity.Warning, ToRelativePath(file.FullName)));
                         continue;
                     }
                     if (candidates.Count >= _options.MaxDirectoryFileCount) {

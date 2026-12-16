@@ -253,7 +253,7 @@ Native HorizontalAlignment setting for the stamp.
 Type: OfficeAlignment
 Parameter Sets: Page, PageDirectory, PageLiteralPath, PageLiteralPathDirectory, PageDocument
 Aliases: None
-Possible values: Left, Center, Right, Justify, Start, End
+Possible values: Left, Center, Right, Justify, Start, End, Distribute
 
 Required: False
 Position: named

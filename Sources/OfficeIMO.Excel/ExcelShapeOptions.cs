@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets formatted text runs. Each <c>\n</c> in a run's text starts a new paragraph.</summary>
         public IList<ExcelRichTextRun>? TextRuns { get; set; }
         /// <summary>Gets or sets the horizontal alignment of every paragraph.</summary>
-        public OfficeTextAlignment TextAlignment { get; set; } = OfficeTextAlignment.Left;
+        public OfficeAlignment TextAlignment { get; set; } = OfficeAlignment.Left;
         /// <summary>Gets or sets where the text sits vertically in the shape.</summary>
         public OfficeTextVerticalAlignment TextVerticalAlignment { get; set; } = OfficeTextVerticalAlignment.Top;
         /// <summary>Gets or sets the clockwise rotation in degrees.</summary>

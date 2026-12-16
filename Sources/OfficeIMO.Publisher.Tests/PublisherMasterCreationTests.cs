@@ -36,7 +36,7 @@ public sealed class PublisherMasterCreationTests {
                     new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(run.Text + (iteration == 0 ? " updated" : " restored"),
                         run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough,
                         run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent).WithLanguageId(run.LanguageId) },
-                        paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops)
+                        paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops)
                 });
             }
             byte[] savedBytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }, out PublisherSaveReport saveReport);

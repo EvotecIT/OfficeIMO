@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeSvgFormatting {
+internal static partial class OfficeSvgFormatting {
     // Both Drawing and native format adapters supply shrinking-circle fields.
     // Compose RGB and alpha independently so translucent endpoint paint does not
     // accumulate beneath the field. The caller supplies finite visible bounds.

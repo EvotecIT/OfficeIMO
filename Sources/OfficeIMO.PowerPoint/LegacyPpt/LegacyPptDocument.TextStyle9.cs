@@ -21,7 +21,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
             if (ppt9Tags.Length != 1) {
                 malformed = true;
                 AddDiagnostic("ppt-text-style9-duplicate",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A shape has multiple PPT9 extended-text tags; they remain preserve-only.",
                     ppt9Tags[1].Offset);
                 return null;
@@ -33,7 +33,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                 || dataBlobs[0].Instance != 0) {
                 malformed = true;
                 AddDiagnostic("ppt-text-style9-data",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A PPT9 extended-text tag has no unique valid data blob; it remains preserve-only.",
                     tag.Offset);
                 return null;
@@ -48,7 +48,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     || records[0].Type != RecordStyleTextProp9Atom) {
                     malformed = true;
                     AddDiagnostic("ppt-text-style9-content",
-                        PptDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "A PPT9 extended-text data blob does not contain exactly one StyleTextProp9Atom; it remains preserve-only.",
                         blob.Offset);
                     return null;
@@ -59,7 +59,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     or ArgumentOutOfRangeException) {
                 malformed = true;
                 AddDiagnostic("ppt-text-style9-truncated",
-                    PptDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "A PPT9 extended-text tag is malformed or truncated; it remains preserve-only.",
                     dataBlobs[0].Offset);
                 return null;

@@ -139,7 +139,7 @@ internal static class WorkflowShowcase {
                     using var products = ExcelDocument.Load(Path.Combine(folder, "products.xlsx"));
                     if (products.ValidateDocument().Count > 0) throw new InvalidOperationException("Invalid Access table workbook.");
                     products.Sheets[0].UsedRange.ToImage(new ExcelImageExportOptions { Gridlines = null, Scale = 1.5 })
-                        .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+                        .Save(Path.Combine(folder, "preview.png"));
                 }
                 break;
             case "reporting":
@@ -165,10 +165,10 @@ internal static class WorkflowShowcase {
                     if (errors.Count > 0) throw new InvalidOperationException(errors[0].Description);
                     presentation.SaveAsPdf(preview);
                     presentation.Slides[0].ToImage()
-                        .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+                        .Save(Path.Combine(folder, "preview.png"));
                     for (int index = 1; index < presentation.Slides.Count; index++) {
                         presentation.Slides[index].ToImage()
-                            .Save(Path.Combine(folder, $"slide-{index + 1}.png"), OfficeFileConflictPolicy.Replace);
+                            .Save(Path.Combine(folder, $"slide-{index + 1}.png"));
                     }
                 }
                 break;
@@ -194,9 +194,9 @@ internal static class WorkflowShowcase {
                 var issues = diagram.Validate();
                 if (issues.Count > 0) throw new InvalidOperationException(issues[0]);
                 diagram.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Png })
-                    .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+                    .Save(Path.Combine(folder, "preview.png"));
                 diagram.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg })
-                    .Save(Path.Combine(folder, "preview.svg"), OfficeFileConflictPolicy.Replace);
+                    .Save(Path.Combine(folder, "preview.svg"));
                 break;
         }
     }

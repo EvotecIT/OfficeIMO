@@ -94,7 +94,7 @@ internal static partial class JupyterZeppelinImporter {
     private static JupyterOutput? ReadImage(string payload, long maximumImageBytes) {
         if (payload.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) {
             return JupyterImportImage.TryReadBase64DataUri(payload, maximumImageBytes, out string image, out OfficeImageInfo identified)
-                ? Display(identified.MimeType, image)
+                ? Display(identified.ContentType, image)
                 : null;
         }
         // Built-in Zeppelin renderers store base64 image bytes with no MIME declaration.
@@ -105,8 +105,8 @@ internal static partial class JupyterZeppelinImporter {
             return null;
         }
         return OfficeImageReader.TryIdentifyByContent(bytes, fileName: null, out OfficeImageInfo info) &&
-            info.MimeType is "image/png" or "image/jpeg"
-            ? Display(info.MimeType, Convert.ToBase64String(bytes))
+            info.ContentType is "image/png" or "image/jpeg"
+            ? Display(info.ContentType, Convert.ToBase64String(bytes))
             : null;
     }
 

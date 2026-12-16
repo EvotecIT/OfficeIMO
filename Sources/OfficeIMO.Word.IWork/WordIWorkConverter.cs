@@ -35,12 +35,12 @@ public static partial class WordIWorkConverter {
         IReadOnlyList<IWorkDiagnostic> destinationDiagnostics = !hasEditableContent
                 || destinationLimitation == null
             ? Array.Empty<IWorkDiagnostic>()
-            : new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            : new[] { new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_PAGES_WORD_DESTINATION_UNSUPPORTED", destinationLimitation) };
         if (editable && (RequiresWordPageRounding(projection.PageLayout)
                 || settings.KeepPartialEditableContent && RequiresWordRounding(projection, inlineDrawables, cancellationToken))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_DOCX_PRECISION",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_PAGES_DOCX_PRECISION",
                     "Source geometry, spacing, or font sizes were rounded to the nearest supported DOCX measurement unit; original values remain available on the projection.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
@@ -49,7 +49,7 @@ public static partial class WordIWorkConverter {
                 HasTableGeometry(table) && !CanApplyInlineTableGeometry(table, projection.PageLayout,
                     standaloneInlineTables, cancellationToken))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_TABLE_LAYOUT_APPROXIMATED",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_PAGES_TABLE_LAYOUT_APPROXIMATED",
                     "Positioned source tables were retained as editable flowing DOCX tables; source geometry remains available on the projection.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
@@ -60,7 +60,7 @@ public static partial class WordIWorkConverter {
             destinationDiagnostics = destinationDiagnostics.Concat(PageLayoutOmissions(projection)).ToArray();
             if (projection.Tables.Any(table => table.ResolveMergedBorders(cancellationToken).Any(merge => !merge.IsUniform))) {
                 destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                    new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_MERGED_TABLE_BORDERS_APPROXIMATED",
+                    new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_PAGES_MERGED_TABLE_BORDERS_APPROXIMATED",
                         "Merged DOCX cells use the first recovered segment of each outer edge; varying native perimeter segments remain on the source projection.",
                         lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
                 }).ToArray();
@@ -68,7 +68,7 @@ public static partial class WordIWorkConverter {
             if (AllPagesText(projection).SelectMany(content => content.Paragraphs).Any(paragraph => paragraph.ListLayout != null
                     && !CanApplyQualifiedListLayout(paragraph))) {
                 destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                    new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_LIST_LAYOUT_APPROXIMATED",
+                    new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_PAGES_LIST_LAYOUT_APPROXIMATED",
                         "DOCX uses destination list-marker placement and size; native list geometry remains available on the projection.",
                         lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
                 }).ToArray();
@@ -77,7 +77,7 @@ public static partial class WordIWorkConverter {
                 projection.Tables.SelectMany(table => table.Cells), "PAGES", "DOCX", cancellationToken)).ToArray();
             if (projection.Tables.Any(table => table.HiddenRows.Count > 0 || table.HiddenColumns.Count > 0)) {
                 destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                    new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_TABLE_VISIBILITY_OMITTED",
+                    new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_PAGES_TABLE_VISIBILITY_OMITTED",
                         "DOCX tables retain source-hidden rows and columns as visible content; their visibility is retained on the iWork projection.",
                         lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission)
                 }).ToArray();
@@ -85,7 +85,7 @@ public static partial class WordIWorkConverter {
         }
         if (editable && projection.Sections.Count > reconstructedSectionCount) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_PAGES_SECTION_CONTENT_OMITTED",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_PAGES_SECTION_CONTENT_OMITTED",
                     (projection.Sections.Count - reconstructedSectionCount) + " source section(s) have no recovered DOCX section boundary; their headers and footers were not reconstructed.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission)
             }).ToArray();
@@ -96,9 +96,9 @@ public static partial class WordIWorkConverter {
         }
         if (editable && settings.KeepPartialEditableContent &&
             (!projection.HasEditableContent || destinationDiagnostics.Count > 0 || projection.Diagnostics.Any(diagnostic =>
-                diagnostic.Severity != IWorkDiagnosticSeverity.Information))) {
+                diagnostic.Severity != OfficeDiagnosticSeverity.Information))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_PARTIAL_EDITABLE_RECONSTRUCTION",
                     "Recovered editable content was retained under the explicit partial-reconstruction policy; source and destination diagnostics describe incomplete details.")
             }).ToArray();

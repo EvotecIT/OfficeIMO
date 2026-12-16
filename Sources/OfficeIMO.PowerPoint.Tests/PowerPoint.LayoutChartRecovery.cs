@@ -13,10 +13,15 @@ public sealed class PowerPointLayoutChartRecoveryTests {
     private static C.Chart ReadChart(PowerPointChart chart) => ReadChartSpace(chart).GetFirstChild<C.Chart>()!;
 
     private static OfficeChartData Combo() => new(new[] { "Q1", "Q2" }, new[] {
-        new OfficeSeries("Adoption", new[] { 28d, 43d }, null, null, null,
-            showMarkers: false, renderKind: OfficeChartType.ColumnClustered),
-        new OfficeSeries("Conversion", new[] { 6.2d, 7.8d }, null, null, null,
-            showMarkers: true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary)
+        new OfficeSeries("Adoption", new[] { 28d, 43d }) {
+            ShowMarkers = false,
+            ChartType = OfficeChartType.ColumnClustered
+        },
+        new OfficeSeries("Conversion", new[] { 6.2d, 7.8d }) {
+            ShowMarkers = true,
+            ChartType = OfficeChartType.Line,
+            AxisGroup = OfficeChartAxisGroup.Secondary
+        }
     });
 
     [Fact]
@@ -60,8 +65,11 @@ public sealed class PowerPointLayoutChartRecoveryTests {
     public void LayoutLineSeriesKeepsAnExplicitlyDisabledConnectingLine(bool combo) {
         using var document = PowerPointDocument.Create();
         var content = new PowerPointLayoutSlide { Title = "Independent observations" };
-        var points = new OfficeSeries("Observations", new[] { 2d, 5d }, null, null, null,
-            showMarkers: true, connectLine: false, renderKind: OfficeChartType.Line);
+        var points = new OfficeSeries("Observations", new[] { 2d, 5d }) {
+            ShowMarkers = true,
+            ConnectLine = false,
+            ChartType = OfficeChartType.Line
+        };
         var data = new OfficeChartData(new[] { "A", "B" }, combo
             ? new[] { new OfficeSeries("Columns", new[] { 3d, 6d }), points } : new[] { points });
         content.Blocks.Add(new PowerPointLayoutChart(combo ? OfficeChartType.ColumnClustered : OfficeChartType.Line, data));
@@ -77,8 +85,10 @@ public sealed class PowerPointLayoutChartRecoveryTests {
         var theme = PowerPointLayoutTheme.From(OfficeTheme.Classic);
         var content = new PowerPointLayoutSlide { Title = "Percent-stacked observations" };
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Observations", new[] { 2d, 5d }, null, null, null,
-                showMarkers: true, renderKind: OfficeChartType.LineStacked100)
+            new OfficeSeries("Observations", new[] { 2d, 5d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.LineStacked100
+            }
         });
         content.Blocks.Add(new PowerPointLayoutChart(OfficeChartType.Line, data));
         var slide = Assert.Single(PowerPointLayoutEngine.AddSlides(document, content, theme));
@@ -95,8 +105,9 @@ public sealed class PowerPointLayoutChartRecoveryTests {
     public void LayoutAutomaticPalettePreservesAuthoredNoFillAndHiddenOutlines(bool line) {
         using var document = PowerPointDocument.Create();
         var content = new PowerPointLayoutSlide { Title = "Authored chart appearance" };
-        var series = new OfficeSeries("Observations", new[] { 2d, 5d }).WithSeriesStyle(
-            line ? new OfficeChartPointStyle(showOutline: false) : new OfficeChartPointStyle(noFill: true));
+        var series = new OfficeSeries("Observations", new[] { 2d, 5d }) {
+            SeriesStyle = line ? new OfficeChartPointStyle(showOutline: false) : new OfficeChartPointStyle(noFill: true)
+        };
         content.Blocks.Add(new PowerPointLayoutChart(line ? OfficeChartType.Line : OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "A", "B" }, new[] { series })));
         var chart = ReadChart(Assert.Single(Assert.Single(PowerPointLayoutEngine.AddSlides(document, content)).Charts));

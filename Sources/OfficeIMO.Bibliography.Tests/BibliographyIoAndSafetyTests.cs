@@ -177,6 +177,6 @@ public sealed class BibliographyIoAndSafetyTests {
         BibliographyDocument read = BibliographyDocument.Parse("@book{x,title={unterminated", new BibliographyLoadOptions { Format = BibliographyFormat.BibTex });
 
         Assert.True(read.HasErrors);
-        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBBIB007" && diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
+        Assert.Contains(read.Diagnostics, diagnostic => diagnostic.Code == "BIBBIB007" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 }

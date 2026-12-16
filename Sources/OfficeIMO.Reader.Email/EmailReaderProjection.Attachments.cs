@@ -125,12 +125,12 @@ internal static partial class EmailReaderProjection {
         } catch (Exception exception) when (exception is not OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader }) {
             projection.AttachmentFailed++;
             AttachmentOutcome(projection, attachmentChunk, attachmentPath, "EMAIL_ATTACHMENT_READER_FAILED",
-                exception.GetType().Name + " while extracting the attachment.", EmailDiagnosticSeverity.Warning);
+                exception.GetType().Name + " while extracting the attachment.", OfficeDiagnosticSeverity.Warning);
         }
     }
 
     private static void AttachmentOutcome(Projection projection, ReaderChunk chunk, string path,
-        string code, string message, EmailDiagnosticSeverity severity = EmailDiagnosticSeverity.Information,
+        string code, string message, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Information,
         bool includeChunkWarning = true) {
         projection.Diagnostics.Add(new EmailDiagnostic(code, message, severity, path));
         if (includeChunkWarning)

@@ -36,7 +36,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (options != null) {
                     AddNativeExportWarning(
                         options,
-                        "native-body-chart-unsupported",
+                        OfficeDiagnosticCodes.UnsupportedChart,
                         source,
                         warning ?? "Word chart data is not mapped by the OfficeIMO PDF engine yet.");
                 }
@@ -55,25 +55,31 @@ namespace OfficeIMO.Word.Pdf {
                         if (projection == null) continue;
                         bool flattened = group.LocalName.EndsWith("3DChart", StringComparison.Ordinal);
                         AddNativeExportWarning(options,
-                            flattened ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.NativeBodyChartSimplified,
+                            flattened ? OfficeDiagnosticCodes.ChartFlattened : OfficeDiagnosticCodes.ChartApproximation,
                             source, projection);
                         emittedProjection = true;
                     }
                 }
                 if (!emittedProjection && !string.IsNullOrWhiteSpace(warning))
-                    AddNativeExportWarning(options, OfficeDiagnosticCodes.NativeBodyChartSimplified, source, warning!);
+                    AddNativeExportWarning(options, OfficeDiagnosticCodes.ChartApproximation, source, warning!);
             }
 
-            OfficeChartRenderingResult rendering = OfficeChartDrawingRenderer.RenderWithQuality(snapshot!);
-            if (rendering.QualityReport.HasIssues && options != null) {
+            var renderDiagnostics = new List<OfficeDiagnostic>();
+            OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!, options?.ChartRendering, renderDiagnostics);
+            if (options != null) {
+                foreach (OfficeDiagnostic diagnostic in renderDiagnostics)
+                    AddNativeExportWarning(options, diagnostic.Code, source, diagnostic.Message);
+            }
+            OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
+            if (quality.HasIssues && options != null) {
                 AddNativeExportWarning(
                     options,
                     "chart-quality",
                     source,
-                    "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' with shared drawing quality warnings: " + string.Join("; ", rendering.QualityReport.Issues.Select(issue => issue.ToString())));
+                    "Exported Word chart '" + GetNativeWordChartDisplayName(snapshot!) + "' with shared drawing quality warnings: " + string.Join("; ", quality.Issues.Select(issue => issue.ToString())));
             }
 
-            return rendering.Drawing;
+            return drawing;
         }
 
         /// <summary>
@@ -94,10 +100,10 @@ namespace OfficeIMO.Word.Pdf {
             string label = string.IsNullOrWhiteSpace(title) ? "Chart" : title!;
             drawing.AddText(label, 12D, height / 2D - 20D, width - 24D, 18D,
                 new OfficeFontInfo("Arial", 12D, OfficeFontStyle.Bold), OfficeColor.FromRgb(0x1B, 0x24, 0x33),
-                OfficeTextAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
+                OfficeAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
             drawing.AddText("This chart type is not drawn in the PDF export.", 12D, height / 2D + 2D, width - 24D, 16D,
                 new OfficeFontInfo("Arial", 9D), OfficeColor.FromRgb(0x5B, 0x67, 0x77),
-                OfficeTextAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
+                OfficeAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
             return drawing;
         }
 
@@ -182,16 +188,15 @@ namespace OfficeIMO.Word.Pdf {
                     warning = "Word chart contains invalid pie rotation or doughnut hole metadata and cannot be rendered.";
                     return false;
                 }
-                snapshot = new OfficeChartSnapshot(
-                    name,
-                    title,
-                    chartKind,
-                    new OfficeChartData(categories, series),
-                    global::OfficeIMO.OfficeLength.Points(width),
-                    global::OfficeIMO.OfficeLength.Points(height),
-                    style: style,
-                    layout: layout,
-                    radialLayout: radialLayout);
+                snapshot = new OfficeChartSnapshot(chartKind, new OfficeChartData(categories, series)) {
+                    Name = name,
+                    Title = title,
+                    Width = global::OfficeIMO.OfficeLength.Points(width),
+                    Height = global::OfficeIMO.OfficeLength.Points(height),
+                    Style = style,
+                    Layout = layout,
+                    RadialLayout = radialLayout
+                };
             } catch (NativeWordChartLimitException ex) {
                 warning = ex.Message;
                 return false;
@@ -380,26 +385,25 @@ namespace OfficeIMO.Word.Pdf {
                     showMarkers = false;
                     connectLine = ribbon.Paint.ShowOutline != false;
                 }
-                OfficeSeries projected = new OfficeSeries(
-                    GetNativeWordChartSeriesName(seriesElement, seriesIndex),
-                    values,
-                    xValues,
-                    seriesColor,
-                    pointColors,
-                    showMarkers,
-                    !hiddenLegendIndexes.Contains((uint)originalSeriesIndex),
-                    connectLine,
-                    markerSize: GetNativeWordChartMarkerSize(seriesElement, chartElement, chartKind),
-                    markerShape: GetNativeWordChartMarkerShape(seriesElement, chartElement, chartKind))
-                    .WithSeriesStyle(seriesPaint)
-                    .WithPointStyles(OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPointStyles.Read(pointOverrides, values.Count,
-                        pointColorScheme, seriesElement.Parent.LocalName.EndsWith("3DChart", StringComparison.Ordinal)));
+                OfficeSeries projected = new OfficeSeries(GetNativeWordChartSeriesName(seriesElement, seriesIndex), values) {
+                    XValues = xValues,
+                    Color = seriesColor,
+                    PointColors = pointColors,
+                    ShowMarkers = showMarkers,
+                    ShowInLegend = !hiddenLegendIndexes.Contains((uint)originalSeriesIndex),
+                    ConnectLine = connectLine,
+                    MarkerSize = GetNativeWordChartMarkerSize(seriesElement, chartElement, chartKind),
+                    MarkerShape = GetNativeWordChartMarkerShape(seriesElement, chartElement, chartKind),
+                    SeriesStyle = seriesPaint,
+                    PointStyles = OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartPointStyles.Read(pointOverrides, values.Count,
+                        pointColorScheme, seriesElement.Parent.LocalName.EndsWith("3DChart", StringComparison.Ordinal))
+                };
                 if (IsNativeWordPieLikeChart(chartKind)) {
                     if (!OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartExplosions.TryRead(
                             seriesElement, pointOverrides, values.Count,
                             out int[]? explosions))
                         throw new NativeWordChartLimitException("Word chart contains unsupported slice explosion metadata.");
-                    projected = projected.WithPointExplosions(explosions);
+                    projected = projected with { PointExplosions = explosions };
                 }
                 series.Add(projected);
                 seriesIndex++;
@@ -784,21 +788,22 @@ namespace OfficeIMO.Word.Pdf {
             bool showGridLines = HasNativeWordChartMajorGridLines(chartElement, plotArea);
             OfficeColor? titleColor = GetNativeWordChartTitleColor(chart, themeColors);
 
-            return new OfficeChartStyle(
-                showBackground: showBackground,
-                palette: palette,
-                fontFamily: "Calibri",
-                backgroundColor: backgroundColor ?? OfficeColor.White,
-                borderColor: borderColor ?? OfficeColor.FromRgb(127, 127, 127),
-                axisColor: axisColor ?? OfficeColor.Black,
-                gridLineColor: gridLineColor ?? OfficeColor.FromRgb(217, 217, 217),
-                textColor: OfficeColor.Black,
-                mutedTextColor: OfficeColor.Black,
-                titleColor: titleColor ?? OfficeColor.Black,
-                plotAreaBackgroundColor: plotAreaBackgroundColor,
-                plotAreaBorderColor: plotAreaBorderColor,
-                showGridLines: showGridLines,
-                showBorder: showBorder);
+            return new OfficeChartStyle() {
+                SeriesPalette = palette,
+                FontFamily = "Calibri",
+                BackgroundColor = OfficeChartValues.Or(backgroundColor ?? OfficeColor.White, OfficeChartStyle.Default.BackgroundColor),
+                BorderColor = OfficeChartValues.Or(borderColor ?? OfficeColor.FromRgb(127, 127, 127), OfficeChartStyle.Default.BorderColor),
+                AxisColor = OfficeChartValues.Or(axisColor ?? OfficeColor.Black, OfficeChartStyle.Default.AxisColor),
+                GridlineColor = OfficeChartValues.Or(gridLineColor ?? OfficeColor.FromRgb(217, 217, 217), OfficeChartStyle.Default.GridlineColor),
+                TextColor = OfficeColor.Black,
+                MutedTextColor = OfficeColor.Black,
+                TitleColor = titleColor ?? OfficeColor.Black,
+                PlotAreaBackgroundColor = plotAreaBackgroundColor,
+                PlotAreaBorderColor = plotAreaBorderColor,
+                ShowGridlines = showGridLines,
+                ShowBorder = showBorder,
+                ShowBackground = showBackground
+            };
         }
 
         // A chart area with no fill and no outline, as OfficeIMO writes for new charts, is
@@ -1077,41 +1082,42 @@ namespace OfficeIMO.Word.Pdf {
                     .Select(index => (int)index)
                     .ToArray()
                 : null;
-            var layout = new OfficeChartLayout(
-                maximumCategoryAxisLabels: maximumCategoryAxisLabels,
-                maximumHorizontalCategoryAxisLabels: maximumHorizontalCategoryAxisLabels,
-                maximumRadarCategoryLabels: maximumRadarCategoryLabels,
-                showLegend: showLegend,
-                legendPosition: legendPosition,
-                overlayLegend: overlayLegend,
-                showDataLabels: showDataLabels,
-                showDataLabelValues: showValue,
-                showDataLabelPercentages: showPercent,
-                showDataLabelCategoryNames: showCategoryName,
-                showDataLabelSeriesNames: showSeriesName,
-                dataLabelSeparator: separator,
-                dataLabelPosition: dataLabelPosition,
-                dataLabelNumberFormat: dataLabelNumberFormat,
-                showMarkers: showMarkers,
-                axisNumberFormat: axisNumberFormat,
-                categoryAxisTitle: categoryAxisTitle,
-                valueAxisTitle: valueAxisTitle,
-                horizontalAxisNumberFormat: horizontalAxisNumberFormat,
-                verticalAxisNumberFormat: verticalAxisNumberFormat,
-                connectScatterPoints: connectScatterPoints,
-                fillRadarSeries: fillRadarSeries,
-                showCategoryAxis: showCategoryAxis,
-                showValueAxis: showValueAxis,
-                showCategoryAxisLine: showCategoryAxisLine,
-                showValueAxisLine: showValueAxisLine,
-                showCategoryAxisLabels: showCategoryAxisLabels,
-                showValueAxisLabels: showValueAxisLabels,
-                overlayTitle: overlayTitle,
-                titleTopPadding: titleTopPadding,
-                dataLabelSeriesIndexes: dataLabels.SeriesIndexes,
-                dataLabelPointIndexes: dataLabels.PointIndexes,
-                hiddenDataLabelPointIndexes: dataLabels.HiddenPointIndexes,
-                hiddenCategoryLegendIndexes: hiddenCategoryLegendIndexes);
+            var layout = new OfficeChartLayout() {
+                MaxCategoryAxisLabels = OfficeChartValues.Or(maximumCategoryAxisLabels, OfficeChartLayout.Default.MaxCategoryAxisLabels),
+                MaxHorizontalCategoryAxisLabels = OfficeChartValues.Or(maximumHorizontalCategoryAxisLabels, OfficeChartLayout.Default.MaxHorizontalCategoryAxisLabels),
+                MaxRadarCategoryLabels = OfficeChartValues.Or(maximumRadarCategoryLabels, OfficeChartLayout.Default.MaxRadarCategoryLabels),
+                ShowLegend = showLegend,
+                LegendPosition = legendPosition,
+                ShowDataLabels = showDataLabels,
+                ShowDataLabelValues = showValue,
+                ShowDataLabelPercentages = showPercent,
+                ShowDataLabelCategoryNames = showCategoryName,
+                ShowDataLabelSeriesNames = showSeriesName,
+                DataLabelSeparator = separator,
+                DataLabelPosition = dataLabelPosition,
+                DataLabelNumberFormat = dataLabelNumberFormat,
+                ShowMarkers = showMarkers,
+                AxisNumberFormat = axisNumberFormat,
+                CategoryAxisTitle = categoryAxisTitle,
+                ValueAxisTitle = valueAxisTitle,
+                HorizontalAxisNumberFormat = horizontalAxisNumberFormat,
+                VerticalAxisNumberFormat = verticalAxisNumberFormat,
+                ConnectScatterPoints = connectScatterPoints,
+                FillRadarSeries = fillRadarSeries,
+                ShowCategoryAxis = showCategoryAxis,
+                ShowValueAxis = showValueAxis,
+                ShowCategoryAxisLine = showCategoryAxisLine,
+                ShowValueAxisLine = showValueAxisLine,
+                ShowCategoryAxisLabels = showCategoryAxisLabels,
+                ShowValueAxisLabels = showValueAxisLabels,
+                OverlayTitle = overlayTitle,
+                TitleTopPadding = OfficeChartValues.Points(titleTopPadding) ?? OfficeChartLayout.Default.TitleTopPadding,
+                DataLabelSeriesIndexes = dataLabels.SeriesIndexes,
+                DataLabelPointIndexes = dataLabels.PointIndexes,
+                HiddenDataLabelPointIndexes = dataLabels.HiddenPointIndexes,
+                HiddenCategoryLegendIndexes = hiddenCategoryLegendIndexes,
+                OverlayLegend = overlayLegend
+            };
 
             return OfficeIMO.OpenXml.Internal.OfficeOpenXmlChartCategoryGeometry.WithCategoryGeometry(layout, plotArea);
         }

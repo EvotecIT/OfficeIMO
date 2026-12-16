@@ -57,10 +57,10 @@ namespace OfficeIMO.Tests {
             File.WriteAllBytes(imagePath, OfficeImageMetadata.Apply(source, gps));
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.Properties.Creator = "Private Author";
+                document.Properties.Author = "Private Author";
                 document.Properties.LastModifiedBy = "Private Editor";
                 document.ApplicationProperties.Company = "Private Company";
-                document.CustomProperties.Add("ClientName", new WordCustomProperty("Private Client"));
+                document.CustomProperties.Set("ClientName", new OfficeCustomProperty("Private Client"));
                 document.SetDocumentVariable("CaseNumber", "42");
                 WordParagraph paragraph = document.AddParagraph("Visible text. ");
                 paragraph.AddText("Hidden draft note.").Hidden = true;

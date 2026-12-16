@@ -117,7 +117,7 @@ public sealed partial class OdgPage {
                         OfficeImageProjection? projection = ProjectImageCrop(shape, image, w, h, report);
                         projection = ProjectImageMirror(shape, fields.PageNumber, projection, w, h, report);
                         if (projection.HasValue) {
-                            local.AddImage(data!, image.MimeType, projection.Value, opacity: shape.ImageOpacity ?? 1D);
+                            local.AddImage(data!, image.ContentType, projection.Value, new OfficeDrawingImageOptions { Opacity = shape.ImageOpacity ?? 1D });
                             imageProjected = true;
                         }
                     }

@@ -271,22 +271,12 @@ public sealed class DocBookConversionOptions : OfficeOutputOptions {
     }
 }
 
-/// <summary>Diagnostic severity.</summary>
-public enum DocBookDiagnosticSeverity {
-    /// <summary>Informational diagnostic.</summary>
-    Info,
-    /// <summary>Potential profile issue or conversion loss.</summary>
-    Warning,
-    /// <summary>Invalid supported-profile content.</summary>
-    Error
-}
-
 /// <summary>Stable validation or conversion diagnostic.</summary>
 public sealed class DocBookDiagnostic {
     /// <summary>Machine-readable code.</summary>
     public string Code { get; }
     /// <summary>Severity.</summary>
-    public DocBookDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Message.</summary>
     public string Message { get; }
     /// <summary>Best-effort element path.</summary>
@@ -294,7 +284,7 @@ public sealed class DocBookDiagnostic {
     /// <summary>Exact fidelity-loss category represented by this diagnostic.</summary>
     public OfficeConversionLossKind LossKind { get; }
     /// <summary>Creates a diagnostic.</summary>
-    public DocBookDiagnostic(string code, DocBookDiagnosticSeverity severity, string message, string? path = null) {
+    public DocBookDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, string? path = null) {
         Code = code ?? throw new ArgumentNullException(nameof(code)); Severity = severity;
         Message = message ?? throw new ArgumentNullException(nameof(message)); Path = path;
         LossKind = ResolveLossKind(code, severity);
@@ -303,20 +293,20 @@ public sealed class DocBookDiagnostic {
     /// <summary>Creates a diagnostic with an explicit fidelity-loss category.</summary>
     public DocBookDiagnostic(
         string code,
-        DocBookDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string message,
         string? path,
         OfficeConversionLossKind lossKind)
         : this(code, severity, message, path) => LossKind =
-            severity == DocBookDiagnosticSeverity.Error && lossKind == OfficeConversionLossKind.None
+            severity == OfficeDiagnosticSeverity.Error && lossKind == OfficeConversionLossKind.None
                 ? OfficeConversionLossKind.Failure
                 : lossKind;
 
     private static OfficeConversionLossKind ResolveLossKind(
         string code,
-        DocBookDiagnosticSeverity severity) {
-        if (severity == DocBookDiagnosticSeverity.Info) return OfficeConversionLossKind.None;
-        if (severity == DocBookDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
+        OfficeDiagnosticSeverity severity) {
+        if (severity == OfficeDiagnosticSeverity.Information) return OfficeConversionLossKind.None;
+        if (severity == OfficeDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
         return code switch {
             "DB102" or "DB105" or "DB106" or "DB110" or "DB116" or "DB117" or "DB118" or
             "DB120" or "DB121" or "DB123" or "DB124" or "DB125" or "DB126" =>
@@ -347,7 +337,7 @@ public sealed class DocBookValidationResult {
 
     internal DocBookValidationResult(DocBookSchemaProfile profile, IReadOnlyList<DocBookDiagnostic> diagnostics) {
         SchemaProfile = profile; Diagnostics = diagnostics;
-        IsValid = !System.Linq.Enumerable.Any(diagnostics, d => d.Severity == DocBookDiagnosticSeverity.Error);
+        IsValid = !System.Linq.Enumerable.Any(diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
     }
 }
 

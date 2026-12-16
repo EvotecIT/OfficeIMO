@@ -121,7 +121,7 @@ internal static partial class IWorkKeynoteReader {
         List<IWorkDiagnostic> diagnostics, HashSet<ulong> incompleteLayoutOwners, ref bool complete) {
         complete = false;
         if (!incompleteLayoutOwners.Add(owner.Identifier)) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_LAYOUT_DRAWABLE_UNSUPPORTED", message, owner.EntryPath, owner.Identifier,
             lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission));
     }

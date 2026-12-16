@@ -39,7 +39,7 @@ public class HtmlOfficeAdaptersStructuredResults {
 
         HtmlDiagnostic diagnostic = Assert.Single(exception.Diagnostics);
         Assert.Equal(HtmlConversionDiagnosticCodes.SemanticContentMissing, diagnostic.Code);
-        Assert.Equal(HtmlDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(OfficeConversionLossKind.Failure, diagnostic.LossKind);
     }
 
@@ -50,7 +50,7 @@ public class HtmlOfficeAdaptersStructuredResults {
 
         HtmlDiagnostic diagnostic = Assert.Single(exception.Diagnostics);
         Assert.Equal(HtmlConversionDiagnosticCodes.SemanticContentMissing, diagnostic.Code);
-        Assert.Equal(HtmlDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(OfficeConversionLossKind.Failure, diagnostic.LossKind);
     }
 }

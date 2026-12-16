@@ -9,9 +9,9 @@ namespace OfficeIMO.Examples.Word {
             using WordDocument document = WordDocument.Create(filePath);
             List<string> categories = new() { "Food", "Housing", "Mix", "Data" };
             var lineChart = document.AddChart(OfficeChartType.Line, new OfficeChartData(categories, new[] {
-                new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }, null, Color.Parse("#3F64D7")),
-                new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }, null, Color.Brown),
-                new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }, null, Color.Green)
+                new OfficeSeries("USA", new double[] { 10, 35, 18, 23 }) { Color = Color.Parse("#3F64D7") },
+                new OfficeSeries("Brazil", new double[] { 10, 35, 300, 18 }) { Color = Color.Brown },
+                new OfficeSeries("Poland", new double[] { 13, 20, 230, 150 }) { Color = Color.Green }
             }), new OfficeChartOptions { Title = "Line chart" });
             lineChart.AddLegend(OfficeChartLegendPosition.Top);
             document.Save();

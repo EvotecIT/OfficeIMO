@@ -47,7 +47,7 @@ public sealed class EmailStoreMboxExportReport : OfficeConversionReport {
 
     /// <summary>Whether any destination, session, or item error occurred.</summary>
     public bool HasErrors => DestinationPath == null ||
-        NativeDiagnostics.Any(item => item.Severity == EmailStoreDiagnosticSeverity.Error) ||
+        NativeDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error) ||
         Entries.Any(item => !item.Succeeded);
 
     /// <summary>Category-preserving session, item, truncation, and publication diagnostics.</summary>

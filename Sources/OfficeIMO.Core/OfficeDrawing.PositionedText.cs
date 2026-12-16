@@ -12,7 +12,7 @@ public sealed partial class OfficeDrawing {
         string text, double x, double y, double width, double height,
         OfficeFontInfo? font, OfficeColor? color, double? lineHeight,
         double? textAdvanceWidth, OfficeTextDirection textDirection) =>
-        AddTextCore(text, x, y, width, height, font, color, OfficeTextAlignment.Left, lineHeight,
+        AddTextCore(text, x, y, width, height, font, color, OfficeAlignment.Left, lineHeight,
             OfficeTextVerticalAlignment.Top, 0D, null, null, false, false, false, false, false, null, null,
             OfficeTextOverflowBehavior.Clip, textAdvanceWidth,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal,
@@ -40,7 +40,7 @@ public sealed partial class OfficeDrawing {
         if (clipX + clipPath.Width > Width || clipY + clipPath.Height > Height)
             throw new ArgumentOutOfRangeException(nameof(clipPath), "Text clip must fit inside the drawing bounds.");
         var clipped = new OfficeDrawing(Math.Max(0.01D, clipPath.Width), Math.Max(0.01D, clipPath.Height));
-        clipped.AddTextCore(text, x - clipX, y - clipY, width, height, font, color, OfficeTextAlignment.Left, lineHeight,
+        clipped.AddTextCore(text, x - clipX, y - clipY, width, height, font, color, OfficeAlignment.Left, lineHeight,
             OfficeTextVerticalAlignment.Top, 0D, null, null, false, false, false, false, false, null, null,
             OfficeTextOverflowBehavior.Clip, textAdvanceWidth,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal,
@@ -112,11 +112,15 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Adds a resolved source text run with its glyph advance and a destination-space rotation or mirror transform. Source text is clipped, never shortened with an ellipsis.</summary>
+#pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeDrawing AddPositionedText(
+#pragma warning restore RS0026
+#pragma warning restore RS0027
         string text, double x, double y, double width, double height,
         OfficeImageFrameTransform frameTransform,
         OfficeFontInfo? font = null, OfficeColor? color = null,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left,
+        OfficeAlignment alignment = OfficeAlignment.Left,
         double? lineHeight = null, double? textAdvanceWidth = null) =>
         AddTextCore(text, x, y, width, height, font, color, alignment, lineHeight,
             OfficeTextVerticalAlignment.Top, frameTransform.RotationDegrees, frameTransform.CenterX, frameTransform.CenterY,
@@ -125,12 +129,14 @@ public sealed partial class OfficeDrawing {
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, allowOverflow: false);
 
     /// <summary>Adds a transformed source text run inside a drawing-local clip path, retaining the resolved glyph advance and complete source text.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public OfficeDrawing AddClippedPositionedText(
+#pragma warning restore RS0026
         string text, double x, double y, double width, double height,
         double clipX, double clipY, OfficeClipPath clipPath,
         OfficeImageFrameTransform frameTransform,
         OfficeFontInfo? font = null, OfficeColor? color = null,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left,
+        OfficeAlignment alignment = OfficeAlignment.Left,
         double? lineHeight = null, double? textAdvanceWidth = null) {
         ArgumentNullException.ThrowIfNull(clipPath);
         ValidateFiniteNonNegative(clipX, nameof(clipX));

@@ -592,7 +592,7 @@ public sealed partial class MhtmlDocument {
 
     private static InvalidDataException CreateReadException(IEnumerable<EmailDiagnostic> diagnostics) {
         EmailDiagnostic? error = diagnostics.FirstOrDefault(diagnostic =>
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         return error == null
             ? new InvalidDataException("The MHTML archive could not be read.")
             : new InvalidDataException(string.Concat("The MHTML archive could not be read: ", error.Code,

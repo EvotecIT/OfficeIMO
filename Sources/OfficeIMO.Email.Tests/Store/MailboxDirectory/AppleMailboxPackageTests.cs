@@ -30,8 +30,8 @@ public sealed class AppleMailboxPackageTests {
         Assert.Equal(3, package.EnumerateItems().Count());
         EmailStoreFolderInfo packageRoot = Assert.Single(package.Folders, folder => folder.ParentId == null);
         Assert.Equal(3, package.EnumerateItems(new EmailStoreEnumerationOptions(packageRoot.Id, includeDescendants: true)).Count());
-        Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
-        Assert.DoesNotContain(package.Diagnostics, diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+        Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.DoesNotContain(package.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

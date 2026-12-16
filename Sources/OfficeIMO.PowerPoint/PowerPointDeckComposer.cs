@@ -208,7 +208,7 @@ namespace OfficeIMO.PowerPoint {
             if (validate) {
                 IReadOnlyList<PowerPointDeckPlanDiagnostic> diagnostics = plan.ValidateSlides();
                 if (diagnostics.Any(diagnostic =>
-                        diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error)) {
+                        diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
                     throw new PowerPointDeckPlanValidationException(diagnostics);
                 }
             }

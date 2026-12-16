@@ -15,25 +15,21 @@ public static partial class OfficeSvgDrawingReader {
     private const double MaximumSvgTransformOffset = 1000000D;
 
     /// <summary>Attempts to interpret supported SVG vector primitives as a shared drawing.</summary>
-    public static bool TryRead(byte[]? bytes, out OfficeDrawing? drawing) =>
-        TryRead(bytes, options: null, out drawing, out _);
+    /// <remarks>
+    /// Elements and declarations outside the supported subset are omitted or drawn with a fallback; the import still succeeds
+    /// and <see cref="OfficeDrawing.UnsupportedSvgFeatureCount"/> reports how many there were.
+    /// Returns <see langword="false"/> for malformed input or input outside the configured limits.
+    /// </remarks>
+    /// <param name="bytes">UTF-8 SVG markup.</param>
+    /// <param name="drawing">The imported drawing on success, otherwise null.</param>
+    /// <param name="options">Import limits, fonts, and viewport settings.</param>
+    /// <param name="cancellationToken">Cancels import and managed filter processing.</param>
+    public static bool TryRead(byte[]? bytes, out OfficeDrawing? drawing, OfficeSvgDrawingReaderOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        TryReadCore(bytes, OfficeSvgDrawingReaderOptions.WithCancellation(options, cancellationToken), allowUnresolvedViewport: false, out drawing, out _);
 
-    /// <summary>
-    /// Attempts to interpret supported SVG vector primitives as a shared drawing and reports the
-    /// number of elements or declarations that required omission or fallback.
-    /// </summary>
-    public static bool TryRead(byte[]? bytes, out OfficeDrawing? drawing, out int unsupportedFeatureCount) =>
-        TryRead(bytes, options: null, out drawing, out unsupportedFeatureCount);
-
-    /// <summary>Attempts to interpret supported SVG vector primitives using explicit bounded import options.</summary>
-    public static bool TryRead(byte[]? bytes, OfficeSvgDrawingReaderOptions? options, out OfficeDrawing? drawing) =>
-        TryRead(bytes, options, out drawing, out _);
-
-    /// <summary>
-    /// Attempts to interpret supported SVG vector primitives using explicit bounded import options and reports the
-    /// number of elements or declarations that required omission or fallback.
-    /// </summary>
-    public static bool TryRead(
+    // Engines read the number of elements or declarations that required omission or fallback.
+    internal static bool TryRead(
         byte[]? bytes,
         OfficeSvgDrawingReaderOptions? options,
         out OfficeDrawing? drawing,
@@ -166,6 +162,7 @@ public static partial class OfficeSvgDrawingReader {
             if (references.RetainSourceElementIds && root.Attribute("id")?.Value is string rootId && rootId.Length != 0) {
                 foreach (var element in drawing.Elements) element.RetainSourceElementId(rootId);
             }
+            drawing.UnsupportedSvgFeatureCount = unsupportedFeatureCount;
             return IsSupportedSvgViewport(viewportWidth, viewportHeight, maximumViewportDimension, maximumViewportPixels);
         } catch (XmlException) {
             return false;
@@ -185,7 +182,11 @@ public static partial class OfficeSvgDrawingReader {
     /// Returns whether an SVG payload is well formed and stays within the supplied parser and viewport safety limits,
     /// regardless of whether every valid SVG shape can be imported into an <see cref="OfficeDrawing"/>.
     /// </summary>
-    public static bool IsWithinSafetyLimits(byte[]? bytes, OfficeSvgDrawingReaderOptions? options = null) {
+    /// <param name="bytes">UTF-8 SVG markup.</param>
+    /// <param name="options">Parser and viewport limits.</param>
+    /// <param name="cancellationToken">Cancels parsing.</param>
+    public static bool IsWithinSafetyLimits(byte[]? bytes, OfficeSvgDrawingReaderOptions? options = null, CancellationToken cancellationToken = default) {
+        options = OfficeSvgDrawingReaderOptions.WithCancellation(options, cancellationToken);
         if (!TryReadBoundedDocument(
                 bytes,
                 options,

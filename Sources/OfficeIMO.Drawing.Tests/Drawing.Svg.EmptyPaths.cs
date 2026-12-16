@@ -14,7 +14,7 @@ public class DrawingSvgEmptyPathsTests {
             + "<g role='img' aria-label=' '><path" + attribute + "/></g>"
             + "<rect x='5' y='5' width='20' height='10' fill='red'/></svg>");
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out OfficeDrawing? drawing, out int unsupported));
 
         Assert.Equal(0, unsupported);
         Assert.NotNull(drawing);
@@ -28,7 +28,7 @@ public class DrawingSvgEmptyPathsTests {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='100' height='40'>"
             + "<path " + attributes + "/></svg>");
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg, out _, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg, null, out _, out int unsupported));
 
         Assert.True(unsupported > 0);
     }

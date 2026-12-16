@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests;
 public partial class DrawingRasterTests {
     [Fact]
     public void AllFrameDecodeReturnsIndependentRenderedBuffersAndRetainsEveryFrame() {
-        Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(CreateTwoFrameGif(), null, out OfficeRasterFrames? frames));
+        Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(CreateTwoFrameGif(), out OfficeRasterFrames? frames, null));
         Assert.Equal(2, frames!.Count);
         Assert.Equal(OfficeColor.Red, frames[0].Image.GetPixel(0, 0));
         Assert.Equal(OfficeColor.Lime, frames[1].Image.GetPixel(0, 0));
@@ -31,7 +31,7 @@ public partial class DrawingRasterTests {
         };
         byte[] animated = gif.Take(descriptor).Concat(extension).Concat(gif.Skip(descriptor)).ToArray();
 
-        Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(animated, null, out OfficeRasterFrames? frames));
+        Assert.True(OfficeRasterImageDecoder.TryDecodeFrames(animated, out OfficeRasterFrames? frames, null));
         Assert.Single(frames!);
         Assert.Equal(totalPlays, frames!.PlayCount);
         Assert.Equal(TimeSpan.FromMilliseconds(100), frames[0].Duration);
@@ -41,12 +41,12 @@ public partial class DrawingRasterTests {
     [Fact]
     public void AllFrameDecodeRejectsIncompleteOrOverBudgetSequencesWithoutPartialResults() {
         byte[] gif = CreateTwoFrameGif();
-        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif, null, out var frames, maxFrames: 1));
+        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif, out var frames, new OfficeRasterDecodeOptions { MaxFrames = 1 }));
         Assert.Null(frames);
-        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif,
-            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 }, out frames));
+        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif, out frames,
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 }));
         Assert.Null(frames);
-        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif.Take(gif.Length - 1).ToArray(), null, out frames));
+        Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(gif.Take(gif.Length - 1).ToArray(), out frames, null));
         Assert.Null(frames);
     }
 
@@ -54,10 +54,10 @@ public partial class DrawingRasterTests {
     public void AllFrameDecodeObservesCancellationAndRejectsSelectedFrameRequests() {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecodeFrames(CreateTwoFrameGif(),
-            new OfficeRasterDecodeOptions { CancellationToken = cancellation.Token }, out _));
-        Assert.Throws<ArgumentException>(() => OfficeRasterImageDecoder.TryDecodeFrames(CreateTwoFrameGif(),
-            new OfficeRasterDecodeOptions { FrameIndex = 1 }, out _));
+        Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecodeFrames(CreateTwoFrameGif(), out _,
+            cancellationToken: cancellation.Token));
+        Assert.Throws<ArgumentException>(() => OfficeRasterImageDecoder.TryDecodeFrames(CreateTwoFrameGif(), out _,
+            new OfficeRasterDecodeOptions { FrameIndex = 1 }));
     }
 
     [Fact]

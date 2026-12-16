@@ -15,20 +15,10 @@ public enum SecurityValidationStatus {
     Indeterminate = 3
 }
 
-/// <summary>Severity of a structured security finding.</summary>
-public enum SecurityFindingSeverity {
-    /// <summary>Informational evidence.</summary>
-    Info = 0,
-    /// <summary>A condition that needs caller attention but does not by itself prove invalidity.</summary>
-    Warning = 1,
-    /// <summary>A validation or processing failure.</summary>
-    Error = 2
-}
-
 /// <summary>Stable diagnostic emitted by the neutral security engine.</summary>
 public sealed class SecurityFinding {
     /// <summary>Creates a finding.</summary>
-    public SecurityFinding(SecurityFindingSeverity severity, string code, string message, int? signerIndex = null) {
+    public SecurityFinding(OfficeDiagnosticSeverity severity, string code, string message, int? signerIndex = null) {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         Severity = severity;
         Code = code;
@@ -37,7 +27,7 @@ public sealed class SecurityFinding {
     }
 
     /// <summary>Finding severity.</summary>
-    public SecurityFindingSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Stable machine-readable code.</summary>
     public string Code { get; }
     /// <summary>Human-readable explanation.</summary>
@@ -107,7 +97,12 @@ public sealed class CmsVerificationOptions {
     /// <summary>Whether signature timestamp tokens should be verified. Defaults to true.</summary>
     public bool ValidateTimestamps { get; set; } = true;
     /// <summary>Certificate-chain policy shared by signers and timestamp authorities.</summary>
-    public CertificateValidationOptions CertificateValidation { get; } = new CertificateValidationOptions();
+    public CertificateValidationOptions CertificateValidation {
+        get => _certificateValidation;
+        set => _certificateValidation = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    private CertificateValidationOptions _certificateValidation = new CertificateValidationOptions();
 }
 
 /// <summary>Options for CMS signing.</summary>

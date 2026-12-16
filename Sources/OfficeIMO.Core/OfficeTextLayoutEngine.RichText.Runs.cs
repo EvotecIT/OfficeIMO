@@ -23,8 +23,8 @@ internal static partial class OfficeTextLayoutEngine {
                 text = text.Substring(0, length) + "...";
             }
             normalized.Add(new OfficeRichTextRun(
+                NormalizePositive(run.FontSizePoints, 1D),
                 text,
-                NormalizePositive(run.FontSize, 1D),
                 run.Color,
                 run.Bold,
                 run.Italic,
@@ -55,8 +55,8 @@ internal static partial class OfficeTextLayoutEngine {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeRichTextRun run = runs[i];
             scaled.Add(new OfficeRichTextRun(
+                Math.Max(1D, run.FontSizePoints * factor),
                 run.Text,
-                Math.Max(1D, run.FontSize * factor),
                 run.Color,
                 run.Bold,
                 run.Italic,
@@ -101,7 +101,7 @@ internal static partial class OfficeTextLayoutEngine {
 
             atParagraphStart = false;
 
-            current += Measure(token.Text, token.Run.EffectiveFontSize, token.Run.FontFamily, token.Run.FontStyle, measure);
+            current += Measure(token.Text, token.Run.EffectiveFontSizePoints, token.Run.FontFamily, token.Run.FontStyle, measure);
         }
 
         return Math.Max(max, current);
@@ -110,7 +110,7 @@ internal static partial class OfficeTextLayoutEngine {
     private static double ResolveMaxRichTextFontSize(IReadOnlyList<OfficeRichTextRun> runs) {
         double max = 1D;
         for (int i = 0; i < runs.Count; i++) {
-            max = Math.Max(max, NormalizePositive(runs[i].FontSize, 1D));
+            max = Math.Max(max, NormalizePositive(runs[i].FontSizePoints, 1D));
         }
 
         return max;
@@ -119,7 +119,7 @@ internal static partial class OfficeTextLayoutEngine {
     private static double ResolveMaxEffectiveRichTextFontSize(IReadOnlyList<OfficeRichTextRun> runs) {
         double max = 1D;
         for (int i = 0; i < runs.Count; i++) {
-            max = Math.Max(max, NormalizePositive(runs[i].EffectiveFontSize, 1D));
+            max = Math.Max(max, NormalizePositive(runs[i].EffectiveFontSizePoints, 1D));
         }
 
         return max;
@@ -317,7 +317,7 @@ internal static partial class OfficeTextLayoutEngine {
             _pendingContext = null;
             // A separate empty segment advances every renderer without painting a tab glyph,
             // and prevents kerning or run merging across the tab boundary.
-            _segments.Add(new OfficeRichTextSegment(string.Empty, width, run.FontSize, run.Color, false, false, false,
+            _segments.Add(new OfficeRichTextSegment(string.Empty, width, run.FontSizePoints, run.Color, false, false, false,
                 run.FontFamily, baseline: run.Baseline) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId });
             Width += width;
         }
@@ -335,7 +335,7 @@ internal static partial class OfficeTextLayoutEngine {
             AddAdvance(run, Math.Max(0, width - paint.Width));
             bool lineLimited = false;
             if (leaderText == null) _segments[_segments.Count - 1].TabLinePaint = OfficeTextTabLineLeaderLayout.Create(stop?.LineLeader,
-                width, run.EffectiveFontSize, run.Color, budget, cancellationToken, out lineLimited);
+                width, run.EffectiveFontSizePoints, run.Color, budget, cancellationToken, out lineLimited);
             return paint.Limited || lineLimited;
         }
 
@@ -370,7 +370,7 @@ internal static partial class OfficeTextLayoutEngine {
             segment.LinkDestinationName == run.LinkDestinationName &&
             segment.LanguageId == run.LanguageId &&
             segment.AutomaticPairKerningThreshold == run.AutomaticPairKerningThreshold &&
-            segment.FontSize == run.FontSize &&
+            segment.FontSize == run.FontSizePoints &&
             segment.Color.Equals(run.Color) &&
             segment.Bold == run.Bold &&
             segment.Italic == run.Italic &&
@@ -383,6 +383,6 @@ internal static partial class OfficeTextLayoutEngine {
             string.Equals(segment.FontFamily, run.FontFamily, StringComparison.Ordinal);
 
         internal static OfficeRichTextSegment CreateSegment(OfficeRichTextRun run, string text, double width) =>
-            new OfficeRichTextSegment(text, width, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName };
+            new OfficeRichTextSegment(text, width, run.FontSizePoints, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName };
     }
 }

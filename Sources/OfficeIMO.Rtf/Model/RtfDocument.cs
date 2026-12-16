@@ -186,8 +186,8 @@ public sealed partial class RtfDocument {
         new OfficeConversionReport(source, "RTF", itemsWritten: document.Blocks.Count, elapsed: elapsed,
             diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
                 diagnostic.Severity switch {
-                    RtfDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                    RtfDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                     _ => OfficeDiagnosticSeverity.Information
                 }, diagnostic.Message, format: "RTF")));
 

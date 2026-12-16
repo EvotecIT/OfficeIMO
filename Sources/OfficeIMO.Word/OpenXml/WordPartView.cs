@@ -550,7 +550,7 @@ internal sealed partial class WordPartView {
     }
 
     internal static string CreateOwnedImagePart(OfficeOpcEditablePackage package, string contentType, byte[] bytes) {
-        string extension = OfficeIMO.Drawing.OfficeImageInfo.GetDefaultExtension(OfficeIMO.Drawing.OfficeImageInfo.FromMimeType(contentType));
+        string extension = OfficeIMO.OfficeImageInfo.GetDefaultExtension(OfficeIMO.OfficeImageInfo.FromContentType(contentType));
         string partName = package.FreePartName("/media/image", extension);
         package.AddDefaultContentType(extension.Substring(1), contentType);
         package.CreateBinaryPart(partName, package.GetContentType(partName) == contentType ? null : contentType, bytes);

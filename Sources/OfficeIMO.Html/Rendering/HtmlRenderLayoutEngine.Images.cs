@@ -315,7 +315,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.SvgContentUnsupported,
                     "Unsupported SVG content was omitted while supported vector content remained active.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     sourceDescription,
                     "features=" + unsupportedFeatures,
                     OfficeConversionLossKind.Omission);
@@ -332,7 +332,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.SvgContentUnsupported,
             "The SVG image could not be interpreted as a bounded shared vector scene.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             sourceDescription,
             "image/svg+xml",
             OfficeConversionLossKind.Omission);
@@ -431,7 +431,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.SvgRasterFallback,
                 "A caller-supplied codec rasterized unsupported SVG features.",
-                HtmlDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 sourceDescription,
                 "features=" + (unsupportedFeatures.HasValue
                     ? unsupportedFeatures.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -526,7 +526,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (_resources.TryGet(source, resolvedSource, out HtmlResolvedResource resolvedResource)) {
             bytes = resolvedResource.EncodedBytes;
             contentType = NormalizeImageContentType(resolvedResource.ContentType);
-            extension = OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromMimeType(contentType));
+            extension = OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromContentType(contentType));
             imageInfo = resolvedResource.GetImageInfo(extension);
             return bytes.Length != 0;
         } else if (resolvedSource.StartsWith("data:", StringComparison.OrdinalIgnoreCase)
@@ -552,17 +552,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 } else if (diagnosticCode.Length > 0) {
                     _diagnostics.Add(ComponentName, diagnosticCode,
                         "An image data URI was rejected by the shared resource session.",
-                        HtmlDiagnosticSeverity.Warning, sourceDescription, diagnosticDetail, OfficeConversionLossKind.Omission);
+                        OfficeDiagnosticSeverity.Warning, sourceDescription, diagnosticDetail, OfficeConversionLossKind.Omission);
                 }
             } else if (!withinBudget && diagnosticCode.Length > 0) {
-                _diagnostics.Add(ComponentName, diagnosticCode, "An image data URI exceeded the configured operation-wide resource budget.", HtmlDiagnosticSeverity.Warning, sourceDescription, diagnosticDetail, OfficeConversionLossKind.Omission);
+                _diagnostics.Add(ComponentName, diagnosticCode, "An image data URI exceeded the configured operation-wide resource budget.", OfficeDiagnosticSeverity.Warning, sourceDescription, diagnosticDetail, OfficeConversionLossKind.Omission);
             }
         } else if (reportDiagnostics && !string.IsNullOrWhiteSpace(source) && !_resources.WasAttempted(source, resolvedSource)) {
             string code = resolvedSource.Length == 0 ? global::OfficeIMO.OfficeDiagnosticCodes.ImageResourceRejectedByPolicy : HtmlRenderDiagnosticCodes.ExternalImagePending;
             string message = resolvedSource.Length == 0
                 ? "An image was rejected before entering the rendered document."
                 : "Synchronous rendering does not load external images; use RenderAsync with an application-supplied resolver or provide a data URI.";
-            _diagnostics.Add(ComponentName, code, message, HtmlDiagnosticSeverity.Warning, sourceDescription, source, OfficeConversionLossKind.Omission);
+            _diagnostics.Add(ComponentName, code, message, OfficeDiagnosticSeverity.Warning, sourceDescription, source, OfficeConversionLossKind.Omission);
         }
 
         if (bytes == null || bytes.Length == 0) {
@@ -630,7 +630,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 lineHeight,
                 style.Font,
                 style.Color,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 lineHeight,
                 textVisuals.Count,
                 link,
@@ -656,7 +656,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (wrappedLength < normalized.Length) {
             AddTextMetricVisual(textVisuals, new HtmlRenderText(
                 normalized.Substring(wrappedLength), x + horizontalInset, y + height + lineHeight,
-                textWidth, lineHeight, style.Font, style.Color, OfficeTextAlignment.Left,
+                textWidth, lineHeight, style.Font, style.Color, OfficeAlignment.Left,
                 lineHeight, textVisuals.Count, link, source, "figure-alternative-text",
                 layoutY: null, semanticNodeId: null, textAdvanceWidth: null,
                 logicalTextOrder: _nextLogicalTextOrder++) { SemanticSourceOrder = sourceOrder });

@@ -22,9 +22,9 @@ public sealed class OfficeAccessibilityReport {
     /// <summary>Findings in document order, after the document-level findings.</summary>
     public IReadOnlyList<OfficeAccessibilityFinding> Findings { get; }
     /// <summary>Number of error findings.</summary>
-    public int ErrorCount => Count(OfficeAccessibilitySeverity.Error);
+    public int ErrorCount => Count(OfficeDiagnosticSeverity.Error);
     /// <summary>Number of warning findings.</summary>
-    public int WarningCount => Count(OfficeAccessibilitySeverity.Warning);
+    public int WarningCount => Count(OfficeDiagnosticSeverity.Warning);
     /// <summary>Whether no policy errors were found.</summary>
     public bool IsSuccessful => ErrorCount == 0;
 
@@ -94,7 +94,7 @@ public sealed class OfficeAccessibilityReport {
         OfficeFileCommit.WriteAllBytes(fullPath, new UTF8Encoding(false).GetBytes(ToSarif(artifactPath, indented)));
     }
 
-    private int Count(OfficeAccessibilitySeverity severity) {
+    private int Count(OfficeDiagnosticSeverity severity) {
         int count = 0;
         foreach (OfficeAccessibilityFinding finding in Findings) if (finding.Severity == severity) count++;
         return count;

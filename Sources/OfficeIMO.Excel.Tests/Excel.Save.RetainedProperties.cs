@@ -63,12 +63,12 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using var document = ExcelDocument.Create(stream);
             document.AddSheet("Report").Cell(1, 1).Value("Data");
-            var property = new ExcelCustomProperty("Before save");
-            document.SetCustomDocumentProperty("Review", property);
+            OfficeCustomPropertyCollection properties = document.CustomProperties;
+            properties.Set("Review", new OfficeCustomProperty("Before save"));
             var options = new ExcelSaveOptions { FastPackageWriter = !standardWriter };
             SaveRetainedMetadataFixture(document, stream, options, fileSave);
 
-            property.Value = "After save";
+            properties.Set("Review", new OfficeCustomProperty("After save"));
             SaveRetainedMetadataFixture(document, stream, options, fileSave);
 
             using (var saved = SpreadsheetDocument.Open(stream, false)) {
@@ -76,38 +76,18 @@ namespace OfficeIMO.Tests {
                     .Elements<CustomDocumentProperty>().Single(p => p.Name == "Review");
                 Assert.Equal("After save", metadata.VTLPWSTR!.Text);
             }
-            property.Value = true;
-            property.PropertyType = ExcelCustomPropertyType.YesNo;
+            properties.Set("Review", new OfficeCustomProperty(true));
             SaveRetainedMetadataFixture(document, stream, options, fileSave);
             using var final = SpreadsheetDocument.Open(stream, false);
             Assert.Equal("true", final.CustomFilePropertiesPart!.Properties!
                 .Elements<CustomDocumentProperty>().Single(p => p.Name == "Review").VTBool!.Text);
         }
 
-        [Fact]
-        public void Save_does_not_reconnect_a_replaced_custom_property() {
-            using var stream = new MemoryStream();
-            using var document = ExcelDocument.Create(stream);
-            document.AddSheet("Report");
-            var removed = new ExcelCustomProperty("Original");
-            document.SetCustomDocumentProperty("Review", removed);
-            var options = new ExcelSaveOptions();
-            SaveRetainedMetadataFixture(document, stream, options, fileSave: true);
-            document.RemoveCustomDocumentProperty("Review");
-            document.SetCustomDocumentProperty("Review", "Replacement");
-            SaveRetainedMetadataFixture(document, stream, options, fileSave: true);
-            removed.Value = "Must stay detached";
-            SaveRetainedMetadataFixture(document, stream, options, fileSave: true);
-
-            using var saved = SpreadsheetDocument.Open(stream, false);
-            Assert.Equal("Replacement", saved.CustomFilePropertiesPart!.Properties!
-                .Elements<CustomDocumentProperty>().Single(p => p.Name == "Review").VTLPWSTR!.Text);
-        }
 
         [Fact]
         public void Retained_property_wrappers_reject_access_after_document_disposal() {
             var document = ExcelDocument.Create();
-            ExcelBuiltinDocumentProperties core = document.Properties;
+            OfficeDocumentProperties core = document.Properties;
             ExcelApplicationProperties application = document.ApplicationProperties;
             document.Dispose();
 

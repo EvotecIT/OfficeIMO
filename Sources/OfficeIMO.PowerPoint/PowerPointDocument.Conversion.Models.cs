@@ -120,9 +120,9 @@ internal sealed class PowerPointDocumentConversionReport : OfficeConversionRepor
         diagnostic.Message,
         diagnostic.CompatibilityState,
         diagnostic.Severity switch {
-            OfficeConversionDiagnosticSeverity.Warning => OfficeCompatibilitySeverity.Warning,
-            OfficeConversionDiagnosticSeverity.Error => OfficeCompatibilitySeverity.Error,
-            _ => OfficeCompatibilitySeverity.Information
+            OfficeConversionDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+            OfficeConversionDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            _ => OfficeDiagnosticSeverity.Information
         },
         diagnostic.CompatibilityImpact,
         diagnostic.RepresentsDataLoss,

@@ -207,14 +207,14 @@ internal sealed class PdfDocumentSession {
 
         // Studio scales are pixels per point; the image export scale is relative to 96 DPI.
         var options = new PdfImageExportOptions {
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             Scale = scale * 72D / 96D,
             PageSelector = global::OfficeIMO.OfficePageSelector.Parse(pageNumber.ToString(CultureInfo.InvariantCulture)),
             MaxOutputs = 1,
             // One page: its failure, such as a read or pixel limit, reaches the host as the typed exception.
             ContinueOnError = false,
             MaxRasterPixels = StudioPdfSecurityPolicy.MaximumRenderWorkingPixels,
-            RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
+            RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw,
             RenderTimeout = StudioPdfSecurityPolicy.RenderTimeout,
             MaxOutputBytes = StudioPdfSecurityPolicy.MaximumRasterOutputBytes,
             MaxOutputBytesPerPage = StudioPdfSecurityPolicy.MaximumRasterOutputBytes

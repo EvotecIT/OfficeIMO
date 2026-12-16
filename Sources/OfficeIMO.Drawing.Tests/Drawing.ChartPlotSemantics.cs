@@ -18,7 +18,10 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartType.Scatter, OfficeChartBlankDisplay.Span, 3)]
     [InlineData(OfficeChartType.Scatter, OfficeChartBlankDisplay.Zero, 4)]
     public void MissingLineAndScatterValuesFollowTheBlankDisplay(OfficeChartType kind, OfficeChartBlankDisplay blanks, int segments) {
-        OfficeDrawing drawing = Render(kind, new OfficeChartLayout(showLegend: false).WithBlankDisplay(blanks),
+        OfficeDrawing drawing = Render(kind, new OfficeChartLayout() {
+            ShowLegend = false,
+            BlankDisplay = blanks
+        },
             Series(WithMissingValue, kind == OfficeChartType.Scatter));
 
         // Gap drops both segments that touch the missing value, Span replaces them with one, and Zero keeps both.
@@ -30,7 +33,10 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartBlankDisplay.Span)]
     [InlineData(OfficeChartBlankDisplay.Zero)]
     public void MissingRadarValuesFollowTheBlankDisplay(OfficeChartBlankDisplay blanks) {
-        OfficeDrawing drawing = Render(OfficeChartType.Radar, new OfficeChartLayout(showLegend: false).WithBlankDisplay(blanks),
+        OfficeDrawing drawing = Render(OfficeChartType.Radar, new OfficeChartLayout() {
+            ShowLegend = false,
+            BlankDisplay = blanks
+        },
             Series(WithMissingValue));
 
         OfficeDrawingShape[] ink = Shapes(drawing).Where(shape => shape.Shape.StrokeColor == Ink).ToArray();
@@ -48,7 +54,10 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartBlankDisplay.Gap)]
     [InlineData(OfficeChartBlankDisplay.Span)]
     public void AreaSeriesDrawMissingValuesAtZero(OfficeChartBlankDisplay blanks) {
-        OfficeDrawing drawing = Render(OfficeChartType.Area, new OfficeChartLayout(showLegend: false).WithBlankDisplay(blanks),
+        OfficeDrawing drawing = Render(OfficeChartType.Area, new OfficeChartLayout() {
+            ShowLegend = false,
+            BlankDisplay = blanks
+        },
             Series(WithMissingValue));
 
         Assert.Single(Shapes(drawing), shape => shape.Shape.FillColor == Ink);
@@ -60,7 +69,7 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartAxisTickLabelPosition.High)]
     public void CategoryLabelsFollowTickLabelPositionAroundAZeroCrossing(OfficeChartAxisTickLabelPosition position) {
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(showLegend: false, horizontalAxisTickLabelPosition: position), Series(WithNegativeValues));
+            new OfficeChartLayout() { ShowLegend = false, HorizontalAxisTickLabelPosition = position }, Series(WithNegativeValues));
 
         double labelTop = Text(drawing, "Jan").Y;
         double zeroY = TextCenterY(drawing, "0");
@@ -79,7 +88,7 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartAxisTickLabelPosition.Low)]
     public void HorizontalBarCategoryLabelsFollowTickLabelPositionAroundAZeroCrossing(OfficeChartAxisTickLabelPosition position) {
         OfficeDrawing drawing = Render(OfficeChartType.BarClustered,
-            new OfficeChartLayout(showLegend: false, verticalAxisTickLabelPosition: position), Series(WithNegativeValues));
+            new OfficeChartLayout() { ShowLegend = false, VerticalAxisTickLabelPosition = position }, Series(WithNegativeValues));
 
         OfficeDrawingText label = Text(drawing, "Jan");
         OfficeDrawingText zero = Text(drawing, "0");
@@ -94,8 +103,13 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void ClusteredColumnsGrowFromAnExplicitAxisCrossing() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false).WithAxisCrossings(
-            OfficeChartAxisCrossingPosition.AutoZero, -10D, OfficeChartAxisCrossingPosition.AutoZero, null);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
+            HorizontalAxisCrossesAt = -10D,
+            VerticalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
+            VerticalAxisCrossesAt = null
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, layout, Series(WithNegativeValues));
 
         double minusTenY = (TextCenterY(drawing, "0") + TextCenterY(drawing, "-20")) / 2D;
@@ -111,8 +125,14 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(false)]
     [InlineData(true)]
     public void DataLabelsBeyondAnExplicitMaximumFollowTheOverMaximumSetting(bool showOverMaximum) {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true,
-            verticalAxisMinimum: 0D, verticalAxisMaximum: 30D).WithDataLabelsOverMaximum(showOverMaximum);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            VerticalAxisMinimum = 0D,
+            VerticalAxisMaximum = 30D,
+            ShowDataLabelsOverMaximum = showOverMaximum
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, layout, Series(new double[] { 45, 20, 10, 25, 5 }));
 
         Assert.Contains(Texts(drawing), text => text.Text == "20");
@@ -123,9 +143,9 @@ public sealed class DrawingChartPlotSemanticsTests {
     public void TopRightLegendStartsAtThePlotTop() {
         OfficeSeries[] series = { new OfficeSeries("A", new double[] { 1, 2, 3, 4, 5 }), new OfficeSeries("B", new double[] { 2, 3, 4, 5, 6 }) };
         OfficeDrawing right = Render(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Right), series);
+            new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Right }, series);
         OfficeDrawing topRight = Render(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.TopRight), series);
+            new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.TopRight }, series);
 
         Assert.True(Text(topRight, "A").Y < TextCenterY(topRight, "4"), "A top-right legend starts beside the top of the plot.");
         Assert.True(Text(right, "A").Y > Text(topRight, "A").Y + 50D, "A right legend stays centred on the plot.");
@@ -134,7 +154,7 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void AreaLabelsSkipEmptyCellsButKeepRealZeros() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true);
+        OfficeChartLayout layout = new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true };
         OfficeDrawing drawing = Render(OfficeChartType.Area, layout, Series(new double[] { 7, double.NaN, 9, 0, 11 }));
 
         // One "0" is the value-axis label; the empty cell adds none, the real zero adds one.
@@ -143,9 +163,16 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void InsideEndLabelsFollowAColumnGrowingFromAnAxisCrossing() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true,
-            dataLabelPosition: OfficeChartDataLabelPosition.InsideEnd).WithAxisCrossings(
-            OfficeChartAxisCrossingPosition.AutoZero, -10D, OfficeChartAxisCrossingPosition.AutoZero, null);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            DataLabelPosition = OfficeChartDataLabelPosition.InsideEnd,
+            HorizontalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
+            HorizontalAxisCrossesAt = -10D,
+            VerticalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
+            VerticalAxisCrossesAt = null
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, layout, Series(new double[] { 30, -5, 45, -35, 10 }));
 
         // -5 is above the -10 crossing, so its column grows up and the label sits inside its top.
@@ -156,10 +183,14 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void RadarSpanJoinsTheTwoRemainingPoints() {
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, OfficeChartType.Radar,
-            new OfficeChartData(new[] { "N", "E", "S", "W" }, new[] { Series(new double[] { 10, double.NaN, 20, double.NaN }) }),
-            global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(300),
-            layout: new OfficeChartLayout(showLegend: false).WithBlankDisplay(OfficeChartBlankDisplay.Span)));
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Radar, new OfficeChartData(new[] { "N", "E", "S", "W" }, new[] { Series(new double[] { 10, double.NaN, 20, double.NaN }) })) {
+            Width = global::OfficeIMO.OfficeLength.Points(400),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = new OfficeChartLayout() {
+                ShowLegend = false,
+                BlankDisplay = OfficeChartBlankDisplay.Span
+            }
+        });
 
         OfficeDrawingShape line = Assert.Single(Shapes(drawing), shape => shape.Shape.StrokeColor == Ink);
         Assert.Equal(OfficeShapeKind.Line, line.Shape.Kind);
@@ -167,8 +198,14 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void PercentStackedLabelsCompareTheirStackTopWithTheMaximum() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true,
-            verticalAxisMinimum: 0D, verticalAxisMaximum: 0.5D).WithDataLabelsOverMaximum(false);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            VerticalAxisMinimum = 0D,
+            VerticalAxisMaximum = 0.5D,
+            ShowDataLabelsOverMaximum = false
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked100, layout,
             new OfficeSeries("Low", new double[] { 30, 30, 30, 30, 30 }), new OfficeSeries("High", new double[] { 70, 70, 70, 70, 70 }));
 
@@ -179,8 +216,14 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void ZeroStackMembersAreJudgedAtTheirStackTop() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true,
-            verticalAxisMinimum: 0D, verticalAxisMaximum: 30D).WithDataLabelsOverMaximum(false);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            VerticalAxisMinimum = 0D,
+            VerticalAxisMaximum = 30D,
+            ShowDataLabelsOverMaximum = false
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, layout,
             new OfficeSeries("Low", new double[] { 40, 40, 40, 40, 10 }), new OfficeSeries("None", new double[] { 0, 0, 0, 0, 0 }));
 
@@ -190,7 +233,13 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void RadarAxisLabelsUseDisplayUnits() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false).WithAxisDisplayUnits(null, null, 1000D, "Thousands");
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisDisplayUnitDivisor = null,
+            HorizontalAxisDisplayUnitLabel = null,
+            VerticalAxisDisplayUnitDivisor = 1000D,
+            VerticalAxisDisplayUnitLabel = "Thousands"
+        };
         OfficeDrawing drawing = Render(OfficeChartType.Radar, layout, Series(new double[] { 1000, 2000, 3000, 4000, 4000 }));
 
         Assert.Contains(Texts(drawing), text => text.Text == "Thousands");
@@ -200,7 +249,11 @@ public sealed class DrawingChartPlotSemanticsTests {
     [Fact]
     public void LogarithmicValueAxisSpacesPowersEvenlyAndSkipsNonPositiveValues() {
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D), Series(new double[] { 10, 100, 1000, 0, 1 }));
+            new OfficeChartLayout() {
+                ShowLegend = false,
+                HorizontalAxisLogBase = null,
+                VerticalAxisLogBase = 10D
+            }, Series(new double[] { 10, 100, 1000, 0, 1 }));
 
         double[] heights = SeriesFill(drawing).OrderBy(bar => bar.X).Select(bar => bar.Shape.Height).ToArray();
         // 10, 100 and 1000 rise one, two and three powers above 1; 0 has no bar and 1 has no height.
@@ -213,10 +266,15 @@ public sealed class DrawingChartPlotSemanticsTests {
     [Fact]
     public void StackedColumnsOnALogarithmicAxisAddValuesBeforeScaling() {
         OfficeColor upper = OfficeColor.Parse("#00A0D9");
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true)
-            .WithLogarithmicValueAxes(null, 10D);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, layout, Series(new double[] { 1, 10, 10, 10, 10 }),
-            new OfficeSeries("Rest", new double[] { 9, 90, 90, 90, 90 }, null, upper, null, showMarkers: false));
+            new OfficeSeries("Rest", new double[] { 9, 90, 90, 90, 90 }) { Color = upper, ShowMarkers = false });
 
         // 10 and 10 + 90 are one and two powers above 1, so both segments of a stack are one power tall.
         OfficeDrawingShape lower = SeriesFill(drawing).OrderBy(bar => bar.X).ElementAt(1);
@@ -229,10 +287,15 @@ public sealed class DrawingChartPlotSemanticsTests {
     [Fact]
     public void StackedColumnsOnALogarithmicAxisKeepTheirLowestSegmentsAndPercentages() {
         OfficeColor upper = OfficeColor.Parse("#00A0D9");
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelPercentages: true)
-            .WithLogarithmicValueAxes(null, 10D);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelPercentages = true,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked, layout, Series(new double[] { 10, 10, 10, 10, 10 }),
-            new OfficeSeries("Rest", new double[] { 90, 90, 90, 90, 90 }, null, upper, null, showMarkers: false));
+            new OfficeSeries("Rest", new double[] { 90, 90, 90, 90, 90 }) { Color = upper, ShowMarkers = false });
 
         // The axis reaches down to 1, where stacks start, so the 10s keep their power of height.
         OfficeDrawingShape lower = SeriesFill(drawing).First();
@@ -244,9 +307,16 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void ColumnOfOneOnALogarithmicAxisIsDrawnWhenTheAxisCrossesBelowIt() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false, verticalAxisMinimum: 0.1D)
-            .WithLogarithmicValueAxes(null, 10D)
-            .WithAxisCrossings(OfficeChartAxisCrossingPosition.Minimum, null, OfficeChartAxisCrossingPosition.AutoZero, null);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            VerticalAxisMinimum = 0.1D,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D,
+            HorizontalAxisCrossingPosition = OfficeChartAxisCrossingPosition.Minimum,
+            HorizontalAxisCrossesAt = null,
+            VerticalAxisCrossingPosition = OfficeChartAxisCrossingPosition.AutoZero,
+            VerticalAxisCrossesAt = null
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, layout, Series(new double[] { 1, 10, 100, 1000, 1000 }));
 
         double[] heights = SeriesFill(drawing).OrderBy(bar => bar.X).Select(bar => bar.Shape.Height).ToArray();
@@ -257,7 +327,10 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void PointColouredRadarAndColumnLegendsListTheVisibleCategories() {
-        var layout = new OfficeChartLayout(hiddenCategoryLegendIndexes: new[] { 1 }).WithVaryColorsByPoint(true);
+        var layout = new OfficeChartLayout() {
+            HiddenCategoryLegendIndexes = new[] { 1 },
+            VaryColorsByPoint = true
+        };
         OfficeDrawing radar = Render(OfficeChartType.Radar, layout, Series(new double[] { 1, 2, 3, 4, 5 }));
         OfficeDrawing columns = Render(OfficeChartType.ColumnClustered, layout, Series(new double[] { 1, 2, 3, 4, 5 }));
 
@@ -272,7 +345,12 @@ public sealed class DrawingChartPlotSemanticsTests {
     public void PlacedBandLegendShowsAsManyRowsAsItsHeightHolds() {
         string[] names = Enumerable.Range(1, 12).Select(index => "Series " + index).ToArray();
         var legend = new OfficeChartManualLayout(0.05D, 0.05D, 0.3D, 0.6D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge);
-        OfficeChartLayout layout = new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Top).WithManualLayouts(null, null, legend);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            LegendPosition = OfficeChartLegendPosition.Top,
+            PlotAreaLayout = null,
+            TitleLayout = null,
+            LegendLayout = legend
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, layout,
             names.Select(name => new OfficeSeries(name, new double[] { 1, 2, 3, 4, 5 })).ToArray());
 
@@ -281,9 +359,16 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void ReversedPercentStackFillsThePlotFromZeroToOneHundredPercent() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false).WithReversedValueAxes(false, true);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ReverseHorizontalValueAxis = false,
+            ReverseVerticalValueAxis = true
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnStacked100, layout, Series(new double[] { 1, 2, 3, 4, 5 }),
-            new OfficeSeries("Rest", new double[] { 5, 4, 3, 2, 1 }, null, OfficeColor.Parse("#00A0D9"), null, showMarkers: false));
+            new OfficeSeries("Rest", new double[] { 5, 4, 3, 2, 1 }) {
+                Color = OfficeColor.Parse("#00A0D9"),
+                ShowMarkers = false
+            });
 
         string[] labels = Texts(drawing).Select(text => text.Text).ToArray();
         Assert.Contains("100%", labels);
@@ -295,9 +380,12 @@ public sealed class DrawingChartPlotSemanticsTests {
     [Fact]
     public void MovingAverageOnALogarithmicAxisKeepsSamplesTheAxisCannotDraw() {
         OfficeColor trend = OfficeColor.Parse("#00A0D9");
-        OfficeSeries series = Series(new double[] { 0, 100, 10, 100, 10 })
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.MovingAverage, period: 2, color: trend));
-        OfficeDrawing drawing = Render(OfficeChartType.Line, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D), series);
+        OfficeSeries series = Series(new double[] { 0, 100, 10, 100, 10 }) with { Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.MovingAverage, period: 2, color: trend) };
+        OfficeDrawing drawing = Render(OfficeChartType.Line, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        }, series);
 
         // Five samples give four period-2 averages, starting with (0 + 100) / 2 = 50.
         OfficePoint[] points = Shapes(drawing).Where(shape => shape.Shape.StrokeColor == trend).SelectMany(PathPoints).ToArray();
@@ -307,9 +395,17 @@ public sealed class DrawingChartPlotSemanticsTests {
     [Fact]
     public void ScatterTrendlineOnALogarithmicXAxisIsDrawnAcrossTheDrawableSamples() {
         OfficeColor trend = OfficeColor.Parse("#00A0D9");
-        OfficeSeries series = new OfficeSeries("Sales", new double[] { 1, 2, 3, 4, 5 }, new double[] { 0, 1, 10, 100, 1000 }, Ink, null,
-            showMarkers: true).WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: trend));
-        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(10D, null), series);
+        OfficeSeries series = new OfficeSeries("Sales", new double[] { 1, 2, 3, 4, 5 }) {
+            XValues = new double[] { 0, 1, 10, 100, 1000 },
+            Color = Ink,
+            ShowMarkers = true,
+            Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: trend)
+        };
+        OfficeDrawing drawing = Render(OfficeChartType.Scatter, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = 10D,
+            VerticalAxisLogBase = null
+        }, series);
 
         // The 0 is fitted but cannot be drawn, so the curve runs from 1 to 1000.
         Assert.True(Shapes(drawing).Where(shape => shape.Shape.StrokeColor == trend).SelectMany(PathPoints).Count() > 2);
@@ -317,23 +413,30 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void ScatterWithoutOwnXValuesPairsCategoriesTheSameOnAReversedAxis() {
-        OfficeDrawing Draw(OfficeChartLayout layout) => OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, OfficeChartType.Scatter,
-            new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Sales", new double[] { 5, 6, 7, 8, 9 }, null, Ink, null, showMarkers: true) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(300), layout: layout));
-        var linear = new OfficeChartLayout(showLegend: false);
+        OfficeDrawing Draw(OfficeChartLayout layout) => OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Scatter, new OfficeChartData(new[] { "1", "2", "3" }, new[] { new OfficeSeries("Sales", new double[] { 5, 6, 7, 8, 9 }) { Color = Ink, ShowMarkers = true } })) {
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = layout
+        });
+        var linear = new OfficeChartLayout() { ShowLegend = false };
 
         // Points past the three categories have no X on either axis.
-        OfficeDrawing reversed = Draw(linear.WithReversedValueAxes(true, false));
+        OfficeDrawing reversed = Draw(linear with { ReverseHorizontalValueAxis = true, ReverseVerticalValueAxis = false });
         Assert.NotEmpty(SeriesFill(reversed));
         Assert.Equal(SeriesFill(Draw(linear)).Count(), SeriesFill(reversed).Count());
     }
 
     [Fact]
     public void SingleColumnOnTickMarksStaysUnderItsLabel() {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false).WithCategoryPointsOnTickMarks(true);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, OfficeChartType.ColumnClustered,
-            new OfficeChartData(new[] { "Only" }, new[] { Series(new double[] { 4 }) }),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(300), layout: layout));
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            CategoryPointsOnTickMarks = true
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Only" }, new[] { Series(new double[] { 4 }) })) {
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = layout
+        });
 
         OfficeDrawingShape column = Assert.Single(SeriesFill(drawing));
         OfficeDrawingText label = Text(drawing, "Only");
@@ -345,7 +448,11 @@ public sealed class DrawingChartPlotSemanticsTests {
         OfficeSeries bubbles = OfficeSeries.CreateBubble("Sales", new double[] { 1, 2, 3, 4, 5 }, new double[] { 10, 100, 1000, 10, 100 },
             new double[] { 1, 2, 3, 4, 5 }, Ink);
         NotSupportedException error = Assert.Throws<NotSupportedException>(() =>
-            Render(OfficeChartType.Bubble, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D), bubbles));
+            Render(OfficeChartType.Bubble, new OfficeChartLayout() {
+                ShowLegend = false,
+                HorizontalAxisLogBase = null,
+                VerticalAxisLogBase = 10D
+            }, bubbles));
         Assert.Contains("bubble series", error.Message);
     }
 
@@ -355,7 +462,11 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartType.AreaStacked, 0.5D, "below 1")]
     [InlineData(OfficeChartType.LineStacked, 0.5D, "below 1")]
     public void StacksALogarithmicAxisCannotShowAreRejected(OfficeChartType kind, double firstValue, string reason) {
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        };
         NotSupportedException error = Assert.Throws<NotSupportedException>(() =>
             Render(kind, layout, Series(new[] { firstValue, 10, 10, 10, 10 }), Series(new double[] { 5, 5, 5, 5, 5 })));
         Assert.Contains(reason, error.Message);
@@ -364,9 +475,12 @@ public sealed class DrawingChartPlotSemanticsTests {
     [Fact]
     public void LinearTrendlineOnALogarithmicAxisIsFittedToTheSourceValues() {
         OfficeColor trend = OfficeColor.Parse("#00A0D9");
-        OfficeSeries series = Series(new double[] { 10, 20, 30, 40, 50 })
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayRSquared: true, color: trend));
-        OfficeDrawing drawing = Render(OfficeChartType.Line, new OfficeChartLayout(showLegend: false).WithLogarithmicValueAxes(null, 10D), series);
+        OfficeSeries series = Series(new double[] { 10, 20, 30, 40, 50 }) with { Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayRSquared: true, color: trend) };
+        OfficeDrawing drawing = Render(OfficeChartType.Line, new OfficeChartLayout() {
+            ShowLegend = false,
+            HorizontalAxisLogBase = null,
+            VerticalAxisLogBase = 10D
+        }, series);
 
         // The values lie on a straight line, so the fit passes through every point and draws as a curve on the log axis.
         OfficePoint[] data = SeriesInk(drawing).Where(shape => shape.Shape.Kind == OfficeShapeKind.Line)
@@ -380,9 +494,12 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void ExponentialTrendlineOnAReversedAxisIsFittedToTheSourceValues() {
-        OfficeSeries series = Series(new double[] { 2, 4, 8, 16, 32 })
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Exponential, displayRSquared: true));
-        OfficeDrawing drawing = Render(OfficeChartType.Line, new OfficeChartLayout(showLegend: false).WithReversedValueAxes(false, true), series);
+        OfficeSeries series = Series(new double[] { 2, 4, 8, 16, 32 }) with { Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Exponential, displayRSquared: true) };
+        OfficeDrawing drawing = Render(OfficeChartType.Line, new OfficeChartLayout() {
+            ShowLegend = false,
+            ReverseHorizontalValueAxis = false,
+            ReverseVerticalValueAxis = true
+        }, series);
 
         Assert.Contains(Texts(drawing), text => text.Text == "R² = 1");
     }
@@ -392,8 +509,11 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartType.BarClustered)]
     public void ReversedValueAxisPutsTheMinimumAtTheFarEnd(OfficeChartType kind) {
         bool horizontalBars = kind == OfficeChartType.BarClustered;
-        OfficeChartLayout layout = new OfficeChartLayout(showLegend: false)
-            .WithReversedValueAxes(horizontal: horizontalBars, vertical: !horizontalBars);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ReverseHorizontalValueAxis = horizontalBars,
+            ReverseVerticalValueAxis = !horizontalBars
+        };
         OfficeDrawing drawing = Render(kind, layout, Series(new double[] { 10, 20, 30, 40, 50 }));
 
         OfficeDrawingText zero = Text(drawing, "0");
@@ -416,10 +536,17 @@ public sealed class DrawingChartPlotSemanticsTests {
             target: OfficeChartLayoutTarget.Inner);
         var title = new OfficeChartManualLayout(0.05D, 0.85D, xMode: OfficeChartLayoutMode.Edge, yMode: OfficeChartLayoutMode.Edge);
         var legend = new OfficeChartManualLayout(0.8D, 0.05D, 0.15D, 0.2D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge);
-        OfficeChartLayout layout = new OfficeChartLayout().WithManualLayouts(plot, title, legend);
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", "Placed", OfficeChartType.ColumnClustered,
-            new OfficeChartData(Categories, new[] { Series(new double[] { 1, 2, 3, 4, 5 }) }),
-            global::OfficeIMO.OfficeLength.Points(500), global::OfficeIMO.OfficeLength.Points(300), layout: layout));
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            PlotAreaLayout = plot,
+            TitleLayout = title,
+            LegendLayout = legend
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(Categories, new[] { Series(new double[] { 1, 2, 3, 4, 5 }) })) {
+            Title = "Placed",
+            Width = global::OfficeIMO.OfficeLength.Points(500),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = layout
+        });
 
         Assert.All(SeriesFill(drawing).Where(bar => bar.Shape.Width > 12D), bar => {
             Assert.InRange(bar.X, 150D, 350D);
@@ -436,8 +563,13 @@ public sealed class DrawingChartPlotSemanticsTests {
     [Fact]
     public void PlacedBandLegendIsDrawnWhenItOverlaysThePlot() {
         var legend = new OfficeChartManualLayout(0.3D, 0.8D, 0.4D, 0.1D, OfficeChartLayoutMode.Edge, OfficeChartLayoutMode.Edge);
-        OfficeChartLayout layout = new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Bottom, overlayLegend: true)
-            .WithManualLayouts(null, null, legend);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            LegendPosition = OfficeChartLegendPosition.Bottom,
+            OverlayLegend = true,
+            PlotAreaLayout = null,
+            TitleLayout = null,
+            LegendLayout = legend
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, layout, Series(new double[] { 1, 2, 3, 4, 5 }));
 
         OfficeDrawingText legendText = Text(drawing, "Sales");
@@ -448,8 +580,13 @@ public sealed class DrawingChartPlotSemanticsTests {
     public void PlacedSideLegendWithoutASizeIsDrawnWhenItOverlaysThePlot() {
         // Only the position is given, so the legend keeps the width it would have beside the plot.
         var legend = new OfficeChartManualLayout(0.7D, 0.3D, xMode: OfficeChartLayoutMode.Edge, yMode: OfficeChartLayoutMode.Edge);
-        OfficeChartLayout layout = new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Right, overlayLegend: true)
-            .WithManualLayouts(null, null, legend);
+        OfficeChartLayout layout = new OfficeChartLayout() {
+            LegendPosition = OfficeChartLegendPosition.Right,
+            OverlayLegend = true,
+            PlotAreaLayout = null,
+            TitleLayout = null,
+            LegendLayout = legend
+        };
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered, layout, Series(new double[] { 1, 2, 3, 4, 5 }));
 
         Assert.True(Text(drawing, "Sales").X >= 336D);
@@ -462,7 +599,9 @@ public sealed class DrawingChartPlotSemanticsTests {
         OfficeSeries[] series = Enumerable.Range(0, seriesCount)
             .Select(index => new OfficeSeries("S" + index, new double[] { 1, 2, 3, 4, 5 })).ToArray();
         OfficeDrawing drawing = Render(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout().WithVaryColorsByPoint(true), series);
+            new OfficeChartLayout() {
+                VaryColorsByPoint = true
+            }, series);
 
         int distinctFills = Shapes(drawing).Where(shape => shape.Shape.Kind == OfficeShapeKind.Rectangle && shape.Shape.Height > 0D &&
             shape.Shape.Width > 12D && shape.Shape.Width < 60D && shape.Shape.FillColor.HasValue).Select(shape => shape.Shape.FillColor).Distinct().Count();
@@ -480,7 +619,10 @@ public sealed class DrawingChartPlotSemanticsTests {
     [InlineData(OfficeChartType.BarClustered)]
     public void BarsOnTickMarksCentreOnTheCategoryTicksAndClipAtThePlotEdge(OfficeChartType kind) {
         bool horizontalBars = kind == OfficeChartType.BarClustered;
-        OfficeDrawing drawing = Render(kind, new OfficeChartLayout(showLegend: false).WithCategoryPointsOnTickMarks(true),
+        OfficeDrawing drawing = Render(kind, new OfficeChartLayout() {
+            ShowLegend = false,
+            CategoryPointsOnTickMarks = true
+        },
             Series(new double[] { 10, 20, 30, 40, 50 }));
 
         OfficeDrawingShape[] bars = SeriesFill(drawing).ToArray();
@@ -498,8 +640,14 @@ public sealed class DrawingChartPlotSemanticsTests {
 
     [Fact]
     public void StackedAndScatterLabelsBeyondAnExplicitMaximumAreHidden() {
-        OfficeChartLayout stackedLayout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true,
-            verticalAxisMinimum: 0D, verticalAxisMaximum: 30D).WithDataLabelsOverMaximum(false);
+        OfficeChartLayout stackedLayout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            VerticalAxisMinimum = 0D,
+            VerticalAxisMaximum = 30D,
+            ShowDataLabelsOverMaximum = false
+        };
         OfficeDrawing stacked = Render(OfficeChartType.ColumnStacked, stackedLayout,
             new OfficeSeries("Low", new double[] { 11, 12, 13, 14, 15 }), new OfficeSeries("High", new double[] { 21, 22, 3, 4, 5 }));
         // 13 + 3 and the other short stacks stay below 30; 11 + 21 and 12 + 22 go beyond it.
@@ -507,20 +655,33 @@ public sealed class DrawingChartPlotSemanticsTests {
         Assert.Contains(Texts(stacked), text => text.Text == "3");
         Assert.Contains(Texts(stacked), text => text.Text == "11");
 
-        OfficeChartLayout scatterLayout = new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true,
-            horizontalAxisMinimum: 0D, horizontalAxisMaximum: 3D).WithDataLabelsOverMaximum(false);
+        OfficeChartLayout scatterLayout = new OfficeChartLayout() {
+            ShowLegend = false,
+            ShowDataLabels = true,
+            ShowDataLabelValues = true,
+            HorizontalAxisMinimum = 0D,
+            HorizontalAxisMaximum = 3D,
+            ShowDataLabelsOverMaximum = false
+        };
         OfficeDrawing scatter = Render(OfficeChartType.Scatter, scatterLayout,
-            new OfficeSeries("Points", new double[] { 7.3, 8.3, 9.3, 6.3, 5.3 }, new double[] { 1, 2, 3, 4, 5 }));
+            new OfficeSeries("Points", new double[] { 7.3, 8.3, 9.3, 6.3, 5.3 }) { XValues = new double[] { 1, 2, 3, 4, 5 } });
         Assert.Contains(Texts(scatter), text => text.Text == "9.3");
         Assert.DoesNotContain(Texts(scatter), text => text.Text is "6.3" or "5.3");
     }
 
     private static OfficeSeries Series(double[] values, bool numericX = false) =>
-        new OfficeSeries("Sales", values, numericX ? values.Select((_, index) => index + 1D) : null, Ink, null, showMarkers: false);
+        new OfficeSeries("Sales", values) {
+            XValues = numericX ? values.Select((_, index) => index + 1D).ToArray() : null,
+            Color = Ink,
+            ShowMarkers = false
+        };
 
     private static OfficeDrawing Render(OfficeChartType kind, OfficeChartLayout layout, params OfficeSeries[] series) =>
-        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("", null, kind, new OfficeChartData(Categories, series),
-            global::OfficeIMO.OfficeLength.Points(480), global::OfficeIMO.OfficeLength.Points(300), layout: layout));
+        OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(Categories, series)) {
+            Width = global::OfficeIMO.OfficeLength.Points(480),
+            Height = global::OfficeIMO.OfficeLength.Points(300),
+            Layout = layout
+        });
 
     private static IEnumerable<OfficeDrawingShape> SeriesInk(OfficeDrawing drawing) =>
         Shapes(drawing).Where(shape => shape.Shape.StrokeColor == Ink && shape.Shape.FillColor == null);

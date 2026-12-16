@@ -20,7 +20,7 @@ public static partial class ExcelPdfConverterExtensions {
             foreach (PositionedWorksheetGrid grid in grids) placed.Add(grid.Plan.SheetName, grids);
             options.Report.Add(new PdfCore.PdfConversionWarning("OfficeIMO.Excel.Pdf", "worksheet-positioned-canvas", group.Name,
                 "The source grids share one PDF page with their supplied dimensions and relative positions.",
-                severity: PdfCore.PdfConversionWarningSeverity.Information, lossKind: OfficeConversionLossKind.None));
+                severity: OfficeDiagnosticSeverity.Information, lossKind: OfficeConversionLossKind.None));
         }
         return placed;
     }

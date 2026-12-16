@@ -80,7 +80,7 @@ public sealed class ExcelAllSeverityBatch14SecurityTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-custom-property-" + Guid.NewGuid().ToString("N") + ".xlsx");
         try {
             using (ExcelDocument document = ExcelDocument.Create(path)) {
-                document.SetCustomDocumentProperty("Valid", "retained");
+                document.CustomProperties.Set("Valid", new OfficeCustomProperty("retained"));
                 document.AddSheet("Data").Cell(1, 1).Value("body");
                 document.Save();
             }

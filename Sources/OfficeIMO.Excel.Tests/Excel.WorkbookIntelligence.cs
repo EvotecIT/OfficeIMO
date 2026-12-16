@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelWorkbookDiagnosticReport doctor = left.RunWorkbookDoctor(new ExcelWorkbookDoctorOptions { CheckStructure = true });
                 Assert.False(doctor.HasErrors);
-                Assert.DoesNotContain(doctor.Issues, issue => issue.Severity == ExcelFindingSeverity.Error);
+                Assert.DoesNotContain(doctor.Issues, issue => issue.Severity == OfficeDiagnosticSeverity.Error);
 
                 ExcelWorkbookDiffReport diff = left.CompareWorkbook(right);
                 Assert.False(diff.AreEqual);

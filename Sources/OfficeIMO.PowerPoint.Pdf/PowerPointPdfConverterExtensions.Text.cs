@@ -6,13 +6,13 @@ namespace OfficeIMO.PowerPoint.Pdf;
 
 public static partial class PowerPointPdfConverterExtensions {
     private static void RenderTextBox(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointTextBox textBox, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         OfficeDrawing drawing = PptCore.PowerPointSlideImageRenderer.CreateTextBoxDrawing(
             textBox, width, height, diagnostics, options.NativeTextMeasure!, options.NativeTextDefaultFontFamily, options.CancellationToken);
         bool renderedGeometry = options.Includes(PowerPointPdfContent.AutoShapes) && RenderTextBoxGeometry(
             canvas, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
         if (!renderedGeometry) RenderTextBoxFrame(canvas, textBox, x, y, drawing.Width, drawing.Height, slideNumber, options);
-        foreach (OfficeImageExportDiagnostic diagnostic in diagnostics) {
+        foreach (OfficeDiagnostic diagnostic in diagnostics) {
             string code = diagnostic.Code switch {
                 "powerpoint-text-overflow" => "text-box-overflow",
                 "powerpoint-text-padding" => "text-box-padding",

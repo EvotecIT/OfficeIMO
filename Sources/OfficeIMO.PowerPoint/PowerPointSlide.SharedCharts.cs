@@ -29,9 +29,22 @@ namespace OfficeIMO.PowerPoint {
                     AuthoringTheme),
                 nativeLeft, nativeTop, nativeWidth, nativeHeight);
             if (options?.Title != null) chart.SetTitle(options.Title);
-            ApplyChartAccessibility(chart, data, chartKind, placement?.Accessibility);
+            if (placement?.Accessibility != null) ApplyChartAccessibility(chart, data, chartKind, placement.Accessibility);
+            else ApplySharedChartAccessibility(chart, data, chartKind, options);
             if (automatic) AttachAuthoringContent(chart);
             return chart;
+        }
+
+        private static void ApplySharedChartAccessibility(PowerPointChart chart, OfficeChartData data,
+            OfficeChartType chartKind, OfficeChartOptions? options) {
+            if (options == null) return;
+            if (options.Decorative) {
+                chart.Decorative = true;
+                return;
+            }
+            string? alternativeText = OfficeChartAccessibility.ResolveAltText(options, chartKind, data);
+            if (alternativeText != null) chart.AltText = alternativeText;
+            if (!string.IsNullOrWhiteSpace(options.AltTextTitle)) chart.Title = options.AltTextTitle;
         }
 
         private static void ApplyChartAccessibility(PowerPointChart chart, OfficeChartData data,

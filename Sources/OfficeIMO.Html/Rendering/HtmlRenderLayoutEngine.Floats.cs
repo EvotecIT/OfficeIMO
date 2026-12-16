@@ -79,7 +79,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.FloatValueUnsupported,
             "A float or clear property value used the normal-flow fallback.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element),
             string.Join(";", details));
     }
@@ -565,7 +565,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 Math.Max(0.01D, lineHeight),
                 run.Style.Font,
                 run.Style.Color,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 lineHeight,
                 paintOrder,
                 run.LinkUri,

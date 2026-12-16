@@ -131,7 +131,7 @@ public static partial class PdfPowerPointConverterExtensions {
                     "pdf-artifact-text-omitted",
                     "PDF page " + page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     "Text marked as a PDF artifact (running headers, footers or page numbers) was not imported. Set ReadOptions.IncludeArtifactText to keep it.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission,
                     details: new Dictionary<string, string> {
                         ["pageNumber"] = page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -422,7 +422,7 @@ public static partial class PdfPowerPointConverterExtensions {
                     "pdf-invisible-image-placement-suppressed",
                     source,
                     "A fully transparent PDF image placement was suppressed instead of exposing its raw image pixels.",
-                    PdfCore.PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     OfficeConversionLossKind.None,
                     details: details));
                 return;
@@ -432,7 +432,7 @@ public static partial class PdfPowerPointConverterExtensions {
                     "pdf-non-visible-image-placement-suppressed",
                     source,
                     "A PDF image placement with no visible page intersection was suppressed instead of exposing its raw image pixels.",
-                    PdfCore.PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     OfficeConversionLossKind.None,
                     details: details));
                 return;
@@ -442,7 +442,7 @@ public static partial class PdfPowerPointConverterExtensions {
                     "pdf-unplaced-image-resource-not-embedded",
                     source,
                     "An extracted image resource without a visible page placement was not embedded as raw pixels.",
-                    PdfCore.PdfConversionWarningSeverity.Information,
+                    OfficeDiagnosticSeverity.Information,
                     OfficeConversionLossKind.None,
                     details: details));
                 return;
@@ -487,8 +487,8 @@ public static partial class PdfPowerPointConverterExtensions {
                     ? "PDF image opacity was below PowerPoint picture-transparency precision, so the image was made fully transparent."
                     : "PDF image opacity was mapped to native PowerPoint picture transparency.",
                 opacityIsOmitted
-                    ? PdfCore.PdfConversionWarningSeverity.Warning
-                    : PdfCore.PdfConversionWarningSeverity.Information,
+                    ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Information,
                 opacityIsOmitted ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.None,
                 details: details));
         }
@@ -498,7 +498,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 "pdf-image-blend-mode-approximated",
                 source,
                 "PowerPoint does not reproduce the PDF image blend mode; the safely visible image pixels were embedded with normal compositing.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Approximation,
                 details: details));
         }
@@ -515,7 +515,7 @@ public static partial class PdfPowerPointConverterExtensions {
             code,
             "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
             message,
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission,
             details: details));
     }
@@ -940,7 +940,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 "pdf-editable-object-limit-reached",
                 source,
                 "The per-page editable object limit was reached; remaining objects were omitted.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission,
                 details: new Dictionary<string, string> {
                     ["pageNumber"] = pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -962,7 +962,7 @@ public static partial class PdfPowerPointConverterExtensions {
             count.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " " + construct.ToLowerInvariant() +
                 " could not be reconstructed safely as editable PowerPoint objects.",
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission,
             details: new Dictionary<string, string> {
                 ["pageNumber"] = pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -986,8 +986,8 @@ public static partial class PdfPowerPointConverterExtensions {
                 "PDF page " + pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 diagnostic.Message,
                 diagnostic.SupportLevel == PdfCore.PdfRenderSupportLevel.Unsupported
-                    ? PdfCore.PdfConversionWarningSeverity.Warning
-                    : PdfCore.PdfConversionWarningSeverity.Information,
+                    ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Information,
                 diagnostic.LossKind,
                 details: new Dictionary<string, string> {
                     ["pageNumber"] = pageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -1008,7 +1008,7 @@ public static partial class PdfPowerPointConverterExtensions {
             "pdf-editable-content-reconstructed",
             "Document",
             "Text blocks, detected tables, safe vector primitives, and supported images were reconstructed as separate PowerPoint objects. Original grouping, charts, and authoring intent cannot be recovered reliably from arbitrary PDFs.",
-            PdfCore.PdfConversionWarningSeverity.Information,
+            OfficeDiagnosticSeverity.Information,
             OfficeConversionLossKind.Approximation,
             details: new Dictionary<string, string> {
                 ["construct"] = "Editable content",
@@ -1043,7 +1043,7 @@ public static partial class PdfPowerPointConverterExtensions {
             code,
             "Document",
             "PDF " + description + " are not reconstructed in editable-content mode.",
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission,
             details: new Dictionary<string, string> {
                 ["construct"] = construct,

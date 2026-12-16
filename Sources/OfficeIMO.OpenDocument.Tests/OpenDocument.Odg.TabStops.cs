@@ -16,7 +16,7 @@ public sealed class OpenDocumentOdgTabStopTests {
         Assert.Equal(",", Assert.Single(paragraphs[3].TabStops!.Stops).Character);
         Assert.Equal("\t\tA\tB\n\tNext", string.Concat(paragraphs[5].Runs.Select(r => r.Text)));
         Assert.Equal(36, paragraphs[5].TabStops!.DefaultInterval, 2);
-        Assert.Contains(paragraphs[6].Runs, r => r.Text == ",45" && r.Bold && Math.Abs(r.FontSize - 20) < .01);
+        Assert.Contains(paragraphs[6].Runs, r => r.Text == ",45" && r.Bold && Math.Abs(r.FontSize.ToPoints() - 20) < .01);
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":tab-stops", StringComparison.Ordinal) || m.Feature.EndsWith(":tab-leaders", StringComparison.Ordinal));
         using var stream = new MemoryStream(); document.Save(stream); stream.Position = 0;
         var reopened = OdgDocument.Load(stream);

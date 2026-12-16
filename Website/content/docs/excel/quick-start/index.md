@@ -50,7 +50,7 @@ sheet.Range("C2:C4").NumberFormat("#,##0");
 for (int column = 1; column <= 3; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(24));
 
 // The chart reads the Customer and Total columns of the table.
-sheet.AddChart(OfficeChartType.Column, ExcelChartDataRange.From([new ExcelChartSeriesRange("Total", "A2:A4", "C2:C4")]), new ExcelChartOptions {
+sheet.AddChart(OfficeChartType.ColumnClustered, ExcelChartDataRange.From([new ExcelChartSeriesRange("Total", "A2:A4", "C2:C4")]), new ExcelChartOptions {
     Title = "Revenue by customer", Row = 6, Column = 1,
     Width = OfficeLength.Pixels(575), Height = OfficeLength.Pixels(300)
 });

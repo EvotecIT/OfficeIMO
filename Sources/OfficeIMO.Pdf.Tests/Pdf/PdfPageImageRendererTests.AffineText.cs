@@ -221,7 +221,7 @@ public partial class PdfPageImageRendererTests {
 
     private static void AssertAffineOutlineSvgRaster(string scenario, PdfReadPage page, OfficeDrawing expected) {
         OfficeImageExportResult svg = page.ToImage(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 0.75D });
-        Assert.True(OfficeSvgDrawingReader.TryRead(svg.Bytes, out OfficeDrawing? reopened, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(svg.Bytes, null, out OfficeDrawing? reopened, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(reopened!, 2D, OfficeColor.White);
         string? output = Environment.GetEnvironmentVariable("OFFICEIMO_PDF_VISUAL_REVIEW_OUTPUT");

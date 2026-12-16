@@ -74,7 +74,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="path">Path to an Open XML presentation.</param>
         /// <param name="options">
         ///     Input limits: <see cref="PowerPointLoadOptions.MaxInputBytes"/>,
-        ///     <see cref="DocumentLoadOptions.PackageSecurity"/> and
+        ///     <see cref="PowerPointLoadOptions.PackageSecurity"/> and
         ///     <see cref="OfficeOpenXmlPackageOptions.MaxCharactersInPart"/> apply as they do to a model load.
         ///     Passwords and binary PPT input are not supported.
         /// </param>

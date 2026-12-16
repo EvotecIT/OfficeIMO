@@ -5,12 +5,12 @@ namespace OfficeIMO.Tests;
 
 public partial class DrawingTests {
     [Theory]
-    [InlineData(OfficeImageExportDiagnosticSeverity.Info, OfficeConversionLossKind.Omission, OfficeDiagnosticSeverity.Information)]
-    [InlineData(OfficeImageExportDiagnosticSeverity.Warning, OfficeConversionLossKind.None, OfficeDiagnosticSeverity.Warning)]
-    [InlineData(OfficeImageExportDiagnosticSeverity.Error, OfficeConversionLossKind.Failure, OfficeDiagnosticSeverity.Error)]
-    [InlineData(OfficeImageExportDiagnosticSeverity.Error, OfficeConversionLossKind.None, OfficeDiagnosticSeverity.Error)]
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.Omission, OfficeDiagnosticSeverity.Information)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.None, OfficeDiagnosticSeverity.Warning)]
+    [InlineData(OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Failure, OfficeDiagnosticSeverity.Error)]
+    [InlineData(OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.None, OfficeDiagnosticSeverity.Error)]
     public void ImageConversionReport_PreservesIndependentSeverityAndLoss(
-        OfficeImageExportDiagnosticSeverity severity, OfficeConversionLossKind loss, OfficeDiagnosticSeverity expected) {
+        OfficeDiagnosticSeverity severity, OfficeConversionLossKind loss, OfficeDiagnosticSeverity expected) {
         var result = CreateImageConversionEvidence(severity, loss);
         var report = OfficeImageExportEvidence.CreateReport("Word", result);
         var finding = Assert.Single(report.Diagnostics);
@@ -28,7 +28,7 @@ public partial class DrawingTests {
         var source = new OfficeConversionReport("Source", "Drawing", diagnostics: new[] {
             new OfficeDiagnostic("source-finding", expected, "Source finding", "Source page 2", "SourceFormat", loss)
         });
-        var carried = OfficeImageExportEvidence.AttachSourceReport(result.WithDiagnostics(Array.Empty<OfficeImageExportDiagnostic>()), source);
+        var carried = OfficeImageExportEvidence.AttachSourceReport(result.WithDiagnostics(Array.Empty<OfficeDiagnostic>()), source);
         OfficeDiagnostic restored = Assert.Single(carried.CreateReport().Diagnostics);
         Assert.Equal(expected, restored.Severity); Assert.Equal(loss, restored.LossKind);
         Assert.Equal("SourceFormat", restored.Format); Assert.Equal("Source page 2", restored.Location);
@@ -36,7 +36,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void ImageAggregateReport_ExposesSourceEncodingAndCountThroughCommonContract() {
-        var image = CreateImageConversionEvidence(OfficeImageExportDiagnosticSeverity.Info, OfficeConversionLossKind.None);
+        var image = CreateImageConversionEvidence(OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None);
         OfficeConversionReport report = new OfficeImageExportReport(new[] {
             image.WithIdentity("first", "First source"), image.WithIdentity("second", "Second source")
         });
@@ -48,7 +48,7 @@ public partial class DrawingTests {
 
     [Fact]
     public void ImageConversionFailOnLoss_RejectsBeforeWritingCallerStream() {
-        var result = CreateImageConversionEvidence(OfficeImageExportDiagnosticSeverity.Info, OfficeConversionLossKind.Omission);
+        var result = CreateImageConversionEvidence(OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.Omission);
         var options = new OfficeImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         var operation = new OfficeImageExportOperation<OfficeImageExportOptions>(options, OfficeImageExportFormat.Png,
             OfficeFileConflictPolicy.Fail, (_, _) => result);
@@ -59,10 +59,10 @@ public partial class DrawingTests {
         Assert.True(destination.CanWrite);
     }
 
-    private static OfficeImageExportResult CreateImageConversionEvidence(OfficeImageExportDiagnosticSeverity severity, OfficeConversionLossKind loss) =>
+    private static OfficeImageExportResult CreateImageConversionEvidence(OfficeDiagnosticSeverity severity, OfficeConversionLossKind loss) =>
         new OfficeImageExportResult(OfficeImageExportFormat.Png, 1, 1,
             OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White)), diagnostics: new[] {
-                new OfficeImageExportDiagnostic(severity, OfficeDiagnosticCodes.ImageSourceDecodeOmitted,
+                OfficeImageExportDiagnostics.Create(severity, OfficeDiagnosticCodes.ImageSourceDecodeOmitted,
                     "Image finding", "Page 2", loss)
             });
 }

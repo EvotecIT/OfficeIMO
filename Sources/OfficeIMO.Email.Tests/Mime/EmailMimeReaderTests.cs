@@ -41,7 +41,7 @@ public sealed class EmailMimeReaderTests {
         EmailAttachment attachment = Assert.Single(result.Document.Attachments);
         Assert.Equal("cé.txt", attachment.FileName);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, attachment.Content);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed class EmailMimeReaderTests {
 
         Assert.True(result.HasErrors);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_BASE64_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_BOUNDARY_NOT_CLOSED");
         Assert.Single(result.Document.Attachments);
     }
@@ -122,7 +122,7 @@ public sealed class EmailMimeReaderTests {
         using EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(eml));
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_BASE64_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(new byte[] { (byte)'A' }, Assert.Single(result.Document.Attachments).Content);
     }
 
@@ -340,7 +340,7 @@ public sealed class EmailMimeReaderTests {
         Assert.Equal("test@example.com", Assert.Single(result.Document.Recipients).Address.Address);
         Assert.Contains(result.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_MIME_ADDRESS_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]
@@ -472,9 +472,9 @@ public sealed class EmailMimeReaderTests {
         EmailReadResult result = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(eml));
 
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_BASE64_INVALID" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_BOUNDARY_NOT_CLOSED" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         Assert.True(result.HasErrors);
     }
 
@@ -487,7 +487,7 @@ public sealed class EmailMimeReaderTests {
 
         Assert.True(result.HasErrors);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_BOUNDARY_NOT_FOUND" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -683,7 +683,7 @@ public sealed class EmailMimeReaderTests {
 
         Assert.Equal("Price: £", result.Document.Body.Text);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_CHARSET_GUESSED" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     [Fact]

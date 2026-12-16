@@ -40,7 +40,7 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on.</summary>
-    public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.WordLike;
+    public OfficeHtmlStyle Style { get; set; } = OfficeHtmlStyle.WordLike;
 
     /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
     public OfficeTheme? Theme { get; set; }
@@ -128,7 +128,7 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
         RejectCulture("RTF to HTML");
         if (Progress != null) throw new ArgumentException("RTF to HTML reports no progress, so Progress must stay null.", nameof(Progress));
         if (!Enum.IsDefined(typeof(RtfHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
-        if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
         if (ImageExportMode is not (OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded or OfficeImageExportMode.None))
             throw new ArgumentOutOfRangeException(nameof(ImageExportMode), ImageExportMode, "RTF to HTML writes images as Auto, Embedded or None.");
         if (MaxEmbeddedImageBytes < 0) throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedImageBytes));
@@ -143,7 +143,7 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
         return effective;
     }
 
-    internal void AddDiagnostic(string code, string message, string? source = null, Exception? exception = null, HtmlRtfConversionDiagnosticSeverity severity = HtmlRtfConversionDiagnosticSeverity.Warning, RtfConversionAction? action = null) {
+    internal void AddDiagnostic(string code, string message, string? source = null, Exception? exception = null, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning, RtfConversionAction? action = null) {
         string? detail = exception == null ? null : exception.GetType().Name + ": " + exception.Message;
         var diagnostic = new HtmlRtfConversionDiagnostic(code, message, severity, source, detail, action);
         Diagnostics.Add(diagnostic);

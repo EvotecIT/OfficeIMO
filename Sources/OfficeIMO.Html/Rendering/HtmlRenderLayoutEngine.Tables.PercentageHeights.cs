@@ -94,7 +94,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!_reportedTablePercentageHeights.Add(element)) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableValueUnsupported,
             "A table height used an allocation outside the qualified table-height subset.",
-            HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
+            OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element),
             "height=" + style.TablePercentageHeight + ";" + reason, OfficeConversionLossKind.Approximation);
     }
 }

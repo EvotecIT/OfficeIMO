@@ -13,9 +13,9 @@ namespace OfficeIMO.Visio {
             ArgumentNullException.ThrowIfNull(issues);
 
             Issues = issues.ToList().AsReadOnly();
-            InformationCount = Issues.Count(issue => issue.Severity == VisioDiagramQualityIssueSeverity.Information);
-            WarningCount = Issues.Count(issue => issue.Severity == VisioDiagramQualityIssueSeverity.Warning);
-            ErrorCount = Issues.Count(issue => issue.Severity == VisioDiagramQualityIssueSeverity.Error);
+            InformationCount = Issues.Count(issue => issue.Severity == OfficeDiagnosticSeverity.Information);
+            WarningCount = Issues.Count(issue => issue.Severity == OfficeDiagnosticSeverity.Warning);
+            ErrorCount = Issues.Count(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         /// <summary>
@@ -41,12 +41,12 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets whether the report has no warnings or errors.
         /// </summary>
-        public bool IsClean => !HasIssuesAtOrAbove(VisioDiagramQualityIssueSeverity.Warning);
+        public bool IsClean => !HasIssuesAtOrAbove(OfficeDiagnosticSeverity.Warning);
 
         /// <summary>
         /// Gets issues at or above the given severity.
         /// </summary>
-        public IReadOnlyList<VisioDiagramQualityIssue> GetIssuesAtOrAbove(VisioDiagramQualityIssueSeverity minimumSeverity) {
+        public IReadOnlyList<VisioDiagramQualityIssue> GetIssuesAtOrAbove(OfficeDiagnosticSeverity minimumSeverity) {
             return Issues
                 .Where(issue => issue.Severity >= minimumSeverity)
                 .ToList()
@@ -56,14 +56,14 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets whether the report has issues at or above the given severity.
         /// </summary>
-        public bool HasIssuesAtOrAbove(VisioDiagramQualityIssueSeverity minimumSeverity) {
+        public bool HasIssuesAtOrAbove(OfficeDiagnosticSeverity minimumSeverity) {
             return Issues.Any(issue => issue.Severity >= minimumSeverity);
         }
 
         /// <summary>
         /// Throws when this report contains issues at or above the given severity.
         /// </summary>
-        public void EnsureClean(VisioDiagramQualityIssueSeverity minimumSeverity = VisioDiagramQualityIssueSeverity.Warning) {
+        public void EnsureClean(OfficeDiagnosticSeverity minimumSeverity = OfficeDiagnosticSeverity.Warning) {
             IReadOnlyList<VisioDiagramQualityIssue> blockingIssues = GetIssuesAtOrAbove(minimumSeverity);
             if (blockingIssues.Count > 0) {
                 throw new VisioDiagramQualityException(blockingIssues, minimumSeverity);

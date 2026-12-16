@@ -6,10 +6,12 @@ namespace OfficeIMO.Tests;
 public sealed class DrawingChartNiceAxisTests {
     private static OfficeDrawing RenderColumns(OfficeChartType kind, OfficeChartLayout? layout, params double[][] series) {
         string[] categories = Enumerable.Range(1, series[0].Length).Select(i => "C" + i).ToArray();
-        return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(
-            "Axis", null, kind,
-            new OfficeChartData(categories, series.Select((values, index) => new OfficeSeries("S" + index, values)).ToArray()),
-            width: OfficeLength.Points(360D), height: OfficeLength.Points(240D), layout: layout ?? new OfficeChartLayout(showLegend: false)));
+        return OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, new OfficeChartData(categories, series.Select((values, index) => new OfficeSeries("S" + index, values)).ToArray())) {
+            Name = "Axis",
+            Width = OfficeLength.Points(360D),
+            Height = OfficeLength.Points(240D),
+            Layout = layout ?? new OfficeChartLayout() { ShowLegend = false }
+        });
     }
 
     private static List<string> Texts(OfficeDrawing drawing) => drawing.Elements.OfType<OfficeDrawingText>().Select(text => text.Text).ToList();
@@ -61,7 +63,12 @@ public sealed class DrawingChartNiceAxisTests {
     [Fact]
     public void ExplicitBoundsAndUnitsAreKept() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(showLegend: false, verticalAxisMinimum: 0D, verticalAxisMaximum: 90D, verticalAxisMajorUnit: 30D),
+            new OfficeChartLayout() {
+                ShowLegend = false,
+                VerticalAxisMinimum = 0D,
+                VerticalAxisMaximum = 90D,
+                VerticalAxisMajorUnit = 30D
+            },
             new[] { 10D, 81D });
         List<string> texts = Texts(drawing);
         foreach (string tick in new[] { "0", "30", "60", "90" }) Assert.Contains(tick, texts);
@@ -71,7 +78,7 @@ public sealed class DrawingChartNiceAxisTests {
     [Fact]
     public void ExplicitMaximumWithAutomaticUnitUsesRoundTicks() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(showLegend: false, verticalAxisMaximum: 92.5D), new[] { 10D, 81D });
+            new OfficeChartLayout() { ShowLegend = false, VerticalAxisMaximum = 92.5D }, new[] { 10D, 81D });
         List<string> texts = Texts(drawing);
         Assert.Contains("80", texts);
         Assert.DoesNotContain("69.375", texts);
@@ -87,7 +94,11 @@ public sealed class DrawingChartNiceAxisTests {
     [Fact]
     public void VerticalAxisTitleIsRotatedBesideTheTickLabels() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(showLegend: false, valueAxisTitle: "Revenue", verticalAxisDisplayUnitLabel: "Thousands USD"),
+            new OfficeChartLayout() {
+                ShowLegend = false,
+                ValueAxisTitle = "Revenue",
+                VerticalAxisDisplayUnitLabel = "Thousands USD"
+            },
             new[] { 10D, 35D });
         OfficeDrawingText title = drawing.Elements.OfType<OfficeDrawingText>().Single(text => text.Text == "Revenue");
         Assert.Equal(-90D, title.RotationDegrees);
@@ -107,18 +118,22 @@ public sealed class DrawingChartNiceAxisTests {
 
     [Fact]
     public void LinearTrendlineIsDrawnWithEquationAndRSquared() {
-        var series = new OfficeSeries("Sales", new[] { 3D, 5D, 7D, 9D })
-            .WithTrendline(new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true));
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot("Trend", null, OfficeChartType.ColumnClustered,
-            new OfficeChartData(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] { series }), OfficeLength.Points(360D), OfficeLength.Points(240D),
-            layout: new OfficeChartLayout(showLegend: false)));
+        var series = new OfficeSeries("Sales", new[] { 3D, 5D, 7D, 9D }) {
+            Trendline = new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayEquation: true, displayRSquared: true)
+        };
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Q1", "Q2", "Q3", "Q4" }, new[] { series })) {
+            Name = "Trend",
+            Width = OfficeLength.Points(360D),
+            Height = OfficeLength.Points(240D),
+            Layout = new OfficeChartLayout() { ShowLegend = false }
+        });
         Assert.Contains(Texts(drawing), text => text == "y = 2x + 1   R\u00B2 = 1");
     }
 
     [Fact]
     public void TopLegendStartsAtTheLeftWithPackedEntries() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Top), new[] { 1D, 2D }, new[] { 2D, 3D }, new[] { 3D, 1D });
+            new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Top }, new[] { 1D, 2D }, new[] { 2D, 3D }, new[] { 3D, 1D });
         OfficeDrawingText[] entries = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text is "S0" or "S1" or "S2")
             .OrderBy(text => text.X).ToArray();
         Assert.Equal(3, entries.Length);
@@ -129,7 +144,7 @@ public sealed class DrawingChartNiceAxisTests {
     [Fact]
     public void LineSeriesLegendUsesAStrokeSwatch() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.Line,
-            new OfficeChartLayout(legendPosition: OfficeChartLegendPosition.Top), new[] { 1D, 2D }, new[] { 2D, 3D });
+            new OfficeChartLayout() { LegendPosition = OfficeChartLegendPosition.Top }, new[] { 1D, 2D }, new[] { 2D, 3D });
         OfficeDrawingText entry = drawing.Elements.OfType<OfficeDrawingText>().First(text => text.Text == "S0");
         Assert.Contains(drawing.Shapes, shape => shape.Shape.Kind == OfficeShapeKind.Line && shape.Shape.Height == 0D &&
             shape.X < entry.X && shape.X > entry.X - 20D && Math.Abs(shape.Y - (entry.Y + entry.Height / 2D)) < 6D);
@@ -138,7 +153,12 @@ public sealed class DrawingChartNiceAxisTests {
     [Fact]
     public void NeighbouringDataLabelsDoNotOverlap() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.ColumnClustered,
-            new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true, dataLabelPosition: OfficeChartDataLabelPosition.OutsideEnd),
+            new OfficeChartLayout() {
+                ShowLegend = false,
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelPosition = OfficeChartDataLabelPosition.OutsideEnd
+            },
             new[] { 10D, 20D }, new[] { 12D, 21D }, new[] { 11D, 20.5D });
         var labels = drawing.Elements.OfType<OfficeDrawingText>()
             .Where(text => text.X > 30D && text.Text is "10" or "12" or "11" or "20" or "21" or "20.5").ToList();
@@ -157,7 +177,7 @@ public sealed class DrawingChartNiceAxisTests {
     [Fact]
     public void AreaLabelsAreDrawnAboveEveryAreaFill() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.Area,
-            new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true), new[] { 100D, 1D, 18D }, new[] { 13D, 20D, 230D });
+            new OfficeChartLayout() { ShowLegend = false, ShowDataLabels = true, ShowDataLabelValues = true }, new[] { 100D, 1D, 18D }, new[] { 13D, 20D, 230D });
         List<object> elements = drawing.Elements.Cast<object>().ToList();
         int lastFill = elements.FindLastIndex(element => element is OfficeDrawingShape shape && shape.Shape.FillColor.HasValue &&
             shape.Shape.Kind == OfficeShapeKind.Polygon);
@@ -168,7 +188,12 @@ public sealed class DrawingChartNiceAxisTests {
     [Fact]
     public void CoincidentDataLabelsAreMovedApart() {
         OfficeDrawing drawing = RenderColumns(OfficeChartType.Line,
-            new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelValues: true, dataLabelPosition: OfficeChartDataLabelPosition.Top),
+            new OfficeChartLayout() {
+                ShowLegend = false,
+                ShowDataLabels = true,
+                ShowDataLabelValues = true,
+                DataLabelPosition = OfficeChartDataLabelPosition.Top
+            },
             new[] { 12D, 18D }, new[] { 12D, 18D });
         OfficeDrawingText[] twelves = drawing.Elements.OfType<OfficeDrawingText>().Where(text => text.Text == "12" && text.X > 30D).ToArray();
         Assert.Equal(2, twelves.Length);

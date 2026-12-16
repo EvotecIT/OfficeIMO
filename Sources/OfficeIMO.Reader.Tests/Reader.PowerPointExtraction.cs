@@ -197,7 +197,7 @@ public sealed class ReaderPowerPointExtractionTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");
         using var imageStream = new MemoryStream(png, writable: false);
-        hidden.AddImage(imageStream, OfficeIMO.Drawing.OfficeImageFormat.Png);
+        hidden.AddImage(imageStream, OfficeIMO.OfficeImageFormat.Png);
         PowerPointSlide last = presentation.AddSlide();
         last.AddTextBox("Last public slide");
         var formatOptions = new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeNotes = false, IncludeHiddenShapes = false };

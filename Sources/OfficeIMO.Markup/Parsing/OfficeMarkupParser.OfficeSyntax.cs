@@ -24,10 +24,10 @@ public static partial class OfficeMarkupParser {
         return frontMatter;
     }
 
-    private static OfficeMarkupDiagnosticSeverity ToMarkupSeverity(OfficeDiagnosticSeverity severity) => severity switch {
-        OfficeDiagnosticSeverity.Error => OfficeMarkupDiagnosticSeverity.Error,
-        OfficeDiagnosticSeverity.Warning => OfficeMarkupDiagnosticSeverity.Warning,
-        _ => OfficeMarkupDiagnosticSeverity.Info
+    private static OfficeDiagnosticSeverity ToMarkupSeverity(OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+        OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+        _ => OfficeDiagnosticSeverity.Information
     };
 
     /// <summary>
@@ -520,7 +520,7 @@ public static partial class OfficeMarkupParser {
             default:
                 block = new OfficeMarkupExtensionBlock(command, attributes, body);
                 diagnostics.Add(new OfficeMarkupDiagnostic(
-                    OfficeMarkupDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     $"OfficeIMO markup directive '{command}' was preserved as an extension node.",
                     block));
                 break;

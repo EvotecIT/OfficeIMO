@@ -15,7 +15,7 @@ internal static class BibliographyRichTextInspector {
         void InspectValue(string value, string field) {
             bool semantic = source == BibliographyFormat.CslJson ? HasCslMarkup(value, token) : HasBibMarkup(value, token);
             if (!semantic || source != BibliographyFormat.CslJson && (target == BibliographyFormat.BibTex || target == BibliographyFormat.BibLatex)) return;
-            report.Add("BIBCONV252", BibliographyDiagnosticSeverity.Warning,
+            report.Add("BIBCONV252", OfficeDiagnosticSeverity.Warning,
                 $"Rich text or case-protection syntax in '{field}' is retained literally in {target}; its source formatting semantics cannot be reopened exactly.",
                 BibliographyConversionAction.Approximated, item, field);
         }

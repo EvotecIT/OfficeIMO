@@ -57,9 +57,9 @@ internal static class PdfInfoDictionaryBuilder {
         AppendInfoString(sb, "Keywords", metadata.Keywords, cancellationToken);
         sb.Append("/Producer (OfficeIMO.Pdf) ");
         AppendInfoString(sb, "CreationDate", metadata.CreationDateRaw ??
-            (metadata.CreationDate.HasValue ? PdfDateCodec.Format(metadata.CreationDate.Value) : null), cancellationToken);
+            (metadata.Created.HasValue ? PdfDateCodec.Format(metadata.Created.Value) : null), cancellationToken);
         AppendInfoString(sb, "ModDate", metadata.ModificationDateRaw ??
-            (metadata.ModificationDate.HasValue ? PdfDateCodec.Format(metadata.ModificationDate.Value) : null), cancellationToken);
+            (metadata.Modified.HasValue ? PdfDateCodec.Format(metadata.Modified.Value) : null), cancellationToken);
         AppendInfoString(sb, "GTS_PDFXVersion", metadata.PdfXVersion, cancellationToken);
         AppendInfoString(sb, "GTS_PDFXConformance", metadata.PdfXConformance, cancellationToken);
         AppendTrappingStatus(sb, metadata.TrappingStatus);
@@ -77,9 +77,9 @@ internal static class PdfInfoDictionaryBuilder {
         AddInfoString(dictionary, "Keywords", metadata.Keywords);
         dictionary.Items["Producer"] = new PdfStringObj("OfficeIMO.Pdf");
         AddInfoString(dictionary, "CreationDate", metadata.CreationDateRaw ??
-            (metadata.CreationDate.HasValue ? PdfDateCodec.Format(metadata.CreationDate.Value) : null));
+            (metadata.Created.HasValue ? PdfDateCodec.Format(metadata.Created.Value) : null));
         AddInfoString(dictionary, "ModDate", metadata.ModificationDateRaw ??
-            (metadata.ModificationDate.HasValue ? PdfDateCodec.Format(metadata.ModificationDate.Value) : null));
+            (metadata.Modified.HasValue ? PdfDateCodec.Format(metadata.Modified.Value) : null));
         AddInfoString(dictionary, "GTS_PDFXVersion", metadata.PdfXVersion);
         AddInfoString(dictionary, "GTS_PDFXConformance", metadata.PdfXConformance);
         if (metadata.TrappingStatus.HasValue) {

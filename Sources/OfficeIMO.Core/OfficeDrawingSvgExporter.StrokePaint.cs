@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     private static bool UsesSharedMarkerField(OfficeShape shape) {
         if (shape.Kind is not (OfficeShapeKind.Line or OfficeShapeKind.Path)
             || (shape.StrokeStartMarker == null && shape.StrokeEndMarker == null)) return false;

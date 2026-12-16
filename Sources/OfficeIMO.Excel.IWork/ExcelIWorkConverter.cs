@@ -30,13 +30,13 @@ public static partial class ExcelIWorkConverter {
         IReadOnlyList<IWorkDiagnostic> destinationDiagnostics = !hasEditableContent
                 || destinationLimitation == null
             ? Array.Empty<IWorkDiagnostic>()
-            : new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            : new[] { new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_NUMBERS_EXCEL_DESTINATION_UNSUPPORTED", destinationLimitation) };
         if (editable
             && projection.Sheets.SelectMany(sheet => sheet.Tables)
             .Any(table => table.Cells.Any(cell => HasUnsupportedRichText(table, cell)))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_NUMBERS_EXCEL_RICH_TEXT_PARTIAL",
                     "Mixed formula-result styles, incomplete rich-text formatting, paragraph layout, list markers, mixed run links, highlights, character tracking, or transparent colors cannot be represented in XLSX; uniform formula-result fonts and alignment are retained as whole-cell formatting. Source paragraphs and runs remain available on the iWork projection.")
             }).ToArray();
@@ -46,7 +46,7 @@ public static partial class ExcelIWorkConverter {
         if (editable && projection.Sheets.SelectMany(sheet => sheet.Tables).SelectMany(TableParagraphStyles)
             .Any(HasUnsupportedTableTextStyle)) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_TABLE_TEXT_STYLE_PARTIAL",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_TABLE_TEXT_STYLE_PARTIAL",
                     "XLSX retains supported table fonts and horizontal alignment; paragraph indents, spacing, pagination, highlights, character tracking and color transparency remain on the iWork projection.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission)
             }).ToArray();
@@ -59,7 +59,7 @@ public static partial class ExcelIWorkConverter {
             : 0;
         if (approximatedErrorCount > 0) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_ERROR_VALUE_APPROXIMATED",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_ERROR_VALUE_APPROXIMATED",
                     approximatedErrorCount + " source error value(s) have no known native XLSX error mapping. Their visible source error text and complete formula expressions were retained; this does not preserve native error-value semantics.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
@@ -67,7 +67,7 @@ public static partial class ExcelIWorkConverter {
         if (editable && projection.Sheets.SelectMany(sheet => sheet.Tables).SelectMany(table => table.Cells)
             .Any(cell => cell.NumberFormat is { DecimalPlaces: null, Kind: not (IWorkNumberFormatKind.Fraction or IWorkNumberFormatKind.Duration or IWorkNumberFormatKind.DateTime or IWorkNumberFormatKind.Text) })) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_AUTOMATIC_DECIMALS_APPROXIMATED",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_AUTOMATIC_DECIMALS_APPROXIMATED",
                     "Numbers automatic decimal formats use up to fifteen optional fractional places in XLSX; scientific formats apply them to the mantissa. Significant-digit selection, rounding and exponent presentation can differ; numeric values and formula caches are unchanged.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
@@ -80,7 +80,7 @@ public static partial class ExcelIWorkConverter {
         if (editable && source.LegacyXml != null && projection.Sheets.SelectMany(sheet => sheet.Tables)
             .Any(table => table.RowHeightPoints.Count > 0 || table.ColumnWidthPoints.Count > 0)) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_GRID_DISPLAY_APPROXIMATED",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_GRID_DISPLAY_APPROXIMATED",
                     "Recovered row heights and column widths are retained on the source projection. XLSX width units depend on font and display metrics, and native Excel quantizes dimensions; physical sizes can differ from source points.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
@@ -88,7 +88,7 @@ public static partial class ExcelIWorkConverter {
         if (editable && projection.Sheets.SelectMany(sheet => sheet.Tables)
             .Any(table => table.ResolveMergedBorders(cancellationToken).Any(merge => !merge.IsUniform))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_MERGED_TABLE_BORDERS_APPROXIMATED",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_MERGED_TABLE_BORDERS_APPROXIMATED",
                     "Merged XLSX cells use the first recovered segment of each outer edge; varying native perimeter segments remain on the source projection.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
@@ -96,7 +96,7 @@ public static partial class ExcelIWorkConverter {
         if (editable && projection.Sheets.SelectMany(sheet => sheet.Tables).SelectMany(table => TableBorderWidths(table, cancellationToken))
             .Any(width => width is not (0.5d or 1d or 2d or 3d))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_BORDER_WIDTH_APPROXIMATED",
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_BORDER_WIDTH_APPROXIMATED",
                     "Native border widths outside the portable 0.5, 1, 2 and 3 point profile use the nearest XLSX hair, thin, medium or thick style; colors and explicit invisible edges are retained.",
                     lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation)
             }).ToArray();
@@ -107,10 +107,10 @@ public static partial class ExcelIWorkConverter {
         }
         if (editable && settings.KeepPartialEditableContent &&
             (!projection.HasEditableContent || projection.Diagnostics.Any(diagnostic =>
-                diagnostic.Severity != IWorkDiagnosticSeverity.Information)
+                diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                 || destinationDiagnostics.Any(diagnostic => diagnostic.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission))) {
             destinationDiagnostics = destinationDiagnostics.Concat(new[] {
-                new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_PARTIAL_EDITABLE_RECONSTRUCTION",
                     "Recovered editable content was retained under the explicit partial-reconstruction policy; source and destination diagnostics describe incomplete details.")
             }).ToArray();
@@ -145,18 +145,18 @@ public static partial class ExcelIWorkConverter {
                     preview = source.PreferredRasterPreview;
                     if (preview == null) throw new NotSupportedException(formulaLimitation + " The source has no raster preview.");
                     settings.ValidateVisualPreview(preview);
-                    destinationDiagnostics = new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    destinationDiagnostics = new[] { new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_NUMBERS_EXCEL_DESTINATION_UNSUPPORTED", formulaLimitation) };
                     document.Dispose(); document = ExcelDocument.Create(); worksheetMappings.Clear(); editable = false;
                 } else {
                     if (omittedExpressions > 0) {
                         destinationDiagnostics = destinationDiagnostics.Concat(new[] { new IWorkDiagnostic(
-                            IWorkDiagnosticSeverity.Warning, "IWORK_NUMBERS_EXCEL_FORMULA_OMITTED",
+                            OfficeDiagnosticSeverity.Warning, "IWORK_NUMBERS_EXCEL_FORMULA_OMITTED",
                             omittedExpressions + " formula expression(s) could not be bound within XLSX limits. Supported cached values remain as constants.",
                             lossKind: global::OfficeIMO.OfficeConversionLossKind.Omission) }).ToArray();
                     }
                     if (boundedBodyFormulaCount > 0) {
-                        destinationDiagnostics = destinationDiagnostics.Concat(new[] { new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                        destinationDiagnostics = destinationDiagnostics.Concat(new[] { new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_NUMBERS_TABLE_BODY_RANGE_APPROXIMATED",
                             boundedBodyFormulaCount + " formula(s) use explicit ranges over the current Numbers table body, excluding header columns or header/footer rows. Native named-axis labels and automatic table expansion are not preserved.",
                             lossKind: global::OfficeIMO.OfficeConversionLossKind.Approximation) }).ToArray();
@@ -296,7 +296,7 @@ public static partial class ExcelIWorkConverter {
 
             destinationDiagnostics = destinationDiagnostics.Concat(worksheetMappings
                 .Where(mapping => mapping.WasRenamed)
-                .Select(mapping => new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                .Select(mapping => new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_NUMBERS_WORKSHEET_RENAMED",
                     $"Source sheet {mapping.SourceSheetIndex}, table {mapping.SourceTableIndex?.ToString() ?? "text"}: worksheet '{mapping.RequestedName}' was written as '{mapping.DestinationName}'.")))
                 .ToArray();

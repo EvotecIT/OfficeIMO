@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             ExcelSheet sheet,
             string range,
             ExcelImageExportOptions options,
-            IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics = null,
+            IReadOnlyList<OfficeDiagnostic>? initialDiagnostics = null,
             ExcelSourceImageBudget? sourceImageBudget = null,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -56,8 +56,8 @@ namespace OfficeIMO.Excel {
             }
 
             var diagnostics = initialDiagnostics == null
-                ? new List<OfficeImageExportDiagnostic>()
-                : new List<OfficeImageExportDiagnostic>(initialDiagnostics);
+                ? new List<OfficeDiagnostic>()
+                : new List<OfficeDiagnostic>(initialDiagnostics);
             Dictionary<int, ExcelRowInfo> rowDefinitions = sheet.GetRowDefinitions().ToDictionary(row => row.Index);
             bool defaultRowsHidden = sheet.DefaultRowsHidden;
             List<ExcelColumnInfo> columnDefinitions = sheet.GetColumnDefinitions().ToList();
@@ -459,7 +459,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelColumnInfo> columnDefinitions,
             IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var drawingObjects = new List<ExcelVisualDrawingObject>();
             if (!options.Includes(ExcelImageExportContent.DrawingObjects)) {
                 return drawingObjects;
@@ -473,7 +473,7 @@ namespace OfficeIMO.Excel {
 
                 if (!options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(drawing.Row, drawing.Column, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.DrawingShapeAnchorHidden,
                         "Worksheet drawing object is anchored to a hidden row or column and was omitted from the image export.",
                         GetDrawingDiagnosticSource(sheet, drawing)));
@@ -589,7 +589,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelColumnInfo> columnDefinitions,
             IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var images = new List<ExcelVisualImage>();
             if (!options.Includes(ExcelImageExportContent.Images)) {
                 return images;
@@ -599,7 +599,7 @@ namespace OfficeIMO.Excel {
                 bool absoluteAnchor = image.TryGetAbsoluteAnchorBounds(out OfficeLength absoluteX, out OfficeLength absoluteY, out OfficeLength absoluteWidth, out OfficeLength absoluteHeight);
                 if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(image.RowIndex, image.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ImageAnchorHidden,
                         "Worksheet image is anchored to a hidden row or column and was omitted from the image export.",
                         GetImageDiagnosticSource(sheet, image)));
@@ -635,7 +635,7 @@ namespace OfficeIMO.Excel {
                 string source = GetImageDiagnosticSource(sheet, image);
                 if (!image.TryReadBytes(sourceImageBudget.RemainingBytes, out byte[] bytes)) {
                     const string message = "Worksheet image was omitted because its bytes could not be read within the remaining aggregate source-image budget.";
-                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeImageExportDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.ImageBytesMissing, message, source));
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.ImageBytesMissing, message, source));
                     continue;
                 }
 
@@ -647,7 +647,7 @@ namespace OfficeIMO.Excel {
                     : OfficeImageFormat.Unknown;
                 if (detectedFormat == OfficeImageFormat.Unknown) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ImageFormatUnknown,
                         "Worksheet image bytes do not contain a recognized image header. Declared content type: '" + image.ContentType + "'. Export uses the caller codec when available and otherwise renders a visible fallback.",
                         source));
@@ -762,7 +762,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelColumnInfo> columnDefinitions,
             IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var charts = new List<ExcelVisualChart>();
             if (!options.Includes(ExcelImageExportContent.Charts)) {
                 return charts;
@@ -775,18 +775,18 @@ namespace OfficeIMO.Excel {
 
             foreach (ExcelChart chart in worksheetCharts) {
                 if (!chart.TryGetSnapshot(geometry, options.ChartRendering.Fidelity, out ExcelChartInfo chartSnapshot)) {
-                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeImageExportDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.ChartSnapshotUnavailable, "Worksheet chart data could not be converted to a renderable snapshot.", sheet.Name + "!" + chart.Name));
+                    diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(OfficeDiagnosticSeverity.Warning, ExcelImageExportDiagnosticCodes.ChartSnapshotUnavailable, "Worksheet chart data could not be converted to a renderable snapshot.", sheet.Name + "!" + chart.Name));
                     continue;
                 }
 
-                foreach (OfficeImageExportDiagnostic diagnostic in chartSnapshot.Diagnostics) {
+                foreach (OfficeDiagnostic diagnostic in chartSnapshot.Diagnostics) {
                     diagnostics.Add(diagnostic);
                 }
 
                 bool absoluteAnchor = chart.TryGetAbsoluteAnchorBounds(out int absoluteX, out int absoluteY, out int absoluteWidth, out int absoluteHeight);
                 if (!absoluteAnchor && !options.IncludesHidden(ExcelHiddenContent.RowsAndColumns) && IsHiddenAnchorInRange(chartSnapshot.RowIndex, chartSnapshot.ColumnIndex, firstRow, firstColumn, lastRow, lastColumn, rowDefinitions, defaultRowsHidden, columnDefinitions)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ChartAnchorHidden,
                         "Worksheet chart is anchored to a hidden row or column and was omitted from the image export.",
                         sheet.Name + "!" + chartSnapshot.Name));
@@ -894,7 +894,7 @@ namespace OfficeIMO.Excel {
             double snapshotWidth,
             double snapshotHeight,
             IReadOnlyList<ExcelVisualBounds> bodyObstacles,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var indicators = new Dictionary<string, ExcelVisualCommentIndicator>(StringComparer.OrdinalIgnoreCase);
             var bodies = new List<ExcelVisualCommentBody>();
             Dictionary<string, ExcelCommentInspectionInfo> comments = ExcelWorksheetCommentResolver.BuildLegacyCommentMap(ExcelPartRef.Worksheet(sheet));
@@ -921,7 +921,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     options.Includes(ExcelImageExportContent.CommentBodies)
                         ? ExcelImageExportDiagnosticCodes.CellCommentBodyApproximation
                         : ExcelImageExportDiagnosticCodes.CellCommentUnsupported,
@@ -960,7 +960,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     options.Includes(ExcelImageExportContent.CommentBodies)
                         ? ExcelImageExportDiagnosticCodes.ThreadedCommentBodyApproximation
                         : ExcelImageExportDiagnosticCodes.ThreadedCommentUnsupported,
@@ -1185,7 +1185,7 @@ namespace OfficeIMO.Excel {
             int lastColumn,
             IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var visuals = new List<ExcelVisualSparkline>();
             IReadOnlyList<ResolvedSparkline> resolvedSparklines = ResolveSparklines(
                 sheet,
@@ -1208,7 +1208,7 @@ namespace OfficeIMO.Excel {
                 string source = sheet.Name + "!" + sourceCell;
                 if (!IsSupportedSparklineKind(sparkline.Kind)) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.SparklineKindUnsupported,
                         "Worksheet sparkline kind '" + sparkline.Kind + "' is not rendered by the dependency-free image exporter yet.",
                         source));
@@ -1217,7 +1217,7 @@ namespace OfficeIMO.Excel {
 
                 if (!resolvedSparkline.HasResolvedRange) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         resolvedSparkline.ExternalRange ? ExcelImageExportDiagnosticCodes.SparklineExternalRangeUnsupported : ExcelImageExportDiagnosticCodes.SparklineRangeUnsupported,
                         resolvedSparkline.ExternalRange
                             ? "Worksheet sparkline references data on another sheet; cross-sheet sparkline image rendering is not supported yet."
@@ -1228,7 +1228,7 @@ namespace OfficeIMO.Excel {
 
                 if (resolvedSparkline.Values.Count == 0) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.SparklineDataMissing,
                         "Worksheet sparkline has no numeric values available for image rendering.",
                         source));
@@ -1236,7 +1236,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.SparklineRenderingApproximation,
                     "Worksheet sparkline is rendered as a dependency-free approximation; Excel-specific date axis, hidden-data, and empty-cell behavior may differ.",
                     source));
@@ -1488,7 +1488,7 @@ namespace OfficeIMO.Excel {
             int lastColumn,
             IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
             IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             string? sourceCell = drawing.CellReference;
             if (sourceCell != null
                 && !TryResolveVisibleExportCell(sourceCell, firstRow, firstColumn, lastRow, lastColumn, columnsByIndex, rowsByIndex, out sourceCell)) {
@@ -1502,7 +1502,7 @@ namespace OfficeIMO.Excel {
                 ? sheet.Name + "!" + drawing.Name
                 : sheet.Name + "!" + sourceCell;
             diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported,
                 "Worksheet drawing object '" + drawing.Name + "' (" + drawing.Kind + ") is " + reason + ".",
                 source));

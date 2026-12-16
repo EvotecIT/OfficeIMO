@@ -215,17 +215,17 @@ public sealed class ConverterTests {
         var notebook = new OneNoteNotebook { Name = "Incomplete notebook" };
         notebook.Diagnostics.Add(new OneNoteDiagnostic {
             Code = "ONENOTE_TOC_SECTION_MISSING",
-            Severity = OneNoteDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             Message = "A referenced section is missing."
         });
         notebook.Diagnostics.Add(new OneNoteDiagnostic {
             Code = "ONENOTE_TOC_STREAM_METADATA_ONLY",
-            Severity = OneNoteDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             Message = "Only hierarchy metadata was available."
         });
         notebook.Diagnostics.Add(new OneNoteDiagnostic {
             Code = "ONENOTE_FILE_TYPE",
-            Severity = OneNoteDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             Message = "A section could not be read.",
             LossKind = OfficeConversionLossKind.Omission
         });
@@ -332,7 +332,7 @@ public sealed class ConverterTests {
         PdfDocument loaded = PdfDocument.Load(new System.IO.MemoryStream(bytes));
         OfficeIMO.Pdf.PdfDocumentInfo info = loaded.Inspect();
 
-        Assert.DoesNotContain(result.Warnings, warning => warning.Severity == PdfConversionWarningSeverity.Error);
+        Assert.DoesNotContain(result.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(1, info.PageCount);
         Assert.InRange(info.Pages[0].Width, 215.9D, 216.1D);
         Assert.InRange(info.Pages[0].Height, 359.9D, 360.1D);

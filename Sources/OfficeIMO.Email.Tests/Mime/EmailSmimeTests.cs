@@ -15,7 +15,7 @@ public sealed class EmailSmimeTests {
             "Content-Type: text/plain; charset=utf-8\r\n" +
             "Content-Transfer-Encoding: 7bit\r\n\r\n" +
             "Hello from clear-signed S/MIME");
-        byte[] signature = CmsSignedDataSigner.SignDetached(signedEntity, certificate);
+        byte[] signature = OfficeSecurityProvider.Default.SignCmsDetached(signedEntity, certificate);
         byte[] message = CreateClearSignedMessage(signedEntity, signature);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(message);
 
@@ -46,7 +46,7 @@ public sealed class EmailSmimeTests {
     public void ClearSignedMessage_DetectsContentTampering() {
         using X509Certificate2 certificate = CreateCertificate("OfficeIMO S-MIME Signer");
         byte[] signedEntity = Encoding.ASCII.GetBytes("Content-Type: text/plain\r\n\r\nOriginal");
-        byte[] signature = CmsSignedDataSigner.SignDetached(signedEntity, certificate);
+        byte[] signature = OfficeSecurityProvider.Default.SignCmsDetached(signedEntity, certificate);
         byte[] tamperedEntity = Encoding.ASCII.GetBytes("Content-Type: text/plain\r\n\r\nTampered");
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(
             CreateClearSignedMessage(tamperedEntity, signature));
@@ -67,7 +67,7 @@ public sealed class EmailSmimeTests {
             "Content-Type: text/plain; charset=utf-8\r\n" +
             "Content-Transfer-Encoding: 7bit\r\n\r\n" +
             "Outlook canonical content\r\n");
-        byte[] signature = CmsSignedDataSigner.SignDetached(canonical, certificate);
+        byte[] signature = OfficeSecurityProvider.Default.SignCmsDetached(canonical, certificate);
         byte[] normalizedByTransport = Encoding.ASCII.GetBytes(
             Encoding.ASCII.GetString(CreateClearSignedMessage(canonical, signature))
                 .Replace("\r\n", "\n"));
@@ -93,7 +93,7 @@ public sealed class EmailSmimeTests {
             "Content-Type: text/plain; charset=utf-8\r\n" +
             "Content-Transfer-Encoding: 7bit\r\n\r\n" +
             "Bounded canonical content\r\n");
-        byte[] signature = CmsSignedDataSigner.SignDetached(canonical, certificate);
+        byte[] signature = OfficeSecurityProvider.Default.SignCmsDetached(canonical, certificate);
         byte[] normalizedEntity = Encoding.ASCII.GetBytes(
             Encoding.ASCII.GetString(canonical).Replace("\r\n", "\n"));
         byte[] normalizedByTransport = Encoding.ASCII.GetBytes(
@@ -121,7 +121,7 @@ public sealed class EmailSmimeTests {
         byte[] signedEntity = Encoding.ASCII.GetBytes(
             "Content-Type: text/plain; charset=utf-8\r\n\r\n" +
             "Outlook retained clear-signed body");
-        byte[] signature = CmsSignedDataSigner.SignDetached(signedEntity, certificate);
+        byte[] signature = OfficeSecurityProvider.Default.SignCmsDetached(signedEntity, certificate);
         byte[] protectedEntity = CreateClearSignedMimeEntity(signedEntity, signature);
         var source = new EmailDocument {
             Format = format,
@@ -153,7 +153,7 @@ public sealed class EmailSmimeTests {
     public void OpaqueSignedMessage_VerifiesAndProjectsEncapsulatedMimeContent() {
         using X509Certificate2 certificate = CreateCertificate("OfficeIMO Opaque Signer");
         byte[] content = Encoding.ASCII.GetBytes("Content-Type: text/plain\r\n\r\nOpaque signed body");
-        byte[] cms = CmsSignedDataSigner.SignEncapsulated(content, certificate);
+        byte[] cms = OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "signed-data"));
 
         EmailSmimeVerificationResult result = EmailSmime.Verify(
@@ -173,7 +173,7 @@ public sealed class EmailSmimeTests {
             "OfficeIMO Code-Signing-Only Signer",
             "1.3.6.1.5.5.7.3.3");
         byte[] content = Encoding.ASCII.GetBytes("Content-Type: text/plain\r\n\r\nNot an email signer");
-        byte[] cms = CmsSignedDataSigner.SignEncapsulated(content, certificate);
+        byte[] cms = OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate);
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "signed-data"));
 
         EmailSmimeVerificationResult result = EmailSmime.Verify(
@@ -191,7 +191,7 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 recipient = CreateCertificate("OfficeIMO S-MIME Recipient");
         byte[] content = Encoding.ASCII.GetBytes(
             "Content-Type: text/plain; charset=utf-8\r\n\r\nConfidential message body");
-        byte[] cms = CmsEnvelopedDataService.Encrypt(content, new[] { recipient });
+        byte[] cms = OfficeSecurityProvider.Default.EncryptCms(content, new[] { recipient });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "enveloped-data"));
 
         EmailSmimeDecryptionResult result = EmailSmime.Decrypt(
@@ -214,9 +214,9 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 recipient = CreateCertificate("OfficeIMO nested S-MIME Recipient");
         byte[] content = Encoding.ASCII.GetBytes(
             "Content-Type: text/plain; charset=utf-8\r\n\r\nNested confidential body");
-        byte[] signedCms = CmsSignedDataSigner.SignEncapsulated(content, signer);
+        byte[] signedCms = OfficeSecurityProvider.Default.SignCmsEncapsulated(content, signer);
         byte[] signedMessage = CreateOpaqueMessage(signedCms, innerSmimeType);
-        byte[] envelope = CmsEnvelopedDataService.Encrypt(signedMessage, new[] { recipient });
+        byte[] envelope = OfficeSecurityProvider.Default.EncryptCms(signedMessage, new[] { recipient });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(
             CreateOpaqueMessage(envelope, "enveloped-data"));
 
@@ -243,9 +243,9 @@ public sealed class EmailSmimeTests {
         using X509Certificate2 recipient = CreateCertificate("OfficeIMO nested encrypted recipient");
         byte[] content = Encoding.ASCII.GetBytes(
             "Content-Type: text/plain; charset=utf-8\r\n\r\nDoubly confidential body");
-        byte[] innerEnvelope = CmsEnvelopedDataService.Encrypt(content, new[] { recipient });
+        byte[] innerEnvelope = OfficeSecurityProvider.Default.EncryptCms(content, new[] { recipient });
         byte[] innerMessage = CreateOpaqueMessage(innerEnvelope, "signed-data");
-        byte[] outerEnvelope = CmsEnvelopedDataService.Encrypt(innerMessage, new[] { recipient });
+        byte[] outerEnvelope = OfficeSecurityProvider.Default.EncryptCms(innerMessage, new[] { recipient });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(
             CreateOpaqueMessage(outerEnvelope, "enveloped-data"));
 
@@ -266,7 +266,7 @@ public sealed class EmailSmimeTests {
     public void EnvelopedMessage_ReportsWrongRecipientWithoutLosingThePayload() {
         using X509Certificate2 recipient = CreateCertificate("OfficeIMO S-MIME Recipient");
         using X509Certificate2 other = CreateCertificate("OfficeIMO Other Recipient");
-        byte[] cms = CmsEnvelopedDataService.Encrypt(
+        byte[] cms = OfficeSecurityProvider.Default.EncryptCms(
             Encoding.ASCII.GetBytes("Content-Type: text/plain\r\n\r\nSecret"),
             new[] { recipient });
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(CreateOpaqueMessage(cms, "enveloped-data"));

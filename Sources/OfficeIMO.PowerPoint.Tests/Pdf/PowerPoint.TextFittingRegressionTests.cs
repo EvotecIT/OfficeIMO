@@ -21,10 +21,10 @@ public sealed class PowerPointTextFittingRegressionTests {
         else box.Paragraphs[0].LineSpacingMultiplier = 1.2D;
         box.TextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(50, 20));
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 220, 140, diagnostics);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements));
-        Assert.Equal(new[] { 12D, 12D, 12D, 8D }, text.Runs.Select(run => run.FontSize));
+        Assert.Equal(new[] { 12D, 12D, 12D, 8D }, text.Runs.Select(run => run.FontSize.ToPoints()));
         var layout = OfficeDrawingTextLayout.Create(text, text.Width, text.Height,
             (value, size, _, _) => (value?.Length ?? 0) * size / 2D);
         Assert.All(layout.Lines, line => Assert.Equal(absoluteLeading ? 30D : 12D, line.LineHeight, 6));
@@ -47,7 +47,7 @@ public sealed class PowerPointTextFittingRegressionTests {
             new PowerPointTextAutoFitOptions(lineSpaceReductionPercent: storedReduction ? 20 : null));
         string source = box.ReadFixtureTextBodyXml();
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 120, 45, diagnostics);
         Assert.Equal(45D, drawing.Height);
         Assert.Equal(3, drawing.Elements.Count);
@@ -65,14 +65,14 @@ public sealed class PowerPointTextFittingRegressionTests {
         using var presentation = PowerPointDocument.Create(new MemoryStream());
         var box = CreateBox(presentation, "ALPHA BETA GAMMA DELTA EPSILON ZETA", 110, 45);
         box.TextAutoFit = PowerPointTextAutoFit.Normal;
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 110, 45, diagnostics);
         Assert.True(Assert.IsType<OfficeDrawingText>(Assert.Single(drawing.Elements)).Font.Size < 24D);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == "powerpoint-text-overflow");
 
         var fits = CreateBox(presentation, "FITS", 220, 80);
         fits.TextAutoFit = PowerPointTextAutoFit.Normal;
-        drawing = Draw(fits, 220, 80, new List<OfficeImageExportDiagnostic>());
+        drawing = Draw(fits, 220, 80, new List<OfficeDiagnostic>());
         Assert.Equal(24D, Assert.IsType<OfficeDrawingText>(Assert.Single(drawing.Elements)).Font.Size);
     }
 
@@ -88,7 +88,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit(mode, mode == PowerPointTextAutoFit.Normal ? new PowerPointTextAutoFitOptions(100, 0) : null);
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 220, 15, diagnostics);
         Assert.Equal(15D, drawing.Height);
         Assert.Equal(new[] { "FIRST", "SECOND", "LAST" }, drawing.Elements.Cast<OfficeDrawingText>().Select(text => text.Text));
@@ -121,7 +121,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.FillColor = OfficeColor.Parse("1264A3");
         box.TextAutoFit = PowerPointTextAutoFit.Shape;
         byte[] source = box.XmlElement.OuterXml();
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 220, 15, diagnostics);
         Assert.True(drawing.Height >= 87D);
         Assert.Equal(220D, drawing.Width);
@@ -183,7 +183,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.DisableTextWrapping();
         byte[] source = box.XmlElement.OuterXml();
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 80, 60, diagnostics);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements));
         Assert.False(text.WrapText);
@@ -193,8 +193,8 @@ public sealed class PowerPointTextFittingRegressionTests {
             diagnostics.Any(diagnostic => diagnostic.Code == "powerpoint-text-overflow"));
         if (mode == PowerPointTextAutoFit.Shape) Assert.True(drawing.Width > 80D);
         else Assert.Equal(80D, drawing.Width);
-        if (mode == PowerPointTextAutoFit.Normal) Assert.InRange(text.Runs[0].FontSize, 1D, 23.99D);
-        else Assert.Equal(24D, text.Runs[0].FontSize);
+        if (mode == PowerPointTextAutoFit.Normal) Assert.InRange(text.Runs[0].FontSize.ToPoints(), 1D, 23.99D);
+        else Assert.Equal(24D, text.Runs[0].FontSize.ToPoints());
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var page = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0];
@@ -221,7 +221,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         box.TextAutoFit = PowerPointTextAutoFit.Shape;
         box.DisableTextWrapping();
         byte[] source = box.XmlElement.OuterXml();
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 80, 10, diagnostics);
         Assert.True(drawing.Width > 80D);
         Assert.InRange(drawing.Height, 57.59D, 57.61D);
@@ -251,7 +251,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         using var cancellation = new CancellationTokenSource();
         int measurements = 0;
         Assert.Throws<OperationCanceledException>(() => PowerPointSlideImageRenderer.CreateTextBoxDrawing(
-            box, 40, 10, new List<OfficeImageExportDiagnostic>(), (text, size, _, _) => {
+            box, 40, 10, new List<OfficeDiagnostic>(), (text, size, _, _) => {
                 measurements++;
                 cancellation.Cancel();
                 return (text?.Length ?? 0) * size * 0.5D;
@@ -304,7 +304,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         return box;
     }
 
-    private static OfficeDrawing Draw(PowerPointTextBox box, double width, double height, List<OfficeImageExportDiagnostic> diagnostics) =>
+    private static OfficeDrawing Draw(PowerPointTextBox box, double width, double height, List<OfficeDiagnostic> diagnostics) =>
         PowerPointSlideImageRenderer.CreateTextBoxDrawing(box, width, height, diagnostics,
             (text, size, _, _) => (text?.Length ?? 0) * size * 0.5D, "Helvetica");
 }

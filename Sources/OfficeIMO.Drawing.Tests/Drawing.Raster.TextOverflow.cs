@@ -15,7 +15,7 @@ public partial class DrawingRasterTests {
                 36D,
                 new OfficeFontInfo("Arial", 24D, OfficeFontStyle.Bold),
                 OfficeColor.Black,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 lineHeight: null,
                 textAdvanceWidth: advance,
                 underlineStyle: OfficeTextDecorationStyle.Wavy,
@@ -45,14 +45,14 @@ public partial class DrawingRasterTests {
     public void JustifiedScriptWhitespaceBackgroundUsesRenderedBaseline() {
         var drawing = new OfficeDrawing(200D, 70D).AddRichText(
             new[] {
-                new OfficeRichTextRun("left right\n", 20D, OfficeColor.Black, backgroundColor: OfficeColor.Yellow, baseline: OfficeTextBaseline.Superscript),
-                new OfficeRichTextRun("end", 20D, OfficeColor.Black)
+                new OfficeRichTextRun("left right\n", OfficeLength.Points(20D), OfficeColor.Black, backgroundColor: OfficeColor.Yellow, baseline: OfficeTextBaseline.Superscript),
+                new OfficeRichTextRun("end", OfficeLength.Points(20D), OfficeColor.Black)
             },
             4D,
             4D,
             180D,
             60D,
-            OfficeTextAlignment.Justify,
+            OfficeAlignment.Justify,
             lineHeight: 24D,
             wrapText: true);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing);

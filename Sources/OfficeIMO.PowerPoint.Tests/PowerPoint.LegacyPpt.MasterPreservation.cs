@@ -466,7 +466,7 @@ namespace OfficeIMO.Tests {
             Assert.True(titleSlide.PartRef.Root.Child(p, "cSld").Child(p, "bg").IsNone);
             using (var image = new MemoryStream(imageBytes, writable: false)) {
                 titleSlide.BackgroundImage(image,
-                    OfficeIMO.Drawing.OfficeImageFormat.Png);
+                    OfficeIMO.OfficeImageFormat.Png);
             }
 
             PptWritePreflightReport preflight = imported

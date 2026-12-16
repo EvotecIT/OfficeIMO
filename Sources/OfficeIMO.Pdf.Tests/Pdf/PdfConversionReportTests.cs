@@ -27,7 +27,7 @@ public sealed class PdfConversionReportTests {
             "EmptyMessage",
             "page:1",
             string.Empty,
-            PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission);
 
         OfficeDiagnostic diagnostic = warning.ToFidelityDiagnostic();
@@ -56,13 +56,13 @@ public sealed class PdfConversionReportTests {
             "FormulaValueMissing",
             "sheet:Summary!C4",
             "Formula value was unavailable.",
-            PdfConversionWarningSeverity.Error));
+            OfficeDiagnosticSeverity.Error));
         report.Add(new PdfConversionWarning(
             "OfficeIMO.Pdf",
             "ConversionContext",
             string.Empty,
             "Conversion used fallback profile.",
-            PdfConversionWarningSeverity.Information));
+            OfficeDiagnosticSeverity.Information));
 
         PdfConversionReportSummary summary = report.Summarize();
 
@@ -118,7 +118,7 @@ public sealed class PdfConversionReportTests {
             "font-family-substitution",
             "powerpoint:slide[2]/shape[1]",
             "A required presentation font substitution failed.",
-            PdfConversionWarningSeverity.Error));
+            OfficeDiagnosticSeverity.Error));
         Assert.True(report.HasErrors);
         Assert.Equal(PdfConversionFidelityStatus.Degraded, report.FidelityStatus);
     }
@@ -153,7 +153,7 @@ public sealed class PdfConversionReportTests {
             "DecorativeFallback",
             "test",
             "Decorative content was simplified.",
-            PdfConversionWarningSeverity.Information));
+            OfficeDiagnosticSeverity.Information));
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => report.RequireNoWarnings());
 
@@ -171,7 +171,7 @@ public sealed class PdfConversionReportTests {
             "FormulaValueMissing",
             "test",
             "Formula value was unavailable.",
-            PdfConversionWarningSeverity.Error));
+            OfficeDiagnosticSeverity.Error));
 
         Assert.True(report.HasErrors);
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => report.RequireNoErrorWarnings());
@@ -242,7 +242,7 @@ public sealed class PdfConversionReportTests {
         Assert.Equal(new[] { "Projected", "Existing" }, result.Warnings.Select(warning => warning.Code));
 
         report.Add(new PdfConversionWarning("OfficeIMO.Tests", "Existing", "cell:A1", "Text was clipped."));
-        report.Add(new PdfConversionWarning("OfficeIMO.Tests", "Existing", "cell:A1", "Text was clipped.", PdfConversionWarningSeverity.Error));
+        report.Add(new PdfConversionWarning("OfficeIMO.Tests", "Existing", "cell:A1", "Text was clipped.", OfficeDiagnosticSeverity.Error));
         report.Add(new PdfConversionWarning("OfficeIMO.Other", "Existing", "cell:A1", "Text was clipped."));
         report.Add(new PdfConversionWarning("OfficeIMO.Tests", "SaveTime", "cell:B2", "Text was clipped."));
         report.Add(new PdfConversionWarning("OfficeIMO.Tests", "SaveTime", "cell:B2", "Text was clipped."));
@@ -821,7 +821,7 @@ public sealed class PdfConversionReportTests {
             "FormulaValueMissing",
             "sheet:Summary!C4",
             "Formula value was unavailable.",
-            PdfConversionWarningSeverity.Error));
+            OfficeDiagnosticSeverity.Error));
 
         var result = new PdfDocumentConversionResult(
             PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Available proof text")),

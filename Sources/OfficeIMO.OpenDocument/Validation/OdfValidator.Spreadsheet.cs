@@ -5,7 +5,7 @@ internal static partial class OdfValidator {
         string? formula = (string?)cell.Attribute(OdfNamespaces.Table + "formula");
         if (formula != null && (string.IsNullOrWhiteSpace(formula) ||
             (!formula.Contains(":=") && !formula.StartsWith("=", StringComparison.Ordinal)))) {
-            diagnostics.Add(new OdfDiagnostic("ODS102", OdfDiagnosticSeverity.Error,
+            diagnostics.Add(new OdfDiagnostic("ODS102", OfficeDiagnosticSeverity.Error,
                 $"Spreadsheet formula '{formula}' does not contain a valid formula prefix.", "content.xml"));
         }
 
@@ -35,7 +35,7 @@ internal static partial class OdfValidator {
                 break;
         }
         if (!valid) {
-            diagnostics.Add(new OdfDiagnostic("ODS103", OdfDiagnosticSeverity.Error,
+            diagnostics.Add(new OdfDiagnostic("ODS103", OfficeDiagnosticSeverity.Error,
                 $"Spreadsheet value '{lexical}' is not valid for value type '{valueType}'.", "content.xml"));
         }
     }
@@ -118,7 +118,7 @@ internal static partial class OdfValidator {
     private static long SaturatingAdd(long left, long right) => right > long.MaxValue - left ? long.MaxValue : left + right;
 
     private static void AddMergeDiagnostic(List<OdfDiagnostic> diagnostics, string message) =>
-        diagnostics.Add(new OdfDiagnostic("ODS104", OdfDiagnosticSeverity.Error, message, "content.xml"));
+        diagnostics.Add(new OdfDiagnostic("ODS104", OfficeDiagnosticSeverity.Error, message, "content.xml"));
 
     private sealed class ValidationRowRun {
         internal ValidationRowRun(long start, long repeat, IReadOnlyList<ValidationCellRun> cells) {

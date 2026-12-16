@@ -76,7 +76,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
             .AddFont(evidence.Family, fontData)
             .AddVerticalText(evidence.Text, 20D, 10D, 80D, 160D, new OfficeFontInfo(evidence.Family, 36D));
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
             TextShapingProvider = OfficeHarfBuzzTextShapingProvider.Instance,
             TextShapingLanguage = evidence.Language,
@@ -714,9 +714,7 @@ public sealed class OfficeHarfBuzzTextShapingProviderTests {
             face.Program.UnitsPerEm,
             OfficeTextDirection.LeftToRight,
             "en",
-            default,
-            fontCollectionIndex: null,
-            coordinates);
+            fontCollectionIndex: null, variationCoordinates: coordinates, cancellationToken: default);
         coordinates[axis] = value == 700F ? 100F : 400F;
 
         OfficeTextShapingResult result = Assert.IsType<OfficeTextShapingResult>(

@@ -975,7 +975,7 @@ public class PdfRedactionVerificationTests {
         Assert.Null(match.Text);
         PdfDiagnosticFinding finding = Assert.Single(plan.Findings, finding =>
             finding.Code == "redaction-plan-image-intersection" &&
-            finding.Severity == PdfDiagnosticSeverity.Warning &&
+            finding.Severity == OfficeDiagnosticSeverity.Warning &&
             finding.PageNumber == image.PageNumber);
         Assert.Contains("rewrites supported image pixels", finding.Message, StringComparison.Ordinal);
     }

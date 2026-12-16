@@ -358,7 +358,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.True(report.Verification?.IsSuccessful);
         Assert.Contains(report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING" &&
-            diagnostic.Severity == EmailStoreDiagnosticSeverity.Warning &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning &&
             diagnostic.Disposition == EmailDiagnosticDisposition.Skipped);
         using EmailStoreSession output = EmailStoreSession.Open(merged);
         Assert.Equal(preservedSubject, output.ReadSummary(Assert.Single(output.EnumerateItems())).Subject);

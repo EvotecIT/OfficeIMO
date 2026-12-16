@@ -335,11 +335,14 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                     sourcePath,
                     new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly })) {
                     var options = new PowerPointPdfExportOptions {
-                        ChartStyle = new OfficeChartStyle(
-                            palette: new[] { OfficeColor.FromRgb(34, 126, 102) },
-                            backgroundColor: OfficeColor.White,
-                            titleColor: OfficeColor.FromRgb(26, 31, 43)),
-                        ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 4)
+                        ChartRendering = {
+                            Style = new OfficeChartStyle() {
+                                SeriesPalette = new[] { OfficeColor.FromRgb(34, 126, 102) },
+                                BackgroundColor = OfficeColor.White,
+                                TitleColor = OfficeColor.FromRgb(26, 31, 43)
+                            },
+                            Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 4 }
+                        }
                     };
                     File.WriteAllBytes(outputPath, (presentation.ToPdf(options)).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
                 }

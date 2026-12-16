@@ -95,8 +95,8 @@ internal sealed partial class OfficeRichTextFlow {
             OfficeRichTextParagraph last = visible[visible.Count - 1];
             var margins = new OfficeTextPadding(last.Margins.Left, last.Margins.Top, last.Margins.Right, 0);
             OfficeRichTextParagraph trimmed = last.Label == null
-                ? new OfficeRichTextParagraph(last.Runs, last.Alignment, last.LineHeight, margins, last.Indent, last.LineHeightFactor)
-                : new OfficeRichTextParagraph(last.Runs, last.Label, last.Alignment, last.LineHeight, margins, last.Indent, last.LineHeightFactor);
+                ? new OfficeRichTextParagraph(last.Runs, last.Alignment, last.LineSpacing, margins, last.Indent)
+                : new OfficeRichTextParagraph(last.Runs, last.Label, last.Alignment, last.LineSpacing, margins, last.Indent);
             trimmed.ContinuesInNextRegion = last.ContinuesInNextRegion;
             trimmed.UsesPublisherFontMetrics = last.UsesPublisherFontMetrics;
             trimmed.UsesPublisherKerningContext = last.UsesPublisherKerningContext;
@@ -147,8 +147,8 @@ internal sealed partial class OfficeRichTextFlow {
         OfficeTextParagraphIndent paragraphIndent = start == 0 ? source.Indent :
             new OfficeTextParagraphIndent(source.Indent.ContinuationLineOffset, source.Indent.ContinuationLineOffset);
         OfficeRichTextParagraph result = start == 0 && source.Label != null
-            ? new OfficeRichTextParagraph(runs, source.Label, source.Alignment, source.LineHeight, margins, paragraphIndent, source.LineHeightFactor)
-            : new OfficeRichTextParagraph(runs, source.Alignment, source.LineHeight, margins, paragraphIndent, source.LineHeightFactor);
+            ? new OfficeRichTextParagraph(runs, source.Label, source.Alignment, source.LineSpacing, margins, paragraphIndent)
+            : new OfficeRichTextParagraph(runs, source.Alignment, source.LineSpacing, margins, paragraphIndent);
         result.ContinuesInNextRegion = !complete || source.ContinuesInNextRegion;
         result.UsesPublisherFontMetrics = source.UsesPublisherFontMetrics;
         result.UsesPublisherKerningContext = source.UsesPublisherKerningContext;

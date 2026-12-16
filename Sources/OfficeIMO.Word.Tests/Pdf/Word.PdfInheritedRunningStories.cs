@@ -75,9 +75,9 @@ public partial class Word {
         Assert.Equal(before, WordPartXml.Document(document).OuterXml);
         // Resolving inherited content must preserve authored linkage slots.
         if (mode != "blank") {
-            Assert.Null(later.PageSetup.GetHeader(WordHeaderFooterType.Default)); Assert.Null(later.PageSetup.GetFooter(WordHeaderFooterType.Default));
-            Assert.Null(later.PageSetup.GetHeader(WordHeaderFooterType.First)); Assert.Null(later.PageSetup.GetFooter(WordHeaderFooterType.First));
-            Assert.Null(later.PageSetup.GetHeader(WordHeaderFooterType.Even)); Assert.Null(later.PageSetup.GetFooter(WordHeaderFooterType.Even));
+            Assert.Null(later.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)); Assert.Null(later.PageSetup.GetFooter(OfficeHeaderFooterKind.Default));
+            Assert.Null(later.PageSetup.GetHeader(OfficeHeaderFooterKind.First)); Assert.Null(later.PageSetup.GetFooter(OfficeHeaderFooterKind.First));
+            Assert.Null(later.PageSetup.GetHeader(OfficeHeaderFooterKind.Even)); Assert.Null(later.PageSetup.GetFooter(OfficeHeaderFooterKind.Even));
         }
     }
 
@@ -130,8 +130,8 @@ public partial class Word {
             _ = later.PageSetup.Header;
             if (kind == "even") later.PageSetup.DifferentOddAndEvenPages = true;
             WordHeaderFooter? blank = footer
-                ? kind == "first" ? later.PageSetup.GetFooter(WordHeaderFooterType.First) : kind == "even" ? later.PageSetup.GetFooter(WordHeaderFooterType.Even) : later.PageSetup.GetFooter(WordHeaderFooterType.Default)
-                : kind == "first" ? later.PageSetup.GetHeader(WordHeaderFooterType.First) : kind == "even" ? later.PageSetup.GetHeader(WordHeaderFooterType.Even) : later.PageSetup.GetHeader(WordHeaderFooterType.Default);
+                ? kind == "first" ? later.PageSetup.GetFooter(OfficeHeaderFooterKind.First) : kind == "even" ? later.PageSetup.GetFooter(OfficeHeaderFooterKind.Even) : later.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)
+                : kind == "first" ? later.PageSetup.GetHeader(OfficeHeaderFooterKind.First) : kind == "even" ? later.PageSetup.GetHeader(OfficeHeaderFooterKind.Even) : later.PageSetup.GetHeader(OfficeHeaderFooterKind.Default);
             Assert.NotNull(blank);
             ClearRunningStory(blank!);
             blank.AddParagraph();

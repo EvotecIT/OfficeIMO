@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("accessibility-blank-paragraph-spacing", codes);
                 OfficeAccessibilityFinding layout = Assert.Single(report.Findings, finding => finding.Code == "accessibility-layout-table");
                 Assert.True(layout.IsHeuristic);
-                Assert.Equal(OfficeAccessibilitySeverity.Warning, layout.Severity);
+                Assert.Equal(OfficeDiagnosticSeverity.Warning, layout.Severity);
                 OfficeAccessibilityFinding contrast = report.Findings.Single(finding => finding.Code == OfficeDiagnosticCodes.AccessibilityLowContrast);
                 Assert.True(contrast.MeasuredValue < contrast.RequiredValue);
                 Assert.False(report.IsSuccessful);
@@ -99,8 +99,8 @@ namespace OfficeIMO.Tests {
 
             OfficeAccessibilityReport report = document.InspectAccessibility(new WordAccessibilityOptions { Profile = OfficeAccessibilityPolicyProfile.Strict });
 
-            Assert.Contains(report.Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingLanguage && finding.Severity == OfficeAccessibilitySeverity.Error);
-            Assert.Contains(report.Findings, finding => finding.Code == "accessibility-missing-headings" && finding.Severity == OfficeAccessibilitySeverity.Error);
+            Assert.Contains(report.Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingLanguage && finding.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.Contains(report.Findings, finding => finding.Code == "accessibility-missing-headings" && finding.Severity == OfficeDiagnosticSeverity.Error);
 
             document.FixAccessibility(new WordAccessibilityFixOptions { Language = "pl-PL" });
             Assert.DoesNotContain(document.InspectAccessibility().Findings, finding => finding.Code == OfficeDiagnosticCodes.AccessibilityMissingLanguage);

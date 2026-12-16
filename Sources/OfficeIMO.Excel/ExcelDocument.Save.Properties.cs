@@ -47,16 +47,16 @@ namespace OfficeIMO.Excel {
                     var props = document.Properties;
                     return new PackagePropertiesSnapshot(
                         props.Title,
-                        props.Creator,
+                        props.Author,
                         props.Subject,
                         props.Category,
                         props.Description,
                         props.Keywords,
                         props.LastModifiedBy,
                         props.Version,
-                        props.Created,
-                        props.Modified,
-                        props.LastPrinted);
+                        props.Created?.UtcDateTime,
+                        props.Modified?.UtcDateTime,
+                        props.LastPrinted?.UtcDateTime);
                 } catch {
                     return new PackagePropertiesSnapshot(null, null, null, null, null, null, null, null, null, null, null);
                 }
@@ -124,7 +124,7 @@ namespace OfficeIMO.Excel {
             }
 
             private static string? FormatDate(DateTime? value) =>
-                value.HasValue ? ExcelBuiltinDocumentProperties.FormatPackageDate(value.Value) : null;
+                value.HasValue ? ExcelCorePropertyStore.FormatPackageDate(value.Value) : null;
         }
 
         private sealed class SavePayload {

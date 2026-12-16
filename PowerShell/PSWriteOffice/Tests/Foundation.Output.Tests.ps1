@@ -13,7 +13,7 @@ Describe 'Foundation output views' {
         $output | Should -Not -Match '\bPassword\b'
     }
     It 'registers compact report, diagnostic, length, theme and image views' {
-        foreach ($name in 'OfficeIMO.OfficeConversionReport','OfficeIMO.OfficeDiagnostic','OfficeIMO.OfficeLength','OfficeIMO.OfficeTheme','OfficeIMO.Drawing.OfficeImageExportResult') {
+        foreach ($name in 'OfficeIMO.OfficeConversionReport','OfficeIMO.OfficeDiagnostic','OfficeIMO.OfficeLength','OfficeIMO.OfficeTheme','OfficeIMO.OfficeImageExportResult') {
             @(Get-FormatData -TypeName $name).Count | Should -BeGreaterThan 0
         }
         [OfficeIMO.OfficeLength]::Parse('5cm') | Out-String | Should -Match '141.7323pt'
@@ -33,7 +33,7 @@ Describe 'Foundation output views' {
             $slide = $deck.AddSlide()
             $table = $sheet.Table('A1:B2')
             $png = [OfficeIMO.Drawing.OfficePngWriter]::EncodeRgba(1,1,[byte[]]@(255,0,0,255))
-            $image = [OfficeIMO.Drawing.OfficeImageExportResult]::new('Png',1,1,$png,'Small image')
+            $image = [OfficeIMO.OfficeImageExportResult]::new('Png',1,1,$png,'Small image')
             foreach ($value in @($word,$excel,$deck,$paragraph,$sheet,$slide,$table,$image)) {
                 $output = $value | Out-String
                 $output | Should -Not -Match '\bBytes\b|System.Byte\[\]'

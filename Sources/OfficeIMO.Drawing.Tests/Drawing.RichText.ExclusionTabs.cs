@@ -11,8 +11,8 @@ public sealed class DrawingRichTextExclusionTypographyTests {
             .Add("Publisher fixture", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false)));
         var metrics = canvas.CreateDrawingTextMetrics();
         var source = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("\n" + new string('A', 500), 10, OfficeColor.Black, fontFamily: "Publisher fixture"),
-            new OfficeRichTextRun("B", 20, OfficeColor.Red, fontFamily: "Publisher fixture")
+            new OfficeRichTextRun("\n" + new string('A', 500), OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Publisher fixture"),
+            new OfficeRichTextRun("B", OfficeLength.Points(20), OfficeColor.Red, fontFamily: "Publisher fixture")
         }) { UsesPublisherFontMetrics = true };
         var flow = new OfficeRichTextFlow(new[] { source }, _ => { });
         var first = flow.TakeAround(new OfficeTextFlowRegion(0, 0, 100, 20),
@@ -33,8 +33,8 @@ public sealed class DrawingRichTextExclusionTypographyTests {
             (text, size, _, _) => (0D, (text?.Length ?? 0) * size / 2));
         string prefix = new string('A', 127);
         var source = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun(prefix + "\r", 10, OfficeColor.Black),
-            new OfficeRichTextRun("\nCafé\u0301🐈\t" + new string('B', 160) + "\tEnd", 10, OfficeColor.Red)
+            new OfficeRichTextRun(prefix + "\r", OfficeLength.Points(10), OfficeColor.Black),
+            new OfficeRichTextRun("\nCafé\u0301🐈\t" + new string('B', 160) + "\tEnd", OfficeLength.Points(10), OfficeColor.Red)
         }).WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(150, OfficeTextTabAlignment.Right) }));
         var flow = new OfficeRichTextFlow(new[] { source }, _ => { });
         var fragments = flow.TakeAround(new OfficeTextFlowRegion(0, 0, 100, 1000),
@@ -56,7 +56,7 @@ public sealed class DrawingRichTextExclusionTypographyTests {
         var metrics = new OfficeDrawingTextMetrics((text, size, _, _) => (text?.Length ?? 0) * size / 2,
             (_, size, _, _) => new OfficeTextPaintBounds(-size * .8, size * .2),
             (text, size, _, _) => (0D, (text?.Length ?? 0) * size / 2));
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("aaa bbb C\tD", 10, OfficeColor.Black) })
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("aaa bbb C\tD", OfficeLength.Points(10), OfficeColor.Black) })
             .WithTabStops(new OfficeTextTabStops(Array.Empty<OfficeTextTabStop>(), defaultInterval: 36));
         var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => { });
         var fragments = flow.TakeAround(new OfficeTextFlowRegion(10, 0, 100, 100),
@@ -78,8 +78,8 @@ public sealed class DrawingRichTextExclusionTypographyTests {
             .Add("Publisher fixture", ManagedTextShapingTestAssets.CreatePublisherMetricsFont("dlig", "latn", false)));
         var metrics = canvas.CreateDrawingTextMetrics();
         var source = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("AAAA ", 10, OfficeColor.Black, fontFamily: "Publisher fixture"),
-            new OfficeRichTextRun("B", 20, OfficeColor.Red, bold: true, fontFamily: "Publisher fixture")
+            new OfficeRichTextRun("AAAA ", OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Publisher fixture"),
+            new OfficeRichTextRun("B", OfficeLength.Points(20), OfficeColor.Red, bold: true, fontFamily: "Publisher fixture")
         }) { UsesPublisherFontMetrics = true };
         var area = new OfficeTextFlowRegion(0, 0, 100, 100);
         var masks = new[] { new OfficeTextFlowRegion(25, 0, 35, 100) };

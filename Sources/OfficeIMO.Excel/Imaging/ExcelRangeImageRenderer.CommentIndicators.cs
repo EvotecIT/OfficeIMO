@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
                 OfficeColor color = ResolveArgb(run.FontColorArgb) ?? style.TextColor;
                 runs.Add(new OfficeRichTextRun(
                     run.Text,
-                    fontSize,
+                    OfficeLength.Points(fontSize),
                     color,
                     run.Bold,
                     run.Italic,

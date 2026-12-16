@@ -89,21 +89,21 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("", "", "center", OfficeTextAlignment.Center)]
-    [InlineData("start", "", "center", OfficeTextAlignment.Center)]
-    [InlineData("initial", "", "center", OfficeTextAlignment.Center)]
-    [InlineData("left", "", "left", OfficeTextAlignment.Left)]
-    [InlineData("right", "", "right", OfficeTextAlignment.Right)]
-    [InlineData("", "initial", "", OfficeTextAlignment.Left)]
-    [InlineData("", "inherit", "", OfficeTextAlignment.Left)]
-    [InlineData("", "unset", "", OfficeTextAlignment.Left)]
-    [InlineData("", "revert", "center", OfficeTextAlignment.Center)]
-    [InlineData("right", "inherit", "right", OfficeTextAlignment.Right)]
-    [InlineData("right", "initial", "", OfficeTextAlignment.Left)]
-    [InlineData("right", "revert", "right", OfficeTextAlignment.Right)]
-    [InlineData("", "left", "left", OfficeTextAlignment.Left)]
+    [InlineData("", "", "center", OfficeAlignment.Center)]
+    [InlineData("start", "", "center", OfficeAlignment.Center)]
+    [InlineData("initial", "", "center", OfficeAlignment.Center)]
+    [InlineData("left", "", "left", OfficeAlignment.Left)]
+    [InlineData("right", "", "right", OfficeAlignment.Right)]
+    [InlineData("", "initial", "", OfficeAlignment.Left)]
+    [InlineData("", "inherit", "", OfficeAlignment.Left)]
+    [InlineData("", "unset", "", OfficeAlignment.Left)]
+    [InlineData("", "revert", "center", OfficeAlignment.Center)]
+    [InlineData("right", "inherit", "right", OfficeAlignment.Right)]
+    [InlineData("right", "initial", "", OfficeAlignment.Left)]
+    [InlineData("right", "revert", "right", OfficeAlignment.Right)]
+    [InlineData("", "left", "left", OfficeAlignment.Left)]
     public void HtmlTables_HeaderAlignmentDefaultsRespectParentAlignmentAndAuthoredKeywords(
-        string parentAlignment, string cellAlignment, string expectedComputed, OfficeTextAlignment expectedAlignment) {
+        string parentAlignment, string cellAlignment, string expectedComputed, OfficeAlignment expectedAlignment) {
         string html = "<style>body{margin:0;font:10px Arial}table{margin:0;width:160px;border-collapse:collapse}"
             + "th{padding:0}</style><table><tr style='"
             + (parentAlignment.Length == 0 ? string.Empty : "text-align:" + parentAlignment)
@@ -121,8 +121,8 @@ public sealed partial class HtmlRenderingTests {
                 && group.Role == HtmlRenderSemanticGroupRole.TableHeaderCell);
         double advance = Assert.IsType<double>(text.TextAdvanceWidth);
         double expectedX = cell.X + (expectedAlignment switch {
-            OfficeTextAlignment.Center => (cell.Width - advance) / 2D,
-            OfficeTextAlignment.Right => cell.Width - advance,
+            OfficeAlignment.Center => (cell.Width - advance) / 2D,
+            OfficeAlignment.Right => cell.Width - advance,
             _ => 0D
         });
         Assert.Equal(expectedX, text.X, 3);

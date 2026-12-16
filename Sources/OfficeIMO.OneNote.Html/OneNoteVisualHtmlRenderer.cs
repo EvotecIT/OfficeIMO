@@ -10,19 +10,19 @@ internal static class OneNoteVisualHtmlRenderer {
 
     internal static string Render(string name, IEnumerable<OneNotePageReference> pages, OneNoteHtmlExportOptions options,
         out OfficeConversionReport report) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         IReadOnlyList<OneNotePageReference> list = pages.ToList();
         string html = Render(name, list, options, diagnostics);
         report = new OfficeConversionReport("OneNote", "Html", itemsWritten: list.Count,
             diagnostics: diagnostics.Select(item => new OfficeDiagnostic(item.Code,
-                item.Severity == OfficeImageExportDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error
-                : item.Severity == OfficeImageExportDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning
-                : OfficeDiagnosticSeverity.Information, item.Message, item.Source, "OfficeIMO.OneNote.Html", item.LossKind)));
+                item.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error
+                : item.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Information, item.Message, item.Location, "OfficeIMO.OneNote.Html", item.LossKind)));
         return html;
     }
 
     private static string Render(string name, IReadOnlyList<OneNotePageReference> pages, OneNoteHtmlExportOptions options,
-        List<OfficeImageExportDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> diagnostics) {
         OfficeHtmlDocumentOptions output = options.HtmlOptions.DocumentOutput;
         string body = RenderPages(pages, options, diagnostics);
         if (output.Shell == OfficeHtmlShell.Fragment) return body;
@@ -45,7 +45,7 @@ internal static class OneNoteVisualHtmlRenderer {
     }
 
     private static string RenderPages(IReadOnlyList<OneNotePageReference> pages, OneNoteHtmlExportOptions options,
-        List<OfficeImageExportDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> diagnostics) {
         var html = new StringBuilder(4096);
         html.Append("<main class=\"officeimo-onenote-visual\">");
         foreach (OneNotePageReference reference in pages) {

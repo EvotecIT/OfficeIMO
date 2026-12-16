@@ -23,11 +23,11 @@ internal abstract class LegacySpreadsheetAdapterBase : ILegacySpreadsheetAdapter
     }
 
     protected static OfficeCompatibilityFinding Loss(string code, string category, string message) =>
-        new(code, category, message, OfficeCompatibilityState.Approximated, OfficeCompatibilitySeverity.Warning,
+        new(code, category, message, OfficeCompatibilityState.Approximated, OfficeDiagnosticSeverity.Warning,
             OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Carrier, true);
 
     protected static OfficeCompatibilityFinding Inert(string code, string category, string message) =>
-        new(code, category, message, OfficeCompatibilityState.Dropped, OfficeCompatibilitySeverity.Warning,
+        new(code, category, message, OfficeCompatibilityState.Dropped, OfficeDiagnosticSeverity.Warning,
             OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier, true);
 
     internal static OfficeCompatibilityFinding LossFinding(string code, string category, string message) => Loss(code, category, message);

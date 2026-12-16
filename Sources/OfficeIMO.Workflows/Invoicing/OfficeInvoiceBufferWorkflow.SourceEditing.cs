@@ -47,7 +47,7 @@ public static partial class OfficeInvoiceBufferWorkflow {
                 }
 
             } else {
-                diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-STANDARDS-NOT-RUN", "The source edit retains XML content; standards schema and business rules were not requested.", "Standards", InvoiceDiagnosticSeverity.Information));
+                diagnostics.Add(new InvoiceDiagnostic("INV-WORKFLOW-STANDARDS-NOT-RUN", "The source edit retains XML content; standards schema and business rules were not requested.", "Standards", OfficeDiagnosticSeverity.Information));
             }
             token.ThrowIfCancellationRequested();
             return Result(true, xml);

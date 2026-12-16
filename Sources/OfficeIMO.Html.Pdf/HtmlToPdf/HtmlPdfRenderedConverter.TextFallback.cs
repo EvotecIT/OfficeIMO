@@ -30,7 +30,7 @@ internal static partial class HtmlPdfRenderedConverter {
                             HtmlPdfDiagnosticCodes.UnavailablePrivateUseGlyphOmitted,
                             visual.Source ?? "html-text",
                             "A private-use glyph was omitted because no usable PDF font or outline path was available.",
-                            PdfCore.PdfConversionWarningSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             OfficeConversionLossKind.Omission,
                             details: new Dictionary<string, string> {
                                 ["CodePoint"] = codePoint,
@@ -78,7 +78,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     "OfficeIMO.Html.Pdf",
                     OfficeDiagnosticCodes.TextGlyphReplaced,
                     PdfCore.PdfUncoveredText.DescribeReplacement(element),
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     visual.Source ?? "html-text",
                     family,
                     OfficeConversionLossKind.Approximation);

@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 ReportUnsupportedContent = true
             });
 
-            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == XlsDiagnosticSeverity.Error);
+            Assert.DoesNotContain(legacy.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(3, legacy.CellFormats.Count);
             Assert.True(legacy.CellFormats[0].IsStyle);
             Assert.False(legacy.CellFormats[1].IsStyle);

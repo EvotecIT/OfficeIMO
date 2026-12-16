@@ -309,7 +309,7 @@ public static partial class PdfLogicalMarkdownExtensions {
             !assessment.HasNonDefaultOpacity &&
             !assessment.HasNonNormalBlendMode &&
             PdfImagePlacementImportPolicy.TryGetVisibleImagePayload(image, assessment, out byte[] bytes, out string mimeType, out string extension) &&
-            OfficeIMO.Drawing.OfficeImageInfo.IsBrowserPreviewSafeContentType(mimeType)) {
+            OfficeIMO.OfficeImageInfo.IsBrowserPreviewSafeContentType(mimeType)) {
             string? source = options.ImageExportMode == PdfLogicalMarkdownImageExportMode.File
                 ? WriteImageFile(image, imageIndex, placement, bytes, extension, options)
                 : bytes.LongLength <= options.MaxEmbeddedImageBytes

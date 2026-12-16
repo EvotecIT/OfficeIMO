@@ -91,7 +91,7 @@ public sealed class OfficeHiddenDataQuarantineTests {
         byte[] docx;
         using (var stream = new MemoryStream()) {
             using (WordDocument document = WordDocument.Create()) {
-                document.Properties.Creator = "Private Author";
+                document.Properties.Author = "Private Author";
                 document.AddParagraph("Shared text");
                 document.Save(stream);
             }

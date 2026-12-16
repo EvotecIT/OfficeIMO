@@ -67,7 +67,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 };
                 var dictionary = new Dictionary<uint, string>();
                 uint propertyId = 2;
-                foreach (KeyValuePair<string, WordCustomProperty> pair in document.CustomProperties.OrderBy(property => property.Key, StringComparer.OrdinalIgnoreCase)) {
+                foreach (KeyValuePair<string, OfficeCustomProperty> pair in document.CustomPropertyValues.OrderBy(property => property.Key, StringComparer.OrdinalIgnoreCase)) {
                     if (TryCreateCustomProperty(propertyId, pair.Value, out OfficeOleProperty property)) {
                         dictionary[propertyId] = pair.Key;
                         customProperties.Add(property);
@@ -149,22 +149,22 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 DateTime.ParseExact(value, CoreDateFormats, DateTimeFormatInfo.InvariantInfo, DateTimeStyles.None);
         }
 
-        private static bool TryCreateCustomProperty(uint propertyId, WordCustomProperty customProperty, out OfficeOleProperty property) {
-            object? value = customProperty.Value;
+        private static bool TryCreateCustomProperty(uint propertyId, OfficeCustomProperty customProperty, out OfficeOleProperty property) {
+            object? value = customProperty.RawValue;
             switch (customProperty.PropertyType) {
-                case WordCustomPropertyType.DateTime:
+                case OfficeCustomPropertyType.DateTime:
                     property = OfficeOleProperty.FileTime(propertyId, Convert.ToDateTime(value, CultureInfo.InvariantCulture));
                     return true;
-                case WordCustomPropertyType.NumberInteger:
+                case OfficeCustomPropertyType.NumberInteger:
                     property = OfficeOleProperty.Integer(propertyId, value);
                     return true;
-                case WordCustomPropertyType.NumberDouble:
+                case OfficeCustomPropertyType.NumberDouble:
                     property = OfficeOleProperty.Double(propertyId, OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(value, CultureInfo.InvariantCulture));
                     return true;
-                case WordCustomPropertyType.YesNo:
+                case OfficeCustomPropertyType.YesNo:
                     property = OfficeOleProperty.Boolean(propertyId, Convert.ToBoolean(value, CultureInfo.InvariantCulture));
                     return true;
-                case WordCustomPropertyType.Binary:
+                case OfficeCustomPropertyType.Binary:
                     property = OfficeOleProperty.Blob(propertyId, GetBinaryValue(value));
                     return true;
                 default:

@@ -2,17 +2,9 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Html.Pdf;
 
-/// <summary>Severity of one bounded tagged-PDF accessibility validation issue.</summary>
-public enum HtmlPdfAccessibilityIssueSeverity {
-    /// <summary>The artifact remains structurally usable but carries an accessibility warning.</summary>
-    Warning,
-    /// <summary>The artifact violates the validator's required structural contract.</summary>
-    Error
-}
-
 /// <summary>One stable issue emitted by <see cref="HtmlPdfAccessibilityValidator"/>.</summary>
 public sealed class HtmlPdfAccessibilityIssue {
-    internal HtmlPdfAccessibilityIssue(string code, string message, HtmlPdfAccessibilityIssueSeverity severity) {
+    internal HtmlPdfAccessibilityIssue(string code, string message, OfficeDiagnosticSeverity severity) {
         Code = code;
         Message = message;
         Severity = severity;
@@ -23,7 +15,7 @@ public sealed class HtmlPdfAccessibilityIssue {
     /// <summary>Human-readable issue explanation.</summary>
     public string Message { get; }
     /// <summary>Issue severity.</summary>
-    public HtmlPdfAccessibilityIssueSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 }
 
 /// <summary>Result of bounded structural accessibility validation for an HTML-derived PDF.</summary>
@@ -33,7 +25,7 @@ public sealed class HtmlPdfAccessibilityValidationResult {
     }
 
     /// <summary>True when the artifact satisfies every required validator check.</summary>
-    public bool IsValid => Issues.All(issue => issue.Severity != HtmlPdfAccessibilityIssueSeverity.Error);
+    public bool IsValid => Issues.All(issue => issue.Severity != OfficeDiagnosticSeverity.Error);
     /// <summary>Stable ordered validation issues.</summary>
     public IReadOnlyList<HtmlPdfAccessibilityIssue> Issues { get; }
 }
@@ -98,7 +90,7 @@ public static class HtmlPdfAccessibilityValidator {
             return;
         }
         issues[existing] = new HtmlPdfAccessibilityIssue(LanguageMissingCode,
-            "Neither the source html element nor the PDF catalog declares a document language.", HtmlPdfAccessibilityIssueSeverity.Error);
+            "Neither the source html element nor the PDF catalog declares a document language.", OfficeDiagnosticSeverity.Error);
     }
 
     private static void AddMissingImageNames(ICollection<HtmlPdfAccessibilityIssue> issues, int count) {
@@ -204,5 +196,5 @@ public static class HtmlPdfAccessibilityValidator {
         element.StructureType is "P" or "Span" or "H" or "H1" or "H2" or "H3" or "H4" or "H5" or "H6" or "Lbl" or "LBody" or "TH" or "TD" or "Link";
 
     private static void AddError(ICollection<HtmlPdfAccessibilityIssue> issues, string code, string message) =>
-        issues.Add(new HtmlPdfAccessibilityIssue(code, message, HtmlPdfAccessibilityIssueSeverity.Error));
+        issues.Add(new HtmlPdfAccessibilityIssue(code, message, OfficeDiagnosticSeverity.Error));
 }

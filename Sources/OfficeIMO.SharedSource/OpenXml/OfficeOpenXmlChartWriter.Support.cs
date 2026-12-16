@@ -25,7 +25,7 @@ namespace OfficeIMO.OpenXml.Internal {
             IReadOnlyList<double>? sharedX = data.Series.Any(series => series.XValues == null)
                 ? ParseScatterCategories(data.Categories) : null;
             return new OfficeChartData(data.Categories, data.Series.Select(series =>
-                new OfficeSeries(series.Name, series.Values, series.XValues ?? sharedX!)));
+                new OfficeSeries(series.Name, series.Values) { XValues = series.XValues ?? sharedX! }));
         }
 
         internal static uint GetNextAxisId() {

@@ -45,7 +45,7 @@ internal static class InventoryReorder {
         document.Calculate();
 
         sheet.Range("A1:F12").ToImage(new ExcelImageExportOptions { Gridlines = null })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
     }
 }

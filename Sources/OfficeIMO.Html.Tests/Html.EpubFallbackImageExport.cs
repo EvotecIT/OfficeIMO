@@ -24,13 +24,13 @@ public sealed class EpubFallbackImageExportContracts {
             .SetAttributeValue("fallback", cycle ? "foreign" : "missing"));
         EpubDocument read = EpubDocument.Load(new MemoryStream(package), new EpubLoadOptions { IncludeRawHtml = true });
         Assert.False(read.ReadSummary.IsComplete);
-        var options = new EpubImageExportOptions { Policy = new OfficeImageExportPolicy { RequireNoOmissions = true } };
+        var options = new EpubImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         int accepted = 0;
-        OfficeImageExportPolicyException error = asynchronous ?
-            await Assert.ThrowsAsync<OfficeImageExportPolicyException>(() => read.ToImagesAsync((_, _) => { accepted++; return Task.CompletedTask; }, options)) :
-            Assert.Throws<OfficeImageExportPolicyException>(() => read.ToImages(_ => accepted++, options));
+        OfficeConversionException error = asynchronous ?
+            await Assert.ThrowsAsync<OfficeConversionException>(() => read.ToImagesAsync((_, _) => { accepted++; return Task.CompletedTask; }, options)) :
+            Assert.Throws<OfficeConversionException>(() => read.ToImages(_ => accepted++, options));
         Assert.Equal(0, accepted);
-        Assert.Contains(error.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
+        Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission &&
             diagnostic.Code == (cycle ? "EPUB_IMAGE_EPUB_SPINE_FALLBACK_CYCLE" : "EPUB_IMAGE_EPUB_SPINE_FALLBACK_MISSING"));
     }
 

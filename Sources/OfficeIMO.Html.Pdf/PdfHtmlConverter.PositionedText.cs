@@ -45,7 +45,7 @@ public static partial class PdfHtmlConverterExtensions {
         builder.AppendLine("</svg>");
         AddWarning(options, OfficeDiagnosticCodes.PositionedFontSubstitution,
             "Positioned HTML preserves source text placement and size using a browser font. Original PDF fonts are not embedded; letter shapes may differ.",
-            PdfCore.PdfConversionWarningSeverity.Warning);
+            OfficeDiagnosticSeverity.Warning);
     }
 
     private static void AppendPositionedAppearanceTextLayer(StringBuilder builder, PdfCore.PdfLogicalPage page,

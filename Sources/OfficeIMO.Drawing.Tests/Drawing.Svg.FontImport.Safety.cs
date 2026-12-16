@@ -27,7 +27,7 @@ public partial class DrawingSvgFontImportTests {
         byte[] bytes = SvgFontImportDocument("@font-face{font-family:FixtureFont;" + descriptors.Replace("{FONT}", font) + "}"
             + ".paint{fill:red}", "<rect class='paint' width='10' height='10'/>");
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.True(unsupported > 0);
         Assert.Empty(drawing!.Fonts.Faces);
         Assert.Equal(OfficeColor.Red, Assert.Single(drawing.Shapes).Shape.FillColor);
@@ -40,7 +40,7 @@ public partial class DrawingSvgFontImportTests {
             + "url('data:font/ttf;base64," + Convert.ToBase64String(ManagedTextShapingTestAssets.CreateFont('A')) + "') format('truetype');}";
         byte[] bytes = SvgFontImportDocument(source, "<text x='8' y='24'>A</text>");
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.True(unsupported > 0);
         Assert.Equal("FixtureFont", Assert.Single(drawing!.Fonts.Faces).FamilyName);
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(bytes));
@@ -55,7 +55,7 @@ public partial class DrawingSvgFontImportTests {
             + Convert.ToBase64String(ManagedTextShapingTestAssets.CreateFont('A')) + "'),url('" + rejectedSource + "');}";
         byte[] bytes = SvgFontImportDocument(source);
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.True(unsupported > 0);
         Assert.Single(drawing!.Fonts.Faces);
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(bytes));
@@ -69,7 +69,7 @@ public partial class DrawingSvgFontImportTests {
         byte[] valid = DocumentWithAlternate(alternate);
 
         Assert.True(OfficeSvgDrawingReader.IsWithinSafetyLimits(valid));
-        Assert.True(OfficeSvgDrawingReader.TryRead(valid, out OfficeDrawing? control, out int controlUnsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(valid, null, out OfficeDrawing? control, out int controlUnsupported));
         Assert.Equal(0, controlUnsupported);
         Assert.Equal(OfficeFontContainerFormat.Woff2, Assert.Single(control!.Fonts.Faces).ContainerFormat);
         OfficeSvgDrawingReader.InspectContentSafety(valid);
@@ -79,7 +79,7 @@ public partial class DrawingSvgFontImportTests {
         byte[] oversized = DocumentWithAlternate(alternate);
 
         Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(oversized));
-        Assert.True(OfficeSvgDrawingReader.TryRead(oversized, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(oversized, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.True(unsupported > 0);
         Assert.Equal(OfficeFontContainerFormat.Woff2, Assert.Single(drawing!.Fonts.Faces).ContainerFormat);
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(oversized));
@@ -97,7 +97,7 @@ public partial class DrawingSvgFontImportTests {
         string first = string.Concat(Enumerable.Range(0, 128).Select(index => FontFace("Face" + index, font)));
         byte[] bytes = SvgFontImportDocument(first, "<style>" + FontFace("OverBudget", font) + "</style>");
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.True(unsupported > 0);
         Assert.Equal(128, drawing!.Fonts.Faces.Count);
         Assert.DoesNotContain(drawing.Fonts.Faces, face => face.FamilyName == "OverBudget");
@@ -113,7 +113,7 @@ public partial class DrawingSvgFontImportTests {
         string css = "@font-face{font-family:FixtureFont;src:url(data:font/woff;base64," + Convert.ToBase64String(woff) + ") format('woff')}";
         byte[] bytes = SvgFontImportDocument(css);
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(bytes, null, out OfficeDrawing? drawing, out int unsupported));
         Assert.True(unsupported > 0);
         Assert.Empty(drawing!.Fonts.Faces);
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(bytes));
@@ -128,7 +128,7 @@ public partial class DrawingSvgFontImportTests {
         var options = new OfficeSvgDrawingReaderOptions { CancellationToken = cancellation.Token };
         options.Fonts.Add("CallerFont", font);
 
-        Assert.Throws<OperationCanceledException>(() => OfficeSvgDrawingReader.TryRead(bytes, options, out _));
+        Assert.Throws<OperationCanceledException>(() => OfficeSvgDrawingReader.TryRead(bytes, out _, options));
         Assert.Throws<OperationCanceledException>(() => OfficeSvgDrawingReader.InspectContentSafety(bytes, readerOptions: options));
         Assert.Equal("CallerFont", Assert.Single(options.Fonts.Faces).FamilyName);
     }

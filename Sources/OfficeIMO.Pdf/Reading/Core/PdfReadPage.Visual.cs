@@ -325,7 +325,7 @@ public sealed partial class PdfReadPage {
             if (!map.Value.NeedsApply(drawing)) continue;
             if (!registeredFonts.TryGetValue(map.Key, out PdfFontResource? registered)) continue;
             byte[]? program = PdfTrueTypeUnicodeCmap.TryAddMappings(registered.DrawingProgram!, map.Value.Additions);
-            if (program == null || !drawing.Fonts.TryAdd(map.Key.Family, program, map.Key.Style))
+            if (program == null || !drawing.Fonts.TryAdd(map.Key.Family, program, OfficeFontFaceDescriptor.FromStyle(map.Key.Style)))
                 throw new InvalidDataException("The embedded font could not register its painted glyph mapping.");
             map.Value.MarkApplied(drawing, map.Key);
         }
@@ -455,7 +455,7 @@ public sealed partial class PdfReadPage {
         if (preserveExistingFaces && drawing.Fonts.Faces.Any(face =>
                 string.Equals(face.FamilyName, info.FamilyName, StringComparison.OrdinalIgnoreCase) &&
                 face.Style == info.Style)) return;
-        if (drawing.Fonts.TryAdd(info.FamilyName, font.EmbeddedTrueTypeFont, info.Style) && registeredFonts != null) {
+        if (drawing.Fonts.TryAdd(info.FamilyName, font.EmbeddedTrueTypeFont, OfficeFontFaceDescriptor.FromStyle(info.Style)) && registeredFonts != null) {
             registeredFonts[(info.FamilyName, info.Style)] = font;
         }
     }

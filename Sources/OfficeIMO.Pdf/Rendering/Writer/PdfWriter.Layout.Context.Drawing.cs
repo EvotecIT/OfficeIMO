@@ -305,7 +305,7 @@ internal static partial class PdfWriter {
             var imageStyle = new PdfImageStyle {
                 Fit = OfficeImageFit.Stretch,
                 RotationAngle = -projection.RotationDegrees,
-                AltText = image.AlternativeText
+                AltText = image.AltText
             };
             if (projection.HasCrop) {
                 imageStyle.SourceCrop = new PdfImageSourceCrop(
@@ -341,6 +341,7 @@ internal static partial class PdfWriter {
             pageImage.RotationCenterX = originX + projection.RotationCenterX;
             pageImage.RotationCenterY = originTopY - projection.RotationCenterY;
             pageImage.SuppressAccessibilityWrapper = _suppressCanvasAccessibilityWrappers;
+            pageImage.IsInlineDecoration = image.Decorative;
             pageImage.StructureParentElement = _canvasStructureParentElement;
             pageImage.LogicalOrder = logicalOrder;
             ReserveImageNavigationTarget(pageImage);
@@ -356,7 +357,8 @@ internal static partial class PdfWriter {
             for (int i = 0; i < drawing.Elements.Count; i++) {
                 OfficeDrawingElement element = drawing.Elements[i];
                 if (element is OfficeDrawingImage image) {
-                    if (string.IsNullOrWhiteSpace(image.AlternativeText)) return false;
+                    // A decorative image is written as an artifact, so it needs no text of its own.
+                    if (!image.Decorative && string.IsNullOrWhiteSpace(image.AltText)) return false;
                 } else if (element is OfficeDrawingGroup group) {
                     if (!ChildImagesOwnDrawingAccessibility(group.InnerDrawing, style)) return false;
                 } else if (element is OfficeDrawingEffectGroup effectGroup) {

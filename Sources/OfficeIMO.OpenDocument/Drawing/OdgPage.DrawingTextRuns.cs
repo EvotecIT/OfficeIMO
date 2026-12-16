@@ -104,7 +104,7 @@ public sealed partial class OdgPage {
                 }
             }
         }
-        var result = new OfficeRichTextRun(text, size, DrawingTextColor(source, losses),
+        var result = new OfficeRichTextRun(text, OfficeLength.Points(size), DrawingTextColor(source, losses),
             source.Bold ?? false, source.Italic ?? false, underline != OfficeTextDecorationStyle.None,
             source.FontFamily ?? "Arial", source.Strikethrough ?? false, ToColor(source.BackgroundColor), underlineStyle: underline,
             strikethroughStyle: source.Strikethrough == true ? strikeStyle : OfficeTextDecorationStyle.None,

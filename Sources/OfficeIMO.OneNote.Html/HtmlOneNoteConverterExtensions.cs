@@ -40,7 +40,7 @@ public static partial class HtmlOneNoteConverterExtensions {
             if (!meaningful) continue;
             Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                 "HTML colgroup and col presentation is not projected to OneNote table columns.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation);
             return;
         }
     }
@@ -61,7 +61,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                 ComponentName,
                 global::OfficeIMO.OfficeDiagnosticCodes.HtmlStylesheetLinkSkipped,
                 "An applicable HTML stylesheet link was not loaded by the semantic OneNote importer.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source: href,
                 lossKind: OfficeConversionLossKind.Omission));
         }
@@ -94,7 +94,7 @@ public static partial class HtmlOneNoteConverterExtensions {
             if (!budget.TryReserveSemanticContainer(out string containerLimit)) {
                 Add(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                     "Additional HTML sections were omitted because the shared page limit was reached.",
-                    HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, containerLimit);
+                    OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, containerLimit);
                 break;
             }
 
@@ -181,7 +181,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         if (ordinal > 0) return ordinal;
         Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
             "A nonpositive HTML list ordinal was clamped to OneNote's minimum display index of 1.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Approximation,
             "Ordinal=" + ordinal.ToString(CultureInfo.InvariantCulture) + "; Supported=1..2147483647");
         return 1;
@@ -205,13 +205,13 @@ public static partial class HtmlOneNoteConverterExtensions {
         if (!budget.IsMetadataWithinLimit(plainText, out string metadataLimit)) {
             Add(result, HtmlConversionDiagnosticCodes.SemanticMetadataLimitExceeded,
                 "An HTML text block was omitted because it exceeded the shared field limit.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, metadataLimit);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, metadataLimit);
             return null;
         }
         if (!budget.TryReserveShape(out string shapeLimit)) {
             Add(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                 "Additional HTML blocks were omitted because the shared element limit was reached.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, shapeLimit);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, shapeLimit);
             return null;
         }
 
@@ -225,7 +225,7 @@ public static partial class HtmlOneNoteConverterExtensions {
                 } catch (Exception exception) when (exception is FormatException || exception is ArgumentException) {
                     Add(result, HtmlConversionDiagnosticCodes.ContentApproximated,
                         "Inline mathematical markup was retained as plain text because its LaTeX payload could not be parsed.",
-                        HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
                         exception.Message);
                 }
             }
@@ -293,20 +293,20 @@ public static partial class HtmlOneNoteConverterExtensions {
         if (!HtmlImageDataUri.TryParse(resource.Source, out HtmlImageDataUri dataUri)) {
             Add(result, HtmlConversionDiagnosticCodes.ResourceTypeUnsupported,
                 "An HTML image was omitted because native import requires a bounded image data URI.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, resource.Source);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, resource.Source);
             return;
         }
         if (!budget.TryReserveImageWithShape(dataUri, out HtmlImportBudgetReservation imageReservation, out string imageLimit)) {
             Add(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                 "An embedded HTML image was omitted because the shared import limit was reached.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
                 imageLimit);
             return;
         }
         using HtmlImportBudgetReservation imageReservationScope = imageReservation;
         if (!dataUri.TryDecodeBytes(out byte[] bytes)) {
             Add(result, HtmlConversionDiagnosticCodes.ResourceDecodeFailed,
-                "An embedded HTML image could not be decoded.", HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
+                "An embedded HTML image could not be decoded.", OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
             return;
         }
         target.Add(new OneNoteImage {
@@ -325,7 +325,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         if (string.IsNullOrEmpty(hyperlink) || budget.IsMetadataWithinLimit(hyperlink, out _)) return hyperlink;
         Add(result, HtmlConversionDiagnosticCodes.SemanticMetadataLimitExceeded,
             "An oversized HTML hyperlink was omitted while retaining its content.",
-            HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
+            OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
         return null;
     }
 
@@ -340,7 +340,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         HtmlToOneNoteSectionResult result,
         string code,
         string message,
-        HtmlDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeConversionLossKind lossKind,
         string? detail = null) =>
         result.AddImportDiagnostic(new HtmlDiagnostic(ComponentName, code, message, severity, detail: detail, lossKind: lossKind));

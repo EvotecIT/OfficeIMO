@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
             OfficeRasterCanvas canvas,
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             System.Threading.CancellationToken cancellationToken) {
             foreach (ExcelVisualDrawingLayer layer in snapshot.DrawingLayers) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -44,7 +44,7 @@ namespace OfficeIMO.Excel {
             StringBuilder builder,
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             OfficeRasterCanvas textMeasurer,
             System.Threading.CancellationToken cancellationToken,
             OfficeSvgUtf8CompositionBudget? budget) {

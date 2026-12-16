@@ -40,7 +40,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             HtmlRenderCssValues.SplitTopLevelCommas(sourceValue.Length > 0 ? sourceValue : shorthand).Count, out bool supportedClip);
         if (!supportedClip && _reportedPageMarginDimensions.Add(source + " background-clip")) {
             _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
-                "A page-margin background clip used the border-box fallback.", HtmlDiagnosticSeverity.Warning,
+                "A page-margin background clip used the border-box fallback.", OfficeDiagnosticSeverity.Warning,
                 source, "background-clip=" + computed.GetValue("background-clip"), OfficeConversionLossKind.Approximation);
         }
         ApplyBackgroundLayers(computed, style, shorthand);

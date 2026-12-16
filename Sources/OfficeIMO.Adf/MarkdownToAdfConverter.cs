@@ -326,7 +326,7 @@ internal sealed class MarkdownToAdfConverter {
         }
     }
 
-    private AdfConversionDiagnostic Warning(string code, string path, string message) => new AdfConversionDiagnostic(code, path, message, AdfConversionSeverity.Warning);
+    private AdfConversionDiagnostic Warning(string code, string path, string message) => new AdfConversionDiagnostic(code, path, message, OfficeDiagnosticSeverity.Warning);
 
     private AdfNode? OmitEmptyBlock(string path, List<AdfConversionDiagnostic> diagnostics, string type) {
         diagnostics.Add(Warning("MARKDOWN_EMPTY_BLOCK_OMITTED", path, "An empty Markdown " + type + " cannot satisfy the ADF content contract and was omitted."));

@@ -17,7 +17,7 @@ internal sealed class EmailStoreDiagnosticCollection : IReadOnlyList<EmailStoreD
             _keys.Clear();
             _items.Add(new EmailStoreDiagnostic("EMAIL_STORE_DIAGNOSTICS_TRUNCATED",
                 "Further store diagnostics were omitted after the bounded diagnostic catalog was filled.",
-                EmailStoreDiagnosticSeverity.Warning));
+                OfficeDiagnosticSeverity.Warning));
         } else _items.Add(diagnostic);
     }
 

@@ -395,7 +395,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static string ResolveImageContentTypeFromExtension(string extension) {
-            return OfficeImageInfo.GetMimeTypeFromExtension(extension);
+            return OfficeImageInfo.GetContentTypeFromExtension(extension);
         }
     }
 }

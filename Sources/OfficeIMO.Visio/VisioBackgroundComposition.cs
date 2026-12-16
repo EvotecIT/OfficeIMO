@@ -5,7 +5,7 @@ namespace OfficeIMO.Visio;
 /// <summary>Resolves cached page associations in paint order without modifying malformed source references.</summary>
 internal static class VisioBackgroundComposition {
     internal static IReadOnlyList<VisioPage> Resolve(VisioPage page, CancellationToken token,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source, int maximumPages = int.MaxValue) {
+        ICollection<OfficeDiagnostic>? diagnostics, string? source, int maximumPages = int.MaxValue) {
         var pages = new List<VisioPage>();
         var visited = new HashSet<VisioPage>();
         for (VisioPage? current = page; current != null; current = current.BackgroundPage) {
@@ -26,7 +26,7 @@ internal static class VisioBackgroundComposition {
         return pages;
 
         void AddLoss(string code, string message, VisioPage current) => diagnostics?.Add(
-            new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning, code, message,
+            OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, code, message,
                 (source ?? page.Name) + ":background-reference:" + current.Id, OfficeConversionLossKind.Omission));
     }
 }

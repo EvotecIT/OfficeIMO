@@ -67,7 +67,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             Assert.InRange(Center(frame).X, 9000 * NativePoint + 19.98, 9000 * NativePoint + 20.02);
             Assert.InRange(Center(frame).Y, 12500 * NativePoint + 29.98, 12500 * NativePoint + 30.02);
             Assert.Equal("95.217.96.40/29\n95.216.28.178", frame.Text.PlainText);
-            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), r => Assert.Equal(10, r.FontSize));
+            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), r => Assert.Equal(10, r.FontSize.ToPoints()));
         }
     }
 

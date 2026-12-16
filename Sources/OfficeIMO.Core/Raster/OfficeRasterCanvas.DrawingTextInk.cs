@@ -144,7 +144,7 @@ internal sealed partial class OfficeRasterCanvas {
                         : Math.Max(.001D, canvas.MeasurePositionedText(lines[index], size, text.Font.FamilyName,
                             text.Font.Style, text.FeatureSettings, text.TextDirection));
                     report(canvas.MeasurePositionedTextBounds(lines[index], text.X, text.Y + offset + text.BaselineOffset,
-                        text.Width, text.Height - offset, size, text.Font, advance, text.Alignment, text.FeatureSettings,
+                        text.Width, text.Height - offset, size, text.Font, advance, text.DirectionalAlignment, text.FeatureSettings,
                         text.FontPalette, sourceSize, text.UnderlineStyle, text.StrikethroughStyle, text.TextDirection,
                         inkOnly: true, inkTransform: inkTransform, color: text.Color, decorationColor: text.DecorationColor,
                         inkClips: clips), null);

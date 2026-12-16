@@ -32,7 +32,7 @@ public static partial class OfficeChartDrawingRenderer {
         double headingHeight = GaugeHeadingHeight * headingScale;
         var drawing = new OfficeDrawing(width, height);
         AddChartText(drawing, title, 0, 0, width, 16 * headingScale, 11 * headingScale, style.TextColor,
-            OfficeTextAlignment.Center, style, fontStyle: OfficeFontStyle.Bold);
+            OfficeAlignment.Center, style, fontStyle: OfficeFontStyle.Bold);
         if (readings.Count == 0) return drawing;
 
         double minimum = 0;
@@ -75,18 +75,18 @@ public static partial class OfficeChartDrawingRenderer {
             DrawGaugeDial(drawing, center, radius, cellScale, Fraction(reading.Count),
                 reading.Target is double target ? Fraction(target) : null, style.MutedTextColor, countColor, targetColor);
             AddChartText(drawing, reading.Category, left + 2 * cellScale, axis + cellScale, cellWidth - 4 * cellScale,
-                labelHeight, labelSize, style.TextColor, OfficeTextAlignment.Center, style);
+                labelHeight, labelSize, style.TextColor, OfficeAlignment.Center, style);
             AddChartText(drawing, reading.Count.ToString(culture), left + 2 * cellScale, axis + 12 * cellScale,
-                cellWidth / 2 - 3 * cellScale, labelHeight, labelSize, countColor, OfficeTextAlignment.Center, style);
+                cellWidth / 2 - 3 * cellScale, labelHeight, labelSize, countColor, OfficeAlignment.Center, style);
             AddChartText(drawing, reading.Target?.ToString("G5", culture) ?? "—", left + cellWidth / 2 + cellScale,
                 axis + 12 * cellScale, cellWidth / 2 - 3 * cellScale, labelHeight, labelSize, targetColor,
-                OfficeTextAlignment.Center, style);
+                OfficeAlignment.Center, style);
         }
         return drawing;
 
         void AddHeading(string text, double left, double top, double labelWidth, OfficeColor color) =>
             AddChartText(drawing, text, left, top * headingScale, labelWidth, 11 * headingScale, 8 * headingScale,
-                color, OfficeTextAlignment.Center, style);
+                color, OfficeAlignment.Center, style);
     }
 
     private static double GaugeCellScale(double width, double height) =>

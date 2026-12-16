@@ -155,7 +155,7 @@ public sealed class OfficeTextCaseTests {
 
     [Fact]
     public void RichTextRunCopyPreservesDrawingStyle() {
-        OfficeRichTextRun source = new("Styled", 14, OfficeColor.FromRgb(51, 102, 153),
+        OfficeRichTextRun source = new("Styled", OfficeLength.Points(14), OfficeColor.FromRgb(51, 102, 153),
             bold: true, italic: true, fontFamily: "Aptos",
             backgroundColor: OfficeColor.FromRgb(240, 240, 240),
             underlineStyle: OfficeTextDecorationStyle.Dashed,

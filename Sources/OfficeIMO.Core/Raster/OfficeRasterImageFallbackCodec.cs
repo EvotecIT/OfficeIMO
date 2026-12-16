@@ -6,13 +6,13 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
     private readonly IOfficeRasterImageCodec? _innerCodec;
-    private readonly ICollection<OfficeImageExportDiagnostic>? _diagnostics;
+    private readonly ICollection<OfficeDiagnostic>? _diagnostics;
     private readonly string? _source;
 
     /// <summary>Creates a fallback around an optional application-supplied decoder.</summary>
     public OfficeRasterImageFallbackCodec(
         IOfficeRasterImageCodec? innerCodec = null,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics = null,
+        ICollection<OfficeDiagnostic>? diagnostics = null,
         string? source = null) {
         _innerCodec = innerCodec;
         _diagnostics = diagnostics;
@@ -23,7 +23,7 @@ internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
 
     internal void AddCodecUnavailableDiagnostic(OfficeRasterDecodeInfo info) {
         if (info.CodecUnavailableReason == OfficeRasterCodecUnavailableReason.None) return;
-        _diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Error,
+        _diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Error,
             global::OfficeIMO.OfficeDiagnosticCodes.ImageCodecUnavailable,
             info.CodecUnavailableReason + ": " + info.Diagnostic, _source));
     }
@@ -61,16 +61,16 @@ internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
 
     internal void AddCallerCodecDiagnostic(string? contentType) {
         string format = string.IsNullOrWhiteSpace(contentType) ? "unknown image data" : contentType!;
-        _diagnostics?.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Info,
+        _diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Information,
             OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec,
             "The caller-supplied codec decoded " + format + ".",
             _source));
     }
 
     internal void AddStaticFrameDiagnostic(OfficeRasterDecodeInfo info) {
-        _diagnostics?.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        _diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected,
             info.Diagnostic ?? "The selected static image does not retain animation or other frames/pages.",
             _source, OfficeConversionLossKind.Omission));
@@ -80,8 +80,8 @@ internal sealed class OfficeRasterImageFallbackCodec : IOfficeRasterImageCodec {
         string format = string.IsNullOrWhiteSpace(contentType) ? "unknown image data" : contentType!;
         string message = "Drawing could not decode " + format + "; a visible placeholder was rendered.";
         if (!string.IsNullOrWhiteSpace(detail)) message += " " + detail;
-        _diagnostics?.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        _diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback,
             message,
             _source,

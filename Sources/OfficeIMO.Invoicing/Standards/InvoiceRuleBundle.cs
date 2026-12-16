@@ -80,8 +80,8 @@ public sealed class InvoiceRuleBundle {
             yield return new InvoiceRuleSource("XRechnung-3.0.2-2026-08-31-" + syntaxName, File("resources/xrechnung/3.0.2/xsl/XRechnung-" + syntaxName + "-validation.xsl"), false);
         if (release == InvoiceSpecificationRelease.PeppolBis_3_0_21) yield return new InvoiceRuleSource("Peppol-BIS-3.0.21-UBL", Peppol, true);
     }
-    internal IReadOnlyDictionary<string, InvoiceDiagnosticSeverity> SeverityOverrides(InvoiceSpecificationRelease release, InvoiceSyntax syntax, bool credit) {
-        var result = new Dictionary<string, InvoiceDiagnosticSeverity>(StringComparer.Ordinal);
+    internal IReadOnlyDictionary<string, OfficeDiagnosticSeverity> SeverityOverrides(InvoiceSpecificationRelease release, InvoiceSyntax syntax, bool credit) {
+        var result = new Dictionary<string, OfficeDiagnosticSeverity>(StringComparer.Ordinal);
         if (release != InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31) return result;
         XNamespace ns = "http://www.xoev.de/de/validator/framework/1/scenarios";
         using var input = new MemoryStream(File("scenarios.xml"), false);
@@ -93,10 +93,10 @@ public sealed class InvoiceRuleBundle {
             result.Add(item.Value, ParseSeverity((string?)item.Attribute("level")));
         return result;
     }
-    internal static InvoiceDiagnosticSeverity ParseSeverity(string? flag) => flag?.ToLowerInvariant() switch {
-        "warning" => InvoiceDiagnosticSeverity.Warning,
-        "information" or "info" => InvoiceDiagnosticSeverity.Information,
-        _ => InvoiceDiagnosticSeverity.Error
+    internal static OfficeDiagnosticSeverity ParseSeverity(string? flag) => flag?.ToLowerInvariant() switch {
+        "warning" => OfficeDiagnosticSeverity.Warning,
+        "information" or "info" => OfficeDiagnosticSeverity.Information,
+        _ => OfficeDiagnosticSeverity.Error
     };
     internal static XmlReaderSettings XmlSettings() => new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 16 * 1024 * 1024 };
     internal static byte[] ReadPinned(string path, string hash, long maximum) {

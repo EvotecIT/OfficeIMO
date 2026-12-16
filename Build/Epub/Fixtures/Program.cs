@@ -1,3 +1,4 @@
+using OfficeIMO;
 using OfficeIMO.Epub;
 using OfficeIMO.Html;
 using OfficeIMO.TestAssets;
@@ -147,7 +148,7 @@ void WriteFixtureBytes(string name, byte[] bytes, EpubPublication publication, b
 
 object InspectFixture(EpubPublication publication, bool hasReviewedAccessibilityMetadata = true) {
     EpubPreflightReport report = publication.Preflight();
-    var errors = report.Checks.SelectMany(check => check.Diagnostics).Where(d => d.Severity == EpubDiagnosticSeverity.Error &&
+    var errors = report.Checks.SelectMany(check => check.Diagnostics).Where(d => d.Severity == OfficeDiagnosticSeverity.Error &&
         (hasReviewedAccessibilityMetadata || d.Code != "EPUB_PREFLIGHT_ACCESSIBILITY_METADATA_MISSING")).ToArray();
     if (errors.Length > 0) throw new InvalidDataException("Fixture failed native preflight: " + publication.Title + ": " +
         string.Join("; ", errors.Select(d => d.Message)));

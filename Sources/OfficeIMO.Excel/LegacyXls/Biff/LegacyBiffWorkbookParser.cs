@@ -60,7 +60,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             if (workbookGlobalsBiffVersion == LegacyBiffVersionValidator.Biff5Version
                 && workbookCodePage.IsInvalid) {
                 workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-biff-codepage-invalid",
                     workbookCodePage.InvalidReason!,
                     recordOffset: workbookCodePage.ProblemRecordOffset,
@@ -451,7 +451,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (offset + 4 > workbookStream.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "xls-biff-globals-truncated-header",
                         "The BIFF globals stream ended inside a record header.",
                         recordOffset: offset));
@@ -463,7 +463,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 int payloadOffset = offset + 4;
                 if (payloadOffset + length > workbookStream.Length) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "xls-biff-globals-truncated-payload",
                         $"BIFF record 0x{type:X4} declares {length} payload bytes, but the stream ends early.",
                         recordOffset: offset,
@@ -486,7 +486,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static void ReadDate1904(BiffRecord record, LegacyXlsWorkbook workbook, List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-date1904-short",
                     "A Date1904 record was too short to parse.",
                     recordOffset: record.Offset,
@@ -551,7 +551,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics) {
             if (currentExternalReference == null) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-externname-orphaned",
                     "An ExternName record appeared before a SupBook supporting link.",
                     recordOffset: record.Offset,
@@ -572,7 +572,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             try {
                 if (record.Payload.Length < 5) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-format-short",
                         "A Format record was too short to parse.",
                         recordOffset: record.Offset,
@@ -587,7 +587,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 workbook.MutableNumberFormats.Add(new LegacyXlsNumberFormat(formatId, formatCode));
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-format-invalid",
                     $"A Format record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,
@@ -601,7 +601,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-externsheet-short",
                     "An ExternSheet record was too short to parse.",
                     recordOffset: record.Offset,
@@ -613,7 +613,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int expectedLength = checked(2 + (count * 6));
             if (expectedLength > record.Payload.Length) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-externsheet-invalid",
                     "An ExternSheet record ended before all XTI references could be read.",
                     recordOffset: record.Offset,
@@ -673,7 +673,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             try {
                 if (record.Payload.Length < 14) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-lbl-short",
                         "A Lbl record was too short to parse.",
                         recordOffset: record.Offset,
@@ -696,7 +696,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 string? name = builtIn ? GetBuiltInName(rawName) : rawName;
                 if (string.IsNullOrWhiteSpace(name)) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-lbl-empty-name",
                         "A Lbl record has no supported name and was not imported.",
                         recordOffset: record.Offset,
@@ -726,14 +726,14 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                     if (formulaFailure == null) {
                         diagnostics.Add(new XlsImportDiagnostic(
-                            XlsDiagnosticSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "xls-biff-lbl-formula-unsupported",
                             $"Defined name '{name}' uses a formula shape that is not imported yet.",
                             recordOffset: record.Offset,
                             recordType: record.Type));
                     } else {
                         diagnostics.Add(new XlsImportDiagnostic(
-                            XlsDiagnosticSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "xls-biff-formula-tokens-unsupported",
                             $"{formulaFailure.Description} Defined name '{name}' uses a formula shape that is not imported yet.",
                             recordOffset: record.Offset,
@@ -753,7 +753,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     int boundSheetIndex = oneBasedSheetIndex - 1;
                     if (boundSheetIndex < 0 || boundSheetIndex >= boundSheetProjectedSheetIndexes.Count) {
                         diagnostics.Add(new XlsImportDiagnostic(
-                            XlsDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             "xls-biff-lbl-scope-invalid",
                             $"Defined name '{name}' references a sheet scope outside the workbook.",
                             recordOffset: record.Offset,
@@ -764,7 +764,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     localSheetIndex = boundSheetProjectedSheetIndexes[boundSheetIndex];
                     if (!localSheetIndex.HasValue) {
                         diagnostics.Add(new XlsImportDiagnostic(
-                            XlsDiagnosticSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "xls-biff-lbl-scope-unsupported",
                             $"Defined name '{name}' is scoped to a sheet type that is not imported yet.",
                             recordOffset: record.Offset,
@@ -776,7 +776,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 int projectedSheetCount = workbook.Worksheets.Count + workbook.ChartSheets.Count;
                 if (localSheetIndex.HasValue && (localSheetIndex.Value < 0 || localSheetIndex.Value >= projectedSheetCount)) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-lbl-scope-invalid",
                         $"Defined name '{name}' references a sheet scope outside the workbook.",
                         recordOffset: record.Offset,
@@ -787,7 +787,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 workbook.MutableDefinedNames.Add(new LegacyXlsDefinedName(name!, reference!, localSheetIndex, hidden, builtIn));
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-lbl-invalid",
                     $"A Lbl record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,
@@ -837,7 +837,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             try {
                 if (record.Payload.Length < 16) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-font-short",
                         "A Font record was too short to parse.",
                         recordOffset: record.Offset,
@@ -878,7 +878,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     extend: (options & 0x0080) != 0));
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-font-invalid",
                     $"A Font record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,
@@ -920,7 +920,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 2) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-palette-short",
                     "A Palette record was too short to parse.",
                     recordOffset: record.Offset,
@@ -932,7 +932,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int expectedLength = checked(2 + (colorCount * 4));
             if (expectedLength > record.Payload.Length) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-palette-invalid",
                     "A Palette record ended before all colors could be read.",
                     recordOffset: record.Offset,
@@ -958,7 +958,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics) {
             if (record.Payload.Length < 6) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-xf-short",
                     "An XF record was too short to parse.",
                     recordOffset: record.Offset,
@@ -1196,7 +1196,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             try {
                 if (record.Payload.Length < 7) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-boundsheet-short",
                         "A BoundSheet record was too short to parse.",
                         recordOffset: record.Offset,
@@ -1217,7 +1217,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return new LegacyXlsWorksheet(name, streamOffset, visibility, sheetType);
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-boundsheet-invalid",
                     $"A BoundSheet record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,

@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             report.Add(
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "DriveExportImport",
                 "The Google spreadsheet was exported to XLSX through Drive and loaded by OfficeIMO.",
                 code: "SHEETS.IMPORT.DRIVE_EXPORT",
@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 targetId: spreadsheetId);
             if (options.Ranges.Count > 0) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "PartialImport",
                     "Drive-export import always returns the complete workbook; range selection applies only to native import.",
                     code: "SHEETS.IMPORT.RANGES_IGNORED",
@@ -113,7 +113,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             ValidateNativeSpreadsheet(spreadsheet, options);
             ExcelDocument document = ProjectNativeSpreadsheet(spreadsheet, report);
             report.Add(
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "NativeImport",
                 "Native Sheets values, formulas, core styles, sheet settings, merges, notes, and named ranges were projected into OfficeIMO.",
                 code: "SHEETS.IMPORT.NATIVE",
@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                         || !sheetNames.TryGetValue(namedRange.Range.SheetId, out string? sheetName)
                         || !TryBuildA1Range(namedRange.Range, out string? a1Range)) {
                         report.Add(
-                            TranslationSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             "NamedRanges",
                             $"Native named range '{namedRange.Name}' could not be represented as an Excel range.",
                             code: "SHEETS.IMPORT.NAMED_RANGE_SKIPPED",
@@ -239,7 +239,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     || range.EndIndex <= range.StartIndex
                     || group.Depth <= 0) {
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "DimensionGroups",
                         $"A native {dimension.ToLowerInvariant()} group on '{properties.Title}' had an invalid range or depth and was skipped.",
                         path: properties.Title,
@@ -251,7 +251,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 byte level = (byte)Math.Min(7, group.Depth);
                 if (group.Depth > 7) {
                     report.AddUnique(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "DimensionGroups",
                         $"Google Sheets outline depth exceeds Excel's maximum of 7 on '{properties.Title}'; deeper groups were flattened to level 7.",
                         path: properties.Title,
@@ -308,7 +308,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             } else if (effective?.ErrorValue != null) {
                 sheet.Cell(row, column).Value(cell.FormattedValue ?? effective.ErrorValue.Type ?? "#ERROR!");
                 report.AddUnique(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "FormulaErrors",
                     "Native formula errors are imported as their displayed value.",
                     path: sheet.Name,
@@ -326,7 +326,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
             if (cell.DataValidation != null) {
                 report.AddUnique(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "DataValidation",
                     "Native data-validation metadata is detected; use Drive-export import when exact validation preservation is required.",
                     path: sheet.Name,
@@ -335,7 +335,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
             if (cell.PivotTable != null) {
                 report.AddUnique(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "PivotTables",
                     "Native pivot tables are detected; use Drive-export import for pivot preservation.",
                     path: sheet.Name,
@@ -389,7 +389,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             string? text = cell.UserEnteredValue?.StringValue;
             if (text == null || !HasValidTextFormatRunIndexes(cell.TextFormatRuns, text.Length)) {
                 report.AddUnique(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "RichText",
                     "Native rich-text runs could not be projected because their source value or character indexes were invalid.",
                     path: sheet.Name,
@@ -463,7 +463,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private static void AddFallbackNotice(TranslationReport report, string sheet, string feature, string description, int count) {
             if (count == 0) return;
             report.Add(
-                TranslationSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 feature,
                 $"Native import detected {count} {description} on '{sheet}'. Use Drive-export import for broad object preservation.",
                 path: sheet,

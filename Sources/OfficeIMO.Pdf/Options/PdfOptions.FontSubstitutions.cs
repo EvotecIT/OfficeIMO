@@ -137,10 +137,10 @@ public sealed partial class PdfCreateOptions {
             details["substitutionImpact"] = substitution.Impact.ToString();
             details["plannedSubstitution"] = bool.TrueString;
             details["fontMetricsVerification"] = "NotPerformed";
-            PdfConversionWarningSeverity severity =
+            OfficeDiagnosticSeverity severity =
                 substitution.Impact == PdfFontFamilySubstitutionImpact.Compatible
-                    ? PdfConversionWarningSeverity.Information
-                    : PdfConversionWarningSeverity.Warning;
+                    ? OfficeDiagnosticSeverity.Information
+                    : OfficeDiagnosticSeverity.Warning;
             string message = substitution.Impact == PdfFontFamilySubstitutionImpact.Compatible
                 ? "The source font family '" + sourceFontFamily +
                   "' uses the configured embedded substitute '" +

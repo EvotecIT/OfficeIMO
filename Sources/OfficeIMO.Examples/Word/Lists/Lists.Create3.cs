@@ -30,7 +30,7 @@ namespace OfficeIMO.Examples.Word {
                 wordList1.ListItems[1].Remove();
                 wordList1.AddItem("Temp 3");
 
-                document.Lists[0].AddItem("Added 2.3.5", 3).Color(OfficeIMO.OfficeColor.DimGrey);
+                document.Lists[0].AddItem("Added 2.3.5", 3).Color(OfficeIMO.OfficeColor.DimGray);
 
 
                 Console.WriteLine("Lists count - before adding section: " + document.Lists.Count);

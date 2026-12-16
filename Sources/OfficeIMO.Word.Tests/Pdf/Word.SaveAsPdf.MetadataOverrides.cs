@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfMetadataOverride.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Properties.Title = "Original Title";
-                document.Properties.Creator = "Original Author";
+                document.Properties.Author = "Original Author";
                 document.Properties.Subject = "Original Subject";
                 document.Properties.Keywords = "orig1, orig2";
                 document.AddParagraph("Test");

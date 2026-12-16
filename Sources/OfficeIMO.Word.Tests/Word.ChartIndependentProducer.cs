@@ -16,7 +16,7 @@ public sealed class WordChartIndependentProducerTests {
         string nativeXml = WordChartXml.Read(chart).OuterXml;
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-        Assert.Equal(OfficeChartType.Pie, snapshot.ChartKind);
+        Assert.Equal(OfficeChartType.Pie, snapshot.ChartType);
         Assert.Equal(new[] { "Pass", "Fail", "Unknown" }, snapshot.Data.Categories);
         var styles = Assert.Single(snapshot.Data.Series).PointStyles!;
         Assert.Equal(OfficeColor.Parse("#228844"), styles[0]!.FillColor);
@@ -29,7 +29,9 @@ public sealed class WordChartIndependentProducerTests {
         Assert.NotNull(snapshot.Style.LegendBorderColor);
 
         var rendered = document.ToImage(
-            new WordImageExportOptions { Scale = 72 / 96D, Policy = new OfficeImageExportPolicy { RequireNoOmissions = true, RequireNoFailures = true } });
+            new WordImageExportOptions { Scale = 72 / 96D });
+        Assert.DoesNotContain(rendered.Diagnostics, diagnostic =>
+            diagnostic.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure);
         Assert.NotEmpty(rendered.Bytes);
         string referencePath = Path.Combine(AppContext.BaseDirectory, "Documents", "Charts", "LibreOffice", "status-pie-docx-reference.png");
         Assert.True(OfficePngReader.TryDecode(File.ReadAllBytes(referencePath), out OfficeRasterImage? reference));
@@ -60,7 +62,7 @@ public sealed class WordChartIndependentProducerTests {
         string nativeXml = WordChartXml.Read(chart).OuterXml;
 
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-        Assert.Equal(OfficeChartType.Area, snapshot.ChartKind);
+        Assert.Equal(OfficeChartType.Area, snapshot.ChartType);
         Assert.Equal(new[] { "A", "B", "C", "D" }, snapshot.Data.Categories);
         OfficeSeries series = Assert.Single(snapshot.Data.Series);
         Assert.Equal(OfficeColor.Parse("#004586"), series.Color);
@@ -68,12 +70,12 @@ public sealed class WordChartIndependentProducerTests {
         Assert.Equal(4, series.PointStyles!.Count);
         Assert.Equal(OfficeColor.Parse("#228844"), series.PointStyles[0]!.FillColor);
 
-        OfficeChartRenderingResult drawing = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
-        Assert.Contains(drawing.QualityReport.Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.UnsupportedAppearance);
         var exported = document.ToImage(
-            new WordImageExportOptions { Policy = new OfficeImageExportPolicy { RequireNoOmissions = true, RequireNoFailures = true } });
-        Assert.Contains(exported.Diagnostics, item => item.Code == "chart-quality"
-            && item.Message.Contains("UnsupportedAppearance", StringComparison.Ordinal));
+            new WordImageExportOptions());
+        Assert.DoesNotContain(exported.Diagnostics, diagnostic =>
+            diagnostic.LossKind is OfficeConversionLossKind.Omission or OfficeConversionLossKind.Failure);
+        Assert.Contains(exported.Diagnostics, item => item.Code == OfficeDiagnosticCodes.ChartApproximation
+            && item.Message.Contains("Per-point area styles", StringComparison.Ordinal));
         Assert.True(OfficePngReader.TryDecode(exported.Bytes, out OfficeRasterImage? raster));
         OfficeColor nativeFill = OfficeColor.Parse("#004586");
         int bluePixels = 0;
@@ -83,7 +85,7 @@ public sealed class WordChartIndependentProducerTests {
         Assert.True(bluePixels > 1000, "Expected the opaque native series fill; actual pixels " + bluePixels);
         Assert.Equal(nativeXml, WordChartXml.Read(chart).OuterXml);
 
-        chart.Data(snapshot.ChartKind, snapshot.Data);
+        chart.Data(snapshot.ChartType, snapshot.Data);
         Assert.NotNull(WordChartXml.Read(chart).Descendants<C.AreaChartSeries>().Single()
             .GetFirstChild<C.ChartShapeProperties>()?.GetFirstChild<A.Outline>()?.GetFirstChild<A.NoFill>());
 

@@ -35,19 +35,9 @@ namespace OfficeIMO.Excel {
         Transpose
     }
 
-    /// <summary>Severity of a post-edit package diagnostic.</summary>
-    public enum ExcelMutationDiagnosticSeverity {
-        /// <summary>Informational observation.</summary>
-        Information,
-        /// <summary>Package content that may need attention.</summary>
-        Warning,
-        /// <summary>Open XML validation error.</summary>
-        Error
-    }
-
     /// <summary>One post-edit package diagnostic.</summary>
     public sealed class ExcelMutationDiagnostic {
-        internal ExcelMutationDiagnostic(string code, ExcelMutationDiagnosticSeverity severity, string message, string? partUri) {
+        internal ExcelMutationDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, string? partUri) {
             Code = code;
             Severity = severity;
             Message = message;
@@ -56,7 +46,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Stable diagnostic code.</summary>
         public string Code { get; }
         /// <summary>Diagnostic severity.</summary>
-        public ExcelMutationDiagnosticSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
         /// <summary>Diagnostic message.</summary>
         public string Message { get; }
         /// <summary>Package part URI, when available.</summary>
@@ -74,7 +64,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Bounded Open XML diagnostics captured after the edit.</summary>
         public IReadOnlyList<ExcelMutationDiagnostic> Diagnostics { get; }
         /// <summary>Whether no error diagnostics were produced.</summary>
-        public bool PackageIsValid => !System.Linq.Enumerable.Any(Diagnostics, item => item.Severity == ExcelMutationDiagnosticSeverity.Error);
+        public bool PackageIsValid => !System.Linq.Enumerable.Any(Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     /// <summary>Validated dry-run plan for a single transactional worksheet mutation.</summary>

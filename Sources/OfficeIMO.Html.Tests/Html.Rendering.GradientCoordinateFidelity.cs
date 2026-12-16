@@ -25,7 +25,7 @@ public sealed partial class HtmlRenderingTests {
         AssertGradientSample(direct.GetPixel(x, y), red, blue);
 
         string svg = document.ToSvg(options);
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? imported, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? imported, out int unsupported));
         Assert.Equal(0, unsupported);
         AssertGradientSample(OfficeDrawingRasterRenderer.Render(imported!).GetPixel(x, y), red, blue);
 

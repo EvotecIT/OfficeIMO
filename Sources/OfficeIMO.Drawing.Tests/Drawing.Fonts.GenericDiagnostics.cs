@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void GenericInstalledAliasesDoNotFailStrictExportAsNamedSubstitutions(string family) {
             const string text = "OfficeIMO";
             var fonts = new OfficeFontFaceCollection();
-            OfficeImageExportDiagnostic? direct = fonts.CreateSubstitutionDiagnostic(text, family);
+            OfficeDiagnostic? direct = fonts.CreateSubstitutionDiagnostic(text, family);
             OfficeTrueTypeFont? platform = OfficeTrueTypeFont.TryLoadFontFamilyForText(
                 family, OfficeFontFaceDescriptor.Regular, text, out _);
             if (platform != null) Assert.Null(direct);
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             var drawing = new OfficeDrawing(160, 32);
             drawing.Fonts.AddRange(fonts);
             drawing.AddText(text, 0, 0, 160, 32, new OfficeFontInfo(family, 16), OfficeColor.Black);
-            var diagnostics = new System.Collections.Generic.List<OfficeImageExportDiagnostic>();
+            var diagnostics = new System.Collections.Generic.List<OfficeDiagnostic>();
             drawing.AppendFontDiagnostics(diagnostics);
             Assert.Empty(diagnostics);
         }

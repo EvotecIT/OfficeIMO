@@ -30,8 +30,8 @@ public static partial class MarkdownPdfConverterExtensions {
             double fontSize = pdfOptions.DefaultFontSize.ToPoints();
             OfficeFontFaceCollection? scopedFonts = pdfOptions.CloneDrawingProfileFonts();
             // Use the Regular face and sample glyph that the math renderer resolves for layout metrics.
-            if (scopedFonts != null && scopedFonts.TryResolveFaceForText("x", "math", OfficeFontFaceDescriptor.Regular,
-                    fontSize, out OfficeFontFace? face)
+            if (scopedFonts != null && scopedFonts.TryResolveFaceForText("x", "math", out OfficeFontFace? face, OfficeFontFaceDescriptor.Regular,
+                    fontSize)
                 && string.Equals(face!.FamilyName, "math", StringComparison.OrdinalIgnoreCase)
                 && (face.Program as IOfficeMathFontProgram)?.MathConstants != null) {
                 return new MathLayout(scopedFonts, fontSize);

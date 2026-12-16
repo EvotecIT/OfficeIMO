@@ -34,7 +34,7 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
     public void SharedReader_InheritsGroupMarkerAndConnectionVisibilityAcrossSaveReopen(int mode) {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(mode == 0 ? OfficeChartType.Line : OfficeChartType.Scatter,
-            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }, mode == 0 ? null : new[] { 1d, 2d }) }));
+            new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Values", new[] { 1d, 2d }) { XValues = mode == 0 ? null : new[] { 1d, 2d } } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             if (mode == 0) plot.GetFirstChild<C.LineChart>()!.AddChild(new C.ShowMarker { Val = false }, true);
@@ -56,7 +56,7 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
         using var document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, new OfficeChartData(new[] { "A", "B" }, new[] {
             new OfficeSeries("Line", new[] { 1d, 2d }),
-            new OfficeSeries("Columns", new[] { 3d, 4d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered) }));
+            new OfficeSeries("Columns", new[] { 3d, 4d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered } }));
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
             foreach (var count in plot.Descendants<C.PointCount>()) count.Val = 50000;
@@ -72,8 +72,9 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
     [Fact]
     public void SharedReader_ReportsUnmappedDashWhileKeepingNativeDataUpdatesAvailable() {
         using PowerPointDocument document = PowerPointDocument.Create();
-        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d },
-            null, OfficeColor.Parse("#168A56")) });
+        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) {
+            Color = OfficeColor.Parse("#168A56")
+        } });
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, data);
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var outline = space.Descendants<C.LineChartSeries>().Single().GetFirstChild<C.ChartShapeProperties>()!.GetFirstChild<A.Outline>()!;
@@ -89,10 +90,16 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
     [Fact]
     public void SharedReader_PreservesMarkerAppearanceAndSeriesDash() {
         using PowerPointDocument document = PowerPointDocument.Create();
-        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d },
-            null, OfficeColor.Parse("#168A56"), null, true, markerSize: global::OfficeIMO.OfficeLength.Points(9), markerShape: OfficeChartMarkerShape.Diamond,
-            markerOutlineColor: OfficeColor.Parse("#333333"), markerOutlineWidth: global::OfficeIMO.OfficeLength.Points(2), strokeWidth: global::OfficeIMO.OfficeLength.Points(3),
-            strokeDashStyle: OfficeStrokeDashStyle.Dash) });
+        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) {
+            Color = OfficeColor.Parse("#168A56"),
+            ShowMarkers = true,
+            MarkerSize = global::OfficeIMO.OfficeLength.Points(9),
+            MarkerShape = OfficeChartMarkerShape.Diamond,
+            MarkerOutlineColor = OfficeColor.Parse("#333333"),
+            MarkerOutlineWidth = global::OfficeIMO.OfficeLength.Points(2),
+            StrokeWidth = global::OfficeIMO.OfficeLength.Points(3),
+            StrokeDashStyle = OfficeStrokeDashStyle.Dash
+        } });
         var chart = document.AddSlide().AddChart(OfficeChartType.Line, data);
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
         var series = snapshot.Data.Series.Single();
@@ -110,8 +117,13 @@ public sealed class PowerPointChartAppearanceIntegrityTests {
     [InlineData(OfficeChartType.Scatter)]
     public void SharedAppearance_PowerPointRestoresLineAndReplacesImportedMarkerFill(OfficeChartType kind) {
         OfficeChartData Data(bool connect, OfficeColor? color = null) => new OfficeChartData(new[] { "1", "2" },
-            new[] { new OfficeSeries("Status", new[] { 1d, 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null,
-                color, null, true, connectLine: connect, markerSize: global::OfficeIMO.OfficeLength.Points(1)) });
+            new[] { new OfficeSeries("Status", new[] { 1d, 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null,
+                Color = color,
+                ShowMarkers = true,
+                ConnectLine = connect,
+                MarkerSize = global::OfficeIMO.OfficeLength.Points(1)
+            } });
         using PowerPointDocument document = PowerPointDocument.Create();
         var chart = document.AddSlide().AddChart(kind, Data(false));
         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot disabled));

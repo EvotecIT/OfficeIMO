@@ -75,7 +75,8 @@ namespace OfficeIMO.Tests {
                     Scale = 1D,
                     Supersampling = 1,
                     MaxRasterPixels = 10_000L
-                }).Save(output);
+                });
+            result.Save(output);
 
             Assert.True((long)result.Width * result.Height <= 10_000L);
             Assert.Contains(
@@ -686,7 +687,8 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void PngRendererDrawsTextWithCallerSuppliedFonts() {
-            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault(out string? fontPath);
+            OfficeTrueTypeFont? font = OfficeTrueTypeFont.TryLoadDefault();
+            string? fontPath = font?.SourcePath;
             var fonts = new OfficeFontFaceCollection();
             if (font == null || string.IsNullOrWhiteSpace(fontPath) || !fonts.TryAdd("OfficeIMO Supplied Font", File.ReadAllBytes(fontPath))) {
                 return;

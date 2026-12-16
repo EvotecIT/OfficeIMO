@@ -91,8 +91,8 @@ internal static class EmailAddressBookReaderProjection {
             "OAB_READER_ENTRY_SKIPPED",
             exception.Message,
             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.OfflineAddressBook }
-                ? EmailDiagnosticSeverity.Warning
-                : EmailDiagnosticSeverity.Error,
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Error,
             location);
 
     internal static string LogicalPath(string sourceName, OfflineAddressBookEntryReference reference) =>
@@ -102,18 +102,18 @@ internal static class EmailAddressBookReaderProjection {
 
     internal static OfficeDocumentDiagnostic MapDiagnostic(EmailDiagnostic diagnostic) =>
         new OfficeDocumentDiagnostic {
-            Severity = diagnostic.Severity == EmailDiagnosticSeverity.Error
-                ? OfficeDocumentDiagnosticSeverity.Error
-                : diagnostic.Severity == EmailDiagnosticSeverity.Warning
-                    ? OfficeDocumentDiagnosticSeverity.Warning
-                    : OfficeDocumentDiagnosticSeverity.Information,
+            Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                ? OfficeDiagnosticSeverity.Error
+                : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                    ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Information,
             Category = diagnostic.Code.IndexOf("LIMIT", StringComparison.OrdinalIgnoreCase) >= 0
                 ? OfficeDocumentDiagnosticCategory.Limit
                 : OfficeDocumentDiagnosticCategory.Adapter,
             Code = diagnostic.Code,
             Message = diagnostic.Message,
             Source = "OfficeIMO.Reader.Email",
-            IsRecoverable = diagnostic.Severity != EmailDiagnosticSeverity.Error,
+            IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
             Location = diagnostic.Location == null ? null : new ReaderLocation { Path = diagnostic.Location }
         };
 

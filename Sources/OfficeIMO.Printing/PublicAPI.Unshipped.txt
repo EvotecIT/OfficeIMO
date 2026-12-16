@@ -1,19 +1,23 @@
 #nullable enable
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumContentBytes.get -> long
-OfficeIMO.Printing.PrintJobOptions.MaxContentBytes.get -> long
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumContentBytes.set -> void
-OfficeIMO.Printing.PrintJobOptions.MaxContentBytes.set -> void
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumPixelsPerImage.get -> long
-OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.get -> long
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumPixelsPerImage.set -> void
-OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.set -> void
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumSheets.get -> int
-OfficeIMO.Printing.PrintJobOptions.MaxSheets.get -> int
 *REMOVED*OfficeIMO.Printing.PrintJobOptions.MaximumSheets.set -> void
-OfficeIMO.Printing.PrintJobOptions.MaxSheets.set -> void
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
-static OfficeIMO.Printing.PrintJobOptionsFluent.MaxContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
-static OfficeIMO.Printing.PrintJobOptionsFluent.MaxPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 *REMOVED*static OfficeIMO.Printing.PrintJobOptionsFluent.MaximumSheets(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, int value) -> OfficeIMO.Printing.PrintJobOptions!
+*REMOVED*static OfficeIMO.Printing.PrintRequest.FromDocument(OfficeIMO.Pdf.PdfDocument! document, string? printerName = null) -> OfficeIMO.Printing.PrintRequest!
+*REMOVED*static OfficeIMO.Printing.PrintServiceExtensions.PrintAsync(this OfficeIMO.Printing.IPrintService! printers, string! path, string? printerName = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Printing.PrintResult!>!
+OfficeIMO.Printing.PdfPrintExtensions
+OfficeIMO.Printing.PrintJobOptions.MaxContentBytes.get -> long
+OfficeIMO.Printing.PrintJobOptions.MaxContentBytes.set -> void
+OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.get -> long
+OfficeIMO.Printing.PrintJobOptions.MaxPixelsPerImage.set -> void
+OfficeIMO.Printing.PrintJobOptions.MaxSheets.get -> int
+OfficeIMO.Printing.PrintJobOptions.MaxSheets.set -> void
+static OfficeIMO.Printing.PdfPrintExtensions.ToPrintRequest(this OfficeIMO.Pdf.PdfDocument! document, string? printerName = null) -> OfficeIMO.Printing.PrintRequest!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaxContentBytes(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
+static OfficeIMO.Printing.PrintJobOptionsFluent.MaxPixelsPerImage(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, long value) -> OfficeIMO.Printing.PrintJobOptions!
 static OfficeIMO.Printing.PrintJobOptionsFluent.MaxSheets(this OfficeIMO.Printing.PrintJobOptions! printJobOptions, int value) -> OfficeIMO.Printing.PrintJobOptions!

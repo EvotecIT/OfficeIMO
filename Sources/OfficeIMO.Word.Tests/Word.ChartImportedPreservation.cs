@@ -18,10 +18,14 @@ public sealed class WordChartImportedPreservationTests {
                 new OfficeSeries("Trend", new[] { 3d, 4d })
             }));
         chart.Data(OfficeChartType.Line, new OfficeChartData(categories, new[] {
-            new OfficeSeries("Fill", new[] { 2d, 3d }, null, null, null, true,
-                renderKind: OfficeChartType.Area),
-            new OfficeSeries("Trend", new[] { 5d, 6d }, null, null, null, true,
-                renderKind: OfficeChartType.Line)
+            new OfficeSeries("Fill", new[] { 2d, 3d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Area
+            },
+            new OfficeSeries("Trend", new[] { 5d, 6d }) {
+                ShowMarkers = true,
+                ChartType = OfficeChartType.Line
+            }
         }));
         C.PlotArea plot = WordChartXml.Read(chart).GetFirstChild<C.Chart>()!.PlotArea!;
         Assert.Equal(new[] { "areaChart", "lineChart" }, plot.ChildElements
@@ -77,7 +81,7 @@ public sealed class WordChartImportedPreservationTests {
     public void SharedUpdate_RejectsScatterLayersWithDifferentAxisPairsBeforeMutation(bool cacheOnly) {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "1", "2" }, new[] {
-            new OfficeSeries("First", new[] { 1d, 2d }, new[] { 1d, 2d }), new OfficeSeries("Second", new[] { 3d, 4d }, new[] { 1d, 2d }) });
+            new OfficeSeries("First", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } }, new OfficeSeries("Second", new[] { 3d, 4d }) { XValues = new[] { 1d, 2d } } });
         var chart = document.AddChart(OfficeChartType.Scatter,data);
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -159,7 +163,9 @@ public sealed class WordChartImportedPreservationTests {
     public void SharedUpdate_ShrinkingUnevenLayersRetainsSeriesInTheirOriginalLayer(OfficeChartType kind) {
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "1", "2" }, Enumerable.Range(0, 4).Select(index =>
-            new OfficeSeries("Series " + index, new[] { index + 1d, index + 2d }, kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null)));
+            new OfficeSeries("Series " + index, new[] { index + 1d, index + 2d }) {
+                XValues = kind == OfficeChartType.Scatter ? new[] { 1d, 2d } : null
+            }));
         var chart = document.AddChart(kind,data);
         WordChartXml.Edit(document, chart, space => {
             var plot = space.GetFirstChild<C.Chart>()!.PlotArea!;
@@ -328,8 +334,12 @@ public sealed class WordChartImportedPreservationTests {
 
     private static C.Title Title(string value) => new C.Title(new C.ChartText(new C.RichText(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph(new A.Run(new A.Text(value))))));
     private static OfficeChartData Combo() => new OfficeChartData(new[] { "A", "B" }, new[] {
-        new OfficeSeries("Counts", new[] { 1d, 2d }, null, null, null, true, renderKind: OfficeChartType.ColumnClustered),
-        new OfficeSeries("Rates", new[] { 10d, 20d }, null, null, null, true, renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+        new OfficeSeries("Counts", new[] { 1d, 2d }) { ShowMarkers = true, ChartType = OfficeChartType.ColumnClustered },
+        new OfficeSeries("Rates", new[] { 10d, 20d }) {
+            ShowMarkers = true,
+            ChartType = OfficeChartType.Line,
+            AxisGroup = OfficeChartAxisGroup.Secondary
+        } });
 
     private static IReadOnlyList<WordPartView> EmbeddedWorkbooks(WordDocument document, WordChart chart) =>
         WordChartXml.Part(document, chart).Parts(OfficeOpcRelationshipTypes.Package).ToList();

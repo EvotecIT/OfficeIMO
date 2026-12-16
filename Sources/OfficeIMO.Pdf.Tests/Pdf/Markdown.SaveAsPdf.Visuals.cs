@@ -400,7 +400,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.BarClustered, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.BarClustered, snapshot!.ChartType);
     }
 
     [Fact]
@@ -561,7 +561,7 @@ _Figure 2. Revenue chart_
         Assert.True(snapshot.Layout.ShowValueAxis);
         Assert.True(snapshot.Layout.ShowValueAxisLine);
         Assert.False(snapshot.Layout.ShowValueAxisLabels);
-        Assert.False(snapshot.Style.ShowGridLines);
+        Assert.False(snapshot.Style.ShowGridlines);
     }
 
     [Fact]
@@ -1826,7 +1826,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.AreaStacked, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.AreaStacked, snapshot!.ChartType);
     }
 
     [Fact]
@@ -1847,7 +1847,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.Doughnut, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.Doughnut, snapshot!.ChartType);
         Assert.Equal(2, snapshot.Data.Series.Count);
         Assert.Equal("Outer", snapshot.Data.Series[0].Name);
         Assert.Equal("Inner", snapshot.Data.Series[1].Name);
@@ -2124,7 +2124,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.ColumnStacked, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.ColumnStacked, snapshot!.ChartType);
     }
 
     [Fact]
@@ -2150,7 +2150,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.LineStacked, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.LineStacked, snapshot!.ChartType);
     }
 
     [Fact]
@@ -2171,7 +2171,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.Area, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.Area, snapshot!.ChartType);
     }
 
     [Fact]
@@ -2197,7 +2197,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.Area, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.Area, snapshot!.ChartType);
     }
 
     [Fact]
@@ -2266,7 +2266,7 @@ _Figure 2. Revenue chart_
         bool created = MarkdownPdfConverterExtensions.TryCreateChartSnapshot(semantic, CreateVisualOptions(), out OfficeChartSnapshot? snapshot, out string? warning);
 
         Assert.True(created, warning);
-        Assert.Equal(OfficeChartType.LineStacked, snapshot!.ChartKind);
+        Assert.Equal(OfficeChartType.LineStacked, snapshot!.ChartType);
         Assert.True(snapshot.Layout.ShowMarkers);
     }
 

@@ -48,9 +48,9 @@ internal static partial class EpubReaderAdapter {
                     Source = item.Format,
                     Location = new ReaderLocation { Path = source.Path },
                     Severity = item.Severity switch {
-                        OfficeDiagnosticSeverity.Information => OfficeDocumentDiagnosticSeverity.Information,
-                        OfficeDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
-                        _ => OfficeDocumentDiagnosticSeverity.Warning
+                        OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+                        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                        _ => OfficeDiagnosticSeverity.Warning
                     },
                     Attributes = attributes
                 };

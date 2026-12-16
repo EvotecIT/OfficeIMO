@@ -80,7 +80,7 @@ public sealed partial class CrystalReportProgramTests {
     private static (int Earlier, int Later, int Zero, byte CenterAlpha) ReadPiePlot(OfficeRasterImage png) {
         int[] counts = new int[3];
         int left = png.Width, right = 0, top = png.Height, bottom = 0;
-        var palette = OfficeChartStyle.Default.Palette;
+        var palette = OfficeChartStyle.Default.SeriesPalette;
         for (int y = 0; y < png.Height; y++) {
             // For this 250-point chart, the plot ends before the right-hand legend swatches.
             for (int x = 0; x < png.Width * .6; x++) {

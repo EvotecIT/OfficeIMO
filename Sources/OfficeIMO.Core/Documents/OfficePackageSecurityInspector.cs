@@ -462,13 +462,13 @@ namespace OfficeIMO {
 
         private static OfficePackageSecurityFinding Error(OfficePackageSecurityRule rule, string message,
             string? partName = null, double? observedValue = null, double? limit = null) =>
-            new OfficePackageSecurityFinding(OfficePackageSecuritySeverity.Error, rule, message,
+            new OfficePackageSecurityFinding(OfficeDiagnosticSeverity.Error, rule, message,
                 partName, observedValue, limit);
 
         private static void ThrowFirstError(OfficePackageSecurityReport report) {
             for (int index = 0; index < report.Findings.Count; index++) {
                 OfficePackageSecurityFinding finding = report.Findings[index];
-                if (finding.Severity == OfficePackageSecuritySeverity.Error) {
+                if (finding.Severity == OfficeDiagnosticSeverity.Error) {
                     // A metadata part over MaxXmlCharactersInPart is the only unreadable part that carries a limit: the caller can raise it.
                     if (finding.Rule is OfficePackageSecurityRule.MalformedPackage or OfficePackageSecurityRule.MalformedRelationship
                         && finding.Limit is double limit) {

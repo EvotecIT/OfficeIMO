@@ -9,17 +9,19 @@ public sealed class PdfConversionWarning {
     /// <summary>
     /// Creates a converter warning.
     /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public PdfConversionWarning(
+#pragma warning restore RS0026
         string converter,
         string code,
         string source,
         string message,
-        PdfConversionWarningSeverity severity = PdfConversionWarningSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         PdfLayoutDiagnostic? layoutDiagnostic = null,
         IReadOnlyDictionary<string, string>? details = null)
         : this(converter, code, source, message, severity,
-            severity == PdfConversionWarningSeverity.Error ? OfficeConversionLossKind.Failure
-                : severity == PdfConversionWarningSeverity.Information ? OfficeConversionLossKind.None : OfficeConversionLossKind.Approximation,
+            severity == OfficeDiagnosticSeverity.Error ? OfficeConversionLossKind.Failure
+                : severity == OfficeDiagnosticSeverity.Information ? OfficeConversionLossKind.None : OfficeConversionLossKind.Approximation,
             layoutDiagnostic, details) {
     }
 
@@ -27,12 +29,14 @@ public sealed class PdfConversionWarning {
     /// Creates a warning with explicit fidelity impact, preserving loss-bearing
     /// informational diagnostics from upstream renderers and format adapters.
     /// </summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public PdfConversionWarning(
+#pragma warning restore RS0026
         string converter,
         string code,
         string source,
         string message,
-        PdfConversionWarningSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeConversionLossKind lossKind,
         PdfLayoutDiagnostic? layoutDiagnostic = null,
         IReadOnlyDictionary<string, string>? details = null) {
@@ -48,7 +52,7 @@ public sealed class PdfConversionWarning {
         Source = source ?? string.Empty;
         Message = message ?? string.Empty;
         Severity = severity;
-        LossKind = lossKind == OfficeConversionLossKind.None && severity == PdfConversionWarningSeverity.Error
+        LossKind = lossKind == OfficeConversionLossKind.None && severity == OfficeDiagnosticSeverity.Error
             ? OfficeConversionLossKind.Failure : lossKind;
         LayoutDiagnostic = layoutDiagnostic;
         Details = new ReadOnlyDictionary<string, string>(CopyDetails(details));
@@ -67,7 +71,7 @@ public sealed class PdfConversionWarning {
     public string Message { get; }
 
     /// <summary>Severity assigned by the converter.</summary>
-    public PdfConversionWarningSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Typed fidelity impact, independent of the diagnostic's presentation severity.</summary>
     public OfficeConversionLossKind LossKind { get; }
@@ -82,8 +86,8 @@ public sealed class PdfConversionWarning {
     public OfficeDiagnostic ToFidelityDiagnostic() => new(
         Code,
         Severity switch {
-            PdfConversionWarningSeverity.Information => OfficeDiagnosticSeverity.Information,
-            PdfConversionWarningSeverity.Error => OfficeDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Information => OfficeDiagnosticSeverity.Information,
+            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
             _ => OfficeDiagnosticSeverity.Warning
         },
         string.IsNullOrWhiteSpace(Message) ? Code + " was reported without a diagnostic message." : Message,

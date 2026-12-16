@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Independent numeric scale and label format for a chart value axis.</summary>
 public sealed class OfficeChartValueAxisLayout {

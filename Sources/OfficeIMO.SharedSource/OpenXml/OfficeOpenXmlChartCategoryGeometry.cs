@@ -21,7 +21,7 @@ internal static class OfficeOpenXmlChartCategoryGeometry {
             bool hidden = !outline.Child(NsA, "noFill").IsNone;
             OfficeColor? color = OfficeOpenXmlThemeColorResolver.ResolveColor(outline.Child(NsA, "solidFill"), scheme);
             double? width = outline.IntAttr("w") is int emus && emus > 0 && emus <= 1584 * 12700 ? emus / 12700D : null;
-            layout = layout.WithHighLowLines(!hidden, color, width);
+            layout = layout with { ShowHighLowLines = !hidden, HighLowLineColor = color, HighLowLineWidth = OfficeChartValues.Points(width) };
         }
         OfficeXmlNode bars = default;
         foreach (OfficeXmlNode element in plot.Children()) {
@@ -36,7 +36,7 @@ internal static class OfficeOpenXmlChartCategoryGeometry {
             // Stacked groups share one slot per stack, so their native 100% overlap has no further effect.
             int overlap = clustered && bars.Child(NsC, "overlap").SByteVal() is sbyte overlapValue
                 ? Math.Max(-100, Math.Min(100, (int)overlapValue)) : 0;
-            layout = layout.WithBarGeometry(gap, overlap);
+            layout = layout with { BarGapWidthPercent = gap, BarOverlapPercent = overlap };
         }
         OfficeXmlNode categoryLayer = default;
         foreach (OfficeXmlNode element in plot.Children()) {
@@ -58,6 +58,6 @@ internal static class OfficeOpenXmlChartCategoryGeometry {
                 break;
             }
         }
-        return layout.WithCategoryPointsOnTickMarks(valueAxis.ChildVal(NsC, "crossBetween") == "midCat");
+        return layout with { CategoryPointsOnTickMarks = valueAxis.ChildVal(NsC, "crossBetween") == "midCat" };
     }
 }

@@ -5,7 +5,7 @@ namespace OfficeIMO.Markdown;
 /// </summary>
 public sealed class MarkdownVisualThemePreset {
     internal MarkdownVisualThemePreset(
-        OfficeVisualThemeKind kind,
+        OfficeHtmlStyle kind,
         string name,
         string description,
         MarkdownHtmlStyle htmlStyle,
@@ -18,7 +18,7 @@ public sealed class MarkdownVisualThemePreset {
     }
 
     /// <summary>Built-in theme kind used to create the preset.</summary>
-    public OfficeVisualThemeKind Kind { get; }
+    public OfficeHtmlStyle Kind { get; }
 
     /// <summary>Stable display/API name for the preset.</summary>
     public string Name { get; }

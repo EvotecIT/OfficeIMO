@@ -134,22 +134,12 @@ public sealed class OpmlConversionOptions : OfficeOutputOptions {
     }
 }
 
-/// <summary>Severity of an OPML validation or conversion diagnostic.</summary>
-public enum OpmlDiagnosticSeverity {
-    /// <summary>Informational diagnostic.</summary>
-    Info,
-    /// <summary>Potential compatibility or conversion loss.</summary>
-    Warning,
-    /// <summary>Invalid supported-profile content.</summary>
-    Error
-}
-
 /// <summary>A stable OPML validation or conversion diagnostic.</summary>
 public sealed class OpmlDiagnostic {
     /// <summary>Machine-readable code.</summary>
     public string Code { get; }
     /// <summary>Severity.</summary>
-    public OpmlDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Human-readable message.</summary>
     public string Message { get; }
     /// <summary>Best-effort element path.</summary>
@@ -158,7 +148,7 @@ public sealed class OpmlDiagnostic {
     public OfficeConversionLossKind LossKind { get; }
 
     /// <summary>Creates a diagnostic.</summary>
-    public OpmlDiagnostic(string code, OpmlDiagnosticSeverity severity, string message, string? path = null) {
+    public OpmlDiagnostic(string code, OfficeDiagnosticSeverity severity, string message, string? path = null) {
         Code = code ?? throw new ArgumentNullException(nameof(code));
         Severity = severity;
         Message = message ?? throw new ArgumentNullException(nameof(message));
@@ -169,20 +159,20 @@ public sealed class OpmlDiagnostic {
     /// <summary>Creates a diagnostic with an explicit fidelity-loss category.</summary>
     public OpmlDiagnostic(
         string code,
-        OpmlDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string message,
         string? path,
         OfficeConversionLossKind lossKind)
         : this(code, severity, message, path) => LossKind =
-            severity == OpmlDiagnosticSeverity.Error && lossKind == OfficeConversionLossKind.None
+            severity == OfficeDiagnosticSeverity.Error && lossKind == OfficeConversionLossKind.None
                 ? OfficeConversionLossKind.Failure
                 : lossKind;
 
     private static OfficeConversionLossKind ResolveLossKind(
         string code,
-        OpmlDiagnosticSeverity severity) {
-        if (severity == OpmlDiagnosticSeverity.Info) return OfficeConversionLossKind.None;
-        if (severity == OpmlDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
+        OfficeDiagnosticSeverity severity) {
+        if (severity == OfficeDiagnosticSeverity.Information) return OfficeConversionLossKind.None;
+        if (severity == OfficeDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
         return code switch {
             "OPML100" or "OPML102" or "OPML106" or "OPML108" or "OPML109" or "OPML110" or
             "OPML200" or "OPML201" or "OPML202" or "OPML203" or "OPML204" or "OPML205" or
@@ -204,7 +194,7 @@ public sealed class OpmlValidationResult {
     internal OpmlValidationResult(OpmlVersion profile, IReadOnlyList<OpmlDiagnostic> diagnostics) {
         Profile = profile;
         Diagnostics = diagnostics;
-        IsValid = !System.Linq.Enumerable.Any(diagnostics, d => d.Severity == OpmlDiagnosticSeverity.Error);
+        IsValid = !System.Linq.Enumerable.Any(diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
     }
 }
 

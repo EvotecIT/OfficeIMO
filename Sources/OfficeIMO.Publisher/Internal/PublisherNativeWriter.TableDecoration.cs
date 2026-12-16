@@ -12,7 +12,7 @@ internal sealed partial class PublisherNativeWriter {
         string location = "Contents/object/" + before.Id;
         foreach (var edge in after.BorderSegments) {
             _token.ThrowIfCancellationRequested();
-            if (edge.Side.Width > (edge.FirstRow == edge.LastRow ? after.Height : after.Width)) {
+            if (edge.Side.Width.ToPoints() > (edge.FirstRow == edge.LastRow ? after.Height : after.Width)) {
                 Reject(location, "Native shared-border width exceeds the final table's perpendicular extent."); return;
             }
         }
@@ -82,10 +82,10 @@ internal sealed partial class PublisherNativeWriter {
         foreach (PublisherTableBorderSegment current in nativeBorders) {
             _token.ThrowIfCancellationRequested();
             var key = PublisherEscherTableBorderPlan.Key(current);
-            if (!newKeys.Add(key) || current.Side.Color.A != 255 || current.Side.Width <= 0
-                || current.Side.Width > (current.FirstRow == current.LastRow ? after.Height : after.Width)
+            if (!newKeys.Add(key) || current.Side.Color.A != 255 || current.Side.Width.ToPoints() <= 0
+                || current.Side.Width.ToPoints() > (current.FirstRow == current.LastRow ? after.Height : after.Width)
                 || current.Side.DashStyle != OfficeStrokeDashStyle.Solid || current.Side.LineKind != OfficeBorderLineKind.Single
-                || current.Side.DoubleLineSeparation != 0 || !PublisherNativeGeometry.Emu(current.Side.Width, 0, out int width) || width <= 0) {
+                || current.Side.DoubleLineSeparation != OfficeLength.Zero || !PublisherNativeGeometry.Emu(current.Side.Width.ToPoints(), 0, out int width) || width <= 0) {
                 Reject(location, "Shared border saving requires unique grid ranges and opaque solid single lines with exact positive signed-EMU widths."); return;
             }
             if (!oldBorders.TryGetValue(key, out PublisherTableBorderSegment prior)) continue;

@@ -38,7 +38,7 @@ public sealed class WordChartDoughnutTests {
                     for (int x = 0; x < raster.Width; x++)
                         if (raster.GetPixel(x, y).Equals(OfficeColor.Parse("#168A56"))) greenPixels++;
                 Assert.True(greenPixels > 100, "Expected the native doughnut slice in rendered PDF.");
-                Assert.DoesNotContain(options.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+                Assert.DoesNotContain(options.Warnings, warning => warning.Code == "unsupported-chart");
                 document.Save();
             }
             using WordDocument final = WordDocument.Load(path);

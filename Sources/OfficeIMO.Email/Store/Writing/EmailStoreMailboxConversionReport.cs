@@ -98,8 +98,8 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
 
     /// <summary>Whether the output was not committed or any message or folder failed.</summary>
     public bool HasErrors => !Committed || FailedCount > 0 ||
-        NativeDiagnostics.Any(static item => item.Severity == EmailStoreDiagnosticSeverity.Error) ||
-        Folders.Any(static folder => folder.Diagnostics.Any(static item => item.Severity == EmailStoreDiagnosticSeverity.Error));
+        NativeDiagnostics.Any(static item => item.Severity == OfficeDiagnosticSeverity.Error) ||
+        Folders.Any(static folder => folder.Diagnostics.Any(static item => item.Severity == OfficeDiagnosticSeverity.Error));
 
     /// <summary>Category-preserving session, message, truncation and publication diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => _fidelityDiagnostics;

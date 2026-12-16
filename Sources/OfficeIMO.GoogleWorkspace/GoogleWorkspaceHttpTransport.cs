@@ -826,7 +826,7 @@ namespace OfficeIMO.GoogleWorkspace {
             GoogleWorkspaceDiagnosticsDispatcher.AddUnique(
                 report,
                 _options,
-                TranslationSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "ApiRetries",
                 $"{serviceName} retried {retryEvent.Method} {target} after transient {retryEvent.Trigger} using {retryEvent.DelayStrategy} ({retryEvent.Delay.TotalMilliseconds:0} ms, retry {retryEvent.RetryAttempt} of {retryEvent.MaxRetryCount}).",
                 $"{retryEvent.Method} {target}",

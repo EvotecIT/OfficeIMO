@@ -44,7 +44,7 @@ public sealed class DrawingTextInkBoundsTests {
         OfficeTransform transform = rotated ? OfficeTransform.RotateDegrees(30, 40, 40) : OfficeTransform.Identity;
         var clip = new OfficeTextInkClip(22, 0, 4, 1, horizontal: true, vertical: false, transform.Invert());
         var ink = canvas.MeasurePositionedTextBounds("A", 20, 20, 40, 40, 20, new OfficeFontInfo("Ink", 20), 10,
-            OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
+            OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, inkOnly: true,
             inkTransform: transform, inkClips: new[] { clip });
         var expected = transform.TransformRectangleBounds(22, 26, 4, 14);
@@ -54,7 +54,7 @@ public sealed class DrawingTextInkBoundsTests {
         if (!rotated) {
             using (canvas.PushClipRectangle(22, 0, 4, 80))
                 canvas.DrawPositionedText("A", 20, 20, 40, 40, OfficeColor.Black, 20,
-                    OfficeTextAlignment.Left, OfficeFontStyle.Regular, "Ink", 10,
+                    OfficeAlignment.Left, OfficeFontStyle.Regular, "Ink", 10,
                     OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, baselineFontSize: 20);
             int painted = 0;
             for (int y = 0; y < 80; y++) for (int x = 0; x < 80; x++) {
@@ -70,7 +70,7 @@ public sealed class DrawingTextInkBoundsTests {
         var fonts = new OfficeFontFaceCollection().Add("Ink", ManagedTextShapingTestAssets.CreateFont('A'));
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(80, 80), fonts: fonts);
         var ink = canvas.MeasurePositionedTextBounds("A", 20, 20, 40, 40, 20, new OfficeFontInfo("Ink", 20), 10,
-            OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
+            OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, inkOnly: true,
             inkClips: new[] { new OfficeTextInkClip(22, 0, 4, 80, true, true, OfficeTransform.Identity),
                 new OfficeTextInkClip(30, 0, 10, 80, true, true, OfficeTransform.Identity) });
@@ -84,10 +84,10 @@ public sealed class DrawingTextInkBoundsTests {
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(100, 100), fonts: fonts);
         var font = new OfficeFontInfo("Ink", 20);
         var buffer = canvas.MeasurePositionedTextBounds("A", 2, 10, 200, 200, 20, font, 10,
-            OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
+            OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None);
         var ink = canvas.MeasurePositionedTextBounds("A", 2, 10, 200, 200, 20, font, 10,
-            OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
+            OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, inkOnly: true,
             inkTransform: OfficeTransform.RotateDegrees(90).Then(OfficeTransform.Translate(100, 0)));
         Assert.True(ink.IsMeasured && ink.HasInk);
@@ -104,9 +104,9 @@ public sealed class DrawingTextInkBoundsTests {
         var image = new OfficeRasterImage(80, 80);
         var canvas = new OfficeRasterCanvas(image, fonts: fonts);
         var ink = canvas.MeasurePositionedTextBounds("A", 20, 20, 40, 40, 20, new OfficeFontInfo("Ink", 20, style), 10,
-            OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20, decoration,
+            OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20, decoration,
             OfficeTextDecorationStyle.None, inkOnly: true);
-        canvas.DrawPositionedText("A", 20, 20, 40, 40, OfficeColor.Black, 20, OfficeTextAlignment.Left,
+        canvas.DrawPositionedText("A", 20, 20, 40, 40, OfficeColor.Black, 20, OfficeAlignment.Left,
             style, "Ink", 10, decoration, OfficeTextDecorationStyle.None, baselineFontSize: 20);
         int painted = 0;
         for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) {
@@ -125,10 +125,10 @@ public sealed class DrawingTextInkBoundsTests {
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(100, 100), fonts: fonts);
         var font = new OfficeFontInfo("Color Ink", 20);
         var buffer = canvas.MeasurePositionedTextBounds("A", 0, 30, 20, 20, 20, font, 10,
-            OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
+            OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None);
         var ink = canvas.MeasurePositionedTextBounds("A", 0, 30, 20, 20, 20, font, 10,
-            OfficeTextAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
+            OfficeAlignment.Left, OfficeTextFeatureSettings.Default, "normal", 20,
             OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, inkOnly: true);
         Assert.True(ink.IsMeasured && ink.HasInk);
         Assert.True(ink.Top > buffer.Top);

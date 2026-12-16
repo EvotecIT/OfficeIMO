@@ -8,12 +8,15 @@ public sealed class DrawingChartExplodedSlicesTests {
     [InlineData(OfficeChartType.Pie)]
     [InlineData(OfficeChartType.Doughnut)]
     public void ExplodedSlice_OffsetsOnlySelectedPointAndFitsCanvas(OfficeChartType kind) {
-        var series = new OfficeSeries("Status", new[] { 5d, 5d })
-            .WithPointExplosions(new[] { 25, 0 });
+        var series = new OfficeSeries("Status", new[] { 5d, 5d }) {
+            PointExplosions = new[] { 25, 0 }
+        };
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { series });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot("", null, kind, data, global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-                null, new OfficeChartLayout(showLegend: false)), false);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(kind, data) {
+                Width = global::OfficeIMO.OfficeLength.Points(320),
+                Height = global::OfficeIMO.OfficeLength.Points(240),
+                Layout = new OfficeChartLayout() { ShowLegend = false }
+            }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
         OfficeDrawingShape[] slices = ChartSliceGeometry.Slices(drawing);
         Assert.Equal(2, slices.Length);
         double firstX = slices[0].X + ChartSliceGeometry.Vertices(slices[0].Shape)[0].X;
@@ -37,12 +40,16 @@ public sealed class DrawingChartExplodedSlicesTests {
     [Fact]
     public void InnerDoughnutRing_ExplosionUsesItsOwnRadius() {
         var data = new OfficeChartData(new[] { "A", "B" }, new[] {
-            new OfficeSeries("Inner", new[] { 5d, 5d }).WithPointExplosions(new[] { 25, 0 }),
+            new OfficeSeries("Inner", new[] { 5d, 5d }) {
+                PointExplosions = new[] { 25, 0 }
+            },
             new OfficeSeries("Outer", new[] { 5d, 5d })
         });
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot("", null, OfficeChartType.Doughnut, data, global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240),
-                null, new OfficeChartLayout(showLegend: false)), false);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(new OfficeChartSnapshot(OfficeChartType.Doughnut, data) {
+                Width = global::OfficeIMO.OfficeLength.Points(320),
+                Height = global::OfficeIMO.OfficeLength.Points(240),
+                Layout = new OfficeChartLayout() { ShowLegend = false }
+            }, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
         OfficeDrawingShape[] slices = ChartSliceGeometry.Slices(drawing);
         Assert.Equal(4, slices.Length);
         double explodedFirstX = slices[0].X + ChartSliceGeometry.Vertices(slices[0].Shape)[0].X;
@@ -56,15 +63,19 @@ public sealed class DrawingChartExplodedSlicesTests {
 
     [Fact]
     public void ExplosionValues_AreAlignedBoundedAndRetainedAcrossSeriesCopies() {
-        var series = new OfficeSeries("Status", new[] { 5d, 5d })
-            .WithPointExplosions(new[] { 25, 0 })
-            .WithPointStyles(new OfficeChartPointStyle?[] { null, null })
-            .WithLegendVisibility(false);
+        var series = new OfficeSeries("Status", new[] { 5d, 5d }) {
+            PointExplosions = new[] { 25, 0 },
+            PointStyles = new OfficeChartPointStyle?[] { null, null },
+            ShowInLegend = false
+        };
         Assert.Equal(new[] { 25, 0 }, series.PointExplosions);
-        Assert.Throws<ArgumentException>(() => series.WithPointExplosions(new[] { 25 }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => series.WithPointExplosions(new[] { 401, 0 }));
+        Assert.Throws<ArgumentException>(() => series with { PointExplosions = new[] { 25 } });
+        Assert.Throws<ArgumentOutOfRangeException>(() => series with { PointExplosions = new[] { 401, 0 } });
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { series });
         Assert.Throws<NotSupportedException>(() => OfficeChartDrawingRenderer.Render(
-            new OfficeChartSnapshot("", null, OfficeChartType.Line, data, global::OfficeIMO.OfficeLength.Points(320), global::OfficeIMO.OfficeLength.Points(240))));
+            new OfficeChartSnapshot(OfficeChartType.Line, data) {
+                Width = global::OfficeIMO.OfficeLength.Points(320),
+                Height = global::OfficeIMO.OfficeLength.Points(240)
+            }));
     }
 }

@@ -68,7 +68,7 @@ public sealed partial class EmailStoreSession {
                 failedFolderRoles++;
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_VERIFY_FOLDER_ROLE",
                     "The staged destination did not reproduce the planned native " + expected.Key + " default-folder role.",
-                    EmailStoreDiagnosticSeverity.Error, expected.Value));
+                    OfficeDiagnosticSeverity.Error, expected.Value));
             }
         }
         VerifyStagedCatalog(destination, mappings.Count, destinationEnumerationLimit, cancellationToken);
@@ -134,14 +134,14 @@ public sealed partial class EmailStoreSession {
                 "EMAIL_STORE_PST_VERIFY_MISMATCH",
                 string.Concat(mismatched.ToString(CultureInfo.InvariantCulture),
                     " converted item(s) did not match the source semantic projection."),
-                EmailStoreDiagnosticSeverity.Error, destinationPath));
+                OfficeDiagnosticSeverity.Error, destinationPath));
         }
         if (failed > 0) {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_VERIFY_FAILED",
                 string.Concat(failed.ToString(CultureInfo.InvariantCulture),
                     " converted item(s) could not be reopened and verified."),
-                EmailStoreDiagnosticSeverity.Error, destinationPath));
+                OfficeDiagnosticSeverity.Error, destinationPath));
         }
         return new EmailStorePstVerificationReport(
             mappings.Count, matched, mismatched, failed,

@@ -70,14 +70,14 @@ public sealed partial class BibliographyDocument {
         }, (document, elapsed) => CreateReadReport(document, "Bibliography", elapsed), static _ => { });
 
     /// <summary>True when the parser reported an error diagnostic and recovered.</summary>
-    public bool HasErrors => Diagnostics.Any(static diagnostic => diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
+    public bool HasErrors => Diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     internal static OfficeConversionReport CreateReadReport(BibliographyDocument document, string source, TimeSpan elapsed) =>
         new OfficeConversionReport(source, document.SourceFormat.ToString(), itemsWritten: document.Items.Count, elapsed: elapsed,
             diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
                 diagnostic.Severity switch {
-                    BibliographyDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                    BibliographyDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                     _ => OfficeDiagnosticSeverity.Information
                 }, diagnostic.Message, format: "Bibliography")));
 

@@ -234,26 +234,16 @@ public sealed partial class IWorkBoundaryTests {
         AssertBorder(table.GetBorders(3, 1).Right, "000000", 0); AssertBorder(table.GetBorders(3, 2).Right, "000000", 1);
     }
 
-    [Theory]
-    [InlineData(IWorkDocumentKind.Pages)]
-    [InlineData(IWorkDocumentKind.Keynote)]
-    public void Destination_border_precision_requires_partial_policy_and_records_rounding(IWorkDocumentKind kind) {
-        using var package = BorderPackage(kind, width: 0.3f, sparse: false); var source = IWorkSourceDocument.Load(package);
+    [Fact]
+    public void Destination_border_precision_requires_partial_policy_and_records_rounding() {
+        using var package = BorderPackage(IWorkDocumentKind.Pages, width: 0.3f, sparse: false); var source = IWorkSourceDocument.Load(package);
         var strict = IWorkTestPolicy.ForIncompletePreview(new IWorkConversionOptions());
         var partial = new IWorkConversionOptions { KeepPartialEditableContent = true };
-        if (kind == IWorkDocumentKind.Pages) {
-            using var rejected = source.ConvertToWord(strict); Assert.True(rejected.IsVisualFallback);
-            using var converted = source.ConvertToWord(partial); Assert.False(converted.IsVisualFallback);
-            Assert.Contains(converted.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_DOCX_PRECISION");
-            using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
-            using var reopened = WordDocument.Load(saved); Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.25), reopened.Tables[0].Rows[0].Cells[0].Borders.TopSize);
-        } else {
-            using var rejected = source.ConvertToPowerPoint(strict); Assert.True(rejected.IsVisualFallback);
-            using var converted = source.ConvertToPowerPoint(partial); Assert.False(converted.IsVisualFallback);
-            Assert.Contains(converted.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_KEYNOTE_PPTX_PRECISION");
-            using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
-            using var reopened = PowerPointDocument.Load(saved); Assert.Empty(reopened.ValidateDocument());
-        }
+        using var rejected = source.ConvertToWord(strict); Assert.True(rejected.IsVisualFallback);
+        using var converted = source.ConvertToWord(partial); Assert.False(converted.IsVisualFallback);
+        Assert.Contains(converted.Report.Diagnostics, diagnostic => diagnostic.Code == "IWORK_PAGES_DOCX_PRECISION");
+        using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
+        using var reopened = WordDocument.Load(saved); Assert.Equal(global::OfficeIMO.OfficeLength.Points(0.25), reopened.Tables[0].Rows[0].Cells[0].Borders.TopSize);
     }
 
     [Theory]

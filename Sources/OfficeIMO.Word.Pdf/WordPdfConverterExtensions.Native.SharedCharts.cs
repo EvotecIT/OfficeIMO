@@ -16,7 +16,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
             var size = GetNativeWordChartSizePoints(chart);
-            snapshot = shared.WithSize(OfficeLength.Points(size.Width), OfficeLength.Points(size.Height));
+            snapshot = shared with { Width = OfficeLength.Points(size.Width), Height = OfficeLength.Points(size.Height) };
             return true;
         }
     }

@@ -108,7 +108,7 @@ internal static partial class JupyterPlotlyChart {
                 double y = plot.Bottom - t * plot.Height;
                 PaintSceneLine(drawing, new OfficePoint(plot.Left - 3, y), new OfficePoint(plot.Left, y), axis, 0.5);
                 drawing.AddText(heat.Y.Label(row), plot.Left - 35, y - 5, 29, 10, new OfficeFontInfo(null, 8), text,
-                    OfficeTextAlignment.Right, shrinkToFit: true);
+                    OfficeAlignment.Right, shrinkToFit: true);
             }
         }
         if (!string.IsNullOrWhiteSpace(panel.X.Title)) {
@@ -120,7 +120,7 @@ internal static partial class JupyterPlotlyChart {
             double pivotY = plot.Top + plot.Height / 2;
             var title = new OfficeDrawing(labelHeight, 14);
             title.AddText(panel.Y.Title!, 0, 0, labelHeight, 14, new OfficeFontInfo(null, 10), text,
-                OfficeTextAlignment.Center, shrinkToFit: true);
+                OfficeAlignment.Center, shrinkToFit: true);
             drawing.AddEffectDrawing(title, OfficeTransform.Translate(-labelHeight / 2, -7)
                 .Then(OfficeTransform.RotateDegrees(-90)).Then(OfficeTransform.Translate(pivotX, pivotY)));
         }
@@ -149,7 +149,7 @@ internal static partial class JupyterPlotlyChart {
         if (!string.IsNullOrWhiteSpace(heat.ColorbarTitle)) {
             double labelLeft = Math.Min(left - 6, box.Right - 56);
             drawing.AddText(heat.ColorbarTitle!, labelLeft, top - 13, 56, 12, new OfficeFontInfo(null, 8), textColor,
-                OfficeTextAlignment.Left, shrinkToFit: true);
+                OfficeAlignment.Left, shrinkToFit: true);
         }
     }
 

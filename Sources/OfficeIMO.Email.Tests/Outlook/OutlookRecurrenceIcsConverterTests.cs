@@ -225,7 +225,7 @@ public sealed class OutlookRecurrenceIcsConverterTests {
         Assert.Equal("Simple Recurrence with exceptions",
             exception.GetFirstProperty("SUMMARY")!.Value);
         Assert.Single(ics.GetComponents("VTIMEZONE"));
-        Assert.DoesNotContain(ics.Validate(), issue => issue.Severity == ContentLineValidationSeverity.Error);
+        Assert.DoesNotContain(ics.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         Assert.NotNull(read.Document.Appointment!.Recurrence);
         Assert.Equal(12, read.Document.Appointment.Recurrence!.OccurrenceCount);
         Assert.Equal(new DateTime(2007, 4, 16, 11, 0, 0),

@@ -54,7 +54,7 @@ internal static class ExcelHtmlCapabilityGalleryExtensions {
                 "OfficeIMO.Excel.Html",
                 "ExcelCommentVisualReviewRendered",
                 "Excel comment bodies are visible in HTML visual review as dependency-free callout/list proof over the shared Drawing SVG export.",
-                HtmlDiagnosticSeverity.Info));
+                OfficeDiagnosticSeverity.Information));
         }
 
         if (semanticHtml.Contains("officeimo-chart-data", StringComparison.Ordinal)) {
@@ -62,7 +62,7 @@ internal static class ExcelHtmlCapabilityGalleryExtensions {
                 "OfficeIMO.Excel.Html",
                 "ExcelChartSemanticDataPreserved",
                 "Excel chart categories, series, and values were written as semantic HTML chart data.",
-                HtmlDiagnosticSeverity.Info));
+                OfficeDiagnosticSeverity.Information));
         }
 
         var result = new HtmlCapabilityGalleryResult(scenario, artifacts, diagnostics);

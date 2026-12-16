@@ -18,7 +18,7 @@ internal sealed partial class StudioNativeDocument {
         try {
             PdfDocumentProperties? metadata = _workspace.Metadata;
             var properties = new StudioNativeProperties(metadata?.Title, metadata?.Author, metadata?.Subject, metadata?.Keywords,
-                Timestamp(metadata?.CreationDate), Timestamp(metadata?.ModificationDate));
+                Timestamp(metadata?.Created), Timestamp(metadata?.Modified));
             int nextId = 0;
             IReadOnlyList<StudioNativeOutlineItem> outline = Outline(_workspace.DocumentInfo?.Outlines ?? [], editable: true, ref nextId);
             StudioNativeAttachment[] attachments = _workspace.Attachments

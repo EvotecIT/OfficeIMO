@@ -107,7 +107,7 @@ internal sealed class OlmSalvage {
                     ? "The central directory lists more entries than " + nameof(EmailStoreReaderOptions.MaxArchiveEntries) + "."
                     : "The ZIP central directory is missing or damaged (" + (scan.Error ?? "unreadable") + ").") +
                 " Entries are recovered from their local headers.",
-                EmailStoreDiagnosticSeverity.Warning, null);
+                OfficeDiagnosticSeverity.Warning, null);
             return DiscardDirectory();
         }
         var entries = new List<ZipEntry>(records.Count);
@@ -121,7 +121,7 @@ internal sealed class OlmSalvage {
                 UInt32(header, 0) != LocalHeaderSignature || !LocalNameMatches(record, UInt16(header, 26))) {
                 Add("EMAIL_STORE_OLM_SALVAGE_DIRECTORY_INCONSISTENT",
                     "The central directory points at a missing or different local entry header. Entries are recovered from their local headers.",
-                    EmailStoreDiagnosticSeverity.Warning, record.LocalHeaderOffset);
+                    OfficeDiagnosticSeverity.Warning, record.LocalHeaderOffset);
                 return DiscardDirectory();
             }
             entries.Add(new ZipEntry(record.Name, record.Flags, record.CompressionMethod,
@@ -132,7 +132,7 @@ internal sealed class OlmSalvage {
         if (records.NamesExceeded) {
             Add("EMAIL_STORE_OLM_SALVAGE_DIRECTORY_LIMIT",
                 "The central directory's entry names exceed the recovery metadata bound; later entries were not recovered.",
-                EmailStoreDiagnosticSeverity.Warning, null);
+                OfficeDiagnosticSeverity.Warning, null);
             _stoppedAtLimit = true;
         }
         return entries;
@@ -239,7 +239,7 @@ internal sealed class OlmSalvage {
                         ? "Bytes after this offset contain no further local entry header."
                         : "Skipped " + (resync - position).ToString(CultureInfo.InvariantCulture) +
                           " unreadable byte(s) before the resync local entry header.",
-                    EmailStoreDiagnosticSeverity.Warning, position);
+                    OfficeDiagnosticSeverity.Warning, position);
                 if (resync < 0) {
                     position = _length + 1;
                     break;
@@ -250,7 +250,7 @@ internal sealed class OlmSalvage {
             if (entries.Count >= _limits.MaxArchiveEntries) {
                 _stoppedAtLimit = true;
                 Add("EMAIL_STORE_OLM_SALVAGE_DIRECTORY_LIMIT", "Scanning stopped at " +
-                    nameof(EmailStoreReaderOptions.MaxArchiveEntries) + ".", EmailStoreDiagnosticSeverity.Warning, position);
+                    nameof(EmailStoreReaderOptions.MaxArchiveEntries) + ".", OfficeDiagnosticSeverity.Warning, position);
                 break;
             }
             ushort flags = UInt16(header, 6);
@@ -263,7 +263,7 @@ internal sealed class OlmSalvage {
             long dataOffset = position + LocalHeaderLength + nameLength + extraLength;
             if (dataOffset > _length) {
                 Add("EMAIL_STORE_OLM_SALVAGE_ENTRY_TRUNCATED", "The file ends inside a local entry header.",
-                    EmailStoreDiagnosticSeverity.Error, position);
+                    OfficeDiagnosticSeverity.Error, position);
                 _discoveryCompleted = false;
                 break;
             }
@@ -271,7 +271,7 @@ internal sealed class OlmSalvage {
                 _stoppedAtLimit = true;
                 Add("EMAIL_STORE_OLM_SALVAGE_DIRECTORY_LIMIT",
                     "The archive's entry names exceed the recovery metadata bound; later entries were not recovered.",
-                    EmailStoreDiagnosticSeverity.Warning, position);
+                    OfficeDiagnosticSeverity.Warning, position);
                 position = _length + 1;
                 break;
             }
@@ -293,7 +293,7 @@ internal sealed class OlmSalvage {
                     entries.Add(new ZipEntry(name, flags, method, crc, compressed, expanded, position, dataOffset, nameTooLong));
                     Add("EMAIL_STORE_OLM_SALVAGE_ENTRY_SPAN_INVALID",
                         "The entry's recorded size does not end at another ZIP record; scanning continues at the next local entry header.",
-                        EmailStoreDiagnosticSeverity.Warning, position, name);
+                        OfficeDiagnosticSeverity.Warning, position, name);
                     long resume = FindSignature(dataOffset, LocalHeaderSignature);
                     if (resume < 0) {
                         position = _length + 1;
@@ -334,7 +334,7 @@ internal sealed class OlmSalvage {
                 entries.Count == 0
                     ? "No complete ZIP entry was found, so the archive could not be examined."
                     : "Scanning ended before the end of the archive; later entries may be missing.",
-                EmailStoreDiagnosticSeverity.Error, Math.Min(position, _length));
+                OfficeDiagnosticSeverity.Error, Math.Min(position, _length));
         }
         return entries;
     }
@@ -368,12 +368,12 @@ internal sealed class OlmSalvage {
         if (entry.NameTooLong) {
             _stoppedAtLimit = true;
             Add("EMAIL_STORE_OLM_SALVAGE_PATH_LIMIT", "An entry whose path is longer than recovery allows was not recovered.",
-                EmailStoreDiagnosticSeverity.Error, entry.LocalHeaderOffset, location + "...");
+                OfficeDiagnosticSeverity.Error, entry.LocalHeaderOffset, location + "...");
             return;
         }
         if (!OlmStoreReader.TryNormalizeArchivePath(entry.Name, out string normalized)) {
             Add("EMAIL_STORE_OLM_UNSAFE_ENTRY_PATH", "An archive entry with an unsafe path was ignored.",
-                EmailStoreDiagnosticSeverity.Warning, entry.LocalHeaderOffset, location);
+                OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, location);
             return;
         }
         bool isXmlPath = normalized.EndsWith(".xml", StringComparison.OrdinalIgnoreCase);
@@ -417,7 +417,7 @@ internal sealed class OlmSalvage {
             // A directory that repeats one record many times therefore decodes that entry once.
             Add("EMAIL_STORE_OLM_DUPLICATE_ENTRY",
                 "A later copy of an entry that was already recovered was ignored, as the OLM reader would ignore it.",
-                EmailStoreDiagnosticSeverity.Warning, entry.LocalHeaderOffset, normalized);
+                OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, normalized);
             return;
         }
         // Every decoding attempt, including failed verification and repair, counts against the archive budget.
@@ -481,7 +481,7 @@ internal sealed class OlmSalvage {
                 " complete record(s) were kept; they cannot be verified against the entry checksum." +
                 (stopReason == null ? string.Empty : " Reading stopped after " +
                     consumed.ToString(CultureInfo.InvariantCulture) + " decoded byte(s): " + stopReason),
-                EmailStoreDiagnosticSeverity.Warning, entry.LocalHeaderOffset, location);
+                OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, location);
             if (limited) SourceItemLimit(entry);
             return;
         }
@@ -494,7 +494,7 @@ internal sealed class OlmSalvage {
         _failures.Add(new EmailStoreSalvageEntry("olm:entry:" + normalized, EmailStoreSalvageStatus.NotRecovered,
             normalized, entry.LocalHeaderOffset, 0, entry.ExpandedSize >= 0 ? entry.ExpandedSize : null, null,
             entry.LocalHeaderOffset, code, null, null, null, 0,
-            new[] { new EmailStoreDiagnostic(code, message, EmailStoreDiagnosticSeverity.Error, normalized) }));
+            new[] { new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Error, normalized) }));
 
     /// <summary>Records that this copy of an XML path supplies the recovered records, including its offset.</summary>
     private void Admit(string normalized, ZipEntry entry) {
@@ -782,7 +782,7 @@ internal sealed class OlmSalvage {
             }
         } catch (Exception exception) when (!catalogRead && (exception is InvalidDataException || exception is IOException ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
-            Add("EMAIL_STORE_OLM_SALVAGE_REBUILD_UNREADABLE", exception.Message, EmailStoreDiagnosticSeverity.Error, null);
+            Add("EMAIL_STORE_OLM_SALVAGE_REBUILD_UNREADABLE", exception.Message, OfficeDiagnosticSeverity.Error, null);
             _discoveryCompleted = false;
             foreach (EmailStoreSalvageEntry failure in _failures.OrderBy(failure => failure.SourceOffset ?? long.MaxValue)) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -809,7 +809,7 @@ internal sealed class OlmSalvage {
         if (_results.Count < _options.MaxRecoveredItems) return false;
         if (!_stoppedAtLimit || !_diagnostics.Any(diagnostic => diagnostic.Code == "EMAIL_STORE_SALVAGE_ITEM_LIMIT"))
             Add("EMAIL_STORE_SALVAGE_ITEM_LIMIT", "Recovery stopped at the configured item bound.",
-                EmailStoreDiagnosticSeverity.Warning, null);
+                OfficeDiagnosticSeverity.Warning, null);
         _stoppedAtLimit = true;
         return true;
     }
@@ -828,7 +828,7 @@ internal sealed class OlmSalvage {
             damageCode = "EMAIL_STORE_OLM_SALVAGE_ENTRY_REPAIRED";
             diagnostics.Add(new EmailStoreDiagnostic(damageCode,
                 "The record came from a damaged XML entry and cannot be verified: " + repair.Reason,
-                EmailStoreDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
         }
         OutlookItemKind? kind = null;
         string? subject = null;
@@ -848,7 +848,7 @@ internal sealed class OlmSalvage {
                     damageCode ??= "EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING";
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING",
                         "An attachment record has no archive entry path, so its content was not recovered: " +
-                        (attachment.FileName ?? "(unnamed)"), EmailStoreDiagnosticSeverity.Warning, location));
+                        (attachment.FileName ?? "(unnamed)"), OfficeDiagnosticSeverity.Warning, location));
                     continue;
                 }
                 string attachmentPath = attachment.ContentLocation!.Replace('\\', '/').Trim();
@@ -859,7 +859,7 @@ internal sealed class OlmSalvage {
                     damaged
                         ? "The attachment entry is damaged and was not recovered: " + attachmentPath
                         : "The attachment entry is missing from the archive: " + attachmentPath,
-                    EmailStoreDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             }
             string path = _output.ResolvePath(paths, reference, subject, format);
             long written = _output.WriteDocument(item.Document, path, format, reference.Id, diagnostics);
@@ -875,7 +875,7 @@ internal sealed class OlmSalvage {
                                              exception is UnauthorizedAccessException || exception is NotSupportedException ||
                                              exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
-                EmailStoreDiagnosticSeverity.Error, location));
+                OfficeDiagnosticSeverity.Error, location));
             return new EmailStoreSalvageEntry(reference.Id, EmailStoreSalvageStatus.NotRecovered, location,
                 sourceOffset, 0, null, null, damageOffset, damageCode ?? "EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED",
                 kind, subject, null, 0, diagnostics.AsReadOnly());
@@ -905,14 +905,14 @@ internal sealed class OlmSalvage {
         _stoppedAtLimit = true;
         Add("EMAIL_STORE_OLM_SALVAGE_DECODED_LIMIT", "The archive reached " +
             nameof(EmailStoreReaderOptions.MaxArchiveDecodedBytes) + "; this entry was not recovered.",
-            EmailStoreDiagnosticSeverity.Warning, entry.LocalHeaderOffset, entry.Name);
+            OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, entry.Name);
     }
 
     private void SourceItemLimit(ZipEntry entry) {
         _stoppedAtLimit = true;
         Add("EMAIL_STORE_OLM_SALVAGE_SOURCE_ITEM_LIMIT", "The archive reached " +
             nameof(EmailStoreReaderOptions.MaxItemCount) + "; later records in this entry were not examined.",
-            EmailStoreDiagnosticSeverity.Warning, entry.LocalHeaderOffset, entry.Name);
+            OfficeDiagnosticSeverity.Warning, entry.LocalHeaderOffset, entry.Name);
     }
 
     /// <summary>Copies verified entry bytes and checks them again, so a changed source cannot slip in.</summary>
@@ -933,7 +933,7 @@ internal sealed class OlmSalvage {
 
     private void Damaged(string normalized, ZipEntry entry, string code, string message, bool isXml) {
         _damagedEntries[normalized] = entry.LocalHeaderOffset;
-        Add(code, message, EmailStoreDiagnosticSeverity.Error, entry.LocalHeaderOffset, normalized);
+        Add(code, message, OfficeDiagnosticSeverity.Error, entry.LocalHeaderOffset, normalized);
         if (isXml) EntryNotRecovered(normalized, entry, code, message);
     }
 
@@ -995,7 +995,7 @@ internal sealed class OlmSalvage {
             Add("EMAIL_STORE_OLM_SALVAGE_SEARCH_LIMIT",
                 "The archive has more entries without recorded sizes than recovery can search for data descriptors; " +
                 "later entries without a descriptor in reach cannot be verified.",
-                EmailStoreDiagnosticSeverity.Warning, dataOffset);
+                OfficeDiagnosticSeverity.Warning, dataOffset);
         }
         crc = 0;
         compressed = expanded = end = 0;
@@ -1113,12 +1113,12 @@ internal sealed class OlmSalvage {
         return total;
     }
 
-    private void Add(string code, string message, EmailStoreDiagnosticSeverity severity, long? offset,
+    private void Add(string code, string message, OfficeDiagnosticSeverity severity, long? offset,
         string? location = null) =>
         _diagnostics.Add(new EmailStoreDiagnostic(code, message, severity,
             location ?? (offset.HasValue ? "offset 0x" + offset.Value.ToString("x", CultureInfo.InvariantCulture) : null),
             "salvage", offset, null, null, null, EmailDiagnosticDisposition.Recovered,
-            severity == EmailStoreDiagnosticSeverity.Error ? EmailDataLossRisk.Confirmed : EmailDataLossRisk.Possible, null));
+            severity == OfficeDiagnosticSeverity.Error ? EmailDataLossRisk.Confirmed : EmailDataLossRisk.Possible, null));
 
     private static uint UInt32(byte[] bytes, int offset) =>
         BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(offset, 4));

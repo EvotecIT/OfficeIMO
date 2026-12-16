@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Excel
             // Document properties
             {
                 doc.Properties.Title = "Domain Detective — Excelish Sheets";
-                doc.Properties.Creator = "OfficeIMO";
+                doc.Properties.Author = "OfficeIMO";
                 doc.ApplicationProperties.Company = "Evotec";
                 doc.ApplicationProperties.ApplicationName = "OfficeIMO.Excel";
                 doc.Properties.Keywords = "excel,report,sheets,domains";

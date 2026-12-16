@@ -60,7 +60,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                         _diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered from the source index and retained.",
-                            EmailStoreDiagnosticSeverity.Information, item.Id));
+                            OfficeDiagnosticSeverity.Information, item.Id));
                     }
                 }
                 writeReport = writer.Complete(cancellationToken);

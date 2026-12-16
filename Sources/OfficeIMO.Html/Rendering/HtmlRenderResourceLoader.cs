@@ -156,7 +156,7 @@ public sealed partial class HtmlResourceSession {
     internal void DeferMissingCssImageLoss(int firstDiagnostic = 0) {
         foreach (int index in _missingCssImageDiagnostics.Values.SelectMany(static indices => indices).Distinct().Where(index => index >= firstDiagnostic)) {
             HtmlDiagnostic diagnostic = Diagnostics[index];
-            Diagnostics.Replace(index, diagnostic.WithImpact(HtmlDiagnosticSeverity.Info, OfficeConversionLossKind.None));
+            Diagnostics.Replace(index, diagnostic.WithImpact(OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None));
         }
     }
 
@@ -169,8 +169,8 @@ public sealed partial class HtmlResourceSession {
             || !_missingCssImageDiagnostics.TryGetValue(source!, out List<int>? indices)) return;
         foreach (int index in indices) {
             HtmlDiagnostic diagnostic = Diagnostics[index];
-            if (diagnostic.Severity == HtmlDiagnosticSeverity.Info) {
-                Diagnostics.Replace(index, diagnostic.WithImpact(HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
+            if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) {
+                Diagnostics.Replace(index, diagnostic.WithImpact(OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
             }
         }
     }
@@ -222,7 +222,7 @@ public sealed partial class HtmlResourceSession {
         lock (_diagnosticSync) {
             Diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.ResourceRequestLimitExceeded,
                 "Resource resolver invocations exceeded the configured operation-wide request limit.",
-                HtmlDiagnosticSeverity.Error, reference.Source, "limit=" + MaxResourceRequests,
+                OfficeDiagnosticSeverity.Error, reference.Source, "limit=" + MaxResourceRequests,
                 OfficeConversionLossKind.Omission);
         }
         return false;
@@ -241,7 +241,7 @@ public sealed partial class HtmlResourceSession {
             if (!IsAcceptedContentType(reference.Kind, accepted.ContentType)) {
                 Diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.ResourceContentTypeRejected,
                     "A resolver returned a canonical resource incompatible with the requested resource kind.",
-                    HtmlDiagnosticSeverity.Warning, reference.Source,
+                    OfficeDiagnosticSeverity.Warning, reference.Source,
                     reference.Kind + ":" + accepted.ContentType, OfficeConversionLossKind.Omission);
                 return false;
             }
@@ -257,14 +257,14 @@ public sealed partial class HtmlResourceSession {
         if (length > MaxResourceBytes) {
             Diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.ResourceByteLimitExceeded,
                 "A resolved resource exceeded the configured per-resource byte limit.",
-                HtmlDiagnosticSeverity.Warning, reference.Source, "bytes=" + length,
+                OfficeDiagnosticSeverity.Warning, reference.Source, "bytes=" + length,
                 OfficeConversionLossKind.Omission);
             return false;
         }
         if (AcceptedResourceCount >= MaxResourceCount) {
             Diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.ResourceCountLimitExceeded,
                 "Resolved resources exceeded the configured operation-wide count limit.",
-                HtmlDiagnosticSeverity.Error, reference.Source, "limit=" + MaxResourceCount,
+                OfficeDiagnosticSeverity.Error, reference.Source, "limit=" + MaxResourceCount,
                 OfficeConversionLossKind.Omission);
             stop = true;
             return false;
@@ -272,7 +272,7 @@ public sealed partial class HtmlResourceSession {
         if (length > MaxTotalResourceBytes - AcceptedResourceBytes - DecodedFontBytes) {
             Diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded,
                 "Resolved resources exceeded the configured total byte limit.",
-                HtmlDiagnosticSeverity.Error, reference.Source,
+                OfficeDiagnosticSeverity.Error, reference.Source,
                 "bytes=" + (AcceptedResourceBytes + DecodedFontBytes + length), OfficeConversionLossKind.Omission);
             stop = true;
             return false;
@@ -280,7 +280,7 @@ public sealed partial class HtmlResourceSession {
         if (!IsAcceptedContentType(reference.Kind, resource.ContentType)) {
             Diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.ResourceContentTypeRejected,
                 "A resolver returned an incompatible media type for the requested resource kind.",
-                HtmlDiagnosticSeverity.Warning, reference.Source,
+                OfficeDiagnosticSeverity.Warning, reference.Source,
                 reference.Kind + ":" + resource.ContentType, OfficeConversionLossKind.Omission);
             return false;
         }
@@ -630,7 +630,7 @@ internal static partial class HtmlRenderResourceLoader {
                 if (!reference.IsAllowed || !(IsLoadableKind(reference.Kind) || archiveResources && reference.Kind == HtmlResourceKind.Media) || reference.ResolvedSource.Length == 0) continue;
                 if (!archiveResources && reference.ResolvedSource.StartsWith("data:", StringComparison.OrdinalIgnoreCase)) continue;
                 if (!Uri.TryCreate(reference.ResolvedSource, UriKind.Absolute, out _)) {
-                    diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceUriInvalid, "A policy-approved resource could not be represented as an absolute URI.", HtmlDiagnosticSeverity.Warning, reference.Source, reference.ResolvedSource, OfficeConversionLossKind.Omission);
+                    diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceUriInvalid, "A policy-approved resource could not be represented as an absolute URI.", OfficeDiagnosticSeverity.Warning, reference.Source, reference.ResolvedSource, OfficeConversionLossKind.Omission);
                     continue;
                 }
                 if (!TryAuthorizeResourceRequest(reference, resourcePolicy, diagnostics, out Uri uri)) continue;
@@ -644,7 +644,7 @@ internal static partial class HtmlRenderResourceLoader {
                 }
                 requestAliases.Add(requestKey, new List<HtmlResourceReference> { reference });
                 if (result.AcceptedResourceCount >= result.MaxResourceCount) {
-                    diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceCountLimitExceeded, "Resolved resources exceeded the configured operation-wide count limit.", HtmlDiagnosticSeverity.Error, reference.Source, "limit=" + result.MaxResourceCount, OfficeConversionLossKind.Omission);
+                    diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceCountLimitExceeded, "Resolved resources exceeded the configured operation-wide count limit.", OfficeDiagnosticSeverity.Error, reference.Source, "limit=" + result.MaxResourceCount, OfficeConversionLossKind.Omission);
                     stop = true;
                     break;
                 }
@@ -670,16 +670,16 @@ internal static partial class HtmlRenderResourceLoader {
                 if (item.Exception != null) {
                     if (item.Exception is HtmlRenderTotalResourceByteLimitException totalByteLimit) {
                         result.MarkAttempted(reference);
-                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded, "Resolved resources exceeded the configured total byte limit.", HtmlDiagnosticSeverity.Error, reference.Source, "bytes=" + totalByteLimit.ActualBytes, OfficeConversionLossKind.Omission);
+                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded, "Resolved resources exceeded the configured total byte limit.", OfficeDiagnosticSeverity.Error, reference.Source, "bytes=" + totalByteLimit.ActualBytes, OfficeConversionLossKind.Omission);
                         stop = true;
                         break;
                     } else if (item.Exception is HtmlRenderResourceByteLimitException byteLimit) {
                         result.MarkAttempted(reference);
-                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceByteLimitExceeded, "A resolved resource exceeded the configured per-resource byte limit.", HtmlDiagnosticSeverity.Warning, reference.Source, "bytes=" + byteLimit.ActualBytes, OfficeConversionLossKind.Omission);
+                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceByteLimitExceeded, "A resolved resource exceeded the configured per-resource byte limit.", OfficeDiagnosticSeverity.Warning, reference.Source, "bytes=" + byteLimit.ActualBytes, OfficeConversionLossKind.Omission);
                     } else if (item.Exception is OperationCanceledException) {
-                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceTimeout, "Resource resolution exceeded the configured timeout.", HtmlDiagnosticSeverity.Warning, reference.Source, reference.ResolvedSource, OfficeConversionLossKind.Omission);
+                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceTimeout, "Resource resolution exceeded the configured timeout.", OfficeDiagnosticSeverity.Warning, reference.Source, reference.ResolvedSource, OfficeConversionLossKind.Omission);
                     } else {
-                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceLoadFailed, "The configured resource resolver failed to load a resource.", HtmlDiagnosticSeverity.Warning, reference.Source, item.Exception.GetType().Name, OfficeConversionLossKind.Omission);
+                        diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceLoadFailed, "The configured resource resolver failed to load a resource.", OfficeDiagnosticSeverity.Warning, reference.Source, item.Exception.GetType().Name, OfficeConversionLossKind.Omission);
                     }
                     continue;
                 }
@@ -698,7 +698,7 @@ internal static partial class HtmlRenderResourceLoader {
                     // A missing alternate URL by itself does not imply a rendered omission.
                     bool fontCandidate = reference.Kind == HtmlResourceKind.Font;
                     diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ResourceUnavailable, "The configured resource resolver did not return content.",
-                        fontCandidate ? HtmlDiagnosticSeverity.Info : HtmlDiagnosticSeverity.Warning, reference.Source, reference.ResolvedSource,
+                        fontCandidate ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, reference.Source, reference.ResolvedSource,
                         fontCandidate ? OfficeConversionLossKind.None : OfficeConversionLossKind.Omission);
                     result.RecordMissingCssImage(reference);
                     continue;
@@ -732,7 +732,7 @@ internal static partial class HtmlRenderResourceLoader {
                             pending.Enqueue(new PendingResource(dependency, pendingResource.ImportDepth));
                     } catch (Exception error) when (error is System.Xml.XmlException || error is InvalidDataException || error is ArgumentException) {
                         diagnostics.Add("OfficeIMO.Html.Archive", "HTML_ARCHIVE_SVG_INVALID", error.Message,
-                            HtmlDiagnosticSeverity.Error, reference.Source, null, OfficeConversionLossKind.Failure);
+                            OfficeDiagnosticSeverity.Error, reference.Source, null, OfficeConversionLossKind.Failure);
                     }
                 }
                 if (reference.Kind == HtmlResourceKind.Stylesheet
@@ -807,7 +807,7 @@ internal static partial class HtmlRenderResourceLoader {
                     ComponentName,
                     imageResource.DiagnosticCode.Length == 0 ? global::OfficeIMO.OfficeDiagnosticCodes.ImageResourceRejectedByPolicy : imageResource.DiagnosticCode,
                     "A stylesheet image source was rejected by the configured URL policy.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     imageResource.Source,
                     stylesheetUri.AbsoluteUri);
             }
@@ -821,7 +821,7 @@ internal static partial class HtmlRenderResourceLoader {
                     ComponentName,
                     fontResource.DiagnosticCode.Length == 0 ? "FontResourceRejectedByPolicy" : fontResource.DiagnosticCode,
                     "A stylesheet font source was rejected by the configured URL policy.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     fontResource.Source,
                     stylesheetUri.AbsoluteUri);
             }
@@ -838,7 +838,7 @@ internal static partial class HtmlRenderResourceLoader {
                     ComponentName,
                     reference.DiagnosticCode.Length == 0 ? global::OfficeIMO.OfficeDiagnosticCodes.StylesheetResourceRejectedByPolicy : reference.DiagnosticCode,
                     "A stylesheet import was rejected by the configured URL policy.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     reference.Source,
                     stylesheetUri.AbsoluteUri);
                 continue;
@@ -849,7 +849,7 @@ internal static partial class HtmlRenderResourceLoader {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.StylesheetImportDepthExceeded,
                     "Stylesheet imports exceeded the configured recursion depth.",
-                    HtmlDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     reference.Source,
                     "limit=" + maxStylesheetImportDepth);
                 continue;

@@ -13,7 +13,7 @@ public static class OfficeMarkupValidator {
         foreach (var block in document.DescendantsAndSelf()) {
             if (!IsAllowed(document.Profile, block.Kind)) {
                 diagnostics.Add(new OfficeMarkupDiagnostic(
-                    OfficeMarkupDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     $"Node '{block.Kind}' is not allowed in the '{document.Profile}' OfficeIMO markup profile.",
                     block));
             }
@@ -87,5 +87,5 @@ public static class OfficeMarkupValidator {
     }
 
     private static OfficeMarkupDiagnostic Required(OfficeMarkupBlock block, string message) =>
-        new OfficeMarkupDiagnostic(OfficeMarkupDiagnosticSeverity.Error, message, block);
+        new OfficeMarkupDiagnostic(OfficeDiagnosticSeverity.Error, message, block);
 }

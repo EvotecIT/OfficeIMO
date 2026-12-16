@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt {
                     isMalformed = true;
                     if (options.ReportUnsupportedContent) {
                         AddDiagnostic("ppt-text-field-malformed",
-                            PptDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             "A dynamic text-field metacharacter is malformed, overlaps another field, or points outside its text body.",
                             record.Offset);
                     }

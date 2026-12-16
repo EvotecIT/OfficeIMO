@@ -78,14 +78,17 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         rule.OutlineWidth = global::OfficeIMO.OfficeLength.Points(1.5D);
 
         var options = new PowerPointPdfExportOptions {
-            ChartStyle = new OfficeChartStyle(
-                palette: new[] {
-                    OfficeColor.FromRgb(30, 90, 150),
-                    OfficeColor.FromRgb(120, 40, 160)
+            ChartRendering = {
+                Style = new OfficeChartStyle() {
+                    SeriesPalette = new[] {
+                        OfficeColor.FromRgb(30, 90, 150),
+                        OfficeColor.FromRgb(120, 40, 160)
+                    },
+                    BackgroundColor = OfficeColor.White,
+                    TitleColor = OfficeColor.FromRgb(18, 52, 86)
                 },
-                backgroundColor: OfficeColor.White,
-                titleColor: OfficeColor.FromRgb(18, 52, 86)),
-            ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 3)
+                Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 3 }
+            }
         };
 
         presentation.Save();
@@ -145,13 +148,16 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         chart.Title("Flow");
 
         var options = new PowerPointPdfExportOptions {
-            ChartStyle = new OfficeChartStyle(
-                palette: new[] {
-                    OfficeColor.FromRgb(34, 126, 102)
+            ChartRendering = {
+                Style = new OfficeChartStyle() {
+                    SeriesPalette = new[] {
+                        OfficeColor.FromRgb(34, 126, 102)
+                    },
+                    BackgroundColor = OfficeColor.White,
+                    TitleColor = OfficeColor.FromRgb(26, 31, 43)
                 },
-                backgroundColor: OfficeColor.White,
-                titleColor: OfficeColor.FromRgb(26, 31, 43)),
-            ChartLayout = new OfficeChartLayout(maximumCategoryAxisLabels: 4)
+                Layout = new OfficeChartLayout() { MaxCategoryAxisLabels = 4 }
+            }
         };
 
         presentation.Save();

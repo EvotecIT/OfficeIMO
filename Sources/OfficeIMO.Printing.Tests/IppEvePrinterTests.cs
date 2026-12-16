@@ -472,7 +472,7 @@ public sealed class IppEvePrinterTests {
         try {
             var service = new PrintService();
 
-            PrintResult result = await service.PrintAsync(path, printer.Uri.AbsoluteUri);
+            PrintResult result = await service.PrintAsync(PrintRequest.FromFile(path, printer.Uri.AbsoluteUri));
 
             Assert.Equal(PrintJobState.Completed, (await WaitAsync(service, result.Submission)).State);
             // The printer's default media is US Letter, so the A4 page was laid out on it.

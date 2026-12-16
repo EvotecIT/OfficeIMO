@@ -205,7 +205,7 @@ public partial class Excel {
 
         using ExcelDocument document = ExcelDocument.Load(path);
         string svg = System.Text.Encoding.UTF8.GetString(document.Sheets[0].Range("A1:D2").ToImage(
-            new ExcelImageExportOptions { Format = OfficeIMO.Drawing.OfficeImageExportFormat.Svg }).Bytes);
+            new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes);
         PdfCore.PdfDocument pdf = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false, WorksheetLayout = ExcelPdfWorksheetLayoutMode.FlowTable
         }).Value;

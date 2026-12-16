@@ -81,7 +81,7 @@ The same conversion is available as `OfficeWorkflow.ConvertToPdfA` in `OfficeIMO
 ```csharp
 using OfficeIMO.Printing;
 
-await new PrintService().PrintAsync("report.pdf");
+await new PrintService().PrintAsync(PrintRequest.FromFile("report.pdf"));
 ```
 
 This uses the default printer and its own paper. Prepare a request to choose the layout, preview the sheets and check the printer first:
@@ -147,7 +147,7 @@ if ($check.CanSubmit) {
 }
 ```
 
-- **Open documents:** use `PrintRequest.FromDocument` for an open PDF and `FromStream` for PDF, XPS, PNG or JPEG data. Add `OfficeIMO.Workflows` to print Word, Excel, PowerPoint, HTML and Markdown.
+- **Open documents:** use `ToPrintRequest()` on an open PDF and `FromStream` for PDF, XPS, PNG or JPEG data. Add `OfficeIMO.Workflows` to print Word, Excel, PowerPoint, HTML and Markdown.
 - **Security:** PDF print restrictions are enforced. `RequireEncryption` refuses unencrypted printer connections, and credentials are sent only over `ipps://` unless you allow otherwise.
 - **Receipt:** the result confirms that the queue accepted the job, not that paper came out. After a `PrinterException` with the reason `DeliveryUncertain`, check the queue before printing again.
 

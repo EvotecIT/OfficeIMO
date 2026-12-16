@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             try {
                 if (record.Payload.Length < 4) {
                     diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "xls-biff-supbook-short",
                         "A SupBook record was too short to parse.",
                         recordOffset: record.Offset,
@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-supbook-invalid",
                     $"A SupBook record could not be parsed. {ex.Message}",
                     recordOffset: record.Offset,

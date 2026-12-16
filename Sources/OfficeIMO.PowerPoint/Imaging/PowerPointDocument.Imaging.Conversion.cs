@@ -7,7 +7,9 @@ namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
     /// <summary>Renders the selected slides using the format and selection in the options.</summary>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
     public IReadOnlyList<OfficeImageExportResult> ToImages(PowerPointImageExportOptions? options = null,
+#pragma warning restore RS0026
         CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "PowerPoint", () => {
             ThrowIfDisposed();

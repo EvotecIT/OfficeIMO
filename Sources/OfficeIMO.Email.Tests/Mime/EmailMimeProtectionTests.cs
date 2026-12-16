@@ -62,7 +62,7 @@ public sealed class EmailMimeProtectionTests {
         Assert.Equal(EmailAttachmentContentLifetime.OperationScoped, result.AttachmentContentLifetime);
         Assert.Throws<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.Contains(result.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_PROTECTED_CONTENT_REWRITE" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Warning);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     private static byte[] CreateSignedMessage(string protocol) {

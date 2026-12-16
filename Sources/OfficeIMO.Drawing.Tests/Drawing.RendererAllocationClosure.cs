@@ -114,7 +114,7 @@ namespace OfficeIMO.Tests {
             OfficeClipPath clip = OfficeClipPath.Path(OfficePathCommand.MoveTo(0D, 0D),
                 OfficePathCommand.LineTo(4D, 0D), OfficePathCommand.LineTo(4D, 4D),
                 OfficePathCommand.LineTo(0D, 4D), OfficePathCommand.Close());
-            var drawing = new OfficeDrawing(8D, 8D).AddClippedImage(png, "image/png", projection, left, top, clip);
+            var drawing = new OfficeDrawing(8D, 8D).AddImage(png, "image/png", projection, new OfficeDrawingImageOptions { ClipX = left, ClipY = top, ClipPath = clip });
 
             Assert.Equal(OfficeColor.FromRgba(0, 0, 0, 128), OfficeDrawingRasterRenderer.Render(drawing,
                 new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 64L }).GetPixel(0, 0));
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
                 new OfficeImagePatternLayout(new OfficeImagePlacement(0D, 0D, 8D, 8D),
                     new OfficeImagePlacement(0D, 0D, 8D, 8D)), opacity: zeroOpacity ? 0D : .5D);
             else child.AddImage(bytes, "application/test-raster",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 8D, 8D)), opacity: zeroOpacity ? 0D : .5D);
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 8D, 8D)), new OfficeDrawingImageOptions { Opacity = zeroOpacity ? 0D : .5D });
             if (zeroOpacity) drawing = child;
             else drawing.AddClippedDrawing(child, 0D, 0D, OfficeClipPath.Rectangle(8D, 8D), 20D, 0D);
 
@@ -253,11 +253,10 @@ namespace OfficeIMO.Tests {
         [InlineData(true, "mask")]
         public void ReflectedNearestBoundarySurvivesSharedSamplingInspection(bool vertical, string route) {
             var scene = new OfficeDrawing(1D, 1D);
-            scene.AddClippedImageWithInterpolation(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black)), "image/png",
+            scene.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black)), "image/png",
                 new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 1D, 1D),
                     rotationCenterX: vertical ? .5D : .25D, rotationCenterY: vertical ? .25D : .5D,
-                    flipHorizontal: !vertical, flipVertical: vertical), false, vertical ? 0D : .5D, vertical ? .5D : 0D,
-                OfficeClipPath.Rectangle(vertical ? 1D : .5D, vertical ? .5D : 1D));
+                    flipHorizontal: !vertical, flipVertical: vertical), new OfficeDrawingImageOptions { Interpolate = false, ClipX = vertical ? 0D : .5D, ClipY = vertical ? .5D : 0D, ClipPath = OfficeClipPath.Rectangle(vertical ? 1D : .5D, vertical ? .5D : 1D) });
             Assert.Equal(OfficeColor.Black, OfficeDrawingRasterRenderer.Render(scene).GetPixel(0, 0));
             OfficeTransform transform = OfficeTransform.Scale(vertical ? 1D : 2D, vertical ? 2D : 1D);
             var drawing = new OfficeDrawing(vertical ? 1D : 2D, vertical ? 2D : 1D);
@@ -283,8 +282,8 @@ namespace OfficeIMO.Tests {
             source.SetPixel(1, 0, OfficeColor.White);
             byte[] png = OfficePngWriter.Encode(source);
             var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D));
-            var tile = new OfficeDrawing(2D, 1D).AddImageWithInterpolation(png, "image/png", projection, true);
-            var hidden = new OfficeDrawing(2D, 1D).AddImageWithInterpolation(png, "image/png", projection, false);
+            var tile = new OfficeDrawing(2D, 1D).AddImage(png, "image/png", projection);
+            var hidden = new OfficeDrawing(2D, 1D).AddImage(png, "image/png", projection, new OfficeDrawingImageOptions { Interpolate = false });
             tile.AddClippedDrawing(hidden, 0D, 0D, empty ? OfficeClipPath.Empty() : OfficeClipPath.Rectangle(1D, 1D),
                 empty ? 0D : 10D, 0D);
             var drawing = new OfficeDrawing(4D, 1D).AddTilingPattern(tile, new OfficeImagePlacement(0D, 0D, 4D, 1D),

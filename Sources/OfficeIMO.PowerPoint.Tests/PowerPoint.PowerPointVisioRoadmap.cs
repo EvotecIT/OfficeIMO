@@ -103,7 +103,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(plot.GetFirstChild<C.BarChart>());
                 Assert.Equal("Revenue", advanced.Descendants<C.StringPoint>().First().NumericValue!.Text);
                 Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
-                Assert.Equal(OfficeChartType.BarStacked100, snapshot.ChartKind);
+                Assert.Equal(OfficeChartType.BarStacked100, snapshot.ChartType);
                 Assert.Contains("semantic projection", report.Diagnostics.Single(), StringComparison.OrdinalIgnoreCase);
                 OfficeImageExportResult svg = presentation.Slides[0]
                     .ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });

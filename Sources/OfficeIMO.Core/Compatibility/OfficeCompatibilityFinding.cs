@@ -8,7 +8,7 @@ public sealed class OfficeCompatibilityFinding {
         string category,
         string message,
         OfficeCompatibilityState state,
-        OfficeCompatibilitySeverity severity = OfficeCompatibilitySeverity.Information,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Information,
         OfficeCompatibilityImpact impact = OfficeCompatibilityImpact.None,
         bool representsLoss = false,
         string? sourceLocation = null,
@@ -40,7 +40,7 @@ public sealed class OfficeCompatibilityFinding {
     public OfficeCompatibilityState State { get; }
 
     /// <summary>Gets the finding severity.</summary>
-    public OfficeCompatibilitySeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Gets the fidelity dimensions affected by the decision.</summary>
     public OfficeCompatibilityImpact Impact { get; }
@@ -50,7 +50,7 @@ public sealed class OfficeCompatibilityFinding {
 
     /// <summary>Gets the exact fidelity-loss category represented by this finding.</summary>
     public OfficeConversionLossKind LossKind =>
-        Severity == OfficeCompatibilitySeverity.Error
+        Severity == OfficeDiagnosticSeverity.Error
             ? OfficeConversionLossKind.Failure
             : OfficeConversionFidelityDiagnostics.GetLossKind(State, RepresentsLoss);
 

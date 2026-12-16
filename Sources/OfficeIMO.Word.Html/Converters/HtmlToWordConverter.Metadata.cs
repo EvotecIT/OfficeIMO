@@ -47,7 +47,7 @@ namespace OfficeIMO.Word.Html {
                 switch (name!.Trim().ToLowerInvariant()) {
                     case "author":
                     case "creator":
-                        props.Creator = content!.Trim();
+                        props.Author = content!.Trim();
                         break;
                     case "description":
                         props.Description = content!.Trim();
@@ -69,23 +69,23 @@ namespace OfficeIMO.Word.Html {
                     continue;
                 }
 
-                document.CustomProperties[name!.Trim()] = CreateCustomDocumentProperty(
+                document.CustomProperties.Set(name!.Trim(), CreateCustomDocumentProperty(
                     meta.GetAttribute("content") ?? string.Empty,
-                    meta.GetAttribute("data-property-type"));
+                    meta.GetAttribute("data-property-type")));
             }
         }
 
-        private static WordCustomProperty CreateCustomDocumentProperty(string content, string? typeName) {
-            if (!Enum.TryParse<WordCustomPropertyType>(typeName, true, out var propertyType)) {
-                propertyType = WordCustomPropertyType.Text;
+        private static OfficeCustomProperty CreateCustomDocumentProperty(string content, string? typeName) {
+            if (!Enum.TryParse<OfficeCustomPropertyType>(typeName, true, out var propertyType)) {
+                propertyType = OfficeCustomPropertyType.Text;
             }
 
             return propertyType switch {
-                WordCustomPropertyType.YesNo when bool.TryParse(content, out var value) => new WordCustomProperty(value),
-                WordCustomPropertyType.DateTime when DateTime.TryParse(content, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var value) => new WordCustomProperty(value),
-                WordCustomPropertyType.NumberInteger when int.TryParse(content, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) => new WordCustomProperty(value),
-                WordCustomPropertyType.NumberDouble when OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(content, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) => new WordCustomProperty(value),
-                _ => new WordCustomProperty(content)
+                OfficeCustomPropertyType.YesNo when bool.TryParse(content, out var value) => new OfficeCustomProperty(value),
+                OfficeCustomPropertyType.DateTime when DateTime.TryParse(content, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var value) => new OfficeCustomProperty(value),
+                OfficeCustomPropertyType.NumberInteger when int.TryParse(content, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) => new OfficeCustomProperty(value),
+                OfficeCustomPropertyType.NumberDouble when OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(content, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) => new OfficeCustomProperty(value),
+                _ => new OfficeCustomProperty(content)
             };
         }
 

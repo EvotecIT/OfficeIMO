@@ -7,7 +7,7 @@ public sealed class RtfDiagnostic {
     /// <summary>
     /// Initializes a new diagnostic.
     /// </summary>
-    public RtfDiagnostic(RtfDiagnosticSeverity severity, string code, string message, int position) {
+    public RtfDiagnostic(OfficeDiagnosticSeverity severity, string code, string message, int position) {
         Severity = severity;
         Code = code ?? throw new ArgumentNullException(nameof(code));
         Message = message ?? throw new ArgumentNullException(nameof(message));
@@ -15,7 +15,7 @@ public sealed class RtfDiagnostic {
     }
 
     /// <summary>Severity of the diagnostic.</summary>
-    public RtfDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Stable diagnostic code.</summary>
     public string Code { get; }

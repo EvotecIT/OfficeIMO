@@ -11,7 +11,7 @@ Creates native semantic or positioned PDF-to-HTML export settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfHtmlOptions [-Profile <PdfHtmlProfile>] [-ImageExportMode <OfficeImageExportMode>] [-MaxEmbeddedImageBytes <Int64>] [-NoMetadata] [-NoPageContainers] [-IncludeLinkAnnotations] [-IncludeFormWidgets] [-Style <OfficeVisualThemeKind>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-Title <string>] [-TitleFallback <string>] [<CommonParameters>]
+New-OfficePdfHtmlOptions [-Profile <PdfHtmlProfile>] [-ImageExportMode <OfficeImageExportMode>] [-MaxEmbeddedImageBytes <Int64>] [-NoMetadata] [-NoPageContainers] [-IncludeLinkAnnotations] [-IncludeFormWidgets] [-Style <OfficeHtmlStyle>] [-Shell <OfficeHtmlShell>] [-DefaultStyles <OfficeHtmlStyleDelivery>] [-StylesheetHref <string>] [-Title <string>] [-TitleFallback <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -183,7 +183,7 @@ Accept wildcard characters: False
 Layout style of the built-in stylesheet; Report is the default.
 
 ```yaml
-Type: OfficeVisualThemeKind
+Type: OfficeHtmlStyle
 Parameter Sets: Default
 Aliases: None
 Possible values: Plain, WordLike, TechnicalDocument, GitHubLike, Compact, Report

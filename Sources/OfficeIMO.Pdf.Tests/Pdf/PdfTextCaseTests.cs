@@ -74,7 +74,7 @@ public class PdfTextCaseTests {
     public void DrawingWordsUnderlineLeavesSpacesClear(bool wrapText) {
         var drawing = new OfficeDrawing(240, 45).AddStyledText(
             "Elite Performance", 5, 4, 220, 34, new OfficeFontInfo("Arial", 15), OfficeColor.Black,
-            OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top, 0, null, null,
+            OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top, 0, null, null,
             wrapText, false, false, false, false, null, null,
             OfficeTextDecorationStyle.Words, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
@@ -99,7 +99,7 @@ public class PdfTextCaseTests {
 
         var drawing = new OfficeDrawing(240, 45).AddStyledText(
             text, 5, 4, 220, 34, new OfficeFontInfo("Arial", 18), OfficeColor.Black,
-            OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top, 0, null, null,
+            OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top, 0, null, null,
             false, false, false, false, false, null, null,
             OfficeTextDecorationStyle.Words, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false }
@@ -203,16 +203,16 @@ public class PdfTextCaseTests {
             .AddRichText(
                 new[] {
                     new OfficeRichTextRun(
-                        "Styled ", 16D, OfficeColor.DarkBlue,
+                        "Styled ", OfficeLength.Points(16D), OfficeColor.DarkBlue,
                         bold: true, italic: true,
                         underlineStyle: OfficeTextDecorationStyle.Dashed),
                     new OfficeRichTextRun(
-                        "H2O", 16D, OfficeColor.DarkRed,
+                        "H2O", OfficeLength.Points(16D), OfficeColor.DarkRed,
                         strikethroughStyle: OfficeTextDecorationStyle.Double,
                         baseline: OfficeTextBaseline.Subscript)
                 },
                 10D, 10D, 200D, 70D,
-                alignment: OfficeTextAlignment.Center,
+                alignment: OfficeAlignment.Center,
                 verticalAlignment: OfficeTextVerticalAlignment.Center,
                 rotationDegrees: 4D,
                 wrapText: true,

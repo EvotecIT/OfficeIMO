@@ -48,7 +48,7 @@ public sealed class PublisherMergedTableWritingTests {
         Compare(expected, actual);
         if (styles) {
             Assert.Equal(expected.BorderSegments.Count, actual.BorderSegments.Count);
-            Assert.Contains(actual.BorderSegments, edge => Key(edge) == (1, 0, 1, 2) && edge.Side.Color == Green && edge.Side.Width == 0.5);
+            Assert.Contains(actual.BorderSegments, edge => Key(edge) == (1, 0, 1, 2) && edge.Side.Color == Green && edge.Side.Width.ToPoints() == 0.5);
             Assert.DoesNotContain(actual.BorderSegments, edge => Key(edge) is (1, 0, 1, 1) or (1, 1, 1, 2));
         }
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved, "Escher/EscherStm",
@@ -74,7 +74,7 @@ public sealed class PublisherMergedTableWritingTests {
                     run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle,
                     run.Baseline, run.ParagraphIndent).WithLanguageId(run.LanguageId)
                     .WithAutomaticPairKerningThreshold(run.AutomaticPairKerningThreshold)
-            }, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
+            }, paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent)
                 .WithTabStops(paragraph.TabStops)
         });
         byte[] saved = document.ToBytes(Allow());
@@ -160,18 +160,18 @@ public sealed class PublisherMergedTableWritingTests {
             document.SetTableCellFillColor(id, 0, 2, null); document.SetTableCellFillColor(id, 0, 3, OfficeColor.FromRgb(180, 240, 180));
             document.SetTableCellFillColor(id, 1, 0, null); document.SetTableCellFillColor(id, 1, 2, OfficeColor.FromRgb(224, 192, 255));
             document.SetTableBorderStyle(id, 0, 0, 1, 0, null);
-            document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.FromRgb(0, 0, 255), 2));
-            document.SetTableBorderStyle(id, 3, 1, 3, 2, new OfficeBorderSide(OfficeColor.FromRgb(255, 128, 0), 1));
+            document.SetTableBorderStyle(id, 0, 0, 0, 2, new OfficeBorderSide(OfficeColor.FromRgb(0, 0, 255), OfficeLength.Points(2)));
+            document.SetTableBorderStyle(id, 3, 1, 3, 2, new OfficeBorderSide(OfficeColor.FromRgb(255, 128, 0), OfficeLength.Points(1)));
             // The independent edited control uses one complete horizontal
             // merged bottom side at this T-junction, rather than two pieces.
-            document.SetTableBorderStyle(id, 1, 0, 1, 2, new OfficeBorderSide(Green, 0.5));
+            document.SetTableBorderStyle(id, 1, 0, 1, 2, new OfficeBorderSide(Green, OfficeLength.Points(0.5)));
         }
         if (!text) return;
         foreach (var change in new[] { (Row: 0, Column: 0, Text: new[] { "" }), (Row: 1, Column: 0, Text: new[] { "Vertical", "Retained" }), (Row: 1, Column: 2, Text: new[] { "Updated", "Block", "End" }) }) {
             var original = Cell(table, change.Row, change.Column).Paragraphs[0]; var run = original.Runs[0];
             document.ReplaceTableCellParagraphs(id, change.Row, change.Column, change.Text.Select(value => new OfficeRichTextParagraph(
                 new[] { new OfficeRichTextRun(value, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily) },
-                original.Alignment, original.LineHeight, original.Margins, original.Indent, original.LineHeightFactor).WithTabStops(original.TabStops)).ToArray());
+                original.Alignment, original.LineSpacing, original.Margins, original.Indent).WithTabStops(original.TabStops)).ToArray());
         }
     }
     private static OfficeColor Green => OfficeColor.FromRgb(0, 128, 0);

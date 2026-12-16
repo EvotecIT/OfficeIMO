@@ -229,11 +229,7 @@ namespace OfficeIMO.Word {
             get => _document.CustomProperties.TryGetValue("_MarkAsFinal", out var property) && property?.Value is "1";
             set {
                 string newValue = value ? "1" : "0";
-                if (_document.CustomProperties.TryGetValue("_MarkAsFinal", out var property)) {
-                    property.Value = newValue;
-                } else {
-                    _document.CustomProperties.Add("_MarkAsFinal", new WordCustomProperty(newValue));
-                }
+                _document.CustomPropertyValues["_MarkAsFinal"] = new OfficeCustomProperty(newValue);
             }
         }
 

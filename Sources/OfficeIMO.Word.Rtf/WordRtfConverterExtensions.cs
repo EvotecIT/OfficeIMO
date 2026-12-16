@@ -57,12 +57,12 @@ public static partial class WordRtfConverterExtensions {
     }
 
     private static void CopyHeaderFooters(WordDocument document, RtfDocument rtf, Dictionary<string, int> revisionAuthorIndexes) {
-        CopyHeaderFooter(document.PageSetup.GetHeader(WordHeaderFooterType.Default), rtf, rtf.AddHeader, RtfHeaderFooterKind.Header, revisionAuthorIndexes);
-        CopyHeaderFooter(document.PageSetup.GetHeader(WordHeaderFooterType.First), rtf, rtf.AddHeader, RtfHeaderFooterKind.FirstHeader, revisionAuthorIndexes);
-        CopyHeaderFooter(document.PageSetup.GetHeader(WordHeaderFooterType.Even), rtf, rtf.AddHeader, RtfHeaderFooterKind.LeftHeader, revisionAuthorIndexes);
-        CopyHeaderFooter(document.PageSetup.GetFooter(WordHeaderFooterType.Default), rtf, rtf.AddFooter, RtfHeaderFooterKind.Footer, revisionAuthorIndexes);
-        CopyHeaderFooter(document.PageSetup.GetFooter(WordHeaderFooterType.First), rtf, rtf.AddFooter, RtfHeaderFooterKind.FirstFooter, revisionAuthorIndexes);
-        CopyHeaderFooter(document.PageSetup.GetFooter(WordHeaderFooterType.Even), rtf, rtf.AddFooter, RtfHeaderFooterKind.LeftFooter, revisionAuthorIndexes);
+        CopyHeaderFooter(document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default), rtf, rtf.AddHeader, RtfHeaderFooterKind.Header, revisionAuthorIndexes);
+        CopyHeaderFooter(document.PageSetup.GetHeader(OfficeHeaderFooterKind.First), rtf, rtf.AddHeader, RtfHeaderFooterKind.FirstHeader, revisionAuthorIndexes);
+        CopyHeaderFooter(document.PageSetup.GetHeader(OfficeHeaderFooterKind.Even), rtf, rtf.AddHeader, RtfHeaderFooterKind.LeftHeader, revisionAuthorIndexes);
+        CopyHeaderFooter(document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default), rtf, rtf.AddFooter, RtfHeaderFooterKind.Footer, revisionAuthorIndexes);
+        CopyHeaderFooter(document.PageSetup.GetFooter(OfficeHeaderFooterKind.First), rtf, rtf.AddFooter, RtfHeaderFooterKind.FirstFooter, revisionAuthorIndexes);
+        CopyHeaderFooter(document.PageSetup.GetFooter(OfficeHeaderFooterKind.Even), rtf, rtf.AddFooter, RtfHeaderFooterKind.LeftFooter, revisionAuthorIndexes);
     }
 
     private static void CopyHeaderFooter(WordHeaderFooter? source, RtfDocument rtf, Func<RtfHeaderFooterKind, RtfHeaderFooter> addDestination, RtfHeaderFooterKind kind, Dictionary<string, int> revisionAuthorIndexes) {

@@ -72,42 +72,30 @@ public enum OfficeMarkupNodeKind {
 }
 
 /// <summary>
-/// Severity of parser or validation diagnostics.
-/// </summary>
-public enum OfficeMarkupDiagnosticSeverity {
-    /// <summary>Informational parser or validation feedback.</summary>
-    Info,
-    /// <summary>A potential authoring problem that does not count as an error.</summary>
-    Warning,
-    /// <summary>An authoring problem counted by <see cref="OfficeMarkupParseResult.HasErrors"/>.</summary>
-    Error
-}
-
-/// <summary>
 /// Parser or validation diagnostic.
 /// </summary>
 public sealed class OfficeMarkupDiagnostic {
     /// <summary>Creates a diagnostic, optionally associated with a semantic node.</summary>
-    public OfficeMarkupDiagnostic(OfficeMarkupDiagnosticSeverity severity, string message, OfficeMarkupNode? node = null)
+    public OfficeMarkupDiagnostic(OfficeDiagnosticSeverity severity, string message, OfficeMarkupNode? node = null)
         : this(severity, message, node, InferLossKind(severity)) {
     }
 
     /// <summary>Creates a diagnostic with an explicit fidelity-loss category.</summary>
     public OfficeMarkupDiagnostic(
-        OfficeMarkupDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string message,
         OfficeMarkupNode? node,
         OfficeConversionLossKind lossKind) {
         Severity = severity;
         Message = message ?? string.Empty;
-        LossKind = severity == OfficeMarkupDiagnosticSeverity.Error && lossKind == OfficeConversionLossKind.None
+        LossKind = severity == OfficeDiagnosticSeverity.Error && lossKind == OfficeConversionLossKind.None
             ? OfficeConversionLossKind.Failure
             : lossKind;
         Node = node;
     }
 
     /// <summary>Gets the impact assigned by the parser or validator.</summary>
-    public OfficeMarkupDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Gets the diagnostic text; a null constructor value becomes empty.</summary>
     public string Message { get; }
     /// <summary>Gets the exact fidelity-loss category represented by the diagnostic.</summary>
@@ -115,9 +103,9 @@ public sealed class OfficeMarkupDiagnostic {
     /// <summary>Gets the related node when one was supplied.</summary>
     public OfficeMarkupNode? Node { get; }
 
-    private static OfficeConversionLossKind InferLossKind(OfficeMarkupDiagnosticSeverity severity) => severity switch {
-        OfficeMarkupDiagnosticSeverity.Info => OfficeConversionLossKind.None,
-        OfficeMarkupDiagnosticSeverity.Warning => OfficeConversionLossKind.Approximation,
+    private static OfficeConversionLossKind InferLossKind(OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Information => OfficeConversionLossKind.None,
+        OfficeDiagnosticSeverity.Warning => OfficeConversionLossKind.Approximation,
         _ => OfficeConversionLossKind.Failure
     };
 }
@@ -260,7 +248,7 @@ public sealed class OfficeMarkupParseResult {
     /// <summary>Gets the supplied diagnostics or an empty sequence when null was supplied.</summary>
     public IReadOnlyList<OfficeMarkupDiagnostic> Diagnostics { get; }
     /// <summary>Gets whether any diagnostic has error severity.</summary>
-    public bool HasErrors => Diagnostics.Any(d => d.Severity == OfficeMarkupDiagnosticSeverity.Error);
+    public bool HasErrors => Diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error);
 }
 
 /// <summary>A heading with a level and text.</summary>

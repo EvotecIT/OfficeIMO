@@ -30,7 +30,7 @@ public partial class Word {
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         var warning = Assert.Single(result.Warnings, item => item.Code == "native-field-result-unavailable");
         Assert.Equal(OfficeIMO.OfficeConversionLossKind.Omission, warning.LossKind);
-        Assert.Equal(PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.True(result.HasLoss);
         Assert.False(result.Report.HasErrors);
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
@@ -96,7 +96,7 @@ public partial class Word {
         var result = document.ConvertToPdfWithEvidence(FieldCacheDiagnosticOptions());
         var warning = Assert.Single(result.Warnings, item => item.Code == "native-field-result-unavailable");
         Assert.Equal(OfficeIMO.OfficeConversionLossKind.Omission, warning.LossKind);
-        Assert.Equal(PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.True(result.HasLoss);
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());

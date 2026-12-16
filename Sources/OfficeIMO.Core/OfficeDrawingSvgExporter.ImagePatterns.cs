@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     private static void AppendImagePattern(
         StringBuilder sb,
         OfficeDrawingImagePattern imagePattern,

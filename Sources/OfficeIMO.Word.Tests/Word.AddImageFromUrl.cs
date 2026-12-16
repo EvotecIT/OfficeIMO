@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = WordDocument.Create(filePath)) {
                 var img = await document.AddImageAsync(
-                    new Uri($"http://localhost:{port}/"),                    OfficeIMO.OfficeLength.Pixels(40),                    OfficeIMO.OfficeLength.Pixels(40),remoteImageOptions:                    new OfficeRemoteImageLoadOptions { AllowPrivateNetworkAddresses = true });
+                    new Uri($"http://localhost:{port}/"),                    OfficeIMO.OfficeLength.Pixels(40),                    OfficeIMO.OfficeLength.Pixels(40),remoteImageOptions:                    new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
                 Assert.NotNull(img);
                 document.Save();
             }

@@ -44,7 +44,7 @@ public static class WordRtfWorkflowExtensions {
         RtfWordWorkflowResult<WordFieldUpdateReport> result = Complete(word, workflow, input.Report, global::OfficeIMO.OfficeDiagnosticCodes.RtfWordFieldsUpdated, "Fields were evaluated by OfficeIMO.Word.");
         if (workflow.UnsupportedCount > 0 || workflow.ParseErrorCount > 0) {
             result.Report.Add(
-                RtfConversionSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "RtfWordFieldUpdateIncomplete",
                 "One or more Word fields could not be evaluated.",
                 RtfConversionAction.Omitted,
@@ -85,7 +85,7 @@ public static class WordRtfWorkflowExtensions {
         var report = new RtfConversionReport();
         report.Merge(sourceConversion.Report);
         report.Merge(targetConversion.Report);
-        report.Add(RtfConversionSeverity.Information, "RtfWordCompareCompleted", "RTF documents were compared by OfficeIMO.Word.", RtfConversionAction.Preserved, feature: "compare");
+        report.Add(OfficeDiagnosticSeverity.Information, "RtfWordCompareCompleted", "RTF documents were compared by OfficeIMO.Word.", RtfConversionAction.Preserved, feature: "compare");
         return new RtfWordWorkflowResult<WordComparisonResult>(source, comparison, report);
     }
 
@@ -99,7 +99,7 @@ public static class WordRtfWorkflowExtensions {
         var report = new RtfConversionReport();
         report.Merge(inputReport);
         report.Merge(output.Report);
-        report.Add(RtfConversionSeverity.Information, code, message, RtfConversionAction.Preserved, feature: "word-workflow");
+        report.Add(OfficeDiagnosticSeverity.Information, code, message, RtfConversionAction.Preserved, feature: "word-workflow");
         return new RtfWordWorkflowResult<T>(output.Value, workflowResult, report);
     }
 

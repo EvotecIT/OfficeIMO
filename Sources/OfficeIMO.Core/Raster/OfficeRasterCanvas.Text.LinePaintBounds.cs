@@ -81,7 +81,8 @@ internal sealed partial class OfficeRasterCanvas {
     internal static (double Left, double Top, double Right, double Bottom) TextLineDecorationBounds(
         double width, double size, OfficeTextDecorationStyle style, double centerY) {
         // Match DrawTransformedTextDecoration's stroke, double separation and wave amplitude.
-        double thickness = Math.Max(1D, size / 16D), vertical = thickness / 2D;
+        double thickness = Math.Max(1D, size / 16D) * OfficeTextDecorationStyles.ThicknessScale(style), vertical = thickness / 2D;
+        style = OfficeTextDecorationStyles.Pattern(style);
         if (style == OfficeTextDecorationStyle.Double) vertical += Math.Max(2D, thickness * 1.8D) / 2D;
         if (style == OfficeTextDecorationStyle.Wavy) vertical += Math.Max(1D, thickness);
         return (-thickness / 2D, centerY - vertical, width + thickness / 2D, centerY + vertical);

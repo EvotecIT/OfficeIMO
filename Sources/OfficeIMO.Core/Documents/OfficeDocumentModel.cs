@@ -403,7 +403,7 @@ public sealed class OfficeDocumentModelMetadataEntry {
 /// <summary>Diagnostic emitted while constructing or consuming a neutral model.</summary>
 public sealed class OfficeDocumentModelDiagnostic {
     /// <summary>Diagnostic severity.</summary>
-    public OfficeDocumentModelDiagnosticSeverity Severity { get; set; } = OfficeDocumentModelDiagnosticSeverity.Warning;
+    public OfficeDiagnosticSeverity Severity { get; set; } = OfficeDiagnosticSeverity.Warning;
     /// <summary>Diagnostic category.</summary>
     public OfficeDocumentModelDiagnosticCategory Category { get; set; }
     /// <summary>Stable diagnostic code.</summary>
@@ -440,12 +440,3 @@ public enum OfficeDocumentModelDiagnosticCategory {
     Adapter
 }
 
-/// <summary>Neutral diagnostic severity.</summary>
-public enum OfficeDocumentModelDiagnosticSeverity {
-    /// <summary>Informational diagnostic.</summary>
-    Information,
-    /// <summary>Recoverable warning.</summary>
-    Warning,
-    /// <summary>Error or incomplete conversion.</summary>
-    Error
-}

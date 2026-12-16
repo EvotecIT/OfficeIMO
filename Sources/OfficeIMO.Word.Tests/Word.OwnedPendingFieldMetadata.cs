@@ -12,14 +12,14 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         client.AddField(WordFieldType.DocProperty, parameters: new List<string> { "Client" });
         document.AddParagraph("Owner ").AddField(WordFieldType.DocVariable, parameters: new List<string> { "Owner" });
         document.Properties.Title = "Quarterly report";
-        document.CustomProperties["Client"] = new WordCustomProperty("Pending client");
+        document.CustomProperties.Set("Client", new OfficeCustomProperty("Pending client"));
         document.DocumentVariables["Owner"] = "Pending owner";
 
         var options = new WordFieldUpdateOptions();
         AssertFields(document.UpdateFields(options), "Pending client", "Pending owner");
 
         document.AddSection();
-        document.CustomProperties["Client"] = new WordCustomProperty("Final client");
+        document.CustomProperties.Set("Client", new OfficeCustomProperty("Final client"));
         document.DocumentVariables["Owner"] = "Final owner";
         AssertFields(document.UpdateFields(options), "Final client", "Final owner");
 

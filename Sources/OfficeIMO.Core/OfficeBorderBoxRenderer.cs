@@ -44,11 +44,11 @@ internal static class OfficeBorderBoxRenderer {
 
         OfficeBorderSide borderSide = side.Value;
         if (borderSide.LineKind == OfficeBorderLineKind.Double) {
-            canvas.DrawParallelStyledLine(x1, y1, x2, y2, borderSide.Color, borderSide.Width, ResolveDoubleLineSeparation(borderSide));
+            canvas.DrawParallelStyledLine(x1, y1, x2, y2, borderSide.Color, borderSide.Width.ToPoints(), ResolveDoubleLineSeparation(borderSide));
             return;
         }
 
-        canvas.DrawStyledLine(x1, y1, x2, y2, borderSide.Color, borderSide.Width, borderSide.DashStyle);
+        canvas.DrawStyledLine(x1, y1, x2, y2, borderSide.Color, borderSide.Width.ToPoints(), borderSide.DashStyle);
     }
 
     private static void AppendSvgLine(StringBuilder builder, double x1, double y1, double x2, double y2, OfficeBorderSide? side) {
@@ -58,11 +58,11 @@ internal static class OfficeBorderBoxRenderer {
 
         OfficeBorderSide borderSide = side.Value;
         if (borderSide.LineKind == OfficeBorderLineKind.Double) {
-            builder.AppendParallelLineElements(x1, y1, x2, y2, borderSide.Color, borderSide.Width, ResolveDoubleLineSeparation(borderSide), borderSide.DashStyle, ResolveLineCap(borderSide));
+            builder.AppendParallelLineElements(x1, y1, x2, y2, borderSide.Color, borderSide.Width.ToPoints(), ResolveDoubleLineSeparation(borderSide), borderSide.DashStyle, ResolveLineCap(borderSide));
             return;
         }
 
-        builder.AppendLineElement(x1, y1, x2, y2, borderSide.Color, borderSide.Width, borderSide.DashStyle, ResolveLineCap(borderSide));
+        builder.AppendLineElement(x1, y1, x2, y2, borderSide.Color, borderSide.Width.ToPoints(), borderSide.DashStyle, ResolveLineCap(borderSide));
     }
 
     private static OfficeStrokeLineCap? ResolveLineCap(OfficeBorderSide side) =>
@@ -71,7 +71,7 @@ internal static class OfficeBorderBoxRenderer {
             : null;
 
     private static double ResolveDoubleLineSeparation(OfficeBorderSide side) =>
-        side.DoubleLineSeparation > 0D ? side.DoubleLineSeparation : Math.Max(1D, side.Width * 3D);
+        side.DoubleLineSeparation > OfficeLength.Zero ? side.DoubleLineSeparation.ToPoints() : Math.Max(1D, side.Width.ToPoints() * 3D);
 
     private static void ValidateBounds(double x, double y, double width, double height) {
         ValidateFinite(x, nameof(x));

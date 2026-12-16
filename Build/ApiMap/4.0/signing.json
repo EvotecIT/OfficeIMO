@@ -184,6 +184,114 @@
           "new": "ExcelDocument.SignPackage"
         }
       ]
+    },
+    {
+      "id": "provenance-signing-cancellation-and-file-conflict",
+      "title": "Provenance signing takes a cancellation token and `FileConflict`",
+      "action": "change",
+      "old": [
+        "OfficeProvenanceSigningOptions.ReplaceExistingOutput",
+        "IOfficeProvenanceSigner.Sign",
+        "C2paToolProvenanceSigner.Sign",
+        "OfficeProvenanceLifecycle.FinalizeFile"
+      ],
+      "new": [
+        "OfficeProvenanceSigningOptions.FileConflict",
+        "OfficeFileConflictPolicy"
+      ],
+      "replacement": "`OfficeProvenanceSigningOptions.FileConflict` replaces the `ReplaceExistingOutput` flag and uses the same `OfficeFileConflictPolicy` as `OfficeOutputOptions`. The default is still `Replace`. `Fail` keeps an existing destination; `Rename` is rejected with `ArgumentException`, because signing writes to the path in the request. `IOfficeProvenanceSigner.Sign`, `C2paToolProvenanceSigner.Sign` and `OfficeProvenanceLifecycle.FinalizeFile` take a trailing `CancellationToken`; custom signers add the parameter to their `Sign` method.",
+      "renames": [
+        {
+          "old": "new OfficeProvenanceSigningOptions { ReplaceExistingOutput = false }",
+          "new": "new OfficeProvenanceSigningOptions { FileConflict = OfficeFileConflictPolicy.Fail }"
+        },
+        {
+          "old": "Sign(OfficeProvenanceSigningRequest request, OfficeProvenanceSigningOptions? options = null)",
+          "new": "Sign(OfficeProvenanceSigningRequest request, OfficeProvenanceSigningOptions? options = null, CancellationToken cancellationToken = default)"
+        }
+      ]
+    },
+    {
+      "id": "security-static-services-are-internal",
+      "title": "CMS, certificate and timestamp services are reached through `OfficeSecurityProvider`",
+      "action": "internalize",
+      "old": [
+        "CmsSignedDataSigner",
+        "CmsSignedDataVerifier",
+        "CmsEnvelopedDataService",
+        "CertificateValidator",
+        "Rfc3161TimestampVerifier",
+        "SecurityEncoding"
+      ],
+      "new": [
+        "OfficeSecurityProvider",
+        "IOfficeSecurityProvider"
+      ],
+      "replacement": "Call the same operations on `OfficeSecurityProvider.Default`, or on any `IOfficeSecurityProvider`.",
+      "renames": [
+        {
+          "old": "CmsSignedDataSigner.SignDetached(content, certificate, options)",
+          "new": "OfficeSecurityProvider.Default.SignCmsDetached(content, certificate, options)"
+        },
+        {
+          "old": "CmsSignedDataSigner.SignEncapsulated(content, certificate, options)",
+          "new": "OfficeSecurityProvider.Default.SignCmsEncapsulated(content, certificate, options)"
+        },
+        {
+          "old": "CmsSignedDataVerifier.Verify(cms, options)",
+          "new": "OfficeSecurityProvider.Default.VerifyCms(cms, options)"
+        },
+        {
+          "old": "CmsSignedDataVerifier.VerifyDetached(cms, content, options)",
+          "new": "OfficeSecurityProvider.Default.VerifyCmsDetached(cms, content, options)"
+        },
+        {
+          "old": "CmsEnvelopedDataService.Encrypt(content, recipients, options)",
+          "new": "OfficeSecurityProvider.Default.EncryptCms(content, recipients, options)"
+        },
+        {
+          "old": "CmsEnvelopedDataService.Decrypt(cms, certificate, options)",
+          "new": "OfficeSecurityProvider.Default.DecryptCms(cms, certificate, options)"
+        },
+        {
+          "old": "CertificateValidator.Validate(certificate, extra, options, purpose)",
+          "new": "OfficeSecurityProvider.Default.ValidateCertificate(certificate, extra, options, purpose)"
+        },
+        {
+          "old": "Rfc3161TimestampVerifier.Verify(token, data, certificateOptions)",
+          "new": "OfficeSecurityProvider.Default.VerifyTimestamp(token, data, options)"
+        },
+        {
+          "old": "SecurityEncoding.NormalizeSingleAsn1Object(encoded, allowTrailingZeroPadding)",
+          "new": "OfficeSecurityProvider.Default.NormalizeAsn1Object(encoded, allowTrailingZeroPadding)"
+        }
+      ]
+    },
+    {
+      "id": "security-provider-timestamp-and-asn1-limits",
+      "title": "`VerifyTimestamp` and `NormalizeAsn1Object` take `CmsVerificationOptions`",
+      "action": "change",
+      "old": [
+        "IOfficeSecurityProvider.VerifyTimestamp",
+        "IOfficeSecurityProvider.NormalizeAsn1Object",
+        "OfficeSecurityProvider.VerifyTimestamp",
+        "OfficeSecurityProvider.NormalizeAsn1Object"
+      ],
+      "new": [
+        "CmsVerificationOptions",
+        "CmsVerificationOptions.CertificateValidation"
+      ],
+      "replacement": "The loose limit parameters moved onto `CmsVerificationOptions`. `VerifyTimestamp` reads the token limit from `MaxTimestampTokenBytes`, the certificate limit from `MaxCertificates` and the timestamp-authority trust policy from `CertificateValidation`. `NormalizeAsn1Object` reads its input limit from `MaxEncodedBytes`, and `allowTrailingZeroPadding` is now optional. `CmsVerificationOptions.CertificateValidation` is settable, so an existing `CertificateValidationOptions` can be reused. Custom `IOfficeSecurityProvider` implementations change both signatures.",
+      "renames": [
+        {
+          "old": "provider.VerifyTimestamp(token, data, certificateOptions, maxEncodedBytes, maxCertificates)",
+          "new": "provider.VerifyTimestamp(token, data, new CmsVerificationOptions { CertificateValidation = certificateOptions, MaxTimestampTokenBytes = maxEncodedBytes, MaxCertificates = maxCertificates })"
+        },
+        {
+          "old": "provider.NormalizeAsn1Object(encoded, allowTrailingZeroPadding, maxEncodedBytes)",
+          "new": "provider.NormalizeAsn1Object(encoded, allowTrailingZeroPadding, new CmsVerificationOptions { MaxEncodedBytes = maxEncodedBytes })"
+        }
+      ]
     }
   ]
 }

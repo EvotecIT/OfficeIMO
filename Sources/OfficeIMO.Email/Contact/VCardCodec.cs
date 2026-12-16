@@ -9,7 +9,7 @@ internal static partial class VCardCodec {
             properties = Parse(text.TrimStart('\uFEFF'), diagnostics, location);
         } catch (InvalidDataException exception) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_VCARD_PARSE_INVALID", exception.Message,
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;
             return false;
         }

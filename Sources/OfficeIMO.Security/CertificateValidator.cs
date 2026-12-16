@@ -3,7 +3,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace OfficeIMO.Security;
 
 /// <summary>Validates an X.509 certificate through the shared OfficeIMO trust-policy engine.</summary>
-public static class CertificateValidator {
+internal static class CertificateValidator {
     /// <summary>
     /// Builds the platform chain, applies revocation and usage policy, and invokes the optional caller trust callback.
     /// </summary>

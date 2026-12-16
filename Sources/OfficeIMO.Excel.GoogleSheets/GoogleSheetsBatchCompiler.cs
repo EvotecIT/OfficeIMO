@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (worksheet.Protection != null) {
                     if (!protectionNoticeAdded) {
                         report.Add(
-                            TranslationSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "SheetProtection",
                             "Worksheet protection is compiled into Google Sheets protected-sheet requests.");
                         protectionNoticeAdded = true;
@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
                     if (!protectionPermissionsNoticeAdded && HasUnmappedProtectionPermissions(worksheet.Protection)) {
                         report.Add(
-                            TranslationSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "SheetProtectionPermissions",
                             "Excel worksheet-protection permission flags are preserved in the OfficeIMO inspection snapshot, but Google Sheets currently applies whole-sheet protection without exact per-operation permission parity.");
                         protectionPermissionsNoticeAdded = true;
@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 foreach (var table in worksheet.Tables) {
                     if (!tableStyleNoticeAdded && !string.IsNullOrWhiteSpace(table.StyleName)) {
                         report.Add(
-                            TranslationSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "TableStyles",
                             "Excel table structure is now compiled into native Google Sheets tables, but Excel table style names are currently preserved as diagnostics rather than translated into matching Google visual themes.");
                         tableStyleNoticeAdded = true;
@@ -126,7 +126,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
                     if (!tableTotalsNoticeAdded && table.TotalsRowShown) {
                         report.Add(
-                            TranslationSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "TableTotals",
                             "Excel table totals rows now compile into native Google table footers while preserving worksheet totals-row cells and formulas. Per-column totals-row function metadata is still preserved primarily as diagnostics for now.");
                         tableTotalsNoticeAdded = true;
@@ -167,7 +167,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
                     if (!styleNoticeAdded && cell.Style != null) {
                         report.Add(
-                            TranslationSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "Styles",
                             "The current Google Sheets compiler now emits basic cell styling, hyperlinks, and row/column dimensions alongside workbook structure, values, formulas, frozen panes, merges, and named ranges.");
                         styleNoticeAdded = true;
@@ -222,7 +222,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 if (namedRange.IsBuiltIn) {
                     if (!builtInNameNoticeAdded) {
                         report.Add(
-                            TranslationSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             "BuiltInNames",
                             "Built-in Excel names such as print areas are detected, but they are kept as diagnostics rather than emitted as Google named ranges in the first compiler slice.");
                         builtInNameNoticeAdded = true;

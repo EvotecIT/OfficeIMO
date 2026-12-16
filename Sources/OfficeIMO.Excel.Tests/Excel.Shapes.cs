@@ -19,7 +19,7 @@ public sealed class ExcelShapeTests {
                 Preset = OfficePresetShapeType.RoundRectangle, Name = "Status", Description = "Status badge",
                 Width = OfficeLength.Points(120), Height = OfficeLength.Points(40), OffsetX = OfficeLength.Points(3),
                 Fill = Gold, OutlineColor = Navy, OutlineWidth = OfficeLength.Points(2), OutlineDashStyle = OfficeStrokeDashStyle.Dash,
-                Text = "On track", TextAlignment = OfficeTextAlignment.Center, TextVerticalAlignment = OfficeTextVerticalAlignment.Center,
+                Text = "On track", TextAlignment = OfficeAlignment.Center, TextVerticalAlignment = OfficeTextVerticalAlignment.Center,
                 RotationDegrees = 15
             });
             sheet.AddShape("D6:H12", new ExcelShapeOptions {
@@ -58,7 +58,7 @@ public sealed class ExcelShapeTests {
         Assert.Equal(Gold, status.Fill?.Color);
         Assert.Equal((Navy, OfficeLength.Points(2), OfficeStrokeDashStyle.Dash), (status.OutlineColor, status.OutlineWidth, status.OutlineDashStyle));
         Assert.Equal("On track", status.Text);
-        Assert.Equal((OfficeTextAlignment.Center, OfficeTextVerticalAlignment.Center), (status.TextAlignment, status.TextVerticalAlignment));
+        Assert.Equal((OfficeAlignment.Center, OfficeTextVerticalAlignment.Center), (status.TextAlignment, status.TextVerticalAlignment));
         Assert.Equal(15, status.RotationDegrees);
 
         ExcelShape notes = saved.GetShape("Notes")!;
@@ -112,7 +112,7 @@ public sealed class ExcelShapeTests {
         ExcelShape caption = sheet.GetShape("Caption")!;
         Assert.True(caption.IsTextBox);
         Assert.Equal(OfficeColor.White, caption.Fill?.Color);
-        Assert.Equal(OfficeTextAlignment.Center, caption.TextAlignment);
+        Assert.Equal(OfficeAlignment.Center, caption.TextAlignment);
         Assert.True(caption.TextRuns.Single().Italic);
         Assert.Throws<InvalidOperationException>(() => caption.Text = "Read-only");
 
@@ -120,7 +120,7 @@ public sealed class ExcelShapeTests {
         editable.Sheets[0].GetShape("Caption")!.Text = "Edited";
         using var reopened = ExcelDocument.Load(new MemoryStream(editable.ToBytes()));
         ExcelShape edited = reopened.Sheets[0].GetShape("Caption")!;
-        Assert.Equal(("Edited", true, OfficeTextAlignment.Center), (edited.Text, edited.TextRuns.Single().Italic, edited.TextAlignment));
+        Assert.Equal(("Edited", true, OfficeAlignment.Center), (edited.Text, edited.TextRuns.Single().Italic, edited.TextAlignment));
         Assert.Equal(Gold, reopened.Sheets[0].GetShape("Status")!.Fill?.Color);
     }
 
@@ -141,7 +141,7 @@ public sealed class ExcelShapeTests {
         box.Fill = Gold;
         box.OutlineColor = Navy;
         box.OutlineWidth = OfficeLength.Points(1.5);
-        box.TextAlignment = OfficeTextAlignment.Right;
+        box.TextAlignment = OfficeAlignment.Right;
         box.MoveTo(5, 3, OfficeLength.Points(2));
         box.Size(OfficeLength.Points(150), OfficeLength.Points(60));
         other.Remove();
@@ -153,7 +153,7 @@ public sealed class ExcelShapeTests {
         Assert.Equal("Final\nApproved", saved.Text);
         Assert.All(saved.TextRuns, run => Assert.True(run.Bold));
         Assert.Equal(Navy, saved.TextRuns[0].Color);
-        Assert.Equal(OfficeTextAlignment.Right, saved.TextAlignment);
+        Assert.Equal(OfficeAlignment.Right, saved.TextAlignment);
         Assert.Equal((Gold, Navy, OfficeLength.Points(1.5)), (saved.Fill?.Color, saved.OutlineColor, saved.OutlineWidth));
         Assert.Equal((5, 3, OfficeLength.Points(2)), (saved.RowIndex, saved.ColumnIndex, saved.OffsetX));
         Assert.Equal((OfficeLength.Points(150), OfficeLength.Points(60)), (saved.Width, saved.Height));

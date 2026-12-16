@@ -93,8 +93,8 @@ namespace OfficeIMO.OpenXml.Internal {
             bool categoryLegend = kind == OfficeChartType.Pie || kind == OfficeChartType.Doughnut ||
                 !OfficeOpenXmlChartPlotSemantics.GetPointColoredSeries(plot).IsNone;
             series = series.Select((item, index) => new Series(item.SourceIndex,
-                item.Data.WithLegendVisibility(!legend.IsNone && (categoryLegend ||
-                    !hidden.Contains((uint)index))), item.UnsupportedAppearance, item.SourceOrder,
+                item.Data with { ShowInLegend = !legend.IsNone && (categoryLegend ||
+                    !hidden.Contains((uint)index)) }, item.UnsupportedAppearance, item.SourceOrder,
                 item.HasAutomaticColor)).ToList();
             var result = new Result(categories, series);
 

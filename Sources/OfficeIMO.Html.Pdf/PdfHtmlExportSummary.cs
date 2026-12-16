@@ -52,7 +52,7 @@ internal sealed class PdfHtmlExportSummary {
         int warningCount,
         bool emitsDocumentShell,
         bool usesSharedDocumentStyles,
-        OfficeVisualThemeKind style,
+        OfficeHtmlStyle style,
         OfficeImageExportMode imageExportMode,
         string fidelityContract,
         string unsupportedScope) {
@@ -240,7 +240,7 @@ internal sealed class PdfHtmlExportSummary {
     public bool UsesSharedDocumentStyles { get; }
 
     /// <summary>Shared OfficeIMO visual theme selected for complete HTML output.</summary>
-    public OfficeVisualThemeKind Style { get; }
+    public OfficeHtmlStyle Style { get; }
 
     /// <summary>Image export behavior used for the generated HTML.</summary>
     public OfficeImageExportMode ImageExportMode { get; }

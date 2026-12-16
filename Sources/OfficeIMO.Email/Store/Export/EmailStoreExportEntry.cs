@@ -35,5 +35,5 @@ public sealed class EmailStoreExportEntry {
 
     /// <summary>Whether an artifact was written without an error diagnostic.</summary>
     public bool Succeeded => DestinationPath != null &&
-        !Diagnostics.Any(item => item.Severity == EmailStoreDiagnosticSeverity.Error);
+        !Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error);
 }

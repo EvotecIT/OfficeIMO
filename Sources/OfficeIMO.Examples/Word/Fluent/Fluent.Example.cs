@@ -12,11 +12,11 @@ namespace OfficeIMO.Examples.Word
             {
                 {
                     document.Properties.Title = "Fluent Document";
-                    document.Properties.Creator = "Fluent Author";
+                    document.Properties.Author = "Fluent Author";
                     document.Properties.Subject = "Fluent Subject";
                     document.Properties.Keywords = "fluent, api";
                     document.Properties.Description = "Created via fluent API";
-                    document.CustomProperties["Reviewed"] = new WordCustomProperty(true);
+                    document.CustomProperties.Set("Reviewed", new OfficeCustomProperty(true));
                     var section1 = document.Sections.Last();
                     section1 = document.AddSection();
                     var paragraph2 = document.AddParagraph();

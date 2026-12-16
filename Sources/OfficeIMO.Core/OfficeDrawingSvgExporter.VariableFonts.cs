@@ -4,11 +4,11 @@ using System.Xml.Linq;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeDrawingSvgExporter {
+internal static partial class OfficeDrawingSvgExporter {
     private static bool HasSelectedVariableFont(OfficeDrawingText text, OfficeFontFaceCollection fonts) {
         double size = (text.Font.Size > 0D ? text.Font.Size : 10D) / text.FontMetricScale;
         foreach (OfficeFontFallbackRun run in fonts.PlanFallbackRuns(text.RasterText, text.Font.FamilyName, text.Font.Face)) {
-            if (fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, text.Font.Face, size, out OfficeFontFace? face)
+            if (fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, text.Font.Face, size)
                 && face?.VariationCoordinatesForShaping is { Count: > 0 }) return true;
         }
         return false;
@@ -29,8 +29,8 @@ public static partial class OfficeDrawingSvgExporter {
             double size = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(sizeValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double renderedSize)
                 && renderedSize > 0D ? renderedSize : text.Font.Size;
             var spans = fonts.PlanFallbackRuns(node.Value, family, text.Font.Face).Select(run => {
-                fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, text.Font.Face,
-                    size / text.FontMetricScale, out OfficeFontFace? face);
+                fonts.TryResolveFaceForText(run.Text, run.FamilyRequest, out OfficeFontFace? face, text.Font.Face,
+                    size / text.FontMetricScale);
                 var span = new XElement("tspan", new XAttribute("font-family",
                     face == null ? run.FamilyRequest : QuoteCssFamily(face.ResourceFamilyName)), run.Text);
                 if (face?.VariationCoordinatesForShaping is { Count: > 0 } coordinates) {

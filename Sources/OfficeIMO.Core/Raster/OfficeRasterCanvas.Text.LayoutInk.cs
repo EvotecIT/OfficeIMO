@@ -11,7 +11,8 @@ internal sealed partial class OfficeRasterCanvas {
         OfficeTextDecorationStyle style, double rotationRadians, double rotationCenterX, double rotationCenterY,
         bool flipHorizontal, bool flipVertical) {
         if (_textInkObserver == null) return false;
-        double thickness = Math.Max(1D, fontHeight / 16D);
+        double thickness = Math.Max(1D, fontHeight / 16D) * OfficeTextDecorationStyles.ThicknessScale(style);
+        style = OfficeTextDecorationStyles.Pattern(style);
         double extent = thickness / 2D + (style == OfficeTextDecorationStyle.Wavy ? Math.Max(1D, thickness)
             : style == OfficeTextDecorationStyle.Double ? Math.Max(2D, thickness * 1.8D) / 2D : 0D);
         var contour = new List<OfficePoint> {

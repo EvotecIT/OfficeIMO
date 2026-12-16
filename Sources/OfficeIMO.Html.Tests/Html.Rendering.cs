@@ -1003,7 +1003,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.LinkUri == linkUri && text.Text.Contains("rendering", StringComparison.Ordinal));
         Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.Text.Contains("Screen", StringComparison.Ordinal) && text.Color.G > text.Color.R);
         Assert.Contains("rendering", rendered.Text, StringComparison.Ordinal);
-        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1827,17 +1827,17 @@ public sealed partial class HtmlRenderingTests {
             100D,
             12D,
             new HtmlRenderVisual[] {
-                new HtmlRenderText("Before ", 0D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeTextAlignment.Left, 12D, 0),
+                new HtmlRenderText("Before ", 0D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeAlignment.Left, 12D, 0),
                 new HtmlRenderSemanticGroup(
                     HtmlRenderSemanticGroupRole.Artifact,
                     30D,
                     0D,
                     40D,
                     12D,
-                    new[] { new HtmlRenderText("Decorative ", 30D, 0D, 40D, 12D, font, OfficeColor.Black, OfficeTextAlignment.Left, 12D, 0) },
+                    new[] { new HtmlRenderText("Decorative ", 30D, 0D, 40D, 12D, font, OfficeColor.Black, OfficeAlignment.Left, 12D, 0) },
                     1,
                     "decorative"),
-                new HtmlRenderText("After", 70D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeTextAlignment.Left, 12D, 2)
+                new HtmlRenderText("After", 70D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeAlignment.Left, 12D, 2)
             },
             0,
             "logical");
@@ -2143,7 +2143,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.True(ContainsColor(svgRaster, pixel => pixel == color));
             Assert.True(ContainsColor(pngRaster!, pixel => pixel == color));
         }
-        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -2204,7 +2204,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(first.Height, second.Height);
         Assert.InRange(first.DpiX, targetDpi - 0.1D, targetDpi + 0.1D);
         Assert.InRange(first.DpiY, targetDpi - 0.1D, targetDpi + 0.1D);
-        Assert.DoesNotContain(first.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(first.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -2873,7 +2873,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("SecondPageMarker", text, StringComparison.Ordinal);
         Assert.Contains(linkUri, info.LinkUris);
         Assert.Equal(HtmlRenderMode.Paged, options.Mode);
-        Assert.DoesNotContain(result.Report.Warnings, warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Error);
+        Assert.DoesNotContain(result.Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

@@ -10,7 +10,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
     public sealed record Revenue(string Period, double Amount);
     private static readonly Revenue[] Rows = { new("Q1", 12D), new("Q2", 17D) };
     private static PowerPointChart Chart(PowerPointSlide slide, OfficeChartOptions? options = null) =>
-        slide.AddChart(OfficeChartType.Column, OfficeChartData.From(Rows, nameof(Revenue.Period), nameof(Revenue.Amount)), options);
+        slide.AddChart(OfficeChartType.ColumnClustered, OfficeChartData.From(Rows, nameof(Revenue.Period), nameof(Revenue.Amount)), options);
 
     [Fact]
     public void TypedTableRejectsCaptionBecauseSlidesHaveNoVisibleTableCaption() {
@@ -193,7 +193,7 @@ public sealed class PowerPointTypedAuthoringLayoutTests {
         var slide = document.AddSlide(PowerPointSlideLayoutType.Blank);
         var box = new PowerPointLayoutBox(OfficeLength.Emus(0), OfficeLength.Emus(0),
             OfficeLength.Emus(12192001), OfficeLength.Emus(6858001));
-        var image = slide.AddImage(png, OfficeIMO.Drawing.OfficeImageFormat.Png, box);
+        var image = slide.AddImage(png, OfficeIMO.OfficeImageFormat.Png, box);
         AssertBox(box, image.Bounds);
         Assert.False(document.OwnsLayoutTheme);
         using var output = new MemoryStream();

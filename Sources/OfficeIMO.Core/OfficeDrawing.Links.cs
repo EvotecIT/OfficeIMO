@@ -14,7 +14,7 @@ public sealed partial class OfficeDrawing {
                     _behindContentElements.Remove(link);
                 } else if (!string.Equals(target, link.Uri, StringComparison.Ordinal)) {
                     ReplaceElement(index, link, new OfficeDrawingLink(target, link.X, link.Y,
-                        link.Width, link.Height, link.AlternativeText) { SourceElementIds = link.SourceElementIds });
+                        link.Width, link.Height, link.AltText, link.AltTextTitle) { SourceElementIds = link.SourceElementIds });
                 }
             } else if (element is OfficeDrawingGroup group) {
                 group.InnerDrawing.RewriteLinks(rewrite, cancellationToken);

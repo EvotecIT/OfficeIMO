@@ -71,10 +71,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         string value;
         bool isPlaceholder = false;
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left;
+        OfficeAlignment alignment = OfficeAlignment.Left;
         if (tag == "input" && IsButtonInputType(type)) {
             value = ResolveButtonLabel(element, type);
-            alignment = OfficeTextAlignment.Center;
+            alignment = OfficeAlignment.Center;
         } else if (tag == "input" && type == "file") {
             value = "Choose file";
         } else {
@@ -105,7 +105,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlInlineLayout LayoutButtonInlineContent(IElement element, HtmlRenderBoxStyle style, double width) {
         HtmlRenderBoxStyle contentStyle = style.Clone();
         if (!_styleResolver.IsPropertySpecified(element, "text-align")) {
-            contentStyle.Alignment = OfficeTextAlignment.Center;
+            contentStyle.Alignment = OfficeAlignment.Center;
         }
         return LayoutInlineNodes(element.ChildNodes, width, contentStyle, 0, null, element);
     }
@@ -252,7 +252,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         visuals.Add(new HtmlRenderShape(fill, x, y, visuals.Count, source: source + ":value"));
 
         string label = Math.Round(fraction * 100D, MidpointRounding.AwayFromZero).ToString(CultureInfo.InvariantCulture) + "%";
-        AddSingleLineControlText(visuals, label, x, y, width, height, style, false, OfficeTextAlignment.Center, source + ":label");
+        AddSingleLineControlText(visuals, label, x, y, width, height, style, false, OfficeAlignment.Center, source + ":label");
     }
 
     private void AddSelectContent(
@@ -293,14 +293,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     rowStyle.Color = ControlDisabledBorderColor;
                 }
                 AddSingleLineControlText(visuals, HtmlFormControlSemantics.GetOptionLabel(option),
-                    x, rowY, width, visibleHeight, rowStyle, false, OfficeTextAlignment.Left, source);
+                    x, rowY, width, visibleHeight, rowStyle, false, OfficeAlignment.Left, source);
             }
             return;
         }
 
         IElement? selected = HtmlFormControlSemantics.GetEffectiveSelectedOptions(element).SingleOrDefault();
         string value = selected == null ? string.Empty : HtmlFormControlSemantics.GetOptionLabel(selected);
-        AddSingleLineControlText(visuals, value, x, y, Math.Max(1D, width - 16D), height, style, false, OfficeTextAlignment.Left, source);
+        AddSingleLineControlText(visuals, value, x, y, Math.Max(1D, width - 16D), height, style, false, OfficeAlignment.Left, source);
 
         double arrowWidth = Math.Min(8D, width * 0.12D);
         double arrowHeight = Math.Max(3D, arrowWidth * 0.55D);
@@ -324,7 +324,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double height,
         HtmlRenderBoxStyle style,
         bool placeholder,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         string source) {
         if (text.Length == 0 || width <= 0D || height <= 0D) return;
         if (style.PaintVisible) _fontUsage?.Observe(text, style.Font.FamilyName, style.FontDescriptor);
@@ -386,7 +386,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 Math.Min(lineHeight, Math.Max(0.01D, height - index * lineHeight)),
                 style.Font,
                 style.Color,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 lineHeight,
                 visuals.Count,
                 linkUri: null,

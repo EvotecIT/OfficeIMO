@@ -63,7 +63,7 @@ public class PdfOpenTypeDefaultLigatureTests {
         byte[] data = ManagedTextShapingTestAssets.CreateFontWithLigature(0x05D0, 0x05B7,
             scriptTag: "hebr", lookupFlags: 8);
         var request = new OfficeTextShapingRequest("\u05D0\u05B7", "Unsupported lookup", data, false, 1000,
-            OfficeTextDirection.RightToLeft, "he", OfficeTextFeatureSettings.Default.With("liga", 1));
+            OfficeTextDirection.RightToLeft, "he", featureSettings: OfficeTextFeatureSettings.Default.With("liga", 1));
 
         Assert.Null(OfficeManagedTextShapingProvider.Instance.ShapeDiagnosedFallback(request));
     }

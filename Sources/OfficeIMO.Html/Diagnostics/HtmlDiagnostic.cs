@@ -18,7 +18,7 @@ public sealed class HtmlDiagnostic {
         string component,
         string code,
         string message,
-        HtmlDiagnosticSeverity severity = HtmlDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         string? source = null,
         string? detail = null,
         OfficeConversionLossKind lossKind = OfficeConversionLossKind.None)
@@ -39,7 +39,7 @@ public sealed class HtmlDiagnostic {
         string component,
         string code,
         string message,
-        HtmlDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         string? source,
         string? detail,
         OfficeConversionLossKind lossKind,
@@ -51,7 +51,7 @@ public sealed class HtmlDiagnostic {
         Severity = severity;
         Source = source;
         Detail = detail;
-        LossKind = severity == HtmlDiagnosticSeverity.Error
+        LossKind = severity == OfficeDiagnosticSeverity.Error
             ? OfficeConversionLossKind.Failure
             : lossKind;
         string sourceAddress = sourceLocation?.Selector
@@ -81,7 +81,7 @@ public sealed class HtmlDiagnostic {
     /// <summary>
     /// Diagnostic severity.
     /// </summary>
-    public HtmlDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>
     /// Optional HTML, resource, or artifact source associated with the diagnostic.
@@ -109,17 +109,17 @@ public sealed class HtmlDiagnostic {
         lossKind == LossKind ? this : new HtmlDiagnostic(this, lossKind);
 
     /// <summary>Changes attribution after selection while preserving the exact source and target provenance.</summary>
-    internal HtmlDiagnostic WithImpact(HtmlDiagnosticSeverity severity, OfficeConversionLossKind lossKind) =>
+    internal HtmlDiagnostic WithImpact(OfficeDiagnosticSeverity severity, OfficeConversionLossKind lossKind) =>
         new HtmlDiagnostic(this, lossKind, severity);
 
-    private HtmlDiagnostic(HtmlDiagnostic source, OfficeConversionLossKind lossKind, HtmlDiagnosticSeverity? severity = null) {
+    private HtmlDiagnostic(HtmlDiagnostic source, OfficeConversionLossKind lossKind, OfficeDiagnosticSeverity? severity = null) {
         Component = source.Component;
         Code = source.Code;
         Message = source.Message;
         Severity = severity ?? source.Severity;
         Source = source.Source;
         Detail = source.Detail;
-        LossKind = source.Severity == HtmlDiagnosticSeverity.Error
+        LossKind = source.Severity == OfficeDiagnosticSeverity.Error
             ? OfficeConversionLossKind.Failure
             : lossKind;
         Provenance = source.Provenance;

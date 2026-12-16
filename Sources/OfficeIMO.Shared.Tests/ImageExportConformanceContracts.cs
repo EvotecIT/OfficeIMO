@@ -88,7 +88,7 @@ public sealed class ImageExportConformanceContracts {
         Assert.Equal(6, results.Count);
         Assert.All(results, result => {
             Assert.Equal(OfficeImageExportFormat.Webp, result.Format);
-            Assert.Equal("image/webp", result.MimeType);
+            Assert.Equal("image/webp", result.ContentType);
             Assert.Equal(".webp", result.FileExtension);
             Assert.True((long)result.Width * result.Height <= maximumPixels);
             Assert.Contains(result.Diagnostics, diagnostic =>

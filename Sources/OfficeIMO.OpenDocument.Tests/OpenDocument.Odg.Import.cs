@@ -197,7 +197,7 @@ public sealed partial class OpenDocumentOdgImportTests {
         Assert.Equal(Svg(page), Svg(imported));
         foreach (var read in RoundTrips(target)) Assert.Equal(Svg(page), Svg(read.Pages[0]));
         imported.Shapes[0].FontSize = OdfLength.Points(35);
-        Assert.All(imported.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs), run => Assert.Equal(35, run.FontSize));
+        Assert.All(imported.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs), run => Assert.Equal(35, run.FontSize.ToPoints()));
     }
 
     [Theory]

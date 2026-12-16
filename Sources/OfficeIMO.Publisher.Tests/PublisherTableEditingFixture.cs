@@ -65,7 +65,7 @@ internal static class PublisherTableEditingFixture {
             if (withWrap) {
                 string body = string.Concat(Enumerable.Repeat("Table movement changes the existing text exclusion. ", 25));
                 text.Stories.Add(frameStory, new PublisherTextStory(frameStory, body, new[] {
-                    new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, 10, OfficeColor.Black, fontFamily: "Arial") })
+                    new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Arial") })
                 }));
             }
             source.Shapes.Add(902, new PublisherSourceShape(new PublisherContentChunk(902, 1, 0, pageId), new[] {

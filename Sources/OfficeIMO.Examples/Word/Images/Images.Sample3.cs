@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Properties.Title = "This is sparta";
-                document.Properties.Creator = "Przemek";
+                document.Properties.Author = "Przemek";
                 
                 List<string> imageFilePaths = new List<string>(new string[] {
                     System.IO.Path.Combine(imagePaths, "PrzemyslawKlysAndKulkozaurr.jpg"),

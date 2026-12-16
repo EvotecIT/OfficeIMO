@@ -66,8 +66,8 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     public static PdfWatermarkOptions FromImage(byte[] imageBytes) {
         Guard.NotNull(imageBytes, nameof(imageBytes));
         // Stored dimensions for every format; TIFF identification would otherwise apply its orientation first.
-        if (!global::OfficeIMO.Drawing.OfficeImageReader.TryIdentifyByContent(imageBytes, null, System.Threading.CancellationToken.None,
-                out global::OfficeIMO.Drawing.OfficeImageInfo info, ignoreTiffOrientation: true))
+        if (!global::OfficeIMO.OfficeImageReader.TryIdentifyByContent(imageBytes, null, System.Threading.CancellationToken.None,
+                out global::OfficeIMO.OfficeImageInfo info, ignoreTiffOrientation: true))
             throw new ArgumentException("The watermark image format is not recognized.", nameof(imageBytes));
         bool swapped = global::OfficeIMO.Drawing.OfficeImageMetadataInspector.Inspect(imageBytes, info.Format).Orientation
             >= global::OfficeIMO.Drawing.OfficeImageOrientation.Transpose;

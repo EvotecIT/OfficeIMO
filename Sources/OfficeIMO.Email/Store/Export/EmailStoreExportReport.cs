@@ -50,7 +50,7 @@ public sealed class EmailStoreExportReport : OfficeConversionReport {
     public long BytesWritten => Entries.Sum(item => item.BytesWritten);
 
     /// <summary>Whether any session, manifest, or item error was reported.</summary>
-    public bool HasErrors => NativeDiagnostics.Any(item => item.Severity == EmailStoreDiagnosticSeverity.Error) ||
+    public bool HasErrors => NativeDiagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error) ||
         Entries.Any(item => !item.Succeeded);
 
     /// <summary>Category-preserving session, item, truncation, and publication diagnostics.</summary>

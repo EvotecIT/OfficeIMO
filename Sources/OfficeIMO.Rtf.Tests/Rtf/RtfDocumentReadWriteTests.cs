@@ -30,7 +30,7 @@ public partial class RtfDocumentReadWriteTests {
 
         RtfDocument result = RtfDocument.Parse(rtf);
 
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(2, result.Fonts.Count);
         Assert.Single(result.Colors);
         RtfParagraph paragraph = Assert.Single(result.Paragraphs);
@@ -214,7 +214,7 @@ public partial class RtfDocumentReadWriteTests {
         RtfDocument result = RtfDocument.Parse(rtf);
 
         Assert.Contains(result.SyntaxTree.Root.Children, node => node is OfficeIMO.Rtf.Syntax.RtfGroup group && group.Destination == "pict");
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Severity == RtfDiagnosticSeverity.Warning);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
         RtfImage image = Assert.IsType<RtfImage>(result.Blocks[0]);
         Assert.Equal(RtfImageFormat.Png, image.Format);
         Assert.Equal(new byte[] { 97, 98, 99 }, image.Data);

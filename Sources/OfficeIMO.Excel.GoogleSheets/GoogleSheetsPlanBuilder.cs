@@ -41,12 +41,12 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             if (plan.ChartCount > 0) {
-                report.Add(TranslationSeverity.Info, "Charts", $"{plan.ChartCount} chart(s) will be evaluated against the code-owned chart support matrix.",
+                report.Add(OfficeDiagnosticSeverity.Information, "Charts", $"{plan.ChartCount} chart(s) will be evaluated against the code-owned chart support matrix.",
                     code: "SHEETS.CHART.PREFLIGHT", action: TranslationAction.Preserve, count: plan.ChartCount);
             }
 
             if (plan.PivotTableCount > 0) {
-                report.Add(TranslationSeverity.Info, "PivotTables", $"{plan.PivotTableCount} pivot table(s) will be evaluated against the code-owned pivot support matrix.",
+                report.Add(OfficeDiagnosticSeverity.Information, "PivotTables", $"{plan.PivotTableCount} pivot table(s) will be evaluated against the code-owned pivot support matrix.",
                     code: "SHEETS.PIVOT_TABLE.PREFLIGHT", action: TranslationAction.Preserve, count: plan.PivotTableCount);
             }
 
@@ -56,22 +56,22 @@ namespace OfficeIMO.Excel.GoogleSheets {
             }
 
             if (plan.HeaderFooterImageSheetCount > 0) {
-                report.Add(TranslationSeverity.Warning, "HeaderFooterImages", "Header/footer images are present and should be considered unsupported until a Google Sheets path is verified.");
+                report.Add(OfficeDiagnosticSeverity.Warning, "HeaderFooterImages", "Header/footer images are present and should be considered unsupported until a Google Sheets path is verified.");
             }
 
             plan.HasFormulaTranslationRisk = plan.UnsupportedFormulaCount > 0;
             if (plan.FormulaCount > 0 && plan.UnsupportedFormulaCount == 0) {
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "Formulas",
                     $"All {plan.FormulaCount} formulas use functions recognized by the OfficeIMO Google Sheets compatibility catalog.",
                     code: "SHEETS.FORMULA.SUPPORTED",
                     action: TranslationAction.Preserve,
                     count: plan.FormulaCount);
             } else if (plan.UnsupportedFormulaCount > 0) {
-                TranslationSeverity severity = options.Formulas.UnsupportedFormulaMode == GoogleSheetsUnsupportedFormulaMode.Error
-                    ? TranslationSeverity.Error
-                    : TranslationSeverity.Warning;
+                OfficeDiagnosticSeverity severity = options.Formulas.UnsupportedFormulaMode == GoogleSheetsUnsupportedFormulaMode.Error
+                    ? OfficeDiagnosticSeverity.Error
+                    : OfficeDiagnosticSeverity.Warning;
                 TranslationAction action = options.Formulas.UnsupportedFormulaMode == GoogleSheetsUnsupportedFormulaMode.UseCachedValue
                     ? TranslationAction.Flatten
                     : options.Formulas.UnsupportedFormulaMode == GoogleSheetsUnsupportedFormulaMode.Error
@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     count: plan.UnsupportedFormulaCount);
             }
 
-            report.Add(TranslationSeverity.Info, "NamedRanges", "Named range counting is left conservative for now because the current public workbook API does not expose a named-range enumerator.");
+            report.Add(OfficeDiagnosticSeverity.Information, "NamedRanges", "Named range counting is left conservative for now because the current public workbook API does not expose a named-range enumerator.");
 
             return plan;
         }
@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             switch (mode) {
                 case UnsupportedFeatureMode.Error:
                     report.Add(
-                        TranslationSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         feature,
                         $"The workbook contains {count} {description}, and the selected policy requires native preservation.",
                         code: codePrefix + ".UNSUPPORTED",
@@ -110,7 +110,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     break;
                 case UnsupportedFeatureMode.WarnAndSkip:
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         feature,
                         $"The workbook contains {count} {description}; the current Google Sheets exporter will skip them.",
                         code: codePrefix + ".SKIPPED",
@@ -120,7 +120,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 case UnsupportedFeatureMode.Flatten:
                 case UnsupportedFeatureMode.Rasterize:
                     report.Add(
-                        TranslationSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         feature,
                         $"The selected {mode} policy for {description} cannot execute because no compatible adapter is configured.",
                         code: codePrefix + ".FALLBACK_UNAVAILABLE",

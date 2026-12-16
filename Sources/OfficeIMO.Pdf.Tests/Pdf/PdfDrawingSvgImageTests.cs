@@ -63,7 +63,7 @@ public sealed class PdfDrawingSvgImageTests {
             "<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'><rect width='10' height='10' fill='red'/><rect x='10' width='10' height='10' fill='blue'/></svg>");
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 40D, 20D));
         OfficeDrawing drawing = new OfficeDrawing(40D, 20D)
-            .AddImage(svg, "image/svg+xml", projection, "Red and blue status image");
+            .AddImage(svg, "image/svg+xml", projection, new OfficeDrawingImageOptions { AltText = "Red and blue status image" });
 
         byte[] pdf = PdfDocument.Create(Options())
             .Drawing(drawing)

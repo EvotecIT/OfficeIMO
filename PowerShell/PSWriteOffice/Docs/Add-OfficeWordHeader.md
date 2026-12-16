@@ -11,7 +11,7 @@ Adds content to a section header.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-Add-OfficeWordHeader [[-Content] <scriptblock>] [-Type <WordHeaderFooterType>] [-PassThru] [<CommonParameters>]
+Add-OfficeWordHeader [[-Content] <scriptblock>] [-Type <OfficeHeaderFooterKind>] [-PassThru] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -64,7 +64,7 @@ Accept wildcard characters: False
 The header type to modify.
 
 ```yaml
-Type: WordHeaderFooterType
+Type: OfficeHeaderFooterKind
 Parameter Sets: Default
 Aliases: None
 Possible values: Default, First, Even

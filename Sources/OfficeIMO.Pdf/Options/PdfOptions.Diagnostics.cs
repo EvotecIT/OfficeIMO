@@ -16,7 +16,7 @@ public sealed partial class PdfCreateOptions {
     internal PdfTableCellDiagnosticSummary? TableCellDiagnosticSummary { get; set; }
 
     internal void AddTableCellDiagnostic(PdfTableCellDiagnosticSummary summary, string code, PdfTableCellDiagnosticAddress address,
-        string message, PdfLayoutDiagnosticKind kind, PdfConversionWarningSeverity severity) {
+        string message, PdfLayoutDiagnosticKind kind, OfficeDiagnosticSeverity severity) {
         if (DiagnosticsReport == null) return;
         if (PdfLayoutDiagnosticBuffer.TryCapture(DiagnosticsReport, () => AddTableCellDiagnostic(summary, code, address, message, kind, severity))) return;
         summary.Record(code, address, message, kind, severity);
@@ -39,7 +39,7 @@ public sealed partial class PdfCreateOptions {
         string key = code + "|" + source + "|" + message;
         if (!PdfOutputDiagnosticScope.Admit("layout|" + key, ref _reportedLayoutDiagnostics)) return;
         DiagnosticsReport.Add(new PdfConversionWarning(_diagnosticsConverter, code, source, message,
-            PdfConversionWarningSeverity.Information, OfficeConversionLossKind.Unassessed));
+            OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.Unassessed));
     }
 
     internal void AddLayoutDiagnostic(
@@ -47,7 +47,7 @@ public sealed partial class PdfCreateOptions {
         string source,
         string message,
         PdfLayoutDiagnosticKind kind,
-        PdfConversionWarningSeverity severity = PdfConversionWarningSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         double? x = null,
         double? y = null,
         double? width = null,

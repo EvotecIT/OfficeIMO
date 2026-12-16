@@ -239,7 +239,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             diagnosticCode,
             message,
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source ?? HtmlRenderStyleResolver.DescribeSource(element!),
             "provider-declined",
             OfficeConversionLossKind.Approximation);
@@ -358,7 +358,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && _reportedHyphenationLanguages.Add(style.Language ?? string.Empty)) {
             _diagnostics.Add(ComponentName, "HyphenationLanguageUnsupported",
                 "Automatic hyphenation has no embedded patterns for the effective language; only authored soft hyphens remain available.",
-                HtmlDiagnosticSeverity.Warning, style.Language ?? string.Empty, null,
+                OfficeDiagnosticSeverity.Warning, style.Language ?? string.Empty, null,
                 OfficeConversionLossKind.Approximation);
         }
         if (paintToken.IndexOf('\u00AD') < 0
@@ -515,7 +515,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(rawHref, _baseUri, _options.UrlPolicy);
         if (resolved.Length > 0) return resolved;
-        _diagnostics.Add(ComponentName, "HyperlinkRejectedByPolicy", "A hyperlink target was rejected before entering the rendered document.", HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), rawHref);
+        _diagnostics.Add(ComponentName, "HyperlinkRejectedByPolicy", "A hyperlink target was rejected before entering the rendered document.", OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), rawHref);
         return null;
     }
 
@@ -524,7 +524,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.HyperlinkTargetUnavailable,
             "A document-internal hyperlink target was not found and the link annotation was omitted.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element),
             candidate,
             OfficeConversionLossKind.Omission);
@@ -651,9 +651,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return false;
     }
 
-    private static double ResolveLineOffset(OfficeTextAlignment alignment, double width, double lineWidth) {
-        if (alignment == OfficeTextAlignment.Center) return Math.Max(0D, (width - lineWidth) / 2D);
-        if (alignment == OfficeTextAlignment.Right) return Math.Max(0D, width - lineWidth);
+    private static double ResolveLineOffset(OfficeAlignment alignment, double width, double lineWidth) {
+        if (alignment == OfficeAlignment.Center) return Math.Max(0D, (width - lineWidth) / 2D);
+        if (alignment == OfficeAlignment.Right) return Math.Max(0D, width - lineWidth);
         return 0D;
     }
 

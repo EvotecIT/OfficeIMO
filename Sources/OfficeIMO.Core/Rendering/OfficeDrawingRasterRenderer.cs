@@ -126,7 +126,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             try {
                 RenderElement(canvas, element, scale, imageCodec, maximumRasterPixels, cancellationToken);
             } catch (OfficeRasterWorkLimitException exception) {
-                canvas.DiagnosticSink?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                canvas.DiagnosticSink?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     OfficeRasterWorkLimitException.DiagnosticCode, exception.Message, canvas.DiagnosticSource,
                     OfficeConversionLossKind.Omission));
             }

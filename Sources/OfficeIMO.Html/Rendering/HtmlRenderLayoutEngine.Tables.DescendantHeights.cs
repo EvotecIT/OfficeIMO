@@ -121,7 +121,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!_reportedTableDescendantHeights.Add((declaration.Element, declaration.Source, declaration.Property))) continue;
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableValueUnsupported,
                     "Percentage-height cell content used an allocation outside the qualified ordinary single-row subset.",
-                    HtmlDiagnosticSeverity.Warning, declaration.Source,
+                    OfficeDiagnosticSeverity.Warning, declaration.Source,
                     declaration.Property + "=" + declaration.Value + ";" + reason, OfficeConversionLossKind.Approximation);
             }
         }

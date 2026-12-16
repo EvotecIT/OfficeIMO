@@ -109,7 +109,6 @@ namespace OfficeIMO.Access {
             if (TableNames != null) foreach (string name in TableNames) AccessNamedObject.ValidateName(name);
             if (!Enum.IsDefined(typeof(DocumentAccessMode), AccessMode)) throw new ArgumentOutOfRangeException(nameof(AccessMode));
             if (!Enum.IsDefined(typeof(DocumentPersistenceMode), PersistenceMode)) throw new ArgumentOutOfRangeException(nameof(PersistenceMode));
-            if (PackageSecurity != null) throw new NotSupportedException("Access databases are paged database files. PackageSecurity is not an Access protection policy.");
             OfficeIMO.Core.Internal.OfficeDocumentLifecycle.Validate(AccessMode, PersistenceMode, "Access document");
             if (PersistenceMode != DocumentPersistenceMode.Explicit) throw new NotSupportedException("Access requires explicit persistence; SaveOnDispose is unavailable.");
         }

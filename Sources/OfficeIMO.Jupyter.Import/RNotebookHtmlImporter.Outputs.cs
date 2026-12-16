@@ -32,7 +32,7 @@ internal static partial class RNotebookHtmlImporter {
             if (bytes.Length > MaxImageBytes
                 || !OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo image)
                 || image.Width < 1 || image.Height < 1 || (long)image.Width * image.Height > 16_000_000
-                || !string.Equals(image.MimeType, mime, StringComparison.Ordinal)) return null;
+                || !string.Equals(image.ContentType, mime, StringComparison.Ordinal)) return null;
             return Display(mime, Convert.ToBase64String(bytes));
         } catch (FormatException) {
             return null;

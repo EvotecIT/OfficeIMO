@@ -208,12 +208,12 @@ internal sealed class DbxSalvage {
         if (!DbxDatabase.HasSignature(signature, read))
             Add("EMAIL_STORE_DBX_SALVAGE_SIGNATURE_DAMAGED",
                 "The message database signature is damaged or missing; records are recovered by scanning.",
-                EmailStoreDiagnosticSeverity.Warning, 0);
+                OfficeDiagnosticSeverity.Warning, 0);
         if (_length < HeaderLength) _scanStopped = true;
         if (_length < HeaderLength)
             Add("EMAIL_STORE_DBX_SALVAGE_HEADER_TRUNCATED",
                 "The database ends inside its header, so no message records follow it.",
-                EmailStoreDiagnosticSeverity.Error, _length);
+                OfficeDiagnosticSeverity.Error, _length);
     }
 
     private HashSet<uint> ReadActiveIndex(out bool complete) {
@@ -230,14 +230,14 @@ internal sealed class DbxSalvage {
                 Add("EMAIL_STORE_DBX_SALVAGE_INDEX_COUNT_MISMATCH",
                     "The active index lists " + records.Count.ToString(CultureInfo.InvariantCulture) +
                     " record(s) but the header declares " + expected.ToString(CultureInfo.InvariantCulture) + ".",
-                    EmailStoreDiagnosticSeverity.Warning, 0xc4);
+                    OfficeDiagnosticSeverity.Warning, 0xc4);
                 return records;
             }
             complete = true;
         } catch (TreeDamageException damage) {
             Add("EMAIL_STORE_DBX_SALVAGE_INDEX_DAMAGED",
                 "The active index is unreadable at this offset: " + damage.Message +
-                " Message records are recovered by scanning.", EmailStoreDiagnosticSeverity.Warning, damage.Offset);
+                " Message records are recovered by scanning.", OfficeDiagnosticSeverity.Warning, damage.Offset);
         }
         return records;
     }
@@ -355,7 +355,7 @@ internal sealed class DbxSalvage {
         if (recoveredBodies.Contains(firstFragment)) {
             _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_DUPLICATE_RECORD",
                 "A stale message record points at a message body that another record already recovered.",
-                EmailStoreDiagnosticSeverity.Information, location));
+                OfficeDiagnosticSeverity.Information, location));
             return null;
         }
         EmailStoreSalvageEntry result = Recover(id, location, address, firstFragment, indexed, subject, declared,
@@ -384,7 +384,7 @@ internal sealed class DbxSalvage {
                 chain = CopyChain(firstFragment, spill, carving: isChain, declared);
             } catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
-                    EmailStoreDiagnosticSeverity.Error, id));
+                    OfficeDiagnosticSeverity.Error, id));
                 return new EmailStoreSalvageEntry(id, EmailStoreSalvageStatus.NotRecovered, location, sourceOffset, 0,
                     declared, indexed, null, "EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", OutlookItemKind.Message, subject,
                     null, 0, diagnostics.AsReadOnly());
@@ -398,7 +398,7 @@ internal sealed class DbxSalvage {
             }
             if (chain.DamageCode != null) {
                 diagnostics.Add(new EmailStoreDiagnostic(chain.DamageCode, chain.DamageMessage!,
-                    chain.Bytes > 0 ? EmailStoreDiagnosticSeverity.Warning : EmailStoreDiagnosticSeverity.Error,
+                    chain.Bytes > 0 ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error,
                     location, "salvage", chain.DamageOffset, null, null, null, EmailDiagnosticDisposition.Recovered,
                     EmailDataLossRisk.Confirmed, "Recover the remaining message content from another copy of the mailbox."));
             }
@@ -415,7 +415,7 @@ internal sealed class DbxSalvage {
                 if (format == EmailFileFormat.Eml && chain.Bytes > _options.WriterOptions.MaxOutputBytes) {
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_LIMIT",
                         "The recovered message is larger than " + nameof(EmailSaveOptions.MaxOutputBytes) + ".",
-                        EmailStoreDiagnosticSeverity.Error, id, "salvage", null, nameof(EmailSaveOptions.MaxOutputBytes),
+                        OfficeDiagnosticSeverity.Error, id, "salvage", null, nameof(EmailSaveOptions.MaxOutputBytes),
                         chain.Bytes, _options.WriterOptions.MaxOutputBytes, EmailDiagnosticDisposition.Skipped,
                         EmailDataLossRisk.Confirmed, "Raise MaxOutputBytes to write this message."));
                 } else if (format == EmailFileFormat.Eml) {
@@ -452,7 +452,7 @@ internal sealed class DbxSalvage {
                                                  exception is UnauthorizedAccessException || exception is NotSupportedException ||
                                                  exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore } || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_SALVAGE_ITEM_WRITE_FAILED", exception.Message,
-                    EmailStoreDiagnosticSeverity.Error, id));
+                    OfficeDiagnosticSeverity.Error, id));
             }
             if (destination == null)
                 return new EmailStoreSalvageEntry(id, EmailStoreSalvageStatus.NotRecovered, location, sourceOffset,
@@ -540,7 +540,7 @@ internal sealed class DbxSalvage {
                 _cancellationToken).Subject;
         } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_HEADER_UNREADABLE", exception.Message,
-                EmailStoreDiagnosticSeverity.Warning, id));
+                OfficeDiagnosticSeverity.Warning, id));
             return null;
         }
     }
@@ -584,7 +584,7 @@ internal sealed class DbxSalvage {
             return read();
         } catch (Exception exception) when (exception is InvalidDataException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_SALVAGE_PROPERTY_UNREADABLE", exception.Message,
-                EmailStoreDiagnosticSeverity.Warning, id));
+                OfficeDiagnosticSeverity.Warning, id));
             return default;
         }
     }
@@ -601,7 +601,7 @@ internal sealed class DbxSalvage {
         Add("EMAIL_STORE_DBX_SALVAGE_UNATTACHED_FRAGMENTS",
             count.ToString(CultureInfo.InvariantCulture) +
             " message fragment(s) belong to no recovered message; they may be the rest of a broken chain or freed space.",
-            EmailStoreDiagnosticSeverity.Warning, first);
+            OfficeDiagnosticSeverity.Warning, first);
     }
 
     private EmailStoreSalvageEntry NotRecovered(string id, string location, uint offset, bool? indexed,
@@ -609,7 +609,7 @@ internal sealed class DbxSalvage {
         string? subject = null, long? declared = null) {
         if (!diagnostics.Any(diagnostic => diagnostic.Code == damageCode))
             diagnostics.Add(new EmailStoreDiagnostic(damageCode ?? "EMAIL_STORE_SALVAGE_ITEM_NOT_RECOVERED", message,
-                EmailStoreDiagnosticSeverity.Error, location));
+                OfficeDiagnosticSeverity.Error, location));
         return new EmailStoreSalvageEntry(id, EmailStoreSalvageStatus.NotRecovered, location, offset, 0, declared,
             indexed, damageOffset, damageCode, OutlookItemKind.Message, subject, null, 0, diagnostics.AsReadOnly());
     }
@@ -618,7 +618,7 @@ internal sealed class DbxSalvage {
         _stoppedAtLimit = true;
         _itemLimitReached = true;
         Add("EMAIL_STORE_SALVAGE_ITEM_LIMIT", "Recovery stopped at the configured item bound.",
-            EmailStoreDiagnosticSeverity.Warning, null);
+            OfficeDiagnosticSeverity.Warning, null);
     }
 
     private void StopAtNodeLimit(uint address) {
@@ -626,14 +626,14 @@ internal sealed class DbxSalvage {
         _scanStopped = true;
         Add("EMAIL_STORE_SALVAGE_NODE_LIMIT",
             "Scanning stopped at " + nameof(EmailStoreReaderOptions.MaxNodeCount) + "; later records were not examined.",
-            EmailStoreDiagnosticSeverity.Warning, address);
+            OfficeDiagnosticSeverity.Warning, address);
     }
 
-    private void Add(string code, string message, EmailStoreDiagnosticSeverity severity, long? offset) =>
+    private void Add(string code, string message, OfficeDiagnosticSeverity severity, long? offset) =>
         _diagnostics.Add(new EmailStoreDiagnostic(code, message, severity,
             offset.HasValue ? "offset 0x" + offset.Value.ToString("x", CultureInfo.InvariantCulture) : null,
             "salvage", offset, null, null, null, EmailDiagnosticDisposition.Recovered,
-            severity == EmailStoreDiagnosticSeverity.Error ? EmailDataLossRisk.Confirmed : EmailDataLossRisk.Possible, null));
+            severity == OfficeDiagnosticSeverity.Error ? EmailDataLossRisk.Confirmed : EmailDataLossRisk.Possible, null));
 
     private int ReadAvailable(long offset, byte[] buffer, int start, int count) {
         if (offset >= _length) return 0;

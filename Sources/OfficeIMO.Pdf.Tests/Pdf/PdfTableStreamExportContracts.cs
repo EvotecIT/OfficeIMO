@@ -1009,7 +1009,7 @@ public class PdfTableStreamExportContracts {
         PdfDocumentReadResult infoMetadata = PdfDocumentReadResult.Load(PdfDocument.Create()
             .Paragraph(paragraph => paragraph.AddText("Metadata source"))
             .ToBytes());
-        infoMetadata.Metadata.CreationDate = new DateTimeOffset(2026, 9, 16, 0, 0, 0, TimeSpan.Zero);
+        infoMetadata.Metadata.Created = new DateTimeOffset(2026, 9, 16, 0, 0, 0, TimeSpan.Zero);
         PdfWordConversionResult word = infoMetadata.ConvertToWordWithEvidence(new PdfWordExportOptions());
         PdfHtmlConversionResult html = infoMetadata.ToHtmlResult(new PdfHtmlExportOptions());
         using (word.Value) {

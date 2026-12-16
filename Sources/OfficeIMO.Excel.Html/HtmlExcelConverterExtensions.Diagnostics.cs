@@ -9,7 +9,7 @@ public static partial class HtmlExcelConverterExtensions {
         HtmlToExcelResult result,
         string code,
         string message,
-        HtmlDiagnosticSeverity severity = HtmlDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning,
         OfficeConversionLossKind lossKind = OfficeConversionLossKind.None,
         string? source = null,
         string? detail = null) {

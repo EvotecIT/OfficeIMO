@@ -38,7 +38,7 @@ public sealed partial class DjVuPage {
                 if (Encoding.UTF8.GetByteCount(svg) > image.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("SVG output exceeds the configured encoded byte limit.", image.MaxOutputBytes);
                 bytes = Encoding.UTF8.GetBytes(svg);
             }
-            var diagnostics = plan.Diagnostic == null ? Array.Empty<OfficeImageExportDiagnostic>() : new[] { plan.Diagnostic };
+            var diagnostics = plan.Diagnostic == null ? Array.Empty<OfficeDiagnostic>() : new[] { plan.Diagnostic };
             var result = new OfficeImageExportResult(image.Format, rendered.Image.Width, rendered.Image.Height, bytes,
                 "Page " + Number, source, diagnostics);
             return image.EnsureAccepted(OfficeImageExportEvidence.AttachSourceReport(result, rendered));

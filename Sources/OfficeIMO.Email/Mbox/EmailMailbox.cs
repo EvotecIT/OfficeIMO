@@ -151,7 +151,7 @@ public sealed class EmailMailbox {
 
     private static EmailMailbox RequireMailbox(EmailMailboxReadResult result, string? path = null) {
         EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(static diagnostic =>
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         if (error != null) {
             throw new InvalidDataException("The mailbox could not be loaded: " + error.Code + ": " + error.Message);
         }

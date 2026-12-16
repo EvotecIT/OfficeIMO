@@ -205,7 +205,7 @@ public sealed class PdfLogicalReadingOrderTests {
     [Fact]
     public void CanonicalText_PreservesBodyTextOverAFullPageImage() {
         byte[] pdf = PdfDocument.Create()
-            .BackgroundImage(PdfPngTestImages.CreateRgbPng(1, 1), OfficeIMO.Drawing.OfficeImageFit.Stretch, opacity: 0.2)
+            .BackgroundImage(PdfPngTestImages.CreateRgbPng(1, 1), OfficeIMO.OfficeImageFit.Stretch, opacity: 0.2)
             .H1("Readable heading")
             .Paragraph(paragraph => paragraph.AddText("Readable body text."))
             .ToBytes();

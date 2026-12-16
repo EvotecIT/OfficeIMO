@@ -217,7 +217,7 @@ internal sealed class Kf8Publication {
         if (!_book.ReadSummary.IsComplete)
             Omit("AZW3_SPINE_INCOMPLETE", "The EPUB model does not contain all declared spine entries.", _book.OpfPath);
         foreach (EpubDiagnostic finding in _book.Diagnostics)
-            if (finding.Severity != EpubDiagnosticSeverity.Info) Omit(finding.Code, finding.Message, finding.Path);
+            if (finding.Severity != OfficeDiagnosticSeverity.Information) Omit(finding.Code, finding.Message, finding.Path);
         if (_book.IsFixedLayout || _book.Chapters.Any(chapter => chapter.IsFixedLayout) ||
             _book.Metadata.Any(item => item.Property is "rendition:orientation" or "rendition:spread"))
             Omit("AZW3_FIXED_LAYOUT_APPROXIMATED", "Fixed page viewports, spreads and orientation are approximated as reflowable content.",

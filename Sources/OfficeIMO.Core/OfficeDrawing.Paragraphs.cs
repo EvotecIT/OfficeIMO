@@ -40,7 +40,7 @@ public sealed partial class OfficeDrawing {
         int characters = 0;
         for (int i = 0; i < paragraphs.Count; i++) {
             OfficeRichTextParagraph paragraph = paragraphs[i] ?? throw new ArgumentException("Paragraphs cannot contain null entries.", nameof(paragraphs));
-            if (i > 0) { runs.Add(new OfficeRichTextRun("\n", 1, OfficeColor.Black)); characters++; }
+            if (i > 0) { runs.Add(new OfficeRichTextRun("\n", OfficeLength.Points(1), OfficeColor.Black)); characters++; }
             if (paragraph.Label != null) {
                 var label = paragraph.Label;
                 string value = label.Run.Text + (label.FollowedBy == OfficeTextParagraphLabelFollowedBy.Nothing ? "" : " ");

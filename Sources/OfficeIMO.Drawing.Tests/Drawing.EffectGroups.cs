@@ -43,17 +43,15 @@ public partial class DrawingTests {
         raster.SetPixel(1, 1, OfficeColor.FromRgba(0, 255, 0, 127));
         byte[] png = OfficePngWriter.Encode(raster);
         var inexact = new OfficeDrawing(10D, 10D);
-        inexact.AddImageWithInterpolation(
+        inexact.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 5D, 3D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 5D, 3D)), new OfficeDrawingImageOptions { Interpolate = false });
         var exact = new OfficeDrawing(10D, 10D);
-        exact.AddImageWithInterpolation(
+        exact.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 6D, 4D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 6D, 4D)), new OfficeDrawingImageOptions { Interpolate = false });
 
         string inexactSvg = OfficeDrawingSvgExporter.ToSvg(inexact);
         string svg = OfficeDrawingSvgExporter.ToSvg(exact);
@@ -143,11 +141,10 @@ public partial class DrawingTests {
         source.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(source);
         var inner = new OfficeDrawing(2D, 1D);
-        inner.AddImageWithInterpolation(
+        inner.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
 
         var drawing = new OfficeDrawing(4D, 1D);
         drawing.AddEffectDrawing(inner, OfficeTransform.Scale(2D, 1D), blendMode);
@@ -164,11 +161,10 @@ public partial class DrawingTests {
         source.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(source);
         var inner = CreateHiddenNearestPatternScene(png, 2D, 1D);
-        inner.AddImageWithInterpolation(
+        inner.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
         var drawing = new OfficeDrawing(4D, 1D);
         drawing.AddEffectDrawing(inner, OfficeTransform.Scale(2D, 1D));
 
@@ -188,17 +184,14 @@ public partial class DrawingTests {
         source.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(source);
         var inner = new OfficeDrawing(2D, 1D);
-        inner.AddImageWithInterpolation(
+        inner.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
-        inner.AddImageWithInterpolation(
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
+        inner.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false,
-            opacity: 0D);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false, Opacity = 0D });
 
         var drawing = new OfficeDrawing(4D, 1D);
         drawing.AddEffectDrawing(inner, OfficeTransform.Scale(2D, 1D), blendMode);
@@ -219,17 +212,15 @@ public partial class DrawingTests {
         source.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(source);
         var clipped = new OfficeDrawing(2D, 1D);
-        clipped.AddImageWithInterpolation(
+        clipped.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
         var inner = new OfficeDrawing(2D, 1D);
-        inner.AddImageWithInterpolation(
+        inner.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
         inner.AddClippedDrawing(clipped, 0D, 0D, OfficeClipPath.Rectangle(2D, 1D), 3D, 0D);
 
         var drawing = new OfficeDrawing(4D, 1D);
@@ -251,17 +242,15 @@ public partial class DrawingTests {
         source.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(source);
         var clipped = new OfficeDrawing(2D, 1D);
-        clipped.AddImageWithInterpolation(
+        clipped.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
         var inner = new OfficeDrawing(2D, 1D);
-        inner.AddImageWithInterpolation(
+        inner.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
         inner.AddClippedDrawing(
             clipped,
             0D,
@@ -294,17 +283,15 @@ public partial class DrawingTests {
         source.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(source);
         var nearest = new OfficeDrawing(2D, 1D);
-        nearest.AddImageWithInterpolation(
+        nearest.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
         var clippedContent = new OfficeDrawing(4D, 1D);
-        clippedContent.AddImageWithInterpolation(
+        clippedContent.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
         if (useTilingPattern) {
             clippedContent.AddTilingPattern(
                 nearest,
@@ -343,11 +330,10 @@ public partial class DrawingTests {
         maskPixels.SetPixel(0, 0, OfficeColor.Black);
         maskPixels.SetPixel(1, 0, OfficeColor.White);
         var maskDrawing = new OfficeDrawing(2D, 1D);
-        maskDrawing.AddImageWithInterpolation(
+        maskDrawing.AddImage(
             OfficePngWriter.Encode(maskPixels),
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
         var mask = new OfficeDrawingSoftMask(maskDrawing, OfficeSoftMaskMode.Luminosity);
 
         var drawing = new OfficeDrawing(4D, 1D);
@@ -368,17 +354,15 @@ public partial class DrawingTests {
         sourcePixels.SetPixel(1, 0, OfficeColor.White);
         byte[] png = OfficePngWriter.Encode(sourcePixels);
         var source = new OfficeDrawing(2D, 1D);
-        source.AddImageWithInterpolation(
+        source.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: true);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)));
         var maskDrawing = new OfficeDrawing(2D, 1D);
-        maskDrawing.AddImageWithInterpolation(
+        maskDrawing.AddImage(
             png,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
         var mask = new OfficeDrawingSoftMask(
             maskDrawing,
             transform: OfficeTransform.Translate(10D, 0D),

@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
 
             bytes = OfficeImageReader.NormalizeForEmbedding(bytes,
                 new OfficeRasterDecodeOptions { CancellationToken = cancellationToken }, out OfficeImageInfo normalizedInfo);
-            contentType = normalizedInfo.MimeType;
+            contentType = normalizedInfo.ContentType;
             return normalizedInfo;
         }
     }

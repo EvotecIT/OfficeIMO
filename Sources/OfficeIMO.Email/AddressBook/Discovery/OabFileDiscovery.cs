@@ -48,7 +48,7 @@ internal static class OabFileDiscovery {
                 diagnostics.Add(new EmailDiagnostic(
                     "OAB_DIRECTORY_SKIPPED",
                     exception.Message,
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     node.Path));
                 continue;
             }
@@ -65,7 +65,7 @@ internal static class OabFileDiscovery {
                     diagnostics.Add(new EmailDiagnostic(
                         "OAB_REPARSE_POINT_SKIPPED",
                         "A reparse point was skipped during bounded OAB discovery.",
-                        EmailDiagnosticSeverity.Information,
+                        OfficeDiagnosticSeverity.Information,
                         entry.FullName));
                     continue;
                 }
@@ -74,7 +74,7 @@ internal static class OabFileDiscovery {
                         diagnostics.Add(new EmailDiagnostic(
                             "OAB_DIRECTORY_DEPTH_LIMIT",
                             "A directory was not traversed because the configured OAB discovery depth was reached.",
-                            EmailDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             entry.FullName));
                     } else {
                         pending.Push(new DirectoryNode(entry.FullName, node.Depth + 1));

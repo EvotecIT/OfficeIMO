@@ -43,7 +43,9 @@ public sealed class WordSharedChartPdfTests {
         OfficeIMO.Pdf.PdfConversionReport conversionReport;
         using var document = WordDocument.Create();
         WordChart chart = document.AddChart(kind,new OfficeChartData(new[] { "A", "B" },
-            new[] { new OfficeSeries("Status", new[] { 7d, 3d }).WithPointExplosions(new[] { 25, 0 }) }));
+            new[] { new OfficeSeries("Status", new[] { 7d, 3d }) {
+                PointExplosions = new[] { 25, 0 }
+            } }));
         MethodInfo factory = typeof(WordPdfConverterExtensions).GetMethod("TryCreateNativeWordChartSnapshot",
             BindingFlags.NonPublic | BindingFlags.Static)!;
         object?[] arguments = { chart, null, null };
@@ -54,7 +56,7 @@ public sealed class WordSharedChartPdfTests {
         var conversion = document.ConvertToPdfWithEvidence(options);
         conversionReport = conversion.Report;
         Assert.NotEmpty(conversion.Value.ToBytes());
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
     }
 
     [Theory]
@@ -86,7 +88,7 @@ public sealed class WordSharedChartPdfTests {
         var conversion = document.ConvertToPdfWithEvidence(options);
         conversionReport = conversion.Report;
         byte[] pdfBytes = conversion.Value.ToBytes();
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         using var pdf = PdfPigDocument.Open(new MemoryStream(pdfBytes));
         Assert.Single(pdf.GetPages());
     }
@@ -113,7 +115,7 @@ public sealed class WordSharedChartPdfTests {
         var conversion = document.ConvertToPdfWithEvidence(options);
         conversionReport = conversion.Report;
         byte[] pdfBytes = conversion.Value.ToBytes();
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         using var pdf = PdfPigDocument.Open(new MemoryStream(pdfBytes));
         Assert.Single(pdf.GetPages());
     }
@@ -127,14 +129,18 @@ public sealed class WordSharedChartPdfTests {
         var data = bubble ? new OfficeChartData(new[] { "1", "2" }, new[] {
             OfficeSeries.CreateBubble("Measured", new[] { 1d, 2d }, new[] { 3d, 4d }, new[] { 5d, 20d }, OfficeColor.Parse("#224466")) }) :
             new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Columns", new[] { 100d, 200d }),
-                new OfficeSeries("Ratio", new[] { 1d, 2d }, null, OfficeColor.Parse("#224466"), null, true,
-                    renderKind: OfficeChartType.Line, axisGroup: OfficeChartAxisGroup.Secondary) });
+                new OfficeSeries("Ratio", new[] { 1d, 2d }) {
+                    Color = OfficeColor.Parse("#224466"),
+                    ShowMarkers = true,
+                    ChartType = OfficeChartType.Line,
+                    AxisGroup = OfficeChartAxisGroup.Secondary
+                } });
         document.AddChart(bubble ? OfficeChartType.Bubble : OfficeChartType.ColumnClustered, data, new OfficeChartOptions { Title = "Shared chart" });
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         string path = Path.Combine(Path.GetTempPath(), "officeimo-shared-chart-" + Guid.NewGuid().ToString("N") + ".pdf");
         try {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(path)).Report;
-            Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+            Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
             using var pdf = PdfPigDocument.Open(path);
             string text = string.Join(" ", pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text));
             Assert.Contains("Shared chart", text);

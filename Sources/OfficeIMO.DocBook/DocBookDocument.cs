@@ -131,27 +131,27 @@ public sealed partial class DocBookDocument {
         var diagnostics = new DocBookDiagnosticCollector(options.MaxDetailedDiagnosticsPerCode);
         XElement? root = _xml.Root;
         if (root == null) {
-            diagnostics.Add(new DocBookDiagnostic("DB001", DocBookDiagnosticSeverity.Error,
+            diagnostics.Add(new DocBookDiagnostic("DB001", OfficeDiagnosticSeverity.Error,
                 "The document requires an article or book root element.", "/"));
             return new DocBookValidationResult(SchemaProfile, diagnostics.ToArray());
         }
         string rootName = root.Name.LocalName;
         if (rootName != "article" && rootName != "book") {
-            diagnostics.Add(new DocBookDiagnostic("DB001", DocBookDiagnosticSeverity.Error, "The root must be article or book.", "/" + rootName));
+            diagnostics.Add(new DocBookDiagnostic("DB001", OfficeDiagnosticSeverity.Error, "The root must be article or book.", "/" + rootName));
         }
         if (Profile == DocBookProfile.DocBook52) {
             if (root.Name.NamespaceName != DocBookSchemaProfiles.DocBook52.NamespaceUri) {
-                diagnostics.Add(new DocBookDiagnostic("DB002", DocBookDiagnosticSeverity.Error, "DocBook 5 requires the DocBook namespace.", "/" + rootName));
+                diagnostics.Add(new DocBookDiagnostic("DB002", OfficeDiagnosticSeverity.Error, "DocBook 5 requires the DocBook namespace.", "/" + rootName));
             }
             string? version = (string?)root.Attribute("version");
-            if (version != "5.2") diagnostics.Add(new DocBookDiagnostic("DB003", DocBookDiagnosticSeverity.Warning,
+            if (version != "5.2") diagnostics.Add(new DocBookDiagnostic("DB003", OfficeDiagnosticSeverity.Warning,
                 $"The document declares DocBook '{version ?? "unspecified"}'; OfficeIMO writes and validates the exact 5.2 common-structure profile.", "/" + rootName + "/@version"));
         } else if (root.Name.NamespaceName.Length != 0) {
-            diagnostics.Add(new DocBookDiagnostic("DB004", DocBookDiagnosticSeverity.Error, "DocBook 4.5 elements must be unqualified.", "/" + rootName));
+            diagnostics.Add(new DocBookDiagnostic("DB004", OfficeDiagnosticSeverity.Error, "DocBook 4.5 elements must be unqualified.", "/" + rootName));
         } else if (_xml.DocumentType == null || _xml.DocumentType.Name != rootName ||
                    _xml.DocumentType.PublicId != DocBookSchemaProfiles.DocBook45.DtdPublicId ||
                    _xml.DocumentType.SystemId != DocBookSchemaProfiles.DocBook45.DtdSystemId) {
-            diagnostics.Add(new DocBookDiagnostic("DB005", DocBookDiagnosticSeverity.Warning,
+            diagnostics.Add(new DocBookDiagnostic("DB005", OfficeDiagnosticSeverity.Warning,
                 "The document is read using the 4.5 common-structure profile but does not declare the exact DocBook XML 4.5 DTD identifiers.", "/" + rootName));
         }
 
@@ -163,7 +163,7 @@ public sealed partial class DocBookDocument {
             DocBookNodeKind kind = DocBookNames.GetKind(element.Name, Namespace);
             string localName = element.Name.LocalName;
             if (element != root && kind == DocBookNodeKind.Unknown) {
-                diagnostics.Add(new DocBookDiagnostic("DB010", DocBookDiagnosticSeverity.Info,
+                diagnostics.Add(new DocBookDiagnostic("DB010", OfficeDiagnosticSeverity.Information,
                     $"Extension element '{element.Name}' is preserved but is outside the typed common-structure API.", path));
             }
             if (element != root && element.Name.Namespace == Namespace &&
@@ -171,7 +171,7 @@ public sealed partial class DocBookDocument {
                  (localName == "ulink" || kind == DocBookNodeKind.Info && localName != "info" ||
                   localName == "sect1" || localName == "sect2" || localName == "sect3" || localName == "sect4" || localName == "sect5") ||
                  Profile == DocBookProfile.DocBook45 && localName == "info")) {
-                diagnostics.Add(new DocBookDiagnostic("DB014", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB014", OfficeDiagnosticSeverity.Error,
                     $"{localName} is not a typed element in the selected {Profile} common-structure profile.", path));
             }
             XElement? parent = element.Parent;
@@ -190,7 +190,7 @@ public sealed partial class DocBookDocument {
                 string.Equals(localName, expectedInfoName, StringComparison.Ordinal) &&
                 siblings!.SawInfo;
             if (duplicateInfo) {
-                diagnostics.Add(new DocBookDiagnostic("DB019", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB019", OfficeDiagnosticSeverity.Error,
                     $"{localName} appears more than once under the same component.", path));
             }
             bool duplicateSingleton =
@@ -199,30 +199,30 @@ public sealed partial class DocBookDocument {
                 (parentKind == DocBookNodeKind.TableGroup && element.Name == Namespace + "tfoot" &&
                  siblings != null && siblings.SawTableFoot);
             if (duplicateSingleton) {
-                diagnostics.Add(new DocBookDiagnostic("DB019", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB019", OfficeDiagnosticSeverity.Error,
                     $"{localName} appears more than once under the same parent.", path));
             }
             bool misplacedTitle = kind == DocBookNodeKind.Title && parent != null && IsTitleBearingContainer(parent) &&
                 siblings!.SawNonInfo;
             if (misplacedTitle) {
-                diagnostics.Add(new DocBookDiagnostic("DB020", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB020", OfficeDiagnosticSeverity.Error,
                     "title must appear in the container header before subtitle and body content.", path));
             }
             bool misplacedSubtitle = kind == DocBookNodeKind.Subtitle && parent != null && IsTitleBearingContainer(parent) &&
                 siblings!.SawBody;
             if (misplacedSubtitle) {
-                diagnostics.Add(new DocBookDiagnostic("DB022", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB022", OfficeDiagnosticSeverity.Error,
                     "subtitle must appear in the container header before body content.", path));
             }
             int calsOrder = GetCalsChildOrder(element);
             bool misplacedTableSection = parentKind == DocBookNodeKind.TableGroup && calsOrder >= 0 &&
                 siblings != null && siblings.MaximumCalsOrder > calsOrder;
             if (misplacedTableSection) {
-                diagnostics.Add(new DocBookDiagnostic("DB020", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB020", OfficeDiagnosticSeverity.Error,
                     $"{localName} appears after a later CALS table section; expected colspec, spanspec, thead, tfoot, then tbody.", path));
             }
             if (parent != null && IsSupportedComponent(parent) && IsFlowTypedChild(kind) && siblings!.SawSubdivision) {
-                diagnostics.Add(new DocBookDiagnostic("DB024", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB024", OfficeDiagnosticSeverity.Error,
                     "Component body content must precede child sections and indexes.", path));
             }
             siblings?.Record(kind, kind == DocBookNodeKind.Info && localName == expectedInfoName,
@@ -231,17 +231,17 @@ public sealed partial class DocBookDocument {
                 IsKnownUntypedDocBookLocalName(localName) &&
                 (element.Name.Namespace == XNamespace.None ||
                  element.Name.NamespaceName == DocBookSchemaProfiles.DocBook52.NamespaceUri)) {
-                diagnostics.Add(new DocBookDiagnostic("DB023", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB023", OfficeDiagnosticSeverity.Error,
                     $"{localName} must use the selected DocBook profile namespace.", path));
             }
             if (kind == DocBookNodeKind.TableGroup &&
                 (!int.TryParse((string?)element.Attribute("cols"), System.Globalization.NumberStyles.None,
                     System.Globalization.CultureInfo.InvariantCulture, out int columnCount) || columnCount <= 0)) {
-                diagnostics.Add(new DocBookDiagnostic("DB021", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB021", OfficeDiagnosticSeverity.Error,
                     "tgroup requires a positive cols attribute in the bounded CALS profile.", path));
             }
             if (kind == DocBookNodeKind.TableGroup && !element.Elements(Namespace + "tbody").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     "tgroup must contain exactly one tbody in the bounded CALS profile.", path));
             }
             bool invalidParent = element != root && kind != DocBookNodeKind.Unknown &&
@@ -252,7 +252,7 @@ public sealed partial class DocBookDocument {
                 Kind == DocBookDocumentKind.Book && ReferenceEquals(parent, root) && element.Name.Namespace == Namespace &&
                     !IsAllowedBookRootChild(localName);
             if (invalidParent) {
-                diagnostics.Add(new DocBookDiagnostic("DB015", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB015", OfficeDiagnosticSeverity.Error,
                     $"{localName} is not under a supported common-structure parent.", path));
             }
             XName xlinkHref = XName.Get("href", "http://www.w3.org/1999/xlink");
@@ -265,7 +265,7 @@ public sealed partial class DocBookDocument {
                     ? string.IsNullOrWhiteSpace(externalTarget)
                     : string.IsNullOrWhiteSpace(internalTarget) && string.IsNullOrWhiteSpace(externalTarget);
                 if (targetIsMissing) {
-                    diagnostics.Add(new DocBookDiagnostic("DB017", DocBookDiagnosticSeverity.Error,
+                    diagnostics.Add(new DocBookDiagnostic("DB017", OfficeDiagnosticSeverity.Error,
                         $"{localName} requires a nonblank linkend or external target in the bounded common-structure profile.", path));
                 }
             }
@@ -275,62 +275,62 @@ public sealed partial class DocBookDocument {
                  Profile == DocBookProfile.DocBook45 && localName == "ulink" && element.Attribute("linkend") != null ||
                  Profile == DocBookProfile.DocBook45 && localName != "ulink" && element.Attribute("url") != null ||
                  Profile == DocBookProfile.DocBook45 && element.Attribute(xlinkHref) != null)) {
-                diagnostics.Add(new DocBookDiagnostic("DB016", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB016", OfficeDiagnosticSeverity.Error,
                     $"{localName} uses a link target attribute outside the selected {Profile} common-structure profile.", path));
             }
             if (kind == DocBookNodeKind.CrossReference) {
                 if (string.IsNullOrWhiteSpace((string?)element.Attribute("linkend"))) {
-                    diagnostics.Add(new DocBookDiagnostic("DB017", DocBookDiagnosticSeverity.Error,
+                    diagnostics.Add(new DocBookDiagnostic("DB017", OfficeDiagnosticSeverity.Error,
                         "xref requires a nonblank linkend target in the bounded common-structure profile.", path));
                 }
                 if (element.Nodes().Any()) {
-                    diagnostics.Add(new DocBookDiagnostic("DB017", DocBookDiagnosticSeverity.Error,
+                    diagnostics.Add(new DocBookDiagnostic("DB017", OfficeDiagnosticSeverity.Error,
                         "xref must be empty in the bounded common-structure profile.", path));
                 }
                 if (element.Attribute("href") != null || element.Attribute("url") != null || element.Attribute(xlinkHref) != null) {
-                    diagnostics.Add(new DocBookDiagnostic("DB016", DocBookDiagnosticSeverity.Error,
+                    diagnostics.Add(new DocBookDiagnostic("DB016", OfficeDiagnosticSeverity.Error,
                         $"{localName} uses a link target attribute outside the selected {Profile} common-structure profile.", path));
                 }
             }
             if (kind == DocBookNodeKind.Author && element.Nodes().OfType<XText>().Any(text => !string.IsNullOrWhiteSpace(text.Value))) {
-                diagnostics.Add(new DocBookDiagnostic("DB018", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB018", OfficeDiagnosticSeverity.Error,
                     "author text must be contained by a personname element in the bounded common-structure profile.", path));
             }
             if (kind == DocBookNodeKind.Info && element.Nodes().OfType<XText>().Any(text => !string.IsNullOrWhiteSpace(text.Value))) {
-                diagnostics.Add(new DocBookDiagnostic("DB018", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB018", OfficeDiagnosticSeverity.Error,
                     $"{localName} cannot contain direct text in the bounded common-structure profile.", path));
             }
             if (kind != DocBookNodeKind.Author && kind != DocBookNodeKind.Info && kind != DocBookNodeKind.CrossReference &&
                 (kind != DocBookNodeKind.Unknown && !AllowsDirectText(kind) ||
                  kind == DocBookNodeKind.Unknown && IsSupportedComponent(element)) &&
                 element.Nodes().OfType<XText>().Any(text => !string.IsNullOrWhiteSpace(text.Value))) {
-                diagnostics.Add(new DocBookDiagnostic("DB018", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB018", OfficeDiagnosticSeverity.Error,
                     $"{localName} cannot contain direct text in the bounded common-structure profile.", path));
             }
             if ((kind == DocBookNodeKind.Section || kind == DocBookNodeKind.Figure) &&
                 !element.Elements(Namespace + "title").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB011", DocBookDiagnosticSeverity.Warning,
+                diagnostics.Add(new DocBookDiagnostic("DB011", OfficeDiagnosticSeverity.Warning,
                     $"{element.Name.LocalName} has no title in the bounded common-structure profile.", path));
             }
             if (kind == DocBookNodeKind.Table && element.Name.LocalName == "table" &&
                 !element.Elements(Namespace + "title").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB011", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB011", OfficeDiagnosticSeverity.Error,
                     "table requires a title in the bounded common-structure profile; use informaltable for titleless content.", path));
             }
             if (kind == DocBookNodeKind.Table && !element.Elements(Namespace + "tgroup").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     $"{element.Name.LocalName} must contain at least one tgroup.", path));
             }
             if (kind == DocBookNodeKind.ListItem && !element.Elements().Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error, "listitem must contain content.", path));
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error, "listitem must contain content.", path));
             }
             if ((kind == DocBookNodeKind.ItemizedList || kind == DocBookNodeKind.OrderedList) &&
                 !element.Elements(Namespace + "listitem").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     $"{localName} must contain at least one listitem.", path));
             }
             if (kind == DocBookNodeKind.VariableList && !element.Elements(Namespace + "varlistentry").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     "variablelist must contain at least one varlistentry.", path));
             }
             if (element.Name == Namespace + "varlistentry") {
@@ -342,32 +342,32 @@ public sealed partial class DocBookDocument {
                     listItems[0].ElementsAfterSelf(Namespace + "term").Any();
                 if (terms.Length == 0 || listItems.Length != 1 || hasMisorderedTerm ||
                     hasUnsupportedTypedChild) {
-                    diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                    diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                         "varlistentry must contain one or more terms followed by exactly one listitem.", path));
                 }
             }
             if ((kind == DocBookNodeKind.TableHead || kind == DocBookNodeKind.TableBody || localName == "tfoot") &&
                 !element.Elements(Namespace + "row").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     $"{localName} must contain at least one row.", path));
             }
             if (kind == DocBookNodeKind.Row && !element.Elements(Namespace + "entry").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     "row must contain at least one entry.", path));
             }
             if (kind == DocBookNodeKind.MediaObject && !element.Elements().Any(child =>
                     child.Name == Namespace + "imageobject" || child.Name == Namespace + "videoobject" ||
                     child.Name == Namespace + "audioobject" || child.Name == Namespace + "textobject" ||
                     child.Name == Namespace + "imageobjectco")) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     "mediaobject must contain at least one media object child.", path));
             }
             if (kind == DocBookNodeKind.ImageObject && !element.Elements(Namespace + "imagedata").Any()) {
-                diagnostics.Add(new DocBookDiagnostic("DB012", DocBookDiagnosticSeverity.Error,
+                diagnostics.Add(new DocBookDiagnostic("DB012", OfficeDiagnosticSeverity.Error,
                     "imageobject must contain imagedata.", path));
             }
             if (kind == DocBookNodeKind.ImageData && string.IsNullOrWhiteSpace((string?)element.Attribute("fileref"))) {
-                diagnostics.Add(new DocBookDiagnostic("DB013", DocBookDiagnosticSeverity.Error, "imagedata requires fileref.", path));
+                diagnostics.Add(new DocBookDiagnostic("DB013", OfficeDiagnosticSeverity.Error, "imagedata requires fileref.", path));
             }
         }
         return new DocBookValidationResult(SchemaProfile, diagnostics.ToArray());

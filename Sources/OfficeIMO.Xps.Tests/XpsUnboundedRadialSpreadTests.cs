@@ -23,7 +23,7 @@ public sealed class XpsUnboundedRadialSpreadTests {
         string drawingSvg = OfficeDrawingSvgExporter.ToSvg(page.ToDrawing(), 1, OfficeSvgSizeUnit.Pixel);
         var images = new System.Collections.Generic.List<OfficeRasterImage> { native! };
         foreach (string svg in new[] { direct, drawingSvg }) {
-            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out var imported, out int unsupported));
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out var imported, out int unsupported));
             Assert.Equal(0, unsupported);
             images.Add(OfficeDrawingRasterRenderer.Render(imported!, background: OfficeColor.White));
         }

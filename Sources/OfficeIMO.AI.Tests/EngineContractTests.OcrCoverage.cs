@@ -22,8 +22,8 @@ public sealed partial class EngineContractTests {
             case "chunk-warning": child.Chunks = new[] { new ReaderChunk { Warnings = new[] { "Child content omitted" } } }; break;
             default: child.Diagnostics = new[] { new OfficeDocumentDiagnostic {
                 Code = "child-" + limitation,
-                Severity = limitation == "error" ? OfficeDocumentDiagnosticSeverity.Error
-                    : limitation == "detection" ? OfficeDocumentDiagnosticSeverity.Information : OfficeDocumentDiagnosticSeverity.Warning,
+                Severity = limitation == "error" ? OfficeDiagnosticSeverity.Error
+                    : limitation == "detection" ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
                 Category = limitation == "detection" ? OfficeDocumentDiagnosticCategory.Detection : OfficeDocumentDiagnosticCategory.Parsing
             } }; break;
         }
@@ -57,7 +57,7 @@ public sealed partial class EngineContractTests {
                 OcrCandidates = pendingOcr ? new[] { new OfficeDocumentOcrCandidate { Id = "scan" } }
                     : Array.Empty<OfficeDocumentOcrCandidate>(),
                 Diagnostics = new[] { new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Information,
+                    Severity = OfficeDiagnosticSeverity.Information,
                     Category = OfficeDocumentDiagnosticCategory.Adapter, Code = "EMAIL_ATTACHMENT_READER_SUCCEEDED"
                 } }
             } } }

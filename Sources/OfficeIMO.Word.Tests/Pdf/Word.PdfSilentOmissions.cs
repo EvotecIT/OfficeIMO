@@ -125,7 +125,7 @@ public partial class Word {
 
         ConvertSilentOmissionDocument(body, out OfficeConversionReport report);
 
-        AssertSilentOmissionReported(report, "native-body-chart-unsupported", OfficeConversionLossKind.Omission);
+        AssertSilentOmissionReported(report, "unsupported-chart", OfficeConversionLossKind.Omission);
     }
 
     [Fact]

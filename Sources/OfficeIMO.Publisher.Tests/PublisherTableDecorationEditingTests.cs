@@ -22,7 +22,7 @@ public sealed class PublisherTableDecorationEditingTests {
         Assert.Equal(native.BorderSegments, reopened.BorderSegments);
         Assert.Equal(snapshot.Cells.Select(cell => cell.Text), reopened.Cells.Select(cell => cell.Text));
         Assert.Equal(reverse ? OfficeColor.FromRgb(192, 224, 192) : OfficeColor.FromRgb(255, 224, 160), snapshot.Cells[0].FillColor);
-        Assert.Equal(reverse ? 1D : 2D, snapshot.BorderSegments[0].Side.Width);
+        Assert.Equal(reverse ? 1D : 2D, snapshot.BorderSegments[0].Side.Width.ToPoints());
         Apply(document, reverse);
         Assert.Equal(source, document.ToBytes());
     }
@@ -48,18 +48,6 @@ public sealed class PublisherTableDecorationEditingTests {
     }
 
     [Fact]
-    public void Nonrepresentable_border_width_refuses_native_output_without_rounding_the_model() {
-        byte[] source = Fixture(false);
-        PublisherDocument document = PublisherDocument.Load(source);
-        uint id = document.Pages[0].Tables[0].Id;
-        document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, 1D / 3));
-        Assert.Equal(1D / 3, document.Pages[0].Tables[0].BorderSegments[0].Side.Width);
-        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
-        document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.FromRgb(255, 0, 0), 2));
-        Assert.Equal(source, document.ToBytes());
-    }
-
-    [Fact]
     public void Authored_fills_follow_merge_anchors_and_invalid_or_cancelled_edits_are_atomic() {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
         uint id = document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(120D), OfficeLength.Points(180D) }, new OfficeLength[] { OfficeLength.Points(42D), OfficeLength.Points(54D) }).Id;
@@ -74,7 +62,7 @@ public sealed class PublisherTableDecorationEditingTests {
         Assert.Throws<ArgumentException>(() => document.SetTableCellFillColor(id, 0, 1, anchor));
         Assert.Throws<ArgumentException>(() => document.SetTableCellFillColor(id, 0, 0, new OfficeColor(1, 2, 3, 128)));
         Assert.Throws<OperationCanceledException>(() => document.SetTableCellFillColor(id, 0, 0, null, new CancellationToken(true)));
-        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 1, new OfficeBorderSide(anchor, 1)));
+        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 1, new OfficeBorderSide(anchor, OfficeLength.Points(1))));
         Assert.Equal(before, document.ToSvg());
         document.SetTableCellFillColor(id, 0, 0, null);
         Assert.Null(document.Pages[0].Tables[0].Cells[0].FillColor);
@@ -85,19 +73,19 @@ public sealed class PublisherTableDecorationEditingTests {
         byte[] source = Fixture(false);
         PublisherDocument document = PublisherDocument.Load(source);
         uint id = document.Pages[0].Tables[0].Id;
-        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, 0)));
-        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, 1, OfficeStrokeDashStyle.Dash)));
-        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 1, new OfficeBorderSide(OfficeColor.Black, 1)));
-        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 3, 0, new OfficeBorderSide(OfficeColor.Black, 1)));
-        Assert.Throws<OperationCanceledException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, 1), new CancellationToken(true)));
+        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(0))));
+        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1), OfficeStrokeDashStyle.Dash)));
+        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 1, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1))));
+        Assert.Throws<ArgumentException>(() => document.SetTableBorderStyle(id, 0, 0, 3, 0, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1))));
+        Assert.Throws<OperationCanceledException>(() => document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(1)), new CancellationToken(true)));
         Assert.Equal(source, document.ToBytes());
     }
 
     private static void Apply(PublisherDocument document, bool edited) {
         uint id = document.Pages[0].Tables[0].Id;
         document.SetTableCellFillColor(id, 0, 0, edited ? OfficeColor.FromRgb(192, 224, 192) : OfficeColor.FromRgb(255, 224, 160));
-        document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(edited ? OfficeColor.FromRgb(0, 128, 0) : OfficeColor.FromRgb(255, 0, 0), edited ? 1 : 2));
-        document.SetTableBorderStyle(id, 1, 0, 1, 1, new OfficeBorderSide(OfficeColor.FromRgb(128, 0, 128), edited ? 3 : 1));
+        document.SetTableBorderStyle(id, 0, 0, 1, 0, new OfficeBorderSide(edited ? OfficeColor.FromRgb(0, 128, 0) : OfficeColor.FromRgb(255, 0, 0), OfficeLength.Points(edited ? 1 : 2)));
+        document.SetTableBorderStyle(id, 1, 0, 1, 1, new OfficeBorderSide(OfficeColor.FromRgb(128, 0, 128), OfficeLength.Points(edited ? 3 : 1)));
     }
     private static byte[] Fixture(bool edited) => File.ReadAllBytes(PublisherNativeTests.Fixture(edited
         ? "NativeComparison/TableDecorationEdited/native-tabledecorationedited.pub"

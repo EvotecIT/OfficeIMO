@@ -20,7 +20,7 @@ internal static class SourceNewsletterLifecycle {
             var runs = p.Runs.Select(r => new OfficeRichTextRun(change(r.Text), r.FontSize, r.Color, r.Bold, r.Italic, r.Underline,
                 r.FontFamily, r.Strikethrough, r.BackgroundColor, r.UnderlineStyle, r.StrikethroughStyle, r.Baseline, r.ParagraphIndent)
                 .WithLanguageId(r.LanguageId).WithAutomaticPairKerningThreshold(r.AutomaticPairKerningThreshold)).ToArray();
-            var result = new OfficeRichTextParagraph(runs, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+            var result = new OfficeRichTextParagraph(runs, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
             if (p.SuppressAutomaticHyphenation.HasValue) result = result.WithAutomaticHyphenationSuppressed(p.SuppressAutomaticHyphenation.Value);
             return result;
         }

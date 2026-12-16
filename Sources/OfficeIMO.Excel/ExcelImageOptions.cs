@@ -37,7 +37,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets or sets whether identical bytes of the same native type reuse an existing image part in this worksheet drawing. Defaults to separate parts.</summary>
         public bool Deduplicate { get; set; }
         /// <summary>Gets or sets the existing network policy for HTTP or HTTPS image loading.</summary>
-        public OfficeRemoteImageLoadOptions? RemoteImageOptions { get; set; }
+        public OfficeRemoteLoadOptions? RemoteImageOptions { get; set; }
 
         internal ExcelImageOptions Snapshot() => (ExcelImageOptions)MemberwiseClone();
     }

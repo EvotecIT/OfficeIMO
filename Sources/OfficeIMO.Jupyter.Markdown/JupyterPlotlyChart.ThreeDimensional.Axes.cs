@@ -133,6 +133,6 @@ internal static partial class JupyterPlotlyChart {
         double left = Math.Max(0, Math.Min(drawing.Width - width, x - width / 2));
         double top = Math.Max(0, Math.Min(drawing.Height - height, y - height / 2));
         drawing.AddText(label, left, top, width, height, new OfficeFontInfo(null, fontSize), color,
-            OfficeTextAlignment.Center, shrinkToFit: true);
+            OfficeAlignment.Center, shrinkToFit: true);
     }
 }

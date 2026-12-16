@@ -4,20 +4,10 @@ using System.Text;
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.PowerPoint {
-    /// <summary>Severity assigned to a deck preflight finding.</summary>
-    public enum PowerPointDeckPreflightSeverity {
-        /// <summary>Useful measured context that does not require action.</summary>
-        Info,
-        /// <summary>The deck can be produced, but the result deserves review.</summary>
-        Warning,
-        /// <summary>The selected output policy should reject the deck.</summary>
-        Error
-    }
-
     /// <summary>One stable, machine-readable deck preflight finding.</summary>
     public sealed class PowerPointDeckPreflightFinding {
         internal PowerPointDeckPreflightFinding(
-            PowerPointDeckPreflightSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string code,
             string message,
             int slideIndex,
@@ -38,7 +28,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Finding severity.</summary>
-        public PowerPointDeckPreflightSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
 
         /// <summary>Stable diagnostic code suitable for CI policies.</summary>
         public string Code { get; }
@@ -85,19 +75,19 @@ namespace OfficeIMO.PowerPoint {
         public IReadOnlyList<PowerPointDeckPreflightFinding> Findings => _findings;
 
         /// <summary>Number of error findings.</summary>
-        public int ErrorCount => Count(PowerPointDeckPreflightSeverity.Error);
+        public int ErrorCount => Count(OfficeDiagnosticSeverity.Error);
 
         /// <summary>Number of warning findings.</summary>
-        public int WarningCount => Count(PowerPointDeckPreflightSeverity.Warning);
+        public int WarningCount => Count(OfficeDiagnosticSeverity.Warning);
 
         /// <summary>Number of informational findings.</summary>
-        public int InfoCount => Count(PowerPointDeckPreflightSeverity.Info);
+        public int InfoCount => Count(OfficeDiagnosticSeverity.Information);
 
         /// <summary>Whether the report contains no errors.</summary>
         public bool IsSuccessful => ErrorCount == 0;
 
         /// <summary>Returns whether any finding meets or exceeds the supplied severity.</summary>
-        public bool HasFindingsAtOrAbove(PowerPointDeckPreflightSeverity severity) {
+        public bool HasFindingsAtOrAbove(OfficeDiagnosticSeverity severity) {
             for (int i = 0; i < _findings.Count; i++) {
                 if (_findings[i].Severity >= severity) {
                     return true;
@@ -108,7 +98,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Throws when findings meet or exceed the supplied severity.</summary>
-        public void ThrowIfFindings(PowerPointDeckPreflightSeverity severity = PowerPointDeckPreflightSeverity.Error) {
+        public void ThrowIfFindings(OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Error) {
             if (HasFindingsAtOrAbove(severity)) {
                 throw new PowerPointDeckPreflightException(this, severity);
             }
@@ -163,7 +153,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeFileCommit.WriteAllBytes(fullPath, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(ToJson(indented)));
         }
 
-        private int Count(PowerPointDeckPreflightSeverity severity) {
+        private int Count(OfficeDiagnosticSeverity severity) {
             int count = 0;
             for (int i = 0; i < _findings.Count; i++) {
                 if (_findings[i].Severity == severity) {
@@ -269,7 +259,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>Raised when a selected preflight policy rejects a deck.</summary>
     public sealed class PowerPointDeckPreflightException : InvalidOperationException {
         internal PowerPointDeckPreflightException(PowerPointDeckPreflightReport report,
-            PowerPointDeckPreflightSeverity severity)
+            OfficeDiagnosticSeverity severity)
             : base("PowerPoint deck preflight found " + report.Findings.Count +
                    " issue(s); at least one finding met the " + severity + " failure threshold.") {
             Report = report;
@@ -280,6 +270,6 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointDeckPreflightReport Report { get; }
 
         /// <summary>Severity threshold used by the failed operation.</summary>
-        public PowerPointDeckPreflightSeverity FailureSeverity { get; }
+        public OfficeDiagnosticSeverity FailureSeverity { get; }
     }
 }

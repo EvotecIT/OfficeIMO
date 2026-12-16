@@ -32,7 +32,7 @@ internal static partial class PublisherModelImporter {
                 double width = nativeWidth.GetValueOrDefault() / 12700D;
                 if (!nativeWidth.HasValue || width <= 0
                     || width > (kind == 1 ? totalHeight : totalWidth)) { Unsupported(); continue; }
-                lines.Add(new((int)row, (int)column, (int)endRow, (int)endColumn, new OfficeBorderSide(color.Value, width)));
+                lines.Add(new((int)row, (int)column, (int)endRow, (int)endColumn, new OfficeBorderSide(color.Value, OfficeLength.Points(width))));
             } else Unsupported();
         }
         fills = colors; borders = lines.ToArray();

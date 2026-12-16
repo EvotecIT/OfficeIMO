@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
             }
             // Office draws no point past the end of a shortened series, which the padding only matches when
             // missing values are not drawn as zero.
-            if (padsValues && OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(chart) == OfficeIMO.Drawing.OfficeChartBlankDisplay.Zero) return null;
+            if (padsValues && OfficeOpenXmlChartPlotSemantics.ReadBlankDisplay(chart) == OfficeIMO.OfficeChartBlankDisplay.Zero) return null;
             if (categories.Count < length) categories = categories.Concat(Enumerable.Repeat(string.Empty, length - categories.Count)).ToArray();
             hiddenSeries = hidden.Any(item => item) ? hidden : null;
             return new ExcelChartData(categories, visibleSeries);

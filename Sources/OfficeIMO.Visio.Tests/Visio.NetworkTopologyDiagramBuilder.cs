@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             Assert.All(page.Connectors, connector => Assert.NotEmpty(connector.Waypoints));
             Assert.Empty(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
                 CheckConnectorShapeIntersections = false
-            }).Where(issue => issue.Severity >= VisioDiagramQualityIssueSeverity.Warning).Select(issue => issue.ToString()));
+            }).Where(issue => issue.Severity >= OfficeDiagnosticSeverity.Warning).Select(issue => issue.ToString()));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             Assert.True(title.PinY.ToInches() > zone.PinY.ToInches());
             Assert.Empty(page.AnalyzeVisualQuality(new VisioDiagramQualityOptions {
                 CheckConnectorShapeIntersections = false
-            }).Where(issue => issue.Severity >= VisioDiagramQualityIssueSeverity.Warning).Select(issue => issue.ToString()));
+            }).Where(issue => issue.Severity >= OfficeDiagnosticSeverity.Warning).Select(issue => issue.ToString()));
 
             document.Save();
             Assert.Empty(VisioValidator.Validate(filePath));

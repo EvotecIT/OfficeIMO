@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word
             {
                 {
                     document.Properties.Title = "Title";
-                    document.Properties.Creator = "Author";
+                    document.Properties.Author = "Author";
                     document.Properties.Subject = "Subject";
                     document.Properties.Keywords = "k1, k2";
                     document.Properties.Description = "Some comments";

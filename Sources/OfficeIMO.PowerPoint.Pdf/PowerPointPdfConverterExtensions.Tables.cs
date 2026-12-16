@@ -361,7 +361,7 @@ public static partial class PowerPointPdfConverterExtensions {
         OfficeBorderSide value = side.Value;
         return new PdfCore.PdfCellBorderSide {
             Color = value.IsVisible ? value.Color : null,
-            Width = global::OfficeIMO.OfficeLength.Points(value.Width),
+            Width = value.Width,
             DashStyle = value.DashStyle,
             LineStyle = value.LineKind == OfficeBorderLineKind.Double
                 ? PdfCore.PdfCellBorderLineStyle.TwoLine

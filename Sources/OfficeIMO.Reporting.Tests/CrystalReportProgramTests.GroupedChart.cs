@@ -131,15 +131,30 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new ReportRectangle(12, 12, 270, 130), image.Rectangle);
         Assert.Contains(image, output.Pages[0].Items);
 
-        var expected = new OfficeChartSnapshot(title, title, OfficeChartType.Column,
-            new OfficeChartData(["Zulu", "Alpha"], [new OfficeSeries(valueTitle, [125d, 100d])]),
-            OfficeLength.Points(270), OfficeLength.Points(130),
-            new OfficeChartStyle(palette: [OfficeColor.FromRgb(90, 121, 165)], fontFamily: "Arial", titleFontFamily: "Arial",
-                borderColor: OfficeColor.FromRgb(55, 81, 134), chartBorderWidth: 1,
-                plotAreaBackgroundColor: OfficeColor.FromRgb(238, 238, 238), valueGridLineColor: OfficeColor.FromRgb(0, 0, 0),
-                showCategoryGridLines: false, showValueGridLines: true),
-            new OfficeChartLayout(categoryAxisTitle: categoryTitle, valueAxisTitle: valueTitle, axisTextFontFamily: "Arial", showLegend: false));
-        byte[] expectedImage = OfficeDrawingRasterRenderer.ToPng(OfficeChartDrawingRenderer.Render(expected, useMinimumCanvas: false),
+        var expected = new OfficeChartSnapshot(OfficeChartType.ColumnClustered, new OfficeChartData(["Zulu", "Alpha"], [new OfficeSeries(valueTitle, [125d, 100d])])) {
+            Name = title,
+            Title = title,
+            Width = OfficeLength.Points(270),
+            Height = OfficeLength.Points(130),
+            Style = new OfficeChartStyle() {
+                SeriesPalette = [OfficeColor.FromRgb(90, 121, 165)],
+                FontFamily = "Arial",
+                BorderColor = OfficeColor.FromRgb(55, 81, 134),
+                TitleFontFamily = "Arial",
+                PlotAreaBackgroundColor = OfficeColor.FromRgb(238, 238, 238),
+                ChartBorderWidth = OfficeLength.Points(1),
+                ValueGridlineColor = OfficeColor.FromRgb(0, 0, 0),
+                ShowCategoryGridlines = false,
+                ShowValueGridlines = true
+            },
+            Layout = new OfficeChartLayout() {
+                AxisTextFontFamily = "Arial",
+                ShowLegend = false,
+                CategoryAxisTitle = categoryTitle,
+                ValueAxisTitle = valueTitle
+            }
+        };
+        byte[] expectedImage = OfficeDrawingRasterRenderer.ToPng(OfficeChartDrawingRenderer.Render(expected, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false }),
             new OfficeDrawingRasterRenderOptions { Scale = 2 });
         Assert.Equal(expectedImage, image.Bytes);
         var flowImage = Assert.Single(Assert.Single(output.FlowSections).Header.Items.OfType<PlacedReportImage>());

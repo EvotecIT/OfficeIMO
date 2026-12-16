@@ -1,3 +1,4 @@
+using OfficeIMO;
 using System.Collections;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -205,7 +206,7 @@ try {
     PdfPageImageExportResult export = await workflowRunner.ExportPdfPagesAsync(new PdfPageImageExportRequest {
         InputPath = sourcePdf,
         OutputDirectory = imageDirectory,
-        Format = OfficeIMO.Drawing.OfficeImageExportFormat.Png
+        Format = OfficeIMO.OfficeImageExportFormat.Png
     });
     if (!export.Succeeded || export.Files.Count != 1) {
         throw new InvalidOperationException("The PDF page export workflow did not survive NativeAOT: " + export.Summary);

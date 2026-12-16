@@ -46,7 +46,7 @@ namespace OfficeIMO.Visio {
             Add("tif", OfficeImageFormat.Tiff);
             Add("tiff", OfficeImageFormat.Tiff);
 
-            void Add(string extension, OfficeImageFormat format) => package.AddDefaultContentType(extension, OfficeImageInfo.GetMimeType(format));
+            void Add(string extension, OfficeImageFormat format) => package.AddDefaultContentType(extension, OfficeImageInfo.GetContentType(format));
         }
 
         private void WritePackage(

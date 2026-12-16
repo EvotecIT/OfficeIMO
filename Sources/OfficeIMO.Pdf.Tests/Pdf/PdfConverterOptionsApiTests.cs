@@ -213,7 +213,7 @@ public sealed class PdfConverterOptionsApiTests {
             PdfStandardFont.Helvetica,
             resolvedFontFamily: null);
 
-        Assert.Equal(PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.False(warning.Details.ContainsKey("plannedSubstitution"));
         Assert.DoesNotContain("Missing Portable Latin", warning.Message, StringComparison.Ordinal);
     }
@@ -245,7 +245,7 @@ public sealed class PdfConverterOptionsApiTests {
             fallbackSlot: null,
             resolvedFontFamily: resolvedFamily);
 
-        Assert.Equal(PdfConversionWarningSeverity.Information, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, warning.Severity);
         Assert.Equal(bool.TrueString, warning.Details["plannedSubstitution"]);
         Assert.Equal(PdfFontFamilySubstitutionImpact.Compatible.ToString(), warning.Details["substitutionImpact"]);
         Assert.Contains(resolvedFamily, warning.Message, StringComparison.Ordinal);

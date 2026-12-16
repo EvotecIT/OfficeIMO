@@ -94,7 +94,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
     private void Add(PowerPointDocument presentation) {
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("Quarterly results", OfficeLength.Points(40), OfficeLength.Points(30), OfficeLength.Points(600), OfficeLength.Points(50));
-        slide.AddImage(new MemoryStream(_image, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png,
+        slide.AddImage(new MemoryStream(_image, writable: false), OfficeIMO.OfficeImageFormat.Png,
             OfficeLength.Points(40), OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(150));
         PowerPointTable table = slide.AddTable(4, 3, OfficeLength.Points(260), OfficeLength.Points(100), OfficeLength.Points(400), OfficeLength.Points(160));
         for (int row = 0; row < 4; row++) {
@@ -186,7 +186,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         PowerPointSlideMaster first = presentation.SlideMasters[0];
         first.AddShape(OfficeIMO.Drawing.OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(8), "Band");
         first.AddTextBox("Confidential", OfficeLength.Points(20), OfficeLength.Points(510), OfficeLength.Points(200), OfficeLength.Points(20));
-        first.Layouts[first.Layouts.Count - 1].AddImage(new MemoryStream(_image, writable: false), OfficeIMO.Drawing.OfficeImageFormat.Png,
+        first.Layouts[first.Layouts.Count - 1].AddImage(new MemoryStream(_image, writable: false), OfficeIMO.OfficeImageFormat.Png,
             OfficeLength.Points(860), OfficeLength.Points(10), OfficeLength.Points(80), OfficeLength.Points(60));
     }
 

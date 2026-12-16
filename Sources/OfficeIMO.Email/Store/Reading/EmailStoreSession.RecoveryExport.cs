@@ -46,7 +46,7 @@ public sealed partial class EmailStoreSession {
                 diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_RECOVERY_MANIFEST_EXISTS",
                     "The recovery manifest already exists and FileConflict is Fail.",
-                    EmailStoreDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     candidate));
             } else {
                 try {
@@ -57,7 +57,7 @@ public sealed partial class EmailStoreSession {
                     diagnostics.Add(new EmailStoreDiagnostic(
                         "EMAIL_STORE_RECOVERY_MANIFEST_FAILED",
                         exception.Message,
-                        EmailStoreDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         candidate));
                 }
             }

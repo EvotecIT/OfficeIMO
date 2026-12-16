@@ -8,7 +8,7 @@ namespace OfficeIMO.Word {
         internal WordDocumentVisualInfo(
             OfficeDrawing drawing,
             int pageIndex,
-            IReadOnlyList<OfficeImageExportDiagnostic> diagnostics,
+            IReadOnlyList<OfficeDiagnostic> diagnostics,
             IReadOnlyList<OfficeIMO.Pdf.PdfTextSpan> textSpans) {
             Drawing = drawing;
             PageIndex = pageIndex;
@@ -23,7 +23,7 @@ namespace OfficeIMO.Word {
         public int PageIndex { get; }
 
         /// <summary>Snapshot diagnostics for Word content that could not be represented in the shared drawing scene.</summary>
-        public IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
         /// <summary>Text and geometry from the shared page layout, including running headers and footers, in PDF user-space coordinates.</summary>
         public IReadOnlyList<OfficeIMO.Pdf.PdfTextSpan> TextSpans { get; }

@@ -21,8 +21,8 @@ public sealed class PublisherEmptyTypingWritingTests {
         if (explicitStyle) {
             OfficeRichTextParagraph p = target.Paragraphs[0];
             document.ReplaceTableCellParagraphs(original.Id, target.RowIndex, target.ColumnIndex, new[] {
-                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("", 14, OfficeColor.Blue, bold: true, italic: true, fontFamily: "Times New Roman") },
-                    p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops)
+                new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("", OfficeLength.Points(14), OfficeColor.Blue, bold: true, italic: true, fontFamily: "Times New Roman") },
+                    p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops)
             });
         } else {
             document.ReplaceTableCellParagraphs(original.Id, target.RowIndex, target.ColumnIndex, Array.Empty<OfficeRichTextParagraph>());
@@ -37,7 +37,7 @@ public sealed class PublisherEmptyTypingWritingTests {
         Assert.Single(saved.Cells[cellIndex].Paragraphs);
         OfficeRichTextRun run = Assert.Single(saved.Cells[cellIndex].Paragraphs[0].Runs);
         if (explicitStyle) {
-            Assert.Equal(("Times New Roman", 14D, true, true, OfficeColor.Blue), (run.FontFamily, run.FontSize, run.Bold, run.Italic, run.Color));
+            Assert.Equal(("Times New Roman", 14D, true, true, OfficeColor.Blue), (run.FontFamily, run.FontSize.ToPoints(), run.Bold, run.Italic, run.Color));
         } else {
             string control = fixture == "TableCellTypingEarlyRange" ? fixture : "TableCellTyping";
             PublisherTable[] native = Tables(PublisherDocument.Load(PublisherNativeTests.Fixture($"NativeComparison/{control}/native-tablecelltyping.pub"))).ToArray();
@@ -61,14 +61,14 @@ public sealed class PublisherEmptyTypingWritingTests {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         PublisherTextStory original = document.TextStories.Single(); OfficeRichTextParagraph p = original.Paragraphs[0];
         document.ReplaceStoryParagraphs(original.Id, new[] { new OfficeRichTextParagraph(explicitStyle
-            ? new[] { new OfficeRichTextRun("", 14, OfficeColor.Blue, italic: true, fontFamily: "Times New Roman") }
-            : Array.Empty<OfficeRichTextRun>(), p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops) });
+            ? new[] { new OfficeRichTextRun("", OfficeLength.Points(14), OfficeColor.Blue, italic: true, fontFamily: "Times New Roman") }
+            : Array.Empty<OfficeRichTextRun>(), p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops) });
         PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherTextStory story = saved.TextStories.Single();
         Assert.Equal(original.Id, story.Id); Assert.Equal("\n", story.Text); Assert.Single(story.Paragraphs);
         if (explicitStyle) {
             OfficeRichTextRun run = Assert.Single(story.Paragraphs[0].Runs);
-            Assert.Equal(("Times New Roman", 14D, true, OfficeColor.Blue), (run.FontFamily, run.FontSize, run.Italic, run.Color));
+            Assert.Equal(("Times New Roman", 14D, true, OfficeColor.Blue), (run.FontFamily, run.FontSize.ToPoints(), run.Italic, run.Color));
         }
         Assert.Equal(document.Pages[0].TextFrames[0].Id, saved.Pages[0].TextFrames[0].Id);
     }
@@ -83,8 +83,8 @@ public sealed class PublisherEmptyTypingWritingTests {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         PublisherTextStory original = document.TextStories.Single(); OfficeRichTextParagraph p = original.Paragraphs[0];
         var empty = new OfficeRichTextParagraph(explicitStyle
-            ? new[] { new OfficeRichTextRun("", 14, OfficeColor.Blue, italic: true, fontFamily: "Times New Roman") }
-            : Array.Empty<OfficeRichTextRun>(), p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+            ? new[] { new OfficeRichTextRun("", OfficeLength.Points(14), OfficeColor.Blue, italic: true, fontFamily: "Times New Roman") }
+            : Array.Empty<OfficeRichTextRun>(), p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
         document.ReplaceStoryParagraphs(original.Id, new[] { p, empty });
         PublisherDocument saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherTextStory story = saved.TextStories.Single();
@@ -93,7 +93,7 @@ public sealed class PublisherEmptyTypingWritingTests {
         OfficeRichTextRun typing = Assert.Single(story.Paragraphs[1].Runs);
         Assert.Equal("", typing.Text);
         if (explicitStyle) Assert.Equal(("Times New Roman", 14D, true, OfficeColor.Blue),
-            (typing.FontFamily, typing.FontSize, typing.Italic, typing.Color));
+            (typing.FontFamily, typing.FontSize.ToPoints(), typing.Italic, typing.Color));
     }
 
     [Fact]
@@ -116,8 +116,8 @@ public sealed class PublisherEmptyTypingWritingTests {
         Assert.Equal(source, document.ToBytes());
         OfficeRichTextParagraph p = Tables(document).First().Cells[0].Paragraphs[0];
         document.ReplaceTableCellParagraphs(table.Id, 0, 0, new[] { new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("", 14, OfficeColor.Blue, italic: true, fontFamily: "Times New Roman")
-        }, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops) });
+            new OfficeRichTextRun("", OfficeLength.Points(14), OfficeColor.Blue, italic: true, fontFamily: "Times New Roman")
+        }, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops) });
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(
             new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains(error.Report.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure);

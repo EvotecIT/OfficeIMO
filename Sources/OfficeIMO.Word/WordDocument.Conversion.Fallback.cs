@@ -67,15 +67,17 @@ public partial class WordDocument {
                 return null;
             }
 
-            IReadOnlyList<OfficeImageExportResult> pages;
-            try {
-                pages = (options.VisualFallbackRenderer ?? throw new NotSupportedException(
-                    "Visual DOC fallback requires the Word PDF adapter through OfficeConverter."))(document);
-            } catch (OfficeImageExportPolicyException renderException) {
-                string codes = string.Join(", ", renderException.Diagnostics
-                    .Select(item => item.Code)
-                    .Distinct(StringComparer.Ordinal)
-                    .Take(8));
+            IReadOnlyList<OfficeImageExportResult> pages = (options.VisualFallbackRenderer ?? throw new NotSupportedException(
+                "Visual DOC fallback requires the Word PDF adapter through OfficeConverter."))(document);
+            // Pages the renderer failed to draw are not an acceptable stand-in for the document.
+            string[] failedCodes = pages.SelectMany(page => page.Diagnostics)
+                .Where(item => item.Severity == OfficeDiagnosticSeverity.Error || item.LossKind == OfficeConversionLossKind.Failure)
+                .Select(item => item.Code)
+                .Distinct(StringComparer.Ordinal)
+                .Take(8)
+                .ToArray();
+            if (failedCodes.Length > 0) {
+                string codes = string.Join(", ", failedCodes);
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     "word-legacy-writer-visual-fallback-unavailable",
                     OfficeConversionDiagnosticCategory.DestinationFormat,

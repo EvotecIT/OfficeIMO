@@ -45,7 +45,7 @@ public sealed class DocBookDocumentTests {
 
         Assert.False(validation.IsValid);
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "DB001" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -56,7 +56,7 @@ public sealed class DocBookDocumentTests {
         document.Title = "Changed";
         string edited = document.ToDocBook();
         Assert.Contains("x:meta", edited); Assert.Contains("x:block", edited); Assert.Contains("x:flag=\"yes\"", edited); Assert.Contains("<!--keep-->", edited);
-        Assert.Contains(document.Validate().Diagnostics, d => d.Code == "DB010" && d.Severity == DocBookDiagnosticSeverity.Info);
+        Assert.Contains(document.Validate().Diagnostics, d => d.Code == "DB010" && d.Severity == OfficeDiagnosticSeverity.Information);
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = DocBookDocument.Parse(source).Validate();
 
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "DB015" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -192,7 +192,7 @@ public sealed class DocBookDocumentTests {
             : $"<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article>{table}</article>";
 
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB011" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB011" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -208,7 +208,7 @@ public sealed class DocBookDocumentTests {
         group.Add(DocBookNodeKind.TableBody).Add(DocBookNodeKind.Row).Add(DocBookNodeKind.Entry, "Value");
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic => diagnostic.Code == "DB021" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -223,7 +223,7 @@ public sealed class DocBookDocumentTests {
             : $"<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article>{table}</article>";
 
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB012" && diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Code == "DB012" && diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf("tbody", StringComparison.Ordinal) >= 0);
     }
 
@@ -239,7 +239,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = DocBookDocument.Parse(source).Validate();
 
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "DB012" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf(expectedContainer, StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
@@ -262,7 +262,7 @@ public sealed class DocBookDocumentTests {
             "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info><author>Jane Doe</author></info></article>");
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic => diagnostic.Code == "DB018" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -301,7 +301,7 @@ public sealed class DocBookDocumentTests {
             "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info>metadata</info></article>");
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic => diagnostic.Code == "DB018" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf("direct text", StringComparison.OrdinalIgnoreCase) >= 0);
     }
 
@@ -371,7 +371,7 @@ public sealed class DocBookDocumentTests {
             : $"<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article>{list}</article>";
 
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB012" && diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Code == "DB012" && diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf("varlistentry", StringComparison.Ordinal) >= 0);
     }
 
@@ -406,7 +406,7 @@ public sealed class DocBookDocumentTests {
 
         Assert.False(validation.IsValid);
         Assert.Contains(validation.Diagnostics, diagnostic =>
-            diagnostic.Code == "DB015" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB015" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -464,24 +464,24 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void DiagnosticSummariesRetainSuppressionOrderAndWorstSuppressedLoss() {
         var collector = new DocBookDiagnosticCollector(1);
-        var first = new DocBookDiagnostic("A", DocBookDiagnosticSeverity.Warning, "first", "/first");
-        var second = new DocBookDiagnostic("B", DocBookDiagnosticSeverity.Info, "second", "/second");
+        var first = new DocBookDiagnostic("A", OfficeDiagnosticSeverity.Warning, "first", "/first");
+        var second = new DocBookDiagnostic("B", OfficeDiagnosticSeverity.Information, "second", "/second");
         collector.Add(first);
         collector.Add(second);
-        collector.Add(new DocBookDiagnostic("B", DocBookDiagnosticSeverity.Info, "third", "/third"));
-        collector.Add(new DocBookDiagnostic("A", DocBookDiagnosticSeverity.Warning, "fourth", "/fourth"));
-        collector.Add(new DocBookDiagnostic("B", DocBookDiagnosticSeverity.Error, "fifth", "/fifth"));
+        collector.Add(new DocBookDiagnostic("B", OfficeDiagnosticSeverity.Information, "third", "/third"));
+        collector.Add(new DocBookDiagnostic("A", OfficeDiagnosticSeverity.Warning, "fourth", "/fourth"));
+        collector.Add(new DocBookDiagnostic("B", OfficeDiagnosticSeverity.Error, "fifth", "/fifth"));
 
         var result = collector.ToArray();
 
         Assert.Equal(new[] { "A", "B", "B", "A" }, result.Select(diagnostic => diagnostic.Code));
         Assert.Same(first, result[0]);
         Assert.Same(second, result[1]);
-        Assert.Equal(DocBookDiagnosticSeverity.Error, result[2].Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, result[2].Severity);
         Assert.Equal(OfficeConversionLossKind.Failure, result[2].LossKind);
         Assert.Null(result[2].Path);
         Assert.Equal("2 additional 'B' diagnostics were summarized after the per-code detail limit of 1 was reached.", result[2].Message);
-        Assert.Equal(DocBookDiagnosticSeverity.Warning, result[3].Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, result[3].Severity);
         Assert.Equal(OfficeConversionLossKind.Approximation, result[3].LossKind);
         Assert.Equal("1 additional 'A' diagnostics were summarized after the per-code detail limit of 1 was reached.", result[3].Message);
     }
@@ -814,7 +814,7 @@ public sealed class DocBookDocumentTests {
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><chapter><title>Invalid</title></chapter></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><chapter><title>Invalid</title></chapter></article>";
         Assert.Contains(DocBookDocument.Parse(invalidArticle).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB015" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB015" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -883,7 +883,7 @@ public sealed class DocBookDocumentTests {
         paragraph.Add(DocBookNodeKind.Link, "Site");
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB017" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB017" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<ArgumentException>(() => paragraph.AddLink("Site", "  "));
     }
 
@@ -900,7 +900,7 @@ public sealed class DocBookDocumentTests {
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><para><section><title>Nested</title></section></para></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><para><section><title>Nested</title></section></para></article>";
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB015" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB015" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -927,7 +927,7 @@ public sealed class DocBookDocumentTests {
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><para>Orphan</para><tgroup cols=\"1\"><tbody><row><entry>A</entry><para>Orphan</para></row></tbody></tgroup></informaltable><itemizedlist><listitem><para>Item</para></listitem><para>Orphan</para></itemizedlist></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><informaltable><para>Orphan</para><tgroup cols=\"1\"><tbody><row><entry>A</entry><para>Orphan</para></row></tbody></tgroup></informaltable><itemizedlist><listitem><para>Item</para></listitem><para>Orphan</para></itemizedlist></article>";
         Assert.Equal(3, DocBookDocument.Parse(source).Validate().Diagnostics.Count(diagnostic =>
-            diagnostic.Code == "DB015" && diagnostic.Severity == DocBookDiagnosticSeverity.Error));
+            diagnostic.Code == "DB015" && diagnostic.Severity == OfficeDiagnosticSeverity.Error));
     }
 
     [Theory]
@@ -944,7 +944,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = DocBookDocument.Parse(source).Validate();
 
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "DB012" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf("tgroup", StringComparison.Ordinal) >= 0);
     }
 
@@ -982,7 +982,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = DocBookDocument.Parse(source).Validate();
 
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "DB020" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf(lateSection, StringComparison.Ordinal) >= 0);
     }
 
@@ -996,7 +996,7 @@ public sealed class DocBookDocumentTests {
             : $"<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><informaltable><tgroup cols=\"1\">{footers}<tbody><row><entry>Body</entry></row></tbody></tgroup></informaltable></article>";
 
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB019" && diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Code == "DB019" && diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf("tfoot", StringComparison.Ordinal) >= 0);
     }
 
@@ -1014,7 +1014,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = DocBookDocument.Parse(source).Validate();
 
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "DB012" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
             diagnostic.Message.IndexOf(includeEmptyImageObject ? "imageobject" : "mediaobject", StringComparison.Ordinal) >= 0);
     }
 
@@ -1046,7 +1046,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = DocBookDocument.Parse(source).Validate();
 
         Assert.Equal(2, validation.Diagnostics.Count(diagnostic => diagnostic.Code == "DB019" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error));
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error));
     }
 
     [Fact]
@@ -1055,7 +1055,7 @@ public sealed class DocBookDocumentTests {
             "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xl=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><link xl:href=\"https://example.test/\">Site</link></article>");
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic => diagnostic.Code == "DB015" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -1100,7 +1100,7 @@ public sealed class DocBookDocumentTests {
         chapterElement.Add(new XElement(chapterInfo.Name));
 
         Assert.Contains(book.Validate().Diagnostics, diagnostic => diagnostic.Code == "DB019" &&
-            diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -1137,13 +1137,13 @@ public sealed class DocBookDocumentTests {
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><para>Body</para><title>Late</title></section></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><section><para>Body</para><title>Late</title></section></article>";
         Assert.Contains(DocBookDocument.Parse(parsedSource).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB020" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB020" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         string parsedSubtitleSource = profile == DocBookProfile.DocBook52
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Title</title><para>Body</para><subtitle>Late</subtitle></section></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><section><title>Title</title><para>Body</para><subtitle>Late</subtitle></section></article>";
         Assert.Contains(DocBookDocument.Parse(parsedSubtitleSource).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB022" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB022" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1327,7 +1327,7 @@ public sealed class DocBookDocumentTests {
             "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><para>" + crossReference + "</para></article>");
 
         Assert.Contains(document.Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB017" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB017" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -1338,7 +1338,7 @@ public sealed class DocBookDocumentTests {
             link + "</para></article>";
 
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB017" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB017" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1346,7 +1346,7 @@ public sealed class DocBookDocumentTests {
         const string source = "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><para><ulink url=\"https://example.test\" linkend=\"target\">Text</ulink></para></article>";
 
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB016" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB016" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1354,7 +1354,7 @@ public sealed class DocBookDocumentTests {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xl=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><para><xref linkend=\"target\" xl:href=\"https://example.test\"/></para></article>";
 
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB016" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB016" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1434,7 +1434,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = DocBookDocument.Parse(source).Validate();
 
         Assert.False(validation.IsValid);
-        Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+        Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == code && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1876,7 +1876,7 @@ public sealed class DocBookDocumentTests {
     [InlineData("<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info><author><affiliation xmlns=\"\"><orgname>Wrong</orgname></affiliation></author></info></article>")]
     public void ValidationRejectsKnownVocabularyFromTheOtherProfileNamespace(string source) {
         Assert.Contains(DocBookDocument.Parse(source).Validate().Diagnostics, diagnostic =>
-            diagnostic.Code == "DB023" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB023" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -2121,7 +2121,7 @@ public sealed class DocBookDocumentTests {
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.NativeDiagnostics, diagnostic =>
-            diagnostic.Code == "DB015" && diagnostic.Severity == DocBookDiagnosticSeverity.Error);
+            diagnostic.Code == "DB015" && diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -2514,7 +2514,7 @@ public sealed class DocBookDocumentTests {
     public void ExplicitErrorDiagnosticCannotSuppressFailureClassification() {
         var diagnostic = new DocBookDiagnostic(
             "DB-TEST-ERROR",
-            DocBookDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "The source could not be converted.",
             "/article",
             OfficeConversionLossKind.None);

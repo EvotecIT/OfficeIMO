@@ -68,7 +68,7 @@ internal static class PublisherTableUtilityDrawingEncoding {
             foreach (PublisherTableBorderSegment border in table.Borders) {
                 bool horizontal = border.FirstRow == border.LastRow;
                 if (border.FirstRow < 0 || border.FirstColumn < 0 || border.LastRow > table.Rows || border.LastColumn > table.Columns
-                    || border.Side.Width > (horizontal ? table.Height : table.Width)
+                    || border.Side.Width.ToPoints() > (horizontal ? table.Height : table.Width)
                     || (horizontal ? border.LastColumn <= border.FirstColumn : border.LastRow <= border.FirstRow || border.LastColumn != border.FirstColumn)) return false;
                 int start = horizontal ? border.FirstColumn : border.FirstRow, end = horizontal ? border.LastColumn : border.LastRow;
                 int count = mergedSides.Contains((border.FirstRow, border.FirstColumn, border.LastRow, border.LastColumn)) ? 1 : end - start;

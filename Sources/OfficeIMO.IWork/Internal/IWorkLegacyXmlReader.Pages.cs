@@ -105,5 +105,5 @@ internal static partial class IWorkLegacyXmlReader {
     }
 
     private static IWorkDiagnostic LegacyLoss(IWorkLegacyXmlSource legacy, string code, string message) =>
-        new(IWorkDiagnosticSeverity.Warning, code, message, legacy.EntryPath);
+        new(OfficeDiagnosticSeverity.Warning, code, message, legacy.EntryPath);
 }

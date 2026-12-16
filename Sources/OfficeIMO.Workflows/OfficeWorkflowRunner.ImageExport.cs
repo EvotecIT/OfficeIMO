@@ -81,7 +81,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             Report(progress, validated.Id, "validate-output", "Validating page image output", 0.74D);
             for (int index = 0; index < saved.Files.Count; index++) {
                 OfficeImageExportSavedFile file = saved.Files[index];
-                outputBytes = checked(outputBytes + file.EncodedLength);
+                outputBytes = checked(outputBytes + file.Length);
                 byte[] bytes = await OfficeRuntimeCompatibility.ReadAllBytesAsync(file.Path, cancellationToken).ConfigureAwait(false);
                 if (!OfficeImageReader.TryValidateContent(bytes, file.Path, out OfficeImageInfo imageInfo, cancellationToken) ||
                     imageInfo.Width != file.Width || imageInfo.Height != file.Height) {
@@ -130,7 +130,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
                     file.Format,
                     file.Width,
                     file.Height,
-                    file.EncodedLength));
+                    file.Length));
             }
             Report(progress, validated.Id, "complete", "Page images are ready", 1D);
             return new PdfPageImageExportResult(
@@ -239,13 +239,13 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
     }
 
     private static void AddImageDiagnostics(
-        IReadOnlyList<OfficeImageExportDiagnostic> source,
+        IReadOnlyList<OfficeDiagnostic> source,
         ICollection<OfficeDiagnostic> destination,
         int pageNumber) {
-        foreach (OfficeImageExportDiagnostic item in source) {
+        foreach (OfficeDiagnostic item in source) {
             OfficeDiagnosticSeverity severity = item.Severity switch {
-                OfficeImageExportDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                OfficeImageExportDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                 _ => OfficeDiagnosticSeverity.Information
             };
             destination.Add(WorkflowDiagnostics.Create(

@@ -29,6 +29,20 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.True(firstTextBlock > borderDraw, "Expected body text to be emitted after the page border decoration.");
     }
 
+    [Theory]
+    [InlineData(OfficeStrokeDashStyle.DashDotDot, "[6 3 2 3 2 3] 0 d")]
+    [InlineData(OfficeStrokeDashStyle.LongDash, "[12 4] 0 d")]
+    [InlineData(OfficeStrokeDashStyle.SystemDash, "[6 2] 0 d")]
+    [InlineData(OfficeStrokeDashStyle.SystemDot, "[2 2] 0 d")]
+    public void PageBorder_DrawsEveryDashStyleAsADashPattern(OfficeStrokeDashStyle dashStyle, string expected) {
+        byte[] bytes = PdfDocument.Create()
+            .PageBorder(global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175), width: 2, inset: 30, dashStyle: dashStyle)
+            .Paragraph(p => p.AddText("Dashed frame"))
+            .ToBytes();
+
+        Assert.Contains(expected, Assert.Single(GetPageContentStreams(bytes, pageNumber: 1)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void PageBorder_CanBeScopedAndClearedPerComposedPage() {
         byte[] bytes = PdfDocument.Create()

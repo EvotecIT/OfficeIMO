@@ -338,9 +338,8 @@ namespace OfficeIMO.Excel {
                 _persistenceMode = persistenceMode,
             };
 
-            document.Properties = new ExcelBuiltinDocumentProperties(document);
+            document.InitializeDocumentProperties();
             document.ApplicationProperties = new ExcelApplicationProperties(document);
-            document.CustomProperties.SetChangeHandler(document.MarkCustomDocumentPropertiesChanged);
             document.LoadCustomDocumentProperties();
             ExcelChartAxisIdGenerator.ReadChartRelationships(document.WorkbookPartRoot);
             return document;

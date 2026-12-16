@@ -128,7 +128,7 @@ public static partial class EmailImageExportExtensions {
 
     private static OfficeDiagnostic MapBodyPdfDiagnostic(EmailDiagnostic diagnostic) => new(
         diagnostic.Code,
-        diagnostic.Severity == EmailDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
         diagnostic.Message,
         "Email body",
         "Email",

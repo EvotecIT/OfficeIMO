@@ -144,7 +144,7 @@ namespace OfficeIMO.Word {
         /// Applies a physical paper size in the requested orientation, or the section's current orientation when omitted.
         /// </summary>
         /// <remarks>Unlike individual dimension edits, both dimensions are oriented together. Clears the printer paper code.</remarks>
-        internal void SetSize(OfficeIMO.Drawing.OfficePageSize size, OfficePageOrientation? orientation = null) {
+        internal void SetSize(OfficeIMO.OfficePageSize size, OfficePageOrientation? orientation = null) {
             if (size.Width <= OfficeLength.Zero || size.Height <= OfficeLength.Zero)
                 throw new ArgumentOutOfRangeException(nameof(size), "Page dimensions must be positive.");
             OfficePageOrientation effectiveOrientation = orientation ?? Orientation;

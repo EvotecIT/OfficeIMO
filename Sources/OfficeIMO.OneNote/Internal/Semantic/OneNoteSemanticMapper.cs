@@ -149,7 +149,7 @@ internal static partial class OneNoteSemanticMapper {
             section.Diagnostics.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_SECTION_PAGE_OMITTED",
                 Message = "The section contains page series, current pages, conflicts, or version history that could not be read.",
-                Severity = OneNoteDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
         }
@@ -158,7 +158,7 @@ internal static partial class OneNoteSemanticMapper {
                 Code = "ONENOTE_EXTERNAL_FILE_UNAVAILABLE",
                 Message = materializer.UnresolvedExternalFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + " attachment(s) stored in the section's onefiles folder could not be read or exceed OneNoteLoadOptions.MaxAssetBytes or MaxTotalAssetBytes; set OneNoteLoadOptions.ExternalFileFolder when the folder is elsewhere.",
-                Severity = OneNoteDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
         }
@@ -168,7 +168,7 @@ internal static partial class OneNoteSemanticMapper {
                 Message = materializer.RefusedExternalFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + " attachment file(s) in the section's onefiles folder were not read because they resolve outside that folder"
                     + " or OneNoteLoadOptions.ExternalFilePathFilter refused them.",
-                Severity = OneNoteDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
         }

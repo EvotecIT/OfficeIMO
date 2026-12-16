@@ -200,7 +200,7 @@ Shared underline style; bare -Underline means Single.
 Type: OfficeTextDecorationStyle
 Parameter Sets: Context
 Aliases: None
-Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words
+Possible values: None, Single, Double, Dotted, Dashed, Wavy, Words, Thick, DottedHeavy, DashedHeavy, DashedLong, DashedLongHeavy, DotDash, DotDashHeavy, DotDotDash, DotDotDashHeavy, WavyHeavy, WavyDouble, SingleAccounting, DoubleAccounting
 
 Required: False
 Position: named

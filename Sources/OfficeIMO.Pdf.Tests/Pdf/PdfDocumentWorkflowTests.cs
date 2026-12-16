@@ -1485,7 +1485,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal("OfficeIMO.Pdf", warning.Converter);
         Assert.Equal(diagnostic.Code, warning.Code);
         Assert.Equal(diagnostic.Message, warning.Message);
-        Assert.Equal(PdfConversionWarningSeverity.Error, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
         Assert.Same(result.Report, Assert.Single(result.ConversionReports));
         OfficeDiagnostic failure = Assert.Single(result.ConversionDiagnostics);
         Assert.Equal(OfficeConversionLossKind.Failure, failure.LossKind);

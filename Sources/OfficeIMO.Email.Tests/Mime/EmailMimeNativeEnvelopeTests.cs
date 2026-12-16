@@ -49,7 +49,7 @@ public sealed class EmailMimeNativeEnvelopeTests {
             Assert.Empty(data);
             Assert.Equal(EmailConversionLossDisposition.Blocked, result.LossDisposition);
             Assert.Contains(result.NativeDiagnostics, item => item.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml &&
-                item.Severity == EmailDiagnosticSeverity.Error && item.Location == "recipients/0");
+                item.Severity == OfficeDiagnosticSeverity.Error && item.Location == "recipients/0");
         }
     }
 

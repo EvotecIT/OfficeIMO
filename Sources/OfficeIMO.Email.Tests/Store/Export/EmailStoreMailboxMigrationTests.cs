@@ -332,7 +332,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         EmailStoreDiagnostic[] omissions = report.Diagnostics
             .Where(diagnostic => diagnostic.Code == EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml).ToArray();
         Assert.True(omissions.Length == 5, string.Join("\n", omissions.Select(omission => omission.Location)));
-        Assert.All(omissions, omission => Assert.Equal(EmailStoreDiagnosticSeverity.Warning, omission.Severity));
+        Assert.All(omissions, omission => Assert.Equal(OfficeDiagnosticSeverity.Warning, omission.Severity));
         Assert.DoesNotContain(omissions, omission => omission.Location?.EndsWith("/headers/from", StringComparison.Ordinal) == true);
         Assert.Contains(omissions, omission => omission.Location?.EndsWith("/headers/sender", StringComparison.Ordinal) == true);
         Assert.Contains(omissions, omission => omission.Location?.Contains("/recipients/", StringComparison.Ordinal) == true);
@@ -390,7 +390,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         var options = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report);
         EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, options);
         Assert.True(plan.CanMigrate);
-        Assert.Equal(new[] { EmailStoreDiagnosticSeverity.Warning, EmailStoreDiagnosticSeverity.Warning }, plan.Diagnostics
+        Assert.Equal(new[] { OfficeDiagnosticSeverity.Warning, OfficeDiagnosticSeverity.Warning }, plan.Diagnostics
             .Where(diagnostic => diagnostic.Code == "EMAIL_STORE_MAILBOX_MIGRATION_FOLDER_RENAMED")
             .Select(diagnostic => diagnostic.Severity));
         EmailStoreMailboxMigrationReport accepted = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, options);

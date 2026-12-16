@@ -384,7 +384,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(EmailStoreSalvageStatus.Partial, second.Status);
             Assert.Equal("EMAIL_STORE_DBX_SALVAGE_MIME_DAMAGED", second.DamageCode);
             Assert.NotNull(second.DestinationPath);
-            Assert.Contains(second.Diagnostics, diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error &&
+            Assert.Contains(second.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
                 diagnostic.Location!.StartsWith("item/dbx:item:00003140", StringComparison.Ordinal));
         });
     }

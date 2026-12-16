@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
             OfficeLength height,
             OfficeChartStyle? style = null,
             OfficeChartLayout? layout = null,
-            IReadOnlyList<OfficeImageExportDiagnostic>? diagnostics = null,
+            IReadOnlyList<OfficeDiagnostic>? diagnostics = null,
             OfficeChartRadialLayout? radialLayout = null,
             double bubbleScalePercent = 100D,
             OfficeChartBubbleSizeMode bubbleSizeMode = OfficeChartBubbleSizeMode.Area,
@@ -35,7 +35,7 @@ namespace OfficeIMO.Excel {
             Height = height;
             Style = style;
             Layout = layout;
-            Diagnostics = diagnostics ?? Array.Empty<OfficeImageExportDiagnostic>();
+            Diagnostics = diagnostics ?? Array.Empty<OfficeDiagnostic>();
             RadialLayout = radialLayout ?? OfficeChartRadialLayout.Default;
             BubbleScalePercent = bubbleScalePercent;
             BubbleSizeMode = bubbleSizeMode;
@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel {
         public OfficeChartLayout? Layout { get; }
 
         /// <summary>Diagnostics for authored chart features that the shared image renderer approximates or cannot render yet.</summary>
-        public IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
         /// <summary>Authored bubble diameter scale percentage; defaults to 100.</summary>
         public double BubbleScalePercent { get; }

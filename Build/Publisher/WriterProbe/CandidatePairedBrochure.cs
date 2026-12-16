@@ -58,7 +58,7 @@ internal static class CandidatePairedBrochure {
 
     private static OfficeRichTextParagraph[] Paragraphs(string text, bool bold = false) => new[] {
         new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun(text, 12, OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033)
-        }, lineHeight: 16)
+            new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033)
+        }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(16)))
     };
 }

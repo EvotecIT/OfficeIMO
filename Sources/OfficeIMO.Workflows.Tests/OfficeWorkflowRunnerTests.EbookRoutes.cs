@@ -177,7 +177,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
     private static void AssertDocx(string path) {
         using WordDocument word = WordDocument.Load(path);
         Assert.Equal("A publication title", word.Properties.Title);
-        Assert.Equal("A book author", word.Properties.Creator);
+        Assert.Equal("A book author", word.Properties.Author);
         Assert.Equal("A publication description", word.Properties.Description);
         Assert.Equal("urn:fixture:book", word.CustomProperties["EPUB identifier"].Value);
         Assert.Equal("fr", word.Settings.Language);

@@ -47,6 +47,6 @@ public sealed class ReaderPublisherAuthoringTests {
     }
 
     private static OfficeRichTextParagraph[] Paragraphs(string text) => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 10, OfficeColor.Black, fontFamily: "Arial") })
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Arial") })
     };
 }

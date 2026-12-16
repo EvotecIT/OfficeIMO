@@ -112,7 +112,7 @@ public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
     /// <summary>Math settings for one expression: the caller's math settings with the page fonts after the math fonts.</summary>
     internal OfficeMathRenderOptions CreateMathOptions() {
         OfficeMathRenderOptions math = Math.Clone();
-        math.Fonts.AddRangePreservingExisting(Fonts);
+        math.Fonts.AddRange(Fonts, OfficeFontCollisionPolicy.Keep);
         return math;
     }
 

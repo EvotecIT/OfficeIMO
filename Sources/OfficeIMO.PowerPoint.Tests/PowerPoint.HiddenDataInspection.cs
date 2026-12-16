@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide hidden = presentation.AddSlide();
                     hidden.AddTextBox("Backup pricing", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(40));
                     hidden.Hide();
-                    presentation.Properties.Creator = "Private Author";
+                    presentation.Properties.Author = "Private Author";
                     presentation.Save();
                 }
 

@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Bounded hatch patterns shared by native chart writers and static renderers.</summary>
 public enum OfficeChartHatchPattern {

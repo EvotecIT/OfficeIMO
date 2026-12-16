@@ -166,8 +166,8 @@ Describe 'Open XML parameter contracts' {
         $contracts = @{
             'Add-OfficeWordSection:BreakType' = 'OfficeIMO.Word.WordSectionBreakType'
             'Add-OfficeWordBreak:BreakType' = 'OfficeIMO.Word.WordBreakType'
-            'Add-OfficeWordHeader:Type' = 'OfficeIMO.Word.WordHeaderFooterType'
-            'Add-OfficeWordFooter:Type' = 'OfficeIMO.Word.WordHeaderFooterType'
+            'Add-OfficeWordHeader:Type' = 'OfficeIMO.OfficeHeaderFooterKind'
+            'Add-OfficeWordFooter:Type' = 'OfficeIMO.OfficeHeaderFooterKind'
             'Add-OfficeWordParagraph:Alignment' = 'OfficeIMO.OfficeAlignment'
             'Add-OfficeWordText:Underline' = 'OfficeIMO.Word.WordUnderlineStyle'
             'New-OfficeWordTableCell:Underline' = 'OfficeIMO.Word.WordUnderlineStyle'

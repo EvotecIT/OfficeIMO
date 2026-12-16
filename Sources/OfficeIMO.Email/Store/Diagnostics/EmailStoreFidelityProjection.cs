@@ -103,10 +103,10 @@ internal static class EmailStoreFidelityProjection {
             diagnostic.DataLossRisk == EmailDataLossRisk.Confirmed) {
             return OfficeConversionLossKind.Omission;
         }
-        if (diagnostic.Severity == EmailStoreDiagnosticSeverity.Error) {
+        if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) {
             return OfficeConversionLossKind.Failure;
         }
-        if (diagnostic.Severity == EmailStoreDiagnosticSeverity.Warning ||
+        if (diagnostic.Severity == OfficeDiagnosticSeverity.Warning ||
             diagnostic.Disposition == EmailDiagnosticDisposition.Recovered ||
             diagnostic.DataLossRisk == EmailDataLossRisk.Possible ||
             diagnostic.DataLossRisk == EmailDataLossRisk.Unknown) {

@@ -14,7 +14,9 @@ internal static class OfficeChartDataBuilder {
         var x = type == OfficeChartType.Scatter ? items.Select(item => ConvertToDouble(GetPropertyValue(item, category), category)).ToArray() : null;
         var categories = x != null ? x.Select(value => value.ToString(CultureInfo.InvariantCulture)).ToArray()
             : items.Select(item => ConvertToString(GetPropertyValue(item, category), category)).ToArray();
-        var series = values.Select(property => new OfficeSeries(property, items.Select(item => ConvertToDouble(GetPropertyValue(item, property), property)), x)).ToArray();
+        var series = values.Select(property => new OfficeSeries(property, items.Select(item => ConvertToDouble(GetPropertyValue(item, property), property))) {
+            XValues = x
+        }).ToArray();
         return new OfficeChartData(categories, series);
     }
     internal static object? GetPropertyValue(object item, string propertyName) {

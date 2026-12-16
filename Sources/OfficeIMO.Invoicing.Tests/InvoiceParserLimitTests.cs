@@ -11,7 +11,7 @@ public class InvoiceParserLimitTests {
         Assert.Equal(4096, diagnostic.Message.Length);
         Assert.Equal(4096, diagnostic.Location.Length);
         Assert.EndsWith("[truncated]", diagnostic.Message);
-        Assert.Equal(InvoiceDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
     }
 
     [Theory]
@@ -31,7 +31,7 @@ public class InvoiceParserLimitTests {
         Assert.All(read.UnmappedData, diagnostic => {
             Assert.InRange(diagnostic.Location.Length, 1, 4096);
             Assert.Contains("[truncated]", diagnostic.Location);
-            Assert.Equal(InvoiceDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         });
         Assert.Throws<InvalidDataException>(() => read.Write(InvoiceTestContracts.En16931()));
     }

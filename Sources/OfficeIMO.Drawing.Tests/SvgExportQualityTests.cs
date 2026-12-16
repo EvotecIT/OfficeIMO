@@ -11,10 +11,10 @@ public sealed class SvgExportQualityTests {
     public void NearestNeighborKeepsCropFrameTransformAndOpacity() {
         var raster = new OfficeRasterImage(4, 2, OfficeColor.Red);
         var drawing = new OfficeDrawing(60, 50);
-        drawing.AddImageWithInterpolation(OfficePngWriter.Encode(raster), "image/png",
+        drawing.AddImage(OfficePngWriter.Encode(raster), "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(20, 18, 20, 12),
                 new OfficeImageSourceCrop(.25, 0, .25, 0), rotationDegrees: 30,
-                flipHorizontal: true), interpolate: false, opacity: .5);
+                flipHorizontal: true), new OfficeDrawingImageOptions { Interpolate = false, Opacity = .5 });
 
         var svg = XElement.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
         XElement image = Assert.Single(svg.Descendants().Where(e => e.Name.LocalName == "image"));
@@ -273,8 +273,8 @@ public sealed class SvgExportQualityTests {
     [Fact]
     public void EmbeddedImageStillObservesEncodedByteLimit() {
         var drawing = new OfficeDrawing(10, 10);
-        drawing.AddImageWithInterpolation(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red)), "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 10, 10)), interpolate: false);
+        drawing.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red)), "image/png",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 10, 10)), new OfficeDrawingImageOptions { Interpolate = false });
         Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingSvgExporter.ToSvgBytes(drawing,
             1, OfficeSvgSizeUnit.Pixel, null, null, maximumUtf8Bytes: 100, CancellationToken.None));
     }

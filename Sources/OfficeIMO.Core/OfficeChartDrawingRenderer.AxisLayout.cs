@@ -10,7 +10,7 @@ public static partial class OfficeChartDrawingRenderer {
         OfficeChartLayout layout, bool horizontal, double plotLeft, double plotTop,
         double plotWidth, double plotHeight, bool minor, OfficeColor color,
         double lineWidth, OfficeStrokeDashStyle dashStyle) {
-        if (IsScatterChart(snapshot.ChartKind)) {
+        if (IsScatterChart(snapshot.ChartType)) {
             IReadOnlyList<double> xValues = GetScatterXValues(snapshot.Data.Categories);
             List<OfficeSeries> series = GetRenderableScatterSeries(snapshot).Select(item => item.Series).ToList();
             ValueRange range = ApplyValueAxisScale(GetScatterPointRanges(series, xValues).XRange, layout, horizontal: true);
@@ -26,7 +26,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         int count = snapshot.Data.Categories.Count;
         if (count == 0) return;
-        bool pointsAtEdges = IsLineChart(snapshot.ChartKind) || IsAreaChart(snapshot.ChartKind) || UsesTickMarkCategoryPoints(snapshot, layout);
+        bool pointsAtEdges = IsLineChart(snapshot.ChartType) || IsAreaChart(snapshot.ChartType) || UsesTickMarkCategoryPoints(snapshot, layout);
         int intervals = pointsAtEdges ? count - 1 : count;
         if (intervals <= 0) return;
         int first = minor ? (pointsAtEdges ? 0 : 1) : (pointsAtEdges ? 1 : 0);
@@ -93,7 +93,7 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static double MeasureCategoryAxisLabelBandWidth(IReadOnlyList<string> categories, OfficeChartLayout layout) {
         double widest = 0D;
-        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaximumHorizontalCategoryAxisLabels));
+        int stride = Math.Max(1, (int)Math.Ceiling(categories.Count / (double)layout.MaxHorizontalCategoryAxisLabels));
         for (int i = 0; i < categories.Count; i += stride) {
             string label = categories[i] ?? string.Empty;
             if (!string.IsNullOrWhiteSpace(label)) {
@@ -115,7 +115,7 @@ public static partial class OfficeChartDrawingRenderer {
 
         var fontInfo = new OfficeFontInfo(
             string.IsNullOrWhiteSpace(layout.AxisTextFontFamily) ? OfficeFontInfo.Default.FamilyName : layout.AxisTextFontFamily!,
-            layout.AxisLabelFontSize,
+            layout.AxisLabelFontSize.ToPoints(),
             layout.AxisTextFontStyle ?? OfficeFontStyle.Regular);
         OfficeTextMeasurer measurer = OfficeTextMeasurer.Create(fontInfo);
         double measuredPixels = measurer.MeasureWidth(label, measurer.CreateStyle(fontInfo));

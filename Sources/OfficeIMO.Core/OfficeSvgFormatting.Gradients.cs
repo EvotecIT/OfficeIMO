@@ -2,7 +2,7 @@ using System.Text;
 
 namespace OfficeIMO.Drawing;
 
-public static partial class OfficeSvgFormatting {
+internal static partial class OfficeSvgFormatting {
     /// <summary>
     /// Appends a reusable SVG linear-gradient definition.
     /// </summary>

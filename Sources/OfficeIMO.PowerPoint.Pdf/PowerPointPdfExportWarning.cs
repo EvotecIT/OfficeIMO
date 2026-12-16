@@ -56,7 +56,7 @@ internal sealed class PowerPointPdfExportWarning {
             Code,
             "Slide " + SlideNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
             Message,
-            severity: PdfCore.PdfConversionWarningSeverity.Warning,
+            severity: OfficeDiagnosticSeverity.Warning,
             lossKind: LossKind,
             layoutDiagnostic: LayoutDiagnostic,
             details: details);

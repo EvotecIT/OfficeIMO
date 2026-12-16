@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(report.HasConversionLoss, commonReport.HasLoss);
             Assert.Equal(
                 legacy.Diagnostics.Count(diagnostic =>
-                    diagnostic.Severity != PptDiagnosticSeverity.Information)
+                    diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                     + (report.UnsupportedShapeCount > 0 ? 1 : 0),
                 commonReport.Diagnostics.Count(diagnostic =>
                     diagnostic.LossKind != OfficeConversionLossKind.None));
@@ -584,7 +584,7 @@ namespace OfficeIMO.Tests {
             PowerPointImage picture = Assert.Single(presentation.Slides[0].Images);
             using var replacement = new MemoryStream(picture.GetImageBytes(), writable: false);
 
-            picture.UpdateImage(replacement, OfficeIMO.Drawing.OfficeImageFormat.Png);
+            picture.UpdateImage(replacement, OfficeIMO.OfficeImageFormat.Png);
 
             PptWritePreflightReport preflight = presentation.AnalyzeLegacyPptWrite();
             Assert.False(preflight.CanWrite);

@@ -56,7 +56,7 @@ namespace OfficeIMO.Excel.Pdf {
                 string.IsNullOrWhiteSpace(Feature) ? "excel-pdf-warning" : Feature,
                 SheetName,
                 Message,
-                severity: OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning, lossKind: LossKind, details: details);
+                severity: OfficeDiagnosticSeverity.Warning, lossKind: LossKind, details: details);
         }
     }
 }

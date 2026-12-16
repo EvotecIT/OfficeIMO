@@ -23,12 +23,12 @@ public sealed class PublisherTableEditingTests {
         string oldSvg = OfficeDrawingSvgExporter.ToSvg(oldPage.CreateDrawing());
         var sourceReport = document.SourceReadReport;
         string[] neighbors = original.Cells.Skip(1).Select(cell => cell.Text).ToArray();
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("•", 9, OfficeColor.Black, fontFamily: "Arial"), 0);
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("•", OfficeLength.Points(9), OfficeColor.Black, fontFamily: "Arial"), 0);
         var tabs = new OfficeTextTabStops(new[] { new OfficeTextTabStop(30) });
         var first = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("A longer replacement", 9, OfficeColor.FromRgb(120, 20, 30), bold: true, fontFamily: "Arial")
+            new OfficeRichTextRun("A longer replacement", OfficeLength.Points(9), OfficeColor.FromRgb(120, 20, 30), bold: true, fontFamily: "Arial")
         }, label).WithTabStops(tabs);
-        var second = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Next\tvalue", 9, OfficeColor.Black, italic: true, fontFamily: "Arial") }).WithTabStops(tabs);
+        var second = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Next\tvalue", OfficeLength.Points(9), OfficeColor.Black, italic: true, fontFamily: "Arial") }).WithTabStops(tabs);
         var input = new List<OfficeRichTextParagraph> { first, second };
         document.ReplaceTableCellParagraphs(original.Id, 0, 0, input);
         input.Clear();
@@ -336,7 +336,7 @@ public sealed class PublisherTableEditingTests {
     private static PublisherTable Table(PublisherDocument document, uint id) => document.Pages.Concat(document.MasterPages)
         .SelectMany(page => page.Tables).Single(table => table.Id == id);
     private static OfficeRichTextParagraph[] Paragraphs(params string[] values) => values.Select(value =>
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, 9, OfficeColor.Black, fontFamily: "Arial") })).ToArray();
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, OfficeLength.Points(9), OfficeColor.Black, fontFamily: "Arial") })).ToArray();
     private static OfficeDrawingRichText[] WrappedRegions(PublisherDocument document) => PublisherNativeTests.Elements(document.Pages[1].CreateDrawing())
         .OfType<OfficeDrawingRichText>().Where(region => region.SourceElementIds?.Contains("publisher-object-902") == true).ToArray();
     private static string VisibleSvgText(string svg) => NormalizeWhitespace(string.Join(" ", XDocument.Parse(svg)

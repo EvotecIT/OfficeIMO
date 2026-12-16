@@ -39,10 +39,10 @@ public sealed partial class EpubPublication {
                 totalTicks += declared.Value.Ticks;
             } catch (Exception error) when (IsPreflightFailure(error)) {
                 allDurationsKnown = false;
-                Add(findings, "EPUB_PREFLIGHT_OVERLAY_DURATION", EpubDiagnosticSeverity.Error, error.Message, path);
+                Add(findings, "EPUB_PREFLIGHT_OVERLAY_DURATION", OfficeDiagnosticSeverity.Error, error.Message, path);
             }
             if (overlayPathCounts[path] > 1) {
-                Add(findings, "EPUB_PREFLIGHT_OVERLAY_ALIAS_AMBIGUOUS", EpubDiagnosticSeverity.Error,
+                Add(findings, "EPUB_PREFLIGHT_OVERLAY_ALIAS_AMBIGUOUS", OfficeDiagnosticSeverity.Error,
                     "Multiple media-overlay manifest IDs refer to one SMIL resource; use one declared overlay identity.", path);
                 continue;
             }
@@ -80,15 +80,15 @@ public sealed partial class EpubPublication {
                 }
                 if (!completeClipDurations) {
                     incomplete = true;
-                    Add(findings, "EPUB_PREFLIGHT_OVERLAY_DURATION_UNCHECKED", EpubDiagnosticSeverity.Warning,
+                    Add(findings, "EPUB_PREFLIGHT_OVERLAY_DURATION_UNCHECKED", OfficeDiagnosticSeverity.Warning,
                         "At least one audio clip omits clipEnd. Its duration requires audio decoding; clip totals were not verified.", path);
                 } else if (declared.HasValue && Math.Abs(clipTicks - declared.Value.Ticks) > TimeSpan.TicksPerSecond)
                     throw new InvalidDataException("Media-overlay duration differs from its explicit audio clip sum by more than one second.");
             } catch (NotSupportedException error) {
                 incomplete = true;
-                Add(findings, "EPUB_PREFLIGHT_OVERLAY_UNCHECKED", EpubDiagnosticSeverity.Warning, error.Message, path);
+                Add(findings, "EPUB_PREFLIGHT_OVERLAY_UNCHECKED", OfficeDiagnosticSeverity.Warning, error.Message, path);
             } catch (Exception error) when (IsPreflightFailure(error)) {
-                Add(findings, "EPUB_PREFLIGHT_OVERLAY_INVALID", EpubDiagnosticSeverity.Error, error.Message, path);
+                Add(findings, "EPUB_PREFLIGHT_OVERLAY_INVALID", OfficeDiagnosticSeverity.Error, error.Message, path);
             }
         }
         try {
@@ -98,9 +98,9 @@ public sealed partial class EpubPublication {
             if (allDurationsKnown && Math.Abs(totalTicks - declaredTotal.Ticks) > TimeSpan.TicksPerSecond)
                 throw new InvalidDataException("Total media duration differs from the overlay duration sum by more than one second.");
         } catch (Exception error) when (IsPreflightFailure(error)) {
-            Add(findings, "EPUB_PREFLIGHT_OVERLAY_TOTAL_DURATION", EpubDiagnosticSeverity.Error, error.Message, PackagePath);
+            Add(findings, "EPUB_PREFLIGHT_OVERLAY_TOTAL_DURATION", OfficeDiagnosticSeverity.Error, error.Message, PackagePath);
         }
-        EpubPreflightStatus status = findings.Any(item => item.Severity == EpubDiagnosticSeverity.Error) ? EpubPreflightStatus.Failed :
+        EpubPreflightStatus status = findings.Any(item => item.Severity == OfficeDiagnosticSeverity.Error) ? EpubPreflightStatus.Failed :
             incomplete ? EpubPreflightStatus.NotChecked : EpubPreflightStatus.Passed;
         return new EpubPreflightCheck("media-overlays", status, findings);
     }

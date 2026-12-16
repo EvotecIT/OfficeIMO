@@ -80,8 +80,8 @@ public class PdfOfficeDocumentScalingBenchmarks {
     private static byte[] CreateDocx(int pages, byte[] image) {
         using WordDocument document = WordDocument.Create();
         _ = document.PageSetup.Header;
-        document.PageSetup.GetHeader(WordHeaderFooterType.Default)!.AddParagraph("Office scaling benchmark header");
-        document.PageSetup.GetFooter(WordHeaderFooterType.Default)!.AddParagraph("Office scaling benchmark footer");
+        document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark header");
+        document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark footer");
         for (int page = 1; page <= pages; page++) {
             document.AddParagraph(CreateMarker(page) + " section heading").Style(WordParagraphStyles.Heading1);
             WordParagraph body = document.AddParagraph("Body text with ");
@@ -115,8 +115,8 @@ public class PdfOfficeDocumentScalingBenchmarks {
             }
 
             if (page % 10 == 5) {
-                WordChart chart = document.AddChart(OfficeChartType.Bar,
-                    new OfficeChartData(new List<string> { "Q1", "Q2", "Q3", "Q4" }, new[] { new OfficeSeries("Values", new double[] { 1 + page % 7, 5, 9, 3 }, null, OfficeColor.Blue) }),
+                WordChart chart = document.AddChart(OfficeChartType.BarClustered,
+                    new OfficeChartData(new List<string> { "Q1", "Q2", "Q3", "Q4" }, new[] { new OfficeSeries("Values", new double[] { 1 + page % 7, 5, 9, 3 }) { Color = OfficeColor.Blue } }),
                     new OfficeChartOptions { Title = "Quarterly values", Width = global::OfficeIMO.OfficeLength.Pixels(400), Height = global::OfficeIMO.OfficeLength.Pixels(220) });
             }
 

@@ -10,7 +10,7 @@ public sealed partial class PdfCreateOptions {
 
     internal OfficeDrawingText ResolveDrawingFont(OfficeDrawingText text) {
         if (_drawingProfileFonts == null || !_drawingProfileFonts.TryResolveFaceForText(
-            text.Text, text.Font.FamilyName, text.Font.Face, out OfficeFontFace? face)
+            text.Text, text.Font.FamilyName, out OfficeFontFace? face, text.Font.Face)
             || face == null || _renderingProfileOwnedNamedFamilyNames?.Contains(face.ResourceFamilyName) != true) return text;
         // The unique resource family carries the chosen program through PDF's legacy style slots.
         OfficeFontStyle decorations = text.Font.Style & ~(OfficeFontStyle.Bold | OfficeFontStyle.Italic);

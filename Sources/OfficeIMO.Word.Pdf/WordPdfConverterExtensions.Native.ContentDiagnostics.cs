@@ -79,7 +79,7 @@ namespace OfficeIMO.Word.Pdf {
                     Count(unknownGraphics) + " graphic object(s) of a kind the PDF export does not read are not drawn.");
             }
             if (extendedCharts > 0) {
-                AddNativeExportWarning(options, "native-body-chart-unsupported", "charts",
+                AddNativeExportWarning(options, OfficeDiagnosticCodes.UnsupportedChart, "charts",
                     Count(extendedCharts) + " chart(s) of the newer chart types (such as waterfall, treemap or histogram) have no fallback picture and are not drawn.");
             }
             if (ruby > 0) {

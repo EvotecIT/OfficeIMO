@@ -24,7 +24,7 @@ internal static partial class PdfReaderAdapter {
 
             for (int warningIndex = 0; warningIndex < chunk.Warnings.Count; warningIndex++) {
                 diagnostics.Add(new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Code = "reader-warning",
                     Message = chunk.Warnings[warningIndex],
                     Location = chunk.Location
@@ -41,7 +41,7 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static OfficeDocumentDiagnostic BuildOcrDiagnostic(string message, ReaderLocation location) => new() {
-        Severity = OfficeDocumentDiagnosticSeverity.Warning,
+        Severity = OfficeDiagnosticSeverity.Warning,
         Category = OfficeDocumentDiagnosticCategory.Ocr,
         Code = "ocr-needed",
         Message = message,
@@ -56,7 +56,7 @@ internal static partial class PdfReaderAdapter {
         for (int i = 0; i < preflight.ReadBlockers.Count; i++) {
             AddDistinctDiagnostic(
                 diagnostics,
-                OfficeDocumentDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "pdf-read-blocker",
                 preflight.ReadBlockers[i].Message);
         }
@@ -64,13 +64,13 @@ internal static partial class PdfReaderAdapter {
         for (int i = 0; i < preflight.RewriteBlockers.Count; i++) {
             AddDistinctDiagnostic(
                 diagnostics,
-                OfficeDocumentDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "pdf-rewrite-blocker",
                 preflight.RewriteBlockers[i].Message);
         }
     }
 
-    private static void AddDistinctDiagnostic(List<OfficeDocumentDiagnostic> diagnostics, OfficeDocumentDiagnosticSeverity severity, string code, string message) {
+    private static void AddDistinctDiagnostic(List<OfficeDocumentDiagnostic> diagnostics, OfficeDiagnosticSeverity severity, string code, string message) {
         if (string.IsNullOrWhiteSpace(message)) {
             return;
         }

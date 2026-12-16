@@ -134,14 +134,14 @@ public sealed partial class LatexDocument {
         }, (document, elapsed) => CreateReadReport(document, document.FilePath!, elapsed), static _ => { });
 
     /// <summary>True when the parser reported an error diagnostic and recovered.</summary>
-    public bool HasErrors => _diagnostics.Any(static diagnostic => diagnostic.Severity == LatexDiagnosticSeverity.Error);
+    public bool HasErrors => _diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     private static OfficeConversionReport CreateReadReport(LatexDocument document, string source, TimeSpan elapsed) =>
         new OfficeConversionReport(source, "LaTeX", itemsWritten: document.Paragraphs.Count + document.Headings.Count, elapsed: elapsed,
             diagnostics: document.Diagnostics.Select(static diagnostic => new OfficeDiagnostic(diagnostic.Code,
                 diagnostic.Severity switch {
-                    LatexDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                    LatexDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                     _ => OfficeDiagnosticSeverity.Information
                 }, diagnostic.Message, format: "LaTeX")));
 

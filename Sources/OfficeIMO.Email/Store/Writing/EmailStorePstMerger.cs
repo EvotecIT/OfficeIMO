@@ -88,7 +88,7 @@ internal sealed class EmailStorePstMerger {
         if (_sourceReports.Any(source => source.WasTruncated)) {
             AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_PST_MERGE_ITEM_LIMIT",
                 "The merge reached MaxItems before it could verify enumeration of every source.",
-                EmailStoreDiagnosticSeverity.Warning, location: null, operation: "PST merge",
+                OfficeDiagnosticSeverity.Warning, location: null, operation: "PST merge",
                 byteOffset: null, limitName: nameof(_options.MaxItems), actualValue: null,
                 maximumValue: _options.MaxItems, disposition: EmailDiagnosticDisposition.Stopped,
                 dataLossRisk: EmailDataLossRisk.Possible,
@@ -158,7 +158,7 @@ internal sealed class EmailStorePstMerger {
                     AddDiagnostic(new EmailStoreDiagnostic(
                         "EMAIL_STORE_MERGE_FOLDER_UNMAPPED",
                         "An item was skipped because its source folder was excluded or could not be mapped.",
-                        EmailStoreDiagnosticSeverity.Warning));
+                        OfficeDiagnosticSeverity.Warning));
                     continue;
                 }
                 PreparedItem prepared;
@@ -170,7 +170,7 @@ internal sealed class EmailStorePstMerger {
                     AddDiagnostic(new EmailStoreDiagnostic(
                         "EMAIL_STORE_MERGE_ITEM_SKIPPED",
                         string.Concat("A source item could not be merged: ", exception.Message),
-                        EmailStoreDiagnosticSeverity.Error));
+                        OfficeDiagnosticSeverity.Error));
                     if (!_options.ContinueOnItemError) throw;
                     ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
                     continue;
@@ -198,7 +198,7 @@ internal sealed class EmailStorePstMerger {
                     AddDiagnostic(new EmailStoreDiagnostic(
                         "EMAIL_STORE_MERGE_ORPHAN_RECOVERED",
                         "An item absent from its source contents table was recovered and merged.",
-                        EmailStoreDiagnosticSeverity.Information));
+                        OfficeDiagnosticSeverity.Information));
                 }
                 ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
             }
@@ -208,7 +208,7 @@ internal sealed class EmailStorePstMerger {
             AddDiagnostic(new EmailStoreDiagnostic(
                 "EMAIL_STORE_MERGE_SOURCE_SKIPPED",
                 string.Concat("A source could not be merged: ", exception.Message),
-                EmailStoreDiagnosticSeverity.Error));
+                OfficeDiagnosticSeverity.Error));
             if (!_options.ContinueOnSourceError) throw;
         } finally {
             _sourceReports.Add(new EmailStoreMergeSourceReport(source.Path, format, folderCount,
@@ -296,7 +296,7 @@ internal sealed class EmailStorePstMerger {
                     AddDiagnostic(new EmailStoreDiagnostic(
                         "EMAIL_STORE_MERGE_SEARCH_FOLDER_STATIC",
                         "A source search folder was merged as a static folder.",
-                        EmailStoreDiagnosticSeverity.Warning));
+                        OfficeDiagnosticSeverity.Warning));
                 }
                 pending.RemoveAt(index);
                 madeProgress = true;
@@ -309,7 +309,7 @@ internal sealed class EmailStorePstMerger {
             AddDiagnostic(new EmailStoreDiagnostic(
                 "EMAIL_STORE_MERGE_FOLDER_PARENT_RECOVERED",
                 "A folder with an unavailable or cyclic parent was attached to its source root.",
-                EmailStoreDiagnosticSeverity.Warning));
+                OfficeDiagnosticSeverity.Warning));
         }
         return map;
     }
@@ -349,7 +349,7 @@ internal sealed class EmailStorePstMerger {
             } else {
                 AddDiagnostic(new EmailStoreDiagnostic("EMAIL_STORE_PST_MERGE_FOLDER_ROLE_UNREPRESENTED",
                     "The merge did not preserve the source-native " + candidate.Key + " default-folder role.",
-                    EmailStoreDiagnosticSeverity.Warning));
+                    OfficeDiagnosticSeverity.Warning));
             }
         }
         return roles;
@@ -366,7 +366,7 @@ internal sealed class EmailStorePstMerger {
                 AddDiagnostic(new EmailStoreDiagnostic(
                     "EMAIL_STORE_MERGE_FOLDER_CLASS_CONFLICT",
                     "Equivalent folder paths declared different container classes; the first declaration was retained.",
-                    EmailStoreDiagnosticSeverity.Warning));
+                    OfficeDiagnosticSeverity.Warning));
             }
             return existing.Id;
         }

@@ -79,7 +79,7 @@ public static partial class OfficeMathRenderer {
                 double textWidth = Math.Max(0.01D, command.Width);
                 drawing.AddPositionedText(command.Text!, x + command.X, y + command.Y, textWidth,
                     Math.Max(0.01D, command.Height), options.Font.WithSize(command.FontSize), options.Color,
-                    OfficeTextAlignment.Center, command.Height, Math.Max(0.01D, command.Advance),
+                    OfficeAlignment.Center, command.Height, Math.Max(0.01D, command.Advance),
                     OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal,
                     0, 1D, command.Baseline - command.FontSize);
                 ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Scale;
@@ -96,7 +96,7 @@ public static partial class OfficeMathRenderer {
                 // assembly pieces paint it. It preserves editable/extraction text without a second glyph.
                 drawing.AddPositionedText(command.Text!, x + command.X, y + command.Y,
                     command.Width, command.Height, options.Font.WithSize(command.FontSize), OfficeColor.Transparent,
-                    OfficeTextAlignment.Left, command.Height, command.Width);
+                    OfficeAlignment.Left, command.Height, command.Width);
                 ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Scale;
             } else if (command.Kind == LayoutCommandKind.Line) {
                 OfficeShape line = OfficeShape.Line(x + command.X, y + command.Y, x + command.X2, y + command.Y2);
@@ -135,8 +135,8 @@ public static partial class OfficeMathRenderer {
             _cancellationToken = cancellationToken;
             _measurer = OfficeTextMeasurer.Create(options.Font);
             _measureScopedText = measureScopedText ?? OfficeRasterCanvas.CreateScopedPositionedTextMeasurement(options.Fonts, cancellationToken, options.Scale);
-            if (options.PreferFontMathMetrics && options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName,
-                    options.Font.Face, AuthoredFontSize(1D), out OfficeFontFace? face))
+            if (options.PreferFontMathMetrics && options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName, out OfficeFontFace? face,
+                    options.Font.Face, AuthoredFontSize(1D)))
                 _mathConstants = (face!.Program as IOfficeMathFontProgram)?.MathConstants;
         }
 
@@ -272,8 +272,8 @@ public static partial class OfficeMathRenderer {
             text is "(" or ")" or "[" or "]" or "{" or "}" or "|" or "‖" or "⟨" or "⟩";
 
         private double MathAxis(double scale) => _mathConstants != null ? MathValue(OfficeMathConstant.AxisHeight, scale) :
-            _options.Fonts.TryResolveFaceForText("x", _options.Font.FamilyName, _options.Font.Face,
-                FontSize(scale), out _)
+            _options.Fonts.TryResolveFaceForText("x", _options.Font.FamilyName, out _, _options.Font.Face,
+                FontSize(scale))
                 ? Text("x", scale).Baseline / 2D : FontSize(scale) * 0.25D;
 
         private LayoutBox Fraction(OfficeMathExpression expression, double scale) {

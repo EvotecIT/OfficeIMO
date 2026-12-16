@@ -49,9 +49,9 @@ internal static partial class PdfOcr {
             throw new ArgumentException("The preview page does not belong to the selected OCR pages.", nameof(pageNumber));
         var rendered = RenderOcrPage(document, pageNumber, new PdfImageExportOptions {
             Scale = options.Dpi / 96D,
-            Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
+            Format = global::OfficeIMO.OfficeImageExportFormat.Png,
             ImageCodec = options.ImageCodec,
-            MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
+            MaxRasterPixels = options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.OfficeRasterOverflowBehavior.Throw,
             MaxOutputBytesPerPage = options.MaxRenderedBytesPerPage,
             MaxDiagnosticsPerPage = options.MaxDiagnosticsPerPage,
             MaxDiagnosticCharactersPerPage = options.MaxDiagnosticCharactersPerPage

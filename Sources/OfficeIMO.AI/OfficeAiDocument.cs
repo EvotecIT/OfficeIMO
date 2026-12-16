@@ -25,14 +25,14 @@ public sealed class OfficeAiDocument {
     private OfficeAiDocument(string hash, int sourceByteLength, OfficeAiEvidence[] evidence, int[] pages, OfficeAiImage[] images,
         string pageProvenance, bool hasSourceDiagnostics) {
         SourceHash = hash;
-        SourceByteLength = sourceByteLength;
+        SourceLength = sourceByteLength;
         Evidence = Array.AsReadOnly(evidence);
         Pages = Array.AsReadOnly(pages);
         Images = Array.AsReadOnly(images);
         PageProvenance = pageProvenance;
         HasSourceDiagnostics = hasSourceDiagnostics;
         SnapshotHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new OfficeAiSnapshotPayload(hash, evidence, pages, pageProvenance, hasSourceDiagnostics,
-            images.Select(image => new OfficeAiSnapshotImage(image.Id, image.Page, image.MediaType, image.Width, image.Height, image.ContentHash))),
+            images.Select(image => new OfficeAiSnapshotImage(image.Id, image.Page, image.ContentType, image.Width, image.Height, image.ContentHash))),
             OfficeAiJsonContext.Default.OfficeAiSnapshotPayload))).ToLowerInvariant();
     }
 
@@ -41,7 +41,7 @@ public sealed class OfficeAiDocument {
     /// <summary>SHA-256 binding source bytes to this exact evidence projection, page metadata, image payload identities and coverage state.</summary>
     public string SnapshotHash { get; }
     /// <summary>Number of original bytes captured for this snapshot.</summary>
-    public int SourceByteLength { get; }
+    public long SourceLength { get; }
     /// <summary>Immutable text observations in source order.</summary>
     public IReadOnlyList<OfficeAiEvidence> Evidence { get; }
     /// <summary>All known one-based pages, including pages without text.</summary>
@@ -86,7 +86,7 @@ public sealed class OfficeAiDocument {
         limits ??= new(); limits.Validate();
         if (sourceBytes.Length is 0 || sourceBytes.Length > limits.MaxInputBytes)
             throw new ArgumentOutOfRangeException(nameof(sourceBytes), "Source exceeds the snapshot byte limit or is empty.");
-        if (document.Diagnostics.Any(item => item.Severity == OfficeDocumentDiagnosticSeverity.Error))
+        if (document.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException("The source reader reported an error; resolve it before model processing.");
         var evidence = new List<OfficeAiEvidence>();
         var pages = new SortedSet<int>();
@@ -186,7 +186,7 @@ public sealed class OfficeAiDocument {
             ArgumentNullException.ThrowIfNull(image);
             if (imageList.Count >= limits.MaxDocumentImages || !imageIds.Add(image.Id)
                 || evidence.Any(item => item.Id == image.Id)) throw new ArgumentException("Image identities or page bounds are invalid.", nameof(images));
-            totalImageBytes += image.ByteLength;
+            totalImageBytes += image.Length;
             if (totalImageBytes > limits.MaxInputBytes) throw new InvalidDataException("Aggregate image evidence exceeds the snapshot byte limit.");
             imageList.Add(image); AddPage(image.Page);
         }
@@ -201,7 +201,7 @@ public sealed class OfficeAiDocument {
         while (pending.Count > 0) {
             OfficeDocumentReadResult current = pending.Pop();
             if (!visited.Add(current)) continue;
-            if (current.Diagnostics.Any(diagnostic => diagnostic.Severity != OfficeDocumentDiagnosticSeverity.Information
+            if (current.Diagnostics.Any(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information
                     || diagnostic.Category is not (OfficeDocumentDiagnosticCategory.Detection or OfficeDocumentDiagnosticCategory.Adapter))
                 || current.Chunks.Any(chunk => chunk.Warnings?.Count > 0)
                 || current.OcrCandidates.Count > 0 || current.Pages.Any(page => page.OcrCandidates.Count > 0)

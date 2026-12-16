@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
 
             document.AddParagraph("Section");
             _ = document.PageSetup.Header;
-            var footer = document.Sections[0].PageSetup.GetFooter(WordHeaderFooterType.Default)
+            var footer = document.Sections[0].PageSetup.GetFooter(OfficeHeaderFooterKind.Default)
                 ?? throw new InvalidOperationException("Default footer was not initialized.");
             footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
 

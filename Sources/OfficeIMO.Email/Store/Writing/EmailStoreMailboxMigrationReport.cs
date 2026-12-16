@@ -20,7 +20,7 @@ public sealed class EmailStoreMailboxMigrationPlan {
     /// <summary>Number of ordinary source folders to preserve, including empty folders.</summary>
     public int FolderCount { get; }
     /// <summary>Whether the source and destination passed the read-only planning checks.</summary>
-    public bool CanMigrate => Diagnostics.All(static diagnostic => diagnostic.Severity != EmailStoreDiagnosticSeverity.Error);
+    public bool CanMigrate => Diagnostics.All(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Error);
     /// <summary>Source catalog and destination diagnostics. Planning does not read or preflight message payloads.</summary>
     public IReadOnlyList<EmailStoreDiagnostic> Diagnostics { get; }
 }
@@ -52,7 +52,7 @@ public sealed class EmailStoreMailboxMigrationVerification {
     }
 
     /// <summary>Whether all manifest folders, message frames, portable fields, and attachment evidence matched.</summary>
-    public bool IsSuccessful => Diagnostics.All(static diagnostic => diagnostic.Severity != EmailStoreDiagnosticSeverity.Error);
+    public bool IsSuccessful => Diagnostics.All(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Error);
     /// <summary>Number of reopened mailbox files, including empty ones.</summary>
     public int FolderCount { get; }
     /// <summary>Number of reopened messages verified.</summary>

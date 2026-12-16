@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<int, ExcelRowInfo> rowDefinitions,
             bool defaultRowsHidden,
             IReadOnlyList<ExcelColumnInfo> columnDefinitions,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             int hiddenRows = 0;
             for (int row = firstRow; row <= lastRow; row++) {
                 if (IsHiddenRow(row, rowDefinitions, defaultRowsHidden)) {
@@ -229,7 +229,7 @@ namespace OfficeIMO.Excel {
             string source = sheet.Name + "!" + range;
             if (hiddenRows > 0) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.HiddenRowsOmitted,
                     hiddenRows.ToString(CultureInfo.InvariantCulture) + " hidden row(s) were omitted from the Excel image export.",
                     source));
@@ -237,7 +237,7 @@ namespace OfficeIMO.Excel {
 
             if (hiddenColumns > 0) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.HiddenColumnsOmitted,
                     hiddenColumns.ToString(CultureInfo.InvariantCulture) + " hidden column(s) were omitted from the Excel image export.",
                     source));

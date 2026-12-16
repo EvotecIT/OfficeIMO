@@ -219,7 +219,7 @@ internal static partial class OneNoteReaderAdapter {
             string heading = scope.ParentHierarchy + " > " + sectionName;
             string id = "onenote-section-" + (++emptySectionIndex).ToString("D4", CultureInfo.InvariantCulture);
             string[] warnings = notebook.Diagnostics.Concat(scope.Section.Diagnostics)
-                .Where(static diagnostic => diagnostic.Severity != OneNoteDiagnosticSeverity.Information)
+                .Where(static diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                 .Select(static diagnostic => OneNoteTextProjection.Normalize(diagnostic.Code + ": " + diagnostic.Message))
                 .Distinct(StringComparer.Ordinal)
                 .ToArray();

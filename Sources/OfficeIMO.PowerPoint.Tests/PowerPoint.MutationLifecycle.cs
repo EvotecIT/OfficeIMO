@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = source.AddSlide();
             using var png = new MemoryStream(Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=="));
-            slide.AddImage(png, OfficeIMO.Drawing.OfficeImageFormat.Png);
+            slide.AddImage(png, OfficeIMO.OfficeImageFormat.Png);
             using var bytes = new MemoryStream(source.ToBytes());
             using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(bytes, leaveOpen: true);
             string picturePart = package.PartNames.Single(name => name.StartsWith("/ppt/media/image", StringComparison.Ordinal));

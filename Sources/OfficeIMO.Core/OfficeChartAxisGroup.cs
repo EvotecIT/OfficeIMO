@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>Value-axis group used by combo chart series.</summary>
 public enum OfficeChartAxisGroup {

@@ -21,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderResult retained = HtmlRenderEngine.Execute(HtmlConversionDocument.Parse(html),
             HtmlRenderRequest.Create(HtmlRenderIntentProfile.PrintPaged, encoder, options))
             .WithAdditionalDiagnostics(new[] {
-                new HtmlDiagnostic("source", "source-info", "Source was inspected.", HtmlDiagnosticSeverity.Info, source)
+                new HtmlDiagnostic("source", "source-info", "Source was inspected.", OfficeDiagnosticSeverity.Information, source)
             });
         OfficeImageExportResult image = Assert.Single(retained.ToImages());
         HtmlRenderArchiveResult archive = retained.ExportArchive();

@@ -687,7 +687,7 @@ namespace OfficeIMO.Excel {
                 "Legacy binary XLS content was projected into the normal OfficeIMO Excel model. Saving writes Open XML .xlsx content; native .xls writing is not supported.");
 
             XlsImportDiagnostic[] warnings = _legacyXlsImportDiagnostics
-                .Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Warning)
+                .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning)
                 .ToArray();
             Add(features, "Compatibility", "Legacy XLS import diagnostics", OfficeFeatureSupportLevel.Preserved, warnings.Length, null,
                 "Legacy XLS import warnings should be reviewed before relying on full fidelity.",

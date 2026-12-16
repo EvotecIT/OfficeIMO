@@ -1089,8 +1089,8 @@ public class PdfXGroundworkTests {
             .ToBytes();
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
 
-        Assert.Equal(created, info.Metadata.CreationDate);
-        Assert.Equal(modified, info.Metadata.ModificationDate);
+        Assert.Equal(created, info.Metadata.Created);
+        Assert.Equal(modified, info.Metadata.Modified);
         Assert.Equal("PDF/X-4", info.Metadata.PdfXVersion);
         Assert.Equal(PdfTrappingStatus.False, info.Metadata.TrappingStatus);
         Assert.Equal(created, info.XmpMetadata!.CreationDate);
@@ -1139,7 +1139,7 @@ public class PdfXGroundworkTests {
 
         Assert.True(info.XmpMetadata!.IsWellFormedXml);
         Assert.Equal("uuid:6ad44c01-cdb5-4a3e-a310-2346af838ba5", info.XmpMetadata.DocumentId);
-        Assert.Equal(metadata.CreationDate, info.Metadata.CreationDate);
+        Assert.Equal(metadata.CreationDate, info.Metadata.Created);
     }
 
     [Fact]
@@ -1169,12 +1169,12 @@ public class PdfXGroundworkTests {
 
         foreach (byte[] updated in updatedArtifacts) {
             PdfDocumentInfo info = PdfInspector.Inspect(updated);
-            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.Zero), info.Metadata.CreationDate);
-            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 5, 0, TimeSpan.Zero), info.Metadata.ModificationDate);
+            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 0, 0, TimeSpan.Zero), info.Metadata.Created);
+            Assert.Equal(new DateTimeOffset(2026, 8, 24, 13, 5, 0, TimeSpan.Zero), info.Metadata.Modified);
             Assert.Equal("PDF/X-4", info.Metadata.PdfXVersion);
             Assert.Equal(PdfTrappingStatus.False, info.Metadata.TrappingStatus);
-            Assert.Equal(info.Metadata.CreationDate, info.XmpMetadata!.CreationDate);
-            Assert.Equal(info.Metadata.ModificationDate, info.XmpMetadata.ModificationDate);
+            Assert.Equal(info.Metadata.Created, info.XmpMetadata!.CreationDate);
+            Assert.Equal(info.Metadata.Modified, info.XmpMetadata.ModificationDate);
             Assert.Equal(PdfTrappingStatus.False, info.XmpMetadata.TrappingStatus);
             Assert.Equal("uuid:f16a3ee3-645f-4114-b478-210d114f5265", info.XmpMetadata.DocumentId);
         }

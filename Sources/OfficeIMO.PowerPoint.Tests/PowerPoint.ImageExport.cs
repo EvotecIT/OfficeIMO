@@ -802,23 +802,23 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertNoUnexpectedDiagnostics(
-            IEnumerable<OfficeImageExportDiagnostic> diagnostics,
+            IEnumerable<OfficeDiagnostic> diagnostics,
             params string[] expectedApproximationCodes) {
             // These tests qualify slide content and geometry, not host font cost or optional GSUB features.
             // Keep omissions, failures, and other approximations visible.
-            OfficeImageExportDiagnostic[] unexpected = diagnostics.Where(diagnostic => {
+            OfficeDiagnostic[] unexpected = diagnostics.Where(diagnostic => {
                 if ((diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted || diagnostic.Code == "font-family-substitution")
-                    && diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
+                    && diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                     && diagnostic.LossKind == OfficeConversionLossKind.Approximation) return false;
                 if (diagnostic.Code == "font-embedding-cost"
-                    && diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Info
+                    && diagnostic.Severity == OfficeDiagnosticSeverity.Information
                     && diagnostic.LossKind == OfficeConversionLossKind.None) return false;
                 if (diagnostic.Code == "unsupported-font-ligature-substitution"
-                    && diagnostic.Source == "OfficeIMO.PowerPoint.Pdf"
-                    && diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
+                    && diagnostic.Location == "OfficeIMO.PowerPoint.Pdf"
+                    && diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                     && diagnostic.LossKind == OfficeConversionLossKind.Approximation) return false;
                 return !(expectedApproximationCodes.Contains(diagnostic.Code)
-                    && diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
+                    && diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                     && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
             }).ToArray();
             Assert.Empty(unexpected);

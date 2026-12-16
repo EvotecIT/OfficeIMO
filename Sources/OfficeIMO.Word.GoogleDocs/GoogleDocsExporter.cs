@@ -53,7 +53,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 GoogleWorkspaceDiagnosticsDispatcher.Add(
                     batch.Report,
                     session.Options,
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "DrivePlacement",
                     "Drive placement requires a concrete FolderId. Supplying DriveId without FolderId is still treated as diagnostic-only.");
             }
@@ -152,7 +152,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         cancellationToken).ConfigureAwait(false);
 
                     batch.Report.Add(
-                        TranslationSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "ExistingDocument",
                         "Existing Google Docs replacement currently clears the body content before replaying the OfficeIMO batch.");
 
@@ -289,7 +289,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             string? expected = options.Replace.ExpectedRevisionId;
             if (options.Replace.ConflictMode != GoogleDocsRevisionConflictMode.OverwriteLatest && string.IsNullOrWhiteSpace(expected)) {
-                batch.Report.Add(TranslationSeverity.Error, "ReplaceConflict", "Replacing a Google document requires the revision observed by a prior read/import.",
+                batch.Report.Add(OfficeDiagnosticSeverity.Error, "ReplaceConflict", "Replacing a Google document requires the revision observed by a prior read/import.",
                     code: "DOCS.REPLACE.EXPECTED_REVISION_REQUIRED", action: TranslationAction.Fail, targetId: document.DocumentId);
                 throw new GoogleWorkspacePreflightException(
                     "Google Docs replacement requires Replace.ExpectedRevisionId unless OverwriteLatest is explicitly selected.",
@@ -299,7 +299,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (options.Replace.ConflictMode == GoogleDocsRevisionConflictMode.RequireRevision
                 && !string.IsNullOrWhiteSpace(expected)
                 && !string.Equals(expected, document.RevisionId, StringComparison.Ordinal)) {
-                batch.Report.Add(TranslationSeverity.Error, "ReplaceConflict", "The Google document revision changed after it was read.",
+                batch.Report.Add(OfficeDiagnosticSeverity.Error, "ReplaceConflict", "The Google document revision changed after it was read.",
                     code: "DOCS.REPLACE.REVISION_CONFLICT", action: TranslationAction.Fail, targetId: document.DocumentId);
                 throw new GoogleWorkspaceConflictException(
                     $"Google document '{document.DocumentId}' changed after it was read.",
@@ -333,7 +333,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 exception.ResponseStatusCode == System.Net.HttpStatusCode.Forbidden
                 || exception.ResponseStatusCode == System.Net.HttpStatusCode.NotFound) {
                 report.Add(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "ExistingDocument",
                     "The existing Google document is not available through the configured Drive authoring grant. Open or create it through this app, or provide credentials with a Drive scope that covers the target before replacing it.",
                     code: "DOCS.REPLACE.DRIVE_ACCESS_REQUIRED",
@@ -347,7 +347,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             if (metadata.Capabilities != null && !metadata.Capabilities.CanEdit) {
                 report.Add(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "ExistingDocument",
                     "The configured Google identity cannot edit the existing Drive file.",
                     code: "DOCS.REPLACE.DRIVE_EDIT_REQUIRED",

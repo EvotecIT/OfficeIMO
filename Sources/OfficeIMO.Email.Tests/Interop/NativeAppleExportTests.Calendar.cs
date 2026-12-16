@@ -52,7 +52,7 @@ public sealed partial class NativeAppleExportTests {
         using var output = new MemoryStream();
         EmailSaveReport conversion = new EmailDocumentWriter().Write(read.Document, output, EmailFileFormat.OutlookMsg);
         Assert.Contains(conversion.NativeDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_SEMANTIC_PROJECTION_INCOMPLETE" &&
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(0, output.Length);
     }
 

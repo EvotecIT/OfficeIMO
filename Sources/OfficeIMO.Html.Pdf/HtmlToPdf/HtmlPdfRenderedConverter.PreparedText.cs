@@ -39,7 +39,7 @@ internal static partial class HtmlPdfRenderedConverter {
             "OfficeIMO.Html.Pdf", HtmlPdfDiagnosticCodes.FontProgramOutlined,
             visual.Source ?? "html-text",
             "The selected font and retained glyph positions were painted as vector outlines with logical ActualText retained for extraction and accessibility.",
-            PdfCore.PdfConversionWarningSeverity.Information,
+            OfficeDiagnosticSeverity.Information,
             details: new Dictionary<string, string> {
                 ["Family"] = visual.Font.FamilyName ?? string.Empty,
                 ["Program"] = prepared.Program.DisplayName ?? string.Empty,
@@ -59,7 +59,7 @@ internal static partial class HtmlPdfRenderedConverter {
             "OfficeIMO.Html.Pdf", HtmlRenderDiagnosticCodes.ComplexTextShapingUnsupported,
             visual.Source ?? "html-text",
             "Retained glyph positions could not be represented by bounded outlines; PDF text uses an approximation that may differ from the admitted shaping result.",
-            PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Approximation,
+            OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
             details: new Dictionary<string, string> {
                 ["FontFamily"] = visual.Font.FamilyName ?? string.Empty,
                 ["Reason"] = reason,

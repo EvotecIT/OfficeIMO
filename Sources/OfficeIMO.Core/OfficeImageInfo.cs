@@ -1,4 +1,6 @@
-namespace OfficeIMO.Drawing;
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO;
 
 /// <summary>
 /// Bounded image metadata used by Office Open XML packages.
@@ -7,7 +9,9 @@ public sealed class OfficeImageInfo {
     /// <summary>
     /// Creates a new image metadata value.
     /// </summary>
+#pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
     public OfficeImageInfo(OfficeImageFormat format, int width, int height, double dpiX = 96.0, double dpiY = 96.0)
+#pragma warning restore RS0027
         : this(format, width, height, dpiX, dpiY, null) { }
 
     /// <summary>
@@ -63,15 +67,15 @@ public sealed class OfficeImageInfo {
     /// </summary>
     public int? TiffPhotometricInterpretation { get; internal set; }
 
-    /// <summary>Default MIME type for the detected format.</summary>
-    public string MimeType => GetMimeType(Format);
+    /// <summary>Default content type (MIME type) for the detected format.</summary>
+    public string ContentType => GetContentType(Format);
 
     /// <summary>
     /// Returns the default MIME type for a known image format.
     /// </summary>
     /// <param name="format">Image format.</param>
     /// <returns>The default MIME content type, or application/octet-stream for unknown formats.</returns>
-    public static string GetMimeType(OfficeImageFormat format) => format switch {
+    public static string GetContentType(OfficeImageFormat format) => format switch {
         OfficeImageFormat.Png => "image/png",
         OfficeImageFormat.Jpeg => "image/jpeg",
         OfficeImageFormat.Gif => "image/gif",
@@ -117,6 +121,7 @@ public sealed class OfficeImageInfo {
         OfficeImageFormat.JpegXr => ".jxr",
         OfficeImageFormat.PortableMap => ".pnm",
         OfficeImageFormat.Tga => ".tga",
+        OfficeImageFormat.Dib => ".dib",
         _ => ".bin"
     };
 
@@ -125,8 +130,8 @@ public sealed class OfficeImageInfo {
     /// </summary>
     /// <param name="fileName">File name, path, or bare extension.</param>
     /// <returns>The default MIME content type, or application/octet-stream for unknown formats.</returns>
-    public static string GetMimeTypeFromExtension(string? fileName) =>
-        GetMimeType(OfficeImageReader.FromExtension(fileName));
+    public static string GetContentTypeFromExtension(string? fileName) =>
+        GetContentType(OfficeImageReader.FromExtension(fileName));
 
     /// <summary>
     /// Returns whether the image format is safe for inline HTML preview galleries.
@@ -146,7 +151,7 @@ public sealed class OfficeImageInfo {
     /// <param name="contentType">MIME content type, optionally with parameters.</param>
     /// <returns><c>true</c> when the content type maps to an inline-preview-safe image format.</returns>
     public static bool IsBrowserPreviewSafeContentType(string? contentType) =>
-        IsBrowserPreviewSafeFormat(FromMimeType(contentType));
+        IsBrowserPreviewSafeFormat(FromContentType(contentType));
 
     /// <summary>
     /// Returns whether the image file name or extension is safe for inline HTML preview galleries.
@@ -161,8 +166,8 @@ public sealed class OfficeImageInfo {
     /// </summary>
     /// <param name="contentType">MIME content type, optionally with parameters.</param>
     /// <returns>The matching image format, or <see cref="OfficeImageFormat.Unknown" /> when unsupported.</returns>
-    public static OfficeImageFormat FromMimeType(string? contentType) {
-        string normalized = NormalizeMimeType(contentType);
+    public static OfficeImageFormat FromContentType(string? contentType) {
+        string normalized = NormalizeContentType(contentType);
         if (string.IsNullOrEmpty(normalized)) {
             return OfficeImageFormat.Unknown;
         }
@@ -197,16 +202,16 @@ public sealed class OfficeImageInfo {
     /// <param name="normalizedContentType">Canonical image MIME type for known formats, or the normalized image MIME type for unknown image formats.</param>
     /// <returns><see langword="true" /> when the value is an image MIME type.</returns>
     public static bool TryNormalizeImageContentType(string? contentType, out string normalizedContentType) {
-        string normalized = NormalizeMimeType(contentType);
+        string normalized = NormalizeContentType(contentType);
         if (!normalized.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
             normalizedContentType = string.Empty;
             return false;
         }
 
-        OfficeImageFormat format = FromMimeType(normalized);
+        OfficeImageFormat format = FromContentType(normalized);
         normalizedContentType = format == OfficeImageFormat.Unknown
             ? normalized
-            : GetMimeType(format);
+            : GetContentType(format);
         return true;
     }
 
@@ -215,7 +220,7 @@ public sealed class OfficeImageInfo {
     /// </summary>
     /// <param name="contentType">MIME content type, optionally with parameters.</param>
     /// <returns>The normalized MIME content type, or an empty string for missing values.</returns>
-    public static string NormalizeMimeType(string? contentType) {
+    public static string NormalizeContentType(string? contentType) {
         if (string.IsNullOrWhiteSpace(contentType)) {
             return string.Empty;
         }

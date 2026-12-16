@@ -19,8 +19,8 @@ public sealed class ReaderPublisherFrameCreationTests {
         const string heading = "Continued publication";
         string body = string.Concat(Enumerable.Repeat("Continuation text stays complete. ", 60));
         document.ReplaceStoryParagraphs(original.StoryId, new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(heading, 16, OfficeColor.Black, bold: true, fontFamily: "Arial") }),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, 11, OfficeColor.Black, fontFamily: "Arial") })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(heading, OfficeLength.Points(16), OfficeColor.Black, bold: true, fontFamily: "Arial") }),
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(body, OfficeLength.Points(11), OfficeColor.Black, fontFamily: "Arial") })
         });
         document.SetTextFrameBounds(original.Id, OfficeLength.Points(54), OfficeLength.Points(108), OfficeLength.Points(228), OfficeLength.Points(120));
         PublisherTextFrame beforeAppend = Assert.Single(document.Pages[0].TextFrames);
@@ -54,7 +54,7 @@ public sealed class ReaderPublisherFrameCreationTests {
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_LAYOUT_OMITTED");
 
         document.ReplaceStoryParagraphs(original.StoryId, new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Short", 11, OfficeColor.Black, fontFamily: "Arial") })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Short", OfficeLength.Points(11), OfficeColor.Black, fontFamily: "Arial") })
         });
         OfficeDocumentReadResult shorter = document.ReadDocument("authored-continuation.pub");
         Assert.Equal("Short\n", string.Concat(shorter.Blocks.Select(block => block.Text)));

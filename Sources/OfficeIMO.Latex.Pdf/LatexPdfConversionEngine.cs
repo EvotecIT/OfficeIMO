@@ -36,9 +36,9 @@ internal static class LatexPdfConversionEngine {
 
     }
 
-    private static PdfCore.PdfConversionWarningSeverity ToPdfSeverity(LatexDiagnosticSeverity severity) => severity switch {
-        LatexDiagnosticSeverity.Error => PdfCore.PdfConversionWarningSeverity.Error,
-        LatexDiagnosticSeverity.Warning => PdfCore.PdfConversionWarningSeverity.Warning,
-        _ => PdfCore.PdfConversionWarningSeverity.Information
+    private static OfficeDiagnosticSeverity ToPdfSeverity(OfficeDiagnosticSeverity severity) => severity switch {
+        OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+        OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+        _ => OfficeDiagnosticSeverity.Information
     };
 }

@@ -9,7 +9,7 @@ public sealed class DrawingManagedResolvedDirectionTests {
     public void ResolvedRtlLatinSliceReversesWithoutChangingThePublicParagraphContract() {
         byte[] data = ManagedTextShapingTestAssets.CreateControlAdmissionFont(blankSpace: true);
         var paragraphRequest = new OfficeTextShapingRequest("abc", "Resolved", data, false, 1000,
-            OfficeTextDirection.RightToLeft, "en", OfficeTextFeatureSettings.Default.With("kern", 0));
+            OfficeTextDirection.RightToLeft, "en", featureSettings: OfficeTextFeatureSettings.Default.With("kern", 0));
         OfficeTextShapingResult paragraph = Assert.IsType<OfficeTextShapingResult>(
             OfficeManagedTextShapingProvider.Instance.ShapeText(paragraphRequest));
         OfficeTextShapingResult resolved = Assert.IsType<OfficeTextShapingResult>(

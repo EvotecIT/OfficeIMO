@@ -220,7 +220,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (count > 0L) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.BackgroundImageTileLimitExceeded,
                 "Repeated CSS background images exceeded the configured operation-wide tile limit and used one clipped origin tile.",
-                HtmlDiagnosticSeverity.Error, source,
+                OfficeDiagnosticSeverity.Error, source,
                 "tiles=" + count.ToString(CultureInfo.InvariantCulture) + ";limit=" + _options.MaxBackgroundImageTiles.ToString(CultureInfo.InvariantCulture));
         }
         return false;

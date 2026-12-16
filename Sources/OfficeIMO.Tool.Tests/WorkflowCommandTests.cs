@@ -58,7 +58,7 @@ public sealed class WorkflowCommandTests {
         Assert.Equal(before, File.ReadAllBytes(input));
         Assert.Single(PdfReadDocument.Open(File.ReadAllBytes(pdf)).Pages);
         using var reopened = OfficeIMO.Word.WordDocument.Load(output);
-        Assert.Equal(72, OfficeIMO.Drawing.OfficeImageReader.Identify(reopened.Images[0].ToBytes()).Width);
+        Assert.Equal(72, OfficeIMO.OfficeImageReader.Identify(reopened.Images[0].ToBytes()).Width);
     }
 
     [Theory]

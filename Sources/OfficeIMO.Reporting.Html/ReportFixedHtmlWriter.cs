@@ -72,7 +72,7 @@ internal sealed class ReportFixedHtmlWriter {
                             throw new ReportException("REPORT_FIXED_HTML_IMAGE", location,
                                 "The page contains an invalid picture or a picture format without a qualified inline browser representation.");
                         }
-                        imageTypes.Add(image.Bytes, info.MimeType);
+                        imageTypes.Add(image.Bytes, info.ContentType);
                         break;
                     case PlacedReportImage or PlacedReportRule or PlacedReportFilledBox:
                         break;

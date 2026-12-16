@@ -11,7 +11,7 @@ public sealed partial class IWorkBoundaryTests {
         var source = IWorkSourceDocument.Load(Fixture("nim-iwork/simple.key"), IWorkDocumentKind.Keynote);
         var kinds = new[] { OfficeConversionLossKind.None, OfficeConversionLossKind.Approximation,
             OfficeConversionLossKind.Omission, OfficeConversionLossKind.Failure, OfficeConversionLossKind.Unassessed };
-        var diagnostics = kinds.Select(kind => new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        var diagnostics = kinds.Select(kind => new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_FIDELITY_" + kind, "Source fidelity assessment.", lossKind: kind)).ToArray();
         var projection = new IWorkKeynoteProjection(source, Array.Empty<IWorkKeynoteSlide>(), null,
             diagnostics, supportsEditableReconstruction: true);

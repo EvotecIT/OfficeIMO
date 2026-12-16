@@ -37,7 +37,7 @@ public sealed class RtfSourceLossTests {
         Assert.False(report.HasLoss, string.Join(Environment.NewLine, report.Diagnostics.Where(item => item.LossKind != OfficeConversionLossKind.None).Select(item => item.Message)));
         // What was left out is still named.
         foreach (string name in new[] { "latentstyles", "themedata", "datastore", "defchp", "defpap", "pnseclvl", "ftnsep", "af", "lang" })
-            Assert.Contains(report.NativeDiagnostics, item => item.Feature == name && item.Severity == RtfConversionSeverity.Information);
+            Assert.Contains(report.NativeDiagnostics, item => item.Feature == name && item.Severity == OfficeDiagnosticSeverity.Information);
     }
 
     [Theory]

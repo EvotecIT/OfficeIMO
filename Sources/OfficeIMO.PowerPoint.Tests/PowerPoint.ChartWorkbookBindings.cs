@@ -64,7 +64,7 @@ public sealed class PowerPointChartWorkbookBindingsTests {
     [InlineData(2)]
     public void Updates_RejectIncompleteErrorBarCachesAcrossEntryPoints(int path) {
         using var document = PowerPointDocument.Create();
-        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }, new[] { 1d, 2d }) });
+        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } } });
         var chart = document.AddSlide().AddChart(path == 2 ? OfficeChartType.Scatter : OfficeChartType.Line, data);
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             var source = (DocumentFormat.OpenXml.OpenXmlCompositeElement)space.Descendants().First(element => element.LocalName == "ser");
@@ -89,7 +89,7 @@ public sealed class PowerPointChartWorkbookBindingsTests {
     [InlineData(2)]
     public void Updates_RejectExternalWorkbookLinksAcrossEntryPoints(int path) {
         using var document = PowerPointDocument.Create();
-        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }, new[] { 1d, 2d }) });
+        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } } });
         document.AddSlide().AddChart(path == 2 ? OfficeChartType.Scatter : OfficeChartType.Line, data);
         using var fixture = PowerPointPackageFixture.LoadEdited(document, package => {
             var part = package.PresentationPart!.SlideParts.Single().ChartParts.Single();
@@ -116,7 +116,7 @@ public sealed class PowerPointChartWorkbookBindingsTests {
     public void Updates_MaterializeCachedLinkedTitlesAcrossSupportedEntryPoints(int path) {
         using PowerPointDocument document = PowerPointDocument.Create();
         OfficeChartType kind = path == 2 ? OfficeChartType.Scatter : path == 3 ? OfficeChartType.ColumnClustered : OfficeChartType.Line;
-        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }, new[] { 1d, 2d }) });
+        var data = new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } } });
         var chart = document.AddSlide().AddChart(kind, data);
         PowerPointPackageFixture.EditChartSpace(chart, space => {
             if (path == 3) {
@@ -151,7 +151,7 @@ public sealed class PowerPointChartWorkbookBindingsTests {
     [InlineData(true)]
     public void LegacyUpdates_RejectMixedNativeLayersWithoutChangingChart(bool scatter) {
         using PowerPointDocument document = PowerPointDocument.Create();
-        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }, new[] { 1d, 2d }) });
+        var data = new OfficeChartData(new[] { "1", "2" }, new[] { new OfficeSeries("Status", new[] { 1d, 2d }) { XValues = new[] { 1d, 2d } } });
         var slide = document.AddSlide();
         var chart = slide.AddChart(scatter ? OfficeChartType.Scatter : OfficeChartType.Line, data);
         var pie = slide.AddChart(OfficeChartType.Pie, data);

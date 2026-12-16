@@ -21,7 +21,7 @@ internal sealed class OfficeDrawingRasterRenderOptions {
     /// <summary>Optional BCP 47 language hint passed to the text shaper.</summary>
     public string? TextShapingLanguage { get; set; }
     /// <summary>Optional sink for fidelity diagnostics discovered while rasterizing the drawing.</summary>
-    public System.Collections.Generic.ICollection<OfficeImageExportDiagnostic>? DiagnosticSink { get; set; }
+    public System.Collections.Generic.ICollection<OfficeDiagnostic>? DiagnosticSink { get; set; }
     /// <summary>Optional source label attached to rasterization diagnostics.</summary>
     public string? DiagnosticSource { get; set; }
     /// <summary>Maximum pixels allowed for the output and every nested raster surface.</summary>

@@ -1012,7 +1012,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Contains(exception.Diagnostics, diagnostic =>
                     diagnostic.Code == "Process.TooManySteps" &&
-                    diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error);
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error);
                 Assert.Contains("Process.TooManySteps", exception.Message);
                 Assert.Equal(slideCountBefore, presentation.Slides.Count);
             } finally {
@@ -1149,10 +1149,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains(diagnostics, diagnostic =>
                 diagnostic.Code == "CaseStudy.TooManySections" &&
-                diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Error);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(diagnostics, diagnostic =>
                 diagnostic.Code == "CaseStudy.HiddenMetrics" &&
-                diagnostic.Severity == PowerPointDeckPlanDiagnosticSeverity.Warning);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
             Assert.Contains(diagnostics, diagnostic =>
                 diagnostic.Code == "Process.TooManySteps" &&
                 diagnostic.Index == 1);

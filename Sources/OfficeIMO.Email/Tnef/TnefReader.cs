@@ -21,13 +21,13 @@ internal static class TnefReader {
         var document = new EmailDocument { Format = EmailFileFormat.Tnef, OutlookItemKind = OutlookItemKind.Message };
         if (data.Length < 6 || MsgBinary.ReadUInt32(data, 0) != TnefConstants.Signature) {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_SIGNATURE_INVALID",
-                "The TNEF signature is missing or invalid.", EmailDiagnosticSeverity.Error, location));
+                "The TNEF signature is missing or invalid.", OfficeDiagnosticSeverity.Error, location));
             return document;
         }
         ushort key = MsgBinary.ReadUInt16(data, 4);
         if (key == 0) {
             state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_KEY_INVALID",
-                "The TNEF attachment key is zero.", EmailDiagnosticSeverity.Warning, location));
+                "The TNEF attachment key is zero.", OfficeDiagnosticSeverity.Warning, location));
         }
 
         List<ParsedAttribute> attributes = ParseAttributes(data, state, location);
@@ -72,7 +72,7 @@ internal static class TnefReader {
                     document.Attachments.Add(currentAttachment);
                     if (attribute.Tag != TnefConstants.AttachRendData) {
                         state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_ATTACHMENT_BOUNDARY_MISSING",
-                            "An attachment attribute appeared before attAttachRendData.", EmailDiagnosticSeverity.Warning, location));
+                            "An attachment attribute appeared before attAttachRendData.", OfficeDiagnosticSeverity.Warning, location));
                     }
                 }
                 currentAttachment.TnefAttributes.Add(rawAttribute);
@@ -116,7 +116,7 @@ internal static class TnefReader {
                     trailingGarbage
                         ? "Trailing data after the final complete TNEF attribute was ignored."
                         : "A TNEF attribute header is truncated.",
-                    trailingGarbage ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Error, location));
+                    trailingGarbage ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error, location));
                 break;
             }
             byte rawLevel = data[offset++];
@@ -131,7 +131,7 @@ internal static class TnefReader {
                     trailingGarbage
                         ? "Trailing data after the final complete TNEF attribute was ignored."
                         : "A TNEF attribute length exceeds the remaining input.",
-                    trailingGarbage ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Error, location));
+                    trailingGarbage ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error, location));
                 break;
             }
             long attachmentMapiPayloadLength = 0;
@@ -143,7 +143,7 @@ internal static class TnefReader {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_MAPI_PREFLIGHT_INVALID",
                         string.Concat("TNEF MAPI attribute 0x", tag.ToString("X8", CultureInfo.InvariantCulture),
                             " is malformed and was rejected before buffering."),
-                        EmailDiagnosticSeverity.Error, location));
+                        OfficeDiagnosticSeverity.Error, location));
                     break;
                 }
                 pendingDecodedPropertyBytes = checked(pendingDecodedPropertyBytes + decodedPropertyBytes);
@@ -173,13 +173,13 @@ internal static class TnefReader {
             if (!validChecksum) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_CHECKSUM_MISMATCH",
                     string.Concat("Attribute 0x", tag.ToString("X8", CultureInfo.InvariantCulture), " has an invalid checksum."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             }
             TnefAttributeLevel level = rawLevel == 2 ? TnefAttributeLevel.Attachment : TnefAttributeLevel.Message;
             if (rawLevel != 1 && rawLevel != 2) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_LEVEL_UNKNOWN",
                     string.Concat("Unknown TNEF attribute level ", rawLevel.ToString(CultureInfo.InvariantCulture), " was treated as message-level."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             }
             result.Add(new ParsedAttribute(level, tag, bytes, validChecksum));
         }
@@ -198,7 +198,7 @@ internal static class TnefReader {
                 } else {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_ATTACHMENT_RENDITION_INCOMPLETE",
                         "The incomplete TNEF attachment rendition could not be decoded.",
-                        EmailDiagnosticSeverity.Warning, string.Concat(location, "/attAttachRendData"),
+                        OfficeDiagnosticSeverity.Warning, string.Concat(location, "/attAttachRendData"),
                         OfficeConversionLossKind.Omission));
                 }
                 break;
@@ -260,7 +260,7 @@ internal static class TnefReader {
                         depthLimited
                             ? "The embedded TNEF message was retained as opaque content but not projected because the nested-message limit was reached."
                             : "The embedded TNEF message was retained as opaque content but could not be projected.",
-                        EmailDiagnosticSeverity.Warning, location));
+                        OfficeDiagnosticSeverity.Warning, location));
                 }
             }
         } else if (method == 6 && objectBytes != null && objectBytes.Length > 16 && new Guid(MsgBinary.Slice(objectBytes, 0, 16)) == IidStorage) {
@@ -291,7 +291,7 @@ internal static class TnefReader {
             } else {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_COMPOUND_ATTACHMENT_INVALID",
                     compoundError ?? "The TNEF compound attachment could not be read.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 attachment.Length = compoundBytes.LongLength;
                 state.CountAttachment(compoundBytes.LongLength);
                 attachment.Content = state.Options.IncludeAttachmentContent ? compoundBytes : null;
@@ -361,7 +361,7 @@ internal static class TnefReader {
             }
         }
         diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_DATE_INVALID", problem,
-            EmailDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission));
+            OfficeDiagnosticSeverity.Warning, location, OfficeConversionLossKind.Omission));
         return null;
     }
 

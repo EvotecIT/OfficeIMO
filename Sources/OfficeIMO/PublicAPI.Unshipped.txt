@@ -3,6 +3,15 @@
 *REMOVED*OfficeIMO.IOfficeConversionSettings.Snapshot() -> OfficeIMO.IOfficeConversionSettings!
 *REMOVED*OfficeIMO.OfficeBatchOptions.ConflictPolicy.get -> OfficeIMO.OfficePublicationPolicy
 *REMOVED*OfficeIMO.OfficeBatchOptions.ConflictPolicy.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumFiles.get -> int
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumFiles.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumInputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumInputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumOutputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumOutputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumXmlCharactersInPart.get -> long
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumXmlCharactersInPart.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.Save(string! path, bool overwrite = false) -> void
 *REMOVED*OfficeIMO.OfficeConversionOptions.EpubGrayscale.get -> bool
 *REMOVED*OfficeIMO.OfficeConversionOptions.EpubGrayscale.set -> void
 *REMOVED*OfficeIMO.OfficeConversionOptions.EpubReaderProfile.get -> OfficeIMO.Epub.EpubReaderProfile
@@ -11,14 +20,20 @@
 *REMOVED*OfficeIMO.OfficeConversionOptions.FailOnLoss.set -> void
 *REMOVED*OfficeIMO.OfficeConversionOptions.FileConflictPolicy.get -> OfficeIMO.OfficePublicationPolicy
 *REMOVED*OfficeIMO.OfficeConversionOptions.FileConflictPolicy.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.HtmlLoad.get -> OfficeIMO.Html.HtmlConversionDocumentOptions?
 *REMOVED*OfficeIMO.OfficeConversionOptions.MaximumInputBytes.get -> long
 *REMOVED*OfficeIMO.OfficeConversionOptions.MaximumInputBytes.set -> void
 *REMOVED*OfficeIMO.OfficeConversionOptions.MaximumOutputBytes.get -> long
 *REMOVED*OfficeIMO.OfficeConversionOptions.MaximumOutputBytes.set -> void
 *REMOVED*OfficeIMO.OfficeConversionOptions.MaximumXmlCharactersInPart.get -> long
 *REMOVED*OfficeIMO.OfficeConversionOptions.MaximumXmlCharactersInPart.set -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.ReaderPdf.get -> OfficeIMO.Pdf.PdfProjectionOptions?
 *REMOVED*OfficeIMO.OfficeConversionOptions.RegisteredSettings.get -> OfficeIMO.IOfficeConversionSettings?
 *REMOVED*OfficeIMO.OfficeConversionOptions.RegisteredSettings.set -> void
+*REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.set -> void
+*REMOVED*static OfficeIMO.OfficeConverter.Analyze(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*static OfficeIMO.OfficeConverter.Convert(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeConversionReport!
@@ -39,22 +54,45 @@
 *REMOVED*static OfficeIMO.OfficeConverter.ConvertAsync(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 *REMOVED*static OfficeIMO.OfficeConverter.ConvertAsync(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 *REMOVED*static OfficeIMO.OfficeConverter.ConvertDirectoryAsync(string! sourceDirectory, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeBatchOptions? options = null, System.IProgress<OfficeIMO.OfficeBatchItemReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
+*REMOVED*static OfficeIMO.OfficeDocument.Inspect(object! document) -> OfficeIMO.OfficeDocumentInfo!
+*REMOVED*static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options) -> OfficeIMO.OfficeDocumentInfo!
+*REMOVED*static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.OfficeDocumentInfo!
+*REMOVED*static OfficeIMO.OfficeDocument.Inspect(string! path) -> OfficeIMO.OfficeDocumentInfo!
+*REMOVED*static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options) -> OfficeIMO.OfficeDocumentInfo!
+*REMOVED*static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.OfficeDocumentInfo!
 *REMOVED*static OfficeIMO.OfficeOcrConversionExtensions.ToExcel(this OfficeIMO.Pdf.Ocr.PdfOcrMergeResult! source, OfficeIMO.Pdf.Excel.PdfExcelExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
 *REMOVED*static OfficeIMO.OfficeOcrConversionExtensions.ToHtml(this OfficeIMO.Pdf.Ocr.PdfOcrMergeResult! source, OfficeIMO.Html.Pdf.PdfHtmlExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> string!
 *REMOVED*static OfficeIMO.OfficeOcrConversionExtensions.ToPowerPoint(this OfficeIMO.Pdf.Ocr.PdfOcrMergeResult! source, OfficeIMO.Pdf.PowerPoint.PdfPowerPointExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.PowerPoint.PowerPointDocument!
 *REMOVED*static OfficeIMO.OfficeOcrConversionExtensions.ToWord(this OfficeIMO.Pdf.Ocr.PdfOcrMergeResult! source, OfficeIMO.Pdf.Word.PdfWordExportOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
+*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.ToPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 *REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.ToPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.PdfProjectionOptions? options, out OfficeIMO.OfficeConversionReport! report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
+*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.ToPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
 OfficeIMO.IOfficeConversionRouteOptions
 OfficeIMO.IOfficeConversionRouteOptions.Clone() -> OfficeIMO.IOfficeConversionRouteOptions!
 OfficeIMO.IOfficeConversionRouteOptions.Snapshot() -> OfficeIMO.IOfficeConversionRouteOptions!
 OfficeIMO.OfficeBatchOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
 OfficeIMO.OfficeBatchOptions.FileConflict.set -> void
+OfficeIMO.OfficeBatchOptions.MaxFiles.get -> int
+OfficeIMO.OfficeBatchOptions.MaxFiles.set -> void
+OfficeIMO.OfficeBatchOptions.MaxInputBytes.get -> long
+OfficeIMO.OfficeBatchOptions.MaxInputBytes.set -> void
+OfficeIMO.OfficeBatchOptions.MaxOutputBytes.get -> long
+OfficeIMO.OfficeBatchOptions.MaxOutputBytes.set -> void
+OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.get -> long
+OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.set -> void
+OfficeIMO.OfficeBatchOptions.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> void
 OfficeIMO.OfficeConversionOptions.EpubSave.get -> OfficeIMO.Epub.EpubSaveOptions?
 OfficeIMO.OfficeConversionOptions.EpubSave.set -> void
+OfficeIMO.OfficeConversionOptions.HtmlLoad.get -> OfficeIMO.Html.HtmlLoadOptions?
 OfficeIMO.OfficeConversionOptions.MaxInputBytes.get -> long
 OfficeIMO.OfficeConversionOptions.MaxInputBytes.set -> void
 OfficeIMO.OfficeConversionOptions.MaxXmlCharactersInPart.get -> long
 OfficeIMO.OfficeConversionOptions.MaxXmlCharactersInPart.set -> void
+OfficeIMO.OfficeConversionOptions.ReaderPdf.get -> OfficeIMO.Pdf.ReaderPdfExportOptions?
 OfficeIMO.OfficeConversionOptions.RouteOptions.get -> OfficeIMO.IOfficeConversionRouteOptions?
 OfficeIMO.OfficeConversionOptions.RouteOptions.set -> void
 OfficeIMO.OfficeDocumentValidationOptions.AccessibilityProfile.get -> OfficeIMO.OfficeAccessibilityPolicyProfile
@@ -72,64 +110,26 @@ OfficeIMO.OfficeEntityFinding.Start.get -> int
 OfficeIMO.OfficeEntityReport
 OfficeIMO.OfficeEntityReport.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEntityFinding!>!
 OfficeIMO.OfficeEntityReport.Truncated.get -> bool
+OfficeIMO.OfficeInspectOptions.MaxInputBytes.get -> long
+OfficeIMO.OfficeInspectOptions.MaxInputBytes.set -> void
 static OfficeIMO.OfficeBatchOptions.ForDirectory(string! sourceDirectory, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeBatchOptions!
 static OfficeIMO.OfficeBatchOptions.ForFiles(System.Collections.Generic.IEnumerable<string!>! sources, string! outputDirectory, OfficeIMO.OfficeDocumentFormat target) -> OfficeIMO.OfficeBatchOptions!
 static OfficeIMO.OfficeConversionOptions.DefaultConversionMaxOutputBytes.get -> long
+static OfficeIMO.OfficeConverter.Analyze(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
+static OfficeIMO.OfficeConverter.Convert(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeConverter.ConvertAsync(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeConverter.ConvertAsync(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeConverter.ConvertAsync(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeConverter.ConvertBatchAsync(OfficeIMO.OfficeBatchOptions! options, System.IProgress<OfficeIMO.OfficeBatchItemReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
+static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentInfo!
+static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentInfo!
 static OfficeIMO.OfficeDocument.InspectEntities(string! path, OfficeIMO.Entities.EntityFinderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeEntityReport!
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumFiles.get -> int
-OfficeIMO.OfficeBatchOptions.MaxFiles.get -> int
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumFiles.set -> void
-OfficeIMO.OfficeBatchOptions.MaxFiles.set -> void
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumInputBytes.get -> long
-OfficeIMO.OfficeBatchOptions.MaxInputBytes.get -> long
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumInputBytes.set -> void
-OfficeIMO.OfficeBatchOptions.MaxInputBytes.set -> void
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumOutputBytes.get -> long
-OfficeIMO.OfficeBatchOptions.MaxOutputBytes.get -> long
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumOutputBytes.set -> void
-OfficeIMO.OfficeBatchOptions.MaxOutputBytes.set -> void
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumXmlCharactersInPart.get -> long
-OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.get -> long
-*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumXmlCharactersInPart.set -> void
-OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.set -> void
-*REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.get -> long
-OfficeIMO.OfficeInspectOptions.MaxInputBytes.get -> long
-*REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.set -> void
-OfficeIMO.OfficeInspectOptions.MaxInputBytes.set -> void
-*REMOVED*OfficeIMO.OfficeConversionOptions.ReaderPdf.get -> OfficeIMO.Pdf.PdfProjectionOptions?
-*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.ToPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
-*REMOVED*static OfficeIMO.OfficeReaderConversionExtensions.ToPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
-OfficeIMO.OfficeConversionOptions.ReaderPdf.get -> OfficeIMO.Pdf.ReaderPdfExportOptions?
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, System.IO.Stream! stream, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeReaderConversionExtensions.ToPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 static OfficeIMO.OfficeReaderConversionExtensions.ToPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
-*REMOVED*OfficeIMO.OfficeBatchOptions.Save(string! path, bool overwrite = false) -> void
-*REMOVED*OfficeIMO.OfficeConversionOptions.HtmlLoad.get -> OfficeIMO.Html.HtmlConversionDocumentOptions?
-OfficeIMO.OfficeBatchOptions.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> void
-OfficeIMO.OfficeConversionOptions.HtmlLoad.get -> OfficeIMO.Html.HtmlLoadOptions?
-*REMOVED*static OfficeIMO.OfficeConverter.Analyze(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
-*REMOVED*static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null) -> OfficeIMO.OfficeConversionReport!
-*REMOVED*static OfficeIMO.OfficeDocument.Inspect(object! document) -> OfficeIMO.OfficeDocumentInfo!
-*REMOVED*static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options) -> OfficeIMO.OfficeDocumentInfo!
-*REMOVED*static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.OfficeDocumentInfo!
-*REMOVED*static OfficeIMO.OfficeDocument.Inspect(string! path) -> OfficeIMO.OfficeDocumentInfo!
-*REMOVED*static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options) -> OfficeIMO.OfficeDocumentInfo!
-*REMOVED*static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.OfficeDocumentInfo!
-static OfficeIMO.OfficeDocument.Inspect(string! path, OfficeIMO.OfficeInspectOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentInfo!
-static OfficeIMO.OfficeDocument.Inspect(object! document, OfficeIMO.OfficeInspectOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeDocumentInfo!
-static OfficeIMO.OfficeConverter.Convert(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.OfficeConverter.Analyze(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.OfficeConverter.Convert(System.IO.Stream! source, OfficeIMO.OfficeDocumentFormat sourceFormat, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-static OfficeIMO.OfficeConverter.Convert(string! source, System.IO.Stream! destination, OfficeIMO.OfficeDocumentFormat target, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!

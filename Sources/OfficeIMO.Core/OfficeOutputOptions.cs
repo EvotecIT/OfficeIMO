@@ -8,7 +8,7 @@ namespace OfficeIMO;
 /// </summary>
 /// <remarks>
 /// Every public options type that controls an export, conversion, render or save derives from this type, directly or
-/// through <see cref="Drawing.OfficeImageExportOptions"/>. A format that has no use for a member yet still carries it;
+/// through <see cref="OfficeIMO.OfficeImageExportOptions"/>. A format that has no use for a member yet still carries it;
 /// its validation rejects a value it cannot honour instead of ignoring it. Entry points work on a copy and validate
 /// the copy, so a call never changes the caller's instance.
 /// <para>

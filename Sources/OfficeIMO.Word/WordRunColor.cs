@@ -25,6 +25,9 @@ internal static class WordRunColor {
         OfficeColorRole.Text => "dark1",
         OfficeColorRole.TextMuted => "dark2",
         OfficeColorRole.Background => "light1",
+        OfficeColorRole.Background2 => "light2",
+        OfficeColorRole.Hyperlink => "hyperlink",
+        OfficeColorRole.FollowedHyperlink => "followedHyperlink",
         _ => "none"
     };
 

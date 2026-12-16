@@ -48,5 +48,5 @@ public sealed class OfflineAddressBookValidationResult {
     /// <summary>Whether the requested pass completed without checksum, framing, or decode errors.</summary>
     public bool IsValid => IsChecksumValid != false && FramingComplete && ConsumedDeclaredPayload &&
         RecordsSkipped == 0 && !Diagnostics.Any(diagnostic =>
-            diagnostic.Severity == EmailDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 }

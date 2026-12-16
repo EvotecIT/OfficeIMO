@@ -188,7 +188,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 } else if (_options.ReportUnsupportedContent) {
                     string failureDescription = failure == null ? "Unsupported array formula tokens" : failure.Description;
                     _diagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "xls-biff-formula-tokens-unsupported",
                         $"{failureDescription} Array formula at {cellReference} was imported from its cached result.",
                         sheetName: _sheet.Name,
@@ -257,7 +257,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 }
 
                 _diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "xls-biff-formula-shared-unresolved",
                     $"Shared formula for {ExcelA1.ColumnIndexToLetters(cell.Column)}{cell.Row} was not found; the cached result was imported without formula text.",
                     sheetName: _sheet.Name,
@@ -316,7 +316,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             string failureDescription = failure == null ? "Unsupported shared formula tokens" : failure.Description;
             _diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "xls-biff-formula-tokens-unsupported",
                 $"{failureDescription} Shared formula at {ExcelA1.ColumnIndexToLetters(cell.Column)}{cell.Row} was imported from its cached result.",
                 sheetName: _sheet.Name,
@@ -362,7 +362,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             string failureDescription = failure == null ? "Unsupported array formula tokens" : failure.Description;
             _diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 "xls-biff-formula-tokens-unsupported",
                 $"{failureDescription} Array formula at {ExcelA1.ColumnIndexToLetters(cell.Column)}{cell.Row} was imported from its cached result.",
                 sheetName: _sheet.Name,

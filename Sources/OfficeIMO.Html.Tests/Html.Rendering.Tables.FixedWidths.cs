@@ -208,7 +208,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(inner.Width, outer.Width, 3);
         Assert.Equal(inner.X + inner.Width, next.X, 3);
         Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.EmptyTable
-            && diagnostic.Severity == HtmlDiagnosticSeverity.Info);
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Information);
     }
 
     [Fact]

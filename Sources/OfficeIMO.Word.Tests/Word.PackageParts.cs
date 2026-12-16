@@ -89,7 +89,7 @@ public sealed class WordPackagePartsTests {
         document.PackageParts.Add("/customXml/item9.xml", "application/xml",
             Encoding.UTF8.GetBytes("<order xmlns=\"urn:test:orders\"><id>1</id></order>"), CustomXmlRelationship, "/word/document.xml");
         document.DocumentVariables["Region"] = "North";
-        document.CustomProperties["Reviewer"] = new WordCustomProperty("Ada");
+        document.CustomProperties.Set("Reviewer", new OfficeCustomProperty("Ada"));
 
         document.PackageParts["/customXml/item9.xml"].ReplaceXml("<order xmlns=\"urn:test:orders\"><id>2</id></order>");
 
@@ -109,12 +109,12 @@ public sealed class WordPackagePartsTests {
         using (var source = WordDocument.Create()) {
             source.AddParagraph("Body");
             source.DocumentVariables["Region"] = "South";
-            source.CustomProperties["Reviewer"] = new WordCustomProperty("Bo");
+            source.CustomProperties.Set("Reviewer", new OfficeCustomProperty("Bo"));
             created = source.ToBytes();
         }
         using var document = WordDocument.Load(new MemoryStream(created));
         document.DocumentVariables["Region"] = "North";
-        document.CustomProperties["Reviewer"] = new WordCustomProperty("Ada");
+        document.CustomProperties.Set("Reviewer", new OfficeCustomProperty("Ada"));
 
         WordPackagePart settings = document.PackageParts.Single(part => part.Uri.EndsWith("/settings.xml", StringComparison.Ordinal));
         WordPackagePart custom = document.PackageParts.Single(part => part.Uri == "/docProps/custom.xml");

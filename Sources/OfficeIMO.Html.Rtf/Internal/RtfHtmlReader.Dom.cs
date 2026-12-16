@@ -92,7 +92,7 @@ internal static partial class RtfHtmlReader {
             exception.Actual,
             exception.Limit,
             exception.Detail);
-        options.AddDiagnostic(exception.Code!, exception.Message, exception.LimitName, rtfException, HtmlRtfConversionDiagnosticSeverity.Error, RtfConversionAction.Blocked);
+        options.AddDiagnostic(exception.Code!, exception.Message, exception.LimitName, rtfException, OfficeDiagnosticSeverity.Error, RtfConversionAction.Blocked);
         throw rtfException;
     }
 }

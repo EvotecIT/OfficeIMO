@@ -247,7 +247,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && style.FloatSide == "none" && style.Position is not "absolute" and not "fixed") return true;
         if (!_reportedTableGeneratedContentOmissions.Add((element, kind))) return false;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableValueUnsupported,
-            "Generated content with unsupported table formatting or positioning was omitted.", HtmlDiagnosticSeverity.Warning,
+            "Generated content with unsupported table formatting or positioning was omitted.", OfficeDiagnosticSeverity.Warning,
             DescribePseudoSource(element, kind), "generated content on " + parentStyle.Display + "; display=" + style.Display
                 + "; position=" + style.Position + "; float=" + style.FloatSide,
             OfficeConversionLossKind.Omission);
@@ -257,7 +257,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ReportTableFormattingFallback(IElement element, string detail) {
         if (!_reportedTableFormattingFallbacks.Add(element)) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.TableValueUnsupported,
-            "A CSS table formatting structure used a bounded fallback.", HtmlDiagnosticSeverity.Warning,
+            "A CSS table formatting structure used a bounded fallback.", OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element), detail,
             detail == "multiple table captions" ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.Approximation);
     }

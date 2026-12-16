@@ -10,7 +10,7 @@ public sealed class DrawingNativeTextLayoutTests {
     public void ColorFontFitIncludesThePaintedMonochromeOutline(bool rich) {
         var drawing = new OfficeDrawing(100, 50);
         drawing.Fonts.Add("Color Fit", OfficeIMO.TestAssets.ManagedTextShapingTestAssets.CreateColorFont('A', baseGlyphHeight: 1000));
-        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun("A", 20, OfficeColor.Black, fontFamily: "Color Fit") },
+        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun("A", OfficeLength.Points(20), OfficeColor.Black, fontFamily: "Color Fit") },
             10, 10, 80, 15, lineHeight: 10, shrinkToFit: true);
         else drawing.AddText("A", 10, 10, 80, 15, new OfficeFontInfo("Color Fit", 20),
             lineHeight: 10, wrapText: true, shrinkToFit: true);
@@ -33,7 +33,7 @@ public sealed class DrawingNativeTextLayoutTests {
     public void FittedGlyphPixelsStayInsideTheActualFrame(bool rich, string value, OfficeTextVerticalAlignment alignment) {
         var drawing = new OfficeDrawing(100, 50);
         drawing.Fonts.Add("Proof Sans", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf")));
-        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun(value, 20, OfficeColor.Black, fontFamily: "Proof Sans") },
+        if (rich) drawing.AddRichText(new[] { new OfficeRichTextRun(value, OfficeLength.Points(20), OfficeColor.Black, fontFamily: "Proof Sans") },
             10, 10, 80, 15, lineHeight: 10, verticalAlignment: alignment, shrinkToFit: true);
         else drawing.AddText(value, 10, 10, 80, 15, new OfficeFontInfo("Proof Sans", 20),
             lineHeight: 10, verticalAlignment: alignment, wrapText: true, shrinkToFit: true);
@@ -74,7 +74,7 @@ public sealed class DrawingNativeTextLayoutTests {
     [InlineData("stacked-rich")]
     public void MinimumFontStillReportsPaintThatCannotFit(string mode) {
         double Measure(string? value, double size) => (value?.Length ?? 0) * size / 2;
-        var runs = new[] { new OfficeRichTextRun("g", 20, OfficeColor.Red) };
+        var runs = new[] { new OfficeRichTextRun("g", OfficeLength.Points(20), OfficeColor.Red) };
         if (mode == "rich" || mode == "stacked-rich") {
             var layout = mode == "rich"
                 ? OfficeDrawingTextLayout.Create(new OfficeDrawingRichText(runs, 0, 0, 100, 4, lineHeight: 10, shrinkToFit: true),
@@ -107,7 +107,7 @@ public sealed class DrawingNativeTextLayoutTests {
     [Fact]
     public void CondensedStackedRichFrameFitIncludesGlyphHeight() {
         var layout = OfficeTextLayoutEngine.LayoutStackedRichTextBlock(
-            new[] { new OfficeRichTextRun("g", 20, OfficeColor.Red) }, 100, 15, .5D,
+            new[] { new OfficeRichTextRun("g", OfficeLength.Points(20), OfficeColor.Red) }, 100, 15, .5D,
             (value, size) => (value?.Length ?? 0) * size / 2, minimumFontSize: 6);
         Assert.InRange(OfficeDrawingTextLayout.PaintedHeight(layout), 0, 15.01D);
         Assert.False(layout.Clipped);
@@ -119,7 +119,7 @@ public sealed class DrawingNativeTextLayoutTests {
     [InlineData(OfficeTextVerticalAlignment.Bottom, 1D)]
     [InlineData(OfficeTextVerticalAlignment.Top, 2D)]
     public void CondensedRichTextFitsItsPaintedHeight(OfficeTextVerticalAlignment alignment, double scale) {
-        var text = new OfficeDrawingRichText(new[] { new OfficeRichTextRun("gypsy", 20, OfficeColor.Red) },
+        var text = new OfficeDrawingRichText(new[] { new OfficeRichTextRun("gypsy", OfficeLength.Points(20), OfficeColor.Red) },
             0, 0, 100, 15, lineHeight: 10, verticalAlignment: alignment, shrinkToFit: true);
         var layout = OfficeDrawingTextLayout.Create(text, 100 * scale, 15 * scale,
             (value, size, family, style) => (value?.Length ?? 0) * size / 2, scale);
@@ -134,7 +134,7 @@ public sealed class DrawingNativeTextLayoutTests {
     [InlineData(2D, 18D)]
     public void DrawingRichTextRetainsCondensedLeading(double scale, double expectedLineHeight) {
         var drawing = new OfficeDrawing(100, 40).AddRichText(new[] {
-            new OfficeRichTextRun("first\nsecond\nthird", 12D, OfficeColor.Black)
+            new OfficeRichTextRun("first\nsecond\nthird", OfficeLength.Points(12D), OfficeColor.Black)
         }, 0, 0, 100, 40, lineHeight: 9D);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements));
         var layout = OfficeDrawingTextLayout.Create(text, 100 * scale, 40 * scale,
@@ -152,7 +152,7 @@ public sealed class DrawingNativeTextLayoutTests {
     [InlineData("x\na considerably longer line", false, 80D, 25D)]
     public void DrawingRichTextShrinksAgainstWidthAndHeight(string value, bool wrap, double width, double height) {
         var drawing = new OfficeDrawing(width, height).AddRichText(new[] {
-            new OfficeRichTextRun(value, 18D, OfficeColor.Red, bold: true) { LinkUri = "https://officeimo.net/fit" }
+            new OfficeRichTextRun(value, OfficeLength.Points(18D), OfficeColor.Red, bold: true) { LinkUri = "https://officeimo.net/fit" }
         }, 0, 0, width, height, wrapText: wrap, shrinkToFit: true);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements));
         var layout = OfficeDrawingTextLayout.Create(text, width, height,
@@ -175,7 +175,7 @@ public sealed class DrawingNativeTextLayoutTests {
     [InlineData(2D, 20D)]
     public void SmallRichTextPreservesAuthoredLineSpacing(double scale, double expectedLineHeight) {
         var drawing = new OfficeDrawing(100, 50).AddRichText(new[] {
-            new OfficeRichTextRun("first\nsecond", 8D, OfficeColor.Black)
+            new OfficeRichTextRun("first\nsecond", OfficeLength.Points(8D), OfficeColor.Black)
         }, 0, 0, 100, 50, lineHeight: 9.6D);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements));
         var layout = OfficeDrawingTextLayout.Create(text, 100 * scale, 50 * scale,
@@ -201,7 +201,7 @@ public sealed class DrawingNativeTextLayoutTests {
         // A font-measurement boundary with a pair adjustment across a token boundary.
         double Measure(string? value, double size) => (value?.Length ?? 0) * 10D - (value?.Contains("a b") == true ? 5D : 0D);
         var layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
-            new[] { new OfficeRichTextRun(text, 12D, OfficeColor.Black) }, availableWidth, 50D, 1.2D, Measure, true);
+            new[] { new OfficeRichTextRun(text, OfficeLength.Points(12D), OfficeColor.Black) }, availableWidth, 50D, 1.2D, Measure, true);
         OfficeRichTextLine line = Assert.Single(layout.Lines);
         Assert.Equal(text, string.Concat(line.Segments.Select(segment => segment.Text)));
         Assert.Equal(availableWidth, line.Width);
@@ -210,8 +210,8 @@ public sealed class DrawingNativeTextLayoutTests {
     [Fact]
     public void StyledWrappingPreservesDistinctLinkTargetsAcrossCloningAndLineBreaks() {
         var drawing = new OfficeDrawing(150, 70).AddRichText(new[] {
-            new OfficeRichTextRun("first link ", 12, OfficeColor.Black, bold: true) { LinkUri = "https://officeimo.net/first" },
-            new OfficeRichTextRun("second link", 12, OfficeColor.Black, bold: true) { LinkUri = "https://officeimo.net/second" }
+            new OfficeRichTextRun("first link ", OfficeLength.Points(12), OfficeColor.Black, bold: true) { LinkUri = "https://officeimo.net/first" },
+            new OfficeRichTextRun("second link", OfficeLength.Points(12), OfficeColor.Black, bold: true) { LinkUri = "https://officeimo.net/second" }
         }, 0, 0, 150, 70, wrapText: true);
         OfficeDrawingRichText text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Clone().Elements));
         var layout = OfficeDrawingTextLayout.Create(text, 150, 70,

@@ -1,12 +1,5 @@
 namespace OfficeIMO.AsciiDoc.Markdown;
 
-/// <summary>Severity of an AsciiDoc-to-Markdown conversion diagnostic.</summary>
-public enum AsciiDocMarkdownDiagnosticSeverity {
-    /// <summary>Informational conversion note.</summary>
-    Info = 0,
-    /// <summary>Potentially lossy conversion.</summary>
-    Warning = 1
-}
 /// <summary>Outcome assigned to an AsciiDoc source feature during Markdown conversion.</summary>
 public enum AsciiDocMarkdownConversionOutcome {
     /// <summary>Mapped to an equivalent Markdown semantic node.</summary>
@@ -23,7 +16,7 @@ public enum AsciiDocMarkdownConversionOutcome {
 public sealed class AsciiDocMarkdownConversionDiagnostic {
     internal AsciiDocMarkdownConversionDiagnostic(
         string code,
-        AsciiDocMarkdownDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         AsciiDocMarkdownConversionOutcome outcome,
         string feature,
         string message,
@@ -40,7 +33,7 @@ public sealed class AsciiDocMarkdownConversionDiagnostic {
     public string Code { get; }
 
     /// <summary>Diagnostic severity.</summary>
-    public AsciiDocMarkdownDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Conversion outcome.</summary>
     public AsciiDocMarkdownConversionOutcome Outcome { get; }

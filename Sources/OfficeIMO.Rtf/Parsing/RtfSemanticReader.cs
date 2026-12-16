@@ -72,7 +72,7 @@ internal static partial class RtfSemanticReader {
             RtfControlWord? unicodeSkipCountControl = FindUnicodeSkipCountControl(root);
             int unicodeSkipCount = unicodeSkipCountControl?.Parameter ?? 1;
             if (_options.WarnOnUnsupportedCodePages && !RtfAnsiCodePage.IsSupported(ansiCodePage)) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF103", $"ANSI code page '{ansiCodePage}' is not supported yet; Windows-1252 fallback decoding was used for semantic text.", ansiCodePageControl?.Position ?? root.Position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF103", $"ANSI code page '{ansiCodePage}' is not supported yet; Windows-1252 fallback decoding was used for semantic text.", ansiCodePageControl?.Position ?? root.Position));
             }
 
             _document.ReplaceFonts(ReadFontTable(root, ansiCodePage, unicodeSkipCount));
@@ -90,7 +90,7 @@ internal static partial class RtfSemanticReader {
             if (_options.ReadFileReferences) {
                 _document.ReplaceFileReferences(ReadFileReferences(root, ansiCodePage, unicodeSkipCount));
             } else if (root.Children.OfType<RtfGroup>().Any(group => group.Destination == "filetbl")) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF106", "File-table references were blocked by the configured read policy.", root.Position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF106", "File-table references were blocked by the configured read policy.", root.Position));
             }
             _document.ReplaceXmlNamespaces(ReadXmlNamespaces(root, ansiCodePage, unicodeSkipCount));
             ReadPageSetup(root, _document.PageSetup);
@@ -135,7 +135,7 @@ internal static partial class RtfSemanticReader {
         private void WalkGroup(RtfGroup group, CharacterState state, int depth, bool allowDestinationSkip) {
             _limits.CheckCancellation();
             if (depth > _options.Limits.MaxDepth) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Error, "RTF100", "Maximum RTF group depth was exceeded.", group.Position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Error, "RTF100", "Maximum RTF group depth was exceeded.", group.Position));
                 return;
             }
 
@@ -169,7 +169,7 @@ internal static partial class RtfSemanticReader {
 
             if (destination == "object") {
                 if (!_options.ReadEmbeddedObjects) {
-                    _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF105", "Embedded object was blocked by the configured read policy.", group.Position));
+                    _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF105", "Embedded object was blocked by the configured read policy.", group.Position));
                     return;
                 }
 
@@ -228,7 +228,7 @@ internal static partial class RtfSemanticReader {
                 if (_options.WarnOnUnsupportedDestinations &&
                     (RtfDestinationRegistry.IsUnsupportedSemanticDestination(destination) ||
                      (isIgnorableDestination && !RtfDestinationRegistry.IsKnown(destination)))) {
-                    _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF101", $"Destination '{destination}' is preserved in syntax but not bound semantically yet.", group.Position));
+                    _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF101", $"Destination '{destination}' is preserved in syntax but not bound semantically yet.", group.Position));
                 }
 
                 return;
@@ -588,7 +588,7 @@ internal static partial class RtfSemanticReader {
             }
 
             if (format == RtfImageFormat.Unknown && _options.WarnOnUnsupportedDestinations) {
-                _diagnostics.Add(new RtfDiagnostic(RtfDiagnosticSeverity.Warning, "RTF102", "Picture payload was read, but the picture format is unknown.", group.Position));
+                _diagnostics.Add(new RtfDiagnostic(OfficeDiagnosticSeverity.Warning, "RTF102", "Picture payload was read, but the picture format is unknown.", group.Position));
             }
 
             RtfImage image = deferred == null ? new RtfImage(format, data!.ToArray()) : new RtfImage(format, deferred);

@@ -14,7 +14,7 @@ internal static partial class IWorkPagesReader {
         complete = false;
         references.Declarations.Record(owner, field.ToString(System.Globalization.CultureInfo.InvariantCulture),
             message.FieldCount(field), IWorkSourceDeclarationIssueKind.InvalidSelectionMetadata);
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_PAGES_HEADER_FOOTER_UNSUPPORTED",
             "A Pages header/footer selection flag is malformed; editable reconstruction is incomplete.",
             owner.EntryPath, owner.Identifier));

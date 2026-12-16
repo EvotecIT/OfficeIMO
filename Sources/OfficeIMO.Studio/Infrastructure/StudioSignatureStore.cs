@@ -9,7 +9,7 @@ internal static class StudioSignatureImage {
     private const long MaximumPreviewPixels = 4_000_000;
 
     internal static bool IsWithinPixelBudget(byte[] image) {
-        if (OfficeIMO.Drawing.OfficeImageReader.TryIdentifyByContent(image, null, out OfficeIMO.Drawing.OfficeImageInfo info))
+        if (OfficeIMO.OfficeImageReader.TryIdentifyByContent(image, null, out OfficeIMO.OfficeImageInfo info))
             return info.Width > 0 && info.Height > 0 && (long)info.Width * info.Height <= MaximumPreviewPixels;
         // Avalonia accepts some PNG/JPEG payloads whose ancillary data the stricter document
         // reader rejects. The container dimensions still bound decoding before Bitmap sees them.

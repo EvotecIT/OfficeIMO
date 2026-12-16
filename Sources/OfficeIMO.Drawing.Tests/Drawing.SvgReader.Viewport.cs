@@ -25,12 +25,12 @@ public sealed class DrawingSvgReaderViewportTests {
     [Fact]
     public void SvgReaderRejectsPartialOrOversizedHostViewports() {
         byte[] bytes = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg'><rect width='10' height='10'/></svg>");
-        Assert.False(OfficeSvgDrawingReader.TryRead(bytes,
-            new OfficeSvgDrawingReaderOptions { ViewportWidth = 100D }, out _));
-        Assert.False(OfficeSvgDrawingReader.TryRead(bytes,
-            new OfficeSvgDrawingReaderOptions { ViewportWidth = 9000D, ViewportHeight = 60D }, out _));
-        Assert.False(OfficeSvgDrawingReader.TryRead(bytes,
-            new OfficeSvgDrawingReaderOptions { ViewportWidth = 5000D, ViewportHeight = 5000D }, out _));
+        Assert.False(OfficeSvgDrawingReader.TryRead(bytes, out _,
+            new OfficeSvgDrawingReaderOptions { ViewportWidth = 100D }));
+        Assert.False(OfficeSvgDrawingReader.TryRead(bytes, out _,
+            new OfficeSvgDrawingReaderOptions { ViewportWidth = 9000D, ViewportHeight = 60D }));
+        Assert.False(OfficeSvgDrawingReader.TryRead(bytes, out _,
+            new OfficeSvgDrawingReaderOptions { ViewportWidth = 5000D, ViewportHeight = 5000D }));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class DrawingSvgReaderViewportTests {
 
         foreach (string source in sources) {
             byte[] bytes = Encoding.UTF8.GetBytes(source);
-            Assert.False(OfficeSvgDrawingReader.TryRead(bytes, options, out _));
+            Assert.False(OfficeSvgDrawingReader.TryRead(bytes, out _, options));
             Assert.False(OfficeSvgDrawingReader.IsWithinSafetyLimits(bytes, options));
         }
     }
@@ -70,7 +70,7 @@ public sealed class DrawingSvgReaderViewportTests {
     public void SvgReaderPreservesFractionalIntrinsicViewportDimensions() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='10.25' height='5.125' viewBox='0 0 100 50'><rect width='100' height='50'/></svg>";
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.NotNull(drawing);
         Assert.Equal(0, unsupported);
         Assert.Equal(10.25D, drawing!.Width, 6);
@@ -103,7 +103,7 @@ public sealed class DrawingSvgReaderViewportTests {
             + "<svg x='10' y='5' width='40' height='20' viewBox='0 0 10 10' preserveAspectRatio='xMidYMid meet'>"
             + "<rect width='10' height='10' fill='red'/></svg></svg>";
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeDrawingEffectGroup viewport = Assert.IsType<OfficeDrawingEffectGroup>(Assert.Single(drawing!.Elements));
         Assert.Equal(10D, viewport.Transform.OffsetX, 6);
@@ -122,7 +122,7 @@ public sealed class DrawingSvgReaderViewportTests {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='120' height='80'>"
             + "<svg x='25%' y='25%' width='50%' height='50%'><circle cx='50%' cy='50%' r='10' fill='blue'/></svg></svg>";
 
-        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), out OfficeDrawing? drawing, out int unsupported));
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
         Assert.Equal(0, unsupported);
         OfficeDrawingEffectGroup viewport = Assert.IsType<OfficeDrawingEffectGroup>(Assert.Single(drawing!.Elements));
         Assert.Equal(30D, viewport.Transform.OffsetX, 6);

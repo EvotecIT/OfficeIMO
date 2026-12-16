@@ -32,7 +32,7 @@ public sealed class PublisherTableCellStyleTests {
         OfficeRichTextRun run = template.Runs[0];
         var paragraphs = new[] { "Updated", "Item" }.Select(text => new OfficeRichTextParagraph(new[] {
             new OfficeRichTextRun(text, run.FontSize, run.Color, run.Bold, run.Italic, run.Underline, run.FontFamily)
-        }, template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops)).ToArray();
+        }, template.Alignment, template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops)).ToArray();
         document.ReplaceTableCellParagraphs(original.Id, 0, 0, paragraphs);
         byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved, "Quill/QuillSub/CONTENTS");
@@ -110,12 +110,12 @@ public sealed class PublisherTableCellStyleTests {
             OfficeColor.FromRgb(160, 224, 255), null, OfficeColor.FromRgb(180, 240, 180)
         }, table.Cells.Select(cell => cell.FillColor));
         var expected = new[] {
-            (0,0,1,0, new OfficeBorderSide(edited ? OfficeColor.FromRgb(0,128,0) : OfficeColor.FromRgb(255,0,0), edited ? 1 : 2)),
-            (0,0,0,1, new OfficeBorderSide(OfficeColor.FromRgb(0,0,255), 3)),
-            (0,1,1,1, new OfficeBorderSide(OfficeColor.FromRgb(0,128,0), 1)),
-            (1,0,1,1, new OfficeBorderSide(OfficeColor.FromRgb(128,0,128), edited ? 3 : 1)),
-            (1,2,2,2, new OfficeBorderSide(OfficeColor.FromRgb(255,0,255), 4)),
-            (2,1,2,2, new OfficeBorderSide(OfficeColor.FromRgb(0,255,255), 2))
+            (0,0,1,0, new OfficeBorderSide(edited ? OfficeColor.FromRgb(0,128,0) : OfficeColor.FromRgb(255,0,0), OfficeLength.Points(edited ? 1 : 2))),
+            (0,0,0,1, new OfficeBorderSide(OfficeColor.FromRgb(0,0,255), OfficeLength.Points(3))),
+            (0,1,1,1, new OfficeBorderSide(OfficeColor.FromRgb(0,128,0), OfficeLength.Points(1))),
+            (1,0,1,1, new OfficeBorderSide(OfficeColor.FromRgb(128,0,128), OfficeLength.Points(edited ? 3 : 1))),
+            (1,2,2,2, new OfficeBorderSide(OfficeColor.FromRgb(255,0,255), OfficeLength.Points(4))),
+            (2,1,2,2, new OfficeBorderSide(OfficeColor.FromRgb(0,255,255), OfficeLength.Points(2)))
         };
         Assert.Equal(expected, table.BorderSegments.Select(border => (border.FirstRow, border.FirstColumn, border.LastRow, border.LastColumn, border.Side)));
     }

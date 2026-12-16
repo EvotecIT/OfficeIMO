@@ -163,7 +163,7 @@ public sealed partial class HtmlRenderingTests {
         options.Fonts.Add("AutoWitness", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
             "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
         options.Fonts.Add("AutoWitness", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(),
-            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontStyle.Bold);
+            "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Bold.ttf")), OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold));
         HtmlRenderDocument document = HtmlRenderTestDriver.Render("<!doctype html><style>"
             + "body{margin:0;font:16px/20px AutoWitness;font-feature-settings:'kern' 0,'liga' 0}"
             + "table{margin:0;border-collapse:collapse}td{padding:5px 6px}"

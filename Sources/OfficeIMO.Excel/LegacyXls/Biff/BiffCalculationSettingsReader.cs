@@ -54,7 +54,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 mode: mode));
             if (mode == null) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "xls-biff-calc-mode-unknown",
                     $"A CalcMode record contains unknown mode value {value}.",
                     sheetName: sheetName,
@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics,
             int expectedBytes) {
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "xls-biff-calc-setting-short",
                 $"A calculation setting record was too short to parse. Expected at least {expectedBytes} payload bytes.",
                 sheetName: sheetName,

@@ -28,9 +28,9 @@ public sealed partial class BrowserConversionService {
                 diagnostic.Location ?? string.Empty,
                 diagnostic.Message,
                 diagnostic.Severity switch {
-                    OfficeDiagnosticSeverity.Error => PdfConversionWarningSeverity.Error,
-                    OfficeDiagnosticSeverity.Warning => PdfConversionWarningSeverity.Warning,
-                    _ => PdfConversionWarningSeverity.Information
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
                 },
                 diagnostic.LossKind,
                 details: new Dictionary<string, string> { ["lossKind"] = diagnostic.LossKind.ToString() })));

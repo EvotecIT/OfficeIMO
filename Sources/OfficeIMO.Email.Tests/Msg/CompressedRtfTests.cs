@@ -102,7 +102,7 @@ public sealed class CompressedRtfTests {
         EmailReadResult result = new EmailDocumentReader().ReadDocument(bytes);
 
         Assert.Equal(rtf, result.Document.Body.Rtf);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         MapiProperty compressed = Assert.Single(result.Document.MapiProperties,
             property => property.PropertyId == 0x1009);
         Assert.IsType<byte[]>(compressed.Value);
@@ -130,7 +130,7 @@ public sealed class CompressedRtfTests {
 
         Assert.Equal(rtf, result.Document.Body.Rtf);
         Assert.Equal(expectedHtml, result.Document.Body.Html);
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     private static byte[] BytePreservingBytes(string value) {

@@ -89,7 +89,7 @@ The [multi-format report example](https://github.com/EvotecIT/OfficeIMO/blob/mas
 
 ## Visual review
 
-Set `ExportProfile = ExcelHtmlExportProfile.VisualReview` to write review HTML through OfficeIMO's dependency-free SVG renderer; `Style = OfficeVisualThemeKind.Report` suits it well. `DocumentOutput` sets the title, language, stylesheet delivery and newlines, and whether the result is a complete page or a fragment. Visual-review HTML is presentation evidence; use semantic tables when the HTML must be imported back into Excel.
+Set `ExportProfile = ExcelHtmlExportProfile.VisualReview` to write review HTML through OfficeIMO's dependency-free SVG renderer; `Style = OfficeHtmlStyle.Report` suits it well. `DocumentOutput` sets the title, language, stylesheet delivery and newlines, and whether the result is a complete page or a fragment. Visual-review HTML is presentation evidence; use semantic tables when the HTML must be imported back into Excel.
 
 ## Targets
 

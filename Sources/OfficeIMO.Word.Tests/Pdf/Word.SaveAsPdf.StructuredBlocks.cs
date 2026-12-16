@@ -1195,7 +1195,7 @@ public partial class Word {
             document.AddParagraph("After chart");
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
-            Assert.Equal(OfficeChartType.Pie, snapshot.GetType().GetProperty("ChartKind")!.GetValue(snapshot));
+            Assert.Equal(OfficeChartType.Pie, snapshot.GetType().GetProperty("ChartType")!.GetValue(snapshot));
             object data = snapshot.GetType().GetProperty("Data")!.GetValue(snapshot)!;
             var categories = ((System.Collections.IEnumerable)data.GetType().GetProperty("Categories")!.GetValue(data)!).Cast<string>().ToList();
             Assert.Equal(new[] { "Passed", "Failed" }, categories);
@@ -1204,7 +1204,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After chart", text);
 
@@ -1283,7 +1283,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("Before inline chart", text);
         Assert.Contains("After inline chart", text);
@@ -1315,7 +1315,7 @@ public partial class Word {
             document.Save();
             PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(options);
             result.Save(pdfPath);
-            Assert.Contains(result.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+            Assert.Contains(result.Warnings, warning => warning.Code == "unsupported-chart");
         }
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("Before malformed inline chart", text);
@@ -1348,7 +1348,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("1; 100%", text);
         Assert.Contains("0; 0%", text);
@@ -1426,7 +1426,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("Q1; 10.0", text);
         Assert.Contains("Q2; 20.0", text);
@@ -1543,7 +1543,7 @@ public partial class Word {
             PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(options);
             conversion.Save(pdfPath);
 
-            PdfConversionWarning unsupported = Assert.Single(conversion.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+            PdfConversionWarning unsupported = Assert.Single(conversion.Warnings, warning => warning.Code == "unsupported-chart");
             Assert.Contains("not partially exported", unsupported.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -1581,7 +1581,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("Quarter Axis", text);
         Assert.Contains("Score Axis", text);
@@ -1616,7 +1616,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After line no markers", text);
     }
@@ -1646,7 +1646,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After bar colors", text);
 
@@ -1687,7 +1687,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After chart area colors", text);
 
@@ -1729,13 +1729,13 @@ public partial class Word {
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
             Assert.Equal(OfficeColor.Parse("#ff0000"), style.GetType().GetProperty("AxisColor")!.GetValue(style));
-            Assert.Equal(OfficeColor.Parse("#00ff00"), style.GetType().GetProperty("GridLineColor")!.GetValue(style));
+            Assert.Equal(OfficeColor.Parse("#00ff00"), style.GetType().GetProperty("GridlineColor")!.GetValue(style));
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After axis grid colors", text);
 
@@ -1761,7 +1761,7 @@ public partial class Word {
         object snapshot = CreateNativeWordChartSnapshot(chart);
         object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
 
-        Assert.False((bool)style.GetType().GetProperty("ShowGridLines")!.GetValue(style)!);
+        Assert.False((bool)style.GetType().GetProperty("ShowGridlines")!.GetValue(style)!);
     }
 
     [Fact]
@@ -1797,7 +1797,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After chart title color", text);
 
@@ -1827,13 +1827,13 @@ public partial class Word {
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
-            Assert.Equal(4, (int)layout.GetType().GetProperty("MaximumHorizontalCategoryAxisLabels")!.GetValue(layout)!);
+            Assert.Equal(4, (int)layout.GetType().GetProperty("MaxHorizontalCategoryAxisLabels")!.GetValue(layout)!);
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After label skip chart", text);
     }
@@ -1866,7 +1866,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After no legend chart", text);
         Assert.DoesNotContain("NoLegendSeries", text, StringComparison.Ordinal);
@@ -1900,7 +1900,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After bottom legend chart", text);
         Assert.Contains("BottomLegendSeries", text);
@@ -1934,7 +1934,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After left legend chart", text);
         Assert.Contains("LeftLegendSeries", text);
@@ -1975,7 +1975,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After scheme chart colors", text);
 
@@ -2009,7 +2009,7 @@ public partial class Word {
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After pie colors", text);
 
@@ -2036,13 +2036,13 @@ public partial class Word {
 
             object snapshot = CreateNativeWordChartSnapshot(chart);
             object layout = snapshot.GetType().GetProperty("Layout")!.GetValue(snapshot)!;
-            Assert.Equal(31D, (double)layout.GetType().GetProperty("TitleTopPadding")!.GetValue(layout)!);
+            Assert.Equal(31D, ((OfficeLength)layout.GetType().GetProperty("TitleTopPadding")!.GetValue(layout)!).ToPoints());
 
             document.Save();
             conversionReport = (document.ConvertToPdfWithEvidence(options).Save(pdfPath)).Report;
         }
 
-        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "native-body-chart-unsupported");
+        Assert.DoesNotContain(conversionReport.Warnings, warning => warning.Code == "unsupported-chart");
         string text = PdfTextExtractor.ExtractAllText(pdfPath);
         Assert.Contains("After chart title band", text);
     }
@@ -2155,7 +2155,7 @@ public partial class Word {
 
     private static List<OfficeColor> GetNativeWordChartPalette(object snapshot) {
         object style = snapshot.GetType().GetProperty("Style")!.GetValue(snapshot)!;
-        return ((IEnumerable<OfficeColor>)style.GetType().GetProperty("Palette")!.GetValue(style)!).ToList();
+        return ((IEnumerable<OfficeColor>)style.GetType().GetProperty("SeriesPalette")!.GetValue(style)!).ToList();
     }
 
     private static ChartShapeProperties CreateNativeChartShapeProperties(string fillHex, string outlineHex) {

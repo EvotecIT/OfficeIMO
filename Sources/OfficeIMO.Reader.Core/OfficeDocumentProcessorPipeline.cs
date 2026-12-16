@@ -159,7 +159,7 @@ public sealed class OfficeDocumentProcessorPipeline {
         Exception exception,
         OfficeDocumentProcessorFailureBehavior failureBehavior) {
         return new OfficeDocumentDiagnostic {
-            Severity = OfficeDocumentDiagnosticSeverity.Error,
+            Severity = OfficeDiagnosticSeverity.Error,
             Category = OfficeDocumentDiagnosticCategory.General,
             Code = "processor-failed",
             Message = $"Document processor '{processor.Id}' failed: {exception.Message}",

@@ -90,7 +90,7 @@ public sealed class PowerPointChartRadialOutsideLabelsTests {
         native.AddChild(labels, true);
         PowerPointPackageFixture.WriteChartSpace(chart, markup);
         Assert.True(chart.TryGetOfficeSnapshot(out var snapshot));
-        Assert.Equal(18D, snapshot.Layout.DataLabelFontSize);
+        Assert.Equal(18D, snapshot.Layout.DataLabelFontSize.ToPoints());
     }
 
     [Fact]

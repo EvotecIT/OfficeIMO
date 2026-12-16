@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
             double scale,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             string pattern = NormalizeFillPattern(cell.Style.FillPatternType);
             OfficeColor background = ResolveFillBackground(cell.Style, options);
             double x = cell.X * scale;
@@ -42,7 +42,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
             double scale,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             string pattern = NormalizeFillPattern(cell.Style.FillPatternType);
             OfficeColor background = ResolveFillBackground(cell.Style, options);
             double x = cell.X * scale;
@@ -202,21 +202,21 @@ namespace OfficeIMO.Excel {
             pattern == "mediumgray" ||
             pattern == "darkgray";
 
-        private static void AddGradientDiagnosticIfNeeded(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddGradientDiagnosticIfNeeded(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             if (!cell.Style.FillGradientUnsupported) {
                 return;
             }
 
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.FillGradientUnsupported,
                 "Excel gradient cell fill is not rendered by the dependency-free image exporter yet.",
                 GetCellDiagnosticSource(snapshot, cell)));
         }
 
-        private static void AddPatternApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, string pattern, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddPatternApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, string pattern, List<OfficeDiagnostic>? diagnostics) {
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Info,
+                OfficeDiagnosticSeverity.Information,
                 ExcelImageExportDiagnosticCodes.FillPatternApproximation,
                 "Excel pattern cell fill '" + pattern + "' is rendered as a deterministic hatch approximation.",
                 GetCellDiagnosticSource(snapshot, cell)));

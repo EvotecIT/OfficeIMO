@@ -84,12 +84,12 @@ namespace OfficeIMO.Tests {
             }
         }
 
-        private static void AssertFixtureDiagnostics(IEnumerable<OfficeImageExportDiagnostic> diagnostics) {
-            OfficeImageExportDiagnostic[] all = diagnostics.ToArray();
+        private static void AssertFixtureDiagnostics(IEnumerable<OfficeDiagnostic> diagnostics) {
+            OfficeDiagnostic[] all = diagnostics.ToArray();
             // These compact labels allow visible overflow. Any clipping or other loss still fails below.
-            foreach (OfficeImageExportDiagnostic diagnostic in all.Where(item => item.Code == "text-box-overflow" || item.Code == OfficeDiagnosticCodes.PowerpointTextOverflow)) {
+            foreach (OfficeDiagnostic diagnostic in all.Where(item => item.Code == "text-box-overflow" || item.Code == OfficeDiagnosticCodes.PowerpointTextOverflow)) {
                 Assert.Equal(OfficeConversionLossKind.None, diagnostic.LossKind);
-                Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
+                Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             }
             AssertNoUnexpectedDiagnostics(all.Where(item => item.Code != "text-box-overflow" && item.Code != OfficeDiagnosticCodes.PowerpointTextOverflow));
         }

@@ -23,9 +23,10 @@ public sealed class WordChartSeriesPaintTests {
 
     [Fact]
     public void SharedNativeWriterKeepsSeriesAndPointPaintThroughDataUpdates() {
-        var series = new OfficeSeries("Paint", new[] { 2d, 4d }).WithSeriesStyle(
-            new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3), showOutline: true))
-            .WithPointStyles(new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green, showOutline: false), null });
+        var series = new OfficeSeries("Paint", new[] { 2d, 4d }) {
+            SeriesStyle = new OfficeChartPointStyle(noFill: true, outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3), showOutline: true),
+            PointStyles = new OfficeChartPointStyle?[] { new(fillColor: OfficeColor.Green, showOutline: false), null }
+        };
         using var document = WordDocument.Create();
         var data = new OfficeChartData(new[] { "A", "B" }, new[] { series });
         var chart = document.AddChart(OfficeChartType.ColumnClustered,data);
@@ -52,9 +53,9 @@ public sealed class WordChartSeriesPaintTests {
         var series = kind == OfficeChartType.Bubble
             ? OfficeSeries.CreateBubble("Paint", new[] { 1d, 2d }, new[] { 2d, 4d }, new[] { 3d, 5d })
             : new OfficeSeries("Paint", new[] { 2d, 4d });
-        series = series.WithSeriesStyle(new OfficeChartPointStyle(fillColor: OfficeColor.White,
+        series = series with { SeriesStyle = new OfficeChartPointStyle(fillColor: OfficeColor.White,
             hatch: OfficeChartHatchPattern.Cross, hatchColor: OfficeColor.Green,
-            outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3), outlineJoin: OfficeStrokeLineJoin.Round));
+            outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3), outlineJoin: OfficeStrokeLineJoin.Round) };
         using var document = WordDocument.Create();
         document.AddChart(kind,new OfficeChartData(new[] { "A", "B" }, new[] { series }));
         using var stream = new MemoryStream();
@@ -88,9 +89,9 @@ public sealed class WordChartSeriesPaintTests {
     public void NativeColourSetterReplacesNoFillWithoutOverwritingIndependentPaint(OfficeChartType kind) {
         var series = kind == OfficeChartType.Bubble
             ? OfficeSeries.CreateBubble("Paint", new[] { 1d, 2d }, new[] { 2d, 4d }, new[] { 3d, 5d })
-            : new OfficeSeries("Paint", new[] { 2d, 4d }, null, null, null, showMarkers: false);
-        series = series.WithSeriesStyle(new OfficeChartPointStyle(noFill: true,
-            outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3), showOutline: true));
+            : new OfficeSeries("Paint", new[] { 2d, 4d }) { ShowMarkers = false };
+        series = series with { SeriesStyle = new OfficeChartPointStyle(noFill: true,
+            outlineColor: OfficeColor.Red, outlineWidth: global::OfficeIMO.OfficeLength.Points(3), showOutline: true) };
         using var document = WordDocument.Create();
         var chart = document.AddChart(kind,new OfficeChartData(new[] { "A", "B" }, new[] { series }));
         chart.SetSeriesColor(0, OfficeColor.Green);
@@ -107,8 +108,12 @@ public sealed class WordChartSeriesPaintTests {
 
     [Fact]
     public void NativeColourSetterReplacesGradientOutlineAndKeepsItsDashAndWidth() {
-        var series = new OfficeSeries("Paint", new[] { 2d, 4d }, null, OfficeColor.Blue, null,
-            showMarkers: false, strokeWidth: global::OfficeIMO.OfficeLength.Points(3), strokeDashStyle: OfficeStrokeDashStyle.Dash);
+        var series = new OfficeSeries("Paint", new[] { 2d, 4d }) {
+            Color = OfficeColor.Blue,
+            ShowMarkers = false,
+            StrokeWidth = global::OfficeIMO.OfficeLength.Points(3),
+            StrokeDashStyle = OfficeStrokeDashStyle.Dash
+        };
         using var document = WordDocument.Create();
         var chart = document.AddChart(OfficeChartType.Line,new OfficeChartData(new[] { "A", "B" }, new[] { series }));
         WordChartXml.Edit(document, chart, space => {

@@ -8,7 +8,7 @@ namespace OfficeIMO.Visio {
         /// </summary>
         public VisioDiagramQualityException(
             IEnumerable<VisioDiagramQualityIssue> issues,
-            VisioDiagramQualityIssueSeverity minimumSeverity)
+            OfficeDiagnosticSeverity minimumSeverity)
             : base(CreateMessage(issues, minimumSeverity, out IReadOnlyList<VisioDiagramQualityIssue> capturedIssues)) {
             Issues = capturedIssues;
             MinimumSeverity = minimumSeverity;
@@ -22,11 +22,11 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets the minimum severity used by the quality gate.
         /// </summary>
-        public VisioDiagramQualityIssueSeverity MinimumSeverity { get; }
+        public OfficeDiagnosticSeverity MinimumSeverity { get; }
 
         private static string CreateMessage(
             IEnumerable<VisioDiagramQualityIssue> issues,
-            VisioDiagramQualityIssueSeverity minimumSeverity,
+            OfficeDiagnosticSeverity minimumSeverity,
             out IReadOnlyList<VisioDiagramQualityIssue> capturedIssues) {
             ArgumentNullException.ThrowIfNull(issues);
 

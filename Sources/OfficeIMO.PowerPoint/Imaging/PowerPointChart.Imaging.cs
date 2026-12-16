@@ -43,10 +43,10 @@ public partial class PowerPointChart {
                 throw new NotSupportedException(OfficeChartImageExporter.UnsupportedChartMessage + reason);
             }
             foreach (string approximation in scope.Approximations)
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     OfficeDiagnosticCodes.ChartApproximation, approximation, source, OfficeConversionLossKind.Approximation));
             if (projectionNotice != null) {
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     PowerPointImageExportDiagnosticCodes.ChartProjected, projectionNotice, source,
                     OfficeConversionLossKind.Approximation));
             }

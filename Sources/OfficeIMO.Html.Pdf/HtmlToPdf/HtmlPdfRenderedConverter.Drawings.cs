@@ -166,7 +166,7 @@ internal static partial class HtmlPdfRenderedConverter {
                         image.Projection.Width * scaleX * PointsPerCssPixel,
                         image.Projection.Height * scaleY * PointsPerCssPixel,
                         imageStyle,
-                        alternativeText: string.IsNullOrWhiteSpace(image.AlternativeText) ? null : image.AlternativeText);
+                        alternativeText: string.IsNullOrWhiteSpace(image.AltText) ? null : image.AltText);
                     OfficeTransform imageTransform = image.Projection.CreateFrameTransform().CreateDestinationTransform();
                     if (imageTransform == OfficeTransform.Identity && image.Opacity >= 1D) {
                         addImage(target);
@@ -191,12 +191,12 @@ internal static partial class HtmlPdfRenderedConverter {
                             global::OfficeIMO.OfficeLength.Points(linkY),
                             global::OfficeIMO.OfficeLength.Points(linkWidth),
                             global::OfficeIMO.OfficeLength.Points(linkHeight),
-                            link.AlternativeText);
+                            link.AltText);
                     } else {
                         OfficeShape linkArea = OfficeShape.Rectangle(linkWidth, linkHeight);
                         linkArea.FillColor = null;
                         linkArea.StrokeColor = null;
-                        target.Shape(linkArea, global::OfficeIMO.OfficeLength.Points(linkX), global::OfficeIMO.OfficeLength.Points(linkY), style: new PdfCore.PdfDrawingStyle { Decorative = true }, linkUri: link.Uri, linkContents: link.AlternativeText);
+                        target.Shape(linkArea, global::OfficeIMO.OfficeLength.Points(linkX), global::OfficeIMO.OfficeLength.Points(linkY), style: new PdfCore.PdfDrawingStyle { Decorative = true }, linkUri: link.Uri, linkContents: link.AltText);
                     }
                     continue;
                 }

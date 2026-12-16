@@ -14,10 +14,10 @@ public partial class DrawingEffectForwardingContractTests {
         byte[] png = OfficePngWriter.Encode(source);
         OfficeImageSourceCrop crop = cropped ? new OfficeImageSourceCrop(0D, 0D, 0.5D, 0D) : default;
         var localProjection = new OfficeImageProjection(new OfficeImagePlacement(0, 0, 7.5D, 4D), crop);
-        var layer = new OfficeDrawing(7.5D, 4D).AddImageWithInterpolation(png, "image/png", localProjection, interpolate: false);
+        var layer = new OfficeDrawing(7.5D, 4D).AddImage(png, "image/png", localProjection, new OfficeDrawingImageOptions { Interpolate = false });
         var actual = new OfficeDrawing(40, 8).AddEffectDrawing(layer, OfficeTransform.Translate(30.5D, 2D));
-        var control = new OfficeDrawing(40, 8).AddImageWithInterpolation(png, "image/png",
-            localProjection.Translate(30.5D, 2D), interpolate: false);
+        var control = new OfficeDrawing(40, 8).AddImage(png, "image/png",
+            localProjection.Translate(30.5D, 2D), new OfficeDrawingImageOptions { Interpolate = false });
 
         OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(actual);
         Assert.Equal(OfficeDrawingRasterRenderer.Render(control).GetPixels(), rendered.GetPixels());
@@ -40,8 +40,8 @@ public partial class DrawingEffectForwardingContractTests {
         source.AddText("AB", 2, 2, 90, 25, new OfficeFontInfo("Probe", 15), OfficeColor.Black);
         // A real nearest image makes the surrounding uniform transform eligible
         // for forwarding; ordinary scaled rendering remains the independent control.
-        source.AddImageWithInterpolation(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Blue)), "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(95, 0, 1, 1)), interpolate: false);
+        source.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Blue)), "image/png",
+            new OfficeImageProjection(new OfficeImagePlacement(95, 0, 1, 1)), new OfficeDrawingImageOptions { Interpolate = false });
         var forwarded = new OfficeDrawing(200, 60).AddEffectDrawing(source, OfficeTransform.Scale(2, 2));
 
         Assert.Equal(OfficeDrawingRasterRenderer.Render(source, 2D).GetPixels(),
@@ -57,8 +57,8 @@ public partial class DrawingEffectForwardingContractTests {
         var source = new OfficeDrawing(2, 1);
         AddFill(source, OfficeColor.Red);
         AddFill(source, OfficeColor.Blue);
-        source.AddImageWithInterpolation(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black)), "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(1, 0, 1, 1)), interpolate: false);
+        source.AddImage(OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black)), "image/png",
+            new OfficeImageProjection(new OfficeImagePlacement(1, 0, 1, 1)), new OfficeDrawingImageOptions { Interpolate = false });
         var enlarged = new OfficeDrawing(4, 2).AddEffectDrawing(source, OfficeTransform.Scale(2, 2));
         OfficeClipPath clip = polygon ? OfficeClipPath.Path(new[] {
             OfficePathCommand.MoveTo(0, 0), OfficePathCommand.LineTo(4 - left, 0),

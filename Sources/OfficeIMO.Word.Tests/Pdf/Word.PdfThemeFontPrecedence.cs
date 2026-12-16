@@ -90,7 +90,7 @@ public sealed class WordPdfThemeFontPrecedenceTests {
         if (story == "body") paragraph = document.AddParagraph("Fallback");
         else {
             document.AddParagraph("Body"); _ = document.PageSetup.Header;
-            paragraph = (story == "footer" ? (WordHeaderFooter)document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default)).AddParagraph("Fallback");
+            paragraph = (story == "footer" ? (WordHeaderFooter)document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default) : document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)).AddParagraph("Fallback");
         }
         paragraph.EditRun(run => run.RunProperties = new RunProperties(new RunFonts {
             Ascii = "OfficeIMO Unavailable Font", HighAnsi = "Times New Roman",

@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string pdfPath = Path.Combine(folderPath, "PdfWithMetadata.pdf");
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.Properties.Title = "Pdf Title";
-                document.Properties.Creator = "Pdf Author";
+                document.Properties.Author = "Pdf Author";
                 document.Properties.Subject = "Pdf Subject";
                 document.Properties.Keywords = "keyword1, keyword2";
                 document.AddParagraph("Test");

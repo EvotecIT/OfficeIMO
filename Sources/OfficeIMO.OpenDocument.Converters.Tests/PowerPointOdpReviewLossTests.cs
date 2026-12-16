@@ -91,7 +91,7 @@ public sealed class PowerPointOdpReviewLossTests {
             new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank);
         source.Properties.Title = "Quarterly slides";
-        source.Properties.Creator = "Ada";
+        source.Properties.Author = "Ada";
         source.Properties.Subject = "Forecast";
         source.Properties.Description = "Board review";
         source.Properties.Keywords = "private,forecast";
