@@ -91,7 +91,7 @@ public sealed class OfficeConverterNativeRouteTests {
             new OfficeConversionOptions { SourcePassword = "synthetic-open", MaxInputBytes = bytes.Length - 1 }));
         Assert.Equal(0, rejectedTarget.Length);
         using var policyRejectedTarget = new MemoryStream();
-        var loadOptions = new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = 32 } };
+        var loadOptions = new PdfLoadOptions { MaxInputBytes = 32 };
         OfficeLimitExceededException policyError = Assert.Throws<OfficeLimitExceededException>(() => OfficeConverter.Convert(source,
             OfficeDocumentFormat.Pdf, policyRejectedTarget, OfficeDocumentFormat.Word,
             new OfficeConversionOptions { SourcePassword = "synthetic-open", PdfLoad = loadOptions }));
@@ -99,7 +99,7 @@ public sealed class OfficeConverterNativeRouteTests {
         Assert.Equal(32, policyError.Limit);
         Assert.Equal(bytes.LongLength, policyError.Actual);
         Assert.Equal(0, policyRejectedTarget.Length);
-        Assert.Equal(32, loadOptions.Limits.MaxInputBytes);
+        Assert.Equal(32, loadOptions.MaxInputBytes);
         Assert.Null(loadOptions.Password);
     }
 }

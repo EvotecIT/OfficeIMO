@@ -508,7 +508,7 @@ Describe 'Expanded OfficeIMO support' {
 
         $pdfReadOptionsType = Get-TestPSWriteOfficeType -AssemblyName 'OfficeIMO.Pdf' -TypeName 'OfficeIMO.Pdf.PdfLoadOptions' -CommandName 'New-OfficePdfVisualComparisonOptions'
         $differenceReadOptions = [Activator]::CreateInstance($pdfReadOptionsType)
-        $differenceReadOptions.Limits.MaxInputBytes = 1
+        $differenceReadOptions.MaxInputBytes = 1
         { Compare-OfficeDocument -Visual -ReferencePath $pdfPath -DifferencePath $pdfPath -Options (New-OfficePdfVisualComparisonOptions -DifferenceLoadOptions $differenceReadOptions) -ErrorAction Stop } |
             Should -Throw
 

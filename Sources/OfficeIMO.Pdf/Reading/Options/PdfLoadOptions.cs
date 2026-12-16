@@ -33,7 +33,35 @@ public sealed partial class PdfLoadOptions {
     public PdfParsingMode ParsingMode { get; set; } = PdfParsingMode.Lenient;
 
     /// <summary>Resource budgets for object scanning and raw stream allocation.</summary>
-    public PdfReadLimits Limits { get; set; } = new PdfReadLimits();
+    public PdfReadLimits Limits {
+        get => _limits;
+        set {
+            if (value != null && _maxInputBytes is long maxInputBytes && value.MaxInputBytes != maxInputBytes) {
+                value = value.Clone();
+                value.MaxInputBytes = maxInputBytes;
+            }
+            _limits = value!;
+        }
+    }
+
+    /// <summary>
+    /// Maximum input size in bytes accepted before any parsing. Default: 512 MiB; <see cref="UntrustedDefaults"/> uses 64 MiB.
+    /// A value set here also applies to limits assigned to <see cref="Limits"/> later.
+    /// </summary>
+    public long MaxInputBytes {
+        get => _limits.MaxInputBytes;
+        set {
+            _maxInputBytes = value;
+            if (_limits.MaxInputBytes != value) {
+                PdfReadLimits limits = _limits.Clone();
+                limits.MaxInputBytes = value;
+                _limits = limits;
+            }
+        }
+    }
+
+    private PdfReadLimits _limits = new PdfReadLimits();
+    private long? _maxInputBytes;
 
     /// <summary>
     /// Password used to open encrypted PDFs. The same value is tried as user and owner password for Standard security handler files.

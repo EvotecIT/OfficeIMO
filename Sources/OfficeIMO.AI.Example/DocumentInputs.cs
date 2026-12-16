@@ -29,7 +29,7 @@ internal static class DocumentInputs {
         bool pdf = result.Kind == ReaderInputKind.Pdf;
         if (includeImages && pdf) {
             using PdfDocument document = PdfDocument.Load(new MemoryStream(bytes), new PdfLoadOptions {
-                Limits = new PdfReadLimits { MaxInputBytes = limits.MaxInputBytes }, PermissionPolicy = PdfPermissionPolicy.Enforce
+                MaxInputBytes = limits.MaxInputBytes, PermissionPolicy = PdfPermissionPolicy.Enforce
             });
             OfficePageSelector? selection = pages.Count == 0 ? null : OfficePageSelector.Parse(string.Join(",", pages));
             OfficeIMO.OfficeConversionReport renderReport = null!;

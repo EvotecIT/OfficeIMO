@@ -220,10 +220,10 @@ internal static class PdfCommandUtilities
     internal static FileStream OpenBoundedReadStream(string path, PdfLoadOptions? readOptions = null)
     {
         var fullPath = Path.GetFullPath(path);
-        var maxInputBytes = (readOptions?.Limits ?? new PdfReadLimits()).MaxInputBytes;
+        var maxInputBytes = (readOptions ?? new PdfLoadOptions()).MaxInputBytes;
         if (maxInputBytes <= 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(PdfReadLimits.MaxInputBytes), maxInputBytes, "Maximum input bytes must be positive.");
+            throw new ArgumentOutOfRangeException(nameof(PdfLoadOptions.MaxInputBytes), maxInputBytes, "Maximum input bytes must be positive.");
         }
 
         var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);

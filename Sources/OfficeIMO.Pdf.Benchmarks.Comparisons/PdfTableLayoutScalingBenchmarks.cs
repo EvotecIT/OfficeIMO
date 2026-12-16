@@ -42,13 +42,13 @@ public class PdfTableLayoutScalingBenchmarks {
         _style.FontSize = global::OfficeIMO.OfficeLength.Points(CellFontSize);
         _style.HeaderBold = true;
         _style.LineHeight = 1.15D;
-        _style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(2D);
-        _style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(1D);
+        _style.CellPaddingLeft = _style.CellPaddingRight = global::OfficeIMO.OfficeLength.Points(2D);
+        _style.CellPaddingTop = _style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(1D);
     }
 
     [Benchmark]
     public byte[] ComposeTablePdf() {
-        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.Table(_rows, style: _style)), new PdfCreateOptions {
+        PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content.Table(_rows, new PdfTableOptions { Style = _style })), new PdfCreateOptions {
             PageSetup = {
                 Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(612D), global::OfficeIMO.OfficeLength.Points(792D)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(54D), Right = global::OfficeIMO.OfficeLength.Points(54D), Top = global::OfficeIMO.OfficeLength.Points(54D), Bottom = global::OfficeIMO.OfficeLength.Points(54D) }

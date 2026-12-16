@@ -61,13 +61,11 @@ public class PdfReadLimitTests {
     public void DefaultReadLimitsAreIndependentAcrossOptionInstances() {
         var first = new PdfLoadOptions();
         var second = new PdfLoadOptions();
-        var setter = typeof(PdfReadLimits).GetProperty(nameof(PdfReadLimits.MaxInputBytes))!;
+        first.Limits.MaxIndirectObjects = 1;
 
-        setter.SetValue(first.Limits, 1L);
-
-        Assert.Equal(1L, first.Limits.MaxInputBytes);
-        Assert.Equal(512L * 1024L * 1024L, second.Limits.MaxInputBytes);
-        Assert.Equal(512L * 1024L * 1024L, PdfLoadOptions.Default.Limits.MaxInputBytes);
+        Assert.Equal(1, first.Limits.MaxIndirectObjects);
+        Assert.Equal(500_000, second.Limits.MaxIndirectObjects);
+        Assert.Equal(500_000, PdfLoadOptions.Default.Limits.MaxIndirectObjects);
         Assert.NotSame(PdfLoadOptions.Default, PdfLoadOptions.Default);
         Assert.NotSame(new PdfReadLimits(), new PdfReadLimits());
     }

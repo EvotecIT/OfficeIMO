@@ -937,7 +937,7 @@ public sealed class StudioNativeEngineTests : IDisposable {
             page.Content(content => content.Item(item => item.Paragraph(paragraph => paragraph.AddText("Budgeted conversion")))))).ToBytes();
         string output = Path.Combine(_root, "budgeted.docx");
         var options = new OfficeIMO.Pdf.PdfLoadOptions {
-            Limits = new OfficeIMO.Pdf.PdfReadLimits { MaxInputBytes = 32 }
+            MaxInputBytes = 32
         };
 
         InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>

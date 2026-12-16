@@ -9,7 +9,12 @@
     "OfficeIMO.Html.Pdf",
     "PSWriteOffice",
     "OfficeIMO.Invoicing.Pdf",
-    "OfficeIMO.Invoicing.KSeF"
+    "OfficeIMO.Invoicing.KSeF",
+    "OfficeIMO.Printing",
+    "OfficeIMO.OpenDocument.Odt.Pdf",
+    "OfficeIMO.OpenDocument.Ods.Pdf",
+    "OfficeIMO.OpenDocument.Odp.Pdf",
+    "OfficeIMO.Rtf.Pdf"
   ],
   "description": "Edits to a loaded or created `PdfDocument` now change that document, as Word, Excel and PowerPoint edits do, so `pdf.Pages.Remove(...); pdf.Save();` writes the edited file instead of the original. Page edits take an `OfficePageSelector`, metadata updates go through one `UpdateProperties`, bookmarks use one name, and the PDF read options are settable.",
   "breaking": [
@@ -46,6 +51,32 @@
     "pdf/xps-page-add-image",
     "pdf/xps-load-max-input-bytes",
     "pdf/djvu-load-max-input-bytes",
-    "pdf/xps-djvu-image-consumer-overloads"
+    "pdf/xps-djvu-image-consumer-overloads",
+    "pdf/pdf-document-catalog-pass-throughs",
+    "pdf/pdf-read-result-catalog-facts",
+    "pdf/pdf-inspect-for-viewing",
+    "pdf/pdf-text-baseline-core",
+    "pdf/pdf-strikethrough-naming",
+    "pdf/pdf-style-indents",
+    "pdf/pdf-style-line-height",
+    "pdf/pdf-style-spacing-before-nullable",
+    "pdf/pdf-tab-stops-readonly",
+    "pdf/pdf-table-summary-rows-readonly",
+    "pdf/pdf-table-banded-row-fill",
+    "pdf/pdf-padding-four-sides",
+    "pdf/pdf-add-table-options",
+    "pdf/pdf-default-alignment-start",
+    "pdf/pdf-add-image-style",
+    "pdf/pdf-header-footer-image-style",
+    "pdf/pdf-image-style-crop-rotation",
+    "pdf/pdf-image-editor-queries",
+    "pdf/pdf-alt-text-names",
+    "pdf/pdf-content-type-names",
+    "pdf/pdf-payload-lengths",
+    "pdf/pdf-image-source-bytes",
+    "pdf/pdf-page-size-core",
+    "pdf/pdf-read-result-conversions",
+    "pdf/pdf-finding-outcome",
+    "pdf/pdf-load-max-input-bytes"
   ]
 }

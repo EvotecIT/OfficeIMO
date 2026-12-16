@@ -283,7 +283,7 @@ internal static partial class PdfIncrementalUpdater {
     /// <param name="inputPath">Path to the prepared PDF.</param>
     /// <param name="outputPath">Path for the completed PDF.</param>
     /// <param name="signatureContents">External signature bytes.</param>
-    /// <param name="readOptions">Optional read limits for the prepared PDF. Set <see cref="PdfReadLimits.MaxInputBytes"/> to admit a preparation larger than the default completion budget.</param>
+    /// <param name="readOptions">Optional read limits for the prepared PDF. Set <see cref="PdfLoadOptions.MaxInputBytes"/> to admit a preparation larger than the default completion budget.</param>
     public static void ApplyExternalSignature(string inputPath, string outputPath, byte[] signatureContents, PdfLoadOptions? readOptions = null) {
         Guard.NotNullOrWhiteSpace(inputPath, nameof(inputPath));
         Guard.NotNullOrWhiteSpace(outputPath, nameof(outputPath));

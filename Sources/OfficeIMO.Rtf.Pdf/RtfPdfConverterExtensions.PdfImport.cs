@@ -72,7 +72,7 @@ public static partial class RtfPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs editable RTF from the supported PDF semantics.</summary>
-    public static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options = null,
+    internal static RtfDocument ToRtf(this PdfCore.PdfDocumentReadResult document, PdfRtfExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => document.ToRtf(options, out report, cancellationToken));
 
@@ -89,12 +89,12 @@ public static partial class RtfPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs RTF asynchronously and returns the document with its report.</summary>
-    public static Task<OfficeConversionResult<RtfDocument>> ToRtfAsync(this PdfCore.PdfDocumentReadResult document,
+    internal static Task<OfficeConversionResult<RtfDocument>> ToRtfAsync(this PdfCore.PdfDocumentReadResult document,
         PdfRtfExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeConversionOutput.RunAsync(() => (document.ToRtf(options, out OfficeConversionReport report, cancellationToken), report), cancellationToken);
 
     /// <summary>Writes reconstructed RTF and returns its completed conversion report.</summary>
-    public static OfficeConversionReport SaveAsRtf(this PdfCore.PdfDocumentReadResult document,
+    internal static OfficeConversionReport SaveAsRtf(this PdfCore.PdfDocumentReadResult document,
         string path, PdfRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);
         string fullPath = Path.GetFullPath(path);
@@ -106,7 +106,7 @@ public static partial class RtfPdfConverterExtensions {
     }
 
     /// <summary>Writes reconstructed RTF and returns its completed conversion report.</summary>
-    public static OfficeConversionReport SaveAsRtf(this PdfCore.PdfDocumentReadResult document,
+    internal static OfficeConversionReport SaveAsRtf(this PdfCore.PdfDocumentReadResult document,
         Stream stream, PdfRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);
@@ -117,7 +117,7 @@ public static partial class RtfPdfConverterExtensions {
     }
 
     /// <summary>Asynchronously writes reconstructed RTF and returns its completed conversion report.</summary>
-    public static async Task<OfficeConversionReport> SaveAsRtfAsync(this PdfCore.PdfDocumentReadResult document,
+    internal static async Task<OfficeConversionReport> SaveAsRtfAsync(this PdfCore.PdfDocumentReadResult document,
         string path, PdfRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);
         string fullPath = Path.GetFullPath(path);
@@ -130,7 +130,7 @@ public static partial class RtfPdfConverterExtensions {
     }
 
     /// <summary>Asynchronously writes reconstructed RTF and returns its completed conversion report.</summary>
-    public static async Task<OfficeConversionReport> SaveAsRtfAsync(this PdfCore.PdfDocumentReadResult document,
+    internal static async Task<OfficeConversionReport> SaveAsRtfAsync(this PdfCore.PdfDocumentReadResult document,
         Stream stream, PdfRtfExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         PdfRtfExportOptions effective = PdfRtfExportOptions.CreateEffective(options);

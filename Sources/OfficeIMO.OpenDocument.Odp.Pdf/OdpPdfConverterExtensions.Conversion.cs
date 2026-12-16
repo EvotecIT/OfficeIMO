@@ -193,7 +193,7 @@ public static partial class OdpPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs an Odp document from a logical PDF model.</summary>
-    public static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options = null,
+    internal static OdpPresentation ToOdp(this PdfCore.PdfDocumentReadResult source, PdfOdpExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdp(options, out report, cancellationToken));
 
@@ -212,7 +212,7 @@ public static partial class OdpPdfConverterExtensions {
 
     /// <summary>Reconstructs an Odp document from a logical PDF model, returning the model and report together.</summary>
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static async Task<OfficeConversionResult<OdpPresentation>> ToOdpAsync(this PdfCore.PdfDocumentReadResult source,
+    internal static async Task<OfficeConversionResult<OdpPresentation>> ToOdpAsync(this PdfCore.PdfDocumentReadResult source,
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         options = (options ?? new PdfOdpExportOptions()).Clone();
@@ -223,7 +223,7 @@ public static partial class OdpPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs and saves an Odp file from a logical PDF model.</summary>
-    public static OfficeConversionReport SaveAsOdp(this PdfCore.PdfDocumentReadResult source, string path,
+    internal static OfficeConversionReport SaveAsOdp(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
@@ -237,7 +237,7 @@ public static partial class OdpPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs an Odp document from a logical PDF model into a caller-owned stream.</summary>
-    public static OfficeConversionReport SaveAsOdp(this PdfCore.PdfDocumentReadResult source, Stream stream,
+    internal static OfficeConversionReport SaveAsOdp(this PdfCore.PdfDocumentReadResult source, Stream stream,
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         using OdpPresentation value = source.ToOdp(options, out OfficeConversionReport report, cancellationToken);
@@ -250,7 +250,7 @@ public static partial class OdpPdfConverterExtensions {
 
     /// <summary>Asynchronously reconstructs and saves an Odp file from a logical PDF model.</summary>
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the file is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsOdpAsync(this PdfCore.PdfDocumentReadResult source, string path,
+    internal static async Task<OfficeConversionReport> SaveAsOdpAsync(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdpExportOptions settings = options ?? new PdfOdpExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
@@ -266,7 +266,7 @@ public static partial class OdpPdfConverterExtensions {
 
     /// <summary>Asynchronously reconstructs an Odp document from a logical PDF model into a caller-owned stream.</summary>
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the stream is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsOdpAsync(this PdfCore.PdfDocumentReadResult source, Stream stream,
+    internal static async Task<OfficeConversionReport> SaveAsOdpAsync(this PdfCore.PdfDocumentReadResult source, Stream stream,
         PdfOdpExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdpPresentation> converted = await source.ToOdpAsync(options, cancellationToken).ConfigureAwait(false);

@@ -65,7 +65,7 @@ internal static class PdfProductionPreflightInspector {
                 bool malformed = !document.OutputIntentsAreComplete;
                 AddFinding(new PdfProductionFinding(malformed
                         ? PdfProductionFindingKind.InvalidOutputIntent : PdfProductionFindingKind.MissingOutputIntent,
-                    strict ? PdfProductionFindingSeverity.Error : PdfProductionFindingSeverity.Warning,
+                    strict ? PdfProductionFindingOutcome.Error : PdfProductionFindingOutcome.Warning,
                     null, malformed
                         ? "Catalog output intent entries are malformed or unreadable; repair them and select an inspectable print profile."
                         : "No catalog output intent was found; select and embed a suitable print profile explicitly."));
@@ -82,7 +82,7 @@ internal static class PdfProductionPreflightInspector {
             }
             if (!valid) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.InvalidOutputIntent,
-                    strict ? PdfProductionFindingSeverity.Error : PdfProductionFindingSeverity.Warning,
+                    strict ? PdfProductionFindingOutcome.Error : PdfProductionFindingOutcome.Warning,
                     null, "Output intent entries lack an inspectable print ICC profile or do not meet this profile's PDF/X candidate rules."));
             }
         }
@@ -90,7 +90,7 @@ internal static class PdfProductionPreflightInspector {
         void InspectBoxes(int pageNumber, PdfPageGeometry geometry) {
             if (PdfPrintProductionStructureInspector.HasValidProductionBoxes(geometry)) return;
             AddFinding(new PdfProductionFinding(PdfProductionFindingKind.InvalidPageBoxes,
-                effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingSeverity.Warning : PdfProductionFindingSeverity.Error,
+                effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingOutcome.Warning : PdfProductionFindingOutcome.Error,
                 pageNumber, "Page production boxes are missing or violate MediaBox, BleedBox, and TrimBox/ArtBox nesting."));
             PdfPageBox? media = geometry.MediaBox;
             if (media is null || geometry.TrimBox is not null && geometry.ArtBox is not null) return;
@@ -113,23 +113,23 @@ internal static class PdfProductionPreflightInspector {
                     document, pageNumber, cancellationToken);
                 if (definiteUnembedded > 0) {
                     AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UnembeddedFont,
-                        effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingSeverity.Warning : PdfProductionFindingSeverity.Error,
+                        effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingOutcome.Warning : PdfProductionFindingOutcome.Error,
                         pageNumber, $"{definiteUnembedded} always-visible font resource(s) lack an inspectable embedded program."));
                 }
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UninspectableFont,
-                    PdfProductionFindingSeverity.Indeterminate, pageNumber,
+                    PdfProductionFindingOutcome.Indeterminate, pageNumber,
                     "Font usage could not be isolated from print-hidden optional content."));
                 return;
             }
             PdfPrintProductionStructureEvidence structure = PdfPrintProductionStructureInspector.Inspect(document, pageNumber, cancellationToken);
             if (structure.UnembeddedFontResourceCount > 0) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UnembeddedFont,
-                    effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingSeverity.Warning : PdfProductionFindingSeverity.Error,
+                    effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingOutcome.Warning : PdfProductionFindingOutcome.Error,
                     pageNumber, $"{structure.UnembeddedFontResourceCount} reachable font resource(s) lack an inspectable embedded program."));
             }
             if (structure.UninspectableFontResourceCount > 0) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UninspectableFont,
-                    PdfProductionFindingSeverity.Indeterminate, pageNumber,
+                    PdfProductionFindingOutcome.Indeterminate, pageNumber,
                     $"{structure.UninspectableFontResourceCount} font selection context(s) could not be inspected completely."));
             }
         }
@@ -141,42 +141,42 @@ internal static class PdfProductionPreflightInspector {
                 (bool definiteRgb, bool definiteIndependent, bool definiteTransparency) = printPage.GetDefinitePrintVisibleColorUse(cancellationToken);
                 if (definiteRgb) {
                     AddFinding(new PdfProductionFinding(PdfProductionFindingKind.DeviceRgbColor,
-                        effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingSeverity.Warning : PdfProductionFindingSeverity.Error,
+                        effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingOutcome.Warning : PdfProductionFindingOutcome.Error,
                         pageNumber, "Always-visible page content uses device RGB."));
                 }
                 if (definiteIndependent && effective.Profile == PdfProductionPreflightProfile.PdfX1aCandidate) {
                     AddFinding(new PdfProductionFinding(PdfProductionFindingKind.DeviceIndependentColor,
-                        PdfProductionFindingSeverity.Error, pageNumber,
+                        PdfProductionFindingOutcome.Error, pageNumber,
                         "Always-visible page content uses device-independent color."));
                 }
                 if (definiteTransparency && effective.Profile != PdfProductionPreflightProfile.PdfX4Candidate) {
                     AddFinding(new PdfProductionFinding(PdfProductionFindingKind.Transparency,
-                        effective.Profile == PdfProductionPreflightProfile.PdfX1aCandidate ? PdfProductionFindingSeverity.Error : PdfProductionFindingSeverity.Warning,
+                        effective.Profile == PdfProductionPreflightProfile.PdfX1aCandidate ? PdfProductionFindingOutcome.Error : PdfProductionFindingOutcome.Warning,
                         pageNumber, "Always-visible page content uses transparency."));
                 }
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UninspectableColor,
-                    PdfProductionFindingSeverity.Indeterminate, pageNumber,
+                    PdfProductionFindingOutcome.Indeterminate, pageNumber,
                     "Color usage could not be isolated from print-hidden optional content."));
                 return color;
             }
             if (color.HasDeviceRgbUsage) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.DeviceRgbColor,
-                    effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingSeverity.Warning : PdfProductionFindingSeverity.Error,
+                    effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingOutcome.Warning : PdfProductionFindingOutcome.Error,
                     pageNumber, "Reachable content uses device RGB without an explicit color conversion in this artifact."));
             }
             if (color.HasDeviceIndependentColorUsage && effective.Profile == PdfProductionPreflightProfile.PdfX1aCandidate) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.DeviceIndependentColor,
-                    PdfProductionFindingSeverity.Error, pageNumber,
+                    PdfProductionFindingOutcome.Error, pageNumber,
                     "Reachable page content uses device-independent color, which this PDF/X-1a candidate profile rejects."));
             }
             if (color.HasTransparency && effective.Profile != PdfProductionPreflightProfile.PdfX4Candidate) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.Transparency,
-                    effective.Profile == PdfProductionPreflightProfile.PdfX1aCandidate ? PdfProductionFindingSeverity.Error : PdfProductionFindingSeverity.Warning,
+                    effective.Profile == PdfProductionPreflightProfile.PdfX1aCandidate ? PdfProductionFindingOutcome.Error : PdfProductionFindingOutcome.Warning,
                     pageNumber, "Reachable content uses transparency; review flattening and blending before press output."));
             }
             if (!color.IsComplete) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UninspectableColor,
-                    PdfProductionFindingSeverity.Indeterminate, pageNumber,
+                    PdfProductionFindingOutcome.Indeterminate, pageNumber,
                     $"{color.UninspectableContentStreamCount} color or annotation appearance context(s) could not be inspected completely."));
             }
             return color;
@@ -186,7 +186,7 @@ internal static class PdfProductionPreflightInspector {
             PdfPrintProductionColorEvidence color) {
             if (unsupportedPrintContent) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UninspectableImageResolution,
-                    PdfProductionFindingSeverity.Indeterminate, pageNumber,
+                    PdfProductionFindingOutcome.Indeterminate, pageNumber,
                     "The optional-content print configuration could not be evaluated completely."));
             }
             long placementWork = 0;
@@ -217,18 +217,18 @@ internal static class PdfProductionPreflightInspector {
                 PdfVisualBounds visual = readPage.TransformBoundsToVisual(placement.X, placement.Y,
                     placement.X + placement.Width, placement.Y + placement.Height);
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.LowImageResolution,
-                    effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingSeverity.Warning : PdfProductionFindingSeverity.Error,
+                    effective.Profile == PdfProductionPreflightProfile.GeneralPrint ? PdfProductionFindingOutcome.Warning : PdfProductionFindingOutcome.Error,
                     pageNumber, $"Image placement resolves to {ppi:0.#} ppi, below {effective.EffectiveMinimumImagePpi:0.#} ppi.",
                     new PdfLogicalVisualBounds(visual.Left, visual.Top, visual.Right, visual.Bottom), ppi));
             }
             if (uninspectablePlacements > 0) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UninspectableImageResolution,
-                    PdfProductionFindingSeverity.Indeterminate, pageNumber,
+                    PdfProductionFindingOutcome.Indeterminate, pageNumber,
                     $"{uninspectablePlacements} image placement(s) lacked usable pixel dimensions."));
             }
             if (color.HasUninspectedImagePlacementSources && !unsupportedPrintContent) {
                 AddFinding(new PdfProductionFinding(PdfProductionFindingKind.UninspectableImageResolution,
-                    PdfProductionFindingSeverity.Indeterminate, pageNumber,
+                    PdfProductionFindingOutcome.Indeterminate, pageNumber,
                     "A reachable tiling pattern, Type 3 glyph, or printable annotation may paint images whose effective resolution was not inspected."));
             }
         }

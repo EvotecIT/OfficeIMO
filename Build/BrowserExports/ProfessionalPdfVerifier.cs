@@ -17,8 +17,8 @@ internal static class ProfessionalPdfVerifier {
         string[][] wanted = contract.GetProperty("rows").EnumerateArray().Select(row => row.EnumerateArray().Select(cell => cell.GetString()!).ToArray()).ToArray();
         string[] ids = wanted.Select(row => row[1]).ToArray();
         Require(Regex.Matches(text, @"WEB-\d{6}").Select(match => match.Value).SequenceEqual(ids), "Selected service IDs were lost, duplicated or reordered.");
-        Require(document.Outlines.Count == 1 && document.Outlines[0].Title == "Service health report" && document.Outlines[0].Level == 1, "Root bookmark differs.");
-        PdfBookmarkItem[] outlines = [document.Outlines[0], .. document.Outlines[0].Children];
+        Require(document.Inspect().Bookmarks.Count == 1 && document.Inspect().Bookmarks[0].Title == "Service health report" && document.Inspect().Bookmarks[0].Level == 1, "Root bookmark differs.");
+        PdfBookmarkItem[] outlines = [document.Inspect().Bookmarks[0], .. document.Inspect().Bookmarks[0].Children];
         Require(outlines.Select(item => item.Title).SequenceEqual(new[] { "Service health report", "Inventory appendix", "Next actions" }) &&
             outlines.Skip(1).All(item => item.Level == 2), "Section bookmark hierarchy/order differs.");
         Require(outlines.All(item => item.PageNumber is int target && target >= 1 && target <= document.Pages.Count && item.DestinationTop.HasValue), "A bookmark has no resolved destination.");

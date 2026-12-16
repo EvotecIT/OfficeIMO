@@ -191,7 +191,7 @@ public sealed class PdfProductionPreflightTests {
 
         Assert.Contains(report.Findings, static finding =>
             finding.Kind == PdfProductionFindingKind.UninspectableFont &&
-            finding.Severity == PdfProductionFindingSeverity.Indeterminate);
+            finding.Outcome == PdfProductionFindingOutcome.Indeterminate);
     }
 
     [Theory]
@@ -207,10 +207,10 @@ public sealed class PdfProductionPreflightTests {
 
         Assert.Contains(report.Findings, static finding =>
             finding.Kind == PdfProductionFindingKind.UninspectableColor &&
-            finding.Severity == PdfProductionFindingSeverity.Indeterminate);
+            finding.Outcome == PdfProductionFindingOutcome.Indeterminate);
         Assert.Contains(report.Findings, static finding =>
             finding.Kind == PdfProductionFindingKind.UninspectableImageResolution &&
-            finding.Severity == PdfProductionFindingSeverity.Indeterminate);
+            finding.Outcome == PdfProductionFindingOutcome.Indeterminate);
     }
 
     [Theory]

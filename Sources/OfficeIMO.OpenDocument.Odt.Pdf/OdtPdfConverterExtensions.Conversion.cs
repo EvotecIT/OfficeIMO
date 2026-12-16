@@ -193,7 +193,7 @@ public static partial class OdtPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs an Odt document from a logical PDF model.</summary>
-    public static OdtDocument ToOdt(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options = null,
+    internal static OdtDocument ToOdt(this PdfCore.PdfDocumentReadResult source, PdfOdtExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => source.ToOdt(options, out report, cancellationToken));
 
@@ -212,7 +212,7 @@ public static partial class OdtPdfConverterExtensions {
 
     /// <summary>Reconstructs an Odt document from a logical PDF model, returning the model and report together.</summary>
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool so the caller is not blocked.</remarks>
-    public static async Task<OfficeConversionResult<OdtDocument>> ToOdtAsync(this PdfCore.PdfDocumentReadResult source,
+    internal static async Task<OfficeConversionResult<OdtDocument>> ToOdtAsync(this PdfCore.PdfDocumentReadResult source,
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         options = (options ?? new PdfOdtExportOptions()).Clone();
@@ -223,7 +223,7 @@ public static partial class OdtPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs and saves an Odt file from a logical PDF model.</summary>
-    public static OfficeConversionReport SaveAsOdt(this PdfCore.PdfDocumentReadResult source, string path,
+    internal static OfficeConversionReport SaveAsOdt(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions settings = options ?? new PdfOdtExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
@@ -237,7 +237,7 @@ public static partial class OdtPdfConverterExtensions {
     }
 
     /// <summary>Reconstructs an Odt document from a logical PDF model into a caller-owned stream.</summary>
-    public static OfficeConversionReport SaveAsOdt(this PdfCore.PdfDocumentReadResult source, Stream stream,
+    internal static OfficeConversionReport SaveAsOdt(this PdfCore.PdfDocumentReadResult source, Stream stream,
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         using OdtDocument value = source.ToOdt(options, out OfficeConversionReport report, cancellationToken);
@@ -250,7 +250,7 @@ public static partial class OdtPdfConverterExtensions {
 
     /// <summary>Asynchronously reconstructs and saves an Odt file from a logical PDF model.</summary>
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the file is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsOdtAsync(this PdfCore.PdfDocumentReadResult source, string path,
+    internal static async Task<OfficeConversionReport> SaveAsOdtAsync(this PdfCore.PdfDocumentReadResult source, string path,
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         PdfOdtExportOptions settings = options ?? new PdfOdtExportOptions();
         OfficeFileConflictPolicy conflict = settings.FileConflict;
@@ -266,7 +266,7 @@ public static partial class OdtPdfConverterExtensions {
 
     /// <summary>Asynchronously reconstructs an Odt document from a logical PDF model into a caller-owned stream.</summary>
     /// <remarks>Reconstruction is CPU-bound and runs on the thread pool; the stream is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsOdtAsync(this PdfCore.PdfDocumentReadResult source, Stream stream,
+    internal static async Task<OfficeConversionReport> SaveAsOdtAsync(this PdfCore.PdfDocumentReadResult source, Stream stream,
         PdfOdtExportOptions? options = null, CancellationToken cancellationToken = default) {
         var timer = Stopwatch.StartNew();
         OfficeConversionResult<OdtDocument> converted = await source.ToOdtAsync(options, cancellationToken).ConfigureAwait(false);

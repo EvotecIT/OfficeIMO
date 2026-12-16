@@ -30,8 +30,8 @@ internal static partial class PdfManipulationEngines {
                 using var input = new MemoryStream(source, writable: false);
                 documents.Add(OfficePdfDocument.Load(input));
             }
-            using OfficePdfDocument merged = documents[0].Append(documents.Skip(1)).ToDocument();
-            return merged.ToBytes();
+            documents[0].Append(documents.Skip(1));
+            return documents[0].ToBytes();
         } finally {
             foreach (OfficePdfDocument document in documents) document.Dispose();
         }
@@ -40,7 +40,7 @@ internal static partial class PdfManipulationEngines {
     internal static byte[] SelectWithOfficeImo(byte[] source, int[] pageNumbers) {
         using var input = new MemoryStream(source, writable: false);
         using OfficePdfDocument document = OfficePdfDocument.Load(input);
-        using OfficePdfDocument output = document.Pages.Extract(pageNumbers);
+        using OfficePdfDocument output = document.Pages.Extract(OfficePageSelector.From(pageNumbers));
         return output.ToBytes();
     }
 

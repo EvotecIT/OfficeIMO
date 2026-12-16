@@ -35,8 +35,8 @@ public sealed partial class PdfReadLimits {
     internal const int DefaultMaxType3GlyphInvocationsPerPage = 1_000_000;
     internal const int DefaultMaxImageReferenceSteps = 100_000;
 
-    /// <summary>Maximum input byte count accepted before text/object scanning. Default: 512 MiB.</summary>
-    public long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
+    /// <summary>Maximum input byte count accepted before text/object scanning. Set through <see cref="PdfLoadOptions.MaxInputBytes"/>.</summary>
+    internal long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
 
     /// <summary>Maximum number of indirect object declarations accepted. Default: 500,000.</summary>
     public int MaxIndirectObjects { get; set; } = 500_000;

@@ -32,7 +32,7 @@ internal static class PdfReadLimit {
             (actual > limit + 1L
                 ? "The PDF is " + FormatCount(actual) + " bytes, above the " + FormatCount(limit) + "-byte input limit."
                 : "The PDF is larger than the " + FormatCount(limit) + "-byte input limit.") +
-            " Raise PdfReadLimits.MaxInputBytes to read larger files.");
+            " Raise PdfLoadOptions.MaxInputBytes to read larger files.");
 
     internal static OfficeLimitExceededException TooManyPages(long limit, long actual) =>
         Exceeded(PdfReadLimitKind.Pages, limit, actual,

@@ -1199,7 +1199,6 @@ OfficeIMO.Pdf.PdfReadLimits.MaxImageReferenceSteps.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxIndirectObjects.init -> void
 OfficeIMO.Pdf.PdfReadLimits.MaxIndirectObjects.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxInputBytes.init -> void
-OfficeIMO.Pdf.PdfReadLimits.MaxInputBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxJavaScriptBytes.init -> void
 OfficeIMO.Pdf.PdfReadLimits.MaxJavaScriptBytes.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxJavaScripts.init -> void
@@ -1849,7 +1848,6 @@ static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxFunctionShadingPixels(this OfficeIMO
 static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxGraphicsStateDepth(this OfficeIMO.Pdf.PdfReadLimits! pdfReadLimits, int value) -> OfficeIMO.Pdf.PdfReadLimits!
 static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxImageReferenceSteps(this OfficeIMO.Pdf.PdfReadLimits! pdfReadLimits, int value) -> OfficeIMO.Pdf.PdfReadLimits!
 static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxIndirectObjects(this OfficeIMO.Pdf.PdfReadLimits! pdfReadLimits, int value) -> OfficeIMO.Pdf.PdfReadLimits!
-static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxInputBytes(this OfficeIMO.Pdf.PdfReadLimits! pdfReadLimits, long value) -> OfficeIMO.Pdf.PdfReadLimits!
 static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxJavaScriptBytes(this OfficeIMO.Pdf.PdfReadLimits! pdfReadLimits, int value) -> OfficeIMO.Pdf.PdfReadLimits!
 static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxJavaScripts(this OfficeIMO.Pdf.PdfReadLimits! pdfReadLimits, int value) -> OfficeIMO.Pdf.PdfReadLimits!
 static OfficeIMO.Pdf.PdfReadLimitsFluent.MaxNameTreeDepth(this OfficeIMO.Pdf.PdfReadLimits! pdfReadLimits, int value) -> OfficeIMO.Pdf.PdfReadLimits!
@@ -2472,3 +2470,27 @@ static OfficeIMO.Pdf.PdfTextRunFluent.Baseline(this OfficeIMO.Pdf.PdfTextRun! pd
 *REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.XmpMetadata.get -> OfficeIMO.Pdf.PdfXmpMetadataInfo?
 *REMOVED*OfficeIMO.Pdf.PdfDocumentViewInfo.LogicalContent.get -> OfficeIMO.Pdf.PdfDocumentInfo?
 OfficeIMO.Pdf.PdfDocumentInfo.Portfolio.get -> OfficeIMO.Pdf.PdfPortfolioInfo?
+OfficeIMO.Pdf.PdfAccessibilityFinding.Outcome.get -> OfficeIMO.Pdf.PdfAccessibilityFindingOutcome
+OfficeIMO.Pdf.PdfAccessibilityFindingOutcome
+OfficeIMO.Pdf.PdfAccessibilityFindingOutcome.Error = 0 -> OfficeIMO.Pdf.PdfAccessibilityFindingOutcome
+OfficeIMO.Pdf.PdfAccessibilityFindingOutcome.Indeterminate = 2 -> OfficeIMO.Pdf.PdfAccessibilityFindingOutcome
+OfficeIMO.Pdf.PdfAccessibilityFindingOutcome.Review = 1 -> OfficeIMO.Pdf.PdfAccessibilityFindingOutcome
+OfficeIMO.Pdf.PdfLoadOptions.MaxInputBytes.get -> long
+OfficeIMO.Pdf.PdfLoadOptions.MaxInputBytes.set -> void
+OfficeIMO.Pdf.PdfProductionFinding.Outcome.get -> OfficeIMO.Pdf.PdfProductionFindingOutcome
+OfficeIMO.Pdf.PdfProductionFindingOutcome
+OfficeIMO.Pdf.PdfProductionFindingOutcome.Error = 1 -> OfficeIMO.Pdf.PdfProductionFindingOutcome
+OfficeIMO.Pdf.PdfProductionFindingOutcome.Indeterminate = 2 -> OfficeIMO.Pdf.PdfProductionFindingOutcome
+OfficeIMO.Pdf.PdfProductionFindingOutcome.Warning = 0 -> OfficeIMO.Pdf.PdfProductionFindingOutcome
+static OfficeIMO.Pdf.PdfLoadOptionsFluent.MaxInputBytes(this OfficeIMO.Pdf.PdfLoadOptions! pdfLoadOptions, long value) -> OfficeIMO.Pdf.PdfLoadOptions!
+*REMOVED*OfficeIMO.Pdf.PdfAccessibilityFindingSeverity.Error = 0 -> OfficeIMO.Pdf.PdfAccessibilityFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfProductionFindingSeverity.Error = 1 -> OfficeIMO.Pdf.PdfProductionFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfProductionFindingSeverity.Warning = 0 -> OfficeIMO.Pdf.PdfProductionFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfAccessibilityFinding.Severity.get -> OfficeIMO.Pdf.PdfAccessibilityFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfProductionFindingSeverity.Indeterminate = 2 -> OfficeIMO.Pdf.PdfProductionFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfAccessibilityFindingSeverity.Indeterminate = 2 -> OfficeIMO.Pdf.PdfAccessibilityFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfAccessibilityFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfProductionFinding.Severity.get -> OfficeIMO.Pdf.PdfProductionFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfProductionFindingSeverity
+*REMOVED*OfficeIMO.Pdf.PdfReadLimits.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.Pdf.PdfAccessibilityFindingSeverity.Review = 1 -> OfficeIMO.Pdf.PdfAccessibilityFindingSeverity

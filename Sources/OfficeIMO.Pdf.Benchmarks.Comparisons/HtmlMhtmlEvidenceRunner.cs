@@ -202,7 +202,7 @@ internal static class HtmlMhtmlEvidenceRunner {
             var timer = Stopwatch.StartNew();
             long allocationStart = GC.GetTotalAllocatedBytes(precise: true);
             HtmlPdfRenderRequestResult result = await render().ConfigureAwait(false);
-            byte[] bytes = result.ToBytes();
+            byte[] bytes = result.Value.ToBytes();
             timer.Stop();
             long allocatedBytes = GC.GetTotalAllocatedBytes(precise: true) - allocationStart;
             string file = name + ".pdf";

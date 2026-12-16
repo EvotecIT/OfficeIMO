@@ -13,7 +13,7 @@
         <TableRowEntries><TableRowEntry><TableColumnItems>
           <TableColumnItem><ScriptBlock>$_.Profile</ScriptBlock></TableColumnItem>
           <TableColumnItem><ScriptBlock>if ($null -eq $_.PageSelection) { 'All' } else { $_.PageSelection.ToString() }</ScriptBlock></TableColumnItem>
-          <TableColumnItem><ScriptBlock>$_.Limits.MaxInputBytes</ScriptBlock></TableColumnItem>
+          <TableColumnItem><ScriptBlock>$_.MaxInputBytes</ScriptBlock></TableColumnItem>
         </TableColumnItems></TableRowEntry></TableRowEntries>
       </TableControl>
     </View>

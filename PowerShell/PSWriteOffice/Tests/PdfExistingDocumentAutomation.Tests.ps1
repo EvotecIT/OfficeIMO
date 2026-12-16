@@ -208,8 +208,8 @@ Describe 'Authenticated PDF automation' {
 
         $referenceReadOptions = [OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'reference-open'; PermissionPolicy = 'IgnoreRestrictions' }
         $differenceReadOptions = [OfficeIMO.Pdf.PdfLoadOptions]@{ Password = 'difference-open'; PermissionPolicy = 'IgnoreRestrictions' }
-        $referenceReadOptions.Limits.MaxInputBytes = 10MB
-        $differenceReadOptions.Limits.MaxInputBytes = 10MB
+        $referenceReadOptions.MaxInputBytes = 10MB
+        $differenceReadOptions.MaxInputBytes = 10MB
         $rewriteOptions = [OfficeIMO.Pdf.PdfRewritePreservationOptions]::new()
         $rewriteOptions.OriginalReadOptions = $referenceReadOptions
         $rewriteOptions.RewrittenReadOptions = $differenceReadOptions
@@ -324,7 +324,7 @@ Describe 'General existing-page visual stamping' {
 
         { Add-OfficePdfStamp -Path $target -OverlayPath $source -OutputPath $output `
                 -OverlayLoadOptions $sourceReadOptions -ErrorAction Stop } |
-            Should -Throw '*1-byte input limit*PdfReadLimits.MaxInputBytes*'
+            Should -Throw '*1-byte input limit*PdfLoadOptions.MaxInputBytes*'
         Test-Path -LiteralPath $output | Should -BeFalse
     }
 }

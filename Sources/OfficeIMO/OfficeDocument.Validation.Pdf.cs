@@ -56,7 +56,7 @@ public static partial class OfficeDocument {
                 var accessibility = document.Proof.CheckAccessibility(cancellationToken);
                 evidence.Add(accessibility);
                 foreach (var finding in accessibility.Findings) diagnostics.Add(new OfficeDiagnostic("Pdf.Accessibility." + finding.ConditionId,
-                    finding.Severity == PdfAccessibilityFindingSeverity.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
+                    finding.Outcome == PdfAccessibilityFindingOutcome.Error ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                     finding.Message, PdfAccessibilityLocation(finding), "PDF"));
                 int notChecked = accessibility.Conditions.Count(result => result.Status == PdfAccessibilityConditionStatus.NotChecked);
                 if (notChecked != 0) diagnostics.Add(new OfficeDiagnostic("Pdf.Accessibility.Coverage", OfficeDiagnosticSeverity.Information,

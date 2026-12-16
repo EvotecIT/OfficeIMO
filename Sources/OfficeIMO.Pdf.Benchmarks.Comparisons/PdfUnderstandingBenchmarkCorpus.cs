@@ -162,13 +162,15 @@ internal static class PdfUnderstandingBenchmarkCorpusFactory {
             });
         }
 
-        return PdfDocument.Create(pdf => pdf.Content(content => content.Table(rows, style: new PdfTableStyle {
+        return PdfDocument.Create(pdf => pdf.Content(content => content.Table(rows, new PdfTableOptions { Style = new PdfTableStyle {
                 HeaderRowCount = 1,
                 RepeatHeaderRowCount = 1,
                 ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(82), global::OfficeIMO.OfficeLength.Points(82), global::OfficeIMO.OfficeLength.Points(82), global::OfficeIMO.OfficeLength.Points(82) },
-                CellPaddingX = global::OfficeIMO.OfficeLength.Points(3),
-                CellPaddingY = global::OfficeIMO.OfficeLength.Points(2)
-            })), new PdfCreateOptions {
+                CellPaddingLeft = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingRight = global::OfficeIMO.OfficeLength.Points(3),
+                CellPaddingTop = global::OfficeIMO.OfficeLength.Points(2),
+                CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(2)
+            } })), new PdfCreateOptions {
                 PageSetup = {
                     Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(420), global::OfficeIMO.OfficeLength.Points(260)),
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }

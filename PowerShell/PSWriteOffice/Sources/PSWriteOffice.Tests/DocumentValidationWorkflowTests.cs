@@ -29,11 +29,11 @@ public sealed class DocumentValidationWorkflowTests {
             byte[] sourceBytes = File.ReadAllBytes(sourcePath), differenceBytes = File.ReadAllBytes(differencePath);
             var originalRead = new PdfLoadOptions {
                 PermissionPolicy = PdfPermissionPolicy.IgnoreRestrictions,
-                Limits = new PdfReadLimits { MaxInputBytes = 2 * 1024 * 1024, MaxIndirectObjects = 5_000 }
+                Limits = new PdfReadLimits { MaxIndirectObjects = 5_000 }, MaxInputBytes = 2 * 1024 * 1024
             };
             var rewrittenRead = new PdfLoadOptions {
                 Password = "difference-owner", PermissionPolicy = PdfPermissionPolicy.Enforce,
-                Limits = new PdfReadLimits { MaxInputBytes = 3 * 1024 * 1024, MaxIndirectObjects = 6_000 }
+                Limits = new PdfReadLimits { MaxIndirectObjects = 6_000 }, MaxInputBytes = 3 * 1024 * 1024
             };
             var rewrite = new PdfRewritePreservationOptions {
                 OriginalReadOptions = originalRead, RewrittenReadOptions = rewrittenRead, PreserveSecurityState = false

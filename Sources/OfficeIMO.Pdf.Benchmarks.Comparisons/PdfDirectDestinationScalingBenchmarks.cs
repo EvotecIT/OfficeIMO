@@ -37,7 +37,7 @@ public class PdfDirectDestinationScalingBenchmarks {
             using PdfDocument plainReadback = Load(plainParts[i]);
             if (plainReadback.Pages.Count != 1 ||
                 plainReadback.Pages[0].GetPageSize().Width != 200 + i + 1 ||
-                plainReadback.NamedDestinations.Count != 0) {
+                plainReadback.Inspect().NamedDestinations.Count != 0) {
                 throw new InvalidOperationException("Plain split output changed at page " + (i + 1) + ".");
             }
         }
@@ -59,7 +59,7 @@ public class PdfDirectDestinationScalingBenchmarks {
     [Benchmark]
     public byte[] Select() {
         using PdfDocument source = Load(_source);
-        using PdfDocument selected = source.Pages.Extract(_selectedPages);
+        using PdfDocument selected = source.Pages.Extract(OfficePageSelector.From(_selectedPages));
         return selected.ToBytes();
     }
 
@@ -102,13 +102,13 @@ public class PdfDirectDestinationScalingBenchmarks {
 
     private static void Validate(byte[] output, IReadOnlyList<int> sourcePages) {
         using PdfDocument readback = Load(output);
-        if (readback.Pages.Count != sourcePages.Count || readback.NamedDestinations.Count != sourcePages.Count) {
+        if (readback.Pages.Count != sourcePages.Count || readback.Inspect().NamedDestinations.Count != sourcePages.Count) {
             throw new InvalidOperationException("Direct destinations or selected pages were lost.");
         }
         for (int i = 0; i < sourcePages.Count; i++) {
             int sourcePage = sourcePages[i];
             if (readback.Pages[i].GetPageSize().Width != 200 + sourcePage ||
-                !readback.NamedDestinations.Any(destination =>
+                !readback.Inspect().NamedDestinations.Any(destination =>
                     destination.Name == "Dest" + sourcePage.ToString("D4", CultureInfo.InvariantCulture) &&
                     destination.PageNumber == i + 1)) {
                 throw new InvalidOperationException("Direct destination or page order changed at output page " + (i + 1) + ".");

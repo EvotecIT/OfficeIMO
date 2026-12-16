@@ -60,7 +60,6 @@ internal static class OfficeImoPdfGenerator {
         style.ColumnWidthWeights = new double[] { 2, 2, 1, 1 };
         // miPDFlib's table: 9 pt text in the header and body and 3 pt padding on every side.
         style.FontSize = style.HeaderFontSize = global::OfficeIMO.OfficeLength.Points(9);
-        style.CellPaddingX = style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(3);
         style.CellPaddingLeft = style.CellPaddingRight = style.CellPaddingTop = style.CellPaddingBottom = global::OfficeIMO.OfficeLength.Points(3);
         var heading = new PdfHeadingStyle { FontSize = global::OfficeIMO.OfficeLength.Points(18) };
 
@@ -71,7 +70,7 @@ internal static class OfficeImoPdfGenerator {
                     string narrative = scenario.Narrative(page, paragraph);
                     content.Paragraph(builder => builder.AddText(narrative));
                 }
-                content.Table(scenario.TableRows(page), style: style);
+                content.Table(scenario.TableRows(page), new PdfTableOptions { Style = style });
                 if (page < scenario.PageCount) {
                     content.PageBreak();
                 }

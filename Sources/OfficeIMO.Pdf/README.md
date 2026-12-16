@@ -27,7 +27,7 @@ Add an optional package only when you need its workflow:
 
 ## Quick start
 
-Page numbers and ranges are 1-based. Page, merge and form operations return a new document; save it to a different path to keep the source file.
+Page numbers and ranges are 1-based. Page, merge and form operations change the loaded document; save it to a different path to keep the source file.
 
 <!-- powerforge:code source="Build/DocumentationExamples/Pdf/Program.cs" region="Create" -->
 ```csharp
@@ -56,7 +56,7 @@ Console.WriteLine(result.ExtractMarkdown());
 ```
 <!-- /powerforge:code -->
 
-Use `PdfLoadOptions.UntrustedDefaults` for files from outside your organization, and `PdfLoadOptions.InputMode = PdfInputMode.Seekable` to read a few pages of a large PDF without loading all of it. Seekable loading keeps the file open against writes where the operating system allows it; elsewhere it reads the whole file into a bounded in-memory snapshot, limited by `PdfLoadOptions.Limits.MaxInputBytes`. The default limits accept files up to 512 MiB and 100,000 pages, and `UntrustedDefaults` up to 64 MiB; set `PdfReadLimits.MaxInputBytes` and `PdfReadLimits.MaxPages` for larger documents.
+Use `PdfLoadOptions.UntrustedDefaults` for files from outside your organization, and `PdfLoadOptions.InputMode = PdfInputMode.Seekable` to read a few pages of a large PDF without loading all of it. Seekable loading keeps the file open against writes where the operating system allows it; elsewhere it reads the whole file into a bounded in-memory snapshot, limited by `PdfLoadOptions.MaxInputBytes`. The default limits accept files up to 512 MiB and 100,000 pages, and `UntrustedDefaults` up to 64 MiB; set `PdfLoadOptions.MaxInputBytes` and `PdfReadLimits.MaxPages` for larger documents.
 
 ## What it does
 

@@ -41,7 +41,7 @@ public class PdfAccessibilityCheckTests {
         PdfAccessibilityReport report = PdfDocument.Load(new MemoryStream(pdf)).Proof.CheckAccessibility();
 
         PdfAccessibilityFinding untagged = Assert.Single(report.Findings, static finding => finding.ConditionId == "01-005");
-        Assert.Equal((1, 3, "7.1-3", PdfAccessibilityFindingSeverity.Error), (untagged.PageNumber, untagged.ObjectNumber, untagged.VeraPdfRule, untagged.Severity));
+        Assert.Equal((1, 3, "7.1-3", PdfAccessibilityFindingOutcome.Error), (untagged.PageNumber, untagged.ObjectNumber, untagged.VeraPdfRule, untagged.Outcome));
         PdfAccessibilityFinding figure = Assert.Single(report.Findings, static finding => finding.ConditionId == "13-004");
         Assert.Equal((9, "Figure", 1), (figure.StructureElementObjectNumber, figure.StructureType, figure.PageNumber));
         PdfAccessibilityFinding link = Assert.Single(report.Findings, static finding => finding.ConditionId == "28-012");
@@ -88,7 +88,7 @@ public class PdfAccessibilityCheckTests {
             .Where(static condition => condition.Coverage == PdfAccessibilityCoverage.Automatic)
             .SelectMany(static condition => condition.VeraPdfRules), StringComparer.Ordinal);
         var checkerFailed = new HashSet<string>(report.Findings
-            .Where(static finding => finding.Severity == PdfAccessibilityFindingSeverity.Error && finding.VeraPdfRule != null)
+            .Where(static finding => finding.Outcome == PdfAccessibilityFindingOutcome.Error && finding.VeraPdfRule != null)
             .Select(static finding => finding.VeraPdfRule!), StringComparer.Ordinal);
         Assert.Equal(veraPdfFailed.Where(covered.Contains).OrderBy(static rule => rule, StringComparer.Ordinal),
             checkerFailed.OrderBy(static rule => rule, StringComparer.Ordinal));

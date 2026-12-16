@@ -130,7 +130,7 @@
         },
         {
           "old": "PdfTextRun.Strike",
-          "new": "PdfTextRun.StrikeStyle != OfficeTextDecorationStyle.None",
+          "new": "PdfTextRun.StrikethroughStyle != OfficeTextDecorationStyle.None",
           "note": "The `Strike` property is removed."
         }
       ],
@@ -320,9 +320,65 @@
     },
     {
       "id": "pdf-page-margins",
-      "title": "PDF page margins",
+      "title": "PDF page margins use the shared `OfficeInsets`",
       "action": "change",
-      "replacement": "`options.PageSetup.Margins.Set(margins)` is `options.PageSetup.Margins(margins)`. The per-side methods `options.PageSetup.Margins.Top(...)` and the others are unchanged."
+      "old": [
+        "PdfPageMargins",
+        "PdfPageMargins.Normal",
+        "PdfPageMargins.Narrow",
+        "PdfPageMargins.Moderate",
+        "PdfPageMargins.Wide",
+        "PdfPageMargins.Mirrored",
+        "PdfPageMargins.Office2003Default",
+        "PdfPageSetupMargins.ToPdfPageMargins"
+      ],
+      "new": [
+        "OfficeInsets"
+      ],
+      "replacement": "`options.PageSetup.Margins.Set(margins)` is `options.PageSetup.Margins(margins)`. The per-side methods `options.PageSetup.Margins.Top(...)` and the others are unchanged. `PdfPageMargins` is replaced by `OfficeInsets` from the `OfficeIMO` namespace wherever a whole set of margins is passed: `PdfPageBuilder.Margin(...)`, the `PdfPageSetup` fluent `Margins(...)`, `PdfPrintProductionPageBoxes` and the Word and Excel PDF export options. The named presets are removed, so construct the value, for example `OfficeInsets.Uniform(OfficeLength.Inches(1))` for the old `Normal`. Negative margins are rejected where the value is applied. `PdfPageSetup.Margins` keeps its per-side properties, where unset sides still follow the theme; `ToPdfPageMargins()` is removed, so read `Left`, `Top`, `Right` and `Bottom` instead.",
+      "renames": [
+        {
+          "old": "PdfPageMargins.Uniform(length)",
+          "new": "OfficeInsets.Uniform(length)"
+        },
+        {
+          "old": "new PdfPageMargins(left, top, right, bottom)",
+          "new": "new OfficeInsets(left, top, right, bottom)"
+        },
+        {
+          "old": "PdfPageMargins.Normal",
+          "new": "OfficeInsets.Uniform(OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Narrow",
+          "new": "OfficeInsets.Uniform(OfficeLength.Inches(0.5))"
+        },
+        {
+          "old": "PdfPageMargins.Moderate",
+          "new": "new OfficeInsets(OfficeLength.Points(54), OfficeLength.Inches(1), OfficeLength.Points(54), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Wide",
+          "new": "new OfficeInsets(OfficeLength.Inches(2), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Mirrored",
+          "new": "new OfficeInsets(OfficeLength.Points(90), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "PdfPageMargins.Office2003Default",
+          "new": "new OfficeInsets(OfficeLength.Points(90), OfficeLength.Inches(1), OfficeLength.Points(90), OfficeLength.Inches(1))"
+        },
+        {
+          "old": "options.PageSetup.Margins.ToPdfPageMargins()",
+          "new": "new OfficeInsets(margins.Left, margins.Top, margins.Right, margins.Bottom)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "page.Margin(PdfPageMargins.Narrow);\nexport.Margins = PdfPageMargins.Uniform(OfficeLength.Points(24));",
+        "after": "page.Margin(OfficeInsets.Uniform(OfficeLength.Inches(0.5)));\nexport.Margins = OfficeInsets.Uniform(OfficeLength.Points(24));"
+      }
     },
     {
       "id": "pdf-seekable-loading",
@@ -1350,7 +1406,7 @@
         "PdfDocumentInfo.Bookmarks",
         "PdfDocumentInfo.HasBookmarks"
       ],
-      "replacement": "A PDF outline entry is a bookmark everywhere, matching `PdfDocument.Bookmarks` and `Add-OfficePdfBookmark`. `PdfDocument.Outlines` is gone; read `pdf.Inspect().Bookmarks`.",
+      "replacement": "A PDF outline entry is a bookmark everywhere, matching `PdfDocument.Bookmarks` and `Add-OfficePdfBookmark`. `PdfDocument.Outlines` is gone; read `pdf.Inspect().Bookmarks`. `PdfDocumentReadResult` no longer carries bookmarks (see `pdf-read-result-catalog-facts`); read them from `Inspect()`.",
       "renames": [
         {
           "old": "PdfOutlineItem",
@@ -1997,6 +2053,762 @@
         "SaveAsImagesAsync"
       ],
       "replacement": "Use `SaveAsImages(folder, options)` or `SaveAsImagesAsync(...)` to write pages one at a time without keeping earlier images in memory, or `ToImages(options)` to get every image."
+    },
+    {
+      "id": "pdf-document-catalog-pass-throughs",
+      "title": "PDF document catalog properties",
+      "action": "remove",
+      "old": [
+        "PdfDocument.AcroFormDefaultAppearance",
+        "PdfDocument.AcroFormNeedAppearances",
+        "PdfDocument.AcroFormQuadding",
+        "PdfDocument.AcroFormSignatureFlags",
+        "PdfDocument.AcroFormXfa",
+        "PdfDocument.CatalogActions",
+        "PdfDocument.CatalogLanguage",
+        "PdfDocument.CatalogVersion",
+        "PdfDocument.FormFields",
+        "PdfDocument.HasTaggedContent",
+        "PdfDocument.JavaScripts",
+        "PdfDocument.NamedDestinations",
+        "PdfDocument.OptionalContent",
+        "PdfDocument.OutputIntents",
+        "PdfDocument.OutputIntentsAreComplete",
+        "PdfDocument.Portfolio",
+        "PdfDocument.TaggedContent",
+        "PdfDocument.XmpMetadata"
+      ],
+      "new": [
+        "PdfDocument.Inspect",
+        "PdfDocumentInfo.Portfolio",
+        "PdfDocumentJavaScript.List"
+      ],
+      "replacement": "Catalog facts are read once with `Inspect()`, which returns them all on `PdfDocumentInfo`; `PdfDocument` keeps `Properties` and its editors. Document-level JavaScript is listed by the JavaScript editor, and the portfolio is now on `PdfDocumentInfo`.",
+      "renames": [
+        {
+          "old": "pdf.FormFields",
+          "new": "pdf.Inspect().FormFields"
+        },
+        {
+          "old": "pdf.CatalogLanguage",
+          "new": "pdf.Inspect().CatalogLanguage"
+        },
+        {
+          "old": "pdf.HasTaggedContent",
+          "new": "pdf.Inspect().HasTaggedContent"
+        },
+        {
+          "old": "pdf.Portfolio",
+          "new": "pdf.Inspect().Portfolio"
+        },
+        {
+          "old": "pdf.JavaScripts",
+          "new": "pdf.JavaScript.List()"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "string? language = pdf.CatalogLanguage;\nint fields = pdf.FormFields.Count;",
+        "after": "PdfDocumentInfo info = pdf.Inspect();\nstring? language = info.CatalogLanguage;\nint fields = info.FormFields.Count;"
+      }
+    },
+    {
+      "id": "pdf-read-result-catalog-facts",
+      "title": "PDF read result catalog facts",
+      "action": "remove",
+      "old": [
+        "PdfDocumentReadResult.Bookmarks",
+        "PdfDocumentReadResult.HasBookmarks",
+        "PdfDocumentReadResult.PageLabels",
+        "PdfDocumentReadResult.HasReadablePageLabels",
+        "PdfDocumentReadResult.NamedDestinations",
+        "PdfDocumentReadResult.HasNamedDestinations",
+        "PdfDocumentReadResult.OpenAction",
+        "PdfDocumentReadResult.HasReadableOpenAction",
+        "PdfDocumentReadResult.ViewerPreferences",
+        "PdfDocumentReadResult.HasReadableViewerPreferences",
+        "PdfDocumentReadResult.FormFields",
+        "PdfDocumentReadResult.FormFieldsByName",
+        "PdfDocumentReadResult.FormFieldNames",
+        "PdfDocumentReadResult.FormFieldsByKind",
+        "PdfDocumentReadResult.FormFieldsByPageNumber",
+        "PdfDocumentReadResult.HasFormFields",
+        "PdfDocumentReadResult.TryGetFormField",
+        "PdfDocumentReadResult.GetFormFields",
+        "PdfDocumentReadResult.AcroFormDefaultAppearance",
+        "PdfDocumentReadResult.AcroFormQuadding",
+        "PdfDocumentReadResult.AcroFormTextAlignment",
+        "PdfDocumentReadResult.AcroFormXfa",
+        "PdfDocumentReadResult.AcroFormNeedAppearances",
+        "PdfDocumentReadResult.RequiresAcroFormAppearanceRegeneration",
+        "PdfDocumentReadResult.AcroFormSignatureFlags",
+        "PdfDocumentReadResult.AcroFormSignaturesExist",
+        "PdfDocumentReadResult.AcroFormAppendOnly",
+        "PdfDocumentReadResult.CatalogPageMode",
+        "PdfDocumentReadResult.CatalogPageLayout",
+        "PdfDocumentReadResult.CatalogVersion",
+        "PdfDocumentReadResult.CatalogLanguage",
+        "PdfDocumentReadResult.CatalogActions",
+        "PdfDocumentReadResult.Attachments",
+        "PdfDocumentReadResult.OutputIntents",
+        "PdfDocumentReadResult.OptionalContent",
+        "PdfDocumentReadResult.OptionalContentGroups",
+        "PdfDocumentReadResult.TaggedContent",
+        "PdfDocumentReadResult.XmpMetadata",
+        "PdfDocumentReadResult.Security",
+        "PdfDocumentReadResult.HasSecurityState",
+        "PdfDocumentReadResult.PageActions"
+      ],
+      "new": [
+        "PdfDocument.Inspect",
+        "PdfInspectionReadResult.SourceInfo"
+      ],
+      "replacement": "`Read()` returns the logical content: pages, elements, text, paragraphs, headings, lists, tables, images, links, form widgets placed on pages, sections and diagnostics. Catalog facts such as bookmarks, form fields, AcroForm settings, actions, attachments, output intents, optional content, tagged content, XMP, viewer settings and security are on `PdfDocumentInfo` from `Inspect()`, with the same member names and their `Has*`, `*Count`, `*Names`, `*By*` and `Get*` helpers. `ReadForInspection()` returns both: `SourceInfo` for catalog facts and `Document` for content.",
+      "renames": [
+        {
+          "old": "pdf.Read().Bookmarks",
+          "new": "pdf.Inspect().Bookmarks"
+        },
+        {
+          "old": "pdf.Read().FormFields",
+          "new": "pdf.Inspect().FormFields"
+        },
+        {
+          "old": "pdf.Read().HasFormFields",
+          "new": "pdf.Inspect().HasReadableFormFields"
+        },
+        {
+          "old": "pdf.Read().Security",
+          "new": "pdf.Inspect().Security"
+        },
+        {
+          "old": "inspection.Document.Attachments",
+          "new": "inspection.SourceInfo.Attachments"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "PdfDocumentReadResult read = pdf.Read();\nint bookmarks = read.Bookmarks.Count;\nstring text = read.Text;",
+        "after": "int bookmarks = pdf.Inspect().Bookmarks.Count;\nstring text = pdf.Read().Text;"
+      }
+    },
+    {
+      "id": "pdf-inspect-for-viewing",
+      "title": "PDF viewing inspection",
+      "action": "merge",
+      "old": [
+        "PdfDocument.InspectGeometryForViewing",
+        "PdfDocumentViewInfo.LogicalContent"
+      ],
+      "new": [
+        "PdfDocument.InspectForViewing"
+      ],
+      "replacement": "`InspectForViewing(options, cancellationToken)` returns page geometry, security and the extraction permissions without decoding page content, which is what `InspectGeometryForViewing` did. `PdfDocumentViewInfo.LogicalContent` is gone; when `CanExtractContent` is true, call `Inspect()` or `Read()` for catalog facts and content.",
+      "renames": [
+        {
+          "old": "pdf.InspectGeometryForViewing()",
+          "new": "pdf.InspectForViewing()"
+        },
+        {
+          "old": "view.LogicalContent",
+          "new": "view.CanExtractContent ? pdf.Inspect() : null"
+        }
+      ]
+    },
+    {
+      "id": "pdf-text-baseline-core",
+      "title": "PDF text baseline",
+      "action": "remove",
+      "old": [
+        "PdfTextBaseline"
+      ],
+      "new": [
+        "OfficeTextBaseline"
+      ],
+      "replacement": "`PdfTextRun.Baseline`, `PdfTextRunDefaults.Baseline` and the drawing text APIs use the shared `OfficeTextBaseline` from the `OfficeIMO` namespace. The values keep their names: `Normal`, `Superscript` and `Subscript`.",
+      "renames": [
+        {
+          "old": "PdfTextBaseline.Superscript",
+          "new": "OfficeTextBaseline.Superscript"
+        },
+        {
+          "old": "PdfTextBaseline.Subscript",
+          "new": "OfficeTextBaseline.Subscript"
+        },
+        {
+          "old": "PdfTextBaseline.Normal",
+          "new": "OfficeTextBaseline.Normal"
+        }
+      ]
+    },
+    {
+      "id": "pdf-strikethrough-naming",
+      "title": "PDF strikethrough naming",
+      "action": "rename",
+      "old": [
+        "PdfTextRun.StrikeStyle",
+        "PdfTextRunDefaults.StrikeStyle"
+      ],
+      "new": [
+        "PdfTextRun.StrikethroughStyle",
+        "PdfTextRun.Strikethrough",
+        "PdfTextRunDefaults.StrikethroughStyle"
+      ],
+      "replacement": "Strikethrough members use the full word, matching `UnderlineStyle`. `PdfTextRun.Strikethrough` is a read-only flag that is true when `StrikethroughStyle` is not `None`. The `strike` parameter of the `PdfTextRun` constructor and `PdfTextRun.Link(...)` is now `strikethrough`, and `strikeStyle` is now `strikethroughStyle`.",
+      "renames": [
+        {
+          "old": "PdfTextRun.StrikeStyle",
+          "new": "PdfTextRun.StrikethroughStyle"
+        },
+        {
+          "old": "PdfTextRunDefaults.StrikeStyle",
+          "new": "PdfTextRunDefaults.StrikethroughStyle"
+        },
+        {
+          "old": "new PdfTextRun(..., strike: true)",
+          "new": "new PdfTextRun(..., strikethrough: true)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-style-indents",
+      "title": "PDF paragraph, list and table indents",
+      "action": "rename",
+      "old": [
+        "PdfParagraphStyle.LeftIndent",
+        "PdfParagraphStyle.RightIndent",
+        "PdfListStyle.LeftIndent",
+        "PdfTableStyle.LeftIndent"
+      ],
+      "new": [
+        "IndentStart",
+        "IndentEnd"
+      ],
+      "replacement": "Indents are named after the edge they start from. They still measure from the left and right edges of the page frame.",
+      "renames": [
+        {
+          "old": "PdfParagraphStyle.LeftIndent",
+          "new": "PdfParagraphStyle.IndentStart"
+        },
+        {
+          "old": "PdfParagraphStyle.RightIndent",
+          "new": "PdfParagraphStyle.IndentEnd"
+        },
+        {
+          "old": "PdfListStyle.LeftIndent",
+          "new": "PdfListStyle.IndentStart"
+        },
+        {
+          "old": "PdfTableStyle.LeftIndent",
+          "new": "PdfTableStyle.IndentStart"
+        }
+      ]
+    },
+    {
+      "id": "pdf-style-line-height",
+      "title": "PDF paragraph, heading and list line height",
+      "action": "remove",
+      "old": [
+        "PdfParagraphStyle.LineHeight",
+        "PdfHeadingStyle.LineHeight",
+        "PdfListStyle.LineHeight"
+      ],
+      "new": [
+        "LineSpacing"
+      ],
+      "replacement": "Paragraph, heading and list styles keep one line-spacing setting. Set `LineSpacing = PdfLineSpacing.Multiple(x)` where you set `LineHeight = x`; the result is the same.",
+      "example": {
+        "language": "csharp",
+        "before": "var style = new PdfParagraphStyle { LineHeight = 1.4 };",
+        "after": "var style = new PdfParagraphStyle { LineSpacing = PdfLineSpacing.Multiple(1.4) };"
+      }
+    },
+    {
+      "id": "pdf-style-spacing-before-nullable",
+      "title": "PDF spacing before",
+      "action": "change",
+      "old": [
+        "PdfParagraphStyle.SpacingBefore",
+        "PdfHeadingStyle.SpacingBefore",
+        "PdfListStyle.SpacingBefore"
+      ],
+      "replacement": "`SpacingBefore` is an `OfficeLength?`, like `SpacingAfter`. Null means no space; read `SpacingBefore.GetValueOrDefault()` where you need a value."
+    },
+    {
+      "id": "pdf-tab-stops-readonly",
+      "title": "PDF tab stops",
+      "action": "readonly",
+      "old": [
+        "PdfParagraphStyle.TabStops",
+        "PdfHeadingStyle.TabStops"
+      ],
+      "new": [
+        "AddTabStop",
+        "RemoveTabStop",
+        "ClearTabStops"
+      ],
+      "replacement": "`TabStops` is read-only. Use `AddTabStop(position, alignment, leader)`, `RemoveTabStop(tabStop)` and `ClearTabStops()`."
+    },
+    {
+      "id": "pdf-table-summary-rows-readonly",
+      "title": "PDF table page summaries",
+      "action": "readonly",
+      "old": [
+        "PdfTablePageSummary.Aggregates",
+        "PdfTablePageSummary.PageFooterRows",
+        "PdfTablePageSummary.ContinuationHeaderRows"
+      ],
+      "new": [
+        "PdfTablePageSummary.Remove",
+        "PdfTablePageSummary.RemovePageFooterRow",
+        "PdfTablePageSummary.RemoveContinuationHeaderRow"
+      ],
+      "replacement": "The collections are read-only. Add entries with the existing `Add...` methods and remove them with `Remove(aggregate)`, `RemovePageFooterRow(index)` and `RemoveContinuationHeaderRow(index)`."
+    },
+    {
+      "id": "pdf-table-banded-row-fill",
+      "title": "PDF table banded rows",
+      "action": "rename",
+      "old": [
+        "PdfTableStyle.RowStripeFill"
+      ],
+      "new": [
+        "PdfTableStyle.BandedRowFill"
+      ],
+      "replacement": "The alternating row fill is named after banded rows, the term used by the other table engines.",
+      "renames": [
+        {
+          "old": "PdfTableStyle.RowStripeFill",
+          "new": "PdfTableStyle.BandedRowFill"
+        }
+      ]
+    },
+    {
+      "id": "pdf-padding-four-sides",
+      "title": "PDF table and text box padding",
+      "action": "remove",
+      "old": [
+        "PdfTableStyle.CellPaddingX",
+        "PdfTableStyle.CellPaddingY",
+        "PdfCanvasTextBoxStyle.PaddingX",
+        "PdfCanvasTextBoxStyle.PaddingY"
+      ],
+      "new": [
+        "CellPaddingLeft",
+        "CellPaddingRight",
+        "CellPaddingTop",
+        "CellPaddingBottom",
+        "PaddingLeft",
+        "PaddingRight",
+        "PaddingTop",
+        "PaddingBottom"
+      ],
+      "replacement": "Padding is set per side. A null side uses the default: 4 pt left and right and 2 pt top and bottom for table cells, 6 pt and 4 pt for canvas text boxes.",
+      "renames": [
+        {
+          "old": "PdfTableStyle.CellPaddingX",
+          "new": "PdfTableStyle.CellPaddingLeft and CellPaddingRight"
+        },
+        {
+          "old": "PdfTableStyle.CellPaddingY",
+          "new": "PdfTableStyle.CellPaddingTop and CellPaddingBottom"
+        },
+        {
+          "old": "PdfCanvasTextBoxStyle.PaddingX",
+          "new": "PdfCanvasTextBoxStyle.PaddingLeft and PaddingRight"
+        },
+        {
+          "old": "PdfCanvasTextBoxStyle.PaddingY",
+          "new": "PdfCanvasTextBoxStyle.PaddingTop and PaddingBottom"
+        }
+      ]
+    },
+    {
+      "id": "pdf-add-table-options",
+      "title": "PDF tables",
+      "action": "merge",
+      "old": [
+        "PdfDocument.AddTable",
+        "PdfContentBuilder.Table"
+      ],
+      "new": [
+        "PdfDocument.AddTable(rows, PdfTableOptions?)",
+        "PdfContentBuilder.Table(rows, PdfTableOptions?)"
+      ],
+      "replacement": "`AddTable` and `Table` take the rows and an optional `PdfTableOptions`. Alignment, style and caption move to the options.",
+      "example": {
+        "language": "csharp",
+        "before": "pdf.AddTable(rows, OfficeAlignment.Center, style);",
+        "after": "pdf.AddTable(rows, new PdfTableOptions { Alignment = OfficeAlignment.Center, Style = style });"
+      }
+    },
+    {
+      "id": "pdf-default-alignment-start",
+      "title": "PDF default alignment",
+      "action": "behavior",
+      "old": [
+        "OfficeAlignment alignment = OfficeAlignment.Left"
+      ],
+      "replacement": "Block-level methods (`AddHeading`, `AddList`, `AddTable`, header and footer shapes and the matching `PdfContentBuilder` methods) default to `OfficeAlignment.Start` instead of `Left`. PDF output is left to right, so the layout is unchanged."
+    },
+    {
+      "id": "pdf-add-image-style",
+      "title": "PDF images",
+      "action": "merge",
+      "old": [
+        "PdfDocument.AddImage",
+        "PdfContentBuilder.Image"
+      ],
+      "new": [
+        "PdfDocument.AddImage(bytes, width, height, PdfImageStyle?, linkUri, linkContents)",
+        "PdfContentBuilder.Image(bytes, width, height, PdfImageStyle?, linkUri, linkContents)"
+      ],
+      "replacement": "There is one `AddImage` and one `Image`. Alignment, fit, clip path, spacing, crop, rotation and alt text move to `PdfImageStyle`, and the `imageBytes` parameter is now `bytes`.",
+      "example": {
+        "language": "csharp",
+        "before": "pdf.AddImage(bytes, width, height, OfficeAlignment.Center);",
+        "after": "pdf.AddImage(bytes, width, height, new PdfImageStyle { Alignment = OfficeAlignment.Center });"
+      }
+    },
+    {
+      "id": "pdf-header-footer-image-style",
+      "title": "PDF header and footer images",
+      "action": "merge",
+      "old": [
+        "PdfHeaderFooterImage",
+        "PdfHeaderBuilder.Image",
+        "PdfFooterBuilder.Image",
+        "FirstPageImage",
+        "EvenPagesImage"
+      ],
+      "new": [
+        "PdfHeaderFooterImage(bytes, width, height, PdfImageStyle?)"
+      ],
+      "replacement": "`PdfHeaderFooterImage` has one constructor that takes a `PdfImageStyle`, and the header and footer builders have one byte-array `Image`, `FirstPageImage` and `EvenPagesImage` overload with the same shape. `PdfHeaderFooterImage.AlternativeText` is now `AltText`.",
+      "renames": [
+        {
+          "old": "PdfHeaderFooterImage.AlternativeText",
+          "new": "PdfHeaderFooterImage.AltText"
+        }
+      ]
+    },
+    {
+      "id": "pdf-image-style-crop-rotation",
+      "title": "PDF image crop and rotation",
+      "action": "rename",
+      "old": [
+        "PdfImageStyle.SourceCrop",
+        "PdfImageStyle.RotationAngle",
+        "PdfImageSourceCrop"
+      ],
+      "new": [
+        "PdfImageStyle.Crop",
+        "PdfImageStyle.Rotation",
+        "OfficeImageSourceCrop"
+      ],
+      "replacement": "`PdfImageStyle.Crop` uses the shared `OfficeImageSourceCrop` struct; `OfficeImageSourceCrop.None` means no crop. `PdfImageSourceCrop` is removed.",
+      "renames": [
+        {
+          "old": "PdfImageStyle.SourceCrop = new PdfImageSourceCrop(l, t, r, b)",
+          "new": "PdfImageStyle.Crop = new OfficeImageSourceCrop(l, t, r, b)"
+        },
+        {
+          "old": "PdfImageStyle.RotationAngle",
+          "new": "PdfImageStyle.Rotation"
+        }
+      ]
+    },
+    {
+      "id": "pdf-image-editor-queries",
+      "title": "PDF image editor queries",
+      "action": "merge",
+      "old": [
+        "PdfDocumentImageEditor.Extract",
+        "PdfDocumentImageEditor.Placements",
+        "PdfDocumentImageEditor.Find"
+      ],
+      "new": [
+        "PdfDocumentImageEditor.Extract",
+        "PdfDocumentImageEditor.GetPlacements",
+        "PdfDocumentImageEditor.Find"
+      ],
+      "replacement": "`Extract` and `GetPlacements` take an optional page selector, optional load options and a cancellation token. `Find` takes the region, optional load options and a cancellation token. The `readOptions` parameter is now `options`.",
+      "renames": [
+        {
+          "old": "pdf.Images.Placements()",
+          "new": "pdf.Images.GetPlacements()"
+        },
+        {
+          "old": "pdf.Images.Placements(selector)",
+          "new": "pdf.Images.GetPlacements(selector)"
+        },
+        {
+          "old": "pdf.Images.Extract(readOptions: options)",
+          "new": "pdf.Images.Extract(options: options)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-alt-text-names",
+      "title": "PDF alternate text",
+      "action": "rename",
+      "old": [
+        "PdfDrawingStyle.AlternativeText",
+        "PdfCanvasStructureOptions.AlternativeText",
+        "PdfTableStyle.AlternativeText",
+        "PdfUnderstandingImageRegion.AlternativeText"
+      ],
+      "new": [
+        "AltText"
+      ],
+      "replacement": "Alternate text properties are named `AltText`, and the `alternativeText` parameters of `PdfContentBuilder.Semantic`, `PdfElementBuilder.Semantic`, `PdfPageCanvas.Figure` and `PdfPageCanvas.Image` are now `altText`.",
+      "renames": [
+        {
+          "old": "PdfDrawingStyle.AlternativeText",
+          "new": "PdfDrawingStyle.AltText"
+        },
+        {
+          "old": "PdfCanvasStructureOptions.AlternativeText",
+          "new": "PdfCanvasStructureOptions.AltText"
+        },
+        {
+          "old": "PdfTableStyle.AlternativeText",
+          "new": "PdfTableStyle.AltText"
+        },
+        {
+          "old": "PdfUnderstandingImageRegion.AlternativeText",
+          "new": "PdfUnderstandingImageRegion.AltText"
+        }
+      ]
+    },
+    {
+      "id": "pdf-content-type-names",
+      "title": "PDF attachment and image content types",
+      "action": "rename",
+      "old": [
+        "PdfAttachmentInfo.MimeType",
+        "PdfEmbeddedFile.MimeType",
+        "PdfExtractedAttachment.MimeType",
+        "PdfExtractedImage.MimeType",
+        "PdfLogicalImage.MimeType"
+      ],
+      "new": [
+        "ContentType"
+      ],
+      "replacement": "Media types are exposed as `ContentType`. The `PdfEmbeddedFile` constructor parameters `data` and `mimeType` are now `bytes` and `contentType`.",
+      "renames": [
+        {
+          "old": "PdfAttachmentInfo.MimeType",
+          "new": "PdfAttachmentInfo.ContentType"
+        },
+        {
+          "old": "PdfEmbeddedFile.MimeType",
+          "new": "PdfEmbeddedFile.ContentType"
+        },
+        {
+          "old": "PdfExtractedAttachment.MimeType",
+          "new": "PdfExtractedAttachment.ContentType"
+        },
+        {
+          "old": "PdfExtractedImage.MimeType",
+          "new": "PdfExtractedImage.ContentType"
+        },
+        {
+          "old": "PdfLogicalImage.MimeType",
+          "new": "PdfLogicalImage.ContentType"
+        }
+      ]
+    },
+    {
+      "id": "pdf-payload-lengths",
+      "title": "PDF payload lengths",
+      "action": "rename",
+      "old": [
+        "PdfAttachmentInfo.EncodedSizeBytes",
+        "PdfAttachmentInfo.DeclaredSizeBytes",
+        "PdfAttachmentInfo.DecodedSizeBytes",
+        "PdfArtifactInfo.ByteCount",
+        "PdfBytesResult.ByteCount"
+      ],
+      "new": [
+        "Length",
+        "DeclaredLength",
+        "DecodedLength"
+      ],
+      "replacement": "Payload sizes are `long` values named `Length`.",
+      "renames": [
+        {
+          "old": "PdfAttachmentInfo.EncodedSizeBytes",
+          "new": "PdfAttachmentInfo.Length"
+        },
+        {
+          "old": "PdfAttachmentInfo.DeclaredSizeBytes",
+          "new": "PdfAttachmentInfo.DeclaredLength"
+        },
+        {
+          "old": "PdfAttachmentInfo.DecodedSizeBytes",
+          "new": "PdfAttachmentInfo.DecodedLength"
+        },
+        {
+          "old": "PdfArtifactInfo.ByteCount",
+          "new": "PdfArtifactInfo.Length"
+        },
+        {
+          "old": "PdfBytesResult.ByteCount",
+          "new": "PdfBytesResult.Length"
+        }
+      ]
+    },
+    {
+      "id": "pdf-image-source-bytes",
+      "title": "PDF image document sources",
+      "action": "rename",
+      "old": [
+        "PdfImageDocumentSource.GetBytes"
+      ],
+      "new": [
+        "PdfImageDocumentSource.ToBytes",
+        "PdfImageDocumentSource.OpenRead"
+      ],
+      "replacement": "`ToBytes()` returns a copy of the encoded image and `OpenRead()` opens a read-only stream over it.",
+      "renames": [
+        {
+          "old": "PdfImageDocumentSource.GetBytes()",
+          "new": "PdfImageDocumentSource.ToBytes()"
+        }
+      ]
+    },
+    {
+      "id": "pdf-page-size-core",
+      "title": "PDF page sizes use the shared `OfficePageSize`",
+      "action": "move",
+      "old": [
+        "PdfPageSize",
+        "PdfPageSizes",
+        "PdfPageSizes.LedgerOrTabloid",
+        "PrinterMedia.Size",
+        "PrinterCustomMediaRange",
+        "PrintLayoutOptions.PaperSize",
+        "PrintSheet.PaperSize"
+      ],
+      "new": [
+        "OfficePageSize",
+        "OfficePageSizes"
+      ],
+      "replacement": "Every PDF and printing API that took or returned `PdfPageSize` (page setup, page builder, resize, N-up and booklet options, image export options, `PdfPageInfo.Size`, and the `OfficeIMO.Printing` paper sizes) now uses `OfficePageSize` from the `OfficeIMO` namespace, and the presets, `Names`, `TryGet` and `Get` come from `OfficePageSizes`. ISO and JIS presets now use their exact millimetre sizes (A4 is 595.28 by 841.89 points instead of 595 by 842), and the `LedgerOrTabloid` alias is gone; use `Ledger`.",
+      "renames": [
+        {
+          "old": "PdfPageSize",
+          "new": "OfficePageSize"
+        },
+        {
+          "old": "PdfPageSizes.A4",
+          "new": "OfficePageSizes.A4"
+        },
+        {
+          "old": "PdfPageSizes.TryGet(name, out size)",
+          "new": "OfficePageSizes.TryGet(name, out size)"
+        },
+        {
+          "old": "PdfPageSizes.LedgerOrTabloid",
+          "new": "OfficePageSizes.Ledger"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "options.PageSetup.Size = PdfPageSizes.A4.Landscape();",
+        "after": "options.PageSetup.Size = OfficePageSizes.A4.Landscape();"
+      }
+    },
+    {
+      "id": "pdf-read-result-conversions",
+      "title": "Converting a PDF read result to ODF and RTF",
+      "action": "internalize",
+      "old": [
+        "PdfDocumentReadResult.ToOdt",
+        "PdfDocumentReadResult.ToOdtAsync",
+        "PdfDocumentReadResult.SaveAsOdt",
+        "PdfDocumentReadResult.SaveAsOdtAsync",
+        "PdfDocumentReadResult.ToOds",
+        "PdfDocumentReadResult.ToOdsAsync",
+        "PdfDocumentReadResult.SaveAsOds",
+        "PdfDocumentReadResult.SaveAsOdsAsync",
+        "PdfDocumentReadResult.ToOdp",
+        "PdfDocumentReadResult.ToOdpAsync",
+        "PdfDocumentReadResult.SaveAsOdp",
+        "PdfDocumentReadResult.SaveAsOdpAsync",
+        "PdfDocumentReadResult.ToRtf",
+        "PdfDocumentReadResult.ToRtfAsync",
+        "PdfDocumentReadResult.SaveAsRtf",
+        "PdfDocumentReadResult.SaveAsRtfAsync"
+      ],
+      "new": [
+        "PdfDocument.ToOdt",
+        "PdfDocument.ToOds",
+        "PdfDocument.ToOdp",
+        "PdfDocument.ToRtf"
+      ],
+      "replacement": "The ODT, ODS, ODP and RTF converters start from the `PdfDocument`, as the Word converter already does. Call the same method on the loaded document instead of on its `Read()` result.",
+      "renames": [
+        {
+          "old": "pdf.Read().ToOdt()",
+          "new": "pdf.ToOdt()"
+        },
+        {
+          "old": "pdf.Read().SaveAsRtf(path)",
+          "new": "pdf.SaveAsRtf(path)"
+        }
+      ]
+    },
+    {
+      "id": "pdf-finding-outcome",
+      "title": "PDF accessibility and production finding outcomes",
+      "action": "rename",
+      "old": [
+        "PdfAccessibilityFindingSeverity",
+        "PdfProductionFindingSeverity",
+        "PdfAccessibilityFinding.Severity",
+        "PdfProductionFinding.Severity"
+      ],
+      "new": [
+        "PdfAccessibilityFindingOutcome",
+        "PdfProductionFindingOutcome",
+        "PdfAccessibilityFinding.Outcome",
+        "PdfProductionFinding.Outcome"
+      ],
+      "replacement": "These findings can also be `Review` or `Indeterminate`, so they are outcomes rather than the shared `OfficeDiagnosticSeverity`. The values are unchanged.",
+      "renames": [
+        {
+          "old": "finding.Severity == PdfProductionFindingSeverity.Error",
+          "new": "finding.Outcome == PdfProductionFindingOutcome.Error"
+        },
+        {
+          "old": "finding.Severity == PdfAccessibilityFindingSeverity.Review",
+          "new": "finding.Outcome == PdfAccessibilityFindingOutcome.Review"
+        }
+      ]
+    },
+    {
+      "id": "pdf-load-max-input-bytes",
+      "title": "PDF input size limit",
+      "action": "move",
+      "old": [
+        "PdfReadLimits.MaxInputBytes"
+      ],
+      "new": [
+        "PdfLoadOptions.MaxInputBytes"
+      ],
+      "replacement": "The input size limit sits directly on `PdfLoadOptions`, like the other formats' load options. The other limits stay on `PdfReadLimits`. A value set on `MaxInputBytes` also applies to limits you assign to `Limits` later.",
+      "renames": [
+        {
+          "old": "new PdfLoadOptions { Limits = new PdfReadLimits { MaxInputBytes = size } }",
+          "new": "new PdfLoadOptions { MaxInputBytes = size }"
+        },
+        {
+          "old": "options.Limits.MaxInputBytes",
+          "new": "options.MaxInputBytes"
+        }
+      ]
     }
   ]
 }
